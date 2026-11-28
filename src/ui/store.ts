@@ -43,6 +43,7 @@ import { settleTransaction, TRANSACTION_OPEN_NOTE, type Settled } from '../core/
 import { hashWithPractice, hashWithoutPractice, practiceFromHash, readableError, type PracticeKind } from '../core/sqlPractice'
 import { buildFromHash, hashWithBuild, hashWithoutBuild } from '../core/build'
 import { lessonFromHash } from '../core/lesson'
+import { isHomeHash } from '../core/homeLink'
 import { hashWithPipeline, hashWithoutPipeline, pipelineFromHash } from '../core/pipeline'
 import { BOOK_TABLES } from '../data/pyPractice/tables'
 import { duckdbScript, translateTsql, type TranslatedStatement, type TranslatorProgress } from '../dialects/tsql'
@@ -492,7 +493,7 @@ export const useLab = create<State>(() => ({
   dataset: null,
   catalogOpen: false,
   generate: null,
-  welcomeOpen: !lessonFromHash(location.hash) && !practiceFromHash(location.hash) && !pipelineFromHash(location.hash) && !buildFromHash(location.hash) && firstVisit(),
+  welcomeOpen: !lessonFromHash(location.hash) && !isHomeHash(location.hash) && !practiceFromHash(location.hash) && !pipelineFromHash(location.hash) && !buildFromHash(location.hash) && firstVisit(),
   practiceBook: practiceFromHash(location.hash)?.kind ?? null,
   pipeline: practiceFromHash(location.hash) ? null : pipelineFromHash(location.hash),
   build: practiceFromHash(location.hash) || pipelineFromHash(location.hash) ? null : buildFromHash(location.hash),
@@ -654,7 +655,7 @@ export async function initEngine() {
     const fromTask = await openTaskFromHash()
     const fromShare = await openShareFromHash()
     window.addEventListener('hashchange', () => {
-      if (lessonFromHash(location.hash)) set({ practiceBook: null, pipeline: null, build: null })
+      if (lessonFromHash(location.hash) || isHomeHash(location.hash)) set({ practiceBook: null, pipeline: null, build: null, ...(isHomeHash(location.hash) ? { welcomeOpen: false } : {}) })
       else if (practiceFromHash(location.hash)) set({ practiceBook: practiceFromHash(location.hash)!.kind, pipeline: null, build: null })
       else if (pipelineFromHash(location.hash)) set({ pipeline: pipelineFromHash(location.hash), practiceBook: null, build: null })
       else if (buildFromHash(location.hash)) set({ build: buildFromHash(location.hash), practiceBook: null, pipeline: null })

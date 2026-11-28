@@ -21,6 +21,7 @@ import { ShareDialog } from './ShareDialog'
 import { PracticeDialog, TaskBar } from './Practice'
 import { PracticeBookPage } from './PracticeBook'
 import { LessonPage } from './LessonPage'
+import { HomeworkPage } from './HomeworkPage'
 import { PipelinePage } from './PipelinePage'
 import { BuildPage } from './build/BuildPage'
 import { GuideDialog } from './Guide'
@@ -165,6 +166,7 @@ export function App() {
         <PipelinePage />
         <BuildPage />
         <LessonPage />
+        <HomeworkPage />
         <div className="shrink-0 hidden md:block relative" style={{ width: Math.round(sideW * textZoom) }}>
           <Sidebar />
           <div
