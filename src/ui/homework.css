@@ -150,3 +150,29 @@ button.hw-gap:disabled, .hw-chip:disabled, .hw-opt:disabled { opacity: 1; }
 button.hw-gap:disabled { color: var(--text); }
 button.hw-gap.fill:disabled { color: var(--accent); }
 .hw-chip:disabled:not(.on) { opacity: 0.6; }
+
+/* lecturer's page (HomeTeacher.tsx) */
+.hw-tlinks { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; margin-top: 8px; }
+.hw-tlinks label { font-weight: 600; font-size: 13px; color: var(--muted); display: block; margin-bottom: 2px; }
+.hw-tlinks code { display: block; font: 13px var(--mono, ui-monospace, Consolas, monospace); background: var(--panel-2); border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; user-select: all; }
+.hw-warn-inline { color: var(--warn-text); }
+.hw-hist { display: flex; gap: 8px; align-items: flex-end; height: 170px; padding-top: 22px; }
+.hw-hist > div { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
+.hw-hist em { font-style: normal; font-size: 12px; color: var(--muted); }
+.hw-hist i { display: block; width: 100%; max-width: 44px; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; }
+.hw-hist span { font-size: 12.5px; font-weight: 600; }
+.hw-qlist { display: grid; gap: 10px; margin-top: 12px; }
+.hw-qs { background: var(--panel-2); border-radius: 10px; padding: 10px 12px; }
+.hw-qshare { margin-left: auto; font-size: 20px; font-weight: 700; }
+.hw-meter { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0; }
+.hw-meter i { display: block; height: 100%; background: var(--accent); }
+.hw-mist { margin-top: 6px; font-size: 14px; }
+.hw-mist summary { cursor: pointer; font-weight: 600; }
+.hw-mist ol { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 6px; }
+.hw-mist code { font: 13px var(--mono, ui-monospace, Consolas, monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
+.hw-mist pre { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin-top: 4px; }
+.hw-sort select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); }
+@media (max-width: 700px) {
+  .hw-tlinks { grid-template-columns: minmax(0, 1fr); }
+  .hw-facts { grid-template-columns: minmax(0, 1fr); }
+}
