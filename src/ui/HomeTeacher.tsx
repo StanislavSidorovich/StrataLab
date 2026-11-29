@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { REVEAL_MODES, setReveal, testStatus, type HomeStats, type RevealMode } from '../core/homeApi'
 import { ApiError } from '../core/voteApi'
+import { formatDeadline } from '../core/homeDeadline'
 import { homeUrl } from '../core/homeLink'
 import { loadMyTests, rememberTest } from '../core/homeLocal'
 import { ago, averageScore, duration, practiceLink, questionViews, sortQuestions, toCsv, topicsToPractise, type QuestionOrder, type QuestionView } from '../core/homeStats'
@@ -207,7 +208,7 @@ export function TeacherView({ code, secret, fetcher }: { code: string; secret: s
 
   const expired = stats.closes_at !== '' && Date.parse(stats.closes_at) <= Date.now()
   const status = stats.closed ? (expired ? 'Ended' : 'Closed') : 'Open'
-  const until = stats.closes_at ? new Date(stats.closes_at).toLocaleDateString() : ''
+  const until = stats.closes_at ? formatDeadline(stats.closes_at) : ''
 
   async function toggle() {
     if (closing.current || !stats) return
@@ -229,7 +230,7 @@ export function TeacherView({ code, secret, fetcher }: { code: string; secret: s
         <div className="hw-row" style={{ justifyContent: 'space-between' }}>
           <span>
             <span className="hw-tag">Lecturer</span>{' '}
-            <span className={`hw-tag ${stats.closed ? '' : 'cnt'}`} data-testid="status">{status}{until ? `, until ${until}` : ''}</span>
+            <span className={`hw-tag ${stats.closed ? '' : 'cnt'}`} data-testid="status">{status}{until ? `, ${stats.closed ? 'last day was' : 'until'} ${until}` : ''}</span>
           </span>
           <Updated at={at} reconnecting={lost} />
         </div>

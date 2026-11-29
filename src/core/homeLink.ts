@@ -4,7 +4,6 @@
 //   #home=K7M2P&key=<uuid>           the lecturer's page (the key is the only password)
 // Pure. The code uses the same alphabet as the lesson rooms.
 import { normaliseRoomCode } from './voting'
-import { HOME_LIMITS } from './homeApi'
 
 export type HomeRoute =
   | { kind: 'new'; set: string | null }
@@ -44,15 +43,6 @@ export const homeUrl = (base: string, code: string, key?: string | null): string
 export function hashWithoutHome(hash: string): string {
   const rest = hash.replace(/^#/, '').split('&').filter((p) => p && !/^(home|key|set)=/i.test(p))
   return rest.length ? '#' + rest.join('&') : ''
-}
-
-/** The last day as the end of that day in this browser's time, never beyond the 90 days the server allows. */
-export function closesAtFor(day: string, now = Date.now()): Date | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day)
-  if (!m) return null
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 0)
-  if (Number.isNaN(d.getTime()) || d.getTime() <= now) return null
-  return new Date(Math.min(d.getTime(), now + HOME_LIMITS.maxDays * 86400_000 - 60_000))
 }
 
 /** A small .html page holding the two links, to keep the lecturer's key in a file. */

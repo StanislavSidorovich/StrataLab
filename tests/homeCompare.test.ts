@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { compareRows, describeDiff } from '../src/core/homeCompare'
-import { closesAtFor, linksFile } from '../src/core/homeLink'
+import { linksFile } from '../src/core/homeLink'
 
 const T = (header: string[], rows: (string | number | null)[][]) => ({ header, rows })
 const exp = T(['id', 'name'], [[1, 'Al'], [2, 'Bo'], [3, null]])
@@ -26,19 +26,6 @@ describe('comparing a result with the expected one', () => {
     const swapped = T(['id', 'name'], [[2, 'Bo'], [1, 'Al'], [3, null]])
     expect(say(swapped, true)).toMatch(/another order/)
     expect(say(swapped, false)).toBe('')
-  })
-})
-
-describe('the last day of a test', () => {
-  const now = new Date(2026, 10, 28, 12, 0).getTime()
-  it('is the end of that day, in the future, at most 90 days ahead', () => {
-    expect(closesAtFor('2026-12-28', now)?.getHours()).toBe(23)
-    expect(closesAtFor('2026-11-28', now)).not.toBeNull() // today 23:59 is still ahead
-    expect(closesAtFor('2026-11-27', now)).toBeNull()
-    expect(closesAtFor('', now)).toBeNull()
-    expect(closesAtFor('not a date', now)).toBeNull()
-    const far = closesAtFor('2030-01-01', now)!
-    expect(far.getTime()).toBeLessThanOrEqual(now + 90 * 86400_000)
   })
 })
 

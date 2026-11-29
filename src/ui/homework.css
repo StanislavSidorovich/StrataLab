@@ -126,21 +126,41 @@ input.hw-gap:focus { border-color: var(--accent); border-style: solid; }
 .hw-links { display: grid; gap: 14px; margin-top: 8px; }
 .hw-links label { font-weight: 600; font-size: 13px; color: var(--muted); display: block; margin-bottom: 2px; }
 .hw-links code { display: block; font: 13px var(--mono, ui-monospace, Consolas, monospace); background: var(--panel-2); border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; user-select: all; }
-@media (max-width: 1000px) {
-  .hw-layout { grid-template-columns: minmax(0, 1fr); }
-  .hw-side { display: none; }
-  .hw-tables-narrow { display: block; }
-  .hw-tables-narrow[open] > :not(summary) { margin-top: 10px; }
-}
-@media (max-width: 700px) {
-  .hw-root { font-size: 15.5px; }
-  .hw-card { padding: 14px; }
-  .hw-root h1 { font-size: 23px; }
-  .hw-cmp { grid-template-columns: 1fr; }
-  .hw-nav button { width: 40px; height: 40px; }
-  input.hw-gap { width: 100px; }
-  .hw-score { font-size: 40px; }
-  .hw-wide, .hw-narrow { padding: 10px; }
+/* The layout follows the page's own width (the screen divided by the zoom, HomeworkPage.tsx sets data-w: s <= 700, m <= 1000, l), not the
+   screen, because the page is zoomed. */
+.hw-root[data-w='m'] .hw-layout, .hw-root[data-w='s'] .hw-layout { grid-template-columns: minmax(0, 1fr); }
+.hw-root[data-w='m'] .hw-side, .hw-root[data-w='s'] .hw-side { display: none; }
+.hw-root[data-w='m'] .hw-tables-narrow, .hw-root[data-w='s'] .hw-tables-narrow { display: block; }
+.hw-root[data-w='m'] .hw-tables-narrow[open] > :not(summary), .hw-root[data-w='s'] .hw-tables-narrow[open] > :not(summary) { margin-top: 10px; }
+.hw-root[data-w='s'] { font-size: 15.5px; }
+.hw-root[data-w='s'] .hw-card { padding: 14px; }
+.hw-root[data-w='s'] h1 { font-size: 23px; }
+.hw-root[data-w='s'] .hw-cmp { grid-template-columns: 1fr; }
+.hw-root[data-w='s'] .hw-nav button { width: 40px; height: 40px; }
+.hw-root[data-w='s'] input.hw-gap { width: 100px; }
+.hw-root[data-w='s'] .hw-score { font-size: 40px; }
+.hw-root[data-w='s'] .hw-wide, .hw-root[data-w='s'] .hw-narrow { padding: 10px; }
+
+/* header: size and theme */
+.hw-top { flex-wrap: wrap; }
+.hw-tools { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.hw-sizes { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.hw-tool { border: 0; background: var(--panel); color: var(--text); font: inherit; font-weight: 700; font-size: 14px; min-height: 36px; min-width: 40px; padding: 4px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.hw-sizes .hw-tool + .hw-tool { border-left: 1px solid var(--line); }
+.hw-tool:hover { background: var(--panel-2); }
+.hw-tool[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); }
+.hw-theme { border: 1px solid var(--line); border-radius: 8px; }
+.hw-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* the dark theme: the few colours that were made for a light page */
+.dark .hw-cols b.fk { background: #1e2f55; color: #9db8ff; }
+.dark .hw-table td i { background: #3a2a07; color: #fcd34d; }
+.dark .hw-nav .fl { color: #fbbf24; }
+
+/* print: no zoom, no header tools */
+@media print {
+  .hw-zoom { zoom: 1 !important; }
+  .hw-tools { display: none; }
 }
 
 .hw-sum .hw-tag { margin-left: 6px; }
@@ -209,3 +229,17 @@ button.hw-gap.fill:disabled { color: var(--accent); }
 
 .hw-hint { margin: 0 0 10px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 6px; font-size: 14px; }
 .hw-qchip.hint { border-color: var(--accent); background: var(--accent-soft); }
+
+.hw-quick[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.hw-row input[type='date'] { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); }
+
+.hw-opt.picked-bad .ltr { background: var(--danger); color: #fff; }
+.dark .hw-opt.picked-bad .ltr { color: #3b1513; }
+
+/* big text on a narrow page: fields take the width they are given and wrap, nothing sticks out */
+.hw-field { min-width: 0; }
+.hw-field > * { min-width: 0; max-width: 100%; }
+.hw-field input[type='text'], .hw-select { width: 100%; }
+.hw-row { flex-wrap: wrap; }
+.hw-opt-note, .hw-note { overflow-wrap: anywhere; }
+.hw-root[data-w='s'] .hw-qrow .l { flex-basis: 100%; }

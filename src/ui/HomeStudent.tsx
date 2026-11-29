@@ -3,6 +3,7 @@
 // in localStorage so a closed tab can be resumed, and queues an answer when there is no network instead of guessing a verdict.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { compareRows, describeDiff, type RowDiff } from '../core/homeCompare'
+import { formatDeadline } from '../core/homeDeadline'
 import { fetchReveal, joinTest, testStatus, HOME_LIMITS, type HomeAnswer, type HomeReveal, type TestStatus } from '../core/homeApi'
 import { flushQueue, loadLocal, saveLocal, sendAnswer, type HomeLocal } from '../core/homeLocal'
 import { insertChip, pastedMostly, type Sel } from '../core/homeChips'
@@ -457,6 +458,7 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
             <div><b>no account</b><span>nothing to install</span></div>
           </div>
           <p className="hw-note">The first answer you submit on each question is the one that counts. You can go back to any question, look again and retry; a retry is not counted. {set.questions.some((x) => !x.scored) && 'The questions marked self-check are for practice and are not scored.'}</p>
+          {status.closesAt && formatDeadline(status.closesAt) && <p className="hw-note" data-testid="deadline">You can answer until <b>{formatDeadline(status.closesAt)}</b> (your time).</p>}
           <p className="hw-note" data-testid="not-graded"><b>This is not graded.</b> Your lecturer sees how the group did, not your score, unless you add your name. Answer honestly: it shows which topics to explain again.</p>
           {status.reveal && <p className="hw-note">{status.reveal === 'never' ? 'The right answers are not shown in this test, only whether you were right and why.' : status.reveal === 'finish' ? 'The right answers appear once you have answered every scored question.' : 'The right answers appear once your lecturer closes the test.'}</p>}
           <label className="hw-field">

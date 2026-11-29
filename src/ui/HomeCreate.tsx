@@ -5,7 +5,8 @@
 import { useMemo, useState } from 'react'
 import { createTest, DEFAULT_REVEAL, HOME_LIMITS, REVEAL_MODES, setReveal, type RevealMode } from '../core/homeApi'
 import { buildAnswerKey } from '../core/homeKey'
-import { closesAtFor, homeUrl, linksFile } from '../core/homeLink'
+import { dayAfter, deadlineFor, deadlineMessage, DEFAULT_DAYS, formatDeadline, lastDay, QUICK_DAYS, ymdString } from '../core/homeDeadline'
+import { homeUrl, linksFile } from '../core/homeLink'
 import { loadMyTests, rememberTest, type MyTest } from '../core/homeLocal'
 import { resultHash } from '../core/homeNormalize'
 import { ApiError } from '../core/voteApi'
@@ -17,9 +18,6 @@ import { CopyButton } from './HomeParts'
 const store = safeStore(() => localStorage)
 const base = () => location.origin + location.pathname
 
-const pad = (n: number) => String(n).padStart(2, '0')
-const dateInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-const plusDays = (n: number) => new Date(Date.now() + n * 86400_000)
 
 /** "Level 1: the basics, phone-friendly" in the list of sets. */
 const optionLabel = (s: { ladder: { label: string; device: 'phone' | 'laptop' } }) => `${s.ladder.label} (${s.ladder.device === 'phone' ? 'phone-friendly' : 'laptop: writes queries'})`
@@ -32,13 +30,16 @@ export function CreateTest({ setId }: { setId: string | null }) {
   const [titleEdited, setTitleEdited] = useState(false)
   const [reveal, setRevealMode] = useState<RevealMode>(DEFAULT_REVEAL)
   const [revealNote, setRevealNote] = useState('')
-  const [day, setDay] = useState(dateInput(plusDays(HOME_LIMITS.testDays)))
+  const [day, setDay] = useState(() => dayAfter(DEFAULT_DAYS))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [made, setMade] = useState<{ code: string; secret: string; title: string } | null>(null)
   const [kept, setKept] = useState(true)
   const [mine, setMine] = useState<MyTest[]>(() => loadMyTests(store))
-  const closes = useMemo(() => closesAtFor(day), [day])
+  // the deadline is the end of the chosen day in Lisbon; `now` is read when the day changes, which is when it matters
+  const deadline = useMemo(() => deadlineFor(day), [day])
+  const closes = deadline.ok ? deadline.at : null
+  const quick = QUICK_DAYS.map((q) => ({ ...q, day: dayAfter(q.days) }))
 
   if (!set || unknown)
     return (
@@ -92,7 +93,7 @@ export function CreateTest({ setId }: { setId: string | null }) {
             <a className="hw-btn primary" download={`homework-${made.code}.html`} href={`data:text/html;charset=utf-8,${encodeURIComponent(linksFile(made.title, student, teacher))}`}>Save both links as a file</a>
           </div>
           {revealNote && <div className="hw-warn" role="status">{revealNote}</div>}
-          <p className="hw-note">Right answers are shown to students: <b>{REVEAL_MODES.find((m) => m.mode === reveal)?.label}</b>. The test accepts answers until {closes ? closes.toLocaleDateString() : 'its last day'} or until you close it. The code is {made.code}.</p>
+          <p className="hw-note">Right answers are shown to students: <b>{REVEAL_MODES.find((m) => m.mode === reveal)?.label}</b>. The test accepts answers until <b>{closes ? formatDeadline(closes) : 'its last day'}</b> (your time) or until you close it. The code is {made.code}.</p>
         </div>
       </div>
     )
@@ -111,7 +112,18 @@ export function CreateTest({ setId }: { setId: string | null }) {
         </label>
         <p className="hw-opt-note" data-testid="set-blurb">{set.ladder.blurb} {set.questions.length} questions in {set.levels.length} levels on the demo shop ({set.questions.filter((q) => q.scored).length} scored{set.questions.some((q) => !q.scored) ? ', the rest are self-checks' : ''}; {set.questions.filter((q) => q.kind === 'write').length === 0 ? 'no query to write' : `${set.questions.filter((q) => q.kind === 'write').length} to write`}).</p>
         <label className="hw-field"><span>Title</span><input type="text" maxLength={HOME_LIMITS.titleChars} value={title} onChange={(e) => { setTitle(e.target.value); setTitleEdited(true) }} /></label>
-        <label className="hw-field"><span>Accepts answers until</span><input type="date" value={day} min={dateInput(plusDays(1))} max={dateInput(plusDays(HOME_LIMITS.maxDays))} onChange={(e) => setDay(e.target.value)} /></label>
+        <div className="hw-field" role="group" aria-label="Accepts answers until">
+          <span>Accepts answers until</span>
+          <div className="hw-row" style={{ gap: 8 }}>
+            {quick.map((q) => (
+              <button key={q.days} type="button" className="hw-btn hw-quick" data-testid={`quick-${q.days}`} aria-pressed={day === q.day} onClick={() => setDay(q.day)}>{q.label}</button>
+            ))}
+            <input type="date" aria-label="Pick another last day" data-testid="deadline-day" value={day} min={dayAfter(0)} max={ymdString(lastDay())} onChange={(e) => setDay(e.target.value)} />
+          </div>
+        </div>
+        <p className="hw-opt-note" data-testid="deadline-note">
+          {closes ? <>Open until <b>{formatDeadline(closes)}</b> (your time), the end of that day in Lisbon. "1 day" always means the end of tomorrow, whatever time it is now.</> : <>{deadline.ok ? '' : deadlineMessage(deadline.error)}</>}
+        </p>
         <label className="hw-field"><span>Show correct answers to students</span>
           <select className="hw-select" data-testid="reveal-select" value={reveal} onChange={(e) => setRevealMode(e.target.value as RevealMode)}>
             {REVEAL_MODES.map((m) => <option key={m.mode} value={m.mode}>{m.label}{m.mode === DEFAULT_REVEAL ? ' (default)' : ''}</option>)}
@@ -122,7 +134,6 @@ export function CreateTest({ setId }: { setId: string | null }) {
         {error && <div className="hw-warn" role="alert">{error}</div>}
         <div className="hw-row">
           <button className="hw-btn primary" disabled={busy || !closes || title.trim() === ''} onClick={() => void create()}>{busy ? 'Creating…' : 'Create'}</button>
-          {!closes && <span className="hw-muted">Pick a day after today.</span>}
         </div>
       </div>
       {mine.length > 0 && (
@@ -131,7 +142,7 @@ export function CreateTest({ setId }: { setId: string | null }) {
           <ul className="hw-rev">
             {mine.map((t) => (
               <li key={t.code}>
-                <span>{t.title} <span className="hw-muted">({t.code}{t.closesAt ? `, until ${new Date(t.closesAt).toLocaleDateString()}` : ''})</span></span>
+                <span>{t.title} <span className="hw-muted">({t.code}{t.closesAt ? `, until ${formatDeadline(t.closesAt)}` : ''})</span></span>
                 <a href={homeUrl('', t.code, t.secret)}>Lecturer's page →</a>
               </li>
             ))}
