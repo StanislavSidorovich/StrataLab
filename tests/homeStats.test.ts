@@ -123,7 +123,7 @@ describe('CSV', () => {
     const csv = toCsv(s, BASICS)
     expect(csv.charCodeAt(0)).toBe(0xfeff)
     const lines = csv.slice(1).split('\r\n')
-    expect(lines[0]).toBe('"Student","Question","Topic","Answer","Correct","Answered at","Retries"')
+    expect(lines[0]).toBe('"Student","Question","Topic","Answer","Correct","Answered at","Retries","Pasted"')
     expect(csv).toContain('"Smith, ""Jo""","Q5","WHERE with AND / OR","SELECT a,\n  b\nFROM t","no","2026-11-29T10:00:00Z","2"')
     expect(csv).toContain('"Inês","Q1"')
     expect(csv).toContain('"Anonymous 1","Q1"')

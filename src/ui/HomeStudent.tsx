@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { compareRows, describeDiff, type RowDiff } from '../core/homeCompare'
 import { fetchReveal, joinTest, testStatus, HOME_LIMITS, type HomeAnswer, type HomeReveal, type TestStatus } from '../core/homeApi'
 import { flushQueue, loadLocal, saveLocal, sendAnswer, type HomeLocal } from '../core/homeLocal'
-import { insertChip, type Sel } from '../core/homeChips'
+import { insertChip, pastedMostly, type Sel } from '../core/homeChips'
 import { resultHash } from '../core/homeNormalize'
 import { labQueriesHash, plainTopic, practiceHash, scoreOf, topicsToPractise } from '../core/homeResult'
 import { ApiError } from '../core/voteApi'
@@ -27,6 +27,8 @@ interface Draft {
   sel: number | null
   gaps: string[]
   text: string
+  /** write: the longest single paste into the box, in characters (0 after the box was emptied) */
+  paste?: number
 }
 
 /** What the page worked out about an attempt in this session (kept only in memory; a reload shows the verdict and the reason, not the output). */
@@ -337,7 +339,7 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
           setDetails((m) => ({ ...m, [x.key]: { problem: msg, err: e instanceof HomeRunError && e.problem === 'sql' ? msg : undefined } }))
           return
         }
-        answer = { sql: text, hash: await resultHash(mine, x.ordered) }
+        answer = { sql: text, hash: await resultHash(mine, x.ordered), pasted: pastedMostly(d.paste ?? 0, text.trim().length) }
         sql = text
         detail.mine = mine
         const exp = await reference(x)
@@ -428,6 +430,7 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
             <div><b>no account</b><span>nothing to install</span></div>
           </div>
           <p className="hw-note">The first answer you submit on each question is the one that counts. You can go back to any question, look again and retry; a retry is not counted. {set.questions.some((x) => !x.scored) && 'The questions marked self-check are for practice and are not scored.'}</p>
+          <p className="hw-note" data-testid="not-graded"><b>This is not graded.</b> Your lecturer sees how the group did, not your score, unless you add your name. Answer honestly: it shows which topics to explain again.</p>
           {status.reveal && <p className="hw-note">{status.reveal === 'never' ? 'The right answers are not shown in this test, only whether you were right and why.' : status.reveal === 'finish' ? 'The right answers appear once you have answered every scored question.' : 'The right answers appear once your lecturer closes the test.'}</p>}
           <label className="hw-field">
             <span>Name or student number (your lecturer sees it)</span>
@@ -601,7 +604,7 @@ function WriteBox({ set, q, d, locked, busy, patch, onSubmit }: { set: HomeSet; 
     <>
       <p className="hw-note">Tables for this question: {q.tables.map((t, i) => <span key={t}>{i > 0 && ', '}<b>{t}</b></span>)} (schema demo). Their columns and sample rows are next to the question. Only SELECT runs here; it never changes the data.</p>
       {!locked && <QueryChips set={set} tables={q.tables} onInsert={insert} />}
-      <textarea ref={ta} className="hw-text" value={d.text} readOnly={locked} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" placeholder="Type your query here, or tap the buttons above" aria-label="Your query" onChange={(e) => { patch({ text: e.target.value }); remember() }} onSelect={remember} onKeyUp={remember} onClick={remember} onBlur={remember} />
+      <textarea ref={ta} className="hw-text" value={d.text} readOnly={locked} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" placeholder="Type your query here, or tap the buttons above" aria-label="Your query" onChange={(e) => { const v = e.target.value; patch(v === '' ? { text: '', paste: 0 } : { text: v }); remember() }} onPaste={(e) => { const n = e.clipboardData?.getData('text').length ?? 0; patch((cur) => ({ paste: Math.max(cur.paste ?? 0, n) })) }} onSelect={remember} onKeyUp={remember} onClick={remember} onBlur={remember} />
       {!locked && <div className="hw-row" style={{ marginTop: 12 }}><button className="hw-btn primary" disabled={busy || d.text.trim() === ''} onClick={onSubmit}>{busy ? 'Running…' : 'Run and check'}</button></div>}
     </>
   )

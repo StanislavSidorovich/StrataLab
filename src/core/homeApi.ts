@@ -6,7 +6,8 @@ type Fetch = typeof fetch
 
 export const HOME_LIMITS = { browsers: 500, retries: 20, testDays: 30, maxDays: 90, sqlChars: 4000, nameChars: 60, titleChars: 80, perHour: 30 } as const
 
-export type HomeAnswer = string | string[] | { sql: string; hash: string }
+/** write: `pasted` is the editor's signal that most of the query was pasted (true / false; absent in answers of older pages) */
+export type HomeAnswer = string | string[] | { sql: string; hash: string; pasted?: boolean }
 export type HomeKey = { kind: 'choice'; right: string } | { kind: 'tap' | 'type'; accept: string[][] } | { kind: 'write'; hash: string }
 export type SubmitError = 'closed' | 'unknown' | 'full' | 'bad' | 'limit'
 export type SubmitResult = { ok: true; correct: boolean; first: boolean; retries: number } | { ok: false; error: SubmitError }
@@ -81,6 +82,10 @@ export interface QuestionStats {
   right: number
   share: number | null
   top_wrong: { answer: string; count: number; example: string }[]
+  /** 0005 (absent or 0 before it): answers that carry the paste signal, how many of them were mostly pasted, median seconds from joining to the first answer */
+  pasted_n?: number
+  pasted?: number
+  median_s?: number | null
 }
 
 export interface HomeStats {
@@ -94,7 +99,7 @@ export interface HomeStats {
   scored: string[]
   questions: QuestionStats[]
   distribution: { score: number; students: number }[]
-  rows: { name: string; student: string; q_key: string; answer: string; correct: boolean; at: string; retries: number }[]
+  rows: { name: string; student: string; q_key: string; answer: string; correct: boolean; at: string; retries: number; pasted?: boolean | null }[]
 }
 
 /** The lecturer's numbers; null for a wrong code or key. (The screen is part 2; the call is here so the function is covered by tests.) */

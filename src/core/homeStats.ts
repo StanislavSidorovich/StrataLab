@@ -24,6 +24,12 @@ export interface QuestionView {
   /** share of right first attempts, null when nobody answered (shown as a dash, never as 0%) */
   share: number | null
   wrong: WrongAnswer[]
+  /** write: the share of mostly pasted queries among the answers that carry the signal (null: none carry it, or not a write question) */
+  pastedShare: number | null
+  /** how many answers carry the paste signal (older ones do not) */
+  pastedN: number
+  /** median seconds from joining to the first answer (null: nobody answered, or the server has no such number yet) */
+  medianS: number | null
 }
 
 const LETTERS = ['A', 'B', 'C', 'D']
@@ -41,8 +47,24 @@ export function questionViews(stats: HomeStats, set: HomeSet | null): QuestionVi
       if (def?.kind === 'write' || /^[0-9a-f]{64}$/.test(w.answer)) return { label: '', sql: w.example, count: w.count }
       return { label: w.answer, sql: null, count: w.count }
     })
-    return { key: q.q_key, no: i + 1, topic: def?.topic ?? q.q_key, scored, kind: def?.kind ?? '', n: q.n, right: q.right, share: q.n > 0 ? q.right / q.n : null, wrong }
+    return { key: q.q_key, no: i + 1, topic: def?.topic ?? q.q_key, scored, kind: def?.kind ?? '', n: q.n, right: q.right, share: q.n > 0 ? q.right / q.n : null, wrong,
+      pastedShare: def?.kind === 'write' || (!def && (q.pasted_n ?? 0) > 0) ? pastedShare(q.pasted, q.pasted_n) : null, pastedN: q.pasted_n ?? 0,
+      medianS: typeof q.median_s === 'number' && q.n > 0 ? q.median_s : null }
   })
+}
+
+/** Share of pasted answers among those that carry the signal; answers from before the signal (or no answers) are left out, so it is null rather than 0%. */
+export function pastedShare(pasted: number | undefined, withSignal: number | undefined): number | null {
+  return withSignal && withSignal > 0 ? Math.min(1, Math.max(0, (pasted ?? 0) / withSignal)) : null
+}
+
+/** "45 s", "2 min 10 s", "1 h 5 min": a time to answer in words. */
+export function duration(s: number): string {
+  const t = Math.max(0, Math.round(s))
+  if (t < 60) return `${t} s`
+  const m = Math.floor(t / 60)
+  if (m < 60) return t % 60 ? `${m} min ${t % 60} s` : `${m} min`
+  return m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.floor(m / 60)} h`
 }
 
 export type QuestionOrder = 'order' | 'hard'
@@ -109,7 +131,7 @@ export function csvField(v: string): string {
   return `"${safe.replace(/"/g, '""')}"`
 }
 
-const CSV_HEAD = ['Student', 'Question', 'Topic', 'Answer', 'Correct', 'Answered at', 'Retries']
+const CSV_HEAD = ['Student', 'Question', 'Topic', 'Answer', 'Correct', 'Answered at', 'Retries', 'Pasted']
 
 /** UTF-8 with a byte order mark (so Excel reads the accents), comma separated, CRLF lines; line breaks inside an answer stay inside its quotes. */
 export function toCsv(stats: HomeStats, set: HomeSet | null): string {
@@ -119,7 +141,7 @@ export function toCsv(stats: HomeStats, set: HomeSet | null): string {
   for (const r of stats.rows) {
     const v = views.get(r.q_key)
     lines.push(
-      [labels.get(`${r.student}|${r.name}`) ?? '', v ? `Q${v.no}` : r.q_key, v?.topic ?? '', r.answer, r.correct ? 'yes' : 'no', r.at, String(r.retries)].map(csvField).join(','),
+      [labels.get(`${r.student}|${r.name}`) ?? '', v ? `Q${v.no}` : r.q_key, v?.topic ?? '', r.answer, r.correct ? 'yes' : 'no', r.at, String(r.retries), r.pasted === true ? 'yes' : r.pasted === false ? 'no' : ''].map(csvField).join(','),
     )
   }
   return '﻿' + lines.join('\r\n') + '\r\n'

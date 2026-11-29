@@ -6,7 +6,7 @@ import { REVEAL_MODES, setReveal, testStatus, type HomeStats, type RevealMode } 
 import { ApiError } from '../core/voteApi'
 import { homeUrl } from '../core/homeLink'
 import { loadMyTests, rememberTest } from '../core/homeLocal'
-import { ago, averageScore, practiceLink, questionViews, sortQuestions, toCsv, topicsToPractise, type QuestionOrder, type QuestionView } from '../core/homeStats'
+import { ago, averageScore, duration, practiceLink, questionViews, sortQuestions, toCsv, topicsToPractise, type QuestionOrder, type QuestionView } from '../core/homeStats'
 import { loadTeacher, setClosed, type TeacherLoad } from '../core/homeTeacher'
 import { safeStore } from '../core/voteStorage'
 import { homeSet } from '../data/homework'
@@ -70,6 +70,13 @@ function QuestionCard({ v }: { v: QuestionView }) {
       </div>
       <div className="hw-meter" aria-hidden="true"><i style={{ width: v.share === null ? 0 : pct(v.share) }} /></div>
       <div className="hw-muted hw-note">{v.n === 0 ? 'Nobody has answered this question yet.' : `${pct(v.share ?? 0)} right on the first attempt · n = ${v.n} (${v.right} right)`}</div>
+      {(v.pastedShare !== null || v.medianS !== null) && (
+        <div className="hw-muted hw-note" data-testid={`tsig-${v.key}`}>
+          {v.pastedShare !== null && <span title="The editor saw that most of the query was pasted. A signal, not a verdict: a student may paste a query of their own.">{pct(v.pastedShare)} pasted{v.pastedN < v.n ? ` (of ${v.pastedN} answers with the signal)` : ''}</span>}
+          {v.pastedShare !== null && v.medianS !== null && ' · '}
+          {v.medianS !== null && <span>median {duration(v.medianS)} from joining to the first answer</span>}
+        </div>
+      )}
       {v.wrong.length > 0 && (
         <details className="hw-mist">
           <summary>Common mistakes</summary>

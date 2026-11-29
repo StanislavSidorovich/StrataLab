@@ -1,4 +1,4 @@
--- Quaera Lab: homework test, part 3: WHO MAY SEE THE RIGHT ANSWERS. Run it after 0004_homework.sql, once.
+-- Quaera Lab: homework test, part 3: WHO MAY SEE THE RIGHT ANSWERS, and the "pasted" signal and median time on the lecturer's page. Run it after 0004_homework.sql, once.
 --
 -- WHAT IT DOES: the lecturer chooses, per test, when students are shown the right answers: 'never', 'finish' (a student sees them
 -- after answering every scored question) or 'close' (everybody sees them once the lecturer closed the test or its last day passed).
@@ -8,6 +8,8 @@
 --   new        home_set_reveal(code, secret, reveal)    the lecturer sets the rule (also right after home_create)
 --   new        home_answers_reveal(code, token)         {allowed, mode, answers:{q_key: "B" | ["WHERE","HAVING"] | null}}
 --   replaced   home_status   (adds `reveal`)           home_submit (no `right` any more)
+--              home_answer_ok (a write answer may carry `pasted`: boolean)
+--              home_stats (adds per question pasted_n, pasted, median_s; per row pasted)
 -- For a `write` question the answer is null: the server keeps only the hash of the right result, the reference query is part of
 -- the question set in the page, which the page shows once `allowed` is true.
 -- NOTE: the page itself carries the question sets, so this is a rule of fair play for the screens, not protection against a student
@@ -147,6 +149,142 @@ begin
 end;
 $$;
 
+-- Is the answer shaped like the question's kind wants? As in 0004, and a write answer may carry `pasted` (true / false: the editor saw
+-- that most of the query was pasted; a signal for the lecturer, never a verdict). Answers without it stay valid (older pages).
+create or replace function public.home_answer_ok(p_key jsonb, p_answer jsonb)
+returns boolean
+language plpgsql
+immutable
+set search_path = public
+as $$
+declare
+  v_kind text := p_key->>'kind';
+  x      text;
+begin
+  if v_kind = 'choice' then
+    return jsonb_typeof(p_answer) = 'string' and (p_answer #>> '{}') in ('A', 'B', 'C', 'D');
+  elsif v_kind in ('tap', 'type') then
+    if jsonb_typeof(p_answer) <> 'array' or jsonb_array_length(p_answer) <> jsonb_array_length(p_key->'accept') then return false; end if;
+    for x in select jsonb_array_elements_text(p_answer) loop
+      if x is null or char_length(x) > 30 then return false; end if;
+    end loop;
+    return true;
+  elsif v_kind = 'write' then
+    return jsonb_typeof(p_answer) = 'object'
+       and jsonb_typeof(p_answer->'sql') = 'string' and char_length(p_answer->>'sql') <= 4000
+       and (p_answer->>'hash') ~ '^[0-9a-f]{64}$'
+       and (p_answer->'pasted' is null or jsonb_typeof(p_answer->'pasted') = 'boolean');
+  end if;
+  return false;
+end;
+$$;
+
+-- The lecturer's numbers, for a test they hold the secret of; null for a wrong code or secret. Counts only FIRST answers.
+-- {title, set, closed, closes_at, students, started, finished, scored:[…],
+--  questions:[{q_key, n, right, share, top_wrong:[{answer, count, example}],     -- share = right / n (null when n = 0)
+--              pasted_n, pasted, median_s}],   -- 0005: answers that carry the paste signal, how many of them were mostly pasted, median seconds from joining to the first answer
+--  distribution:[{score, students}],                                              -- scored questions only; started students only
+--  rows:[{name, student, q_key, answer, correct, at, retries, pasted}]  -- pasted: true | false | null (an answer without the signal)}                   -- for the CSV; student = first 4 characters of the token
+-- "started" = at least one answer; "finished" = an answer to every scored question.
+-- top_wrong: up to 3 most common wrong answers; `answer` is the letter / gaps (or the result hash for write), `example` is the
+-- student's SQL for write (one of them) and the same text as `answer` otherwise.
+create or replace function public.home_stats(p_code text, p_secret uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  t         public.home_tests%rowtype;
+  v_scored  text[];
+  v_n_sc    int;
+  v_stud    int;
+  v_started int;
+  v_fin     int;
+  v_qs      jsonb;
+  v_dist    jsonb;
+  v_rows    jsonb;
+begin
+  if p_code is null or p_code !~ '^[A-Z2-9]{5}$' or p_secret is null then return null; end if;
+  select * into t from public.home_tests where code = p_code and secret = p_secret;
+  if not found then return null; end if;
+
+  select coalesce(array_agg(s #>> '{}'), '{}') into v_scored from jsonb_array_elements(t.scored) s;
+  v_n_sc := coalesce(array_length(v_scored, 1), 0);
+  select count(*) into v_stud from public.home_students where code = p_code;
+
+  -- per student: scored answers given and how many of them are right (started = at least one answer, finished = every scored one)
+  with per as (
+    select a.token,
+           (count(*) filter (where a.q_key = any (v_scored)))::int as scored_n,
+           (count(*) filter (where a.q_key = any (v_scored) and a.correct))::int as scored_ok
+      from public.home_answers a where a.code = p_code group by a.token
+  )
+  select count(*)::int, (count(*) filter (where scored_n = v_n_sc))::int into v_started, v_fin from per;
+
+  select coalesce(jsonb_agg(q order by ord), '[]'::jsonb) into v_qs
+  from (
+    select k.ord,
+      jsonb_build_object(
+        'q_key', k.q_key,
+        'n', coalesce(c.n, 0),
+        'right', coalesce(c.n_right, 0),
+        'share', case when coalesce(c.n, 0) = 0 then null else round(c.n_right::numeric / c.n, 4) end,
+        'pasted_n', coalesce(c.p_n, 0),
+        'pasted', coalesce(c.p_yes, 0),
+        'median_s', c.med_s,
+        'top_wrong', coalesce((
+          select jsonb_agg(jsonb_build_object('answer', w.label, 'count', w.cnt, 'example', w.example) order by w.cnt desc, w.label)
+          from (
+            select public.home_answer_label(a.answer) as label, count(*) as cnt,
+                   min(case when jsonb_typeof(a.answer) = 'object' then left(a.answer->>'sql', 300) else public.home_answer_label(a.answer) end) as example
+              from public.home_answers a
+             where a.code = p_code and a.q_key = k.q_key and not a.correct
+             group by public.home_answer_label(a.answer)
+             order by count(*) desc, public.home_answer_label(a.answer)
+             limit 3
+          ) w
+        ), '[]'::jsonb)
+      ) as q
+    from (select kk as q_key, row_number() over (order by length(kk), kk) as ord from jsonb_object_keys(t.answer_key) as kk) k
+    left join (
+      select a.q_key, count(*)::int as n, (count(*) filter (where a.correct))::int as n_right,
+             (count(*) filter (where jsonb_typeof(a.answer) = 'object' and jsonb_typeof(a.answer->'pasted') = 'boolean'))::int as p_n,
+             (count(*) filter (where jsonb_typeof(a.answer) = 'object' and a.answer->'pasted' = 'true'::jsonb))::int as p_yes,
+             round((percentile_cont(0.5) within group (order by greatest(0, extract(epoch from (a.created_at - s.created_at)))))::numeric)::int as med_s
+        from public.home_answers a join public.home_students s on s.code = a.code and s.token = a.token
+       where a.code = p_code group by a.q_key
+    ) c on c.q_key = k.q_key
+  ) x;
+
+  select coalesce(jsonb_agg(jsonb_build_object('score', g.score, 'students', coalesce(d.cnt, 0)) order by g.score), '[]'::jsonb) into v_dist
+  from generate_series(0, v_n_sc) as g(score)
+  left join (
+    select scored_ok, count(*)::int as cnt from (
+      select (count(*) filter (where a.q_key = any (v_scored) and a.correct))::int as scored_ok
+        from public.home_answers a where a.code = p_code group by a.token
+    ) per group by scored_ok
+  ) d on d.scored_ok = g.score;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'name', coalesce(s.name, ''), 'student', left(s.token::text, 4), 'q_key', a.q_key,
+      'answer', case when jsonb_typeof(a.answer) = 'object' then a.answer->>'sql' else public.home_answer_label(a.answer) end,
+      'correct', a.correct, 'at', a.created_at, 'retries', a.retries,
+      'pasted', case when jsonb_typeof(a.answer) = 'object' and jsonb_typeof(a.answer->'pasted') = 'boolean' then a.answer->'pasted' else null end) order by s.created_at, s.token, a.created_at), '[]'::jsonb)
+    into v_rows
+    from public.home_answers a join public.home_students s on s.code = a.code and s.token = a.token
+   where a.code = p_code;
+
+  return jsonb_build_object(
+    'title', t.title, 'set', t.set_id, 'closed', not public.home_is_open(t), 'closes_at', t.closes_at,
+    'students', v_stud, 'started', v_started, 'finished', v_fin, 'scored', t.scored,
+    'questions', v_qs, 'distribution', v_dist, 'rows', v_rows);
+end;
+$$;
+
+revoke all on function public.home_answer_ok(jsonb, jsonb) from public;
+revoke all on function public.home_stats(text, uuid) from public;
+grant execute on function public.home_stats(text, uuid) to anon, authenticated;
 revoke all on function public.home_status(text) from public;
 revoke all on function public.home_set_reveal(text, uuid, text) from public;
 revoke all on function public.home_submit(text, uuid, text, jsonb) from public;

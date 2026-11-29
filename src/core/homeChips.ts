@@ -1,5 +1,12 @@
 // The buttons above the query box of a homework question (src/ui/HomeParts.tsx `QueryChips`): where a tapped word goes. Pure.
 
+/**
+ * Was the submitted query mostly pasted? The editor remembers the longest single paste (in characters); the signal is on when that
+ * paste was longer than 40 characters or was at least half of the final text. Chips, typing and autocorrect never paste. An empty text is not pasted.
+ * An honest signal for the lecturer, not a verdict: a student may have copied a query of their own from Lab.
+ */
+export const pastedMostly = (longestPaste: number, finalLength: number): boolean => finalLength > 0 && longestPaste > 0 && (longestPaste > 40 || longestPaste * 2 >= finalLength)
+
 /** Where the next chip goes, as `a..b` of the text (the caret, or the selection that the chip replaces). */
 export interface Sel {
   a: number

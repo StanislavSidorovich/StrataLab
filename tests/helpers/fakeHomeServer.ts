@@ -141,7 +141,11 @@ export class FakeHomeServer {
         w.count++
         wrong.set(l, w)
       }
+      const sig = r.filter((x) => typeof (x.answer as Obj)?.pasted === 'boolean')
+      const times = r.map((x) => Math.max(0, Math.round((x.at - (this.students.get(a.p_code)?.get(x.token)?.at ?? x.at)) / 1000))).sort((p, q2) => p - q2)
+      const med = times.length ? (times.length % 2 ? times[(times.length - 1) / 2] : Math.round((times[times.length / 2 - 1] + times[times.length / 2]) / 2)) : null
       return {
+        ...(this.no0005 ? {} : { pasted_n: sig.length, pasted: sig.filter((x) => (x.answer as Obj).pasted === true).length, median_s: med }),
         q_key: q, n: r.length, right: r.filter((x) => x.correct).length, share: r.length ? r.filter((x) => x.correct).length / r.length : null,
         top_wrong: [...wrong.entries()].sort((x, y) => y[1].count - x[1].count || (x[0] < y[0] ? -1 : 1)).slice(0, 3).map(([answer, w]) => ({ answer, count: w.count, example: w.example })),
       }
@@ -157,7 +161,7 @@ export class FakeHomeServer {
     return {
       title: t.title, set: t.set, closed: !this.open(t), closes_at: new Date(t.closesAt).toISOString(), students: names.size, started: per.size,
       finished: [...per.values()].filter((p) => p.scoredN === t.scored.length).length, scored: t.scored, questions, distribution,
-      rows: rows.map((x) => ({ name: names.get(x.token)?.name ?? '', student: x.token.slice(0, 4), q_key: x.q, answer: typeof x.answer === 'object' && !Array.isArray(x.answer) ? (x.answer as Obj).sql : label(x.answer), correct: x.correct, at: new Date(x.at).toISOString(), retries: x.retries })),
+      rows: rows.map((x) => ({ name: names.get(x.token)?.name ?? '', student: x.token.slice(0, 4), q_key: x.q, answer: typeof x.answer === 'object' && !Array.isArray(x.answer) ? (x.answer as Obj).sql : label(x.answer), correct: x.correct, at: new Date(x.at).toISOString(), retries: x.retries, ...(this.no0005 ? {} : { pasted: typeof (x.answer as Obj)?.pasted === 'boolean' ? (x.answer as Obj).pasted : null }) })),
     }
   }
 
