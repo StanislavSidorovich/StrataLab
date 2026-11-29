@@ -62,7 +62,8 @@ describe('the ladder: shape', () => {
     expect(HOME_SETS.joins.questions.filter((q) => q.kind !== 'write').length).toBeGreaterThan(HOME_SETS.joins.questions.length / 2)
   })
   it('every question of the first version is in exactly one new set (nothing was dropped)', () => {
-    const text = (q: HomeSet['questions'][number]) => q.text
+    // starter's q8 was reworded (same query): a write question is told by its reference query, the others by their text
+    const text = (q: HomeSet['questions'][number]) => (q.kind === 'write' ? q.reference : q.text)
     const old = HOME_SETS.basics.questions.map(text)
     const now = NEW.flatMap((id) => HOME_SETS[id].questions.map(text))
     for (const t of old) expect(now.filter((x) => x === t), t.slice(0, 40)).toHaveLength(1)
@@ -165,9 +166,38 @@ describe('the ladder: on the data', () => {
     expect(await other('joins', 'q7', q7.replace('AND o.status', 'OR o.status'))).not.toBe(await right('joins', 'q7'))
     expect(await other('joins', 'q7', "SELECT c.customer_id AS id, c.full_name AS n FROM demo.customers c WHERE c.city = 'Porto' AND EXISTS (SELECT 1 FROM demo.orders o WHERE o.customer_id = c.customer_id AND o.status = 'returned') ORDER BY 1")).toBe(await right('joins', 'q7'))
     // advanced q5, q6 (as in homeBasics): the same reference queries
-    expect(await other('advanced', 'q5', "SELECT c.customer_id, c.full_name FROM demo.customers c LEFT JOIN demo.orders o ON o.customer_id = c.customer_id WHERE o.status <> 'delivered' ORDER BY c.customer_id")).not.toBe(await right('advanced', 'q5'))
-    expect(await other('advanced', 'q6', W('advanced', 'q6').reference.replace('DISTINCT ', ''))).not.toBe(await right('advanced', 'q6'))
+    expect(await other('advanced', 'q6', "SELECT c.customer_id, c.full_name FROM demo.customers c LEFT JOIN demo.orders o ON o.customer_id = c.customer_id WHERE o.status <> 'delivered' ORDER BY c.customer_id")).not.toBe(await right('advanced', 'q6'))
+    expect(await other('advanced', 'q7', W('advanced', 'q7').reference.replace('DISTINCT ', ''))).not.toBe(await right('advanced', 'q7'))
   }, 60_000)
+
+  it('traps: every trap runs, differs from the reference and from the other traps, and says why', async () => {
+    let seen = 0
+    for (const id of NEW) {
+      for (const q of HOME_SETS[id].questions.filter((x): x is WriteQuestion => x.kind === 'write' && !!x.traps)) {
+        const right = await hashOf(run(q.reference), q)
+        const hashes: string[] = []
+        for (const t of q.traps!) {
+          const h = await hashOf(run(t.sql), q)
+          expect(h, `${id} ${q.key}: a trap gives the right result: ${t.sql}`).not.toBe(right)
+          expect(hashes, `${id} ${q.key}: two traps give the same result`).not.toContain(h)
+          expect(t.why.length).toBeGreaterThan(40)
+          hashes.push(h)
+          seen++
+        }
+      }
+    }
+    expect(seen).toBeGreaterThanOrEqual(8)
+    // starter q8: the owner's own mistakes are among the traps: BETWEEN misses 2025, DESC is the right rows in the wrong order
+    const q8 = W('starter', 'q8')
+    expect(q8.traps!.map((t) => t.sql).some((s) => /BETWEEN/.test(s))).toBe(true)
+    expect(q8.traps!.map((t) => t.sql).some((s) => /DESC/.test(s))).toBe(true)
+    const rows = (sql: string) => run(sql).rows.map((r) => r.join('|'))
+    const ref = rows(q8.reference)
+    const desc = rows(q8.traps!.find((t) => /DESC/.test(t.sql))!.sql)
+    expect([...desc].sort()).toEqual([...ref].sort())
+    expect(desc).not.toEqual(ref)
+    expect(rows(q8.traps!.find((t) => /BETWEEN/.test(t.sql))!.sql).length).toBeLessThan(ref.length)
+  }, 90_000)
 
   it('write: an empty result and a query with the wrong tables have their own fingerprints', async () => {
     const q = W('joins', 'q7')
@@ -252,5 +282,11 @@ describe('the ladder: on the data', () => {
     expect(run("SELECT COUNT(DISTINCT c.customer_id) FROM demo.orders o JOIN demo.customers c ON c.customer_id = o.customer_id WHERE c.city = 'Berlin'").rows[0][0]).toBe(29)
     expect(run('SELECT p.category, SUM(i.quantity) u FROM demo.order_items i JOIN demo.products p ON p.product_id = i.product_id GROUP BY p.category ORDER BY u DESC').rows[0]).toEqual(['Equipment', '1465'])
     expect(run(W('joins', 'q7').reference).rows).toHaveLength(19)
+    // starter q2 (NULLIF in the WHERE) and q8
+    const nl = (c: string) => num(`SELECT COUNT(*) FROM demo.customers WHERE NULLIF(channel, 'ads') ${c}`)
+    expect([nl('IS NULL'), nl('IS NOT NULL'), nl('= NULL'), nl("= ''")]).toEqual([49, 151, 0, 0])
+    expect(run(W('starter', 'q8').reference).rows).toHaveLength(19)
+    expect(num("SELECT COUNT(*) FROM demo.customers WHERE city = 'Lisbon' AND signup_date BETWEEN '2024-01-01' AND '2024-12-31'")).toBe(11)
+    expect(run("SELECT MAX(signup_date) FROM demo.customers WHERE city = 'Lisbon'").rows[0][0]).toMatch(/2025/)
   }, 60_000)
 })

@@ -3,11 +3,26 @@
 // version of the test (basics.ts), four are new. Numbers in the explanations are facts of the demo shop (checked in tests/homeSets.test.ts).
 import type { ChoiceQuestion, Explained, GapQuestion, HomeSet, WriteQuestion } from './types'
 import { DEMO_PANEL } from './tables'
-import { Q1, Q2, Q3, Q5 } from './basics'
+import { Q1, Q3, Q5 } from './basics'
 import { kwErr, msg, norm, notInGroup, synErr } from './msgs'
 
 const T1: ChoiceQuestion = { ...Q1, key: 'q1', level: 1 }
-const T2: ChoiceQuestion = { ...Q2, key: 'q2', level: 1 }
+const nl = (c: string) => `SELECT customer_id, full_name, channel\nFROM demo.customers\nWHERE NULLIF(channel, 'ads') ${c}\nORDER BY customer_id;`
+
+// The demo shop has no NULL in any column, so the plain NULL question makes NULLs with NULLIF straight in the WHERE (no subquery).
+// The right letter stays C, as in the first version of this question, so a test made earlier keeps a consistent key.
+const T2: ChoiceQuestion = {
+  key: 'q2', level: 1, kind: 'choice', scored: true, topic: 'WHERE with NULL', practiceAt: 'null', tables: ['customers'],
+  text: "NULLIF(channel, 'ads') gives NULL for a customer who came from ads, and the channel itself for everybody else. Which condition lists the customers who came from ads?",
+  sqls: [nl('IS NOT NULL'), nl('= NULL'), nl('IS NULL'), nl("= ''")],
+  errs: [null, null, null, null], right: 2, idea: 'NULL means unknown, so = and <> never match it. Only IS NULL and IS NOT NULL do.',
+  whys: [
+    'IS NOT NULL keeps the opposite group: everybody whose channel is not ads, 151 of the 200 customers.',
+    'Tempting, because = is the test we use everywhere. But NULL is unknown, so nothing equals it. The condition is never true: a valid query with an empty result (0 rows).',
+    'Right. NULLIF turned the channel ads into NULL, so IS NULL keeps exactly the 49 customers who came from ads.',
+    "'' is an empty text, which is not NULL, and no customer has an empty channel. Nothing matches: a valid query with an empty result (0 rows).",
+  ],
+}
 
 const T3: GapQuestion = {
   key: 'q3', level: 1, kind: 'tap', scored: true, topic: 'WHERE with AND / OR', practiceAt: 'where', tables: ['customers'],
@@ -80,7 +95,23 @@ const T6: ChoiceQuestion = {
 }
 
 const T7: GapQuestion = { ...Q3, key: 'q7', level: 2 }
-const T8: WriteQuestion = { ...Q5, key: 'q8', level: 2 }
+const T8: WriteQuestion = {
+  key: 'q8', level: 2, kind: 'write', scored: true, topic: 'WHERE with AND / OR', practiceAt: 'where', tables: ['customers'],
+  text: 'Write a query on customers that lists the customers from Lisbon who signed up on 1 January 2024 or later (that is 2024 and 2025). Return customer_id, full_name and signup_date, in this order. Oldest signup first (ascending); customers with the same date by customer_id.',
+  hint: "Dates compare like text in order: signup_date >= '2024-01-01' keeps 2024 and later.",
+  chips: ['>=', "'2024-01-01'", "'Lisbon'", 'ASC'],
+  reference: Q5.reference,
+  ordered: true,
+  idea: Q5.idea,
+  whyOk: Q5.whyOk,
+  whyWrong: Q5.whyWrong,
+  traps: [
+    { sql: Q5.reference.replace('AND', 'OR'), why: 'With OR a customer passes when EITHER condition is true, so everybody who signed up in 2024 or later is included, whatever the city. Both conditions must hold for the same customer: join them with AND.' },
+    { sql: Q5.reference.replace(">= '2024-01-01'", "BETWEEN '2024-01-01' AND '2024-12-31'"), why: "\"2024 or later\" includes 2025 too. BETWEEN '2024-01-01' AND '2024-12-31' stops at the end of 2024 and misses the later signups. A condition with no upper end is signup_date >= '2024-01-01'." },
+    { sql: Q5.reference.replace('ORDER BY signup_date,', 'ORDER BY signup_date DESC,'), why: 'The rows are right, the order is not: oldest signup first is ascending order, which is the default. Write ORDER BY signup_date without DESC.' },
+    { sql: Q5.reference.replace("city = 'Lisbon' AND ", ''), why: "The result has customers of every city. Add the condition city = 'Lisbon' and join it to the date condition with AND." },
+  ],
+}
 
 export const STARTER: HomeSet = {
   id: 'starter',

@@ -61,6 +61,16 @@ export interface WriteQuestion extends Base {
   whyWrong: string
   /** more specific reasons, tried in order before whyWrong */
   hints?: readonly { test: RegExp; why: string }[]
+  /**
+   * Typical wrong queries with the reason for each. The student's browser runs them and compares the fingerprint of their result with
+   * the fingerprint of every trap (no server involved); the first that matches replaces the general reason. Each must differ from the
+   * reference and from the other traps (tests/homeSets.test.ts).
+   */
+  traps?: readonly { sql: string; why: string }[]
+  /** a short line under the question text, for a question students misread */
+  hint?: string
+  /** more buttons over the query box for this question (the chips every question has stay) */
+  chips?: readonly string[]
 }
 
 export type HomeQuestion = ChoiceQuestion | GapQuestion | WriteQuestion

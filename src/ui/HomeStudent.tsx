@@ -58,8 +58,10 @@ function draftFromAnswer(q: HomeQuestion, a: HomeAnswer | undefined): Draft {
   return d
 }
 
+const ORDER_WHY = 'The rows are right, but they are in another order than the question asks. Check ORDER BY: ascending is the default, DESC reverses it, and a second column breaks ties.'
+
 /** Why an attempt is right or wrong, from what was sent (no engine needed). */
-function reasonFor(q: HomeQuestion, answer: HomeAnswer, correct: boolean): { why: string; err?: string } {
+function reasonFor(q: HomeQuestion, answer: HomeAnswer, correct: boolean, stored?: string): { why: string; err?: string } {
   if (q.kind === 'choice') {
     const i = LETTERS.indexOf(answer as (typeof LETTERS)[number])
     return { why: (q.whys[i] ?? '') + (correct ? '' : ' ' + q.idea), err: q.errs[i] ?? undefined }
@@ -67,7 +69,8 @@ function reasonFor(q: HomeQuestion, answer: HomeAnswer, correct: boolean): { why
   if (q.kind === 'write') {
     const sql = typeof answer === 'object' && !Array.isArray(answer) ? answer.sql : ''
     if (correct) return { why: q.whyOk }
-    return { why: (q.hints?.find((h) => h.test.test(sql))?.why ?? q.whyWrong) + ' ' + q.idea }
+    // the trap the result matched (or the order), found in this browser when the answer was sent, comes first
+    return { why: (stored ?? q.hints?.find((h) => h.test.test(sql))?.why ?? q.whyWrong) + (stored ? '' : ' ' + q.idea) }
   }
   const ex = q.explain(answer as string[])
   return { why: ex.why + (correct || ex.err || q.kind === 'tap' ? '' : ' ' + q.idea), err: ex.err }
@@ -185,6 +188,7 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
   const [online, setOnline] = useState(typeof navigator === 'undefined' || navigator.onLine !== false)
   const inflight = useRef(new Set<string>())
   const refs = useRef<Record<string, HomeResult | null>>({})
+  const traps = useRef<Record<string, string[]>>({})
   const [labHash, setLabHash] = useState<string | null>(null)
   const [reveal, setReveal] = useState<HomeReveal | null>(null)
 
@@ -307,6 +311,7 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
     let answer: HomeAnswer
     let sql = ''
     const detail: Detail = {}
+    let why: string | undefined
     inflight.current.add(x.key)
     setBusy((b) => ({ ...b, [x.key]: true }))
     setNotice((n) => ({ ...n, [x.key]: '' }))
@@ -347,12 +352,16 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
           detail.exp = exp
           const dd = compareRows(mine, exp, x.ordered)
           detail.diff = { d: dd, text: describeDiff(mine, exp, dd) }
+          if (dd.orderOnly) why = ORDER_WHY
         }
+        if (!detail.diff?.d.same) why = (await trapWhy(x, answer.hash)) ?? why
       }
       const r = await sendAnswer(code, localRef.current, x.key, answer, sql)
       commit(r.local)
       const o = r.outcome
       if (o.kind === 'result') {
+        const a = r.local.answers[x.key]
+        if (why && a && !a.correct) commit({ ...r.local, answers: { ...r.local.answers, [x.key]: { ...a, why } } })
         setRetrying((m) => ({ ...m, [x.key]: false }))
         setDetails((m) => ({ ...m, [x.key]: detail }))
       } else if (o.kind === 'queued') {
@@ -381,6 +390,24 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
       detail.noOutput = true
       if (e instanceof HomeRunError && e.problem === 'sql') detail.err ??= e.message
     }
+  }
+
+  /** The reason of the first trap whose result has the same fingerprint as the student's (the traps run here, once per question). */
+  async function trapWhy(x: WriteQuestion, hash: string): Promise<string | undefined> {
+    if (!x.traps?.length) return undefined
+    if (!(x.key in traps.current)) {
+      const hashes: string[] = []
+      for (const t of x.traps) {
+        try {
+          hashes.push(await resultHash(await runHomeQuery(t.sql), x.ordered))
+        } catch {
+          hashes.push('')
+        }
+      }
+      traps.current[x.key] = hashes
+    }
+    const i = traps.current[x.key].indexOf(hash)
+    return i >= 0 ? x.traps[i].why : undefined
   }
 
   async function reference(x: WriteQuestion): Promise<HomeResult | null> {
@@ -450,7 +477,7 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
   const wait = waiting(q.key)
   const locked = (!!ans && !retrying[q.key]) || wait
   const detail = details[q.key] ?? {}
-  const reason = ans ? reasonFor(q, ans.answer, ans.correct) : null
+  const reason = ans ? reasonFor(q, ans.answer, ans.correct, ans.why) : null
   const level = set.levels.find((l) => l.level === q.level)!
 
   return (
@@ -602,8 +629,9 @@ function WriteBox({ set, q, d, locked, busy, patch, onSubmit }: { set: HomeSet; 
   }, [d.text])
   return (
     <>
+      {q.hint && <p className="hw-hint" data-testid="write-hint">{q.hint}</p>}
       <p className="hw-note">Tables for this question: {q.tables.map((t, i) => <span key={t}>{i > 0 && ', '}<b>{t}</b></span>)} (schema demo). Their columns and sample rows are next to the question. Only SELECT runs here; it never changes the data.</p>
-      {!locked && <QueryChips set={set} tables={q.tables} onInsert={insert} />}
+      {!locked && <QueryChips set={set} tables={q.tables} extra={q.chips} onInsert={insert} />}
       <textarea ref={ta} className="hw-text" value={d.text} readOnly={locked} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" placeholder="Type your query here, or tap the buttons above" aria-label="Your query" onChange={(e) => { const v = e.target.value; patch(v === '' ? { text: '', paste: 0 } : { text: v }); remember() }} onPaste={(e) => { const n = e.clipboardData?.getData('text').length ?? 0; patch((cur) => ({ paste: Math.max(cur.paste ?? 0, n) })) }} onSelect={remember} onKeyUp={remember} onClick={remember} onBlur={remember} />
       {!locked && <div className="hw-row" style={{ marginTop: 12 }}><button className="hw-btn primary" disabled={busy || d.text.trim() === ''} onClick={onSubmit}>{busy ? 'Running…' : 'Run and check'}</button></div>}
     </>

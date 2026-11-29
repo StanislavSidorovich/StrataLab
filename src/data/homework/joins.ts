@@ -72,7 +72,13 @@ const J5: GapQuestion = {
   },
 }
 
-const J6: WriteQuestion = { ...Q6, key: 'q6', level: 2 }
+const J6: WriteQuestion = {
+  ...Q6, key: 'q6', level: 2,
+  traps: [
+    { sql: Q6.reference.replace('SUM(i.quantity)', 'COUNT(*)'), why: 'COUNT(*) counts order lines, but the task asks for units: a line with quantity 3 is 3 units, so the quantities must be added up with SUM(i.quantity).' },
+    { sql: Q6.reference.replace('SUM(i.quantity) AS units', 'COUNT(DISTINCT i.order_id) AS units'), why: 'COUNT(DISTINCT i.order_id) counts the different orders, not the units sold. Units are the sum of the quantity column.' },
+  ],
+}
 
 const J7: WriteQuestion = {
   key: 'q7', level: 2, kind: 'write', scored: true, topic: 'JOIN with a filter', practiceAt: 'inner-join', tables: ['customers', 'orders'],
@@ -82,6 +88,10 @@ const J7: WriteQuestion = {
   idea: 'Join the customers to their orders, keep the rows where both conditions hold, and let each customer appear once, whatever the number of returned orders.',
   whyOk: 'Your query returns the same customers as the expected one: one join, both conditions, each customer once.',
   whyWrong: 'The result differs. Check the join on customer_id, that BOTH conditions are there (the city and the status), and that each customer appears once.',
+  traps: [
+    { sql: "SELECT c.customer_id, c.full_name\nFROM demo.customers AS c\nJOIN demo.orders AS o ON o.customer_id = c.customer_id\nWHERE c.city = 'Porto' AND o.status = 'returned'\nORDER BY c.customer_id;", why: 'Without DISTINCT a customer with two returned orders appears twice, one row per order. Each customer must appear once.' },
+    { sql: "SELECT DISTINCT c.customer_id, c.full_name\nFROM demo.customers AS c\nJOIN demo.orders AS o ON o.customer_id = c.customer_id\nWHERE c.city = 'Porto' OR o.status = 'returned'\nORDER BY c.customer_id;", why: 'With OR a customer passes when EITHER condition holds: every customer of Porto and every customer with a returned order. Both must hold for the same customer, so AND.' },
+  ],
   hints: [
     { test: /^(?![\s\S]*\b(distinct|group\s+by|exists)\b)/i, why: 'A customer with two returned orders gives two rows, one per order. DISTINCT (or GROUP BY) makes each customer appear once.' },
   ],

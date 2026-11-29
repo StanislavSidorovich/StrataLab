@@ -206,3 +206,6 @@ button.hw-gap.fill:disabled { color: var(--accent); }
 .hw-select { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); max-width: 100%; }
 .hw-opt-note { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
 .hw-confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+
+.hw-hint { margin: 0 0 10px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 6px; font-size: 14px; }
+.hw-qchip.hint { border-color: var(--accent); background: var(--accent-soft); }

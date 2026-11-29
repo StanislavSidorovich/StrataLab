@@ -19,6 +19,8 @@ export interface LocalAnswer {
   /** true when that attempt is the one that counts */
   counted: boolean
   retries: number
+  /** write: the page's reason for a wrong answer that matched a trap or only differs in order (kept so a reload shows it again) */
+  why?: string
 }
 
 export interface QueuedAnswer {
@@ -65,7 +67,7 @@ export function parseLocal(text: string | null, make: () => string = newToken): 
   if (isObj(raw.answers))
     for (const [k, v] of Object.entries(raw.answers))
       if (isObj(v) && okAnswer(v.answer) && typeof v.correct === 'boolean')
-        out.answers[k] = { answer: v.answer, sql: typeof v.sql === 'string' ? v.sql : '', correct: v.correct, counted: v.counted === true, retries: typeof v.retries === 'number' ? v.retries : 0 }
+        out.answers[k] = { answer: v.answer, sql: typeof v.sql === 'string' ? v.sql : '', correct: v.correct, counted: v.counted === true, retries: typeof v.retries === 'number' ? v.retries : 0, ...(typeof v.why === 'string' && v.why ? { why: v.why.slice(0, 600) } : {}) }
   if (isObj(raw.first)) for (const [k, v] of Object.entries(raw.first)) if (typeof v === 'boolean') out.first[k] = v
   if (Array.isArray(raw.queue)) for (const q of raw.queue) if (isObj(q) && typeof q.q === 'string' && okAnswer(q.answer)) out.queue.push({ q: q.q, answer: q.answer, sql: typeof q.sql === 'string' ? q.sql : '' })
   if (isObj(raw.flags)) for (const [k, v] of Object.entries(raw.flags)) if (v === true) out.flags[k] = true

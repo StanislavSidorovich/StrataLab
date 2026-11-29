@@ -80,10 +80,10 @@ describe('the rule for showing right answers', () => {
 describe('topics to revisit are listed once', () => {
   it('a self-check that repeats a topic adds nothing; its own topic loses the "Self-check:" prefix', () => {
     const l = freshLocal(() => T1)
-    const wrong = { ...l, first: { q1: false, q5: false, q6: false } }
-    // advanced: q1 "LEFT JOIN as an anti-join" (scored), q5 "Self-check: anti-join" (same practice section), q6 "Self-check: joins across four tables"
+    const wrong = { ...l, first: { q2: false, q6: false, q7: false } }
+    // advanced: q2 "LEFT JOIN as an anti-join" (scored), q6 "Self-check: anti-join" (same practice section), q7 "Self-check: joins across four tables"
     expect(topicsToPractise(ADVANCED, wrong).map((t) => t.topic)).toEqual(['LEFT JOIN as an anti-join', 'joins across four tables'])
-    expect(topicsToPractise(ADVANCED, { ...l, first: { q5: false } }).map((t) => t.topic)).toEqual(['anti-join'])
+    expect(topicsToPractise(ADVANCED, { ...l, first: { q6: false } }).map((t) => t.topic)).toEqual(['anti-join'])
     expect(plainTopic('Self-check: anti-join')).toBe('anti-join')
     expect(plainTopic('JOIN with GROUP BY')).toBe('JOIN with GROUP BY')
   })
