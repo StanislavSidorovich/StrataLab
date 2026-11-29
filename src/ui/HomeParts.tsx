@@ -124,3 +124,32 @@ export function CopyButton({ text, label = 'Copy' }: { text: string; label?: str
     </button>
   )
 }
+
+const WORDS = ['SELECT', 'FROM', 'WHERE', 'AND', 'GROUP BY', 'ORDER BY', 'DESC', 'COUNT(', 'SUM(', 'JOIN', 'ON']
+const MORE_WORDS = ['OR', 'NOT', 'IN', 'IS NULL', 'AS', 'HAVING', 'DISTINCT', 'LEFT JOIN', 'AVG(', 'MIN(', 'MAX(', 'TOP', 'ASC', 'LIKE']
+const SYMBOLS = ['*', ',', '=', '(', ')', "'"]
+const MORE_SYMBOLS = ['<>', '>', '<', ';']
+
+/**
+ * Buttons above the query box for writing on a phone: the tables of the question (as demo.name), their columns, the common words and a few
+ * symbols. A tap puts the text at the caret (with a space around it). The buttons never take the focus from the box, so the keyboard stays.
+ */
+export function QueryChips({ set, tables, onInsert }: { set: HomeSet; tables: readonly string[]; onInsert: (text: string) => void }) {
+  const cols = [...new Set(tables.flatMap((t) => set.tables[t]?.cols.map((c) => c.name) ?? []))]
+  const keep = (e: { preventDefault(): void }) => e.preventDefault()
+  const chip = (text: string, label = text, kind = '') => (
+    <button key={text} type="button" className={`hw-qchip ${kind}`} onMouseDown={keep} onPointerDown={keep} onClick={() => onInsert(text)}>{label}</button>
+  )
+  return (
+    <div className="hw-chips" role="group" aria-label="Buttons that put text into the query">
+      <div className="hw-qrow"><span className="l">Tables</span>{tables.map((t) => chip(`${set.schema}.${t}`, t, 'tbl'))}</div>
+      <div className="hw-qrow"><span className="l">Columns</span>{cols.map((c) => chip(c, c, 'col'))}</div>
+      <div className="hw-qrow"><span className="l">Words</span>{WORDS.map((w) => chip(w))}</div>
+      <div className="hw-qrow"><span className="l">Symbols</span>{SYMBOLS.map((w) => chip(w))}</div>
+      <details className="hw-qmore">
+        <summary>More words and symbols</summary>
+        <div className="hw-qrow">{[...MORE_WORDS, ...MORE_SYMBOLS].map((w) => chip(w))}</div>
+      </details>
+    </div>
+  )
+}

@@ -1,19 +1,20 @@
 // A student's homework test (`#home=<CODE>`): the server judges every answer (supabase/0004_homework.sql), this page shows the
 // question with the demo tables beside it, runs the student's own queries in the browser (DuckDB, SELECT only), keeps the answers
 // in localStorage so a closed tab can be resumed, and queues an answer when there is no network instead of guessing a verdict.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { compareRows, describeDiff, type RowDiff } from '../core/homeCompare'
-import { joinTest, testStatus, HOME_LIMITS, type HomeAnswer, type TestStatus } from '../core/homeApi'
+import { fetchReveal, joinTest, testStatus, HOME_LIMITS, type HomeAnswer, type HomeReveal, type TestStatus } from '../core/homeApi'
 import { flushQueue, loadLocal, saveLocal, sendAnswer, type HomeLocal } from '../core/homeLocal'
+import { insertChip, type Sel } from '../core/homeChips'
 import { resultHash } from '../core/homeNormalize'
-import { labQueriesHash, practiceHash, scoreOf, topicsToPractise } from '../core/homeResult'
+import { labQueriesHash, plainTopic, practiceHash, scoreOf, topicsToPractise } from '../core/homeResult'
 import { ApiError } from '../core/voteApi'
 import { safeStore } from '../core/voteStorage'
 import { LETTERS } from '../core/homeKey'
 import { homeSet } from '../data/homework'
 import type { ChoiceQuestion, GapQuestion, HomeQuestion, HomeSet, WriteQuestion } from '../data/homework/types'
 import { HomeRunError, engineFailed, runHomeQuery, warmUp, type HomeResult } from './homeRun'
-import { ResultTable, SqlBlock, SqlText, TablesFor } from './HomeParts'
+import { QueryChips, ResultTable, SqlBlock, SqlText, TablesFor } from './HomeParts'
 
 const store = safeStore(() => localStorage)
 const statusKey = (code: string) => `lab.home.${code}.status`
@@ -70,10 +71,32 @@ function reasonFor(q: HomeQuestion, answer: HomeAnswer, correct: boolean): { why
   return { why: ex.why + (correct || ex.err || q.kind === 'tap' ? '' : ' ' + q.idea), err: ex.err }
 }
 
-const rightText = (q: HomeQuestion, right: string | string[] | undefined): string | null => {
-  if (right === undefined) return null
-  if (q.kind === 'choice') return `Right answer: ${right}`
-  return Array.isArray(right) ? `Accepted: ${right.join(', ')}` : null
+/** The right answer of a question, as the server allowed it (a letter or the words of the gaps) or, for a query to write, the reference query of the set. */
+function RightView({ q, reveal }: { q: HomeQuestion; reveal: HomeReveal }) {
+  const a = reveal.answers[q.key]
+  if (q.kind === 'write') return <><div className="hw-cap">A query that gives the expected result</div><SqlBlock text={q.reference} /></>
+  if (q.kind === 'choice' && typeof a === 'string') {
+    const i = LETTERS.indexOf(a as (typeof LETTERS)[number])
+    return <><p className="hw-note"><b>Right answer: {a}</b></p>{q.sqls[i] && <SqlBlock text={q.sqls[i]} />}</>
+  }
+  if (Array.isArray(a)) return <><p className="hw-note"><b>Right answer: {a.join(', ')}</b></p><SqlBlock text={fillTpl(q.kind === 'tap' || q.kind === 'type' ? q.tpl : '', a)} /></>
+  return null
+}
+
+/** All the right answers, shown once the server lets this browser see them. */
+function RevealList({ set, reveal }: { set: HomeSet; reveal: HomeReveal | null }) {
+  if (!reveal?.allowed) return null
+  return (
+    <details className="hw-reveal" open>
+      <summary>Right answers</summary>
+      {set.questions.map((q, i) => (
+        <div key={q.key} className="hw-revq">
+          <h4>{i + 1}. {plainTopic(q.topic)}</h4>
+          <RightView q={q} reveal={reveal} />
+        </div>
+      ))}
+    </details>
+  )
 }
 
 export function StudentTest({ code }: { code: string }) {
@@ -161,6 +184,7 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
   const inflight = useRef(new Set<string>())
   const refs = useRef<Record<string, HomeResult | null>>({})
   const [labHash, setLabHash] = useState<string | null>(null)
+  const [reveal, setReveal] = useState<HomeReveal | null>(null)
 
   const commit = useCallback(
     (next: HomeLocal) => {
@@ -215,6 +239,23 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
   const score = scoreOf(set, local)
   const answered = questions.filter((x) => local.first[x.key] !== undefined).length
   const waiting = (key: string) => local.queue.some((w) => w.q === key)
+
+  // The right answers are the server's to give (home_answers_reveal): asked when a rule could allow them, never guessed. Before
+  // supabase/0005 is run the test has no rule, nothing is asked and nothing is shown.
+  const rule = status.reveal
+  const scoredDone = set.questions.every((x) => !x.scored || local.first[x.key] !== undefined)
+  useEffect(() => {
+    if (!rule || rule === 'never') return
+    if (rule === 'close' && !closed) return
+    if (rule === 'finish' && !scoredDone && !closed) return
+    let live = true
+    fetchReveal(code, local.token)
+      .then((r) => live && setReveal(r))
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [code, rule, closed, scoredDone, view, local.token])
 
   useEffect(() => {
     if (view !== 'end') return
@@ -359,6 +400,7 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
           <h1>The lecturer closed this test</h1>
           <p>Answers are no longer counted. {answered > 0 ? `Your result so far: ${score.score} of ${score.total}.` : 'You can still practise the topics.'}</p>
           <PracticeLinks set={set} local={local} labHash={labHash} all />
+          <RevealList set={set} reveal={reveal} />
         </div>
       </div>
     )
@@ -386,6 +428,7 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
             <div><b>no account</b><span>nothing to install</span></div>
           </div>
           <p className="hw-note">The first answer you submit on each question is the one that counts. You can go back to any question, look again and retry; a retry is not counted. {set.questions.some((x) => !x.scored) && 'The questions marked self-check are for practice and are not scored.'}</p>
+          {status.reveal && <p className="hw-note">{status.reveal === 'never' ? 'The right answers are not shown in this test, only whether you were right and why.' : status.reveal === 'finish' ? 'The right answers appear once you have answered every scored question.' : 'The right answers appear once your lecturer closes the test.'}</p>}
           <label className="hw-field">
             <span>Name or student number (your lecturer sees it)</span>
             <input type="text" maxLength={HOME_LIMITS.nameChars} value={local.name} placeholder="optional" onChange={(e) => commit({ ...localRef.current, name: e.target.value })} autoComplete="off" />
@@ -396,7 +439,7 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
       </div>
     )
 
-  if (view === 'end') return <>{banner}<End set={set} local={local} labHash={labHash} onGo={go} onBack={() => go(0)} /></>
+  if (view === 'end') return <>{banner}<End set={set} local={local} labHash={labHash} reveal={reveal} rule={status.reveal} onGo={go} onBack={() => go(0)} /></>
 
   const d = draftOf(q)
   const ans = local.answers[q.key]
@@ -440,7 +483,7 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
               <button className="hw-flag" aria-pressed={!!local.flags[q.key]} onClick={() => commit({ ...local, flags: { ...local.flags, [q.key]: !local.flags[q.key] } })}>⚑ {local.flags[q.key] ? 'Flagged' : 'Flag to review'}</button>
             </div>
             <h2 className="hw-q">{q.text}</h2>
-            <QuestionBody q={q} d={d} locked={locked} busy={isBusy} patch={(p) => patchDraft(q, p)} onSubmit={() => void submit(q)} ans={ans} />
+            <QuestionBody set={set} q={q} d={d} locked={locked} busy={isBusy} patch={(p) => patchDraft(q, p)} onSubmit={() => void submit(q)} ans={ans} />
             <details className="hw-tables-narrow">
               <summary>Tables for this question ({q.tables.length})</summary>
               <TablesFor set={set} names={q.tables} />
@@ -460,7 +503,7 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
             </div>
           )}
           {ans && reason && (
-            <Feedback q={q} ans={ans} reason={reason} detail={detail} onRetry={() => { setRetrying((m) => ({ ...m, [q.key]: true })); setDetails((m) => ({ ...m, [q.key]: {} })) }} i={cur} n={questions.length} go={go} done={() => setView('end')} />
+            <Feedback q={q} ans={ans} reason={reason} detail={detail} reveal={reveal} onRetry={() => { setRetrying((m) => ({ ...m, [q.key]: true })); setDetails((m) => ({ ...m, [q.key]: {} })) }} i={cur} n={questions.length} go={go} done={() => setView('end')} />
           )}
         </div>
         <aside className="hw-side">
@@ -495,16 +538,9 @@ function ProblemBox({ detail }: { detail: Detail }) {
   )
 }
 
-function QuestionBody({ q, d, locked, busy, patch, onSubmit, ans }: { q: HomeQuestion; d: Draft; locked: boolean; busy: boolean; patch: (p: Patch) => void; onSubmit: () => void; ans: HomeLocal['answers'][string] | undefined }) {
+function QuestionBody({ set, q, d, locked, busy, patch, onSubmit, ans }: { set: HomeSet; q: HomeQuestion; d: Draft; locked: boolean; busy: boolean; patch: (p: Patch) => void; onSubmit: () => void; ans: HomeLocal['answers'][string] | undefined }) {
   if (q.kind === 'choice') return <ChoiceBody q={q} d={d} locked={locked} busy={busy} patch={patch} onSubmit={onSubmit} ans={ans} />
-  if (q.kind === 'write')
-    return (
-      <>
-        <p className="hw-note">Tables for this question: {q.tables.map((t, i) => <span key={t}>{i > 0 && ', '}<b>{t}</b></span>)} (schema demo). Their columns and sample rows are next to the question. Only SELECT runs here; it never changes the data.</p>
-        <textarea className="hw-text" value={d.text} readOnly={locked} spellCheck={false} placeholder="Type your query here" aria-label="Your query" onChange={(e) => patch({ text: e.target.value })} />
-        {!locked && <div className="hw-row" style={{ marginTop: 12 }}><button className="hw-btn primary" disabled={busy || d.text.trim() === ''} onClick={onSubmit}>{busy ? 'Running…' : 'Run and check'}</button></div>}
-      </>
-    )
+  if (q.kind === 'write') return <WriteBox set={set} q={q} d={d} locked={locked} busy={busy} patch={patch} onSubmit={onSubmit} />
   const parts = q.tpl.split(/\{(\d)\}/)
   const ready = d.gaps.length === q.accept.length && d.gaps.every((g) => g.trim() !== '')
   return (
@@ -538,6 +574,39 @@ function QuestionBody({ q, d, locked, busy, patch, onSubmit, ans }: { q: HomeQue
   )
 }
 
+function WriteBox({ set, q, d, locked, busy, patch, onSubmit }: { set: HomeSet; q: WriteQuestion; d: Draft; locked: boolean; busy: boolean; patch: (p: Patch) => void; onSubmit: () => void }) {
+  const ta = useRef<HTMLTextAreaElement>(null)
+  const sel = useRef<Sel | null>(null)
+  const pending = useRef<number | null>(null)
+  const remember = () => {
+    const t = ta.current
+    if (t) sel.current = { a: t.selectionStart, b: t.selectionEnd }
+  }
+  const insert = (tok: string) => {
+    if (locked) return
+    patch((cur) => {
+      const r = insertChip(cur.text, sel.current, tok)
+      sel.current = { a: r.caret, b: r.caret }
+      pending.current = r.caret
+      return { text: r.text }
+    })
+  }
+  useLayoutEffect(() => {
+    if (pending.current !== null && ta.current) {
+      ta.current.setSelectionRange(pending.current, pending.current)
+      pending.current = null
+    }
+  }, [d.text])
+  return (
+    <>
+      <p className="hw-note">Tables for this question: {q.tables.map((t, i) => <span key={t}>{i > 0 && ', '}<b>{t}</b></span>)} (schema demo). Their columns and sample rows are next to the question. Only SELECT runs here; it never changes the data.</p>
+      {!locked && <QueryChips set={set} tables={q.tables} onInsert={insert} />}
+      <textarea ref={ta} className="hw-text" value={d.text} readOnly={locked} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" placeholder="Type your query here, or tap the buttons above" aria-label="Your query" onChange={(e) => { patch({ text: e.target.value }); remember() }} onSelect={remember} onKeyUp={remember} onClick={remember} onBlur={remember} />
+      {!locked && <div className="hw-row" style={{ marginTop: 12 }}><button className="hw-btn primary" disabled={busy || d.text.trim() === ''} onClick={onSubmit}>{busy ? 'Running…' : 'Run and check'}</button></div>}
+    </>
+  )
+}
+
 function ChoiceBody({ q, d, locked, busy, patch, onSubmit, ans }: { q: ChoiceQuestion; d: Draft; locked: boolean; busy: boolean; patch: (p: Patch) => void; onSubmit: () => void; ans: HomeLocal['answers'][string] | undefined }) {
   return (
     <>
@@ -557,9 +626,9 @@ function ChoiceBody({ q, d, locked, busy, patch, onSubmit, ans }: { q: ChoiceQue
   )
 }
 
-function Feedback({ q, ans, reason, detail, onRetry, i, n, go, done }: { q: HomeQuestion; ans: HomeLocal['answers'][string]; reason: { why: string; err?: string }; detail: Detail; onRetry: () => void; i: number; n: number; go: (i: number) => void; done: () => void }) {
+function Feedback({ q, ans, reason, detail, reveal, onRetry, i, n, go, done }: { q: HomeQuestion; ans: HomeLocal['answers'][string]; reason: { why: string; err?: string }; detail: Detail; reveal: HomeReveal | null; onRetry: () => void; i: number; n: number; go: (i: number) => void; done: () => void }) {
   const err = detail.err ?? reason.err
-  const right = !ans.correct ? rightText(q, ans.right) : null
+  const showRight = !ans.correct && !!reveal?.allowed && q.key in reveal.answers
   return (
     <div className={`hw-fb ${ans.correct ? 'ok' : 'bad'}`} role="status">
       <header>
@@ -584,9 +653,9 @@ function Feedback({ q, ans, reason, detail, onRetry, i, n, go, done }: { q: Home
         )}
         {detail.mine && !detail.exp && <><div className="hw-cap">Your output</div><ResultTable header={detail.mine.header} rows={detail.mine.rows} more={detail.mine.more} /></>}
         {detail.noOutput && !detail.res && !detail.mine && !err && <p className="hw-note">The output is not shown (the query engine is not ready). The verdict does not depend on it.</p>}
-        {right && <p className="hw-note">{right}</p>}
         <div className="why"><h3>Why</h3><p>{reason.why}</p></div>
         {q.kind === 'write' && !ans.correct && ans.sql && <><div className="hw-cap">Your query</div><SqlBlock text={ans.sql} /></>}
+        {showRight && reveal && <RightView q={q} reveal={reveal} />}
       </div>
       <div className="hw-row" style={{ padding: '0 16px 6px' }}>
         {!ans.correct && ans.retries < HOME_LIMITS.retries && <button className="hw-btn" onClick={onRetry}>Try again</button>}
@@ -631,7 +700,7 @@ function PracticeLinks({ set, local, labHash, all }: { set: HomeSet; local: Home
   )
 }
 
-function End({ set, local, labHash, onGo, onBack }: { set: HomeSet; local: HomeLocal; labHash: string | null; onGo: (i: number) => void; onBack: () => void }) {
+function End({ set, local, labHash, reveal, rule, onGo, onBack }: { set: HomeSet; local: HomeLocal; labHash: string | null; reveal: HomeReveal | null; rule: TestStatus['reveal']; onGo: (i: number) => void; onBack: () => void }) {
   const s = scoreOf(set, local)
   const topics = topicsToPractise(set, local)
   const waitingN = local.queue.length
@@ -646,7 +715,7 @@ function End({ set, local, labHash, onGo, onBack }: { set: HomeSet; local: HomeL
         {s.open.length > 0 && (
           <div className="hw-warn">
             {s.open.length} question{s.open.length > 1 ? 's are' : ' is'} not answered:{' '}
-            {s.open.map((x, n) => <span key={x.key}>{n > 0 && ', '}<a href="#home-q" onClick={(e) => { e.preventDefault(); onGo(set.questions.indexOf(x)) }}>{set.questions.indexOf(x) + 1}</a></span>)}
+            {s.open.map((x, n) => <span key={x.key}>{n > 0 && ', '}<button type="button" className="hw-linkbtn" onClick={() => onGo(set.questions.indexOf(x))}>{set.questions.indexOf(x) + 1}</button></span>)}
             . {s.open.some((x) => x.scored) ? 'Scored ones count as not right.' : ''}
           </div>
         )}
@@ -657,7 +726,7 @@ function End({ set, local, labHash, onGo, onBack }: { set: HomeSet; local: HomeL
               <div key={x.key}>
                 <span className={`hw-dot ${f === true ? 'y' : f === false ? 'n' : ''}`}>{f === true ? '✓' : f === false ? '✗' : '–'}</span>
                 <span>
-                  <a href="#home-q" onClick={(e) => { e.preventDefault(); onGo(i) }} style={{ color: 'inherit' }}>{i + 1}. {x.topic}</a> <span className="hw-muted">({kindLabel(x)})</span>
+                  <button type="button" className="hw-linkbtn plain" onClick={() => onGo(i)}>{i + 1}. {plainTopic(x.topic)}</button> <span className="hw-muted">({kindLabel(x)})</span>
                   {local.answers[x.key]?.retries ? <span className="hw-tag ret">retried</span> : null}
                   {!x.scored && <span className="hw-tag">self-check</span>}
                 </span>
@@ -678,6 +747,9 @@ function End({ set, local, labHash, onGo, onBack }: { set: HomeSet; local: HomeL
         ) : (
           <p className="hw-muted">Nothing: every answered first attempt was right.</p>
         )}
+        <RevealList set={set} reveal={reveal} />
+        {rule === 'close' && !reveal?.allowed && <p className="hw-note">The right answers will appear on this page once your lecturer closes the test.</p>}
+        {rule === 'finish' && !reveal?.allowed && s.open.some((x) => x.scored) && <p className="hw-note">The right answers appear when you have answered every scored question.</p>}
         <p className="hw-note" style={{ marginTop: 14 }}>Only your first submitted answer counts in the lecturer's statistics; you can retry freely.</p>
         <div className="hw-row" style={{ marginTop: 10 }}>
           <a className="hw-btn primary" href={base() + practiceHash()} target="_blank" rel="noopener">Practice these topics</a>

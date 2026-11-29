@@ -25,7 +25,7 @@ describe('homework addresses', () => {
   it('builds addresses and strips them', () => {
     expect(homeHashFor('K7M2P')).toBe('#home=K7M2P')
     expect(homeHashFor('K7M2P', KEY)).toBe(`#home=K7M2P&key=${KEY}`)
-    expect(homeNewHash()).toBe('#home=new&set=basics')
+    expect(homeNewHash()).toBe('#home=new&set=starter')
     expect(homeUrl('https://lab.quaera.app/', 'K7M2P')).toBe('https://lab.quaera.app/#home=K7M2P')
     expect(hashWithoutHome('#home=new&set=basics&x=1')).toBe('#x=1')
     expect(hashWithoutHome('#home=K7M2P')).toBe('')

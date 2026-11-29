@@ -75,10 +75,10 @@ describe('submit: the server judges', () => {
   it('judges each kind; gaps ignore case and spaces; the first answer counts', async () => {
     const s = new FakeHomeServer(), f = fetchFor(s)
     const { code } = await make(s)
-    expect(await submitAnswer(code, TOKEN, 'q1', 'B', f)).toEqual({ ok: true, correct: true, first: true, retries: 0, right: 'B' })
+    expect(await submitAnswer(code, TOKEN, 'q1', 'B', f)).toEqual({ ok: true, correct: true, first: true, retries: 0 })
     expect(await submitAnswer(code, TOKEN, 'q2', [' where ', 'Having'], f)).toMatchObject({ ok: true, correct: true, first: true })
     expect(await submitAnswer(code, TOKEN, 'q3', ['left', 'ON'], f)).toMatchObject({ correct: true })
-    expect(await submitAnswer(code, TOKEN, 'q4', { sql: 'select 1', hash: HASH }, f)).toMatchObject({ correct: true, right: undefined })
+    expect(await submitAnswer(code, TOKEN, 'q4', { sql: 'select 1', hash: HASH }, f)).toMatchObject({ correct: true })
     const other = '22222222-2222-4222-8222-222222222222'
     expect(await submitAnswer(code, other, 'q4', { sql: 'select 2', hash: 'b'.repeat(64) }, f)).toMatchObject({ correct: false, first: true })
     expect(await submitAnswer(code, other, 'q3', ['', 'on'], f)).toMatchObject({ correct: false })
@@ -86,7 +86,7 @@ describe('submit: the server judges', () => {
   it('a retry is not counted and does not change the first answer; the same answer twice is one attempt', async () => {
     const s = new FakeHomeServer(), f = fetchFor(s)
     const { code } = await make(s)
-    expect(await submitAnswer(code, TOKEN, 'q1', 'A', f)).toMatchObject({ correct: false, first: true, retries: 0, right: 'B' })
+    expect(await submitAnswer(code, TOKEN, 'q1', 'A', f)).toMatchObject({ correct: false, first: true, retries: 0 })
     expect(await submitAnswer(code, TOKEN, 'q1', 'A', f)).toMatchObject({ correct: false, first: true, retries: 0 }) // double click, lost reply
     expect(await submitAnswer(code, TOKEN, 'q1', 'B', f)).toMatchObject({ correct: true, first: false, retries: 1 })
     const other = await make(s)
@@ -194,7 +194,7 @@ describe('sending: the queue and the edge cases', () => {
     expect(flushed.sent).toBe(1)
     expect(flushed.local.queue).toEqual([])
     expect(flushed.local.first.q1).toBe(false)
-    expect(flushed.local.answers.q1).toMatchObject({ counted: true, correct: false, right: 'B' })
+    expect(flushed.local.answers.q1).toMatchObject({ counted: true, correct: false })
     l = flushed.local
     expect(l.joined).toBe(true)
   })
@@ -301,7 +301,7 @@ describe('the end of the test', () => {
     expect(r.total).toBe(10)
     expect(r.open.map((q) => q.key)).toEqual(['q4', 'q7', 'q8', 'q9', 'q10', 'q12'])
     const t = topicsToPractise(BASICS, l)
-    expect(t.map((x) => x.topic)).toEqual(['WHERE with NULL', 'WHERE with AND / OR', 'JOIN with GROUP BY', 'Self-check: anti-join'])
+    expect(t.map((x) => x.topic)).toEqual(['WHERE with NULL', 'WHERE with AND / OR', 'JOIN with GROUP BY', 'anti-join'])
     expect(practiceHash('null')).toBe('#practice=sql&at=null')
     expect(practiceHash()).toBe('#practice=sql')
   })

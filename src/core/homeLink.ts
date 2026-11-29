@@ -1,5 +1,5 @@
 // The addresses of the homework test (hidden, no menu links to it):
-//   #home=new&set=basics             the lecturer makes a test
+//   #home=new[&set=starter]          the lecturer makes a test
 //   #home=K7M2P                      a student's page
 //   #home=K7M2P&key=<uuid>           the lecturer's page (the key is the only password)
 // Pure. The code uses the same alphabet as the lesson rooms.
@@ -35,7 +35,7 @@ export function homeFromHash(hash: string): HomeRoute | null {
 }
 
 export const homeHashFor = (code: string, key?: string | null): string => `#home=${code}${key ? `&key=${key}` : ''}`
-export const homeNewHash = (set = 'basics'): string => `#home=new&set=${set}`
+export const homeNewHash = (set = 'starter'): string => `#home=new&set=${set}`
 
 /** The full address of a link, for copying (the origin and path of this page, then the fragment). */
 export const homeUrl = (base: string, code: string, key?: string | null): string => base + homeHashFor(code, key)

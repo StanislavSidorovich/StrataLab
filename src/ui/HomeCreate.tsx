@@ -1,15 +1,16 @@
-// The lecturer makes a homework test (`#home=new&set=basics`): a title and a last day, then two links (students', lecturer's). The
+// The lecturer makes a homework test (`#home=new`, or `#home=new&set=joins`): a question set from the ladder, a title, a last day and when
+// students may see the right answers, then two links (students', lecturer's). The
 // lecturer's link holds the key, which cannot be recovered: it is shown once, can be copied or saved as a small file, and is kept in
 // this browser's list "My tests". The answer key is made here: the reference queries run in this browser and their results are hashed.
 import { useMemo, useState } from 'react'
-import { createTest, HOME_LIMITS } from '../core/homeApi'
+import { createTest, DEFAULT_REVEAL, HOME_LIMITS, REVEAL_MODES, setReveal, type RevealMode } from '../core/homeApi'
 import { buildAnswerKey } from '../core/homeKey'
 import { closesAtFor, homeUrl, linksFile } from '../core/homeLink'
 import { loadMyTests, rememberTest, type MyTest } from '../core/homeLocal'
 import { resultHash } from '../core/homeNormalize'
 import { ApiError } from '../core/voteApi'
 import { safeStore } from '../core/voteStorage'
-import { homeSet } from '../data/homework'
+import { DEFAULT_SET, HOME_LADDER, homeSet } from '../data/homework'
 import { HomeRunError, runHomeQuery } from './homeRun'
 import { CopyButton } from './HomeParts'
 
@@ -20,9 +21,17 @@ const pad = (n: number) => String(n).padStart(2, '0')
 const dateInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const plusDays = (n: number) => new Date(Date.now() + n * 86400_000)
 
+/** "Level 1: the basics, phone-friendly" in the list of sets. */
+const optionLabel = (s: { ladder: { label: string; device: 'phone' | 'laptop' } }) => `${s.ladder.label} (${s.ladder.device === 'phone' ? 'phone-friendly' : 'laptop: writes queries'})`
+
 export function CreateTest({ setId }: { setId: string | null }) {
-  const set = homeSet(setId ?? 'basics')
+  const unknown = setId !== null && !homeSet(setId)
+  const [chosen, setChosen] = useState(homeSet(setId)?.id ?? DEFAULT_SET)
+  const set = homeSet(chosen)
   const [title, setTitle] = useState(set?.title ?? '')
+  const [titleEdited, setTitleEdited] = useState(false)
+  const [reveal, setRevealMode] = useState<RevealMode>(DEFAULT_REVEAL)
+  const [revealNote, setRevealNote] = useState('')
   const [day, setDay] = useState(dateInput(plusDays(HOME_LIMITS.testDays)))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -31,9 +40,9 @@ export function CreateTest({ setId }: { setId: string | null }) {
   const [mine, setMine] = useState<MyTest[]>(() => loadMyTests(store))
   const closes = useMemo(() => closesAtFor(day), [day])
 
-  if (!set)
+  if (!set || unknown)
     return (
-      <div className="hw-narrow"><div className="hw-card"><h1>Unknown question set</h1><p>Lab has no set called "{setId}". Use <a className="hw-link" href="#home=new&set=basics">the basics set</a>.</p></div></div>
+      <div className="hw-narrow"><div className="hw-card"><h1>Unknown question set</h1><p>Lab has no set called "{setId}". Use <a className="hw-link" href={`#home=new&set=${DEFAULT_SET}`}>the first level</a> or pick one on the next page.</p></div></div>
     )
 
   async function create() {
@@ -49,6 +58,13 @@ export function CreateTest({ setId }: { setId: string | null }) {
       const ok = rememberTest(store, { code: t.code, secret: t.secret, title: title.trim(), set: set.id, createdAt: Date.now(), closesAt: closes.toISOString() })
       setKept(ok && store.persistent())
       setMine(loadMyTests(store))
+      // the rule for showing right answers is stored by 0005; before it is run the call has nowhere to go and no answers are shown
+      try {
+        const r = await setReveal(t.code, t.secret, reveal)
+        setRevealNote(r === 'ok' ? '' : 'The "show right answers" setting was not saved. Set it on the lecturer\'s page.')
+      } catch (e) {
+        setRevealNote(e instanceof ApiError && e.kind === 'not-set-up' ? 'The server has not been updated for "show right answers" yet (the project owner has to run supabase/0005_homework_reveal.sql), so students are not shown right answers for now.' : 'The "show right answers" setting was not saved. Set it on the lecturer\'s page.')
+      }
       setMade({ ...t, title: title.trim() })
     } catch (e) {
       if (e instanceof ApiError) setError(e.kind === 'busy' ? 'Too many tests were made in the last hour. Try again a little later.' : e.kind === 'not-set-up' ? 'The test service is not set up yet (the project owner has to run supabase/0004_homework.sql).' : e.kind === 'network' ? 'No connection to the server. Check the network and try again.' : 'The server did not accept the test. Reload the page and try again.')
@@ -75,7 +91,8 @@ export function CreateTest({ setId }: { setId: string | null }) {
           <div className="hw-row" style={{ marginTop: 12 }}>
             <a className="hw-btn primary" download={`homework-${made.code}.html`} href={`data:text/html;charset=utf-8,${encodeURIComponent(linksFile(made.title, student, teacher))}`}>Save both links as a file</a>
           </div>
-          <p className="hw-note">The test accepts answers until {closes ? closes.toLocaleDateString() : 'its last day'} or until you close it. The code is {made.code}.</p>
+          {revealNote && <div className="hw-warn" role="status">{revealNote}</div>}
+          <p className="hw-note">Right answers are shown to students: <b>{REVEAL_MODES.find((m) => m.mode === reveal)?.label}</b>. The test accepts answers until {closes ? closes.toLocaleDateString() : 'its last day'} or until you close it. The code is {made.code}.</p>
         </div>
       </div>
     )
@@ -86,9 +103,21 @@ export function CreateTest({ setId }: { setId: string | null }) {
       <div className="hw-card">
         <span className="hw-tag">New homework test</span>
         <h1 style={{ marginTop: 8 }}>Make a test for your students</h1>
-        <p>{set.questions.length} questions in {set.levels.length} levels on the demo shop ({set.questions.filter((q) => q.scored).length} scored, the rest are self-checks). Students open a link: no account, nothing to install. You see counts, common mistakes and a score distribution; answers are anonymous unless a student types a name.</p>
-        <label className="hw-field"><span>Title</span><input type="text" maxLength={HOME_LIMITS.titleChars} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+        <p>Students open a link: no account, nothing to install. You see counts, common mistakes and a score distribution; answers are anonymous unless a student types a name.</p>
+        <label className="hw-field"><span>Question set</span>
+          <select className="hw-select" data-testid="set-select" value={chosen} onChange={(e) => { const next = homeSet(e.target.value); setChosen(e.target.value); if (next && !titleEdited) setTitle(next.title) }}>
+            {HOME_LADDER.map((s) => <option key={s.id} value={s.id}>{optionLabel(s)}</option>)}
+          </select>
+        </label>
+        <p className="hw-opt-note" data-testid="set-blurb">{set.ladder.blurb} {set.questions.length} questions in {set.levels.length} levels on the demo shop ({set.questions.filter((q) => q.scored).length} scored{set.questions.some((q) => !q.scored) ? ', the rest are self-checks' : ''}; {set.questions.filter((q) => q.kind === 'write').length === 0 ? 'no query to write' : `${set.questions.filter((q) => q.kind === 'write').length} to write`}).</p>
+        <label className="hw-field"><span>Title</span><input type="text" maxLength={HOME_LIMITS.titleChars} value={title} onChange={(e) => { setTitle(e.target.value); setTitleEdited(true) }} /></label>
         <label className="hw-field"><span>Accepts answers until</span><input type="date" value={day} min={dateInput(plusDays(1))} max={dateInput(plusDays(HOME_LIMITS.maxDays))} onChange={(e) => setDay(e.target.value)} /></label>
+        <label className="hw-field"><span>Show correct answers to students</span>
+          <select className="hw-select" data-testid="reveal-select" value={reveal} onChange={(e) => setRevealMode(e.target.value as RevealMode)}>
+            {REVEAL_MODES.map((m) => <option key={m.mode} value={m.mode}>{m.label}{m.mode === DEFAULT_REVEAL ? ' (default)' : ''}</option>)}
+          </select>
+        </label>
+        <p className="hw-opt-note">{REVEAL_MODES.find((m) => m.mode === reveal)?.note} Students always see whether they were right and why. You can change this later on your page.</p>
         <p className="hw-note">At most {HOME_LIMITS.maxDays} days from today. A test is deleted 30 days after it closes.</p>
         {error && <div className="hw-warn" role="alert">{error}</div>}
         <div className="hw-row">

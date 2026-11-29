@@ -14,7 +14,7 @@ const MSG512 = msg(512, 16, 1, 'Subquery returned more than 1 value. This is not
 const q1sql = (o: string) => `SELECT product_name, price\nFROM demo.products\nWHERE category = 'Tea'\nORDER BY ${o};`
 const q2sql = (c: string) => `SELECT order_id, exception\nFROM (\n  SELECT order_id, NULLIF(status, 'delivered') AS exception\n  FROM demo.orders\n) AS x\nWHERE exception ${c}\nORDER BY order_id;`
 
-const Q1: ChoiceQuestion = {
+export const Q1: ChoiceQuestion = {
   key: 'q1', level: 1, kind: 'choice', scored: true, topic: 'SELECT, WHERE and ORDER BY', practiceAt: 'where', tables: ['products'],
   text: 'Which query lists the products of the Tea category from the cheapest to the most expensive?',
   sqls: [q1sql('price DESC'), q1sql('price'), `SELECT product_name, price\nFROM demo.products\nORDER BY price\nWHERE category = 'Tea';`, `SELECT product_name, price\nFROM demo.products\nWHERE category = Tea\nORDER BY price;`],
@@ -28,7 +28,7 @@ const Q1: ChoiceQuestion = {
   ],
 }
 
-const Q2: ChoiceQuestion = {
+export const Q2: ChoiceQuestion = {
   key: 'q2', level: 1, kind: 'choice', scored: true, topic: 'WHERE with NULL', practiceAt: 'null', tables: ['orders'],
   text: "The query below hides the status of ordinary deliveries: NULLIF(status, 'delivered') gives NULL for a delivered order and the status itself for any other order. Which condition keeps only the orders that are NOT delivered?",
   sqls: [q2sql('IS NULL'), q2sql('= NULL'), q2sql('IS NOT NULL'), q2sql('<> NULL')],
@@ -41,7 +41,7 @@ const Q2: ChoiceQuestion = {
   ],
 }
 
-const Q3: GapQuestion = {
+export const Q3: GapQuestion = {
   key: 'q3', level: 1, kind: 'tap', scored: true, topic: 'GROUP BY with HAVING', practiceAt: 'group-by', tables: ['orders'],
   text: 'Count the delivered orders of each customer and keep only the customers with more than 5. Tap a keyword for each gap; tap it again to take it back.',
   groups: [['WHERE', 'HAVING', 'ORDER BY', 'DISTINCT'], ['WHERE', 'HAVING', 'ORDER BY', 'DISTINCT']],
@@ -60,7 +60,7 @@ const Q3: GapQuestion = {
   },
 }
 
-const Q4: GapQuestion = {
+export const Q4: GapQuestion = {
   key: 'q4', level: 1, kind: 'type', scored: true, topic: 'INNER JOIN', practiceAt: 'inner-join', tables: ['customers', 'orders'],
   text: 'List every order with the name of the customer who placed it. Type the two missing words: the kind of join, and the keyword that introduces the matching condition.',
   tpl: 'SELECT o.order_id, c.full_name, o.status\nFROM demo.customers AS c\n{0} JOIN demo.orders AS o {1} o.customer_id = c.customer_id\nORDER BY o.order_id;',
@@ -77,7 +77,7 @@ const Q4: GapQuestion = {
   },
 }
 
-const Q5: WriteQuestion = {
+export const Q5: WriteQuestion = {
   key: 'q5', level: 1, kind: 'write', scored: true, topic: 'WHERE with AND / OR', practiceAt: 'where', tables: ['customers'],
   text: 'Write a query on customers that lists the customers from Lisbon who signed up in 2024 or later. Return customer_id, full_name and signup_date, oldest signup first.',
   reference: "SELECT customer_id, full_name, signup_date\nFROM demo.customers\nWHERE city = 'Lisbon' AND signup_date >= '2024-01-01'\nORDER BY signup_date, customer_id;",
@@ -87,7 +87,7 @@ const Q5: WriteQuestion = {
   whyWrong: 'With OR a customer passes when EITHER condition is true, so everybody who signed up in 2024 or later is included, whatever the city. Check that both conditions hold for the same customer.',
 }
 
-const Q6: WriteQuestion = {
+export const Q6: WriteQuestion = {
   key: 'q6', level: 1, kind: 'write', scored: true, topic: 'JOIN with GROUP BY', practiceAt: 'inner-join', tables: ['order_items', 'products'],
   text: 'Write a query on order_items and products that shows the units sold per product category. Return category and units (the sum of quantity), most units first.',
   reference: 'SELECT p.category, SUM(i.quantity) AS units\nFROM demo.order_items AS i\nJOIN demo.products AS p ON p.product_id = i.product_id\nGROUP BY p.category\nORDER BY units DESC;',
@@ -99,7 +99,7 @@ const Q6: WriteQuestion = {
 
 const anti = (w: string) => `SELECT c.customer_id, c.full_name\nFROM demo.customers AS c\nLEFT JOIN demo.orders AS o ON o.customer_id = c.customer_id AND o.status = 'returned'\nWHERE ${w}\nORDER BY c.customer_id;`
 
-const Q7: ChoiceQuestion = {
+export const Q7: ChoiceQuestion = {
   key: 'q7', level: 2, kind: 'choice', scored: true, topic: 'LEFT JOIN as an anti-join', practiceAt: 'left-join', tables: ['customers', 'orders'],
   text: 'A LEFT JOIN pairs every customer with their returned orders. A customer with no returned order gets one row where the order columns are NULL. Which condition keeps only the customers who never returned an order?',
   sqls: ['o.order_id = NULL', 'o.order_id IS NULL', 'o.order_id IS NOT NULL', "o.status <> 'returned'"].map(anti),
@@ -114,7 +114,7 @@ const Q7: ChoiceQuestion = {
 
 const notIn = (op: string, ex: string) => `SELECT c.customer_id, c.full_name\nFROM demo.customers AS c\nWHERE c.customer_id ${op} (\n  SELECT o.customer_id\n  FROM demo.customers AS x\n  LEFT JOIN demo.orders AS o ON o.customer_id = x.customer_id AND o.status = 'returned'${ex}\n)\nORDER BY c.customer_id;`
 
-const Q8: ChoiceQuestion = {
+export const Q8: ChoiceQuestion = {
   key: 'q8', level: 2, kind: 'choice', scored: true, topic: 'NOT IN and the NULL trap', practiceAt: 'null', tables: ['customers', 'orders'],
   text: 'The subquery below comes from a LEFT JOIN, so the list it returns contains NULL (one for each customer without a returned order). Which query returns the customers who never returned an order?',
   sqls: [notIn('IN', ''), notIn('NOT IN', ''), notIn('<>', ''), notIn('NOT IN', '\n  WHERE o.customer_id IS NOT NULL')],
@@ -127,7 +127,7 @@ const Q8: ChoiceQuestion = {
   ],
 }
 
-const Q9: GapQuestion = {
+export const Q9: GapQuestion = {
   key: 'q9', level: 2, kind: 'tap', scored: true, topic: 'EXISTS', practiceAt: 'left-join', tables: ['customers', 'orders'],
   text: 'Find the customers who have at least one returned order. Tap a keyword or operator for each gap; tap it again to take it back.',
   groups: [['EXISTS', 'NOT EXISTS', 'IN', 'ANY'], ['=', '<>', '>']],
@@ -150,7 +150,7 @@ const Q9: GapQuestion = {
   },
 }
 
-const Q10: GapQuestion = {
+export const Q10: GapQuestion = {
   key: 'q10', level: 2, kind: 'type', scored: true, topic: 'Subquery in WHERE', practiceAt: 'cte', tables: ['products'],
   text: 'List the products priced above the average price. Type the two missing words: the comparison operator and the aggregate function.',
   tpl: 'SELECT product_name, price\nFROM demo.products\nWHERE price {0} (SELECT {1}(price) FROM demo.products)\nORDER BY price;',
@@ -167,7 +167,7 @@ const Q10: GapQuestion = {
   },
 }
 
-const Q11: WriteQuestion = {
+export const Q11: WriteQuestion = {
   key: 'q11', level: 2, kind: 'write', scored: false, topic: 'Self-check: anti-join', practiceAt: 'left-join', tables: ['customers', 'orders'],
   text: 'Write a query on customers and orders that lists the customers who have no delivered order at all. Return customer_id and full_name, sorted by customer_id.',
   reference: "SELECT c.customer_id, c.full_name\nFROM demo.customers AS c\nLEFT JOIN demo.orders AS o ON o.customer_id = c.customer_id AND o.status = 'delivered'\nWHERE o.order_id IS NULL\nORDER BY c.customer_id;",
@@ -178,7 +178,7 @@ const Q11: WriteQuestion = {
   hints: [{ test: /=\s*null/i, why: '= NULL is never true, so nothing passes. The query is valid and returns an empty result. To find NULL, write IS NULL.' }],
 }
 
-const Q12: WriteQuestion = {
+export const Q12: WriteQuestion = {
   key: 'q12', level: 2, kind: 'write', scored: false, topic: 'Self-check: joins across four tables', practiceAt: 'inner-join', tables: ['customers', 'orders', 'order_items', 'products'],
   text: "Write a query on customers, orders, order_items and products that lists the customers who ordered a 'Moka pot' at least once. Return customer_id and full_name, each customer once, sorted by customer_id.",
   reference: "SELECT DISTINCT c.customer_id, c.full_name\nFROM demo.customers AS c\nJOIN demo.orders AS o ON o.customer_id = c.customer_id\nJOIN demo.order_items AS i ON i.order_id = o.order_id\nJOIN demo.products AS p ON p.product_id = i.product_id\nWHERE p.product_name = 'Moka pot'\nORDER BY c.customer_id;",
@@ -192,6 +192,7 @@ export const BASICS: HomeSet = {
   id: 'basics',
   title: 'SQL homework: the basics',
   schema: 'demo',
+  ladder: { rank: 9, label: 'Original 12 questions', blurb: 'The first version of the test: six questions of the basics and six on joins and subqueries, two self-checks at the end. Kept so tests made with it still open.', device: 'laptop', legacy: true },
   levels: [
     { level: 1, title: 'The basics', sub: 'SELECT, WHERE with NULL, ORDER BY, GROUP BY / HAVING, a simple INNER JOIN' },
     { level: 2, title: 'Joins and subqueries', sub: 'LEFT JOIN anti-join, NOT IN with NULL, EXISTS, a subquery in WHERE, a self-check' },

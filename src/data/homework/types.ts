@@ -78,11 +78,26 @@ export interface HomeTable {
   sample: readonly (string | number)[][]
 }
 
+/** Where a set stands on the ladder the lecturer picks from when making a test. */
+export interface HomeLadder {
+  /** 1 = the easiest; `legacy` sets are listed last */
+  rank: number
+  /** the name in the list */
+  label: string
+  /** one or two sentences about the level */
+  blurb: string
+  /** phone: no JOIN to write, at most one query to type; laptop: the student writes queries */
+  device: 'phone' | 'laptop'
+  /** a set that is kept so tests made with it still open */
+  legacy?: boolean
+}
+
 export interface HomeSet {
   id: string
   /** the default title of a new test */
   title: string
   schema: 'demo'
+  ladder: HomeLadder
   levels: readonly HomeLevel[]
   questions: readonly HomeQuestion[]
   tables: Record<string, HomeTable>

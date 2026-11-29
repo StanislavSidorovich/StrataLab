@@ -22,10 +22,21 @@ export interface Topic {
   practiceAt: string
 }
 
-/** Topics of the questions whose counted answer was wrong, once each, in question order. */
+/** "Self-check: anti-join" is shown as "anti-join": the practice is the same whether the question counts or not. */
+export const plainTopic = (topic: string): string => topic.replace(/^Self-check:\s*/i, '')
+
+/**
+ * Topics of the questions whose counted answer was wrong, once each, in question order. A topic is listed once even when a self-check
+ * repeats it: same words (without "Self-check:"), or, for an unscored question, a practice section that is already listed.
+ */
 export function topicsToPractise(set: HomeSet, l: HomeLocal): Topic[] {
   const out: Topic[] = []
-  for (const q of set.questions) if (l.first[q.key] === false && !out.some((t) => t.topic === q.topic)) out.push({ topic: q.topic, practiceAt: q.practiceAt })
+  for (const q of set.questions) {
+    if (l.first[q.key] !== false) continue
+    const topic = plainTopic(q.topic)
+    if (out.some((t) => t.topic === topic || (!q.scored && t.practiceAt === q.practiceAt))) continue
+    out.push({ topic, practiceAt: q.practiceAt })
+  }
   return out
 }
 

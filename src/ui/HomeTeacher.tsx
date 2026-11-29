@@ -2,7 +2,8 @@
 // topics to practise, CSV and closing. Polls home_stats every 10 s while the tab is visible; on a lost connection it keeps the last
 // numbers and says "Reconnecting…". The key is the only password: it is kept in "My tests" (lab.homeTests) when the browser allows.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { HomeStats } from '../core/homeApi'
+import { REVEAL_MODES, setReveal, testStatus, type HomeStats, type RevealMode } from '../core/homeApi'
+import { ApiError } from '../core/voteApi'
 import { homeUrl } from '../core/homeLink'
 import { loadMyTests, rememberTest } from '../core/homeLocal'
 import { ago, averageScore, practiceLink, questionViews, sortQuestions, toCsv, topicsToPractise, type QuestionOrder, type QuestionView } from '../core/homeStats'
@@ -93,6 +94,10 @@ export function TeacherView({ code, secret, fetcher }: { code: string; secret: s
   const [order, setOrder] = useState<QuestionOrder>('order')
   const [busy, setBusy] = useState(false)
   const [closeErr, setCloseErr] = useState('')
+  const [confirming, setConfirming] = useState(false)
+  // when students may see the right answers: null = not read yet, undefined = the server has no such setting (0005 not run)
+  const [rule, setRule] = useState<RevealMode | undefined | null>(null)
+  const [ruleMsg, setRuleMsg] = useState('')
   const [kept, setKept] = useState(true)
   const inFlight = useRef(false)
   const closing = useRef(false)
@@ -128,6 +133,30 @@ export function TeacherView({ code, secret, fetcher }: { code: string; secret: s
       document.removeEventListener('visibilitychange', poll)
     }
   }, [refresh])
+
+  useEffect(() => {
+    let live = true
+    testStatus(code, fetcher).then((st) => live && setRule(st ? st.reveal : undefined)).catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [code, fetcher])
+
+  async function changeRule(m: RevealMode) {
+    const before = rule
+    setRule(m)
+    setRuleMsg('')
+    try {
+      const r = await setReveal(code, secret, m, fetcher)
+      if (r !== 'ok') {
+        setRule(before)
+        setRuleMsg("The server doesn't know this key any more, so the setting was not changed.")
+      }
+    } catch (e) {
+      setRule(before)
+      setRuleMsg(e instanceof ApiError && e.kind === 'not-set-up' ? 'This setting needs the server update supabase/0005_homework_reveal.sql, which has not been run yet.' : 'No connection: the setting was not changed. Try again.')
+    }
+  }
 
   // the key goes into "My tests" once it has opened the test
   useEffect(() => {
@@ -176,6 +205,7 @@ export function TeacherView({ code, secret, fetcher }: { code: string; secret: s
   async function toggle() {
     if (closing.current || !stats) return
     closing.current = true // a second click before the screen redraws is ignored too
+    setConfirming(false)
     setBusy(true)
     setCloseErr('')
     const r = await setClosed(code, secret, !stats.closed, fetcher)
@@ -203,15 +233,30 @@ export function TeacherView({ code, secret, fetcher }: { code: string; secret: s
             <code>{studentUrl}</code>
             <div className="hw-row">
               <CopyButton text={studentUrl} label="Copy students' link" />
-              <button className="hw-btn primary" data-testid="toggle" disabled={busy || (stats.closed && expired)} onClick={() => void toggle()}>
+              <button className="hw-btn" data-testid="toggle" disabled={busy || (stats.closed && expired)} onClick={() => (stats.closed ? void toggle() : setConfirming(true))}>
                 {busy ? 'Working…' : stats.closed ? 'Reopen test' : 'Close test'}
               </button>
             </div>
+            {confirming && !stats.closed && (
+              <div className="hw-confirm" role="alertdialog" aria-label="Close the test?" data-testid="confirm">
+                <span>Students won't be able to submit. Close?</span>
+                <button className="hw-btn" data-testid="confirm-close" disabled={busy} onClick={() => void toggle()}>Close the test</button>
+                <button className="hw-btn" data-testid="cancel-close" onClick={() => setConfirming(false)}>Keep it open</button>
+              </div>
+            )}
             {closeErr && <div className="hw-warn" role="alert">{closeErr}</div>}
             {stats.closed && expired && <p className="hw-note">The last day has passed, so the test cannot be reopened. Make a new one.</p>}
           </div>
           <QrCode text={studentUrl} size={120} label="QR code of the students' link" />
         </div>
+        <label className="hw-field" style={{ marginTop: 14 }}>
+          <span>Show correct answers to students</span>
+          <select className="hw-select" data-testid="reveal-rule" value={rule ?? 'close'} disabled={rule === null || rule === undefined} onChange={(e) => void changeRule(e.target.value as RevealMode)}>
+            {REVEAL_MODES.map((m) => <option key={m.mode} value={m.mode}>{m.label}</option>)}
+          </select>
+        </label>
+        <p className="hw-opt-note">{rule === undefined ? 'Not available yet: the project owner has to run supabase/0005_homework_reveal.sql. Until then students see whether they were right and why, but never the right answer.' : (REVEAL_MODES.find((m) => m.mode === rule)?.note ?? '') + ' Students always see whether they were right and why.'}</p>
+        {ruleMsg && <div className="hw-warn" role="alert">{ruleMsg}</div>}
         {!kept && <div className="hw-warn">This browser would not keep the list "My tests", so keep your lecturer's link somewhere safe.</div>}
       </div>
 

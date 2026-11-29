@@ -19,7 +19,6 @@ export interface LocalAnswer {
   /** true when that attempt is the one that counts */
   counted: boolean
   retries: number
-  right?: string | string[]
 }
 
 export interface QueuedAnswer {
@@ -66,7 +65,7 @@ export function parseLocal(text: string | null, make: () => string = newToken): 
   if (isObj(raw.answers))
     for (const [k, v] of Object.entries(raw.answers))
       if (isObj(v) && okAnswer(v.answer) && typeof v.correct === 'boolean')
-        out.answers[k] = { answer: v.answer, sql: typeof v.sql === 'string' ? v.sql : '', correct: v.correct, counted: v.counted === true, retries: typeof v.retries === 'number' ? v.retries : 0, right: typeof v.right === 'string' || Array.isArray(v.right) ? (v.right as string | string[]) : undefined }
+        out.answers[k] = { answer: v.answer, sql: typeof v.sql === 'string' ? v.sql : '', correct: v.correct, counted: v.counted === true, retries: typeof v.retries === 'number' ? v.retries : 0 }
   if (isObj(raw.first)) for (const [k, v] of Object.entries(raw.first)) if (typeof v === 'boolean') out.first[k] = v
   if (Array.isArray(raw.queue)) for (const q of raw.queue) if (isObj(q) && typeof q.q === 'string' && okAnswer(q.answer)) out.queue.push({ q: q.q, answer: q.answer, sql: typeof q.sql === 'string' ? q.sql : '' })
   if (isObj(raw.flags)) for (const [k, v] of Object.entries(raw.flags)) if (v === true) out.flags[k] = true
@@ -106,7 +105,7 @@ export async function sendAnswer(code: string, l0: HomeLocal, q: string, answer:
   try {
     const r = await submitAnswer(code, l.token, q, answer, f)
     if (!r.ok) return { local: { ...l, queue: l.queue.filter((x) => x.q !== q) }, outcome: { kind: 'refused', error: r.error } }
-    l = { ...l, joined: true, queue: l.queue.filter((x) => x.q !== q), answers: { ...l.answers, [q]: { answer, sql, correct: r.correct, counted: r.first, retries: r.retries, right: r.right } } }
+    l = { ...l, joined: true, queue: l.queue.filter((x) => x.q !== q), answers: { ...l.answers, [q]: { answer, sql, correct: r.correct, counted: r.first, retries: r.retries } } }
     if (r.first) l = { ...l, first: { ...l.first, [q]: r.correct } }
     return { local: l, outcome: { kind: 'result' } }
   } catch (e) {

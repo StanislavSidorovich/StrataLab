@@ -1,5 +1,5 @@
 // Homework test (hidden: no menu links to it). Three addresses, see src/core/homeLink.ts:
-//   #home=new&set=basics   the lecturer makes a test (HomeCreate.tsx)
+//   #home=new[&set=joins]  the lecturer makes a test (HomeCreate.tsx)
 //   #home=K7M2P            a student's test (HomeStudent.tsx)
 //   #home=K7M2P&key=<uuid> the lecturer's page: live statistics, common mistakes, scores, CSV, closing (HomeTeacher.tsx)
 // The page covers the workbench like the lesson pages; a new fragment in a window that is already open is taken without a reload.
@@ -39,7 +39,7 @@ export function HomeworkPage() {
         </div>
       </div>
     )
-  else if (route.kind === 'new') body = <CreateTest key={route.set ?? 'basics'} setId={route.set} />
+  else if (route.kind === 'new') body = <CreateTest key={route.set ?? 'new'} setId={route.set} />
   else if (route.key) body = <TeacherView key={route.code + route.key} code={route.code} secret={route.key} />
   else body = <StudentTest key={route.code} code={route.code} />
 

@@ -1,4 +1,4 @@
-// A stand-in for supabase/0004_homework.sql, written in plain TypeScript with the same rules, so the client can be tested without the
+// A stand-in for supabase/0004_homework.sql + 0005_homework_reveal.sql (set `no0005` to behave as a project that has run only 0004), written in plain TypeScript with the same rules, so the client can be tested without the
 // database (the migration itself is run by the owner; its checks are in the file's header). Used by the unit tests and, bundled by
 // esbuild, by the browser check. `fetchFor(server)` is a `fetch` that answers `/rest/v1/rpc/<fn>` calls from it.
 type J = unknown
@@ -8,7 +8,7 @@ const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const norm = (s: string) => s.replace(/\s+/g, ' ').toLowerCase().replace(/[\s;]+$/, '').trim()
 
 export class FakeHomeServer {
-  tests = new Map<string, { code: string; secret: string; set: string; title: string; createdAt: number; closesAt: number; closed: boolean; key: Obj; scored: string[] }>()
+  tests = new Map<string, { code: string; secret: string; set: string; title: string; createdAt: number; closesAt: number; closed: boolean; key: Obj; scored: string[]; reveal: string }>()
   students = new Map<string, Map<string, { name: string | null; at: number }>>()
   answers = new Map<string, { answer: J; correct: boolean; retries: number; at: number }>() // `${code}|${token}|${q}`
   now = () => Date.now()
@@ -16,6 +16,8 @@ export class FakeHomeServer {
   offline = false
   /** a function not in the project (0004 not run) */
   missing = false
+  /** 0005 not run: no `reveal` in the status, no home_set_reveal / home_answers_reveal, and home_submit still sends `right` (as 0004 does) */
+  no0005 = false
   calls: { fn: string; args: Obj }[] = []
   browserCap = 500
 
@@ -32,6 +34,8 @@ export class FakeHomeServer {
       case 'home_submit': return this.submit(a)
       case 'home_stats': return this.stats(a)
       case 'home_close': return this.close(a)
+      case 'home_set_reveal': return this.setReveal(a)
+      case 'home_answers_reveal': return this.reveal(a)
       default: throw new Error(`no function ${fn}`)
     }
   }
@@ -60,13 +64,13 @@ export class FakeHomeServer {
     do code = Array.from({ length: 5 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('')
     while (this.tests.has(code))
     const secret = crypto.randomUUID()
-    this.tests.set(code, { code, secret, set: a.p_set, title, createdAt: this.now(), closesAt: closes, closed: false, key, scored: a.p_scored })
+    this.tests.set(code, { code, secret, set: a.p_set, title, createdAt: this.now(), closesAt: closes, closed: false, key, scored: a.p_scored, reveal: 'close' })
     return { code, secret }
   }
 
   private status(a: Obj): J {
     const t = this.tests.get(a.p_code)
-    return t ? { title: t.title, set: t.set, closed: !this.open(t), closes_at: new Date(t.closesAt).toISOString() } : null
+    return t ? { title: t.title, set: t.set, closed: !this.open(t), closes_at: new Date(t.closesAt).toISOString(), ...(this.no0005 ? {} : { reveal: t.reveal }) } : null
   }
 
   private join(a: Obj): J {
@@ -115,12 +119,12 @@ export class FakeHomeServer {
     const old = this.answers.get(id)
     if (!old) {
       this.answers.set(id, { answer: a.p_answer, correct: ok, retries: 0, at: this.now() })
-      return { correct: ok, first: true, retries: 0, right }
+      return { correct: ok, first: true, retries: 0, ...(this.no0005 ? { right } : {}) }
     }
-    if (JSON.stringify(old.answer) === JSON.stringify(a.p_answer)) return { correct: old.correct, first: true, retries: old.retries, right }
+    if (JSON.stringify(old.answer) === JSON.stringify(a.p_answer)) return { correct: old.correct, first: true, retries: old.retries, ...(this.no0005 ? { right } : {}) }
     if (old.retries >= 20) return { error: 'limit' }
     old.retries++
-    return { correct: ok, first: false, retries: old.retries, right }
+    return { correct: ok, first: false, retries: old.retries, ...(this.no0005 ? { right } : {}) }
   }
 
   private stats(a: Obj): J {
@@ -157,6 +161,27 @@ export class FakeHomeServer {
     }
   }
 
+  private setReveal(a: Obj): J {
+    if (!/^[A-Z2-9]{5}$/.test(a.p_code ?? '') || !a.p_secret || !['never', 'finish', 'close'].includes(a.p_reveal)) return 'invalid'
+    const t = this.tests.get(a.p_code)
+    if (!t || t.secret !== a.p_secret) return 'unknown'
+    t.reveal = a.p_reveal
+    return 'ok'
+  }
+
+  private reveal(a: Obj): J {
+    if (!/^[A-Z2-9]{5}$/.test(a.p_code ?? '') || !a.p_token) return null
+    const t = this.tests.get(a.p_code)
+    if (!t) return null
+    let ok = false
+    if (t.reveal === 'close') ok = !this.open(t)
+    else if (t.reveal === 'finish') ok = t.scored.length > 0 && t.scored.every((q: string) => this.answers.has(`${a.p_code}|${a.p_token}|${q}`))
+    if (!ok) return { allowed: false, mode: t.reveal }
+    const answers: Obj = {}
+    for (const [q, k] of Object.entries<Obj>(t.key)) answers[q] = k.kind === 'choice' ? k.right : k.kind === 'write' ? null : k.accept.map((g: string[]) => g[0])
+    return { allowed: true, mode: t.reveal, answers }
+  }
+
   private close(a: Obj): J {
     if (!/^[A-Z2-9]{5}$/.test(a.p_code ?? '') || !a.p_secret || typeof a.p_closed !== 'boolean') return 'invalid'
     const t = this.tests.get(a.p_code)
@@ -171,7 +196,7 @@ export function fetchFor(s: FakeHomeServer, slowMs = 0): typeof fetch {
   return (async (url: string, init?: RequestInit) => {
     if (s.offline) throw new TypeError('Failed to fetch')
     const fn = String(url).split('/rpc/')[1]
-    if (s.missing) return { ok: false, status: 404, json: async () => ({}), text: async () => '{"code":"PGRST202"}' } as unknown as Response
+    if (s.missing || (s.no0005 && (fn === 'home_set_reveal' || fn === 'home_answers_reveal'))) return { ok: false, status: 404, json: async () => ({}), text: async () => '{"code":"PGRST202"}' } as unknown as Response
     if (slowMs) await new Promise((r) => setTimeout(r, slowMs))
     const body = s.handle(fn, JSON.parse(String(init?.body ?? '{}')))
     return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) } as unknown as Response
