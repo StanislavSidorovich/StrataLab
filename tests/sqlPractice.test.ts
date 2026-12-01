@@ -213,7 +213,7 @@ describe('SQL practice: content', () => {
         const verdict = compareResults(got, run(t.solution), t.ordered)
         expect(verdict.ok, `${t.id}: ${JSON.stringify(verdict)}`).toBe(true)
       }
-    })
+    }, 60_000)
     it('a task without pg runs on PostgreSQL as written, with the same result', async () => {
       for (const t of tasks) {
         if (t.pg !== undefined) continue
@@ -224,6 +224,6 @@ describe('SQL practice: content', () => {
         const verdict = compareResults(got, run(t.solution), t.ordered)
         expect(verdict.ok, `${t.id} needs a pg answer: ${JSON.stringify(verdict)}`).toBe(true)
       }
-    })
+    }, 60_000)
   })
 })

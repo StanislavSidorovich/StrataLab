@@ -2,7 +2,7 @@ import type { PracticeSection } from '../practiceBook'
 
 export const CTE: PracticeSection = {
   id: 'cte',
-  n: 10,
+  n: 12,
   title: 'Subqueries and CTE',
   blocks: [
     {

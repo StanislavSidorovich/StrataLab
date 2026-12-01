@@ -2,7 +2,7 @@ import type { PracticeSection } from '../practiceBook'
 
 export const FREE: PracticeSection = {
   id: 'free',
-  n: 13,
+  n: 17,
   title: 'Free tasks',
   blocks: [
     {

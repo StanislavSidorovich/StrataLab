@@ -2,7 +2,7 @@ import type { PracticeSection } from '../practiceBook'
 
 export const RANKING: PracticeSection = {
   id: 'ranking',
-  n: 12,
+  n: 15,
   title: 'Ranking',
   blocks: [
     {

@@ -2,7 +2,7 @@ import type { PracticeSection } from '../practiceBook'
 
 export const CASE: PracticeSection = {
   id: 'case',
-  n: 9,
+  n: 11,
   title: 'CASE',
   blocks: [
     {

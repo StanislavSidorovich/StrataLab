@@ -2,7 +2,7 @@ import type { PracticeSection } from '../practiceBook'
 
 export const WINDOWS: PracticeSection = {
   id: 'windows',
-  n: 11,
+  n: 14,
   title: 'Window functions',
   blocks: [
     {

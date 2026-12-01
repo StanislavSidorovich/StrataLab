@@ -39,12 +39,24 @@ export const SKILLS: PracticeSkill[] = [
   { id: 'no-match', section: 'left-join', uses: /\bLEFT JOIN\b[\s\S]*\bWHERE\b[\s\S]*\bIS NULL\b/ },
   { id: 'repeated-rows', section: 'left-join' },
 
+  { id: 'right-join', section: 'other-joins', uses: /\bRIGHT JOIN\b/ },
+  { id: 'cross-join', section: 'other-joins', uses: /\bCROSS JOIN\b/ },
+  { id: 'full-join', section: 'other-joins', uses: /\bFULL (OUTER )?JOIN\b/ },
+
+  { id: 'union', section: 'set-ops', uses: /\bUNION\b(?! ALL)/ },
+  { id: 'union-all', section: 'set-ops', uses: /\bUNION ALL\b/ },
+  { id: 'intersect', section: 'set-ops', uses: /\bINTERSECT\b/ },
+  { id: 'except', section: 'set-ops', uses: /\bEXCEPT\b/ },
+
   { id: 'case', section: 'case', uses: /\bCASE\b/ },
   { id: 'case-total', section: 'case', uses: /\b(SUM|COUNT)\(CASE\b/ },
 
   { id: 'subquery', section: 'cte', uses: /\(\s*SELECT\b/ },
   { id: 'cte', section: 'cte', uses: /\bWITH\b/ },
   { id: 'two-ctes', section: 'cte', uses: /\),\s*\w+ AS \(/ },
+
+  { id: 'any', section: 'all-any', uses: /\bANY\s*\(/ },
+  { id: 'all', section: 'all-any', uses: /\bALL\s*\(/ },
 
   { id: 'window', section: 'windows', uses: /\bOVER\b/ },
   { id: 'partition', section: 'windows', uses: /\bPARTITION BY\b/ },
