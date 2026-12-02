@@ -42,7 +42,7 @@ export const S04: PbiSection = {
       question: 'You want total revenue to change with the slicers on the page. What do you create?',
       options: [
         { id: 'column', text: 'New column: Revenue = SUM(fact_sales[revenue])', why: 'A column is calculated for each row when the data loads. SUM in a column gives the grand total in every row and does not follow a slicer.' },
-        { id: 'measure', text: 'New measure: Revenue = SUM(fact_sales[revenue])', why: '' },
+        { id: 'measure', text: 'New measure: Revenue = SUM(fact_sales[revenue])', why: 'A measure is worked out again for the filters of each visual, so it follows the slicers.' },
         { id: 'table', text: 'New table: Revenue = SUM(fact_sales[revenue])', why: 'A table is a new set of rows. It is not a number that follows filters.' },
       ],
       right: 'measure',
@@ -56,9 +56,9 @@ export const S04: PbiSection = {
       question: 'You write the Month formula and Power BI shows this. What happened?',
       snippet: "A single value for column 'sale_date' in table 'fact_sales' cannot be determined. This can happen when a measure formula refers to a column that contains many values without specifying an aggregation such as min, max, count, or sum to get a single result.",
       options: [
-        { id: 'measure', text: 'You made a measure where a column is needed: delete it and make it again with New column on fact_sales', why: '' },
+        { id: 'measure', text: 'It is a measure but needs to be a column: make it with New column on fact_sales', why: 'A measure has no row, so sale_date has many values for it; a column has one sale_date on each row.' },
         { id: 'type', text: 'sale_date has the wrong data type: change it to Text', why: 'The date is a date. The message is about a formula that has to return one value but is given many.' },
-        { id: 'link', text: 'The link between fact_sales and dim_customer is missing', why: 'A missing link gives wrong totals, not this message.' },
+        { id: 'link', text: 'The link between fact_sales and dim_customer is missing, so sale_date has no single value', why: 'A missing link gives wrong totals, not this message.' },
         { id: 'divide', text: 'The formula needs DIVIDE', why: 'DIVIDE guards a division by zero. There is no division here.' },
       ],
       right: 'measure',

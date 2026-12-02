@@ -24,6 +24,7 @@ import {
   isDrill,
   numberMessage,
   numberOf,
+  ORDER_WRONG,
   orderVerdict,
   parseCsv,
   progressIds,
@@ -35,6 +36,7 @@ import {
   type PbiDrill,
   type StarName,
   TOTAL_SQL,
+  type PbiPick,
 } from '../src/core/powerBiPractice'
 import { practiceFromHash, hashWithPractice } from '../src/core/sqlPractice'
 import { BUILD_SOURCES } from '../src/data/build/kaiyoSales'
@@ -421,7 +423,7 @@ describe('the content', () => {
         if (t.kind === 'pick' || t.kind === 'spot') {
           expect(t.options.filter((o) => o.id === t.right)).toHaveLength(1)
           expect(new Set(t.options.map((o) => o.id)).size).toBe(t.options.length)
-          for (const o of t.options) if (o.id !== t.right) expect(o.why.length, `${t.id}:${o.id} says why not`).toBeGreaterThan(10)
+          for (const o of t.options) expect(o.why.length, `${t.id}:${o.id} says why (or why not)`).toBeGreaterThan(10)
           expect(t.options.length).toBeGreaterThanOrEqual(3)
         }
         if (t.kind === 'order') expect(t.steps.length).toBeGreaterThanOrEqual(3)
@@ -433,6 +435,15 @@ describe('the content', () => {
         for (const c of d.checks) expect(c.traps?.length, `${d.id}:${c.id}`).toBeGreaterThan(0)
       }
     }
+  })
+
+  it('the right option is not given away by its length: longest in at most a quarter of the tasks', () => {
+    const choice = SECTIONS.flatMap(tasksA).filter((t): t is PbiPick => t.kind === 'pick' || t.kind === 'spot')
+    const longest = choice.filter((t) => {
+      const right = t.options.find((o) => o.id === t.right)!.text.length
+      return t.options.every((o) => o.id === t.right || o.text.length < right)
+    })
+    expect(longest.length, longest.map((t) => t.id).join(', ')).toBeLessThanOrEqual(Math.ceil(choice.length / 4))
   })
 
   it('layer A numbers are asked as numbers: a predict task names no answer in its question', async () => {
@@ -454,9 +465,11 @@ describe('order tasks and the address', () => {
     }
     for (let n = 2; n < 8; n++) for (const seed of ['a', 'b', 'gd-order']) expect(shuffledOrder(n, seed).some((v, i) => v !== i)).toBe(true)
   })
-  it('judges an order: how many are in place and the first that is not', () => {
-    expect(orderVerdict([0, 1, 2, 3])).toEqual({ ok: true, inPlace: 4, firstWrong: null })
-    expect(orderVerdict([0, 2, 1, 3])).toEqual({ ok: false, inPlace: 2, firstWrong: 1 })
+  it('judges an order as right or not, and never says how many steps sit right or where', () => {
+    expect(orderVerdict([0, 1, 2, 3])).toEqual({ ok: true })
+    expect(orderVerdict([0, 2, 1, 3])).toEqual({ ok: false })
+    expect(orderVerdict([1, 0, 2, 3, 4, 5])).toEqual({ ok: false })
+    expect(ORDER_WRONG.title + ORDER_WRONG.detail).not.toMatch(/\d/)
   })
   it('#practice=powerbi is read, with and without a section', () => {
     expect(practiceFromHash('#practice=powerbi')).toEqual({ kind: 'powerbi', at: null })

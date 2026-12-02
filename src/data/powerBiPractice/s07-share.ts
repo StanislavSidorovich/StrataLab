@@ -40,7 +40,7 @@ export const S07: PbiSection = {
       title: 'The denominator',
       question: 'A table by `dim_customer[macro_region]` must show each region as a share of all revenue. Which measure does it?',
       options: [
-        { id: 'all', text: 'DIVIDE([Revenue], CALCULATE([Revenue], ALL(dim_customer[macro_region])))', why: '' },
+        { id: 'all', text: 'DIVIDE([Revenue], CALCULATE([Revenue], ALL(dim_customer[macro_region])))', why: 'ALL takes the region of the row out of the denominator, so every row is divided by the same total.' },
         { id: 'same', text: 'DIVIDE([Revenue], [Revenue])', why: 'The denominator has the same filter as the numerator, so every row is 100%.' },
         { id: 'sum', text: 'DIVIDE([Revenue], SUM(fact_sales[revenue]))', why: 'SUM inside a measure follows the filter of the row too, so the answer is 100% on every row.' },
         { id: 'product', text: 'DIVIDE([Revenue], CALCULATE([Revenue], ALL(dim_product)))', why: 'That removes the filter on the wrong table: the region of the row still filters the denominator, so every row is 100%.' },
@@ -56,10 +56,10 @@ export const S07: PbiSection = {
       question: 'A table by region shows `Region rank` and every row has the rank 1. What is wrong?',
       snippet: 'Region rank = RANKX(VALUES(dim_customer[macro_region]), [Revenue])',
       options: [
-        { id: 'values', text: 'VALUES is cut to the region of the row, so each row is ranked against itself; use ALL(dim_customer[macro_region])', why: '' },
-        { id: 'order', text: 'RANKX needs the order argument, ASC', why: 'The order only turns the ranking round. Each row would still be ranked alone.' },
-        { id: 'divide', text: 'RANKX needs DIVIDE', why: 'DIVIDE guards a division by zero; there is none here.' },
-        { id: 'link', text: 'The link to dim_customer is missing', why: 'A missing link gives the same total on every row, not the rank 1 everywhere.' },
+        { id: 'values', text: 'VALUES holds only the row\'s region; rank over ALL(macro_region)', why: 'On each row VALUES is a list of one region, so that region can only be first; ALL gives every region to compare with.' },
+        { id: 'order', text: 'RANKX needs the order argument ASC to rank from the top', why: 'The order only turns the ranking round. Each row would still be ranked alone.' },
+        { id: 'divide', text: 'Revenue must be wrapped in DIVIDE before RANKX ranks it', why: 'DIVIDE guards a division by zero; there is none here.' },
+        { id: 'link', text: 'The relationship from fact_sales to dim_customer is missing or inactive', why: 'A missing link gives the same total on every row, not the rank 1 everywhere.' },
       ],
       right: 'values',
       hints: ['Which regions does the table argument contain on the row of Kanto?', 'RANKX needs all the regions to compare with, not only the one of the row.'],

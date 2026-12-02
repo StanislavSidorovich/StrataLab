@@ -9,7 +9,7 @@ import { create } from 'zustand'
 import './powerBiPractice.css'
 import './pbiValues.css'
 import './practiceRecall.css'
-import { drillFiles, drillStepsHtml, drillZip, fillTotal, isDrill, checkNumber, numberMessage, orderVerdict, progressIds, shuffledOrder, taskNumber, tasksA, TOTAL_SQL, type PbiBlock, type PbiCheck, type PbiDrill, type PbiSection, type PbiTask } from '../core/powerBiPractice'
+import { drillFiles, drillStepsHtml, drillZip, fillTotal, isDrill, checkNumber, numberMessage, ORDER_WRONG, orderVerdict, progressIds, shuffledOrder, taskNumber, tasksA, TOTAL_SQL, type PbiBlock, type PbiCheck, type PbiDrill, type PbiSection, type PbiTask } from '../core/powerBiPractice'
 import { hashWithPractice, nextTask, practiceCounts, practiceFromHash, readProgress, type PracticeProgress } from '../core/sqlPractice'
 import { dayOf, pickWarmUp } from '../core/practiceRecall'
 import { SECTIONS, SECTION_TASKS } from '../data/powerBiPractice'
@@ -194,7 +194,7 @@ function TaskCard({ section, task, warm = false, onNext }: { section: PbiSection
         const v = orderVerdict(order)
         result = v.ok
           ? { ok: true, title: 'Right.', detail: task.explain }
-          : { ok: false, title: `${v.inPlace} of ${order.length} steps are in the right place.`, detail: v.firstWrong !== null ? `Look at position ${v.firstWrong + 1}: what comes there?` : '' }
+          : { ok: false, ...ORDER_WRONG }
         markSolved(task.id, v.ok)
       } else {
         if (!answer) {
@@ -265,9 +265,13 @@ function TaskCard({ section, task, warm = false, onNext }: { section: PbiSection
         <ul className="pbi-options" role="radiogroup" aria-label={`Task ${number}: answers`}>
           {task.options.map((o) => (
             <li key={o.id}>
-              <label className={`pbi-option ${revealed && o.id === task.right ? 'pbi-right' : ''}`}>
+              <label className={`pbi-option ${(revealed || said?.ok) && o.id === task.right ? 'pbi-right' : ''}`}>
                 <input type="radio" name={`${warm ? 'warm-' : ''}${task.id}`} checked={answer === o.id} onChange={() => set(o.id)} />
-                <span>{o.text}</span>
+                <span>
+                  {o.text}
+                  {/* every option's reason, once the task is over: before that, only the chosen wrong one is explained */}
+                  {(revealed || said?.ok) && <span className="pbi-why">{o.why}</span>}
+                </span>
               </label>
             </li>
           ))}
@@ -276,7 +280,7 @@ function TaskCard({ section, task, warm = false, onNext }: { section: PbiSection
       {task.kind === 'order' && (
         <ol className="pbi-order" aria-label={`Task ${number}: steps`}>
           {order.map((v, i) => (
-            <li key={v} data-ok={said ? v === i : undefined}>
+            <li key={v}>
               <span className="pbi-n">{i + 1}</span>
               <span className="pbi-text">{task.steps[v]}</span>
               <button className="btn btn-ghost" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move “${task.steps[v]}” up`}>

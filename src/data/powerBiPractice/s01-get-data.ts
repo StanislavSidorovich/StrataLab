@@ -34,7 +34,7 @@ export const S01: PbiSection = {
       options: [
         { id: 'text', text: 'Text', why: 'A text column cannot be added up: Power BI would only count it.' },
         { id: 'whole', text: 'Whole number', why: 'A whole number drops the cents: 219.41 would become 219.' },
-        { id: 'decimal', text: 'Decimal number', why: '' },
+        { id: 'decimal', text: 'Decimal number', why: 'A decimal number adds up and keeps the cents: 219.41 stays 219.41.' },
         { id: 'date', text: 'Date', why: 'A date is not an amount.' },
       ],
       right: 'decimal',
@@ -48,10 +48,10 @@ export const S01: PbiSection = {
       question: "A colleague's CSV comes from a German computer: these two lines. In Power BI both columns come in as text. What is the safe fix?",
       snippet: 'sale_date;revenue\n19.02.2024;219,41',
       options: [
-        { id: 'locale', text: 'In Transform data: Change type, Using locale…, pick German (Germany), once for the date and once for the decimal number', why: '' },
-        { id: 'replace', text: 'Find and replace "," with "." in every column', why: 'It also changes the commas in text columns (names, cities) and breaks thousands separators.' },
-        { id: 'plain', text: 'Change the type to Decimal number, nothing else', why: 'With an English locale the comma is read as a thousands separator, or the cell turns into an error.' },
-        { id: 'hand', text: 'Edit all rows by hand in Notepad', why: "It works once. Next month's file has the same problem again." },
+        { id: 'locale', text: 'Change type, Using locale…, German (Germany), for the date and the number', why: 'The locale tells Power BI that this file writes 19.02.2024 and 219,41, and the step is kept for next month.' },
+        { id: 'replace', text: 'Find and replace "," with "." in every column of the file, then change the types', why: 'It also changes the commas in text columns (names, cities) and breaks thousands separators.' },
+        { id: 'plain', text: 'Change the types to Date and Decimal number, nothing else', why: 'With an English locale the comma is read as a thousands separator, or the cell turns into an error.' },
+        { id: 'hand', text: 'Fix the rows by hand in Notepad before loading the file', why: "It works once. Next month's file has the same problem again." },
       ],
       right: 'locale',
       hints: ['The question is how the file writes dates and decimals, not what is in it.', 'Power Query has a way to say which locale a file was written in.'],

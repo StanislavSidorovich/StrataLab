@@ -20,7 +20,7 @@ export const S03: PbiSection = {
       question: 'How is `fact_sales[customer_id]` linked to `dim_customer[customer_id]`?',
       options: [
         { id: 'one-one', text: 'One to one (1:1)', why: 'A customer has many sales, so the fact side is not unique: it is not 1:1.' },
-        { id: 'many-one', text: 'Many to one (*:1), the many side is fact_sales', why: '' },
+        { id: 'many-one', text: 'Many to one (*:1), the many side is fact_sales', why: 'customer_id is unique in dim_customer and repeats in fact_sales, once per sale.' },
         { id: 'many-many', text: 'Many to many (*:*)', why: 'Needed only when neither side is unique. Here customer_id is unique in dim_customer, so *:* would only make filters ambiguous.' },
         { id: 'none', text: 'No link: copy the customer name into fact_sales', why: 'A copy of the names in the fact repeats data and goes stale when a name changes. A dimension and a link do the same without a copy.' },
       ],
@@ -34,7 +34,7 @@ export const S03: PbiSection = {
       title: 'Why single direction',
       question: 'Which cross filter direction do you set on that link, and why?',
       options: [
-        { id: 'single-dim', text: 'Single, from dim_customer to fact_sales', why: '' },
+        { id: 'single-dim', text: 'Single, from dim_customer to fact_sales', why: 'A slicer on customers reaches the sales, and no filter comes back the other way.' },
         { id: 'both', text: 'Both, so that everything filters everything', why: 'Both lets a filter travel back from the fact to other dimensions. With several dimensions this makes ambiguous paths and slower reports. Use it only when you know why.' },
         { id: 'single-fact', text: 'Single, from fact_sales to dim_customer', why: 'Then a slicer on customers would not reach the sales: the filter must flow from the one side to the many side.' },
       ],
@@ -62,9 +62,9 @@ export const S03: PbiSection = {
       question: 'A table visual lists customers with Sum of revenue. Every row shows the same number. What is wrong?',
       snippet: 'customer_name          Sum of revenue\nSetouchi Trading Co.   {{TOTAL}}\nKanto Logistics Co.    {{TOTAL}}\nMinori #1013           {{TOTAL}}',
       options: [
-        { id: 'no-link', text: 'fact_sales and dim_customer are not linked (or the link is inactive)', why: '' },
+        { id: 'no-link', text: 'fact_sales and dim_customer are not linked (or the link is inactive)', why: 'Without a working link the customer of the row filters nothing, so every row adds up all the sales.' },
         { id: 'agg', text: 'The aggregation should be Average, not Sum', why: 'Average would still follow the customer on each row. The problem is that the customer does not reach the sales at all.' },
-        { id: 'dups', text: 'dim_customer has duplicate customer_id values', why: 'Duplicates on the one side stop Power BI from making the link in the first place; they do not repeat a total.' },
+        { id: 'dups', text: 'dim_customer has duplicate customer_id values, so each row gets the total', why: 'Duplicates on the one side stop Power BI from making the link in the first place; they do not repeat a total.' },
         { id: 'format', text: 'The Display units are wrong', why: 'Display units change how a number is written, not which sales it adds up.' },
       ],
       right: 'no-link',

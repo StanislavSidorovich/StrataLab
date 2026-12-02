@@ -220,7 +220,7 @@ export interface PbiPredict extends PbiHints {
 export interface PbiOption {
   id: string
   text: string
-  /** said when this option is chosen and wrong */
+  /** for a wrong option, said when it is chosen; for the right one, why it holds. Every reason shows under its option once the task is solved or its answer shown. */
   why: string
 }
 
@@ -334,11 +334,18 @@ export function shuffledOrder(n: number, seed: string): number[] {
   return [...idx.slice(1), idx[0]]
 }
 
-/** The learner's order (indexes into the right order) against the right one: how many are in place, and the first that is not. */
-export function orderVerdict(order: readonly number[]): { ok: boolean; inPlace: number; firstWrong: number | null } {
-  const inPlace = order.filter((v, i) => v === i).length
-  const firstWrong = order.findIndex((v, i) => v !== i)
-  return { ok: inPlace === order.length, inPlace, firstWrong: firstWrong < 0 ? null : firstWrong }
+/**
+ * The learner's order (indexes into the right order) against the right one: right or not, nothing more.
+ * No count of steps in place and no position: either would let the order be found by trying (quaera-task-design).
+ */
+export function orderVerdict(order: readonly number[]): { ok: boolean } {
+  return { ok: order.every((v, i) => v === i) }
+}
+
+/** What a wrong order is told: the same words every time, so checking again teaches nothing new by trying. */
+export const ORDER_WRONG = {
+  title: 'Not the right order yet.',
+  detail: 'We do not say which steps sit right: that would turn the task into trial and error. Think about what each step needs before it, or open a hint.',
 }
 
 // ---------------------------------------------------------------- CSV, in a few lines

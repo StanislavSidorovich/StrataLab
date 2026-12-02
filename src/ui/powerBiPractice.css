@@ -6,12 +6,12 @@
 .pbi-option:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .pbi-option input { margin-top: 4px; flex-shrink: 0; }
 .pbi-right { border-color: var(--accent); }
+.pbi-why { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
 
 .pbi-order { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .pbi-order li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .pbi-order .pbi-n { width: 1.4rem; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
 .pbi-order .pbi-text { flex: 1; min-width: 0; }
-.pbi-order li[data-ok='true'] { border-color: var(--accent); }
 
 .pbi-number { width: 14rem; max-width: 100%; font-variant-numeric: tabular-nums; }
 .pbi-snippet { margin: 0; padding: 8px 12px; border-radius: 6px; background: var(--panel-2); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
