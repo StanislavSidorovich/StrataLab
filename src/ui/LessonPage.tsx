@@ -3,7 +3,7 @@
 // and `#lesson=sql` alone is the page where a teacher builds a plan (`&plan=w3,v2,t:inner-join:4`) that runs the chosen
 // items in order. Hidden: no menu, button or page links here. It reuses the practice page's editor, runner and check;
 // it records no progress and counts nothing in Quaera.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Table } from 'apache-arrow'
 import { ArrowLeft, ArrowRight, CheckCircle2, Copy, Eye, ListChecks, Loader2, Play, RefreshCw, Square, XCircle } from 'lucide-react'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
@@ -24,7 +24,7 @@ import { CellEditor, Grid, Prose, RunButton, RunResult, SQL_ENGINE, useCellRun }
 import { ResultCompare } from './ResultCompare'
 import { RoomChip, RoomProvider, RoomSide, useRoom, useTeacherRoom } from './LessonRoom'
 import { ResultsSlide, SchemaSlide, ScopeContext, isShopPlan, loadHands, saveHands, stripTables, useScope } from './LessonPlanSlides'
-import { RESULTS_KEY, roomKeyForPlan, roomKeyForSet, sharesFromCounts, teacherView, votesText, type RoomQuestion } from '../core/voting'
+import { RESULTS_KEY, closedHere, isRevealed, roomKeyForPlan, roomKeyForSet, sharesFromCounts, teacherView, votesText, withRevealed, withoutLesson, type Revealed, type RoomQuestion } from '../core/voting'
 import { runPracticeQuery, useLab } from './store'
 import './lesson.css'
 
@@ -150,6 +150,17 @@ export function LessonPage() {
     }
   }
   const room = useTeacherRoom(roomKey, asked)
+  // the questions revealed in this lesson, so a step the teacher goes back to (from Results, or with ←) opens on its answer page;
+  // "End voting" clears them, so the next class on the same plan starts closed
+  const [reveals, setReveals] = useState<Revealed>({})
+  const revealApi = useMemo<RevealApi>(() => ({ revealed: reveals, add: (k) => setReveals((r) => withRevealed(r, roomKey, k)) }), [reveals, roomKey])
+  const pageRoom = room && {
+    ...room,
+    end: () => {
+      room.end()
+      setReveals((r) => withoutLesson(r, roomKey))
+    },
+  }
 
   if (!route) return null
 
@@ -181,7 +192,7 @@ export function LessonPage() {
           <label title="Larger text, Lab's own frame hidden">
             <input type="checkbox" checked={board} onChange={(e) => setBoard(e.target.checked)} /> Board mode
           </label>
-          <RoomProvider value={room}>
+          <RoomProvider value={pageRoom}>
             <RoomChip />
           </RoomProvider>
           <button className="btn btn-ghost" onClick={exit} title="Back to the workbench">
@@ -189,7 +200,9 @@ export function LessonPage() {
           </button>
         </div>
         <ScopeContext.Provider value={roomKey}>
-          <RoomProvider value={room}>{body}</RoomProvider>
+          <RevealContext.Provider value={revealApi}>
+            <RoomProvider value={pageRoom}>{body}</RoomProvider>
+          </RevealContext.Provider>
         </ScopeContext.Provider>
       </div>
     </div>
@@ -530,10 +543,47 @@ interface QuizProps {
   nav: NavSpec
 }
 
+interface RevealApi {
+  revealed: Revealed
+  add: (key: string) => void
+}
+const RevealContext = createContext<RevealApi | null>(null)
+
+/**
+ * Whether the question `qkey` is revealed, and Reveal. Revealed: pressed on this screen, pressed earlier in this lesson (kept by the
+ * page), or the phone room says the question is closed (after a reload). A question revealed earlier that the room has open again
+ * (voting started after the Reveal) is closed there too, once.
+ */
+function useRevealed(qkey: string): [boolean, () => void] {
+  const api = useContext(RevealContext)
+  const scope = useScope()
+  const room = useRoom()
+  const [mine, setMine] = useState(false)
+  const kept = !!api && isRevealed(api.revealed, scope, qkey)
+  const fromRoom = !!room && room.current?.key === qkey && closedHere(room.state, room.current)
+  const revealed = mine || kept || fromRoom
+  const openThere = !!room && room.state.phase === 'live' && !room.state.lost && room.current?.key === qkey && room.state.q_key === qkey && room.state.open
+  const told = useRef(false)
+  useEffect(() => {
+    if (!revealed || !openThere || told.current || !room) return
+    told.current = true
+    room.reveal(qkey)
+  }, [revealed, openThere, room, qkey])
+  const reveal = () => {
+    setMine(true)
+    api?.add(qkey)
+    if (room?.current) {
+      told.current = true
+      room.reveal(room.current.key)
+    }
+  }
+  return [revealed, reveal]
+}
+
 const failedLoad = (msg: string) => /could not be loaded|was not loaded/.test(msg)
 
 function QuizView({ qkey, crumb, question, options, why, item, nav }: QuizProps) {
-  const [revealed, setRevealed] = useState(false)
+  const [revealed, reveal] = useRevealed(qkey)
   const [runs, setRuns] = useState<Partial<Record<Letter, Option>>>({})
   const [running, setRunning] = useState(false)
   const [pick, setPick] = useState<Pick | null>(null)
@@ -644,10 +694,7 @@ function QuizView({ qkey, crumb, question, options, why, item, nav }: QuizProps)
           {!revealed ? (
             <button
               className="btn btn-primary"
-              onClick={() => {
-                setRevealed(true)
-                if (room?.current) room.reveal(room.current.key)
-              }}
+              onClick={reveal}
             >
               Reveal
             </button>
@@ -1050,7 +1097,7 @@ function ShopView({ q, nav }: { q: number; nav: NavSpec }) {
 function FillView({ q, nav }: { q: number; nav: NavSpec }) {
   const item = FILL_QUESTIONS[q - 1]
   const accepted = FILL_ANSWERS[item.id]
-  const [revealed, setRevealed] = useState(false)
+  const [revealed, reveal] = useRevealed(planKey({ kind: 'f', n: q }))
   const room = useRoom()
   const { rows, missing, failed } = useFillRead(item.id)
   useNavArrows(nav)
@@ -1068,10 +1115,7 @@ function FillView({ q, nav }: { q: number; nav: NavSpec }) {
             <button
               className="btn btn-primary"
               data-testid="fill-reveal"
-              onClick={() => {
-                setRevealed(true)
-                if (room?.current) room.reveal(room.current.key)
-              }}
+              onClick={reveal}
             >
               Reveal
             </button>

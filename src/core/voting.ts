@@ -214,6 +214,22 @@ export function teacherView(s: TeacherState, current: RoomQuestion | null): { he
   return { here, open: here && s.open, total: here ? s.total : 0, shares: here ? sharesFromCounts(s.counts) : null }
 }
 
+/**
+ * The room says the question on the screen was revealed before: it is on that question and keeps it closed (lesson_set_question opens
+ * every question except one in lesson_closed). So a slide shows its answer page again after a reload or in another tab.
+ */
+export const closedHere = (s: TeacherState, current: RoomQuestion | null): boolean => s.phase === 'live' && !s.lost && !!current && s.q_key === current.key && !s.open
+
+/** Revealed questions per lesson (its room key; '' for none), kept while the page is open: a step the teacher goes back to stays revealed. */
+export type Revealed = Readonly<Record<string, readonly string[]>>
+export const isRevealed = (r: Revealed, scope: string | null, key: string): boolean => r[scope ?? '']?.includes(key) ?? false
+export const withRevealed = (r: Revealed, scope: string | null, key: string): Revealed => (isRevealed(r, scope, key) ? r : { ...r, [scope ?? '']: [...(r[scope ?? ''] ?? []), key] })
+/** "End voting" ends the lesson's reveals too: the next class on the same plan starts with every question closed. */
+export const withoutLesson = (r: Revealed, scope: string | null): Revealed => {
+  const { [scope ?? '']: _gone, ...rest } = r // eslint-disable-line @typescript-eslint/no-unused-vars
+  return rest
+}
+
 /** True when the room must be told about the question (or that there is none): the server is on another one. */
 export const needsQuestion = (s: TeacherState, current: RoomQuestion | null): boolean => s.phase === 'live' && (s.q_key ?? null) !== (current?.key ?? null)
 

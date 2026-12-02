@@ -5,7 +5,7 @@ import { lessonFromHash } from '../src/core/lesson'
 import { ApiError, castVote, createRoom, roomState, rpc } from '../src/core/voteApi'
 import { MINE_KEY, ROOMS_KEY, TOKEN_KEY, dropRoom, loadMine, loadRooms, newToken, safeStore, saveMine, saveRoom, voterToken } from '../src/core/voteStorage'
 import {
-  LOST_AFTER, ROOM_ALPHABET, generateRoomCode, isVoteHash, needsQuestion, normaliseRoomCode, parseRoomState, phoneMine, phoneOffline, phoneReduce, phoneStart, phoneStatus,
+  LOST_AFTER, ROOM_ALPHABET, closedHere, isRevealed, withRevealed, withoutLesson, generateRoomCode, isVoteHash, needsQuestion, normaliseRoomCode, parseRoomState, phoneMine, phoneOffline, phoneReduce, phoneStart, phoneStatus,
   readStoredRooms, roomKeyForPlan, sharesFromCounts, teacherReduce, teacherStart, teacherView, voteCodeFromHash, voteLink, votesText, ROOM_LIFE_MS,
   type PhoneEvent, type RoomState, type TeacherEvent,
 } from '../src/core/voting'
@@ -324,5 +324,31 @@ describe('voting: the calls', () => {
     await expect(createRoom(vi.fn().mockResolvedValue(reply(200, { error: 'busy' })))).rejects.toBeInstanceOf(ApiError)
     await expect(createRoom(vi.fn().mockResolvedValue(reply(200, { error: 'busy' })))).rejects.toMatchObject({ kind: 'busy' })
     await expect(createRoom(vi.fn().mockResolvedValue(reply(200, { error: 'collision' })))).rejects.toMatchObject({ kind: 'server' })
+  })
+})
+
+describe('voting: a revealed question stays revealed', () => {
+  const live = (r: Partial<RoomState>) => run([{ t: 'start' }, { t: 'created', code: 'K7M2P', secret: UUID }, { t: 'poll', room: room(r) }])
+  const Q2 = { key: 'v2', label: 'Question 2' }
+  it('the room says so: it is on this question and keeps it closed', () => {
+    expect(closedHere(live({ open: false }), Q2)).toBe(true)
+    expect(closedHere(live({ open: true }), Q2)).toBe(false) // open: not revealed yet
+    expect(closedHere(live({ open: false }), { key: 'v3', label: 'Question 3' })).toBe(false) // the room has not moved to this screen yet
+    expect(closedHere(live({ open: false }), null)).toBe(false)
+    expect(closedHere(teacherStart(), Q2)).toBe(false) // no room
+    const lost = Array.from({ length: LOST_AFTER }).reduce<ReturnType<typeof teacherStart>>((s) => teacherReduce(s, { t: 'pollFailed' }), live({ open: false }))
+    expect(closedHere(lost, Q2)).toBe(false) // a lost room says nothing
+  })
+  it('kept per lesson while the page is open; End voting clears that lesson only', () => {
+    let r = withRevealed({}, 'plan:a', 'w3')
+    expect(withRevealed(r, 'plan:a', 'w3')).toBe(r) // a second Reveal changes nothing
+    r = withRevealed(withRevealed(r, 'plan:a', 'v2'), 'plan:b', 'w3')
+    expect(isRevealed(r, 'plan:a', 'v2')).toBe(true)
+    expect(isRevealed(r, 'plan:b', 'v2')).toBe(false)
+    expect(isRevealed(r, null, 'w3')).toBe(false)
+    expect(isRevealed(withRevealed(r, null, 'w3'), null, 'w3')).toBe(true)
+    r = withoutLesson(r, 'plan:a')
+    expect(isRevealed(r, 'plan:a', 'w3')).toBe(false)
+    expect(isRevealed(r, 'plan:b', 'w3')).toBe(true)
   })
 })
