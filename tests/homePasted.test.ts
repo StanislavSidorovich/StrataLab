@@ -60,8 +60,8 @@ describe('shares and times', () => {
       { name: '', student: 'bbbb', q_key: 'q2', answer: 'C', correct: false, at: '2026-11-29T10:03:00Z', retries: 0 },
     ]
     const lines = toCsv(s, STARTER).replace(/^﻿/, '').trim().split('\r\n')
-    expect(lines[0]).toMatch(/"Retries","Pasted"$/)
-    expect(lines.slice(1).map((l) => l.split(',').pop())).toEqual(['"yes"', '""', '"no"', '""'])
+    expect(lines[0]).toMatch(/"Retries";"Pasted"$/)
+    expect(lines.slice(1).map((l) => l.split(';').pop())).toEqual(['"yes"', '""', '"no"', '""'])
   })
 })
 

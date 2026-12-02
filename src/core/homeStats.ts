@@ -114,7 +114,7 @@ export function topicsToPractise(views: readonly QuestionView[], set: HomeSet | 
 export const practiceLink = (t: Pick<Topic, 'practiceAt'>): string => practiceHash(t.practiceAt || undefined)
 
 /** "Anonymous 1…": the number is the position of the student among the unnamed ones, in the order the server lists them (by arrival), so it does not change between refreshes. */
-export function studentLabels(rows: HomeStats['rows']): Map<string, string> {
+export function studentLabels(rows: readonly { student: string; name: string }[]): Map<string, string> {
   const out = new Map<string, string>()
   let n = 0
   for (const r of rows) {
@@ -158,20 +158,109 @@ export function csvField(v: string): string {
   return `"${safe.replace(/"/g, '""')}"`
 }
 
+/**
+ * ✱ Both CSVs are semicolon separated: Excel splits a file on the list separator of the computer's region, which is `;` in Portugal
+ * and the rest of Europe (where the decimal mark is a comma); a comma file opened there shows everything in column A. Every field is
+ * quoted, so a `;` or `,` inside a name or a query stays in its cell. No `sep=;` line: Excel then ignores the BOM and breaks accents.
+ */
+export const CSV_SEP = ';'
+const csvLine = (cells: readonly string[]) => cells.map(csvField).join(CSV_SEP)
+const csvFile = (lines: readonly string[]) => '﻿' + lines.join('\r\n') + '\r\n'
+
+/** The labels of every student, the roster's first (so a browser that never answered still takes its "Anonymous N"), the same in both CSVs. */
+const labelsOf = (stats: Pick<HomeStats, 'rows' | 'roster'>) => studentLabels([...(stats.roster ?? []), ...stats.rows])
+
 const CSV_HEAD = ['Student', 'Student id', 'Question', 'Topic', 'Answer', 'Correct', 'Answered at', 'Retries', 'Pasted']
 
-/** UTF-8 with a byte order mark (so Excel reads the accents), comma separated, CRLF lines; line breaks inside an answer stay inside its quotes. */
+/** One line per student and answered question. UTF-8 with a byte order mark (so Excel reads the accents), CRLF lines; line breaks inside an answer stay inside its quotes. */
 export function toCsv(stats: HomeStats, set: HomeSet | null): string {
-  const labels = studentLabels(stats.rows)
+  const labels = labelsOf(stats)
   const views = new Map(questionViews(stats, set).map((v) => [v.key, v]))
-  const lines = [CSV_HEAD.map(csvField).join(',')]
+  const lines = [csvLine(CSV_HEAD)]
   for (const r of stats.rows) {
     const v = views.get(r.q_key)
-    lines.push(
-      [labels.get(`${r.student}|${r.name}`) ?? '', r.student, v ? `Q${v.no}` : r.q_key, v?.topic ?? '', r.answer, r.correct ? 'yes' : 'no', r.at, String(r.retries), r.pasted === true ? 'yes' : r.pasted === false ? 'no' : ''].map(csvField).join(','),
-    )
+    lines.push(csvLine([labels.get(`${r.student}|${r.name}`) ?? '', r.student, v ? `Q${v.no}` : r.q_key, v?.topic ?? '', r.answer, r.correct ? 'yes' : 'no', r.at, String(r.retries), r.pasted === true ? 'yes' : r.pasted === false ? 'no' : '']))
   }
-  return '﻿' + lines.join('\r\n') + '\r\n'
+  return csvFile(lines)
+}
+
+/** "2026-12-09 13:42": a time Excel reads as a date and time, in the lecturer's time zone (or the one given). Empty for no time. */
+export function sheetTime(iso: string, timeZone?: string): string {
+  const t = Date.parse(iso)
+  if (!iso || Number.isNaN(t)) return ''
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(t).map((x) => [x.type, x.value]))
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`
+}
+
+export interface GradebookRow {
+  label: string
+  student: string
+  sameName: boolean
+  /** when the browser opened the test ('' before 0006: the server does not say) */
+  joined: string
+  status: 'opened, nothing sent' | 'started' | 'finished'
+  answered: number
+  score: number
+  /** right first answers among the scored questions, in whole percent of the scored questions; null when the test has none */
+  pct: number | null
+  pasted: number
+  retries: number
+  first: string
+  last: string
+  /** per question of the test, in its order: true right, false wrong, undefined not answered */
+  byQuestion: (boolean | undefined)[]
+}
+
+/**
+ * One row per student: every browser of the roster (0006; also one that opened the test and sent nothing), else every browser that
+ * answered, in order of arrival. "finished" means every scored question answered, as on the server. The first answer is what counts.
+ */
+export function gradebook(stats: HomeStats, set: HomeSet | null): GradebookRow[] {
+  const labels = labelsOf(stats)
+  const views = questionViews(stats, set)
+  const twins = new Set(sameNames(stats).flatMap((g) => g.students))
+  const people: { student: string; name: string; joined: string }[] = []
+  const seen = new Set<string>()
+  for (const r of [...(stats.roster ?? []), ...stats.rows.map((x) => ({ student: x.student, name: x.name, joined: '' }))]) {
+    const id = `${r.student}|${r.name}`
+    if (seen.has(id)) continue
+    seen.add(id)
+    people.push(r)
+  }
+  return people.map((p) => {
+    const mine = stats.rows.filter((r) => r.student === p.student && r.name === p.name)
+    const got = new Map(mine.map((r) => [r.q_key, r.correct]))
+    const scoredN = stats.scored.filter((k) => got.has(k)).length
+    const score = stats.scored.filter((k) => got.get(k) === true).length
+    const times = mine.map((r) => r.at).filter((t) => !Number.isNaN(Date.parse(t))).sort((a, b) => Date.parse(a) - Date.parse(b))
+    return {
+      label: labels.get(`${p.student}|${p.name}`) ?? p.name,
+      student: p.student,
+      sameName: twins.has(p.student),
+      joined: p.joined,
+      status: mine.length === 0 ? 'opened, nothing sent' : stats.scored.length > 0 && scoredN === stats.scored.length ? 'finished' : 'started',
+      answered: got.size,
+      score,
+      pct: stats.scored.length > 0 ? Math.round((score / stats.scored.length) * 100) : null,
+      pasted: mine.filter((r) => r.pasted === true).length,
+      retries: mine.reduce((a, r) => a + (r.retries || 0), 0),
+      first: times[0] ?? '',
+      last: times[times.length - 1] ?? '',
+      byQuestion: views.map((v) => got.get(v.key)),
+    }
+  })
+}
+
+/** The gradebook as a CSV: one line per student, a column per question (1 right, 0 wrong, empty not answered, first answer only). */
+export function gradebookCsv(stats: HomeStats, set: HomeSet | null, timeZone?: string): string {
+  const views = questionViews(stats, set)
+  const head = ['Student', 'Student id', 'Same name in another browser', 'Opened', 'Status', 'Answered', `Score (of ${stats.scored.length})`, 'Score %', 'Pasted', 'Retries', 'First answer', 'Last answer',
+    ...views.map((v) => `Q${v.no} ${v.topic}${v.scored ? '' : ' (self-check)'}`)]
+  const lines = [csvLine(head)]
+  for (const g of gradebook(stats, set))
+    lines.push(csvLine([g.label, g.student, g.sameName ? 'yes' : '', sheetTime(g.joined, timeZone), g.status, String(g.answered), String(g.score), g.pct === null ? '' : String(g.pct), String(g.pasted), String(g.retries), sheetTime(g.first, timeZone), sheetTime(g.last, timeZone),
+      ...g.byQuestion.map((b) => (b === undefined ? '' : b ? '1' : '0'))]))
+  return csvFile(lines)
 }
 
 /** "5 s ago" for the "updated" line. */

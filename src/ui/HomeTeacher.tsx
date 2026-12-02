@@ -7,7 +7,7 @@ import { ApiError } from '../core/voteApi'
 import { formatDeadline } from '../core/homeDeadline'
 import { homeUrl } from '../core/homeLink'
 import { loadMyTests, rememberTest } from '../core/homeLocal'
-import { ago, averageScore, duration, practiceLink, questionViews, sameNames, sortQuestions, toCsv, topicsToPractise, type QuestionOrder, type QuestionView } from '../core/homeStats'
+import { ago, averageScore, duration, gradebookCsv, practiceLink, questionViews, sameNames, sortQuestions, toCsv, topicsToPractise, type QuestionOrder, type QuestionView } from '../core/homeStats'
 import { loadTeacher, setClosed, type TeacherLoad } from '../core/homeTeacher'
 import { safeStore } from '../core/voteStorage'
 import { homeSet } from '../data/homework'
@@ -34,11 +34,11 @@ function Updated({ at, reconnecting }: { at: number; reconnecting: boolean }) {
   )
 }
 
-function downloadCsv(code: string, text: string) {
+function downloadCsv(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a')
   a.href = url
-  a.download = `homework-${code}.csv`
+  a.download = name
   document.body.appendChild(a)
   a.click()
   a.remove()
@@ -273,7 +273,7 @@ export function TeacherView({ code, secret, fetcher }: { code: string; secret: s
         <div className="hw-card" data-testid="no-answers">
           <h2>No answers yet</h2>
           <p>{plural(stats.students, 'student')} opened the test so far, none has answered. Send the link above; this page updates by itself.</p>
-          <div className="hw-row"><button className="hw-btn" disabled>Download CSV</button></div>
+          <div className="hw-row"><button className="hw-btn" data-testid="gradebook-empty" onClick={() => downloadCsv(`homework-${code}-gradebook.csv`, gradebookCsv(stats, set))}>Download gradebook CSV</button></div>
         </div>
       ) : (
         <>
@@ -332,8 +332,13 @@ export function TeacherView({ code, secret, fetcher }: { code: string; secret: s
 
       <div className="hw-card">
         <h2>Download</h2>
-        <p className="hw-note">One line per student and question: name, question, topic, answer, right or wrong, time, retries. Opens in Excel with accents intact.</p>
-        <button className="hw-btn" disabled={stats.rows.length === 0} onClick={() => downloadCsv(code, toCsv(stats, set))}>Download CSV</button>
+        <p className="hw-note"><b>Gradebook:</b> one line per student: name, id, whether the name is used in another browser, opened, started or finished, score, pasted answers, retries, and a column per question (1 right, 0 wrong, empty not answered; the first answer counts).{stats.roster ? '' : ' Students who opened the test and sent nothing appear after the server update supabase/0006_homework_ids.sql.'}</p>
+        <p className="hw-note"><b>All answers:</b> one line per student and question: name, id, question, topic, answer, right or wrong, time, retries.</p>
+        <p className="hw-note">Both open in Excel with accents intact; the columns are separated by semicolons, as Excel in Portugal expects.</p>
+        <div className="hw-row">
+          <button className="hw-btn primary" data-testid="gradebook" onClick={() => downloadCsv(`homework-${code}-gradebook.csv`, gradebookCsv(stats, set))}>Download gradebook CSV</button>
+          <button className="hw-btn" disabled={stats.rows.length === 0} onClick={() => downloadCsv(`homework-${code}.csv`, toCsv(stats, set))}>Download all answers CSV</button>
+        </div>
       </div>
     </div>
   )
