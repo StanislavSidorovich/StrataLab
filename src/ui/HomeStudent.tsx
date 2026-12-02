@@ -689,7 +689,7 @@ function TrialOutput({ trial, stale }: { trial: Trial; stale: boolean }) {
     <div className={`hw-fb ${trial.err ? 'bad' : 'wait'}`} role="status" data-testid="write-trial">
       <header>{trial.err ? 'Run: error' : 'Run: output'}<span className="hw-tag">not submitted</span>{stale && <span className="hw-tag">the query has changed since</span>}</header>
       <div className="body">
-        {trial.err ? <div className="hw-err">{trial.err}</div> : trial.res && <><p className="hw-note">{trial.res.rows.length.toLocaleString('en-US')}{trial.res.more ? '+' : ''} row{trial.res.rows.length === 1 && !trial.res.more ? '' : 's'}</p><ResultTable header={trial.res.header} rows={trial.res.rows} more={trial.res.more} /></>}
+        {trial.err ? <div className="hw-err">{trial.err}</div> : trial.res && <ResultTable header={trial.res.header} rows={trial.res.rows} more={trial.res.more} />}
       </div>
     </div>
   )
