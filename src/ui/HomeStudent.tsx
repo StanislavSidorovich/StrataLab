@@ -32,6 +32,15 @@ interface Draft {
   paste?: number
 }
 
+/** A trial run of a query to write: shown under the box, never sent (Run; Submit answer is what counts). */
+interface Trial {
+  running?: boolean
+  res?: HomeResult
+  err?: string
+  /** the text that was run, to say when the box no longer holds it */
+  text?: string
+}
+
 /** What the page worked out about an attempt in this session (kept only in memory; a reload shows the verdict and the reason, not the output). */
 interface Detail {
   err?: string
@@ -185,6 +194,8 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
   const [details, setDetails] = useState<Record<string, Detail>>({})
   const [busy, setBusy] = useState<Record<string, boolean>>({})
   const [notice, setNotice] = useState<Record<string, string>>({})
+  const [trials, setTrials] = useState<Record<string, Trial>>({})
+  const trying = useRef(new Set<string>())
   const [kept, setKept] = useState(true)
   const [online, setOnline] = useState(typeof navigator === 'undefined' || navigator.onLine !== false)
   const inflight = useRef(new Set<string>())
@@ -307,7 +318,7 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
   }
 
   async function submit(x: HomeQuestion) {
-    if (inflight.current.has(x.key) || closed || full) return
+    if (inflight.current.has(x.key) || trying.current.has(x.key) || closed || full) return
     const d = draftOf(x)
     let answer: HomeAnswer
     let sql = ''
@@ -360,6 +371,7 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
       const r = await sendAnswer(code, localRef.current, x.key, answer, sql)
       commit(r.local)
       const o = r.outcome
+      if (o.kind === 'result' || o.kind === 'queued') setTrials((m) => ({ ...m, [x.key]: {} }))
       if (o.kind === 'result') {
         const a = r.local.answers[x.key]
         if (why && a && !a.correct) commit({ ...r.local, answers: { ...r.local.answers, [x.key]: { ...a, why } } })
@@ -376,6 +388,27 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
     } finally {
       inflight.current.delete(x.key)
       setBusy((b) => ({ ...b, [x.key]: false }))
+    }
+  }
+
+  /** Run: the student's query runs here and its output (or error) is shown; nothing is sent and no attempt is used. */
+  async function tryRun(x: WriteQuestion) {
+    if (trying.current.has(x.key) || inflight.current.has(x.key)) return
+    const text = draftOf(x).text
+    if (text.trim() === '') return
+    if (text.length > HOME_LIMITS.sqlChars) {
+      setTrials((m) => ({ ...m, [x.key]: { err: `The query is longer than ${HOME_LIMITS.sqlChars} characters. Shorten it.`, text } }))
+      return
+    }
+    trying.current.add(x.key)
+    setTrials((m) => ({ ...m, [x.key]: { ...m[x.key], running: true } }))
+    try {
+      const res = await runHomeQuery(text)
+      setTrials((m) => ({ ...m, [x.key]: { res, text } }))
+    } catch (e) {
+      setTrials((m) => ({ ...m, [x.key]: { err: e instanceof HomeRunError ? e.message : String(e), text } }))
+    } finally {
+      trying.current.delete(x.key)
     }
   }
 
@@ -515,7 +548,7 @@ function Runner({ code, status, set }: { code: string; status: TestStatus; set: 
               <button className="hw-flag" aria-pressed={!!local.flags[q.key]} onClick={() => commit({ ...local, flags: { ...local.flags, [q.key]: !local.flags[q.key] } })}>⚑ {local.flags[q.key] ? 'Flagged' : 'Flag to review'}</button>
             </div>
             <h2 className="hw-q">{q.text}</h2>
-            <QuestionBody set={set} q={q} d={d} locked={locked} busy={isBusy} patch={(p) => patchDraft(q, p)} onSubmit={() => void submit(q)} ans={ans} />
+            <QuestionBody set={set} q={q} d={d} locked={locked} busy={isBusy} patch={(p) => patchDraft(q, p)} onSubmit={() => void submit(q)} ans={ans} trial={trials[q.key]} onRun={() => q.kind === 'write' && void tryRun(q)} />
             <details className="hw-tables-narrow">
               <summary>Tables for this question ({q.tables.length})</summary>
               <TablesFor set={set} names={q.tables} />
@@ -570,9 +603,9 @@ function ProblemBox({ detail }: { detail: Detail }) {
   )
 }
 
-function QuestionBody({ set, q, d, locked, busy, patch, onSubmit, ans }: { set: HomeSet; q: HomeQuestion; d: Draft; locked: boolean; busy: boolean; patch: (p: Patch) => void; onSubmit: () => void; ans: HomeLocal['answers'][string] | undefined }) {
+function QuestionBody({ set, q, d, locked, busy, patch, onSubmit, ans, trial, onRun }: { set: HomeSet; q: HomeQuestion; d: Draft; locked: boolean; busy: boolean; patch: (p: Patch) => void; onSubmit: () => void; ans: HomeLocal['answers'][string] | undefined; trial?: Trial; onRun: () => void }) {
   if (q.kind === 'choice') return <ChoiceBody q={q} d={d} locked={locked} busy={busy} patch={patch} onSubmit={onSubmit} ans={ans} />
-  if (q.kind === 'write') return <WriteBox set={set} q={q} d={d} locked={locked} busy={busy} patch={patch} onSubmit={onSubmit} />
+  if (q.kind === 'write') return <WriteBox set={set} q={q} d={d} locked={locked} busy={busy} patch={patch} onSubmit={onSubmit} trial={trial} onRun={onRun} />
   const parts = q.tpl.split(/\{(\d)\}/)
   const ready = d.gaps.length === q.accept.length && d.gaps.every((g) => g.trim() !== '')
   return (
@@ -606,7 +639,9 @@ function QuestionBody({ set, q, d, locked, busy, patch, onSubmit, ans }: { set: 
   )
 }
 
-function WriteBox({ set, q, d, locked, busy, patch, onSubmit }: { set: HomeSet; q: WriteQuestion; d: Draft; locked: boolean; busy: boolean; patch: (p: Patch) => void; onSubmit: () => void }) {
+function WriteBox({ set, q, d, locked, busy, patch, onSubmit, trial, onRun }: { set: HomeSet; q: WriteQuestion; d: Draft; locked: boolean; busy: boolean; patch: (p: Patch) => void; onSubmit: () => void; trial?: Trial; onRun: () => void }) {
+  const running = !!trial?.running
+  const empty = d.text.trim() === ''
   const ta = useRef<HTMLTextAreaElement>(null)
   const sel = useRef<Sel | null>(null)
   const pending = useRef<number | null>(null)
@@ -634,9 +669,29 @@ function WriteBox({ set, q, d, locked, busy, patch, onSubmit }: { set: HomeSet; 
       {q.hint && <p className="hw-hint" data-testid="write-hint">{q.hint}</p>}
       <p className="hw-note">Tables for this question: {q.tables.map((t, i) => <span key={t}>{i > 0 && ', '}<b>{t}</b></span>)} (schema demo). Their columns and sample rows are next to the question. Only SELECT runs here; it never changes the data.</p>
       {!locked && <QueryChips set={set} tables={q.tables} extra={q.chips} onInsert={insert} />}
-      <textarea ref={ta} className="hw-text" value={d.text} readOnly={locked} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" placeholder="Type your query here, or tap the buttons above" aria-label="Your query" onChange={(e) => { const v = e.target.value; patch(v === '' ? { text: '', paste: 0 } : { text: v }); remember() }} onPaste={(e) => { const n = e.clipboardData?.getData('text').length ?? 0; patch((cur) => ({ paste: Math.max(cur.paste ?? 0, n) })) }} onSelect={remember} onKeyUp={remember} onClick={remember} onBlur={remember} />
-      {!locked && <div className="hw-row" style={{ marginTop: 12 }}><button className="hw-btn primary" disabled={busy || d.text.trim() === ''} onClick={onSubmit}>{busy ? 'Running…' : 'Run and check'}</button></div>}
+      <textarea ref={ta} className="hw-text" value={d.text} readOnly={locked} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" placeholder="Type your query here, or tap the buttons above" aria-label="Your query" onChange={(e) => { const v = e.target.value; patch(v === '' ? { text: '', paste: 0 } : { text: v }); remember() }} onPaste={(e) => { const n = e.clipboardData?.getData('text').length ?? 0; patch((cur) => ({ paste: Math.max(cur.paste ?? 0, n) })) }} onSelect={remember} onKeyUp={remember} onClick={remember} onBlur={remember} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !locked && !empty && !running && !busy) { e.preventDefault(); onRun() } }} />
+      {!locked && (
+        <>
+          <div className="hw-row" style={{ marginTop: 12 }}>
+            <button className="hw-btn" data-testid="write-run" disabled={busy || running || empty} onClick={onRun} title="Runs your query and shows its output. Nothing is sent (Ctrl+Enter)">{running ? 'Running…' : 'Run'}</button>
+            <button className="hw-btn primary" data-testid="write-submit" disabled={busy || running || empty} onClick={onSubmit}>{busy ? 'Checking…' : 'Submit answer'}</button>
+          </div>
+          <p className="hw-note">Run shows the output of your query as often as you like; nothing is sent. Submit answer sends it, and the first answer you submit is the one that counts.</p>
+          {trial && (trial.res || trial.err) && <TrialOutput trial={trial} stale={trial.text !== d.text} />}
+        </>
+      )}
     </>
+  )
+}
+
+function TrialOutput({ trial, stale }: { trial: Trial; stale: boolean }) {
+  return (
+    <div className={`hw-fb ${trial.err ? 'bad' : 'wait'}`} role="status" data-testid="write-trial">
+      <header>{trial.err ? 'Run: error' : 'Run: output'}<span className="hw-tag">not submitted</span>{stale && <span className="hw-tag">the query has changed since</span>}</header>
+      <div className="body">
+        {trial.err ? <div className="hw-err">{trial.err}</div> : trial.res && <><p className="hw-note">{trial.res.rows.length.toLocaleString('en-US')}{trial.res.more ? '+' : ''} row{trial.res.rows.length === 1 && !trial.res.more ? '' : 's'}</p><ResultTable header={trial.res.header} rows={trial.res.rows} more={trial.res.more} /></>}
+      </div>
+    </div>
   )
 }
 
