@@ -7,7 +7,7 @@ import { ApiError } from '../core/voteApi'
 import { formatDeadline } from '../core/homeDeadline'
 import { homeUrl } from '../core/homeLink'
 import { loadMyTests, rememberTest } from '../core/homeLocal'
-import { ago, averageScore, duration, practiceLink, questionViews, sortQuestions, toCsv, topicsToPractise, type QuestionOrder, type QuestionView } from '../core/homeStats'
+import { ago, averageScore, duration, practiceLink, questionViews, sameNames, sortQuestions, toCsv, topicsToPractise, type QuestionOrder, type QuestionView } from '../core/homeStats'
 import { loadTeacher, setClosed, type TeacherLoad } from '../core/homeTeacher'
 import { safeStore } from '../core/voteStorage'
 import { homeSet } from '../data/homework'
@@ -179,6 +179,7 @@ export function TeacherView({ code, secret, fetcher }: { code: string; secret: s
   const shown = useMemo(() => sortQuestions(views, order), [views, order])
   const avg = useMemo(() => (stats ? averageScore(stats) : null), [stats])
   const topics = useMemo(() => topicsToPractise(views, set), [views, set])
+  const twins = useMemo(() => (stats ? sameNames(stats) : []), [stats])
   const scoredCount = stats?.scored.length ?? 0
 
   const studentUrl = homeUrl(base(), code)
@@ -287,6 +288,21 @@ export function TeacherView({ code, secret, fetcher }: { code: string; secret: s
             <Histogram dist={stats.distribution} />
           </div>
         </>
+      )}
+
+      {twins.length > 0 && (
+        <div className="hw-card" data-testid="same-names">
+          <h2>Same name, different browsers</h2>
+          <p className="hw-note">Each browser counts as a student of its own in the numbers above. A second device or a private window gives a second one; so do two students with one name. The id is the start of each browser's random code, also in the CSV.</p>
+          <ul className="hw-rev">
+            {twins.map((g) => (
+              <li key={g.students.join()}>
+                <span><b>{g.name}</b> <span className="hw-muted">({plural(g.students.length, 'browser')})</span></span>
+                <span className="mono">{g.students.join(', ')}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <div className="hw-card">

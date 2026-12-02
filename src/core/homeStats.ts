@@ -125,13 +125,40 @@ export function studentLabels(rows: HomeStats['rows']): Map<string, string> {
   return out
 }
 
+/** A name as two browsers would both write it: spaces collapsed, letter case ignored, one Unicode form for accents. */
+const nameKey = (name: string) => name.normalize('NFC').replace(/\s+/g, ' ').trim().toLocaleLowerCase('en-US')
+
+export interface SameName {
+  /** the name as the first browser typed it */
+  name: string
+  /** the short ids of the browsers that used it, in order of arrival (two or more) */
+  students: string[]
+}
+
+/**
+ * Names typed in more than one browser (a second device, a private window, or two students with one name): each is a student of
+ * its own in the numbers, so the lecturer is told. From the roster when the server sends it (0006), else from the answers. An
+ * empty name is not a name. Before 0006 the ids are 4 characters, and two browsers with the same 4 are one here as on the server's rows.
+ */
+export function sameNames(stats: Pick<HomeStats, 'rows' | 'roster'>): SameName[] {
+  const by = new Map<string, SameName>()
+  for (const r of stats.roster ?? stats.rows) {
+    const k = nameKey(r.name)
+    if (k === '') continue
+    const g = by.get(k) ?? { name: r.name.trim(), students: [] }
+    if (!g.students.includes(r.student)) g.students.push(r.student)
+    by.set(k, g)
+  }
+  return [...by.values()].filter((g) => g.students.length > 1)
+}
+
 /** A CSV field: always quoted, quotes doubled; a text a spreadsheet would run as a formula gets a leading apostrophe. */
 export function csvField(v: string): string {
   const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v
   return `"${safe.replace(/"/g, '""')}"`
 }
 
-const CSV_HEAD = ['Student', 'Question', 'Topic', 'Answer', 'Correct', 'Answered at', 'Retries', 'Pasted']
+const CSV_HEAD = ['Student', 'Student id', 'Question', 'Topic', 'Answer', 'Correct', 'Answered at', 'Retries', 'Pasted']
 
 /** UTF-8 with a byte order mark (so Excel reads the accents), comma separated, CRLF lines; line breaks inside an answer stay inside its quotes. */
 export function toCsv(stats: HomeStats, set: HomeSet | null): string {
@@ -141,7 +168,7 @@ export function toCsv(stats: HomeStats, set: HomeSet | null): string {
   for (const r of stats.rows) {
     const v = views.get(r.q_key)
     lines.push(
-      [labels.get(`${r.student}|${r.name}`) ?? '', v ? `Q${v.no}` : r.q_key, v?.topic ?? '', r.answer, r.correct ? 'yes' : 'no', r.at, String(r.retries), r.pasted === true ? 'yes' : r.pasted === false ? 'no' : ''].map(csvField).join(','),
+      [labels.get(`${r.student}|${r.name}`) ?? '', r.student, v ? `Q${v.no}` : r.q_key, v?.topic ?? '', r.answer, r.correct ? 'yes' : 'no', r.at, String(r.retries), r.pasted === true ? 'yes' : r.pasted === false ? 'no' : ''].map(csvField).join(','),
     )
   }
   return '﻿' + lines.join('\r\n') + '\r\n'

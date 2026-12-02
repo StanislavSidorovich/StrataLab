@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { FakeHomeServer, fetchFor } from './helpers/fakeHomeServer'
 import { createTest, type HomeKey, type HomeStats } from '../src/core/homeApi'
-import { ago, averageScore, csvField, questionViews, sortQuestions, studentLabels, toCsv, topicsToPractise } from '../src/core/homeStats'
+import { ago, averageScore, csvField, questionViews, sameNames, sortQuestions, studentLabels, toCsv, topicsToPractise } from '../src/core/homeStats'
 import { loadTeacher, setClosed } from '../src/core/homeTeacher'
 import { submitAnswer, joinTest } from '../src/core/homeApi'
 import { BASICS } from '../src/data/homework/basics'
@@ -104,6 +104,25 @@ describe('anonymous labels', () => {
   it('a name of only spaces counts as unnamed', () => expect(studentLabels([row('aaaa', '   ')]).get('aaaa|   ')).toBe('Anonymous 1'))
 })
 
+describe('sameNames', () => {
+  const row = (student: string, name = '') => ({ name, student, q_key: 'q1', answer: 'A', correct: true, at: '2026-11-29T10:00:00Z', retries: 0 })
+  const ros = (student: string, name = '') => ({ name, student, joined: '2026-11-29T10:00:00Z' })
+  it('one name from two browsers (a private window): both ids, in order of arrival; spaces and letter case do not hide it', () => {
+    expect(sameNames({ rows: [row('aaaa1111', 'Maria'), row('aaaa1111', 'Maria'), row('bbbb2222', ' maria '), row('cccc3333', 'Rui')] })).toEqual([{ name: 'Maria', students: ['aaaa1111', 'bbbb2222'] }])
+  })
+  it('the roster (0006) counts a browser that never answered; anonymous browsers are never the same name', () => {
+    expect(sameNames({ rows: [row('aaaa1111', 'Inês')], roster: [ros('aaaa1111', 'Inês'), ros('bbbb2222', 'Inês'), ros('cccc3333'), ros('dddd4444')] })).toEqual([{ name: 'Inês', students: ['aaaa1111', 'bbbb2222'] }])
+  })
+  it('accents and Cyrillic: the same letters in two Unicode forms are one name, different letters are not', () => {
+    expect(sameNames({ rows: [row('a1', 'José'), row('b2', 'José'), row('c3', 'Jose'), row('d4', 'Иван'), row('e5', 'иван')] }).map((g) => g.students)).toEqual([['a1', 'b2'], ['d4', 'e5']])
+  })
+  it('nothing for 0 students and for distinct names', () => {
+    expect(sameNames({ rows: [] })).toEqual([])
+    expect(sameNames({ rows: [], roster: [] })).toEqual([])
+    expect(sameNames({ rows: [row('aaaa', 'A'), row('bbbb', 'B')] })).toEqual([])
+  })
+})
+
 describe('CSV', () => {
   it('quotes, doubles quotes, protects formulas', () => {
     expect(csvField('a,b')).toBe('"a,b"')
@@ -123,10 +142,10 @@ describe('CSV', () => {
     const csv = toCsv(s, BASICS)
     expect(csv.charCodeAt(0)).toBe(0xfeff)
     const lines = csv.slice(1).split('\r\n')
-    expect(lines[0]).toBe('"Student","Question","Topic","Answer","Correct","Answered at","Retries","Pasted"')
-    expect(csv).toContain('"Smith, ""Jo""","Q5","WHERE with AND / OR","SELECT a,\n  b\nFROM t","no","2026-11-29T10:00:00Z","2"')
-    expect(csv).toContain('"Inês","Q1"')
-    expect(csv).toContain('"Anonymous 1","Q1"')
+    expect(lines[0]).toBe('"Student","Student id","Question","Topic","Answer","Correct","Answered at","Retries","Pasted"')
+    expect(csv).toContain('"Smith, ""Jo""","aaaa","Q5","WHERE with AND / OR","SELECT a,\n  b\nFROM t","no","2026-11-29T10:00:00Z","2"')
+    expect(csv).toContain('"Inês","bbbb","Q1"')
+    expect(csv).toContain('"Anonymous 1","cccc","Q1"')
     expect(csv.endsWith('\r\n')).toBe(true)
   })
   it('only a header when there are no answers', () => expect(toCsv(stats(), BASICS).slice(1).trim().split('\r\n')).toHaveLength(1))

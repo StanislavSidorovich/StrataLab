@@ -100,6 +100,9 @@ export interface HomeStats {
   questions: QuestionStats[]
   distribution: { score: number; students: number }[]
   rows: { name: string; student: string; q_key: string; answer: string; correct: boolean; at: string; retries: number; pasted?: boolean | null }[]
+  /** every browser that opened the test, also those that never answered (supabase/0006; absent before it). `student`: the first 8
+   *  characters of the browser's token (4 before 0006, in `rows` too: then two browsers may share one) */
+  roster?: { name: string; student: string; joined: string }[]
 }
 
 /** The lecturer's numbers; null for a wrong code or key. (The screen is part 2; the call is here so the function is covered by tests.) */

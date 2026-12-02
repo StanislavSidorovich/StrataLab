@@ -1,4 +1,4 @@
-// A stand-in for supabase/0004_homework.sql + 0005_homework_reveal.sql (set `no0005` to behave as a project that has run only 0004), written in plain TypeScript with the same rules, so the client can be tested without the
+// A stand-in for supabase/0004_homework.sql + 0005_homework_reveal.sql + 0006_homework_ids.sql (set `no0006` for a project without 0006, `no0005` to behave as a project that has run only 0004), written in plain TypeScript with the same rules, so the client can be tested without the
 // database (the migration itself is run by the owner; its checks are in the file's header). Used by the unit tests and, bundled by
 // esbuild, by the browser check. `fetchFor(server)` is a `fetch` that answers `/rest/v1/rpc/<fn>` calls from it.
 type J = unknown
@@ -18,6 +18,8 @@ export class FakeHomeServer {
   missing = false
   /** 0005 not run: no `reveal` in the status, no home_set_reveal / home_answers_reveal, and home_submit still sends `right` (as 0004 does) */
   no0005 = false
+  /** 0006 not run: 4-character student ids and no roster */
+  no0006 = false
   calls: { fn: string; args: Obj }[] = []
   browserCap = 500
 
@@ -161,7 +163,8 @@ export class FakeHomeServer {
     return {
       title: t.title, set: t.set, closed: !this.open(t), closes_at: new Date(t.closesAt).toISOString(), students: names.size, started: per.size,
       finished: [...per.values()].filter((p) => p.scoredN === t.scored.length).length, scored: t.scored, questions, distribution,
-      rows: rows.map((x) => ({ name: names.get(x.token)?.name ?? '', student: x.token.slice(0, 4), q_key: x.q, answer: typeof x.answer === 'object' && !Array.isArray(x.answer) ? (x.answer as Obj).sql : label(x.answer), correct: x.correct, at: new Date(x.at).toISOString(), retries: x.retries, ...(this.no0005 ? {} : { pasted: typeof (x.answer as Obj)?.pasted === 'boolean' ? (x.answer as Obj).pasted : null }) })),
+      ...(this.no0006 ? {} : { roster: [...names.entries()].sort((x, y) => x[1].at - y[1].at || (x[0] < y[0] ? -1 : 1)).map(([token, st]) => ({ name: st.name ?? '', student: token.slice(0, 8), joined: new Date(st.at).toISOString() })) }),
+      rows: rows.map((x) => ({ name: names.get(x.token)?.name ?? '', student: x.token.slice(0, this.no0006 ? 4 : 8), q_key: x.q, answer: typeof x.answer === 'object' && !Array.isArray(x.answer) ? (x.answer as Obj).sql : label(x.answer), correct: x.correct, at: new Date(x.at).toISOString(), retries: x.retries, ...(this.no0005 ? {} : { pasted: typeof (x.answer as Obj)?.pasted === 'boolean' ? (x.answer as Obj).pasted : null }) })),
     }
   }
 
