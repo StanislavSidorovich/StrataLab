@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { PGlite } from '@electric-sql/pglite'
 import { FakeHomeServer, fetchFor } from './helpers/fakeHomeServer'
 import { createTest, fetchStats, submitAnswer, type HomeKey, type HomeStats } from '../src/core/homeApi'
-import { pastedMostly } from '../src/core/homeChips'
+import { addPasted, pastedMostly } from '../src/core/homeChips'
 import { duration, pastedShare, questionViews, toCsv } from '../src/core/homeStats'
 import { STARTER } from '../src/data/homework/starter'
 
@@ -16,6 +16,15 @@ describe('pastedMostly: the editor rule', () => {
     expect(pastedMostly(30, 60)).toBe(true) // half of the final text
     expect(pastedMostly(30, 61)).toBe(false)
     expect(pastedMostly(5, 10)).toBe(true)
+  })
+  it('pastes and drops add up: three pastes of 20 characters are 60, a signal', () => {
+    let total: number | undefined
+    for (let i = 0; i < 3; i++) total = addPasted(total, 20)
+    expect(total).toBe(60)
+    expect(pastedMostly(total!, 70)).toBe(true)
+    expect(pastedMostly(20, 70)).toBe(false) // one paste of 20 alone would not be
+    expect(addPasted(5, 0)).toBe(5)
+    expect(addPasted(5, Number.NaN)).toBe(5)
   })
   it('typing, chips and autocorrect (no paste) and an empty text are not pasted', () => {
     expect(pastedMostly(0, 120)).toBe(false)

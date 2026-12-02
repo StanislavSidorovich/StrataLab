@@ -118,6 +118,7 @@ input.hw-gap:focus { border-color: var(--accent); border-style: solid; }
 .hw-rev { padding: 0; margin: 8px 0 0; list-style: none; display: grid; gap: 8px; }
 .hw-rev li { display: flex; gap: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; background: var(--panel-2); border-radius: 10px; padding: 10px 12px; }
 .hw-rev a { font-weight: 600; }
+.hw-rev li > span { min-width: 0; overflow-wrap: anywhere; }
 .hw-sum { display: grid; gap: 6px; margin: 14px 0; }
 .hw-sum > div { display: flex; gap: 10px; align-items: center; }
 .hw-dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; background: var(--panel-2); color: var(--muted); }

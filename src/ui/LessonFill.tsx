@@ -108,7 +108,7 @@ export function FillPhones({ total, live, missing, failed, open }: { total: numb
   if (!live)
     return (
       <p className="lesson-muted" data-testid="fill-need-phones">
-        This question needs phones: press Start phone voting. There is no hand count for gaps.
+        Fill the gaps aloud with the class, then Reveal. To collect answers from phones, press Start phone voting.
       </p>
     )
   if (missing)

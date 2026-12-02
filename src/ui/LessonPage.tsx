@@ -1206,7 +1206,7 @@ const GROUPS = [
   { id: 'x', title: 'Slides', note: 'the schema and the results of the votes: put them where you want them' },
   { id: 'w', title: 'Warm-up', note: 'a short question, four options, run a query by clicking an option' },
   { id: 'd', title: 'Demo shop', note: 'a question on the small demo shop (customers, orders): no business terms needed, run a query by clicking an option' },
-  { id: 'f', title: 'Fill the gaps', note: 'a query with gaps on the demo shop: phones choose words (tap or drag) or type them; needs phones' },
+  { id: 'f', title: 'Fill the gaps', note: 'a query with gaps on the demo shop: phones choose words (tap or drag) or type them; without phones the class fills them aloud' },
   { id: 'v', title: 'Vote on code', note: 'four queries, the room votes, then all four run on the data' },
   { id: 't', title: 'Write code', note: 'a practice task: the room writes the query, Check compares it' },
 ] as const

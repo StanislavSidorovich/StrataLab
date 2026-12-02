@@ -75,7 +75,7 @@ function QuestionCard({ v }: { v: QuestionView }) {
         <div className="hw-muted hw-note" data-testid={`tsig-${v.key}`}>
           {v.pastedShare !== null && <span title="The editor saw that most of the query was pasted. A signal, not a verdict: a student may paste a query of their own.">{pct(v.pastedShare)} pasted{v.pastedN < v.n ? ` (of ${v.pastedN} answers with the signal)` : ''}</span>}
           {v.pastedShare !== null && v.medianS !== null && ' · '}
-          {v.medianS !== null && <span>median {duration(v.medianS)} from joining to the first answer</span>}
+          {v.medianS !== null && <span title="Counted from the moment a student opened the test, so the questions before this one are included. Not the time spent on this question alone.">median {duration(v.medianS)} from opening the test to this answer</span>}
         </div>
       )}
       {v.wrong.length > 0 && (
@@ -280,7 +280,7 @@ export function TeacherView({ code, secret, fetcher }: { code: string; secret: s
           <div className="hw-facts" data-testid="facts">
             <div><b>{stats.started}</b><span>started</span></div>
             <div><b>{stats.finished}</b><span>finished all {scoredCount} scored questions</span></div>
-            <div><b>{avg ? `${avg.mean.toFixed(1)} / ${scoredCount}` : '—'}</b><span>average score</span></div>
+            <div><b>{avg ? `${avg.mean.toFixed(1)} / ${scoredCount}` : '—'}</b><span>{avg ? `average score of the ${avg.students} who started; a question left blank counts as 0` : 'average score'}</span></div>
           </div>
           <div className="hw-card">
             <h2>Score distribution</h2>

@@ -6,7 +6,7 @@ import { compareRows, describeDiff, type RowDiff } from '../core/homeCompare'
 import { formatDeadline } from '../core/homeDeadline'
 import { fetchReveal, joinTest, testStatus, HOME_LIMITS, type HomeAnswer, type HomeReveal, type TestStatus } from '../core/homeApi'
 import { flushQueue, loadLocal, saveLocal, sendAnswer, type HomeLocal } from '../core/homeLocal'
-import { insertChip, pastedMostly, type Sel } from '../core/homeChips'
+import { addPasted, insertChip, pastedMostly, type Sel } from '../core/homeChips'
 import { resultHash } from '../core/homeNormalize'
 import { labQueriesHash, plainTopic, practiceHash, scoreOf, topicsToPractise } from '../core/homeResult'
 import { ApiError } from '../core/voteApi'
@@ -669,7 +669,7 @@ function WriteBox({ set, q, d, locked, busy, patch, onSubmit, trial, onRun }: { 
       {q.hint && <p className="hw-hint" data-testid="write-hint">{q.hint}</p>}
       <p className="hw-note">Tables for this question: {q.tables.map((t, i) => <span key={t}>{i > 0 && ', '}<b>{t}</b></span>)} (schema demo). Their columns and sample rows are next to the question. Only SELECT runs here; it never changes the data.</p>
       {!locked && <QueryChips set={set} tables={q.tables} extra={q.chips} onInsert={insert} />}
-      <textarea ref={ta} className="hw-text" value={d.text} readOnly={locked} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" placeholder="Type your query here, or tap the buttons above" aria-label="Your query" onChange={(e) => { const v = e.target.value; patch(v === '' ? { text: '', paste: 0 } : { text: v }); remember() }} onPaste={(e) => { const n = e.clipboardData?.getData('text').length ?? 0; patch((cur) => ({ paste: Math.max(cur.paste ?? 0, n) })) }} onSelect={remember} onKeyUp={remember} onClick={remember} onBlur={remember} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !locked && !empty && !running && !busy) { e.preventDefault(); onRun() } }} />
+      <textarea ref={ta} className="hw-text" value={d.text} readOnly={locked} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" placeholder="Type your query here, or tap the buttons above" aria-label="Your query" onChange={(e) => { const v = e.target.value; patch(v === '' ? { text: '', paste: 0 } : { text: v }); remember() }} onPaste={(e) => { const n = e.clipboardData?.getData('text').length ?? 0; patch((cur) => ({ paste: addPasted(cur.paste, n) })) }} onDrop={(e) => { if (locked) return; const n = e.dataTransfer?.getData('text').length ?? 0; patch((cur) => ({ paste: addPasted(cur.paste, n) })) }} onSelect={remember} onKeyUp={remember} onClick={remember} onBlur={remember} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !locked && !empty && !running && !busy) { e.preventDefault(); onRun() } }} />
       {!locked && (
         <>
           <div className="hw-row" style={{ marginTop: 12 }}>
