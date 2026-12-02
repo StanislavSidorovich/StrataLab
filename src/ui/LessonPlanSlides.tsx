@@ -63,7 +63,7 @@ export function sqlsOfItem(it: PlanItem): string[] {
     if (q) for (const o of warmOptions(q)) if (o.sql) out.push(o.sql)
   } else if (it.kind === 'v') {
     const q = VOTES[it.set]?.[it.n - 1]
-    if (q) out.push(q.right, ...q.wrong)
+    if (q) out.push(q.right, ...q.wrong.map((w) => w.sql))
   } else if (it.kind === 'f') {
     const q = FILL_QUESTIONS[it.n - 1]
     const accepted = q && FILL_ANSWERS[q.id]

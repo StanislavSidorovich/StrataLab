@@ -85,7 +85,7 @@ describe('lesson: the vote', () => {
       expect(q.right).toBe(tasks[i].solution)
       expect(q.question).toBe(tasks[i].question)
       expect(q.why.length).toBeGreaterThan(20)
-      expect(new Set([q.right, ...q.wrong]).size).toBe(4)
+      expect(new Set([q.right, ...q.wrong.map((w) => w.sql)]).size).toBe(4)
     })
   })
   it('puts the right query on every letter in turn, the same each time', () => {
@@ -96,7 +96,7 @@ describe('lesson: the vote', () => {
     for (const [i, q] of INNER_JOIN_VOTES.entries()) {
       const a = arrange(q, i)
       expect(a.map((o) => o.letter)).toEqual([...LETTERS])
-      expect([...a.map((o) => o.sql)].sort()).toEqual([q.right, ...q.wrong].sort())
+      expect([...a.map((o) => o.sql)].sort()).toEqual([q.right, ...q.wrong.map((w) => w.sql)].sort())
     }
   })
 
@@ -138,17 +138,23 @@ describe('lesson: the vote', () => {
         const good = attempt(q.right)
         expect(isError(good) ? good.error : compareResults(good, answer as ResultData, task.ordered).ok, `${task.id}: right option`).toBe(true)
         for (const [j, w] of q.wrong.entries()) {
-          const got = attempt(w)
+          const got = attempt(w.sql)
+          // its reason says what the class sees when it runs: an error, or an answer that differs
+          expect(isError(got), `${task.id}: wrong option ${j + 1} ${w.fails ? 'should fail' : 'should run'}`).toBe(!!w.fails)
+          expect(/error|fails/i.test(w.why), `${task.id}: wrong option ${j + 1}'s why matches whether it fails`).toBe(!!w.fails)
           if (isError(got)) continue
           expect(compareResults(got, answer as ResultData, task.ordered).ok, `${task.id}: wrong option ${j + 1} gives the right answer`).toBe(false)
+          // a row count named in the reason is the one the query returns
+          const rows = w.why.match(/([\d,]+) rows/)
+          if (rows) expect(got.rows.length, `${task.id}: wrong option ${j + 1} row count`).toBe(Number(rows[1].replace(/,/g, '')))
         }
       }
     })
     it('question 3 reproduces the mock-up: C runs and lies (two rows, no ecom), B fails', () => {
       const q = INNER_JOIN_VOTES[2]
-      const b = attempt(q.wrong[0])
+      const b = attempt(q.wrong[0].sql)
       expect(isError(b)).toBe(true)
-      const c = attempt(q.wrong[1]) as ResultData
+      const c = attempt(q.wrong[1].sql) as ResultData
       expect(c.rows.length).toBe(2)
       expect(c.rows.map((r) => r[0])).not.toContain('ecom')
       expect((attempt(q.right) as ResultData).rows[0][0]).toBe('ecom')

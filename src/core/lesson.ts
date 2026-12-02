@@ -94,23 +94,32 @@ export const lessonSections = (sections: readonly PracticeSection[]) => sections
 export const LETTERS = ['A', 'B', 'C', 'D'] as const
 export type Letter = (typeof LETTERS)[number]
 
+/** A wrong query of a vote question and why it is wrong, as its result shows on the projector (a test runs each one). */
+export interface VoteWrong {
+  sql: string
+  /** one sentence under the option after Reveal: what the query gives, or that it fails */
+  why: string
+  /** the query stops with an error instead of answering; a test holds this to the engine */
+  fails?: true
+}
+
 export interface VoteQuestion {
   /** the task of the section it is built on */
   taskId: string
   question: string
   /** the right query first, then the three wrong ones; shuffled for the slide by `arrange` */
   right: string
-  wrong: [string, string, string]
+  wrong: [VoteWrong, VoteWrong, VoteWrong]
   /** one or two sentences after Reveal */
   why: string
 }
 
 /** The four queries in a fixed order that differs from question to question: the right one lands on A, B, C or D by `index`, never random. */
-export function arrange(q: VoteQuestion, index: number): { letter: Letter; sql: string; right: boolean }[] {
+export function arrange(q: VoteQuestion, index: number): { letter: Letter; sql: string; why?: string; right: boolean }[] {
   const place = (index * 3 + 1) % 4 // index 0 → B, 1 → A, 2 → D, 3 → C, ...
-  const all = [...q.wrong]
-  all.splice(place, 0, q.right)
-  return all.map((sql, i) => ({ letter: LETTERS[i], sql, right: i === place }))
+  const all: { sql: string; why?: string }[] = [...q.wrong]
+  all.splice(place, 0, { sql: q.right })
+  return all.map((o, i) => ({ letter: LETTERS[i], sql: o.sql, ...(o.why ? { why: o.why } : {}), right: i === place }))
 }
 
 const shown = (v: unknown): string => (v == null ? 'NULL' : typeof v === 'number' ? (Number.isInteger(v) ? v.toLocaleString('en-US') : v.toLocaleString('en-US', { maximumFractionDigits: 2 })) : String(v))
@@ -177,7 +186,7 @@ export const looksLikeCode = (text: string): boolean =>
 
 export const warmOptions = (q: WarmQuestion): QuizOption[] => q.options.map((o, i) => ({ letter: LETTERS[i], text: o.text, code: looksLikeCode(o.text), sql: o.sql, why: o.why, mssql: o.mssql, mssqlOnly: o.mssqlOnly, right: i === q.right }))
 
-export const voteOptions = (q: VoteQuestion, index: number): QuizOption[] => arrange(q, index).map((o) => ({ letter: o.letter, text: o.sql, code: true, sql: o.sql, right: o.right }))
+export const voteOptions = (q: VoteQuestion, index: number): QuizOption[] => arrange(q, index).map((o) => ({ letter: o.letter, text: o.sql, code: true, sql: o.sql, why: o.why, right: o.right }))
 
 /**
  * An option shows a piece of a query (`GROUP BY status`), but a class needs to see the whole query around it (does it have COUNT(*)? where does it start?).

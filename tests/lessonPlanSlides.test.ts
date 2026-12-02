@@ -79,7 +79,7 @@ describe('plans: named plans', () => {
     for (const it of items) {
       if (it.kind === 'w') expect(WARMUP[it.n - 1].level).toBe('easy')
       if (it.kind !== 'w' && it.kind !== 'v') continue
-      const sqls = it.kind === 'w' ? warmOptions(WARMUP[it.n - 1]).flatMap((o) => (o.sql ? [o.sql] : [])) : [VOTES[it.set][it.n - 1].right, ...VOTES[it.set][it.n - 1].wrong]
+      const sqls = it.kind === 'w' ? warmOptions(WARMUP[it.n - 1]).flatMap((o) => (o.sql ? [o.sql] : [])) : [VOTES[it.set][it.n - 1].right, ...VOTES[it.set][it.n - 1].wrong.map((w) => w.sql)]
       const used = tablesOfQueries(sqls, TABLES)
       expect(used.filter((t) => t.startsWith('fact_')).length, planKey(it)).toBeLessThanOrEqual(1)
       expect(used, planKey(it)).not.toContain('fact_sellin')
