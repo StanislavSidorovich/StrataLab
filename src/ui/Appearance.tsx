@@ -214,7 +214,8 @@ export function AppearanceButton({ className = '' }: { className?: string }) {
           </div>
           <div>
             <div className="mb-1.5" style={{ color: 'var(--muted)' }}>Text size</div>
-            <div className="inline-flex rounded-md overflow-hidden" role="radiogroup" aria-label="Text size" style={{ border: '1px solid var(--line)' }}>
+            {/* six steps do not fit the panel's width in one row: two rows of three */}
+            <div className="inline-grid grid-cols-3 rounded-md overflow-hidden" role="radiogroup" aria-label="Text size" style={{ border: '1px solid var(--line)' }}>
               {ZOOM_STEPS.map((z) => (
                 <button
                   key={z}
