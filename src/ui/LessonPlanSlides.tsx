@@ -6,7 +6,8 @@ import { LETTERS, arrange, warmOptions, planKey, stepLabel, type LessonTable, ty
 import { rightQuery } from '../core/lessonFill'
 import { HANDS_KEY, computeResults, readHands, shortText, sourceText, type HandsStore, type ResultItem } from '../core/lessonResults'
 import { linkText, schemaOf, tablesOfQueries } from '../core/lessonSchema'
-import { ApiError, fillRead, roomSummary } from '../core/voteApi'
+import { ApiError, fillRead, readScores, roomSummary } from '../core/voteApi'
+import { computeScores, scoresCsv, scoresFileName, type ScoresData } from '../core/lessonScores'
 import type { FillRow } from '../core/lessonFill'
 import { TEACHER_POLL_MS, type Counts } from '../core/voting'
 import { SECTIONS } from '../data/sqlPractice'
@@ -230,6 +231,7 @@ export function ResultsSlide({ items, nav, goStep }: { items: readonly PlanItem[
   }, [code, scope, hasFill, secret])
 
   const rows = useMemo(() => computeResults(resultItems(items), phones, typed, fills), [items, phones, typed, fills])
+  const scoreItems = useMemo(() => resultItems(items), [items])
   return (
     <>
       <SlideBar crumb="Results" nav={nav} />
@@ -287,7 +289,105 @@ export function ResultsSlide({ items, nav, goStep }: { items: readonly PlanItem[
             Phone results need the summary update.
           </p>
         )}
+        <ScoresBlock items={scoreItems} />
       </div>
     </>
+  )
+}
+
+// ------------------------------------------------------------------ scores by student number (supabase/0007)
+
+function downloadText(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
+/**
+ * Under the results table, only when the teacher ticked "Ask for student number": how many numbers came in and "Download scores".
+ * The read needs the room's secret (this browser made the room). Without a live room (hands, no connection) there are no scores, and
+ * the block says so instead of offering a file.
+ */
+function ScoresBlock({ items }: { items: readonly ResultItem[] }) {
+  const room = useRoom()
+  const live = room?.state.phase === 'live' && !!room.state.code && !!room.state.secret
+  const asked = !!room && (room.askNumber || room.state.askNumber)
+  const code = live ? room!.state.code! : null
+  const secret = live ? room!.state.secret! : null
+  const [data, setData] = useState<ScoresData | null>(null)
+  const [problem, setProblem] = useState<null | 'missing' | 'network'>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (!code || !secret || !room?.state.askNumber) {
+      setData(null)
+      return
+    }
+    let off = false
+    const tick = () =>
+      readScores(code, secret).then(
+        (d) => {
+          if (off) return
+          setData(d)
+          setProblem(null)
+        },
+        (e) => !off && setProblem(e instanceof ApiError && e.kind === 'not-set-up' ? 'missing' : 'network'),
+      )
+    void tick()
+    const id = setInterval(() => void tick(), TEACHER_POLL_MS * 3)
+    return () => {
+      off = true
+      clearInterval(id)
+    }
+  }, [code, secret, room?.state.askNumber])
+
+  if (!room || !asked) return null
+  if (!live || room.state.lost) {
+    return (
+      <p className="lesson-muted" role="status" data-testid="scores-none">
+        No scores: phone voting is not running{room.state.lost ? ' (no connection)' : ''}. Hand counts carry no student numbers.
+      </p>
+    )
+  }
+  if (!room.state.askNumber) {
+    return (
+      <p className="lesson-muted" role="status" data-testid="scores-none">
+        No scores: this room did not ask for student numbers{room.numbersNote === 'missing' ? ' (run supabase/0007 in Supabase first)' : ''}.
+      </p>
+    )
+  }
+  const numbers = data ? new Set(data.devices.map((d) => d.number)).size : 0
+  const download = async () => {
+    setBusy(true)
+    try {
+      const d = (await readScores(code!, secret!)) ?? data
+      if (!d) return
+      setData(d)
+      downloadText(scoresFileName(code!), scoresCsv(items, computeScores(items, d)))
+    } catch (e) {
+      setProblem(e instanceof ApiError && e.kind === 'not-set-up' ? 'missing' : 'network')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="lesson-scores" data-testid="scores-block">
+      <span data-testid="scores-count">
+        {numbers.toLocaleString('en-US')} student number{numbers === 1 ? '' : 's'}
+      </span>
+      <button className="btn" onClick={() => void download()} disabled={busy || numbers === 0} data-testid="scores-download" title="One row per student number: correct, answered, steps seen, percent, each step 1/0/blank; a flag when one number voted from 2+ phones.">
+        Download scores
+      </button>
+      {problem && (
+        <span className="lesson-muted" role="status" data-testid="scores-problem">
+          {problem === 'missing' ? 'Scores need supabase/0007 in Supabase.' : 'Could not read the scores (no connection?). Try again.'}
+        </span>
+      )}
+    </div>
   )
 }

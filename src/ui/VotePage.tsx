@@ -2,8 +2,9 @@
 // memory fallback), so it opens in a camera app or an in-app browser. Rules: src/core/voting.ts.
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { LETTERS, isShopKey, type Letter } from '../core/lesson'
-import { ApiError, castFill, castVote, roomState } from '../core/voteApi'
-import { loadFillMine, loadMine, safeStore, saveFillMine, saveMine, voterToken } from '../core/voteStorage'
+import { ApiError, castFill, castVote, roomState, setNumber } from '../core/voteApi'
+import { loadFillMine, loadMine, loadNumber, numberFor, safeStore, saveFillMine, saveMine, saveNumber, voterToken } from '../core/voteStorage'
+import { cleanStudentNumber, isStudentNumber, numberProblem } from '../core/lessonScores'
 import { PHONE_POLL_MS, PROBLEM_TEXT, type SendProblem, isVoteHash, normaliseRoomCode, phoneMine, phoneOffline, phoneReduce, phoneStart, phoneStatus, voteCodeFromHash, voteHash } from '../core/voting'
 
 import { DATA_MAP } from '../data/sqlPractice/s00-data'
@@ -120,6 +121,78 @@ function CodeForm({ bad }: { bad: boolean }) {
   )
 }
 
+const NUMBER_TEXT: Record<string, string> = {
+  locked: 'You have already answered with your first number, so it cannot change now.',
+  room_full: 'The room is full. Raise your hand instead.',
+  unknown: 'This vote has ended or the code is wrong.',
+  invalid: 'That does not look like a student number.',
+  network: 'Not sent, tap again.',
+}
+
+/** The room asks for a student number: one screen before the first question (and again when the student taps Change). */
+function NumberForm({ code, tokenOf, onDone, onCancel }: { code: string; tokenOf: () => string; onDone: (n: string | null) => void; onCancel?: () => void }) {
+  const [text, setText] = useState(() => numberFor(store, code) ?? loadNumber(store).last ?? '')
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const typed = numberProblem(text)
+  const ok = isStudentNumber(text)
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!ok || busy) return
+    const n = cleanStudentNumber(text)
+    setBusy(true)
+    setProblem(null)
+    try {
+      const r = await setNumber(code, tokenOf(), n)
+      if (r === 'ok') {
+        saveNumber(store, code, n)
+        onDone(n)
+      } else if (r === 'not_asked') onDone(null) // the teacher switched it off: vote without it
+      else setProblem(NUMBER_TEXT[r])
+    } catch (err) {
+      // 0007 gone from the project: nothing can take the number, so the phone votes without it
+      if (err instanceof ApiError && err.kind === 'not-set-up') onDone(null)
+      else setProblem(NUMBER_TEXT.network)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <form className="vote-card" onSubmit={send} data-testid="vote-number-form">
+      <label className="vote-msg" htmlFor="vote-number">Student number</label>
+      <input
+        id="vote-number"
+        className="vote-input"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        inputMode="numeric"
+        pattern="[0-9 ]*"
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+        maxLength={12}
+        placeholder="20260259"
+        data-testid="vote-number-input"
+      />
+      {typed && <p className="vote-small" data-testid="vote-number-hint">{typed}</p>}
+      {problem && (
+        <p className="vote-problem" role="alert" data-testid="vote-number-problem">
+          {problem}
+        </p>
+      )}
+      <button className="vote-btn" type="submit" disabled={!ok || busy} data-testid="vote-number-send">
+        {busy ? '…' : 'Continue'}
+      </button>
+      {onCancel && (
+        <button className="vote-link" type="button" onClick={onCancel} data-testid="vote-number-cancel">
+          Keep {numberFor(store, code)}
+        </button>
+      )}
+      <p className="vote-small">Your number goes to your lecturer only, for extra credit.</p>
+    </form>
+  )
+}
+
 function Room({ code }: { code: string }) {
   const [s, dispatch] = useReducer(phoneReduce, undefined, () => phoneStart(loadMine(store, code)))
   const tokenRef = useRef<string | null>(null)
@@ -131,6 +204,12 @@ function Room({ code }: { code: string }) {
   const sendingFill = useRef(false)
   const sRef = useRef(s)
   sRef.current = s
+  // the student number this phone gave in this room (kept on the phone, so a reload does not ask again); null: none yet
+  const [myNumber, setMyNumber] = useState<string | null>(() => numberFor(store, code))
+  const [editingNumber, setEditingNumber] = useState(false)
+  // the room stopped asking, or the project cannot take numbers: vote without one
+  const [skipNumber, setSkipNumber] = useState(false)
+  const tokenOf = useCallback(() => (tokenRef.current ??= voterToken(store)), [])
 
   useEffect(() => {
     let off = false
@@ -213,8 +292,43 @@ function Room({ code }: { code: string }) {
     [code],
   )
 
+  const answeredAny = Object.keys(s.mine).length > 0 || Object.keys(fillMine).length > 0
+  const live = status !== 'loading' && status !== 'offline' && status !== 'ended'
+  const needNumber = live && !!room?.askNumber && !skipNumber && (!myNumber || editingNumber)
+  if (needNumber) {
+    return (
+      <>
+        {phoneOffline(s) && (
+          <div className="vote-offline" role="status" data-testid="vote-offline">
+            No connection. Trying again…
+          </div>
+        )}
+        <NumberForm
+          code={code}
+          tokenOf={tokenOf}
+          onDone={(n) => {
+            if (n) setMyNumber(n)
+            else setSkipNumber(true)
+            setEditingNumber(false)
+          }}
+          onCancel={editingNumber && myNumber ? () => setEditingNumber(false) : undefined}
+        />
+      </>
+    )
+  }
+
   return (
     <>
+      {live && room?.askNumber && myNumber && !skipNumber && (
+        <p className="vote-number" data-testid="vote-number">
+          Student <b className="mono">{myNumber}</b>
+          {!answeredAny && (
+            <button className="vote-link" type="button" onClick={() => setEditingNumber(true)} data-testid="vote-number-change">
+              Change
+            </button>
+          )}
+        </p>
+      )}
       {phoneOffline(s) && (
         <div className="vote-offline" role="status" data-testid="vote-offline">
           No connection. Trying again…

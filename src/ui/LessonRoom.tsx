@@ -3,7 +3,7 @@
 // the hand counts work as before.
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react'
 import { Loader2, QrCode as QrCodeIcon, Smartphone } from 'lucide-react'
-import { ApiError, createRoom, revealQuestion, roomState, setQuestion } from '../core/voteApi'
+import { ApiError, createRoom, revealQuestion, roomState, setAskNumber, setQuestion } from '../core/voteApi'
 import { dropRoom, loadRooms, safeStore, saveRoom } from '../core/voteStorage'
 import { TEACHER_POLL_MS, teacherReduce, teacherStart, voteLink, type RoomQuestion, type TeacherState } from '../core/voting'
 import { QrCode } from './QrCode'
@@ -20,6 +20,11 @@ export interface RoomApi {
   /** the QR is folded away (phones already in follow the screen on their own); the top bar's chip still shows the code */
   qrHidden: boolean
   setQrHidden: (hidden: boolean) => void
+  /** the "Ask for student number" box (off by default); read when the room starts */
+  askNumber: boolean
+  setAskNumber: (on: boolean) => void
+  /** the box was on but the room could not be told: 'missing' (0007 not run) or 'failed' (no answer); voting runs anonymously */
+  numbersNote: null | 'missing' | 'failed'
 }
 
 const RoomContext = createContext<RoomApi | null>(null)
@@ -30,6 +35,10 @@ export const useRoom = () => useContext(RoomContext)
 export function useTeacherRoom(roomKey: string | null, current: RoomQuestion | null): RoomApi | null {
   const [state, dispatch] = useReducer(teacherReduce, undefined, teacherStart)
   const [qrHidden, setQrHidden] = useState(false)
+  const [askNumber, setAskNumberBox] = useState(false)
+  const [numbersNote, setNumbersNote] = useState<null | 'missing' | 'failed'>(null)
+  const askRef = useRef(askNumber)
+  askRef.current = askNumber
   const cur = useRef(current)
   cur.current = current
   const secret = useRef<string | null>(null)
@@ -89,9 +98,19 @@ export function useTeacherRoom(roomKey: string | null, current: RoomQuestion | n
   const start = useCallback(() => {
     if (!roomKey) return
     dispatch({ t: 'start' })
+    setNumbersNote(null)
     createRoom().then(
-      (r) => {
+      async (r) => {
         if (!saveRoom(store, roomKey, { code: r.code, secret: r.secret, created: Date.now() })) dispatch({ t: 'storageBlocked' })
+        // student numbers are asked for before the room is shown, so no phone joins an anonymous room by mistake; a project without
+        // 0007 (or a lost call) still gets its room, anonymous, and the teacher is told
+        if (askRef.current) {
+          try {
+            if (!(await setAskNumber(r.code, r.secret, true))) setNumbersNote('failed')
+          } catch (e) {
+            setNumbersNote(e instanceof ApiError && e.kind === 'not-set-up' ? 'missing' : 'failed')
+          }
+        }
         dispatch({ t: 'created', code: r.code, secret: r.secret })
       },
       (e) => dispatch({ t: 'createFailed', reason: e instanceof ApiError && (e.kind === 'busy' || e.kind === 'not-set-up') ? e.kind : 'network' }),
@@ -102,6 +121,7 @@ export function useTeacherRoom(roomKey: string | null, current: RoomQuestion | n
     if (roomKey) dropRoom(store, roomKey)
     pendingReveal.current = null
     setQrHidden(false)
+    setNumbersNote(null)
     dispatch({ t: 'end' })
   }, [roomKey])
 
@@ -114,7 +134,7 @@ export function useTeacherRoom(roomKey: string | null, current: RoomQuestion | n
   )
 
   if (!roomKey) return null
-  return { state, current, start, end, reveal, qrHidden, setQrHidden }
+  return { state, current, start, end, reveal, qrHidden, setQrHidden, askNumber, setAskNumber: setAskNumberBox, numbersNote }
 }
 
 const NOTICE: Record<string, string> = {
@@ -141,6 +161,11 @@ export function RoomSide() {
           <QrCode text={link} label={`QR code for ${link}`} />
           <div className="lesson-muted lesson-room-link mono">{link.replace(/^https?:\/\//, '')}</div>
           {!current && <div className="lesson-muted">No vote on this screen.</div>}
+          {state.askNumber && (
+            <div className="lesson-muted lesson-room-note" data-testid="room-numbers">
+              Phones give a student number first.
+            </div>
+          )}
           <div className="lesson-room-actions">
             <button className="btn btn-ghost" onClick={() => room.setQrHidden(true)} data-testid="room-hide" title="Phones already in follow the screen. The code stays in the top bar; click it to bring the QR back.">
               Hide QR
@@ -151,9 +176,19 @@ export function RoomSide() {
           </div>
         </>
       ) : (
-        <button className="btn btn-primary" onClick={room.start} disabled={state.phase === 'creating'} data-testid="room-start">
-          {state.phase === 'creating' ? <Loader2 size={14} className="animate-spin" /> : <Smartphone size={14} />} Start phone voting
-        </button>
+        <>
+          <button className="btn btn-primary" onClick={room.start} disabled={state.phase === 'creating'} data-testid="room-start">
+            {state.phase === 'creating' ? <Loader2 size={14} className="animate-spin" /> : <Smartphone size={14} />} Start phone voting
+          </button>
+          <label className="lesson-room-ask" title="Each phone types its student number once, before the first question. On the results slide you can then download the scores by number. Only the number is kept, for 24 h.">
+            <input type="checkbox" checked={room.askNumber} onChange={(e) => room.setAskNumber(e.target.checked)} disabled={state.phase === 'creating'} data-testid="room-ask-number" /> Ask for student number
+          </label>
+        </>
+      )}
+      {room.numbersNote && state.phase === 'live' && (
+        <div className="lesson-muted lesson-room-note" role="status" data-testid="room-numbers-note">
+          {room.numbersNote === 'missing' ? 'Student numbers need supabase/0007 in Supabase. This room is anonymous.' : 'Could not switch student numbers on. This room is anonymous; end it and start again to retry.'}
+        </div>
       )}
       {state.notice && (
         <div className="lesson-muted lesson-room-note" role="status" data-testid="room-notice">

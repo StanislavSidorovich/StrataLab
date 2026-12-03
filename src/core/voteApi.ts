@@ -3,6 +3,7 @@
 import type { Letter } from './lesson'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './voteConfig'
 import { parseFillRows, type FillRow } from './lessonFill'
+import { parseNumberResult, parseScores, type NumberResult, type ScoresData } from './lessonScores'
 import { REQUEST_TIMEOUT_MS, parseRoomState, parseSummary, type Counts, type RoomState } from './voting'
 
 export type ApiErrorKind = 'network' | 'not-set-up' | 'busy' | 'server'
@@ -95,4 +96,21 @@ export type CastResult = 'ok' | 'closed' | 'unknown' | 'room_full' | 'too_many_c
 export async function castVote(code: string, key: string, token: string, letter: Letter, f?: Fetch): Promise<CastResult> {
   const r = await rpc('lesson_cast_vote', { p_code: code, p_q_key: key, p_token: token, p_letter: letter }, f)
   return r === 'ok' || r === 'closed' || r === 'room_full' || r === 'too_many_changes' ? r : 'unknown'
+}
+
+// ------------------------------------------------------------------ student numbers (supabase/0007_lesson_student_number.sql)
+
+/** The teacher turns "ask for student number" on for a room. Throws not-set-up while 0007 has not been run. */
+export async function setAskNumber(code: string, secret: string, ask: boolean, f?: Fetch): Promise<boolean> {
+  return (await rpc('lesson_set_ask_number', { p_code: code, p_secret: secret, p_ask: ask }, f)) === 'ok'
+}
+
+/** A phone gives its student number for a room. */
+export async function setNumber(code: string, token: string, number: string, f?: Fetch): Promise<NumberResult> {
+  return parseNumberResult(await rpc('lesson_set_number', { p_code: code, p_token: token, p_number: number }, f))
+}
+
+/** The teacher's scores read (needs the room's secret); null for an unknown room or a wrong secret. Throws not-set-up without 0007. */
+export async function readScores(code: string, secret: string, f?: Fetch): Promise<ScoresData | null> {
+  return parseScores(await rpc('lesson_scores', { p_code: code, p_secret: secret }, f))
 }

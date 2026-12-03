@@ -55,6 +55,8 @@ export interface RoomState {
   open: boolean
   counts: Counts
   total: number
+  /** true: the teacher asked for student numbers (0007; absent before it and when not asked) */
+  askNumber?: boolean
 }
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0)
@@ -72,6 +74,7 @@ export function parseRoomState(raw: unknown): RoomState | null {
     open: key !== null && r.open === true,
     counts,
     total: LETTERS.reduce((a, l) => a + counts[l], 0),
+    ...(r.ask_number === true ? { askNumber: true } : {}),
   }
 }
 
@@ -169,9 +172,11 @@ export interface TeacherState {
   /** three failed polls: the hand counts are offered again */
   lost: boolean
   notice: TeacherNotice
+  /** the room asks phones for a student number (what the server says) */
+  askNumber: boolean
 }
 
-export const teacherStart = (): TeacherState => ({ phase: 'idle', code: null, secret: null, q_key: null, q_label: null, open: false, counts: emptyCounts(), total: 0, failures: 0, lost: false, notice: null })
+export const teacherStart = (): TeacherState => ({ phase: 'idle', code: null, secret: null, q_key: null, q_label: null, open: false, counts: emptyCounts(), total: 0, failures: 0, lost: false, notice: null, askNumber: false })
 
 export type TeacherEvent =
   | { t: 'start' }
@@ -195,7 +200,7 @@ export function teacherReduce(s: TeacherState, e: TeacherEvent): TeacherState {
     case 'poll':
       if (s.phase !== 'live') return s
       if (!e.room) return { ...teacherStart(), notice: 'ended' } // unknown or older than a day: the room is gone
-      return { ...s, q_key: e.room.q_key, q_label: e.room.q_label, open: e.room.open, counts: e.room.counts, total: e.room.total, failures: 0, lost: false }
+      return { ...s, q_key: e.room.q_key, q_label: e.room.q_label, open: e.room.open, counts: e.room.counts, total: e.room.total, askNumber: e.room.askNumber === true, failures: 0, lost: false }
     case 'pollFailed': {
       if (s.phase !== 'live') return s
       const failures = s.failures + 1

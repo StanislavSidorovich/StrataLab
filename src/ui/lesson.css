@@ -149,6 +149,8 @@
 .lesson-room-code { font-size: 34px; font-weight: 700; letter-spacing: 0.12em; color: var(--accent); }
 .lesson-room-link { font-size: 11px; overflow-wrap: anywhere; }
 .lesson-room-note { font-size: 13px; }
+.lesson-room-ask { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; user-select: none; }
+.lesson-room-ask input { width: 16px; height: 16px; margin: 0; }
 .lesson-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; color: var(--accent); }
 .lesson-phonebars { display: grid; gap: 8px; }
 .lesson-phonehead { font-size: 18px; }
@@ -196,3 +198,4 @@
 .lesson-used .lesson-table { flex: 0 1 auto; width: max-content; max-width: 100%; }
 .lesson-used .lesson-table { padding: 3px 10px; }
 .lesson-used .lesson-cols { margin: 3px 0; }
+.lesson-scores { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; font-size: 14px; }
