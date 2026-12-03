@@ -6,7 +6,7 @@ import { applyUpdate } from '../pwa/register'
 import { ROW_LIMIT } from '../core/rowLimit'
 import { loadCatalog, type TableInfo } from '../db/catalog'
 import { closeSource, createTable, openSource, type ImportSource } from '../db/importer'
-import { dialectHints, sqlNameHint, type DialectHint } from '../core/dialect'
+import { constraintHint, dialectHints, sqlNameHint, type DialectHint } from '../core/dialect'
 import { qualifiedName, quoteIdent, sqlName, uniqueName } from '../core/sql'
 import { looksLikeTable } from '../core/editorFiles'
 import { DEMO_SCHEMA, DEMO_SQL, DEMO_TABLES, SEARCH_PATH_SQL, WELCOME_SQL } from '../data/demo'
@@ -820,8 +820,9 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
     }
     const raw = String(e instanceof Error ? e.message : e)
     const nameHint = sqlNameHint(raw, get().tables)
+    const keyHint = constraintHint(raw, typeof failedAt === 'number' ? statements[failedAt - 1] : sql)
     const rolledBack = (await settleRun(sql, failedAt)).note
-    const error = [raw, nameHint, rolledBack].filter(Boolean).join('\n')
+    const error = [raw, nameHint, keyHint, rolledBack].filter(Boolean).join('\n')
     // In a T-SQL tab the hints are what the translation is for; they'd only repeat it.
     set((s) => ({ results: { ...s.results, [tabId]: { status: 'error', error, hints: dialect === 'tsql' ? [] : dialectHints(sql), ms: performance.now() - t0 } } }))
     logRun(tabId, { sql, ok: false, text: raw.split('\n')[0] })

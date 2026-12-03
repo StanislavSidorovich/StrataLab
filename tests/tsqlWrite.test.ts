@@ -341,14 +341,13 @@ describe('DELETE and TRUNCATE', () => {
     expect(o.error).toBeUndefined()
     expect(rows(CUSTOMERS)).toEqual([SEED_CUSTOMERS[1], SEED_CUSTOMERS[2]])
   })
-  it('ON DELETE CASCADE / SET NULL / SET DEFAULT and ON UPDATE CASCADE in CREATE TABLE: do not run; the tables before it stay', async () => {
+  it('ON DELETE CASCADE / SET NULL / SET DEFAULT and ON UPDATE CASCADE in CREATE TABLE: the action is left out (a note), the key stays and blocks', async () => {
+    // DuckDB does not read these actions; they used to stop the script at the child's CREATE TABLE.
     for (const action of ['ON DELETE CASCADE', 'ON DELETE SET NULL', 'ON DELETE SET DEFAULT', 'ON UPDATE CASCADE']) {
       const o = await fresh(action)
-      expect(o.error, action).toMatch(/FOREIGN KEY constraints cannot use CASCADE, SET NULL or SET DEFAULT/)
-      // the script stopped at the second CREATE TABLE: the parent exists (empty), the child and the INSERTs do not
-      expect(o.done, action).toBe(1)
-      expect(rows('SELECT count(*) FROM shop_customers'), action).toEqual([[0]])
-      expect(typeof rows('SELECT * FROM shop_orders'), action).toBe('string')
+      expect(o.error, action).toBeUndefined()
+      expect(rows('SELECT count(*) FROM shop_customers'), action).toEqual([[3]])
+      expect((await run(`DELETE FROM shop_customers WHERE customer_id = 1`)).error, action).toMatch(/Violates foreign key constraint/)
     }
   })
   it('ON DELETE NO ACTION (the default, written out): runs, and blocks like the default', async () => {

@@ -115,6 +115,125 @@ def _without_clustered(text):
     return _CLUSTERED.sub("", text), ["CLUSTERED / NONCLUSTERED left out: DuckDB has no clustered indexes."]
 
 
+# ALTER TABLE forms sqlglot does not read (it keeps them as an untranslated command) or DuckDB does not have.
+# _alter_table rewrites them into what sqlglot reads, or answers them with a note. See the constraints part of
+# the DBMS course (SQL Server): CHECK / UNIQUE / FOREIGN KEY / DEFAULT added and dropped with ALTER TABLE.
+_NAME = r"(?:\[[^\]\n]+\]|\"[^\"\n]+\"|[\w$@#]+)"
+_ALTER = re.compile(r"^(\s*alter\s+table\s+(" + _NAME + r"(?:\s*\.\s*" + _NAME + r")*))\s+(.*)$", _FLAGS)
+_WITH_CHECK = re.compile(r"^with\s+(no)?check\s+(?=add\b)", re.IGNORECASE)
+_TOGGLE = re.compile(r"^(no)?check\s+constraint\s+(" + _NAME + r"(?:\s*,\s*" + _NAME + r")*)\s*;?\s*$", re.IGNORECASE)
+_DEFAULT_FOR = re.compile(r"^add\s+(?:constraint\s+" + _NAME + r"\s+)?default\s+(.+?)\s+for\s+(" + _NAME + r")\s*;?\s*$", _FLAGS)
+# ALTER TABLE t ADD CHECK (…) anywhere in a script that has no semicolons (sqlglot reads ADD CHECK only with a name).
+_UNNAMED_ANY = re.compile(r"(\balter\s+table\s+" + _NAME + r"(?:\s*\.\s*" + _NAME + r")*\s+add\s+)(?=(?:check\s*\(|unique\b|primary\s+key\b|foreign\s+key\b))", re.IGNORECASE)
+_UNNAMED = re.compile(r"(^add\s+|,\s*)(?=(?:check\s*\(|unique\b|primary\s+key\b|foreign\s+key\b))", re.IGNORECASE)
+UNNAMED = "__lab_unnamed"
+_NOCHECK_NOTE = (
+    "WITH NOCHECK left out: in SQL Server it adds the rule without checking the rows already in the table. "
+    "DuckDB has no such switch: a rule folded into CREATE TABLE checks every row as it is inserted."
+)
+
+
+def _alter_table(text):
+    """(text for sqlglot, notes, done): done is (target, notes) when the statement is answered without sqlglot."""
+    m = _ALTER.match(_COMMENTS.sub("", text).strip())
+    if not m:
+        return text, [], None
+    head, rest = m.group(1).strip(), m.group(3).strip()
+    notes = []
+    w = _WITH_CHECK.match(rest)
+    if w:
+        rest = rest[w.end():]
+        if w.group(1):
+            notes.append(_NOCHECK_NOTE)
+    t = _TOGGLE.match(rest)
+    if t:
+        what = "turns constraints off (rows are no longer checked)" if t.group(1) else "turns constraints back on"
+        return text, [], ("", [f"Left out: in SQL Server, {rest.rstrip(';').strip()} {what}. DuckDB constraints are always on and cannot be switched off."])
+    d = _DEFAULT_FOR.match(rest)
+    if d:
+        notes.append("ADD CONSTRAINT … DEFAULT … FOR becomes ALTER COLUMN … SET DEFAULT (DuckDB has no named defaults; DROP CONSTRAINT cannot remove it, SET DEFAULT NULL does).")
+        return f"{head} ALTER COLUMN {d.group(2)} SET DEFAULT {d.group(1)}", notes, None
+    rest = _UNNAMED.sub(lambda u: f"{u.group(1)}CONSTRAINT {UNNAMED} ", rest)
+    return f"{head} {rest}", notes, None
+
+
+def _cascades(tree, notes):
+    """ON DELETE / ON UPDATE CASCADE | SET NULL | SET DEFAULT: DuckDB does not read them, so the key stays and the action goes."""
+    for ref in tree.find_all(exp.Reference):
+        options = ref.args.get("options") or []
+        if not options:
+            continue
+        ref.set("options", [])
+        table = ref.this.this.name if isinstance(ref.this, exp.Schema) else ref.this.name
+        for o in options:
+            om = re.match(r"on\s+(delete|update)\s+(cascade|set\s+null|set\s+default)", str(o).strip(), re.IGNORECASE)
+            if not om:
+                continue
+            when, action = om.group(1).lower(), re.sub(r"\s+", " ", om.group(2).lower())
+            if when == "delete":
+                does = {"cascade": "delete the rows that refer to it here as well", "set null": "set the key to NULL in the rows that refer to it here", "set default": "set the key to its default in the rows that refer to it here"}[action]
+                fix = "delete (or change) the rows here first, then the parent row, each DELETE on its own and not inside one BEGIN … COMMIT (in a transaction DuckDB still sees the old child rows and rejects the parent's DELETE)"
+                notes.append(f"ON DELETE {action.upper()} left out, the foreign key stays (NO ACTION): DuckDB has no referential actions. In SQL Server deleting a {table} row would {does}; here that DELETE is rejected. To do it by hand, {fix}.")
+            else:
+                notes.append(f"ON UPDATE {action.upper()} left out, the foreign key stays (NO ACTION): DuckDB has no referential actions. In SQL Server changing a key in {table} would carry the change to the rows that refer to it here; in DuckDB an UPDATE of a key that rows here still refer to is rejected.")
+
+
+def _nullable_unique(tree, notes):
+    """UNIQUE on a column that allows NULL: SQL Server lets one NULL through, DuckDB (like the SQL standard) any number."""
+    if not isinstance(tree, exp.Create) or tree.args.get("kind") != "TABLE" or not isinstance(tree.this, exp.Schema):
+        return
+    cols = {}
+    keyed = set()
+    for item in tree.this.expressions:
+        if isinstance(item, exp.ColumnDef):
+            kinds = [c.args.get("kind") for c in item.args.get("constraints") or []]
+            cols[item.name.lower()] = any(isinstance(k, (exp.NotNullColumnConstraint, exp.PrimaryKeyColumnConstraint)) and not (isinstance(k, exp.NotNullColumnConstraint) and k.args.get("allow_null")) for k in kinds)
+            if any(isinstance(k, exp.UniqueColumnConstraint) for k in kinds):
+                keyed.add(item.name.lower())
+        for pk in item.find_all(exp.PrimaryKey):
+            for c in pk.expressions:
+                cols[c.name.lower()] = True
+    for item in tree.this.expressions:
+        if isinstance(item, exp.Constraint):
+            for u in item.find_all(exp.UniqueColumnConstraint):
+                if isinstance(u.this, exp.Schema):
+                    keyed.update(c.name.lower() for c in u.this.expressions)
+    loose = [c for c in cols if c in keyed and not cols[c]]
+    if loose:
+        names = ", ".join(n.name for n in tree.this.expressions if isinstance(n, exp.ColumnDef) and n.name.lower() in loose)
+        notes.append(f"UNIQUE on {names}, which allows NULL: SQL Server accepts only one NULL there (a second one is a duplicate key); DuckDB, like the SQL standard, accepts any number.")
+
+
+def _index(tree, notes):
+    """CREATE INDEX: no NULLS FIRST on the columns; a WHERE filter only when it means what a DuckDB index already does."""
+    if not isinstance(tree, exp.Create) or tree.args.get("kind") != "INDEX" or not isinstance(tree.this, exp.Index):
+        return tree
+    params = tree.this.args.get("params")
+    if params is None:
+        return tree
+    for o in params.args.get("columns") or []:
+        if isinstance(o, exp.Ordered):
+            if o.args.get("desc"):
+                o.set("nulls_first", None)
+            else:
+                o.replace(o.this)
+    where = params.args.get("where")
+    if where is None:
+        return tree
+    cols = [c.this if isinstance(c, exp.Ordered) else c for c in params.args.get("columns") or []]
+    cond = where.this
+    simple = isinstance(cond, exp.Not) and isinstance(cond.this, exp.Is) and isinstance(cond.this.expression, exp.Null)
+    if tree.args.get("unique") and simple and len(cols) == 1 and cond.this.this.name.lower() == cols[0].name.lower():
+        params.set("where", None)
+        notes.append(
+            f"WHERE {cols[0].name} IS NOT NULL left out: in SQL Server this filter lets many NULLs into a UNIQUE column. "
+            "DuckDB's UNIQUE (like the SQL standard's) already accepts any number of NULLs, so a plain unique index does the same."
+        )
+        return tree
+    notes.append("Not run: DuckDB has no filtered (partial) indexes. An index only makes queries faster, so leaving it out changes no result; a UNIQUE filtered index's rule is not checked here.")
+    return None
+
+
 def _is_text(node):
     return (isinstance(node, exp.Literal) and node.is_string) or isinstance(node, exp.DPipe)
 
@@ -130,6 +249,8 @@ def _text_length(dt):
     p = p.this if isinstance(p, exp.DataTypeParam) else p
     return int(p.name) if isinstance(p, exp.Literal) and p.name.isdigit() else None
 
+
+MONEY = {exp.DataType.Type.MONEY: "DECIMAL(19, 4)", exp.DataType.Type.SMALLMONEY: "DECIMAL(10, 4)"}
 
 IDENTITY = (exp.AutoIncrementColumnConstraint, exp.GeneratedAsIdentityColumnConstraint)
 
@@ -185,16 +306,26 @@ def _fix(tree, notes):
         if n is not None:
             dt.replace(exp.DataType.build("VARCHAR"))
             node.replace(exp.Left(this=node.copy(), expression=exp.Literal.number(n)))
+    _cascades(tree, notes)
+    _nullable_unique(tree, notes)
+    money = set()
     for dt in list(tree.find_all(exp.DataType)):
         # BIT is a yes/no column in SQL Server; in DuckDB it is a string of bits.
         if dt.this == exp.DataType.Type.BIT:
             dt.replace(exp.DataType.build("BOOLEAN"))
+        # money / smallmoney: SQL Server's fixed-point money, 4 decimals; DuckDB has no money type.
+        elif dt.this in MONEY:
+            size = MONEY[dt.this]
+            dt.replace(exp.DataType.build(size))
+            money.add(f"{dt.this.value.lower()} becomes {size}")
         # numeric / decimal with no (p, s): SQL Server makes it (18, 0), DuckDB (18, 3), so ids came out as 2.000.
         elif dt.this == exp.DataType.Type.DECIMAL and not dt.expressions:
             dt.set("expressions", [exp.DataTypeParam(this=exp.Literal.number(18)), exp.DataTypeParam(this=exp.Literal.number(0))])
         # NVARCHAR(MAX), NVARCHAR(50): one text type in DuckDB, Unicode and without a length.
         elif dt.this in TEXT_TYPES:
             dt.replace(exp.DataType.build("VARCHAR"))
+    if money:
+        notes.append(f"{', '.join(sorted(money))} (the same range and 4 decimals; DuckDB has no money type).")
     if any(isinstance(v, exp.Parameter) or (isinstance(v, exp.Var) and v.name.startswith("@")) for v in tree.walk()) or tree.find(exp.Declare):
         notes.append("Variables (@name) have no place in a DuckDB query: write the value in, or use SET VARIABLE name = value and getvariable('name').")
     return tree
@@ -297,33 +428,73 @@ def _translate_one(text, at, pretty_multiline):
             result.append({"source": text, "at": at, "target": special[0], "notes": special[1], "error": None})
             continue
         readable, clustered_notes = _without_clustered(text)
+        readable, alter_notes, done = _alter_table(readable)
+        if not done:
+            readable = _UNNAMED_ANY.sub(lambda u: f"{u.group(1)}CONSTRAINT {UNNAMED} ", readable)
+        if done:
+            result.append({"source": text, "at": at, "target": done[0], "notes": clustered_notes + done[1], "error": None})
+            continue
         try:
             parsed = _parse(readable)
         except Exception as e:  # sqlglot raises ParseError, and now and then something else on odd input
             result.append({"source": text, "at": at, "target": None, "notes": [], "error": _parse_error(e)})
             continue
         for piece, trees in parsed:
-            notes = list(clustered_notes)
+            notes = list(clustered_notes) + alter_notes
+            skipped = False
             if len(parsed) > 1:
                 _handler.items = []
             try:
                 pretty = pretty_multiline and "\n" in piece
                 identity = []
                 before = [seq for t in trees for seq in _sequences(t, notes, identity)]
-                target = ";\n".join(before + [_fix(t, notes).sql(dialect="duckdb", pretty=pretty, unsupported_level=ErrorLevel.WARN) for t in trees])
+                sqls = [_duckdb_sql(t, notes, pretty) for t in trees]
+                skipped = any(q is None for q in sqls)
+                target = ";\n".join(before + [q for q in sqls if q])
+                target = re.sub(rf"CONSTRAINT\s+{UNNAMED}\s+", "", target)
                 error = None
             except Exception as e:
                 target, error = None, str(e)
             notes = list(dict.fromkeys([_note(n) for n in _handler.items] + notes))
-            if target is not None and not target.strip():  # EXEC: nothing left to run
+            if target is not None and not target.strip() and not skipped:  # EXEC: nothing left to run
                 target, error = None, notes.pop(0) if notes else "This statement has no DuckDB counterpart."
             # The statement as written, not as it was made readable for sqlglot.
-            shown = text if piece == readable else piece
+            shown = text if piece == readable else re.sub(rf"CONSTRAINT\s+{UNNAMED}\s+", "", piece)
             entry = {"source": shown, "at": at + max(0, source.find(shown)), "target": target, "notes": notes, "error": error}
             if error is None and identity:
                 entry["identity"] = identity
             result.append(entry)
     return result
+
+
+def _duckdb_sql(tree, notes, pretty):
+    """The DuckDB SQL of one statement; None when it is left out on purpose (a note says why)."""
+    drop = _drop_constraints(tree, notes)
+    if drop is not None:
+        return drop
+    tree = _fix(tree, notes)
+    if _index(tree, notes) is None:
+        return None
+    return tree.sql(dialect="duckdb", pretty=pretty, unsupported_level=ErrorLevel.WARN)
+
+
+def _drop_constraints(tree, notes):
+    """ALTER TABLE … DROP CONSTRAINT: DuckDB drops no constraint, only an index (a UNIQUE Lab made one of)."""
+    if not isinstance(tree, exp.Alter) or not tree.args.get("actions"):
+        return None
+    drops = tree.args["actions"]
+    if not all(isinstance(d, exp.Drop) and str(d.args.get("kind") or "").upper() == "CONSTRAINT" for d in drops):
+        return None
+    table = tree.this
+    schema = table.db if table.args.get("db") and table.db.lower() != "dbo" else None
+    prefix = exp.to_identifier(schema).sql(dialect="duckdb") + "." if schema else ""
+    out = [f"DROP INDEX IF EXISTS {prefix}{exp.to_identifier(n.name).sql(dialect='duckdb')}" for d in drops for n in d.args.get("tables") or []]
+    notes.append(
+        "DuckDB cannot drop a constraint, so this becomes DROP INDEX IF EXISTS. A UNIQUE that Lab added with ALTER TABLE … ADD CONSTRAINT "
+        "to a table that already existed is a unique index here, and this removes it. A CHECK, a FOREIGN KEY, or a constraint written in "
+        "CREATE TABLE stays in force: to change one, create the table again without it."
+    )
+    return ";\n".join(out)
 
 
 def _parse_error(e):

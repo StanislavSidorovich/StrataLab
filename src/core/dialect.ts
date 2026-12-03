@@ -82,3 +82,27 @@ export function sqlNameHint(error: string, tables: readonly NamedTable[]): strin
   if (!t || error.toLowerCase().includes(`${t.schema}.${t.name}`.toLowerCase())) return null
   return `Did you mean ${t.schema}.${t.name}? That table is in the ${t.schema} dataset: write its schema before the name.`
 }
+
+/**
+ * Constraint errors where DuckDB and SQL Server part ways (the DBMS course runs SQL Server): says what SQL
+ * Server would have done and how to get on here. `statement` is the one that failed, when it is known.
+ */
+export function constraintHint(error: string, statement = ''): string | null {
+  const verb = /^\s*(?:with\b[\s\S]*?\)\s*)?(update|delete)\b/i.exec(statement.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, ''))?.[1]?.toLowerCase()
+  if (/is still referenced by a foreign key/i.test(error)) {
+    if (verb === 'update')
+      return (
+        'A DuckDB limit, not a rule: DuckDB rewrites an updated row (delete + insert) when an updated column is a key or has an index, ' +
+        'and a row that other tables refer to cannot be deleted, even for a moment. SQL Server accepts this UPDATE as long as the values other rows refer to stay the same. ' +
+        'To run it here, create the tables that refer to this one without their FOREIGN KEY.'
+      )
+    return (
+      'Rows in another table still refer to this one. SQL Server rejects this DELETE too, unless that foreign key says ON DELETE CASCADE or SET NULL: ' +
+      'DuckDB has no such actions, so Lab leaves them out (see the T-SQL → DuckDB notes). Delete the rows that refer to it first, then this one, ' +
+      'each DELETE on its own and not inside one BEGIN … COMMIT (in a transaction DuckDB still sees the deleted rows).'
+    )
+  }
+  if (/Data contains duplicates on indexed column/i.test(error))
+    return 'Rows already in the table repeat this value, so the unique rule cannot be added. SQL Server stops the same way: fix or delete the duplicates first.'
+  return null
+}

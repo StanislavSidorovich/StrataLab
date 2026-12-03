@@ -353,7 +353,7 @@ export function planDdl(sql: string): DdlPlan {
       const id = readIdent(stmt, alter[0].length)
       const actions = id ? splitTopLevel(stmt.slice(id.end), ',') : []
       const t = id && byName.get(id.folded)
-      if (t && actions.length && actions.every((a) => /^add\s+/i.test(a))) {
+      if (t && actions.length && actions.every((a, n) => /^add\s+/i.test(a) || (n > 0 && /^(constraint|check|unique|primary\s+key|foreign\s+key)\b/i.test(a)))) {
         const bits: TableBits = { items: [], checks: [], foreignKeys: [] }
         const ok = actions.every((a) => addItem(a.replace(/^add\s+(constraint\s+)?/i, (_m, c) => (c ? 'CONSTRAINT ' : '')), bits, local, false))
         if (ok) {
