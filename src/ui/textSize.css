@@ -1,5 +1,6 @@
-/* "Text size" under Aa (--practice-zoom, set by Appearance.tsx) also reaches the workbench: the editor's font here,
-   the AI helper panel (zoom on its parts, AiHelper.tsx) and the result grid (DataGrid.tsx). */
-.cm-editor.cm-editor {
-  font-size: calc(13.5px * var(--practice-zoom, 1));
+/* "Text size" under Aa zooms the whole workbench from its root (App.tsx), so the editor needs no size of its own any more.
+   The lesson slide is the exception: the root stays at 100% there, and its editor keeps the font it always had, 13.5 px times the size
+   chosen under Aa (--lesson-aa, 1 when nothing was chosen; Appearance.tsx). */
+.lesson-root .cm-editor.cm-editor {
+  font-size: calc(13.5px * var(--lesson-aa, 1));
 }

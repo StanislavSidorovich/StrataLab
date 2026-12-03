@@ -4,11 +4,11 @@ import { Moon, Sun } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { applyBorders, readBorders, type Borders } from '../core/borders'
 import { chooseContrast, CONTRAST_LEVELS, contrastLabel, readContrast, showContrast } from '../core/contrast'
-import { parseZoom, ZOOM_KEY, ZOOM_STEPS, zoomLabel } from '../core/practiceZoom'
+import { DEFAULT_ZOOM, fitZoom, savedZoom, ZOOM_KEY, ZOOM_STEPS, zoomLabel } from '../core/practiceZoom'
 import { lookColor, lookVars, NO_LOOK, parseLook, setLookColor, SWATCHES, type Look, type LookPart } from '../core/look'
 import { clampTint, hslToHex, lightnessRange, NO_TINT, parseTint, SAT_MAX_OF, TINT_KEY, tintColor, tintVars, type Hsl, type Tint, type TintPart } from '../core/tint'
 import { toggleTheme, useLab } from './store'
-import { TEXT_ZOOM_EVENT } from './useTextZoom'
+import { TEXT_ZOOM_EVENT, useViewportWidth } from './useTextZoom'
 import './appearanceTint.css'
 import './panelColours.css'
 import './contrast.css'
@@ -27,13 +27,16 @@ export function AppearanceButton({ className = '' }: { className?: string }) {
   const theme = useLab((s) => s.theme)
   const [look, setLook] = useState(readLook)
   const [borders, setBorders] = useState<Borders>(readBorders)
-  const [zoom, setZoom] = useState(() => {
+  // the size the user chose (null: never chose, the default 120% shows and nothing is stored, so a later default can change)
+  const [chosenZoom, setZoom] = useState<number | null>(() => {
     try {
-      return parseZoom(localStorage.getItem(ZOOM_KEY))
+      return savedZoom(localStorage.getItem(ZOOM_KEY))
     } catch {
-      return 1
+      return null
     }
   })
+  const zoom = chosenZoom ?? DEFAULT_ZOOM
+  const shown = fitZoom(zoom, useViewportWidth())
   const [contrast, setContrast] = useState(readContrast)
   const [tint, setTint] = useState<Tint>(() => {
     try {
@@ -77,16 +80,20 @@ export function AppearanceButton({ className = '' }: { className?: string }) {
   // Shown, not saved: only a click remembers a level, so a system asking for more contrast stays a default.
   useEffect(() => showContrast(contrast), [contrast])
 
-  // The practice pages, the pipeline and the build page read --practice-zoom (PracticeBook.tsx, PipelinePage.tsx, build.css).
+  // --practice-zoom is the zoom of the whole workbench (App.tsx puts it on the root). --lesson-aa is what the lesson slide's editor
+  // font has always followed: the chosen size, 1 when none was chosen, so the 120% default does not change the slide (lesson.css).
   useEffect(() => {
-    document.documentElement.style.setProperty('--practice-zoom', String(zoom))
+    const style = document.documentElement.style
+    style.setProperty('--practice-zoom', String(zoom))
+    style.setProperty('--lesson-aa', String(chosenZoom ?? 1))
     window.dispatchEvent(new Event(TEXT_ZOOM_EVENT))
     try {
-      localStorage.setItem(ZOOM_KEY, String(zoom))
+      if (chosenZoom === null) localStorage.removeItem(ZOOM_KEY)
+      else localStorage.setItem(ZOOM_KEY, String(chosenZoom))
     } catch {
       /* private mode: the size is not remembered */
     }
-  }, [zoom])
+  }, [zoom, chosenZoom])
 
   useEffect(() => {
     if (!open) return
@@ -172,7 +179,7 @@ export function AppearanceButton({ className = '' }: { className?: string }) {
         <div
           role="dialog"
           aria-label="Appearance"
-          className="absolute right-0 top-10 z-50 rounded-lg p-3 shadow-lg flex flex-col gap-3 w-[min(19rem,calc(100vw-1rem))] max-h-[calc(100vh-4rem)] overflow-y-auto"
+          className="absolute right-0 top-10 z-50 rounded-lg p-3 shadow-lg flex flex-col gap-3 w-[min(19rem,calc(100vw_/_var(--root-zoom,1)_-_1rem))] max-h-[calc(100vh_/_var(--root-zoom,1)_-_4rem)] overflow-y-auto"
           style={{ background: 'var(--panel)', border: '1px solid var(--line)', color: 'var(--text)' }}
         >
           <div>
@@ -230,6 +237,9 @@ export function AppearanceButton({ className = '' }: { className?: string }) {
                 </button>
               ))}
             </div>
+            <div className="mt-1.5" style={{ color: 'var(--muted)', fontSize: 12 }}>
+              {shown < zoom ? `This window is narrow: shown at ${zoomLabel(shown)} so nothing is cut off.` : 'The whole workbench: menus, tabs, panels, editor and results.'}
+            </div>
           </div>
           <div>
             <div className="mb-1.5" style={{ color: 'var(--muted)' }}>Text contrast</div>
@@ -265,7 +275,7 @@ export function AppearanceButton({ className = '' }: { className?: string }) {
               setLook(NO_LOOK)
               setTint(NO_TINT)
               setBorders('strong')
-              setZoom(1)
+              setZoom(null)
             }}>
             Reset to default
           </button>

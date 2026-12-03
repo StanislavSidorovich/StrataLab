@@ -28,7 +28,7 @@
 .cc-root .cc-body { gap: 8px; }
 .cc-root .cc-centre { gap: 6px; }
 .cc-root .cc-sql { max-height: 56px; padding-top: 4px; padding-bottom: 4px; }
-.cc-root .cc-grid { max-height: clamp(260px, calc(100vh - 430px), 560px); }
+.cc-root .cc-grid { max-height: clamp(260px, calc(100vh / var(--root-zoom, 1) - 430px), 560px); }
 .cc-root .cc-ribbon .cc-group { padding: 4px 8px; }
 
 /* the Clean page: step label and title on one line, less padding around the card (the inline styles of the title need !important) */

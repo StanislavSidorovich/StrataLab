@@ -1,6 +1,7 @@
 // A small drop-down of actions: under a ⋯ button, or where the user right-clicked (a context menu).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
+import { zoomOf } from './useTextZoom'
 
 /** An action (with a line of explanation under it, a fainter note under that, or a tick), a line between groups, or a small heading. */
 export type MenuItem = [label: string, run: () => void, opts?: { disabled?: boolean; keys?: string; hint?: string; note?: string; checked?: boolean }] | 'separator' | { heading: string }
@@ -8,7 +9,8 @@ export type MenuItem = [label: string, run: () => void, opts?: { disabled?: bool
 /**
  * With `danger`, the last item is set apart in red. With `at`, the menu opens at that point of
  * the window (kept inside it); else under its parent, which is `position: relative`, lined up
- * with its right edge (or its left one, with `align="left"`).
+ * with its right edge (or its left one, with `align="left"`). `at` is in window pixels (clientX/Y); under the workbench's zoom
+ * (Aa, App.tsx) the menu's own pixels are larger, so the point and the window are divided by the zoom it is drawn at.
  */
 export function Menu({ items, close, danger = false, at, label, align = 'right' }: { items: MenuItem[]; close: () => void; danger?: boolean; at?: { x: number; y: number }; label?: string; align?: 'left' | 'right' }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -40,14 +42,16 @@ export function Menu({ items, close, danger = false, at, label, align = 'right' 
       // Under a button: slide it back inside the window if the parent's edge puts it partly outside.
       const el = ref.current
       el.style.transform = ''
+      const z = zoomOf(el)
       const r = el.getBoundingClientRect()
       const dx = r.left < 4 ? 4 - r.left : r.right > innerWidth - 4 ? Math.max(4 - r.left, innerWidth - 4 - r.right) : 0
       const dy = r.bottom > innerHeight - 4 ? Math.min(0, Math.max(4 - r.top, innerHeight - 4 - r.bottom)) : 0
-      setShift({ dx, dy })
+      setShift({ dx: dx / z, dy: dy / z })
       return
     }
+    const z = zoomOf(ref.current)
     const { width, height } = ref.current.getBoundingClientRect()
-    setPos({ x: Math.max(4, Math.min(at.x, innerWidth - width - 4)), y: Math.max(4, Math.min(at.y, innerHeight - height - 4)) })
+    setPos({ x: Math.max(4, Math.min(at.x, innerWidth - width - 4)) / z, y: Math.max(4, Math.min(at.y, innerHeight - height - 4)) / z })
   }, [at, items])
   const last = items.length - 1
   const wide = items.some((i) => typeof i !== 'string' && !('heading' in i) && i[2]?.hint)
@@ -56,7 +60,7 @@ export function Menu({ items, close, danger = false, at, label, align = 'right' 
       ref={ref}
       role="menu"
       aria-label={label}
-      className={`${at ? 'fixed' : align === 'left' ? 'absolute left-0 top-9' : 'absolute right-0 top-7'} z-50 rounded-lg py-1 shadow-lg ${wide ? 'w-80 max-w-[calc(100vw-1.5rem)]' : 'min-w-56'}`}
+      className={`${at ? 'fixed' : align === 'left' ? 'absolute left-0 top-9' : 'absolute right-0 top-7'} z-50 rounded-lg py-1 shadow-lg ${wide ? 'w-80 max-w-[calc(100vw_/_var(--root-zoom,1)_-_1.5rem)]' : 'min-w-56'}`}
       style={{ background: 'var(--panel)', border: '1px solid var(--line)', fontSize: 13, fontWeight: 400, letterSpacing: 0, color: 'var(--text)', ...(pos ? { left: pos.x, top: pos.y } : shift.dx || shift.dy ? { transform: `translate(${shift.dx}px, ${shift.dy}px)` } : {}) }}
       onContextMenu={(e) => e.preventDefault()}
     >

@@ -648,13 +648,13 @@ export function AiHelperPanel() {
     <aside
       ref={panelW.ref}
       aria-label="AI helper panel"
-      className="side-right relative w-full md:w-[var(--ai-w)] shrink-0 flex flex-col min-h-0 max-h-[46vh] md:max-h-none border-t md:border-t-0 md:border-l"
+      className="side-right relative w-full md:w-[var(--ai-w)] shrink-0 flex flex-col min-h-0 max-h-[calc(46vh_/_var(--root-zoom,1))] md:max-h-none border-t md:border-t-0 md:border-l"
       style={{ background: 'var(--panel)', borderColor: 'var(--line)', ['--ai-w' as string]: `${panelW.width}px` }}
     >
       <SidePanelHandle width={panelW.width} max={panelW.max} row={panelW.row} onWidth={panelW.setWidth} />
       <div
         className="shrink-0 flex items-center gap-2 px-3 py-2"
-        style={{ background: 'var(--panel-2)', borderBottom: '1px solid var(--line)', fontSize: 12.5, zoom: 'var(--practice-zoom, 1)' }}
+        style={{ background: 'var(--panel-2)', borderBottom: '1px solid var(--line)', fontSize: 12.5 }}
       >
         <Sparkles size={14} style={{ color: 'var(--accent)' }} className="shrink-0" />
         <span className="font-semibold flex-1 truncate">AI helper (optional)</span>
@@ -679,7 +679,7 @@ export function AiHelperPanel() {
         </button>
       </div>
 
-      <div className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-3 space-y-3" style={{ fontSize: 12.5, zoom: 'var(--practice-zoom, 1)' }}>
+      <div className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-3 space-y-3" style={{ fontSize: 12.5 }}>
         {!ready ? (
           <>
           <div
@@ -876,7 +876,7 @@ export function AiHelperPanel() {
 
       <div
         className="shrink-0 flex items-center justify-between gap-2 px-3 py-1.5"
-        style={{ background: 'var(--panel-2)', borderTop: '1px solid var(--line)', color: 'var(--muted)', fontSize: 11, zoom: 'var(--practice-zoom, 1)' }}
+        style={{ background: 'var(--panel-2)', borderTop: '1px solid var(--line)', color: 'var(--muted)', fontSize: 11 }}
       >
         <span className="truncate">
           {providerLabel} · <span className="mono">{activeModel || 'no model set'}</span> · no rows unless ticked

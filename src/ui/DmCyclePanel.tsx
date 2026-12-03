@@ -71,7 +71,7 @@ export function DmCyclePanel() {
     <section
       aria-label="Data analysis cycle cheat sheet"
       className="shrink-0 flex flex-col"
-      style={{ background: 'var(--panel)', borderBottom: '1px solid var(--line)', maxHeight: '42vh' }}
+      style={{ background: 'var(--panel)', borderBottom: '1px solid var(--line)', maxHeight: 'calc(42vh / var(--root-zoom, 1))' }}
     >
       <div
         className="shrink-0 flex flex-wrap items-center gap-1.5 px-2 sm:px-3 py-1.5"

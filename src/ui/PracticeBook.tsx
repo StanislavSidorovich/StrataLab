@@ -368,7 +368,7 @@ const SCROLLBAR_H = 16
 export function Grid({ table, tight = false }: { table: Table; tight?: boolean }) {
   return (
     <div className="rounded-md overflow-hidden" style={{ height: Math.min(table.numRows, SHOWN_ROWS) * ROW_H + HEAD_H + 2 + (table.numRows <= SHOWN_ROWS ? SCROLLBAR_H : 0), border: '1px solid var(--line)' }}>
-      <DataGrid table={table} compact scaled={false} tight={tight} />
+      <DataGrid table={table} compact tight={tight} />
     </div>
   )
 }
@@ -1010,7 +1010,7 @@ function Page() {
 
   return (
     <MenuContext.Provider value={openMenu}>
-    <div className="absolute inset-0 z-30 flex min-w-0" style={{ background: 'var(--bg)', zoom: 'var(--practice-zoom, 1)' }} data-testid="sql-practice">
+    <div className="absolute inset-0 z-30 flex min-w-0" style={{ background: 'var(--bg)' }} data-testid="sql-practice">
       <nav aria-label="Sections" className="hidden md:flex flex-col w-56 shrink-0 overflow-y-auto p-2" style={{ background: 'var(--panel)', borderRight: '1px solid var(--line)' }}>
         <ul className="m-0 p-0 list-none flex-1">
           {SECTIONS.map((s) => {

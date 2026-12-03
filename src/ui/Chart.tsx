@@ -2,6 +2,7 @@
 // in the theme's colors, with a tooltip on hover and a PNG download.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChartColumn as BarIcon, ChartLine, ChartScatter, ChevronDown, ImageDown } from 'lucide-react'
+import { zoomOf } from './useTextZoom'
 import { DataType, type Field, type Table } from 'apache-arrow'
 import {
   MAX_BARS,
@@ -293,8 +294,10 @@ function Plot({ spec, data, xKind, xName, yNames, ref }: PlotProps) {
 
   const pick = (e: React.PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
-    const px = e.clientX - r.left
-    const py = e.clientY - r.top
+    // window pixels to the chart's own (the workbench may be zoomed under Aa)
+    const z = zoomOf(e.currentTarget)
+    const px = (e.clientX - r.left) / z
+    const py = (e.clientY - r.top) / z
     if (px < left || px > left + pw || py < top - 8 || py > top + ph + 8 || !n) return setHover(null)
     if (band && spec.type !== 'scatter') return setHover({ i: Math.min(n - 1, Math.floor((px - left) / bw)), px, py })
     if (spec.type === 'line') {

@@ -1,7 +1,7 @@
 /* The Progress menu, its confirm box, the demo banner and the Fill buttons of the build page. Colours come from the app's variables. */
 .pm-wrap { position: relative; }
 .pm-confirm-back { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.35); }
-.pm-confirm { width: min(440px, calc(100vw - 32px)); padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); }
+.pm-confirm { width: min(440px, calc(100vw / var(--root-zoom, 1) - 32px)); padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); }
 .pm-confirm h3 { margin: 0 0 6px; font-size: 16px; }
 .pm-confirm p { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; }
 .pm-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }

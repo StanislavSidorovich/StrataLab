@@ -4,15 +4,15 @@
 //   #home=K7M2P&key=<uuid> the lecturer's page: live statistics, common mistakes, scores, CSV, closing (HomeTeacher.tsx)
 // The page covers the workbench like the lesson pages; a new fragment in a window that is already open is taken without a reload.
 // The header has a text size (A, A+, A++, on top of Lab's own Aa size) and the light / dark theme (Lab's own theme, the same switch).
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { homeFromHash } from '../core/homeLink'
-import { parseSize, SIZE_KEY, SIZE_STEPS, totalZoom, widthClass } from '../core/homeSize'
+import { pageZoom, parseSize, SIZE_KEY, SIZE_STEPS, totalZoom, widthClass } from '../core/homeSize'
 import { safeStore } from '../core/voteStorage'
 import { TeacherView } from './HomeTeacher'
 import { CreateTest } from './HomeCreate'
 import { StudentTest } from './HomeStudent'
 import { toggleTheme, useLab } from './store'
-import { useTextZoom } from './useTextZoom'
+import { useFittedZoom } from './useTextZoom'
 import './homework.css'
 
 const base = () => location.origin + location.pathname
@@ -44,7 +44,7 @@ export function HomeworkPage() {
   const [hash, setHash] = useState(location.hash)
   const theme = useLab((s) => s.theme)
   const [step, setStep] = useState(() => parseSize(store.get(SIZE_KEY)))
-  const aa = useTextZoom()
+  const aa = useFittedZoom() // the root's zoom (App.tsx), lowered in a narrow window
   const screen = useWidth()
   useEffect(() => {
     const f = () => setHash(location.hash)
@@ -59,7 +59,9 @@ export function HomeworkPage() {
   }, [open])
   if (!route) return null
 
+  // seen at `zoom`; the workbench's root already zooms by Aa, so the page itself adds only `own`
   const zoom = totalZoom(step, aa)
+  const own = pageZoom(step, aa)
   const pick = (i: number) => {
     setStep(i)
     store.set(SIZE_KEY, String(i)) // a browser that will not keep it still gets the new size for this visit
@@ -82,7 +84,7 @@ export function HomeworkPage() {
 
   return (
     <div className="hw-root" data-testid="homework" data-w={widthClass(screen, zoom)}>
-      <div className="hw-zoom" style={{ zoom }} data-zoom={zoom}>
+      <div className="hw-zoom" style={{ zoom: own, '--hw-seen': zoom } as CSSProperties} data-zoom={zoom}>
         <header className="hw-top">
           <a href={base()} className="hw-brand">Quaera Lab</a>
           <span className="hw-muted">Homework test</span>

@@ -635,7 +635,7 @@ export function PowerBiPracticePage() {
   )
 
   return (
-    <div className="absolute inset-0 z-30 flex min-w-0" style={{ background: 'var(--bg)', zoom: 'var(--practice-zoom, 1)' }} data-testid="sql-practice">
+    <div className="absolute inset-0 z-30 flex min-w-0" style={{ background: 'var(--bg)' }} data-testid="sql-practice">
       <nav aria-label="Sections" className="hidden md:flex flex-col w-56 shrink-0 overflow-y-auto p-2" style={{ background: 'var(--panel)', borderRight: '1px solid var(--line)' }}>
         <ul className="m-0 p-0 list-none flex-1">
           {SECTIONS.map((s) => {

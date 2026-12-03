@@ -3,6 +3,7 @@
 // src/core/pipeline.ts, the engine in src/db/pipelineRun.ts. Under 768 px there is no board: a laptop is needed.
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronDown, ChevronRight, Copy, Laptop, Lightbulb, ListChecks, Loader2, Play, RotateCcw, Share2, Undo2, Trash2, Workflow, X } from 'lucide-react'
+import { zoomOf } from './useTextZoom'
 import { afterRun, checkBlank, emptyState, missingAll, missingSetting, nextSlotFor, nextStep, place, slotOf, progressNote, readPhase, readState, remove, runOrder, softNotes, unsetOf, type Phase, type PipelineState, type StepResult, type StepStatus } from '../core/pipeline'
 import type { ResultData } from '../core/check'
 import {
@@ -121,7 +122,7 @@ function Shell() {
   const wide = useWide()
   const [intro, setIntro] = useState(readIntro)
   return (
-    <div className="absolute inset-0 z-30 flex flex-col min-w-0" style={{ background: 'var(--bg)', zoom: 'var(--practice-zoom, 1)' }} data-testid="pipeline">
+    <div className="absolute inset-0 z-30 flex flex-col min-w-0" style={{ background: 'var(--bg)' }} data-testid="pipeline">
       <header className="shrink-0 flex items-center gap-3 px-4 py-2" style={{ background: 'var(--panel)', borderBottom: '1px solid var(--line)' }}>
         <Workflow size={18} style={{ color: 'var(--accent)' }} />
         <div className="flex-1 min-w-0">
@@ -319,8 +320,10 @@ function Board({ onWarmUp }: { onWarmUp: () => void }) {
     onBlur: () => setTip(null),
   })
   const showTip = (id: BlockId, el: HTMLElement) => {
+    // the tip is fixed: window pixels divided by the zoom the page is drawn at (Aa, App.tsx)
+    const z = zoomOf(el)
     const r = el.getBoundingClientRect()
-    setTip({ id, x: Math.max(8, Math.min(r.left, window.innerWidth - 328)), top: r.top, bottom: r.bottom })
+    setTip({ id, x: Math.max(8, Math.min(r.left / z, window.innerWidth / z - 328)), top: r.top / z, bottom: r.bottom / z })
   }
   useEffect(() => {
     if (!tip) return
@@ -872,9 +875,10 @@ function BlockTip({ id, x, top, bottom }: { id: BlockId; x: number; top: number;
   // Below the block when it fits, else above it, else pinned inside the window: the tray sits at the bottom edge.
   useLayoutEffect(() => {
     const h = ref.current?.offsetHeight ?? 0
+    const winH = window.innerHeight / zoomOf(ref.current)
     const below = bottom + 6
-    const fits = below + h <= window.innerHeight - 8
-    setY(fits ? below : Math.max(8, Math.min(top - h - 6, window.innerHeight - h - 8)))
+    const fits = below + h <= winH - 8
+    setY(fits ? below : Math.max(8, Math.min(top - h - 6, winH - h - 8)))
   }, [id, top, bottom])
   return (
     <div ref={ref} id="pl-tip" role="tooltip" className="pl-tip" style={{ left: x, top: y }}>

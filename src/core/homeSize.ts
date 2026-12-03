@@ -1,5 +1,6 @@
-// Text size of the homework screens. The base is 20% larger than the first version, Lab's own "Aa" text size multiplies it, and the three
-// buttons in the homework header (A, A+, A++) multiply it again. The step is kept in this browser (`lab.home.size`); without storage it
+// Text size of the homework screens. The base is 20% larger than the first version; Lab's own "Aa" size (which already zooms the whole
+// workbench, 120% by default since v0.85.0) counts only above that base, not on top of it; the three buttons in the homework header
+// (A, A+, A++) multiply the result. The step is kept in this browser (`lab.home.size`); without storage it
 // works for the page's life. Pure.
 
 /** the base: the first version looked small, so every homework screen starts 20% larger */
@@ -20,12 +21,21 @@ export function parseSize(raw: string | null): number {
   return Number.isInteger(i) && i >= 0 && i < SIZE_STEPS.length ? i : 0
 }
 
-/** The CSS zoom of the whole page: base x Lab's Aa size x the chosen step (Aa is read as 1 when it is not a sensible number). */
+/**
+ * The zoom the page is seen at: the larger of the base and Lab's Aa size, times the chosen step (Aa is read as 1 when it is not a
+ * sensible number). The base and Aa do not multiply: both answer "the text is small", so Aa 120% gives 120% here, not 144%.
+ */
 export function totalZoom(step: number, aa: number): number {
-  const a = Number.isFinite(aa) && aa >= 1 && aa <= 2 ? aa : 1
   const s = SIZE_STEPS[Math.max(0, Math.min(step, SIZE_STEPS.length - 1))].zoom
-  return Math.round(BASE_ZOOM * a * s * 1000) / 1000
+  return Math.round(Math.max(BASE_ZOOM, sensibleAa(aa)) * s * 1000) / 1000
 }
+
+/** The zoom the page sets on itself, inside the workbench's root that is already zoomed by Aa: total / Aa. */
+export function pageZoom(step: number, aa: number): number {
+  return Math.round((totalZoom(step, aa) / sensibleAa(aa)) * 10000) / 10000
+}
+
+const sensibleAa = (aa: number) => (Number.isFinite(aa) && aa >= 1 && aa <= 2 ? aa : 1)
 
 /**
  * How wide the page is in the units it is laid out in (the screen divided by the zoom), as a size class. The layout rules of the page

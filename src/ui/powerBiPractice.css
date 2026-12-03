@@ -24,7 +24,7 @@
 .pbi-msg[data-ok='true'] { background: var(--accent-soft); color: var(--accent); }
 .pbi-msg[data-ok='false'] { background: var(--warn-soft); color: var(--warn-text); }
 
-.pbi-steps { width: 100%; height: 34rem; max-height: 70vh; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.pbi-steps { width: 100%; height: 34rem; max-height: calc(70vh / var(--root-zoom, 1)); border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 
 .pbi-soon { border: 1px dashed var(--line); border-radius: 10px; padding: 10px 14px; color: var(--muted); }
 .pbi-soon strong { color: var(--text); }

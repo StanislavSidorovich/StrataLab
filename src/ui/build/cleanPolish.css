@@ -2,7 +2,7 @@
    «Show the fix», folded SQL, inputs of the ribbon. Tokens only, so both themes follow the app's variables. */
 
 /* L7: the task bar stays at the top of the Clean area, so Check and Next are in reach after a ribbon button */
-.cc-root .cc-task { position: sticky; top: 0; z-index: 6; max-height: 45vh; overflow: auto; box-shadow: 0 2px 0 var(--bg); }
+.cc-root .cc-task { position: sticky; top: 0; z-index: 6; max-height: calc(45vh / var(--root-zoom, 1)); overflow: auto; box-shadow: 0 2px 0 var(--bg); }
 /* L1: a passed problem turns the bar green and says so */
 .cc-root .cc-task.is-pass { background: var(--accent-soft); border-width: 2px; }
 .cc-passed { display: inline-flex; align-items: center; gap: 4px; padding: 1px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 12.5px; font-weight: 600; }

@@ -1,6 +1,6 @@
-// Text size of the homework screens: the base, Lab's Aa size and the three header steps multiply; the layout follows the zoomed width.
+// Text size of the homework screens: the larger of the base and Lab's Aa size, times the header step; the layout follows the zoomed width.
 import { describe, expect, it } from 'vitest'
-import { BASE_ZOOM, parseSize, SIZE_STEPS, totalZoom, widthClass } from '../src/core/homeSize'
+import { BASE_ZOOM, pageZoom, parseSize, SIZE_STEPS, totalZoom, widthClass } from '../src/core/homeSize'
 
 describe('homework text size', () => {
   it('the first step is the base, 20% larger than the first version', () => {
@@ -8,11 +8,19 @@ describe('homework text size', () => {
     expect(totalZoom(0, 1)).toBe(1.2)
     expect(SIZE_STEPS.map((s) => s.label)).toEqual(['A', 'A+', 'A++'])
   })
-  it("multiplies with Lab's Aa size and with the step", () => {
+  it("takes the larger of the base and Lab's Aa size, then the step", () => {
     expect(totalZoom(1, 1)).toBe(1.44)
     expect(totalZoom(2, 1)).toBe(1.68)
-    expect(totalZoom(0, 1.2)).toBe(1.44) // the owner's 120%
-    expect(totalZoom(2, 1.2)).toBe(2.016)
+    expect(totalZoom(0, 1.2)).toBe(1.2) // Lab's default 120%: no double enlargement
+    expect(totalZoom(0, 1.4)).toBe(1.4) // the owner's 140%
+    expect(totalZoom(2, 1.6)).toBe(2.24)
+  })
+  it('the page zooms itself by what the workbench root (already at Aa) does not', () => {
+    expect(pageZoom(0, 1)).toBe(1.2)
+    expect(pageZoom(0, 1.2)).toBe(1)
+    expect(pageZoom(0, 1.4)).toBe(1)
+    expect(pageZoom(1, 1.2)).toBe(1.2)
+    expect(pageZoom(0, Number.NaN)).toBe(1.2)
   })
   it('an odd Aa value or step is read as the plain one', () => {
     expect(totalZoom(0, Number.NaN)).toBe(1.2)

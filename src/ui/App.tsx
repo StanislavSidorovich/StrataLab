@@ -12,7 +12,7 @@ import { ImportDialog } from './ImportDialog'
 import { DdlDialog } from './DdlDialog'
 import './editorTabs.css'
 import './textSize.css'
-import { useTextZoom } from './useTextZoom'
+import { useFittedZoom } from './useTextZoom'
 import { GenerateDialog } from './GenerateDialog'
 import { CatalogDialog, DatasetProgressCard } from './CatalogDialog'
 import { WelcomeDialog } from './WelcomeDialog'
@@ -38,6 +38,7 @@ import { addTab, closeTabs, currentPythonStarter, newPythonTab, openAiSettings, 
 import { AppearanceButton } from './Appearance'
 import { Menu, useLongPress, type MenuItem } from './Menu'
 import { tabsToClose } from '../core/tabs'
+import { lessonFromHash } from '../core/lesson'
 
 /** The tables panel: its width in px (kept in this browser), what dragging its edge allows. */
 const SIDE_KEY = 'stratalab.sidebar-width'
@@ -127,13 +128,26 @@ export function App() {
       /* ignore */
     }
   }, [sideW])
-  const textZoom = useTextZoom()
+  const textZoom = useFittedZoom()
+  // Aa zooms the whole workbench from here (header, menus, tabs, dialogs, panels, editor, grid, practice pages): one CSS zoom, so
+  // nothing has to know its own size. The lesson slide is left out: it has its own zoom (lesson.css) and must look the same on the
+  // projector whatever the size here, so the root stays at 100% while a lesson address is open.
+  const [hash, setHash] = useState(location.hash)
+  useEffect(() => {
+    const f = () => setHash(location.hash)
+    window.addEventListener('hashchange', f)
+    return () => window.removeEventListener('hashchange', f)
+  }, [])
+  const rootZoom = lessonFromHash(hash) ? 1 : textZoom
+  useEffect(() => {
+    document.documentElement.style.setProperty('--root-zoom', String(rootZoom))
+  }, [rootZoom])
   const startSideResize = (e: React.PointerEvent) => {
     e.preventDefault()
     const x0 = e.clientX
     const w0 = sideW
-    // the panel is drawn at sideW * textZoom, so a pointer move of N px is N / textZoom of the stored width
-    const move = (ev: PointerEvent) => setSideW(Math.round(Math.min(SIDE_MAX, Math.max(SIDE_MIN, w0 + (ev.clientX - x0) / textZoom))))
+    // the panel is drawn at sideW * the root's zoom, so a pointer move of N px is N / zoom of the stored width
+    const move = (ev: PointerEvent) => setSideW(Math.round(Math.min(SIDE_MAX, Math.max(SIDE_MIN, w0 + (ev.clientX - x0) / rootZoom))))
     const up = () => {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
@@ -158,7 +172,7 @@ export function App() {
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col" style={{ zoom: rootZoom }} data-zoom={rootZoom}>
       <TopBar />
       <MemoryBanner />
       <div className="flex-1 min-h-0 flex relative">
@@ -167,7 +181,7 @@ export function App() {
         <BuildPage />
         <LessonPage />
         <HomeworkPage />
-        <div className="shrink-0 hidden md:block relative" style={{ width: Math.round(sideW * textZoom) }}>
+        <div className="shrink-0 hidden md:block relative" style={{ width: sideW }}>
           <Sidebar />
           <div
             onPointerDown={startSideResize}
@@ -199,7 +213,7 @@ export function App() {
       </div>
       <MovedScreen />
       {importError && (
-        <div className={`fixed ${aiBottomDockOpen ? 'bottom-[48vh] md:bottom-4' : 'bottom-4'} right-4 left-3 sm:left-auto z-40 max-w-md rounded-lg p-3 flex gap-2 shadow-lg`} style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>
+        <div className={`fixed ${aiBottomDockOpen ? 'bottom-[calc(48vh_/_var(--root-zoom,1))] md:bottom-4' : 'bottom-4'} right-4 left-3 sm:left-auto z-40 max-w-md rounded-lg p-3 flex gap-2 shadow-lg`} style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>
           <AlertTriangle size={16} className="shrink-0 mt-0.5" />
           <span className="flex-1">{importError}</span>
           <button onClick={() => useLab.setState({ importError: null })} aria-label="Close">
@@ -208,7 +222,7 @@ export function App() {
         </div>
       )}
       {notice && !importError && (
-        <div className={`fixed ${aiBottomDockOpen ? 'bottom-[48vh] md:bottom-4' : 'bottom-4'} right-4 left-3 sm:left-auto z-40 max-w-md rounded-lg p-3 flex gap-2 shadow-lg`} style={{ background: 'var(--accent-soft)', color: 'var(--text)', border: '1px solid var(--accent)' }} role="status">
+        <div className={`fixed ${aiBottomDockOpen ? 'bottom-[calc(48vh_/_var(--root-zoom,1))] md:bottom-4' : 'bottom-4'} right-4 left-3 sm:left-auto z-40 max-w-md rounded-lg p-3 flex gap-2 shadow-lg`} style={{ background: 'var(--accent-soft)', color: 'var(--text)', border: '1px solid var(--accent)' }} role="status">
           <Share2 size={16} className="shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
           <span className="flex-1">{notice}</span>
           <button onClick={() => useLab.setState({ notice: null })} aria-label="Close">

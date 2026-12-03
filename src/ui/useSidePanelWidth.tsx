@@ -2,6 +2,7 @@
 // Pure rules (limits, default, keys) are in src/core/sidePanelWidth.ts; same behaviour as the sidebar's handle in App.tsx
 // (pointer drag, double-click resets) plus arrow keys. Under 768 px the panel is a bottom dock and the handle is hidden.
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { zoomOf } from './useTextZoom'
 import {
   SIDE_PANEL_KEY,
   SIDE_PANEL_MIN,
@@ -30,9 +31,11 @@ export function useSidePanelWidth(active: boolean) {
   useLayoutEffect(() => {
     const parent = ref.current?.parentElement
     if (!active || !parent) return
+    // in the panel's own pixels: the workbench may be zoomed under Aa (App.tsx)
     const measure = () => {
-      setRow(parent.getBoundingClientRect().width)
-      setViewport(window.innerWidth)
+      const z = zoomOf(parent)
+      setRow(parent.getBoundingClientRect().width / z)
+      setViewport(window.innerWidth / z)
     }
     measure()
     const ro = new ResizeObserver(measure)
@@ -61,8 +64,9 @@ export function SidePanelHandle({ width, max, row, onWidth }: { width: number; m
     e.preventDefault()
     const x0 = e.clientX
     const w0 = width
-    // dragging left makes the panel wider
-    const move = (ev: PointerEvent) => onWidth(clampSidePanelWidth(w0 - (ev.clientX - x0), row || 100000))
+    const z = zoomOf(e.currentTarget)
+    // dragging left makes the panel wider (a pointer move in window pixels is that / zoom in the panel's)
+    const move = (ev: PointerEvent) => onWidth(clampSidePanelWidth(w0 - (ev.clientX - x0) / z, row || 100000))
     const up = () => {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
