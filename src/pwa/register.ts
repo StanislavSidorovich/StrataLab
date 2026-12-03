@@ -6,6 +6,9 @@ let waiting: ServiceWorker | null = null
 const listeners = new Set<() => void>()
 
 let registration: ServiceWorkerRegistration | null = null
+// Set once register() has been called: in the published build "no registration" then means it failed, not "dev server".
+let registering = false
+let started = false
 let lastCheck = Date.now()
 
 function setWaiting(sw: ServiceWorker | null) {
@@ -14,37 +17,45 @@ function setWaiting(sw: ServiceWorker | null) {
 }
 
 export function registerServiceWorker() {
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register('./sw.js')
-      .then((reg) => {
-        const track = (sw: ServiceWorker | null) => {
-          // A first install has no controller: nothing to update, the page is already current.
-          if (!sw || !navigator.serviceWorker.controller) return
-          if (sw.state === 'installed') setWaiting(sw)
-          else sw.addEventListener('statechange', () => sw.state === 'installed' && setWaiting(sw))
-        }
-        // The browser may have found the new version while this page was loading.
-        track(reg.waiting ?? reg.installing)
-        reg.addEventListener('updatefound', () => track(reg.installing))
-        // A tab left open for days still learns about new deploys.
-        setInterval(() => void reg.update().catch(() => {}), 60 * 60 * 1000)
-        // Coming back to the tab is the moment a new deploy is most likely: look then, at most once a minute.
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState !== 'visible' || Date.now() - lastCheck < 60 * 1000) return
-          lastCheck = Date.now()
-          void reg.update().catch(() => {})
-        })
-        registration = reg
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator) || started) return
+  started = true
+  registering = true
+  // Waiting for 'load' keeps the worker's precache off the first paint. But boot.tsx arrives as a dynamic import
+  // (main.tsx, since v0.71.0), usually after 'load' has fired: a listener added then never runs, which left the
+  // live site with no registration, no Update button and "Check for updates" claiming a development server.
+  if (document.readyState === 'complete') register()
+  else window.addEventListener('load', register, { once: true })
+}
+
+function register() {
+  navigator.serviceWorker
+    .register('./sw.js')
+    .then((reg) => {
+      const track = (sw: ServiceWorker | null) => {
+        // A first install has no controller: nothing to update, the page is already current.
+        if (!sw || !navigator.serviceWorker.controller) return
+        if (sw.state === 'installed') setWaiting(sw)
+        else sw.addEventListener('statechange', () => sw.state === 'installed' && setWaiting(sw))
+      }
+      // The browser may have found the new version while this page was loading.
+      track(reg.waiting ?? reg.installing)
+      reg.addEventListener('updatefound', () => track(reg.installing))
+      // A tab left open for days still learns about new deploys.
+      setInterval(() => void reg.update().catch(() => {}), 60 * 60 * 1000)
+      // Coming back to the tab is the moment a new deploy is most likely: look then, at most once a minute.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible' || Date.now() - lastCheck < 60 * 1000) return
+        lastCheck = Date.now()
+        void reg.update().catch(() => {})
       })
-      .catch(() => {})
-    let reloading = false
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloading || !waiting) return
-      reloading = true
-      location.reload()
+      registration = reg
     })
+    .catch(() => {})
+  let reloading = false
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading || !waiting) return
+    reloading = true
+    location.reload()
   })
 }
 
@@ -57,7 +68,17 @@ export type UpdateCheck = 'latest' | 'update' | 'failed' | 'unavailable'
 
 /** The "Check for updates" item: fetches sw.js now and waits for a new version to finish installing. */
 export async function checkForUpdates(): Promise<UpdateCheck> {
-  if (!registration) return 'unavailable'
+  if (!registration) {
+    // Only the development server (or a browser without service workers) never registers.
+    if (!registering) return 'unavailable'
+    // The published build whose registration failed (offline on first visit, blocked by the browser): try once more.
+    try {
+      registration = (await navigator.serviceWorker.getRegistration()) ?? null
+    } catch {
+      /* fall through to 'failed' */
+    }
+    if (!registration) return 'failed'
+  }
   lastCheck = Date.now()
   if (waiting) return 'update'
   try {
