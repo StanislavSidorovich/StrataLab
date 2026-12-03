@@ -10,6 +10,8 @@ export interface TranslateRequest {
   script: string
   indexURL: string
   wheelURL: string
+  /** Column types and switches for translate.py (TranslateContext in tsql.ts) */
+  context?: object
 }
 
 let ready: Promise<PyodideInterface> | null = null
@@ -38,12 +40,13 @@ function post(msg: object) {
 }
 
 self.onmessage = async (e: MessageEvent<TranslateRequest>) => {
-  const { id, script, indexURL, wheelURL } = e.data
+  const { id, script, indexURL, wheelURL, context } = e.data
   try {
     ready ??= start(indexURL, wheelURL)
     const py = await ready
     py.globals.set('_script', script)
-    const json = py.runPython('import json\njson.dumps(translate(_script))') as string
+    py.globals.set('_context', JSON.stringify(context ?? null))
+    const json = py.runPython('import json\njson.dumps(translate(_script, context=json.loads(_context)))') as string
     post({ id, result: JSON.parse(json) })
   } catch (err) {
     ready = null

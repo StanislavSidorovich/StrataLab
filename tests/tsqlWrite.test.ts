@@ -207,23 +207,21 @@ describe('IDENTITY', () => {
     await run(`INSERT INTO shop_customers (name) VALUES ('After')`)
     expect(rows(`SELECT customer_id FROM shop_customers WHERE name = 'After'`)).toEqual([[5]])
   })
-  it('SCOPE_IDENTITY(): does not run, and the INSERT before it stays done', async () => {
+  it('SCOPE_IDENTITY() after an INSERT of the same script: the id it was given (v0.87.1)', async () => {
     const o = await run(`INSERT INTO shop_customers (name) VALUES ('Zed'); SELECT SCOPE_IDENTITY() AS id`)
-    expect(o.error).toMatch(/scope_identity does not exist/)
-    expect(o.done).toBe(1)
-    expect(rows(`SELECT count(*) FROM shop_customers WHERE name = 'Zed'`)).toEqual([[1]])
+    expect(o.error).toBeUndefined()
+    expect(o.last?.rows).toEqual([[4]])
   })
-  it('SCOPE_IDENTITY() into a variable: does not run at all (DECLARE @x is not DuckDB)', async () => {
+  it('SCOPE_IDENTITY() into a variable: refused before anything runs, with a note on where to practise (DECLARE @x is not DuckDB)', async () => {
     const o = await run(`DECLARE @id INT; INSERT INTO shop_customers (name) VALUES ('Zed'); SET @id = SCOPE_IDENTITY(); INSERT INTO shop_orders (customer_id, amount, placed) VALUES (@id, 5, '2026-03-03')`)
-    expect(o.error).toMatch(/syntax error at or near "DECLARE"/)
+    expect(o.translateError).toMatch(/^DECLARE .*cannot run here: Lab runs on DuckDB, which has no stored procedures, triggers or variables\. Practise this part in SQL Server/)
     expect(o.done).toBe(0)
     expect(rows('SELECT count(*) FROM shop_customers')).toEqual([[3]])
   })
-  it('@@IDENTITY and IDENT_CURRENT(): do not run (@@IDENTITY reaches DuckDB as $$IDENTITY)', async () => {
-    const a = await run(`SELECT @@IDENTITY AS id`)
-    expect(a.error).toMatch(/Parser Error/)
-    expect(a.sql[0]).toContain('$$IDENTITY')
-    expect((await run(`SELECT IDENT_CURRENT('shop_customers') AS id`)).error).toMatch(/ident_current does not exist/)
+  it('@@IDENTITY and IDENT_CURRENT(): the last value of the IDENTITY sequence (v0.87.1)', async () => {
+    const a = await run(`INSERT INTO shop_customers (name) VALUES ('Y'); SELECT @@IDENTITY AS id`)
+    expect(a.last?.rows).toEqual([[4]])
+    expect((await run(`SELECT IDENT_CURRENT('shop_customers') AS id, IDENT_CURRENT('dbo.shop_orders') AS o`)).last?.rows).toEqual([[4, 3]])
   })
   it('the way round it: currval of the table\'s sequence (named <table>_<column>_seq) after the INSERT, same connection', async () => {
     const o = await run(`INSERT INTO shop_customers (name) VALUES ('Z'); SELECT currval('shop_customers_customer_id_seq') AS id`)
@@ -276,15 +274,17 @@ describe('UPDATE', () => {
     await run(`UPDATE shop_orders SET placed = DATEADD(month, 1, placed) WHERE order_id = 1`)
     expect(rows('SELECT placed FROM shop_orders WHERE order_id = 1')).toEqual([['2026-02-17']])
   })
-  it('UPDATE c SET c.col = ... FROM t c JOIN u ON ...: does not run (DuckDB: qualified column in SET)', async () => {
+  it('UPDATE c SET c.col = ... FROM t c JOIN u ON ...: runs as UPDATE t AS c SET col = ... FROM u WHERE ... (v0.87.1)', async () => {
     const o = await run(`UPDATE c SET c.credit = c.credit + o.amount FROM shop_customers c JOIN shop_orders o ON o.customer_id = c.customer_id WHERE o.status = 'paid'`)
-    expect(o.error).toMatch(/Qualified column names in UPDATE \.\. SET not supported/)
-    expect(rows(CUSTOMERS)).toEqual(SEED_CUSTOMERS)
+    expect(o.error).toBeUndefined()
+    expect(o.sql[0]).toBe("UPDATE shop_customers AS c SET credit = c.credit + o.amount FROM shop_orders AS o WHERE o.customer_id = c.customer_id AND o.status = 'paid'")
+    expect(rows(`SELECT credit FROM shop_customers WHERE name = 'Ana'`)).toEqual([[40]])
   })
-  it('UPDATE t SET col = ... FROM t JOIN u ON ... (the table repeated): does not run (the column is ambiguous)', async () => {
+  it('UPDATE t SET col = ... FROM t JOIN u ON ... (the table repeated): runs, t is not repeated (v0.87.1)', async () => {
     const o = await run(`UPDATE shop_customers SET credit = credit + 1 FROM shop_customers JOIN shop_orders ON shop_orders.customer_id = shop_customers.customer_id`)
-    expect(o.error).toMatch(/Ambiguous reference to column name "credit"/)
-    expect(rows(CUSTOMERS)).toEqual(SEED_CUSTOMERS)
+    expect(o.error).toBeUndefined()
+    // SQL Server, like DuckDB, changes each customer once however many orders match
+    expect(rows(CUSTOMERS)).toEqual([[1, 'Ana', 'Porto', 11], [2, 'Bruno', 'Lisbon', 1], SEED_CUSTOMERS[2]])
   })
   it('the way round it: DuckDB\'s own form, UPDATE t SET col = ... FROM u WHERE u.k = t.k (no repeat of t, no alias on SET)', async () => {
     const o = await run(`UPDATE shop_customers SET credit = credit + o.amount FROM shop_orders o WHERE o.customer_id = shop_customers.customer_id AND o.status = 'paid'`)
@@ -313,12 +313,15 @@ describe('DELETE and TRUNCATE', () => {
     expect(count(o)).toBe(2)
     expect(rows(ORDERS)).toEqual([SEED_ORDERS[2]])
   })
-  it('DELETE t FROM t JOIN u ON ... (alias or table name): does not run (syntax error)', async () => {
+  it('DELETE t FROM t JOIN u ON ... (alias or table name): runs as DELETE FROM t USING u WHERE ... (v0.87.1)', async () => {
     const a = await run(`DELETE o FROM shop_orders o JOIN shop_customers c ON c.customer_id = o.customer_id WHERE c.city = 'Porto'`)
-    expect(a.error).toMatch(/syntax error at or near "o"/)
+    expect(a.error).toBeUndefined()
+    expect(count(a)).toBe(2)
+    expect(rows(ORDERS)).toEqual([SEED_ORDERS[2]])
+    await fresh()
     const b = await run(`DELETE shop_orders FROM shop_orders JOIN shop_customers ON shop_customers.customer_id = shop_orders.customer_id WHERE city = 'Porto'`)
-    expect(b.error).toMatch(/syntax error at or near "shop_orders"/)
-    expect(rows(ORDERS)).toEqual(SEED_ORDERS)
+    expect(count(b)).toBe(2)
+    expect(rows(ORDERS)).toEqual([SEED_ORDERS[2]])
   })
   it('the way round it: DELETE FROM t USING u WHERE ... (DuckDB), or a subquery', async () => {
     const o = await run(`DELETE FROM shop_orders USING shop_customers c WHERE c.customer_id = shop_orders.customer_id AND c.city = 'Porto'`)
@@ -328,7 +331,7 @@ describe('DELETE and TRUNCATE', () => {
   })
   it('DELETE TOP (n): does not run', async () => {
     const o = await run(`DELETE TOP (1) FROM shop_orders`)
-    expect(o.error).toMatch(/syntax error at or near "TOP"/)
+    expect(o.translateError).toMatch(/^DELETE TOP \(n\) is not translated/)
     expect(rows(ORDERS)).toEqual(SEED_ORDERS)
   })
   it('a parent row with orders: blocked by the FK, with DuckDB\'s wording', async () => {

@@ -11,6 +11,8 @@ export interface TranslatedStatement {
   target: string | null
   notes: string[]
   error: string | null
+  /** The error is not a misreading: valid T-SQL that Lab won't run (procedures, variables, …), the error says why */
+  refused?: boolean
   /** Where it runs when that is not its place in the script (PowerDesigner scripts: see core/pdScript.ts) */
   rank?: number
   /** The database a CREATE DATABASE / USE in front of it named (Lab has one database: offered as the dataset's name) */
@@ -47,15 +49,50 @@ let loaded = false
 /** True once Python and sqlglot are up (a translation then takes milliseconds). */
 export const translatorReady = () => loaded
 
-export function translateTsql(script: string, progress?: (p: TranslatorProgress) => void): Promise<TranslatedStatement[]> {
+/**
+ * What translate.py may know beyond the script. `ints`: compute as SQL Server does with integers (7 / 2 = 3,
+ * AVG of an integer column is an integer), for which `columns` gives the type of each column of the tables
+ * loaded now ("schema.table" → column → DuckDB type). Only the T-SQL tab asks for it: practice pages, lesson
+ * mode and homework keep DuckDB's decimal answers their content was written for.
+ */
+export interface TranslateContext {
+  ints: boolean
+  columns: Record<string, Record<string, string>>
+}
+
+export interface TranslateOptions {
+  /** SQL Server's integer division and AVG, using the column types of the database (the T-SQL tab) */
+  sqlServerInts?: boolean
+}
+
+/** Column types of every table loaded now, for TranslateContext; {} when the database can't be asked. */
+async function columnTypes(): Promise<Record<string, Record<string, string>>> {
+  const out: Record<string, Record<string, string>> = {}
+  try {
+    const { query } = await import('../db/engine')
+    const table = await query('SELECT schema_name, table_name, column_name, data_type FROM duckdb_columns() WHERE NOT internal')
+    for (const row of table.toArray()) {
+      const r = row.toJSON() as Record<string, string>
+      const key = `${r.schema_name}.${r.table_name}`.toLowerCase()
+      ;(out[key] ??= {})[String(r.column_name).toLowerCase()] = String(r.data_type)
+    }
+  } catch {
+    /* no database yet: the script's own CREATE TABLEs still give types */
+  }
+  return out
+}
+
+export async function translateTsql(script: string, progress?: (p: TranslatorProgress) => void, options: TranslateOptions = {}): Promise<TranslatedStatement[]> {
   onProgress = progress ?? null
   const id = ++nextId
   const base = new URL('.', document.baseURI)
+  const context: TranslateContext | undefined = options.sqlServerInts ? { ints: true, columns: await columnTypes() } : undefined
   const req: TranslateRequest = {
     id,
     script,
     indexURL: new URL('pyodide/', base).href,
     wheelURL: new URL(`sqlglot/sqlglot-${SQLGLOT_VERSION}-py3-none-any.whl`, base).href,
+    context,
   }
   return new Promise<TranslatedStatement[]>((resolve, reject) => {
     waiting.set(id, { resolve, reject })

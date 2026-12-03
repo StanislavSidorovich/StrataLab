@@ -51,8 +51,8 @@ describe('T-SQL → DuckDB', () => {
 
   it('explains what cannot travel', () => {
     expect(translate('SELECT 1 OPTION (MAXRECURSION 0)')[0].notes).toEqual(["OPTION (…) query hints are SQL Server's own: left out."])
-    expect(translate('DECLARE @x INT = 5')[0].notes[0]).toMatch(/^Variables/)
-    expect(translate('EXEC dbo.my_proc 1')[0]).toMatchObject({ target: null, error: 'EXEC runs a stored procedure; DuckDB has none (a MACRO is the nearest thing).' })
+    expect(translate('DECLARE @x INT = 5')[0]).toMatchObject({ target: null, error: expect.stringMatching(/^DECLARE .*cannot run here: Lab runs on DuckDB, which has no stored procedures, triggers or variables/) })
+    expect(translate('EXEC dbo.my_proc 1')[0]).toMatchObject({ target: null, error: expect.stringMatching(/^EXEC \(it runs a stored procedure\) cannot run here/) })
     const bad = translate('SELECT FROM WHERE')[0]
     expect(bad.target).toBeNull()
     expect(bad.error).toBe('Expected table name but got WHERE (line 1, column 17)')

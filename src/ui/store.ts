@@ -731,7 +731,7 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
     const bad = translated.find((st) => st.error)
     if (bad) {
       const n = translated.indexOf(bad) + 1
-      set((s) => ({ resultView: 'translation', results: { ...s.results, [tabId]: { status: 'error', error: `Translation Error: statement ${n} could not be read as T-SQL: ${bad.error}` } } }))
+      set((s) => ({ resultView: 'translation', results: { ...s.results, [tabId]: { status: 'error', error: `Translation Error: statement ${n}${bad.refused ? '' : ' could not be read as T-SQL'}: ${bad.error}` } } }))
       logRun(tabId, { sql, ok: false, text: `T-SQL statement ${n}: ${bad.error}` })
       return
     }
@@ -924,7 +924,7 @@ export async function explainSql(tabId: string, sql: string) {
       const translated = await translate(tabId, sql)
       if (!translated) throw new Error('the T-SQL could not be translated to DuckDB (see T-SQL → DuckDB)')
       const bad = translated.findIndex((st) => st.error)
-      if (bad >= 0) throw new Error(`statement ${bad + 1} could not be read as T-SQL: ${translated[bad].error}`)
+      if (bad >= 0) throw new Error(`statement ${bad + 1}${translated[bad].refused ? '' : ' could not be read as T-SQL'}: ${translated[bad].error}`)
       script = translated.map((st) => st.target).join(';\n')
       notes.push('This is the plan of the DuckDB translation, which is what runs here. SQL Server makes its own plan for the T-SQL (in SSMS: Include Actual Execution Plan, Ctrl+M).')
     }
@@ -956,7 +956,8 @@ export async function translate(tabId: string, sql: string): Promise<TranslatedS
   const put = (t: TranslationState) => set((s) => ({ translations: { ...s.translations, [tabId]: t } }))
   put({ status: 'loading', progress: 'download' })
   try {
-    const statements = await translateTsql(sql, (progress) => put({ status: 'loading', progress }))
+    // The T-SQL tab computes with integers as SQL Server does (7 / 2 = 3); practice, lessons and homework don't.
+    const statements = await translateTsql(sql, (progress) => put({ status: 'loading', progress }), { sqlServerInts: true })
     put({ status: 'done', statements, ms: performance.now() - t0 })
     return statements
   } catch (e) {
@@ -2664,7 +2665,7 @@ export async function runPracticeQuery(sql: string, tag: string, isStopped: () =
   if (demo) await ensureDemo()
   const translated = await translateTsql(sql, (p) => onProgress?.(p))
   const bad = translated.find((st) => st.error)
-  if (bad) throw new Error(`This could not be read as T-SQL: ${bad.error}`)
+  if (bad) throw new Error(bad.refused ? String(bad.error) : `This could not be read as T-SQL: ${bad.error}`)
   const statements = runOrder(translated)
   if (!statements.length) throw new Error('There is no query to run yet.')
   try {

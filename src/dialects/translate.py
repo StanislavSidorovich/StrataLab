@@ -27,25 +27,48 @@ logging.getLogger("sqlglot").addHandler(_handler)
 logging.getLogger("sqlglot").propagate = False
 
 
+# CREATE PROCEDURE / FUNCTION / TRIGGER: in SQL Server the body runs to the end of the batch (the next GO).
+_MODULE = re.compile(r"\A(?:\s|--[^\n]*|/\*.*?\*/)*(?:create\s+(?:or\s+alter\s+)?|alter\s+)(?:proc|procedure|function|trigger)\b", re.IGNORECASE | re.DOTALL)
+
+
 def _statements(script):
-    """(source text, start offset) of each statement: GO lines and top-level semicolons split."""
+    """(source text, start offset, batch number) of each statement: GO lines and top-level semicolons split.
+    A semicolon inside BEGIN … END (an IF or WHILE block) does not split, and a CREATE PROCEDURE / FUNCTION /
+    TRIGGER takes its whole batch."""
     out = []
     pos = 0
-    for m in list(GO.finditer(script)) + [None]:
+    for n, m in enumerate(list(GO.finditer(script)) + [None]):
         end = m.start() if m else len(script)
         batch = script[pos:end]
-        try:
-            tokens = sqlglot.Dialect.get_or_raise("tsql").tokenize(batch)
-        except Exception:
-            tokens = []
-        start = 0
-        for t in tokens:
-            if t.token_type == TokenType.SEMICOLON:
-                out.append((batch[start : t.start], pos + start))
-                start = t.end + 1
-        out.append((batch[start:], pos + start))
+        if _MODULE.match(batch):
+            out.append((batch, pos, n))
+        else:
+            try:
+                tokens = sqlglot.Dialect.get_or_raise("tsql").tokenize(batch)
+            except Exception:
+                tokens = []
+            start = 0
+            block = case = 0
+            for i, t in enumerate(tokens):
+                if t.token_type == TokenType.SEMICOLON:
+                    if block:
+                        continue
+                    out.append((batch[start : t.start], pos + start, n))
+                    start = t.end + 1
+                elif t.token_type == TokenType.CASE:
+                    case += 1
+                elif t.token_type == TokenType.END:
+                    if case:
+                        case -= 1
+                    elif block:
+                        block -= 1
+                elif t.token_type == TokenType.BEGIN:
+                    after = tokens[i + 1] if i + 1 < len(tokens) else None
+                    if after is not None and after.token_type != TokenType.SEMICOLON and after.text.upper() not in ("TRAN", "TRANSACTION", "DISTRIBUTED"):
+                        block += 1
+            out.append((batch[start:], pos + start, n))
         pos = m.end() if m else len(script)
-    return [(s, at) for s, at in out if _has_code(s)]
+    return [(s, at, n) for s, at, n in out if _has_code(s)]
 
 
 def _has_code(s):
@@ -286,12 +309,16 @@ def _sequences(tree, notes, identity):
     if not isinstance(tree, exp.Create) or tree.args.get("kind") != "TABLE" or not isinstance(tree.this, exp.Schema):
         return out
     table = tree.this.this.name
+    key = _key(tree.this.this)
+    _STATE["seqs"][key] = None
+    _STATE["tables"][key] = {c.name.lower(): _dt_kind(c.args.get("kind")) for c in tree.this.expressions if isinstance(c, exp.ColumnDef)}
     for col in tree.find_all(exp.ColumnDef):
         for c in list(col.args.get("constraints") or []):
             kind = c.args.get("kind")
             if not isinstance(kind, IDENTITY):
                 continue
             seq = f"{table}_{col.name}_seq"
+            _STATE["seqs"][key] = (seq, col.name.lower())
             generated = isinstance(kind, exp.GeneratedAsIdentityColumnConstraint)
             start = kind.args.get("start") if generated else None
             step = kind.args.get("increment") if generated else None
@@ -359,17 +386,23 @@ def _fix(tree, notes):
         notes.append("SUSER_SNAME() / SYSTEM_USER become current_user: DuckDB in the browser has no logins, so it is always the same name (duckdb), not who is signed in.")
     # AVG of a plain column: SQL Server keeps an integer column's type (AVG of 70, 73, 77 is 73), DuckDB gives 73.33.
     plain_avg = [a.this.name for a in tree.find_all(exp.Avg) if isinstance(a.this, exp.Column)]
-    if plain_avg:
-        notes.append(f"AVG({plain_avg[0]}): if {plain_avg[0]} is an integer column, SQL Server returns an integer (73, not 73.33) and DuckDB returns the decimal. Write AVG({plain_avg[0]} * 1.0) to get the decimal in both.")
+    if plain_avg and not _STATE["ints"]:
+        notes.append(_avg_note(plain_avg[0]))
     if isinstance(tree, exp.TruncateTable):
         notes.append("TRUNCATE TABLE empties the table as in SQL Server, but an IDENTITY column does not start again at 1: here its sequence goes on from the last id.")
-    if any(isinstance(v, exp.Parameter) or (isinstance(v, exp.Var) and v.name.startswith("@")) for v in tree.walk()) or tree.find(exp.Declare):
-        notes.append("Variables (@name) have no place in a DuckDB query: write the value in, or use SET VARIABLE name = value and getvariable('name').")
+    # dbo.MinutesOnStage(x): a function made here is a MACRO in DuckDB's main schema, called without dbo.
+    for d in list(tree.find_all(exp.Dot)):
+        if isinstance(d.this, exp.Identifier) and d.this.name.lower() == "dbo" and isinstance(d.expression, exp.Anonymous):
+            d.replace(d.expression)
     return tree
 
 
+def _avg_note(col):
+    return f"AVG({col}): if {col} is an integer column, SQL Server returns an integer (73, not 73.33) and DuckDB returns the decimal. Write AVG({col} * 1.0) to get the decimal in both."
+
+
 # A statement starting a line: T-SQL scripts often leave out the semicolons.
-STARTS = re.compile(r"^(?=(?:SELECT|INSERT|UPDATE|DELETE|MERGE|CREATE|DROP|ALTER|TRUNCATE|WITH|DECLARE|SET|EXEC|EXECUTE|PRINT|IF|BEGIN)\b)", re.IGNORECASE | re.MULTILINE)
+STARTS = re.compile(r"^(?=(?:SELECT|INSERT|UPDATE|DELETE|MERGE|CREATE|DROP|ALTER|TRUNCATE|WITH|DECLARE|SET|EXEC|EXECUTE|PRINT|IF|BEGIN|COMMIT|ROLLBACK)\b)", re.IGNORECASE | re.MULTILINE)
 
 
 def _clean(text):
@@ -425,34 +458,48 @@ def _peel_databases(text):
         text = m.group(1) + text[m.end():]
 
 
-def translate(script, pretty_multiline=True):
-    """[{source, at, target, notes, error, database?}] per statement; target is None when it could not be read."""
+def translate(script, pretty_multiline=True, context=None):
+    """[{source, at, target, notes, error, database?}] per statement; target is None when it could not be read.
+    context (the T-SQL tab passes it): {"ints": True, "columns": {"schema.table": {"column": "INTEGER"}}} turns on
+    SQL Server's integer arithmetic (7 / 2 = 3, AVG of an integer column is an integer) for the column types given."""
+    _reset(context)
     result = []
-    for source, at in _statements(script):
+    for source, at, batch in _statements(script):
+        _STATE["batch"] = batch
         whole = source.strip()
         text, dbs = _peel_databases(whole)
         text, identity_lines = _IDENTITY_LINE.subn("", text)
+        proc_text = None
+        if _powerdesigner(text.strip()) is None:
+            p = _proc_start(text)
+            if p is not None:
+                text, proc_text = text[:p], text[p:]
+        text, skipped = _skip_lines(text)
+        front = ([_IDENTITY_NOTE] if identity_lines else []) + skipped
         first = len(result)
-        if identity_lines and not _has_code(text):
-            result.append({"source": whole, "at": at, "target": "", "notes": [_IDENTITY_NOTE], "error": None})
-            continue
+        note = None
         if dbs:
             kw, name = dbs[-1]
             note = f"Lab has one database, so {kw.upper()} {name} is left out. Its nearest thing is a dataset: when a script makes tables, Lab offers {name} as the dataset's name."
             if kw.lower().startswith("drop"):
                 note = f"Lab has one database, so {kw.upper()} {name} is left out. Running the script again replaces its tables: the script's own DROP TABLE lines do that."
-            if not _has_code(text):
-                result.append({"source": whole, "at": at, "target": "", "notes": [note], "error": None, **({} if kw.lower().startswith("drop") else {"database": name})})
-                continue
-        result.extend(_translate_one(text.strip(), at + max(0, source.find(text.strip())), pretty_multiline))
+        if _has_code(text):
+            result.extend(_translate_one(text.strip(), at + max(0, source.find(text.strip())), pretty_multiline))
+        elif front or dbs:
+            shown = whole
+            if proc_text is not None and whole.find(proc_text.strip()) > 0:
+                shown = whole[: whole.find(proc_text.strip())].strip()
+            result.append({"source": shown, "at": at + max(0, source.find(whole)), "target": "", "notes": [], "error": None})
         if len(result) > first:
-            if identity_lines:
-                result[first]["notes"] = [_IDENTITY_NOTE] + result[first]["notes"]
+            result[first]["notes"] = front + result[first]["notes"]
             if dbs:
                 named = [d for d in dbs if not d[0].lower().startswith("drop")]
                 if named:
                     result[first]["database"] = named[-1][1]
                 result[first]["notes"] = [note] + result[first]["notes"]
+        if proc_text is not None and _has_code(proc_text):
+            shown = proc_text.strip()
+            result.append(_procedural(shown, at + max(0, source.find(shown))))
     return result
 
 
@@ -465,6 +512,12 @@ def _translate_one(text, at, pretty_multiline):
             result.append({"source": text, "at": at, "target": special[0], "notes": special[1], "error": None})
             continue
         readable, clustered_notes = _without_clustered(text)
+        readable = _DELETE_FROM_FROM.sub(r"\1", readable)
+        top = re.match(r"\s*(delete|update)\s+top\b", _COMMENTS.sub("", readable), re.IGNORECASE)
+        if top:
+            what = top.group(1).upper()
+            result.append({"source": text, "at": at, "target": None, "notes": [], "error": f"{what} TOP (n) is not translated: DuckDB's {what} has no TOP, and SQL Server picks those n rows in no set order. Name the rows by key instead, e.g. {what} … WHERE id IN (SELECT TOP (n) id FROM … ORDER BY …).", "refused": True})
+            continue
         readable, alter_notes, done = _alter_table(readable)
         if not done:
             readable = _UNNAMED_ANY.sub(lambda u: f"{u.group(1)}CONSTRAINT {UNNAMED} ", readable)
@@ -478,7 +531,7 @@ def _translate_one(text, at, pretty_multiline):
             continue
         for piece, trees in parsed:
             notes = list(clustered_notes) + alter_notes
-            skipped = False
+            skipped = refused = False
             if len(parsed) > 1:
                 _handler.items = []
             try:
@@ -492,12 +545,15 @@ def _translate_one(text, at, pretty_multiline):
                 error = None
             except Exception as e:
                 target, error = None, str(e)
+                refused = isinstance(e, Refused)
             notes = list(dict.fromkeys([_note(n) for n in _handler.items] + notes))
             if target is not None and not target.strip() and not skipped:  # EXEC: nothing left to run
                 target, error = None, notes.pop(0) if notes else "This statement has no DuckDB counterpart."
             # The statement as written, not as it was made readable for sqlglot.
             shown = text if piece == readable else re.sub(rf"CONSTRAINT\s+{UNNAMED}\s+", "", piece)
             entry = {"source": shown, "at": at + max(0, source.find(shown)), "target": target, "notes": notes, "error": error}
+            if refused:
+                entry["refused"] = True
             if error is None and identity:
                 entry["identity"] = identity
             result.append(entry)
@@ -505,13 +561,22 @@ def _translate_one(text, at, pretty_multiline):
 
 
 def _duckdb_sql(tree, notes, pretty):
-    """The DuckDB SQL of one statement; None when it is left out on purpose (a note says why)."""
+    """The DuckDB SQL of one statement; None when it is left out on purpose (a note says why).
+    Raises with the message to show when the statement cannot run here."""
     drop = _drop_constraints(tree, notes)
     if drop is not None:
         return drop
+    _identity_functions(tree, notes)
+    _refuse_variables(tree)
     tree = _fix(tree, notes)
+    _top(tree, notes)
+    _ints(tree, notes)
     if _index(tree, notes) is None:
         return None
+    tree = _delete_join(tree, notes)
+    _update_join(tree, notes)
+    if isinstance(tree, exp.Insert):
+        _remember_insert(tree)
     return tree.sql(dialect="duckdb", pretty=pretty, unsupported_level=ErrorLevel.WARN)
 
 
@@ -532,6 +597,683 @@ def _drop_constraints(tree, notes):
         "CREATE TABLE stays in force: to change one, create the table again without it."
     )
     return ";\n".join(out)
+
+
+# ---- What the translation remembers across the statements of one script (reset by translate()) ----
+_STATE = {"ints": False, "columns": {}, "tables": {}, "seqs": {}, "batch": 0, "last_insert": None, "params": {}, "table_macros": set()}
+
+
+def _reset(context):
+    context = context or {}
+    _STATE.update(
+        ints=bool(context.get("ints")),
+        columns={k.lower(): {c.lower(): _type_kind(t) for c, t in v.items()} for k, v in (context.get("columns") or {}).items()},
+        tables={},
+        seqs={},
+        batch=0,
+        last_insert=None,
+        params={},
+        table_macros=set(),
+    )
+
+
+def _key(table):
+    """'main.concerts' for a Table node (dbo is DuckDB's main schema here)."""
+    db = (table.db or "main").lower() if isinstance(table, exp.Table) else "main"
+    return f"{'main' if db == 'dbo' else db}.{table.name.lower()}"
+
+
+INT_KINDS = ("INTEGER", "BIGINT")
+
+
+def _type_kind(name):
+    """INTEGER / BIGINT / other for a DuckDB type name (from the catalog)."""
+    n = str(name or "").upper()
+    if n in ("BIGINT", "HUGEINT", "UBIGINT", "UHUGEINT", "INT8", "LONG"):
+        return "BIGINT"
+    if n in ("INTEGER", "INT", "INT4", "SMALLINT", "INT2", "TINYINT", "INT1", "UINTEGER", "USMALLINT", "UTINYINT"):
+        return "INTEGER"
+    return "other"
+
+
+def _dt_kind(dt):
+    if not isinstance(dt, exp.DataType):
+        return None
+    if dt.this == exp.DataType.Type.BIGINT:
+        return "BIGINT"
+    if dt.this in (exp.DataType.Type.INT, exp.DataType.Type.SMALLINT, exp.DataType.Type.TINYINT, exp.DataType.Type.MEDIUMINT, exp.DataType.Type.UTINYINT):
+        return "INTEGER"
+    return "other"
+
+
+class Refused(ValueError):
+    """Valid T-SQL that Lab will not run: the message says why (and what to do instead). Entries get "refused": True."""
+
+
+# ---- Procedural T-SQL: DuckDB has no procedures, triggers or variables ----
+_WHERE = "Practise this part in SQL Server: SQL Server Express or Developer edition (both free), SQL Server in Docker, or the Azure SQL free tier."
+_NO_PROC = "Lab runs on DuckDB, which has no stored procedures, triggers or variables"
+# A line that starts procedural T-SQL (comments are blanked first). PRINT of a plain text and SET NOCOUNT are not
+# here: _skip_lines leaves them out with a note.
+_PROC_LINE = re.compile(
+    r"^[ \t]*(?:declare\b|set\s+@|if\b|while\b|print\b(?![ \t]+N?'(?:[^'\n]|'')*'[ \t]*;?[ \t]*$)|break\b|continue\b|return\b|throw\b|raiserror\b|exec(?:ute)?\b"
+    r"|begin\s+(?:try|catch)\b|(?:create|alter)\s+(?:or\s+alter\s+)?(?:proc|procedure|function|trigger)\b|drop\s+(?:proc|procedure|function|trigger)\b"
+    r"|(?:enable|disable)\s+trigger\b|select\s+@\w+\s*[-+*/]?=)",
+    re.IGNORECASE | re.MULTILINE,
+)
+# Words that start procedural T-SQL only at the start of a statement (inside one, ELSE and END belong to CASE).
+_PROC_HEAD = re.compile(r"\A\s*(?:else\b|end\b|begin\b(?!\s+(?:tran|transaction|distributed)\b)(?!\s*;?\s*\Z))", re.IGNORECASE)
+_SKIP_LINE = re.compile(
+    r"^[ \t]*(?:set[ \t]+(nocount|ansi_nulls|quoted_identifier|xact_abort|ansi_padding|ansi_warnings|arithabort)[ \t]+(?:on|off)|(print)[ \t]+N?'(?:[^'\n]|'')*')[ \t]*;?[ \t]*(?:\r?\n|\Z)",
+    re.IGNORECASE | re.MULTILINE,
+)
+_SKIP_NOTES = {
+    "nocount": "SET NOCOUNT left out: in SQL Server it only hides the “(n rows affected)” messages.",
+    "xact_abort": "SET XACT_ABORT left out: in Lab a failed statement stops the script, and a transaction left open by it is rolled back.",
+    "print": "PRINT left out: SQL Server shows its text in the Messages tab; DuckDB has no messages (SELECT 'text' shows it as a result).",
+}
+
+
+def _blank_comments(text):
+    return _COMMENTS.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), text)
+
+
+def _proc_start(text):
+    """Where procedural T-SQL starts in text (an offset), or None."""
+    code = _blank_comments(text)
+    if _PROC_HEAD.match(code):
+        return 0
+    m = _PROC_LINE.search(code)
+    return m.start() if m else None
+
+
+def _skip_lines(text):
+    """(text without SET NOCOUNT / ANSI_NULLS … ON and PRINT 'text' lines, a note for each kind left out)."""
+    notes = []
+
+    def drop(m):
+        kind = (m.group(1) or m.group(2)).lower()
+        note = _SKIP_NOTES.get(kind, f"SET {kind.upper()} left out: SSMS writes it at the top of a script; DuckDB has no such setting and always works this way.")
+        if note not in notes:
+            notes.append(note)
+        return ""
+
+    return _SKIP_LINE.sub(drop, text), notes
+
+
+def _procedural(text, at):
+    """The entry for a piece of procedural T-SQL: a MACRO for a one-expression function, a DROP that has a
+    counterpart, otherwise an error that says why it cannot run here and where to practise it."""
+    code = _COMMENTS.sub("", text).strip()
+    for answer in (_macro(code), _drop_routine(code)):
+        if answer:
+            return {"source": text, "at": at, "target": answer[0], "notes": answer[1], "error": None}
+    return {"source": text, "at": at, "target": None, "notes": [], "error": _proc_message(code), "refused": True}
+
+
+def _proc_message(code):
+    c = code.lower()
+    extra = ""
+    if re.search(r"\b(?:create|alter)\s+(?:or\s+alter\s+)?trigger\b|\b(?:enable|disable)\s+trigger\b|\bdrop\s+trigger\b", c):
+        what = "A trigger (CREATE TRIGGER, with its inserted and deleted tables)"
+    elif re.search(r"\b(?:create|alter)\s+(?:or\s+alter\s+)?proc(?:edure)?\b", c):
+        what = "A stored procedure (CREATE PROCEDURE)"
+    elif re.search(r"\b(?:create|alter)\s+(?:or\s+alter\s+)?function\b", c):
+        what = "This function"
+        extra = " Lab makes a DuckDB MACRO only of a function whose body is one RETURN <expression>, or RETURNS TABLE AS RETURN (SELECT …); this one has more than that."
+    elif re.match(r"exec(?:ute)?\b", c):
+        what = "EXEC (it runs a stored procedure)"
+    elif re.match(r"(?:throw|raiserror)\b", c):
+        what = "THROW / RAISERROR (raising an error from T-SQL code)"
+    else:
+        word = re.match(r"\s*(@?\w+)", code)
+        what = f"{(word.group(1) if word else 'This').upper()} (T-SQL variables and control flow: DECLARE, SET @, IF, WHILE, PRINT)"
+        extra = " To try a query from it here, write the value in place of each @variable."
+    return f"{what} cannot run here: {_NO_PROC}. {_WHERE}{extra}"
+
+
+def _refuse_variables(tree):
+    """A statement that uses @variables or @@ROWCOUNT and the like: say so instead of DuckDB's syntax error."""
+    for v in tree.walk():
+        if isinstance(v, exp.Parameter):
+            inner = v.this
+            if isinstance(inner, exp.Parameter):
+                name = inner.this.name.upper() if inner.this is not None else ""
+                raise Refused(f"@@{name} cannot run here: it is SQL Server's own (a system function), and {_NO_PROC}. {_WHERE}")
+            name = inner.name if inner is not None else ""
+            raise Refused(f"@{name} is a T-SQL variable and cannot run here: {_NO_PROC}. Write the value in its place to try the query, or practise it in SQL Server (SQL Server Express or Developer edition, Docker, or the Azure SQL free tier).")
+        if isinstance(v, exp.Var) and v.name.startswith("@"):
+            raise Refused(f"{v.name} is a T-SQL variable and cannot run here: {_NO_PROC}. Write the value in its place to try the query.")
+    if tree.find(exp.Declare):
+        raise Refused(_proc_message("declare"))
+
+
+def _split_top(text):
+    """Split at commas outside brackets."""
+    out, depth, cur = [], 0, ""
+    for ch in text:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    if cur.strip():
+        out.append(cur)
+    return [p.strip() for p in out]
+
+
+_FUNC_HEAD = re.compile(r"^create\s+(or\s+alter\s+)?function\s+(" + _NAME + r"(?:\s*\.\s*" + _NAME + r")?)\s*\(", _FLAGS)
+_PARAM = re.compile(r"^@(\w+)\s+(.+?)(?:\s*=\s*(.+?))?(?:\s+readonly)?$", _FLAGS)
+
+
+def _macro(code):
+    """(CREATE MACRO …, notes) for CREATE FUNCTION whose body is one RETURN; None for any other."""
+    m = _FUNC_HEAD.match(code)
+    if not m:
+        return None
+    i = j = m.end()
+    depth = 1
+    while j < len(code) and depth:
+        depth += {"(": 1, ")": -1}.get(code[j], 0)
+        j += 1
+    if depth:
+        return None
+    r = re.match(r"\s*returns\s+(.+?)\s+(?:with\s+\w+(?:\s*,\s*\w+)*\s+)?as\s+(.*)$", code[j:], _FLAGS)
+    if not r:
+        return None
+    returns, body = r.group(1).strip(), r.group(2).strip()
+    b = re.match(r"begin\s+return\b\s*(.+?)\s*;?\s*end\s*;?\s*$", body, _FLAGS) or re.match(r"return\b\s*(.+?)\s*;?\s*$", body, _FLAGS)
+    if not b:
+        return None
+    params = []
+    for p in _split_top(code[i : j - 1]):
+        pm = _PARAM.match(p)
+        if not pm:
+            return None
+        params.append(pm.groups())
+    names = {n.lower() for n, _, _ in params}
+    expr = re.sub(r"@(\w+)", lambda v: f"[@{v.group(1)}]" if v.group(1).lower() in names else v.group(0), b.group(1))
+    if re.search(r"(?<!\[)@", expr):
+        return None  # a local variable: more than one RETURN expression
+    notes = []
+    table = returns.lower() == "table"
+    _STATE["params"] = {}
+    try:
+        for n, typ, _ in params:
+            cast = sqlglot.parse_one(f"CAST(NULL AS {typ})", read="tsql")
+            _STATE["params"][f"@{n.lower()}"] = _dt_kind(cast.find(exp.DataType))
+        if table:
+            inner = sqlglot.parse_one(expr, read="tsql")
+            if isinstance(inner, exp.Subquery):
+                inner = inner.this
+            _fix(inner, notes)
+            _top(inner, notes)
+            _ints(inner, notes)
+            body_sql = "TABLE " + inner.sql(dialect="duckdb")
+        else:
+            sel = sqlglot.parse_one(f"SELECT CAST(({expr}) AS {returns})", read="tsql")
+            _fix(sel, notes)
+            _top(sel, notes)
+            _ints(sel, notes)
+            body_sql = sel.expressions[0].sql(dialect="duckdb")
+        defaults = []
+        for n, _, d in params:
+            if d is None:
+                defaults.append(f'"@{n}"')
+            else:
+                dv = sqlglot.parse_one(f"SELECT {d}", read="tsql").expressions[0].sql(dialect="duckdb")
+                defaults.append(f'"@{n}" := {dv}')
+    except Exception:
+        return None
+    finally:
+        _STATE["params"] = {}
+    name = exp.to_table(m.group(2).replace("[", '"').replace("]", '"'), dialect="duckdb")
+    if name.args.get("db") and name.db.lower() == "dbo":
+        name.set("db", None)
+    shown = name.sql(dialect="duckdb")
+    if table:
+        _STATE["table_macros"].add(shown.lower())
+        notes.insert(0, f"CREATE FUNCTION … RETURNS TABLE becomes a table MACRO, DuckDB's nearest thing: use it as SELECT * FROM {shown}(…). Its parameters have no type here.")
+    else:
+        notes.insert(0, f"CREATE FUNCTION becomes CREATE MACRO, DuckDB's nearest thing: its body is the one RETURN expression, the parameters have no type here, and the result is cast to {returns}. Call it as {shown}(…), with or without dbo.")
+    head = "CREATE OR REPLACE MACRO" if m.group(1) else "CREATE MACRO"
+    return f"{head} {shown}({', '.join(defaults)}) AS {body_sql}", notes
+
+
+_DROP_ROUTINE = re.compile(r"^(?:if\s+object_id\s*\(\s*N?'[^']+'(?:\s*,\s*N?'\w+')?\s*\)\s+is\s+not\s+null\s+)?drop\s+(proc|procedure|function|trigger)\s+(if\s+exists\s+)?(.+?)\s*;?\s*$", _FLAGS)
+
+
+def _drop_routine(code):
+    """DROP FUNCTION → DROP MACRO (a function made here is one); DROP PROCEDURE / TRIGGER: nothing to drop."""
+    m = _DROP_ROUTINE.match(code)
+    if not m:
+        return None
+    kind = m.group(1).lower()
+    if kind == "function":
+        out = []
+        for n in _split_top(m.group(3)):
+            t = exp.to_table(n.replace("[", '"').replace("]", '"'), dialect="duckdb")
+            if t.args.get("db") and t.db.lower() == "dbo":
+                t.set("db", None)
+            shown = t.sql(dialect="duckdb")
+            out.append(f"DROP MACRO {'TABLE ' if shown.lower() in _STATE['table_macros'] else ''}IF EXISTS {shown}")
+        return ";\n".join(out), ["DROP FUNCTION becomes DROP MACRO IF EXISTS: a function Lab could translate is a MACRO here."]
+    what = "stored procedures" if kind.startswith("proc") else "triggers"
+    return "", [f"DROP {kind.upper()} left out: DuckDB has no {what}, so there is nothing to drop."]
+
+
+# ---- SCOPE_IDENTITY(), @@IDENTITY, IDENT_CURRENT('t') ----
+def _remember_insert(tree):
+    target = tree.this.this if isinstance(tree.this, exp.Schema) else tree.this
+    if not isinstance(target, exp.Table):
+        return
+    key = _key(target)
+    if key in _STATE["seqs"] and _STATE["seqs"][key] is None:
+        return  # a table of this script without an IDENTITY: SQL Server keeps the last identity value
+    cols = [c.name.lower() for c in tree.this.expressions] if isinstance(tree.this, exp.Schema) else None
+    seq = _STATE["seqs"].get(key)
+    explicit = bool(seq and (cols is None or seq[1] in cols))
+    _STATE["last_insert"] = {"key": key, "table": target.copy(), "batch": _STATE["batch"], "explicit": explicit}
+
+
+def _lookup_identity(table):
+    """The last value of the sequence behind a table's IDENTITY column, found at run time."""
+    schema = table.db.lower() if table.args.get("db") and table.db.lower() != "dbo" else None
+    where = f"lower(c.table_name) = '{table.name.lower()}'" + (f" AND lower(c.schema_name) = '{schema}'" if schema else " AND c.schema_name = current_schema()")
+    return sqlglot.parse_one(
+        "(SELECT max(s.last_value) FROM duckdb_columns() AS c JOIN duckdb_sequences() AS s "
+        f"ON c.schema_name = s.schema_name AND c.column_default LIKE 'nextval(%' || s.sequence_name || ''')' WHERE {where})",
+        read="duckdb",
+    )
+
+
+def _identity_value(last):
+    seq = _STATE["seqs"].get(last["key"])
+    if seq and not last["explicit"]:
+        return exp.func("currval", exp.Literal.string(seq[0]))
+    return _lookup_identity(last["table"])
+
+
+def _identity_functions(tree, notes):
+    def null():
+        return exp.Cast(this=exp.Null(), to=exp.DataType.build("BIGINT"))
+
+    for node in list(tree.walk()):
+        name = None
+        if isinstance(node, exp.Anonymous) and node.name.upper() in ("SCOPE_IDENTITY", "IDENT_CURRENT"):
+            name = node.name.upper()
+        elif isinstance(node, exp.Parameter) and isinstance(node.this, exp.Parameter) and node.this.this is not None and node.this.this.name.upper() == "IDENTITY":
+            name = "@@IDENTITY"
+        if not name:
+            continue
+        last = _STATE["last_insert"]
+        if name == "IDENT_CURRENT":
+            arg = node.expressions[0] if node.expressions else None
+            if not isinstance(arg, exp.Literal) or not arg.is_string:
+                continue
+            t = exp.to_table(arg.name.replace("[", "").replace("]", ""), dialect="tsql")
+            node.replace(_lookup_identity(t))
+            notes.append(f"IDENT_CURRENT('{arg.name}') becomes the last value of the sequence behind {t.name}'s IDENTITY column (NULL before its first row).")
+        elif name == "SCOPE_IDENTITY":
+            if last and last["batch"] == _STATE["batch"]:
+                node.replace(_identity_value(last))
+                notes.append(f"SCOPE_IDENTITY() becomes the last value of {last['table'].name}'s IDENTITY sequence: the id the INSERT into {last['table'].name} before it was given.")
+                if last["explicit"]:
+                    notes.append("That INSERT wrote the id itself: SQL Server returns the id written, here the sequence's last value may differ.")
+            else:
+                node.replace(null())
+                gone = " (GO started a new batch, which is a new scope)" if last else ""
+                notes.append(f"SCOPE_IDENTITY() is NULL here, as in SQL Server: no INSERT into a table with an IDENTITY came before it in this batch{gone}. Run the INSERT and the SELECT together (F5 or a selection), not one by one: each Run is a batch of its own.")
+        else:
+            if last:
+                node.replace(_identity_value(last))
+                notes.append(f"@@IDENTITY becomes the last value of {last['table'].name}'s IDENTITY sequence. SQL Server counts any INSERT of the session (a trigger's too); Lab follows the INSERTs of this script.")
+            else:
+                node.replace(null())
+                notes.append("@@IDENTITY is NULL here: Lab follows only the INSERTs of the same script, and none came before it. Run the INSERT and the SELECT together.")
+
+
+# ---- TOP n WITH TIES / TOP n PERCENT ----
+def _top(tree, notes):
+    for sel in list(tree.find_all(exp.Select)):
+        lim = sel.args.get("limit")
+        opts = lim.args.get("limit_options") if isinstance(lim, exp.Limit) else None
+        if opts is None:
+            continue
+        ties, pct = bool(opts.args.get("with_ties")), bool(opts.args.get("percent"))
+        if not ties and not pct:
+            continue
+        order = sel.args.get("order")
+        n = lim.expression
+        shown = n.sql(dialect="tsql")
+        if ties and order is None:
+            raise Refused("TOP … WITH TIES needs an ORDER BY: SQL Server refuses it without one (the ties are ties of the ORDER BY). Add the ORDER BY whose ties you want to keep.")
+        if sel.args.get("distinct"):
+            raise Refused("SELECT DISTINCT TOP … WITH TIES / PERCENT is not translated: DuckDB would count the rows before DISTINCT. Write it in two steps: WITH d AS (SELECT DISTINCT …) SELECT TOP … FROM d ORDER BY ….")
+        keys = []
+        for o in order.expressions if order is not None else []:
+            e = o.this
+            if isinstance(e, exp.Literal) and not e.is_string and e.name.isdigit() and 0 < int(e.name) <= len(sel.expressions):
+                e = sel.expressions[int(e.name) - 1]
+                e = e.this if isinstance(e, exp.Alias) else e
+            elif isinstance(e, exp.Column) and not e.table:
+                for s in sel.expressions:
+                    if isinstance(s, exp.Alias) and s.alias.lower() == e.name.lower():
+                        e = s.this
+                        break
+            k = o.copy()
+            k.set("this", e.copy())
+            keys.append(k)
+        win = sqlglot.parse_one(f"{'RANK' if ties else 'ROW_NUMBER'}() OVER ()", read="duckdb")
+        if keys:
+            win.set("order", exp.Order(expressions=keys))
+        bound = n.copy()
+        if pct:
+            bound = sqlglot.parse_one(f"CEIL(COUNT(*) OVER () * {n.sql(dialect='duckdb')} / 100.0)", read="duckdb")
+        sel.set("limit", None)
+        sel.set("qualify", exp.Qualify(this=exp.LTE(this=win, expression=bound)))
+        if ties and pct:
+            notes.append(f"TOP {shown} PERCENT WITH TIES becomes QUALIFY RANK() OVER (ORDER BY …) <= CEIL(COUNT(*) OVER () * {shown} / 100.0): SQL Server rounds the number of rows up and keeps every row tied with the last one.")
+        elif ties:
+            notes.append(f"TOP {shown} WITH TIES becomes QUALIFY RANK() OVER (ORDER BY …) <= {shown}: DuckDB's LIMIT has no WITH TIES, and RANK() keeps every row tied with the last one, as SQL Server does.")
+        else:
+            notes.append(f"TOP {shown} PERCENT becomes QUALIFY ROW_NUMBER() OVER (…) <= CEIL(COUNT(*) OVER () * {shown} / 100.0): SQL Server rounds the number of rows up (DuckDB's LIMIT … PERCENT rounds down).")
+
+
+# ---- DELETE / UPDATE with a join (SQL Server's FROM after the target) ----
+_DELETE_FROM_FROM = re.compile(r"^(\s*delete\s+)from\s+(?=" + _NAME + r"\s+from\b)", re.IGNORECASE)
+
+
+def _from_items(src):
+    """[(table or subquery, join or None)] of a FROM item and the joins hung on it."""
+    base = src.copy()
+    base.set("joins", None)
+    return [(base, None)] + [(j.this, j) for j in src.args.get("joins") or []]
+
+
+def _is_outer(join):
+    return bool(join is not None and (join.args.get("side") or str(join.args.get("kind") or "").upper() in ("FULL", "OUTER") or join.args.get("using")))
+
+
+def _target_index(items, spec):
+    """Which FROM item the DELETE / UPDATE target names: its alias first, then the table's own name."""
+    name = spec.name.lower()
+    for i, (t, _) in enumerate(items):
+        if t.alias and t.alias.lower() == name:
+            return i
+    for i, (t, _) in enumerate(items):
+        if isinstance(t, exp.Table) and not t.alias and t.name.lower() == name:
+            return i
+    return None
+
+
+def _join_where(items, where):
+    conds = [j.args["on"] for _, j in items if j is not None and j.args.get("on") is not None]
+    if where is not None:
+        conds.append(where)
+    return exp.and_(*[c.copy() for c in conds]) if conds else None
+
+
+def _comma_from(tables):
+    first = tables[0].copy()
+    first.set("joins", [exp.Join(this=t.copy()) for t in tables[1:]] or None)
+    return first
+
+
+def _delete_join(tree, notes):
+    if not isinstance(tree, exp.Delete) or not tree.args.get("tables"):
+        return tree
+    spec = tree.args["tables"][0]
+    src = tree.this
+    items = _from_items(src)
+    where = tree.args["where"].this if tree.args.get("where") else None
+    i = _target_index(items, spec)
+    if i is None:
+        target = spec.copy()
+        out = exp.Delete(this=target, using=[src.copy()], where=exp.Where(this=where.copy()) if where is not None else None)
+        notes.append(f"DELETE {spec.name} FROM … becomes DuckDB's DELETE FROM {spec.name} USING …: the tables after FROM go to USING.")
+        return out
+    if any(_is_outer(j) for _, j in items):
+        table = items[i][0]
+        ref = table.alias_or_name
+        plain = table.copy()
+        plain.set("alias", None)
+        sub = exp.select(exp.column("rowid", table=ref)).from_(src.copy())
+        if where is not None:
+            sub = sub.where(where.copy())
+        notes.append(f"DELETE {spec.name} FROM … LEFT / RIGHT JOIN … becomes DELETE … WHERE rowid IN (the same join as a SELECT): DuckDB's DELETE … USING has no outer joins.")
+        return exp.Delete(this=plain, where=exp.Where(this=exp.In(this=exp.column("rowid"), query=exp.Subquery(this=sub))))
+    target = items[i][0]
+    others = [t for k, (t, _) in enumerate(items) if k != i]
+    cond = _join_where(items, where)
+    out = exp.Delete(this=target.copy(), using=[_comma_from(others)] if others else None, where=exp.Where(this=cond) if cond is not None else None)
+    if others:
+        notes.append(f"DELETE {spec.name} FROM … JOIN … becomes DuckDB's DELETE FROM … USING …: the other tables go to USING and the JOIN conditions move into WHERE.")
+    return out
+
+
+def _update_join(tree, notes):
+    if not isinstance(tree, exp.Update) or not isinstance(tree.this, exp.Table):
+        return
+    spec = tree.this
+    names = {spec.alias_or_name.lower(), spec.name.lower()}
+    f = tree.args.get("from_")
+    if f is not None and not spec.alias:
+        items = _from_items(f.this) + [(j.this, j) for j in tree.args.get("joins") or []]
+        i = _target_index(items, spec)
+        if i is not None:
+            if any(_is_outer(j) for _, j in items):
+                raise Refused(f"UPDATE {spec.name} … FROM with an outer join on the table being changed is not translated: DuckDB repeats no target in FROM. Write it as UPDATE <table> SET col = (SELECT … WHERE … = <table>.key), or with an inner join.")
+            target = items[i][0]
+            others = [t for k, (t, _) in enumerate(items) if k != i]
+            where = tree.args["where"].this if tree.args.get("where") else None
+            cond = _join_where(items, where)
+            tree.set("this", target.copy())
+            tree.set("from_", exp.From(this=_comma_from(others)) if others else None)
+            tree.set("joins", None)
+            tree.set("where", exp.Where(this=cond) if cond is not None else None)
+            names = {target.alias_or_name.lower(), target.name.lower()}
+            notes.append(f"UPDATE {spec.name} … FROM {target.sql(dialect='tsql')} JOIN … becomes UPDATE {target.sql(dialect='duckdb')} SET … FROM <the other tables> WHERE <the JOIN conditions>: in DuckDB the table being changed is not repeated in FROM.")
+    qualified = False
+    for eq in tree.expressions:
+        col = eq.this if isinstance(eq, exp.EQ) else None
+        if isinstance(col, exp.Column) and col.table and col.table.lower() in names:
+            col.set("table", None)
+            col.set("db", None)
+            qualified = True
+    if qualified:
+        notes.append("SET alias.column = … is written SET column = …: DuckDB takes no table name on the left of SET.")
+
+
+# ---- SQL Server's integer arithmetic (only with column types, in the T-SQL tab) ----
+def _scope_of(node):
+    p = node.parent
+    while p is not None and not isinstance(p, (exp.Select, exp.Update, exp.Delete)):
+        p = p.parent
+    return p
+
+
+def _sources(scope):
+    """alias → table or subquery of a SELECT / UPDATE / DELETE."""
+    items = []
+
+    def add(src):
+        if src is None:
+            return
+        items.append(src)
+        for j in src.args.get("joins") or []:
+            add(j.this)
+
+    if isinstance(scope, exp.Select):
+        f = scope.args.get("from_")
+        add(f.this if f else None)
+        for j in scope.args.get("joins") or []:
+            add(j.this)
+    elif isinstance(scope, exp.Update):
+        add(scope.this)
+        f = scope.args.get("from_")
+        add(f.this if f else None)
+        for j in scope.args.get("joins") or []:
+            add(j.this)
+    elif isinstance(scope, exp.Delete):
+        add(scope.this)
+        for u in scope.args.get("using") or []:
+            add(u)
+    return {s.alias_or_name.lower(): s for s in items if isinstance(s, (exp.Table, exp.Subquery))}
+
+
+def _cte(table):
+    """The CTE a table name refers to, if any."""
+    p = table.parent
+    while p is not None:
+        w = p.args.get("with_")
+        if isinstance(w, exp.With):
+            for c in w.expressions:
+                if c.alias.lower() == table.name.lower():
+                    return c.this
+        p = p.parent
+    return None
+
+
+_MISSING = "missing"
+
+
+def _source_column(src, name):
+    """Kind of column `name` in a FROM source; _MISSING when the source is known not to have it; None when unknown."""
+    sel = None
+    if isinstance(src, exp.Table):
+        if not src.args.get("db"):
+            sel = _cte(src)
+        if sel is None:
+            key = _key(src)
+            cols = _STATE["tables"][key] if key in _STATE["tables"] else _STATE["columns"].get(key)
+            if cols is None:
+                return None
+            return cols.get(name, _MISSING)
+    else:
+        sel = src.this
+    while isinstance(sel, exp.SetOperation):
+        sel = sel.this
+    if not isinstance(sel, exp.Select):
+        return None
+    for e in sel.expressions:
+        if isinstance(e, exp.Star) or (isinstance(e, exp.Column) and isinstance(e.this, exp.Star)):
+            return None
+        if e.alias_or_name.lower() == name:
+            return _kind(e)
+    return _MISSING
+
+
+def _column_kind(col):
+    name = col.name.lower()
+    qual = col.table.lower() if col.table else None
+    if not qual and name in _STATE["params"]:
+        return _STATE["params"][name]
+    scope = _scope_of(col)
+    while scope is not None:
+        srcs = _sources(scope)
+        if qual:
+            if qual in srcs:
+                k = _source_column(srcs[qual], name)
+                return None if k == _MISSING else k
+        else:
+            if isinstance(scope, exp.Select) and col.find_ancestor(exp.Order) is not None:
+                for e in scope.expressions:
+                    if isinstance(e, exp.Alias) and e.alias.lower() == name:
+                        return _kind(e.this)
+            found = [_source_column(s, name) for s in srcs.values()]
+            found = [k for k in found if k != _MISSING]
+            if found:
+                return found[0] if len(set(found)) == 1 else None
+        scope = _scope_of(scope)
+    return None
+
+
+def _combine(kinds):
+    if "other" in kinds:
+        return "other"
+    if None in kinds or not kinds:
+        return None
+    return "BIGINT" if "BIGINT" in kinds else "INTEGER"
+
+
+_INT_FUNCS = tuple(getattr(exp, n) for n in ("Year", "Month", "Day", "DateDiff", "Length", "DayOfWeek", "Week", "Quarter") if hasattr(exp, n))
+_RANKS = tuple(getattr(exp, n) for n in ("RowNumber", "Rank", "DenseRank", "Ntile") if hasattr(exp, n))
+
+
+def _kind(n):
+    """INTEGER / BIGINT / other / None (unknown): the type SQL Server gives an expression, as far as it matters for /."""
+    if isinstance(n, (exp.Paren, exp.Neg, exp.Alias)):
+        return _kind(n.this)
+    if isinstance(n, exp.Literal):
+        if n.is_string:
+            return "other"
+        return "INTEGER" if re.fullmatch(r"\d+", n.name) and int(n.name) <= 2147483647 else "other"
+    if isinstance(n, exp.Column):
+        return _column_kind(n)
+    if isinstance(n, (exp.Cast, exp.TryCast)):
+        return _dt_kind(n.args.get("to"))
+    if isinstance(n, (exp.Add, exp.Sub, exp.Mul, exp.Mod, exp.Div, exp.IntDiv)):
+        return _combine([_kind(n.this), _kind(n.expression)])
+    if isinstance(n, exp.Count):
+        return "INTEGER"
+    if isinstance(n, (exp.Sum, exp.Min, exp.Max, exp.Abs, exp.Avg)):
+        inner = n.this
+        if isinstance(inner, exp.Distinct):
+            inner = inner.expressions[0] if inner.expressions else None
+        return _kind(inner) if inner is not None else None
+    if _INT_FUNCS and isinstance(n, _INT_FUNCS):
+        return "INTEGER"
+    if isinstance(n, exp.Window):
+        return "BIGINT" if _RANKS and isinstance(n.this, _RANKS) else _kind(n.this)
+    if isinstance(n, exp.Case):
+        values = [i.args.get("true") for i in n.args.get("ifs") or []] + ([n.args["default"]] if n.args.get("default") is not None else [])
+        return _combine([_kind(v) for v in values])
+    if isinstance(n, exp.Coalesce):
+        return _combine([_kind(v) for v in [n.this] + list(n.expressions)])
+    if isinstance(n, exp.Subquery) and isinstance(n.this, exp.Select) and len(n.this.expressions) == 1:
+        return _kind(n.this.expressions[0])
+    return None
+
+
+def _depth(node):
+    n = 0
+    while node.parent is not None:
+        node, n = node.parent, n + 1
+    return n
+
+
+def _ints(tree, notes):
+    """In the T-SQL tab: AVG of an integer column and integer / integer as SQL Server computes them."""
+    if not _STATE["ints"]:
+        return
+    for a in list(tree.find_all(exp.Avg)):
+        inner = a.this.expressions[0] if isinstance(a.this, exp.Distinct) and a.this.expressions else a.this
+        k = _kind(inner)
+        shown = a.sql(dialect="tsql")
+        if k in INT_KINDS:
+            target = a.parent if isinstance(a.parent, exp.Window) else a
+            target.replace(exp.Cast(this=exp.Anonymous(this="TRUNC", expressions=[target.copy()]), to=exp.DataType.build(k)))
+            notes.append(f"{shown} of an integer column: SQL Server returns an integer, cut toward zero (73, not 73.33), so it becomes CAST(TRUNC(…) AS {k}). Write AVG(x * 1.0) for the decimal.")
+        elif k is None and isinstance(inner, exp.Column):
+            notes.append(_avg_note(inner.name))
+    divs = sorted(tree.find_all(exp.Div), key=lambda d: -_depth(d))
+    done = unsure = None
+    for d in divs:
+        kinds = [_kind(d.this), _kind(d.expression)]
+        if all(k in INT_KINDS for k in kinds):
+            done = done or d.sql(dialect="tsql")
+            d.replace(exp.IntDiv(this=d.this, expression=d.expression))
+        elif "other" not in kinds:
+            unsure = unsure or d.sql(dialect="tsql")
+    if done:
+        notes.append(f"{done}: both sides are integers, so SQL Server divides whole numbers (7 / 2 = 3, not 3.5); here it becomes // (DuckDB's integer division). Multiply by 1.0 for the decimal. A division by 0 is NULL here, an error in SQL Server.")
+    if unsure:
+        notes.append(f"{unsure}: if both sides are integers, SQL Server divides whole numbers (7 / 2 = 3); Lab could not tell their types here, so DuckDB divides as decimals.")
 
 
 def _parse_error(e):
