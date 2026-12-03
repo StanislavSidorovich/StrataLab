@@ -157,6 +157,31 @@ def _alter_table(text):
     return f"{head} {rest}", notes, None
 
 
+# CREATE TYPE name FROM base [NOT] NULL: SQL Server's alias type. DuckDB has CREATE TYPE name AS base, without nullability.
+_CREATE_TYPE = re.compile(r"^\s*create\s+type\s+(" + _NAME + r"(?:\s*\.\s*" + _NAME + r")?)\s+from\s+(.+?)(\s+not\s+null|\s+null)?\s*;?\s*$", _FLAGS)
+
+
+def _create_type(text):
+    """(DuckDB SQL, notes) for CREATE TYPE … FROM …; None for any other statement."""
+    m = _CREATE_TYPE.match(_COMMENTS.sub("", text))
+    if not m:
+        return None
+    name, base, null = m.groups()
+    try:
+        cast = sqlglot.parse_one(f"CAST(NULL AS {base})", read="tsql")
+    except Exception:
+        return None
+    notes = []
+    _fix(cast, notes)
+    dt = cast.find(exp.DataType)
+    ident = exp.to_table(name.replace("[", '"').replace("]", '"'), dialect="duckdb")
+    if ident.args.get("db") and ident.db.lower() == "dbo":
+        ident.set("db", None)
+    if null and "not" in null.lower():
+        notes.insert(0, f"NOT NULL left out: in DuckDB a type has no nullability. Write NOT NULL on each column of type {ident.name}, or a NULL goes in where SQL Server would refuse it.")
+    return f"CREATE TYPE {ident.sql(dialect='duckdb')} AS {dt.sql(dialect='duckdb')}", notes
+
+
 def _cascades(tree, notes):
     """ON DELETE / ON UPDATE CASCADE | SET NULL | SET DEFAULT: DuckDB does not read them, so the key stays and the action goes."""
     for ref in tree.find_all(exp.Reference):
@@ -173,7 +198,7 @@ def _cascades(tree, notes):
             if when == "delete":
                 does = {"cascade": "delete the rows that refer to it here as well", "set null": "set the key to NULL in the rows that refer to it here", "set default": "set the key to its default in the rows that refer to it here"}[action]
                 fix = "delete (or change) the rows here first, then the parent row, each DELETE on its own and not inside one BEGIN … COMMIT (in a transaction DuckDB still sees the old child rows and rejects the parent's DELETE)"
-                notes.append(f"ON DELETE {action.upper()} left out, the foreign key stays (NO ACTION): DuckDB has no referential actions. In SQL Server deleting a {table} row would {does}; here that DELETE is rejected. To do it by hand, {fix}.")
+                notes.append(f"ON DELETE {action.upper()} left out, the foreign key stays (NO ACTION): DuckDB has no referential actions. In SQL Server deleting a {table} row would {does}; here that DELETE is rejected. So a DELETE that SQL Server carries down a chain of CASCADE keys (FESTIVALS → EDITIONS → CONCERTS on the slides) stops here with a foreign key error: that is DuckDB, not a mistake on the slide. To do it by hand, {fix}.")
             else:
                 notes.append(f"ON UPDATE {action.upper()} left out, the foreign key stays (NO ACTION): DuckDB has no referential actions. In SQL Server changing a key in {table} would carry the change to the rows that refer to it here; in DuckDB an UPDATE of a key that rows here still refer to is rejected.")
 
@@ -314,6 +339,10 @@ def _fix(tree, notes):
         if dt.this == exp.DataType.Type.BIT:
             dt.replace(exp.DataType.build("BOOLEAN"))
         # money / smallmoney: SQL Server's fixed-point money, 4 decimals; DuckDB has no money type.
+        # sysname: SQL Server's type for object and login names, nvarchar(128) NOT NULL.
+        elif dt.this == exp.DataType.Type.USERDEFINED and str(dt.args.get("kind") or "").lower() == "sysname":
+            dt.replace(exp.DataType.build("VARCHAR"))
+            notes.append("sysname becomes VARCHAR (in SQL Server it is nvarchar(128) for names of logins and objects).")
         elif dt.this in MONEY:
             size = MONEY[dt.this]
             dt.replace(exp.DataType.build(size))
@@ -326,6 +355,14 @@ def _fix(tree, notes):
             dt.replace(exp.DataType.build("VARCHAR"))
     if money:
         notes.append(f"{', '.join(sorted(money))} (the same range and 4 decimals; DuckDB has no money type).")
+    if tree.find(exp.CurrentUser):
+        notes.append("SUSER_SNAME() / SYSTEM_USER become current_user: DuckDB in the browser has no logins, so it is always the same name (duckdb), not who is signed in.")
+    # AVG of a plain column: SQL Server keeps an integer column's type (AVG of 70, 73, 77 is 73), DuckDB gives 73.33.
+    plain_avg = [a.this.name for a in tree.find_all(exp.Avg) if isinstance(a.this, exp.Column)]
+    if plain_avg:
+        notes.append(f"AVG({plain_avg[0]}): if {plain_avg[0]} is an integer column, SQL Server returns an integer (73, not 73.33) and DuckDB returns the decimal. Write AVG({plain_avg[0]} * 1.0) to get the decimal in both.")
+    if isinstance(tree, exp.TruncateTable):
+        notes.append("TRUNCATE TABLE empties the table as in SQL Server, but an IDENTITY column does not start again at 1: here its sequence goes on from the last id.")
     if any(isinstance(v, exp.Parameter) or (isinstance(v, exp.Var) and v.name.startswith("@")) for v in tree.walk()) or tree.find(exp.Declare):
         notes.append("Variables (@name) have no place in a DuckDB query: write the value in, or use SET VARIABLE name = value and getvariable('name').")
     return tree
@@ -423,7 +460,7 @@ def _translate_one(text, at, pretty_multiline):
     result = []
     for source, at in [(text, at)]:
         _handler.items = []
-        special = _powerdesigner(text)
+        special = _powerdesigner(text) or _create_type(text)
         if special:
             result.append({"source": text, "at": at, "target": special[0], "notes": special[1], "error": None})
             continue

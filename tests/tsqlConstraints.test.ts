@@ -103,6 +103,42 @@ describe('T-SQL constraints, statement by statement', () => {
   })
 })
 
+describe('class 11 and 12 extras: user-defined types, sysname, AVG, TRUNCATE', () => {
+  it('CREATE TYPE … FROM, sysname and SUSER_SNAME() run; the notes say what differs', () => {
+    duck.query('CREATE SCHEMA IF NOT EXISTS five; USE five')
+    const { statements, errors } = run(
+      crlf([
+        'CREATE TYPE PEOPLE_COUNT FROM smallint NOT NULL;',
+        'CREATE TYPE SHORT_NAME FROM varchar(50) NOT NULL;',
+        'CREATE TABLE BANDS (',
+        '   IDBAND  int IDENTITY PRIMARY KEY,',
+        '   NAME    SHORT_NAME,',
+        '   MEMBERS PEOPLE_COUNT',
+        ');',
+        'CREATE TABLE LOG (WHO sysname DEFAULT SUSER_SNAME(), WHAT varchar(20));',
+        "INSERT INTO BANDS (NAME, MEMBERS) VALUES ('Capitão Fausto', 5), ('Luísa Sobral', 1);",
+        "INSERT INTO LOG (WHAT) VALUES ('insert');",
+        'go',
+      ]),
+    )
+    expect(errors).toEqual([])
+    expect(statements[0]).toMatchObject({ target: 'CREATE TYPE PEOPLE_COUNT AS SMALLINT' })
+    expect(statements[0].notes[0]).toMatch(/^NOT NULL left out: in DuckDB a type has no nullability/)
+    expect(allNotes(statements)).toMatch(/sysname becomes VARCHAR[\s\S]*SUSER_SNAME\(\) \/ SYSTEM_USER become current_user/)
+    expect(rows('SELECT MEMBERS FROM BANDS ORDER BY 1')).toEqual([{ MEMBERS: 1 }, { MEMBERS: 5 }])
+    expect(rows('SELECT WHO FROM LOG')).toEqual([{ WHO: 'duckdb' }])
+    // The note is right: the type does not keep NULL out.
+    duck.query('INSERT INTO BANDS (NAME, MEMBERS) VALUES (NULL, NULL)')
+  })
+
+  it('AVG of a plain column and TRUNCATE get a one-line note', () => {
+    expect(one('SELECT AVG(DURATION) FROM CONCERTS').notes).toEqual([expect.stringMatching(/^AVG\(DURATION\): if DURATION is an integer column, SQL Server returns an integer/)])
+    expect(one('SELECT AVG(DURATION * 1.0) FROM CONCERTS').notes).toEqual([])
+    expect(one('TRUNCATE TABLE CONCERTS').notes[0]).toMatch(/does not start again at 1/)
+    duck.query('USE memory.main')
+  })
+})
+
 const FESTIVALS = [
   'create table FESTIVALS (IDFESTIVAL numeric identity, NAME varchar(50) not null, constraint PK_FESTIVALS primary key nonclustered (IDFESTIVAL))',
   'go',
