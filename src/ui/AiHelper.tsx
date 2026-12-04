@@ -443,14 +443,15 @@ export function AiConsentDialog() {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[60] flex overflow-y-auto p-4"
       style={{ background: 'rgba(10,14,20,0.6)' }}
       onMouseDown={(e) => e.target === e.currentTarget && cancelAiConsent()}
     >
+      {/* m-auto, not items-center: centred when it fits, scrolls from its top when the window is short (the buttons stay reachable). */}
       <div
         role="dialog"
         aria-label="Confirm sending context to AI provider"
-        className="w-full max-w-md flex flex-col rounded-xl shadow-2xl"
+        className="m-auto w-full max-w-md flex flex-col rounded-xl shadow-2xl"
         style={{ background: 'var(--panel)', border: '1px solid var(--line)' }}
       >
         <div className="flex items-center gap-2.5 px-4 py-3" style={{ borderBottom: '1px solid var(--line)' }}>
@@ -463,15 +464,14 @@ export function AiConsentDialog() {
 
         <div className="px-4 py-3 space-y-3" style={{ fontSize: 13, lineHeight: 1.5 }}>
           <p>
-            <b>What is sent when you click Send:</b> your table schema, column types, computed summary statistics (
-            <code className="mono">isna().sum()</code> and <code className="mono">describe()</code>), the current cell, and the last error. With the switch <i>&ldquo;Send the notebook&rsquo;s code&rdquo;</i> on (it is on by default), also the code and text of the cells above the current one (never their outputs), your &ldquo;Decisions so far&rdquo; note, and the last messages of this conversation. Your code is not personal data, but it goes to the provider too, so keep anything confidential out of your cells. &ldquo;Show exactly what is sent&rdquo; under the input shows the whole request.
+            <b>What is sent when you click Send:</b> your tables&rsquo; names, column names, types and row counts; summary statistics from earlier runs (<code className="mono">isna().sum()</code> and <code className="mono">describe()</code>, which for a text column names its most frequent value); the current cell; and what the last cell gave: its error text with the traceback, or its printed output (<code className="mono">print</code>, <code className="mono">value_counts()</code>, <code className="mono">unique()</code> and similar; whole tables from <code className="mono">head()</code>, <code className="mono">sample()</code> or a bare DataFrame are left out). With the switch <i>&ldquo;Send the notebook&rsquo;s code&rdquo;</i> on (it is on by default), also the code and text of the cells above the current one (never their outputs), your &ldquo;Decisions so far&rdquo; note, and the last messages of this conversation. Your code goes to the provider too, so keep anything confidential out of your cells.
           </p>
           <p>
-            <b>In a SQL tab</b> it is the dialect, the statement under the cursor (or your selection), a few statements above it, the columns of the tables that statement names, your &ldquo;Decisions so far&rdquo; note, the last messages, and the last error or the column names of the last result. Never the whole tab.
+            <b>In a SQL tab</b> it is the dialect, the statement under the cursor (or your selection), a few statements above it, the columns of the tables that statement names, your &ldquo;Decisions so far&rdquo; note, the last messages, and the last error text or the column names of the last result. Never the whole tab.
           </p>
           <p>
-            <b>No raw rows by default:</b> table rows are never sent unless you explicitly tick{' '}
-            <i>&ldquo;Also send the first 20 rows for this request&rdquo;</i> (in a SQL tab: the first 20 rows of the last result) for a single question.
+            <b>Rows only when you tick the box:</b> whole rows are sent only if you tick{' '}
+            <i>&ldquo;Also send the first 20 rows for this request&rdquo;</i> (in a SQL tab: the first 20 rows of the last result), for that one question. <b>Values from your data can reach the provider even with the box off:</b> column names, the most frequent value in <code className="mono">describe()</code>, what you printed (for example the counts from <code className="mono">value_counts()</code>), and error texts, which often quote the value that failed. &ldquo;Show exactly what is sent&rdquo; under the input shows the whole request before you send it.
           </p>
           <p>
             {local ? (

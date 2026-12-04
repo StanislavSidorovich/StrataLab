@@ -2,9 +2,10 @@
 // newest at the bottom and scrolled into view. Replies are drawn from a small Markdown tree
 // (`src/core/aiMarkdown.ts`) as React elements, never as HTML.
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy, PlusSquare, Replace, TextCursorInput } from 'lucide-react'
+import { Check, Copy, PlusSquare, Replace, ShieldAlert, TextCursorInput } from 'lucide-react'
 import { parseAiReplyBlocks, type AiProvider } from '../core/aiProvider'
 import { parseMarkdown, type AiInline, type AiMdBlock } from '../core/aiMarkdown'
+import { codeRiskWarning } from '../core/aiCodeRisk'
 import type { AiChatMessage } from '../core/aiChat'
 import { AddDecisionButton } from './AiConversation'
 import { getAiChat, insertAiCodeAtCursor, insertAiCodeCell, replaceAiCodeCell, replaceAiSqlStatement, tabDialect, useLab } from './store'
@@ -79,6 +80,31 @@ export function AiMarkdown({ text }: { text: string }) {
   return <div className="ai-md">{parseMarkdown(text).map(renderBlock)}</div>
 }
 
+/** One warning line for a code block that can reach the network (import js, fetch, a URL...); nothing otherwise. */
+export function CodeRiskLine({ code }: { code: string }) {
+  const risk = codeRiskWarning(code)
+  if (!risk) return null
+  return (
+    <div className="ai-code-risk" role="note" data-testid="ai-code-risk">
+      <ShieldAlert size={13} className="shrink-0" style={{ marginTop: 1 }} />
+      <span>
+        <b>{risk.text}</b>{' '}
+        <span className="ai-code-risk-found mono">Found: {risk.found.join(', ')}</span>
+      </span>
+    </div>
+  )
+}
+
+/** Code blocks pasted into a question: the same warning under the message, once per risky block. */
+function PastedCodeRisk({ text }: { text: string }) {
+  const blocks = parseAiReplyBlocks(text).filter((b) => b.kind === 'code')
+  return (
+    <>
+      {blocks.map((b, i) => (b.kind === 'code' ? <CodeRiskLine key={i} code={b.code} /> : null))}
+    </>
+  )
+}
+
 /** A reply: its text as Markdown, its code blocks as cards with the insert buttons. */
 export function AiReplyView({ text }: { text: string }) {
   const sql = useLab((s) => tabDialect(s.tabs.find((t) => t.id === s.activeTab)) !== 'python')
@@ -89,6 +115,7 @@ export function AiReplyView({ text }: { text: string }) {
           <AiMarkdown key={idx} text={block.text} />
         ) : (
           <div key={idx} className="ai-code">
+            <CodeRiskLine code={block.code} />
             <div className="ai-code-bar">
               <span className="mono mr-auto min-w-0 truncate" style={{ color: 'var(--muted)' }}>
                 {block.lang || 'code'}
@@ -176,6 +203,7 @@ export function AiFeed({ tabId }: { tabId: string }) {
           <div key={i} className="ai-msg ai-msg-user">
             <div className="ai-msg-who">You</div>
             <div className="ai-msg-text">{m.text}</div>
+            <PastedCodeRisk text={m.text} />
           </div>
         ) : (
           <div

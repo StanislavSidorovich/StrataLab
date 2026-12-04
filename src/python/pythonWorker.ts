@@ -2,6 +2,8 @@
 // T-SQL translator's: Stop ends this worker). Packages come from the site's pyodide/ folder, or
 // from jsDelivr in a copy without them (src/core/python.ts). The page sends one cell at a time,
 // with the tables it reads (src/python/kernel.ts); lab.py runs it and gives Jupyter's outputs.
+// Security (audit 2026-12-03): the AI API key must never be passed to this worker. User code runs
+// here and can reach `js.fetch`, so anything sent to the worker can leave the browser.
 import type { PyodideInterface } from 'pyodide'
 import type { PyProxy } from 'pyodide/ffi'
 import LAB_PY from './lab.py?raw'

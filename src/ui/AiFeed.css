@@ -140,3 +140,25 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
+
+/* Code that can reach the network (audit 2026-12-03): one line per block, above the code, never a block on the buttons */
+.ai-code-risk {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.ai-code-risk-found {
+  word-break: break-all;
+  opacity: 0.9;
+}
+.ai-msg-user .ai-code-risk {
+  margin-top: 6px;
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+}

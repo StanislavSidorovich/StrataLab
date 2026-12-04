@@ -196,9 +196,12 @@ function Privacy() {
           give a link to can read what is in it.
         </li>
         <li>
-          The optional bring-your-own-key <b>AI helper</b> (OFF by default) is the only feature that can send table schema, computed summary statistics, the current cell, and the
-          last error out of the browser — only when you click Send, after you confirm consent, and directly to the provider you chose (Google Gemini, Anthropic Claude, or a server you name: Ollama or LM Studio on your computer, or OpenRouter). Raw
-          rows are never included unless you explicitly tick <i>&ldquo;Also send the first 20 rows for this request&rdquo;</i> for a single question.
+          The optional bring-your-own-key <b>AI helper</b> (OFF by default) sends table and column names, types, computed summary statistics, the current cell, and the
+          last error or printed output out of the browser: only when you click Send, after you confirm consent, and directly to the provider you chose (Google Gemini, Anthropic Claude, or a server you name: Ollama or LM Studio on your computer, or OpenRouter). Whole
+          rows go only if you tick <i>&ldquo;Also send the first 20 rows for this request&rdquo;</i> for a single question, but values from your data can be in the rest too: column names, the most frequent value in <code>describe()</code>, what you printed, and error texts.
+        </li>
+        <li>
+          <b>Code you run yourself</b> runs in your browser with its network: Python can call <code>js.fetch</code> and SQL can read a URL, so a cell can send your data somewhere. Lab never needs that; the AI helper marks a code block that does it with a red line. Read code from anyone, the AI included, before you run it.
         </li>
       </ul>
       <p className="font-semibold">Keep a copy</p>
