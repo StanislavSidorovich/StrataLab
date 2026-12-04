@@ -1,5 +1,6 @@
 // One long page of practice on Kaiyo Trading (src/ui/PracticeBook.tsx), in SQL or Python. Rules for
 // writing each: RULES.md in src/data/sqlPractice and src/data/pyPractice.
+import type { ChoiceOption } from '../core/examPrep'
 
 export interface PracticeTrap {
   /** a wrong query or cell people really write; its result must differ from the answer's */
@@ -64,6 +65,14 @@ export interface PracticeTaskCell {
   /** SQL page only: the solution written in PostgreSQL, only where the PostgreSQL form really differs; shown under the task after Solution */
   pg?: string
   traps?: PracticeTrap[]
+  /** Exam prep page only: a few sentences shown under the task once it is solved (or its solution shown) */
+  why?: string
+  /** Exam prep page only: the task changes data. Check runs the solution and then the learner's script, each on a fresh copy of the library, and compares these tables (schema `exam`) */
+  writes?: string[]
+  /** Exam prep page only: answered by picking one option instead of writing code; `solution` is then left empty */
+  choice?: ChoiceOption[]
+  /** Exam prep page only, with `choice`: a query run after an option's code, to show what it did (then the tables are restored) */
+  look?: string
 }
 
 export interface PracticeSkill {
