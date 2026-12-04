@@ -227,6 +227,17 @@ function ResultBody() {
     )
   if (res.status === 'error' && res.error === STOPPED) return <Empty text={`Stopped after ${((res.ms ?? 0) / 1000).toFixed(1)} s, before the query finished.`} />
   if (res.status === 'error') return <ErrorBox error={res.error!} hints={res.hints ?? []} />
+  if (res.output)
+    return (
+      <div className="h-full flex flex-col">
+        <ScriptOutput lines={res.output} full={!res.table} />
+        {res.table && (
+          <div className="flex-1 min-h-0">
+            <DoneResult />
+          </div>
+        )}
+      </div>
+    )
   if (res.messages?.length)
     return (
       <div className="h-full flex flex-col">
@@ -237,6 +248,24 @@ function ResultBody() {
       </div>
     )
   return <DoneResult />
+}
+
+/** T-SQL tab, a script the interpreter ran: SSMS's Messages (PRINT, "(n rows affected)", Msg … errors), above the last result set. */
+function ScriptOutput({ lines, full }: { lines: { kind: 'info' | 'error'; text: string }[]; full: boolean }) {
+  return (
+    <div
+      className="shrink-0 overflow-auto px-3 py-1.5 mono"
+      style={{ maxHeight: full ? '100%' : '40%', flex: full ? 1 : undefined, fontSize: 12, borderBottom: '1px solid var(--line)' }}
+      role="log"
+      aria-label="Messages of the script"
+    >
+      {lines.map((l, i) => (
+        <div key={i} className="whitespace-pre-wrap" style={{ color: l.kind === 'error' ? 'var(--danger)' : 'var(--text)', padding: '1px 0' }}>
+          {l.text || ' '}
+        </div>
+      ))}
+    </div>
+  )
 }
 
 /** T-SQL tab: the statements that failed while the script went on (SSMS's Messages), above the last result. */

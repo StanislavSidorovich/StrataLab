@@ -47,7 +47,9 @@ import { lessonFromHash } from '../core/lesson'
 import { isHomeHash } from '../core/homeLink'
 import { hashWithPipeline, hashWithoutPipeline, pipelineFromHash } from '../core/pipeline'
 import { BOOK_TABLES } from '../data/pyPractice/tables'
-import { duckdbScript, translateTsql, type TranslatedStatement, type TranslateOptions, type TranslatorProgress } from '../dialects/tsql'
+import { duckdbScript, translateTsql, translateWith, tsqlContext, type TranslatedStatement, type TranslateOptions, type TranslatorProgress } from '../dialects/tsql'
+import { needsInterpreter } from '../core/tsqlScript'
+import { runTsqlScript, type QueryResult, type TsqlMessage } from '../core/tsqlRun'
 import { copyToPostgres, explainPostgres, getPostgres, postgresCatalog, runPostgres } from '../dialects/postgres'
 import { copyTitle, dialectSwitch, findMatchingTab, rememberClosed } from '../core/tabs'
 import { labName, pythonNotebookForTable, pythonStarter, pythonTableStarter } from '../core/pyStarter'
@@ -143,6 +145,8 @@ export interface TabResult {
   hints?: DialectHint[]
   /** T-SQL tab: statements that failed while the script went on, as SSMS does (one entry per failed statement) */
   messages?: string[]
+  /** T-SQL tab, procedural script (src/core/tsqlRun.ts): SSMS's Messages tab, PRINT lines, "(n rows affected)", errors */
+  output?: TsqlMessage[]
   /** the SQL that ran (the selection or the whole tab), for “Show more” */
   sql?: string
   /** the most rows the run brought in (src/core/rowLimit.ts) */
@@ -729,6 +733,7 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
   let database: string | undefined
   let syncIdentity: string[] = []
   let keepFkActions: string[] = []
+  if (dialect === 'tsql' && needsInterpreter(sql)) return runInterpreted(tabId, sql, limit)
   if (dialect === 'tsql') {
     const translated = await translate(tabId, sql)
     if (!translated) return
@@ -871,6 +876,78 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
       await refreshCatalog()
     }
   }
+}
+
+/**
+ * T-SQL tab, a script with variables, IF / WHILE, PRINT, procedures, functions or TRY / CATCH: the interpreter
+ * (src/core/tsqlRun.ts) runs it statement by statement, the translator turning each into DuckDB SQL. Only this
+ * tab comes here: practice pages, lessons and homework call the translator on its own (runPracticeQuery).
+ */
+async function runInterpreted(tabId: string, sql: string, limit: number) {
+  const t0 = performance.now()
+  const isStopped = () => stopped.has(tabId)
+  const putTranslation = (t: TranslationState) => set((s) => ({ translations: { ...s.translations, [tabId]: t } }))
+  putTranslation({ status: 'loading', progress: 'download' })
+  const seen: TranslatedStatement[] = []
+  const known = new Set<string>()
+  let context: object | undefined
+  const more = new WeakMap<object, boolean>()
+  let wrote = false
+  try {
+    const r = await runTsqlScript(sql, {
+      async translate(text, vars) {
+        context ??= (await tsqlContext({ sqlServerInts: true, referentialActions: true, inTransaction: transactionLeftOpen })) ?? {}
+        const out = await translateWith(text, { ...context, vars }, (progress) => putTranslation({ status: 'loading', progress }))
+        for (const st of out)
+          if (!known.has(st.source)) {
+            known.add(st.source)
+            seen.push(st)
+          }
+        return out
+      },
+      async query(st): Promise<QueryResult> {
+        if (WRITES.test(st)) wrote = true
+        const { table, more: cut } = await queryLimited(st, tabId, isStopped, limit)
+        const r: QueryResult = {
+          columns: table.schema.fields.map((f) => f.name),
+          rowCount: table.numRows,
+          get: (row, col) => {
+            const v = table.getChildAt(col)?.get(row)
+            return typeof v === 'bigint' ? Number(v) : v
+          },
+          table,
+        }
+        more.set(r, cut)
+        return r
+      },
+      stopped: isStopped,
+      inTransaction: () => inTransaction(),
+      schemaChanged: () => {
+        context = undefined
+      },
+    })
+    putTranslation({ status: 'done', statements: seen, ms: 0 })
+    const ms = performance.now() - t0
+    if (r.stoppedBy?.startsWith('Stopped')) {
+      set((s) => ({ results: { ...s.results, [tabId]: { status: 'error', error: STOPPED, ms } } }))
+      logRun(tabId, { sql, ok: false, text: `Stopped after ${(ms / 1000).toFixed(1)} s` })
+    } else {
+      const shown = r.results[r.results.length - 1]
+      const table = shown?.table as Table | undefined
+      const sets = r.results.length > 1 ? [{ kind: 'info' as const, text: `${r.results.length} result sets: the grid shows the last (SSMS shows each in its own grid).` }] : []
+      set((s) => ({ results: { ...s.results, [tabId]: { status: 'done', ...(table ? { table, more: !!more.get(shown) } : {}), output: [...sets, ...r.messages], ms, sql, limit } } }))
+      logRun(tabId, { sql, ok: !r.errors, text: `${r.errors ? `${r.errors} error${r.errors > 1 ? 's' : ''}, ` : ''}${table ? rowsText(table.numRows, !!more.get(shown)) : 'no result set'} · ${ms.toFixed(0)} ms · T-SQL run by Lab's interpreter` })
+    }
+  } catch (e) {
+    const error = String(e instanceof Error ? e.message : e)
+    if (get().translations[tabId]?.status === 'loading') putTranslation({ status: 'error', error })
+    set((s) => ({ results: { ...s.results, [tabId]: { status: 'error', error: isCancelled(e) ? STOPPED : `Not run: ${error}`, ms: performance.now() - t0 } } }))
+    logRun(tabId, { sql, ok: false, text: error.split('\n')[0] })
+  }
+  const settled = await settleRun(sql, null)
+  await checkpoint()
+  if (wrote) await refreshCatalog()
+  if (settled.note) addLog({ sql: '-- transaction', ok: true, text: settled.note })
 }
 
 /** Whether an earlier Run left a transaction open (src/core/transaction.ts has the rule). */
