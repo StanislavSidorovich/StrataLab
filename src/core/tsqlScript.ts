@@ -155,7 +155,19 @@ export type Node = { line: number } & (
   | { k: 'routine'; kind: 'procedure' | 'function' | 'trigger'; alter: boolean; orAlter: boolean; name: string; text: string }
   | { k: 'drop'; kind: 'procedure' | 'function' | 'trigger'; ifExists: boolean; names: string[]; text: string }
   | { k: 'refused'; text: string; reason: string }
+  | { k: 'cursor'; name: string; select: string; local: boolean; static: boolean }
+  | { k: 'cursorOp'; op: 'open' | 'close' | 'deallocate'; name: string }
+  | { k: 'fetch'; direction: string; name: string; into: string[] }
+  | { k: 'triggerState'; enable: boolean; names: string[]; all: boolean; table: string | null }
 )
+
+/** A DML trigger's header: CREATE TRIGGER name ON table {AFTER | FOR | INSTEAD OF} INSERT, UPDATE, DELETE AS … */
+export interface TriggerHeader {
+  /** the table as written ('dbo.Orders') */
+  table: string
+  timing: 'after' | 'instead'
+  events: ('INSERT' | 'UPDATE' | 'DELETE')[]
+}
 
 export interface Batch {
   /** line of the script the batch starts on (SSMS counts Line from the batch's first line) */
@@ -213,8 +225,24 @@ export function splitBatches(src: string, tokens = lex(src)): { tokens: Token[];
 
 /** Reads a script into batches; throws TsqlSyntaxError (with the script's line) on what can't be read. */
 export function parseScript(src: string): Batch[] {
-  return splitBatches(src).map((b) => ({ firstLine: b.firstLine, times: b.times, body: new Parser(src, b.tokens, b.firstLine).all() }))
+  const tokens = lex(src)
+  const cursors = cursorNames(tokens)
+  return splitBatches(src, tokens).map((b) => ({ firstLine: b.firstLine, times: b.times, body: new Parser(src, b.tokens, b.firstLine, cursors).all() }))
 }
+
+/** Names of the cursors a script declares (DECLARE name [INSENSITIVE] [SCROLL] CURSOR), lower case: OPEN / FETCH / CLOSE of them start a statement. */
+function cursorNames(tokens: Token[]): Set<string> {
+  const out = new Set<string>()
+  for (let i = 0; i + 2 < tokens.length; i++) {
+    if (tokens[i].up !== 'DECLARE' || tokens[i + 1].up.startsWith('@')) continue
+    let k = i + 2
+    while (tokens[k]?.up === 'INSENSITIVE' || tokens[k]?.up === 'SCROLL') k++
+    if (tokens[k]?.up === 'CURSOR') out.add(unquote(tokens[i + 1].text).toLowerCase())
+  }
+  return out
+}
+
+const FETCH_DIRECTIONS = new Set(['NEXT', 'PRIOR', 'FIRST', 'LAST', 'ABSOLUTE', 'RELATIVE'])
 
 /** The body of a stored routine (its full CREATE text): parameters, return type and statements. */
 export interface Routine {
@@ -226,11 +254,13 @@ export interface Routine {
   body: Node[]
   /** line of the CREATE in its text, for error lines */
   firstLine: number
+  /** triggers: the table and when it fires */
+  trigger?: TriggerHeader
 }
 
 export function parseRoutine(text: string): Routine {
   const tokens = lex(text)
-  const p = new Parser(text, tokens, 1)
+  const p = new Parser(text, tokens, 1, cursorNames(tokens))
   return p.routineHeader()
 }
 
@@ -255,7 +285,33 @@ class Parser {
     private src: string,
     private t: Token[],
     private firstLine: number,
+    private cursors: Set<string> = new Set(),
   ) {}
+
+  /**
+   * OPEN / CLOSE / DEALLOCATE / FETCH at `k` start a cursor statement: followed by a cursor the script declares, or alone
+   * on their line with one name (FETCH: a direction and FROM, or a name; not OFFSET … FETCH NEXT 5 ROWS ONLY).
+   */
+  private cursorStart(k: number): boolean {
+    const t = this.t[k]
+    if (!t) return false
+    let n = k + 1
+    if (t.up === 'FETCH') {
+      if (this.t[k - 1]?.up === 'ROWS' || this.t[k - 1]?.up === 'ROW') return false
+      if (FETCH_DIRECTIONS.has(this.t[n]?.up ?? '')) {
+        n++
+        if (this.t[n - 1].up === 'ABSOLUTE' || this.t[n - 1].up === 'RELATIVE') n++
+        return this.t[n]?.up === 'FROM'
+      }
+      if (this.t[n]?.up === 'FROM') return true
+    } else if (t.up !== 'OPEN' && t.up !== 'CLOSE' && t.up !== 'DEALLOCATE') return false
+    if (this.t[n]?.up === 'GLOBAL') n++
+    const name = this.t[n]
+    if (!name || !(name.type === 'word' || name.type === 'name') || name.up.startsWith('@')) return false
+    if (this.cursors.has(unquote(name.text).toLowerCase())) return true
+    const after = this.t[n + 1]
+    return name.line === t.line && (!this.t[k - 1] || this.t[k - 1].line < t.line || this.t[k - 1].text === ';') && (!after || after.line > t.line || after.text === ';')
+  }
 
   private peek(k = 0): Token | undefined {
     return this.t[this.i + k]
@@ -388,11 +444,20 @@ class Parser {
       }
       return { k: 'drop', line, kind, ifExists, names, text: this.text(from, this.i) }
     }
-    if ((w === 'ENABLE' || w === 'DISABLE') && this.is('TRIGGER', 1)) {
-      const text = this.until(this.i)
-      return { k: 'refused', line, text, reason: 'triggers' }
+    if ((w === 'ENABLE' || w === 'DISABLE') && this.is('TRIGGER', 1)) return this.triggerState(line, w === 'ENABLE')
+    if (w === 'ALTER' && this.is('TABLE', 1)) {
+      // ALTER TABLE t {ENABLE | DISABLE} TRIGGER {ALL | name, …}
+      const e = this.nameEnd(this.i + 2)
+      if ((this.t[e]?.up === 'ENABLE' || this.t[e]?.up === 'DISABLE') && this.t[e + 1]?.up === 'TRIGGER') {
+        const table = this.text(this.i + 2, e)
+        const enable = this.t[e].up === 'ENABLE'
+        this.i = e + 2
+        const { names, all } = this.triggerNames()
+        return { k: 'triggerState', line, enable, names, all, table }
+      }
     }
-    if (w === 'DECLARE' || w === 'OPEN' || w === 'FETCH' || w === 'CLOSE' || w === 'DEALLOCATE') {
+    if (w === 'OPEN' || w === 'CLOSE' || w === 'DEALLOCATE' || w === 'FETCH') {
+      if (this.cursorStart(this.i) || (w !== 'FETCH' && (this.peek(1)?.type === 'word' || this.peek(1)?.type === 'name'))) return this.cursorStatement(line)
       const text = this.until(this.i)
       return { k: 'refused', line, text, reason: 'cursor' }
     }
@@ -411,7 +476,7 @@ class Parser {
 
   private atEnd() {
     const t = this.peek()
-    return !t || t.text === ';' || (STARTERS.has(t.up) && t.up !== 'SELECT' && t.up !== 'WITH') || t.up === 'END' || t.up === 'ELSE'
+    return !t || t.text === ';' || (STARTERS.has(t.up) && t.up !== 'SELECT' && t.up !== 'WITH') || t.up === 'END' || t.up === 'ELSE' || this.cursorStart(this.i)
   }
 
   /** 'procedure' / 'function' / 'trigger' when the CREATE / ALTER / DROP at `at` is of one. */
@@ -480,11 +545,7 @@ class Parser {
     const line = this.line()
     const from = this.i
     this.i++
-    if (!this.peek()?.up.startsWith('@')) {
-      // DECLARE name CURSOR FOR …
-      this.i = from
-      return { k: 'refused', line, text: this.until(from + 1), reason: 'cursor' }
-    }
+    if (!this.peek()?.up.startsWith('@')) return this.declareCursor(from, line)
     const vars: { name: string; type: string; init?: string }[] = []
     for (;;) {
       const v = this.peek()
@@ -502,7 +563,7 @@ class Parser {
         if (t.text === '(') depth++
         else if (t.text === ')') depth--
         else if (!depth && (t.text === '=' || t.text === ',' || t.text === ';')) break
-        else if (!depth && this.i > ts && (STARTERS.has(t.up) || t.up === 'ELSE')) break
+        else if (!depth && this.i > ts && (STARTERS.has(t.up) || t.up === 'ELSE' || this.cursorStart(this.i))) break
         this.i++
       }
       const type = this.text(ts, this.i)
@@ -554,7 +615,7 @@ class Parser {
         else if (t.up === 'CASE') cases++
         else if (t.up === 'END' && cases) cases--
         else if (!depth && !cases && (t.text === ',' || t.text === ';' || t.up === 'FROM' || t.up === 'WHERE' || t.up === 'ORDER' || t.up === 'GROUP' || t.up === 'HAVING' || t.up === 'UNION')) break
-        else if (!depth && !cases && STARTERS.has(t.up)) break
+        else if (!depth && !cases && (STARTERS.has(t.up) || this.cursorStart(this.i))) break
         this.i++
       }
       items.push({ name: v.text, op, expr: this.text(es, this.i) })
@@ -610,7 +671,7 @@ class Parser {
   until(from: number, inList = false): string {
     this.i = from
     const head = this.t[from]?.up ?? ''
-    const second = this.t[from + 1]?.up ?? ''
+    const second = this.t[from + 1]?.up || this.t[from + 1]?.text || ''
     let depth = 0
     let cases = 0
     let selects = 0
@@ -630,6 +691,7 @@ class Parser {
         if (t.up === 'CASE') cases++
         else if (t.up === 'END' && cases) cases--
         else if (!cases && this.i > from && STARTERS.has(t.up) && !this.continues(t, prev, head, second, { selects, sets, values, dml })) break
+        else if (!cases && this.i > from && this.cursorStart(this.i)) break
         else if (!cases && this.i > from && t.up === 'ELSE') break
         if (t.up === 'SELECT' && this.i > from) selects++
         if (t.up === 'SET' && this.i > from) sets++
@@ -664,12 +726,15 @@ class Parser {
       return p === 'AS' && head === 'CREATE'
     }
     if (w === 'INSERT' || w === 'UPDATE' || w === 'DELETE') {
-      if (p === 'ON' || p === 'FOR' || p === 'AFTER' || p === ',' || p === 'OF') return true
+      // UPDATE(col) in a trigger is a function
+      if (w === 'UPDATE' && this.t[this.i + 1]?.text === '(') return true
+      // ON DELETE CASCADE, FOR / AFTER INSERT, … (not SET NOCOUNT ON followed by a DELETE)
+      if (head !== 'SET' && (p === 'ON' || p === 'FOR' || p === 'AFTER' || p === ',' || p === 'OF')) return true
       if (head === 'WITH' && !seen.dml && !seen.selects) return true
       return false
     }
     if (w === 'SET') {
-      if (head === 'UPDATE' && !seen.sets) return true
+      if (head === 'UPDATE' && second !== '(' && !seen.sets) return true
       if (p === 'DELETE' || p === 'UPDATE') return true // ON DELETE SET NULL
       if (head === 'ALTER' && second !== 'PROCEDURE') return !this.t[this.i + 1]?.up.startsWith('@')
       return false
@@ -685,6 +750,96 @@ class Parser {
     if (w === 'CREATE') return false
     if (w === 'COMMIT' || w === 'ROLLBACK' || w === 'SAVE') return false
     return false
+  }
+
+  /** {ENABLE | DISABLE} TRIGGER {ALL | name, …} ON {table | DATABASE | ALL SERVER} */
+  private triggerState(line: number, enable: boolean): Node {
+    const from = this.i
+    this.i += 2
+    const { names, all } = this.triggerNames()
+    if (!this.is('ON')) this.fail(`Incorrect syntax near '${enable ? 'ENABLE' : 'DISABLE'} TRIGGER': ON and the table are missing.`, this.t[from])
+    this.i++
+    if (this.is('DATABASE') || this.is('ALL')) {
+      const text = this.until(from)
+      return { k: 'refused', line, text, reason: 'ddl trigger' }
+    }
+    const e = this.nameEnd(this.i)
+    const table = this.text(this.i, e)
+    this.i = e
+    return { k: 'triggerState', line, enable, names, all, table }
+  }
+
+  private triggerNames(): { names: string[]; all: boolean } {
+    if (this.is('ALL') && !this.is('SERVER', 1)) {
+      this.i++
+      return { names: [], all: true }
+    }
+    const names: string[] = []
+    for (;;) {
+      const s = this.i
+      const e = this.nameEnd(s)
+      if (e === s) this.fail('Incorrect syntax: a trigger name is missing.')
+      names.push(this.text(s, e))
+      this.i = e
+      if (this.peek()?.text === ',') this.i++
+      else break
+    }
+    return { names, all: false }
+  }
+
+  /** DECLARE name [INSENSITIVE] [SCROLL] CURSOR [options] FOR select [FOR READ ONLY | FOR UPDATE [OF …]] */
+  private declareCursor(from: number, line: number): Node {
+    const name = unquote(this.t[from + 1].text)
+    let k = from + 2
+    const options: string[] = []
+    while (this.t[k] && this.t[k].up !== 'CURSOR' && this.t[k].type === 'word' && this.t[k].up !== 'FOR') options.push(this.t[k++].up)
+    if (this.t[k]?.up !== 'CURSOR') this.fail(`Incorrect syntax near '${this.t[from + 1].text}': DECLARE needs a variable (@name) or CURSOR.`, this.t[from + 1])
+    k++
+    while (this.t[k] && this.t[k].up !== 'FOR' && this.t[k].type === 'word') options.push(this.t[k++].up)
+    if (this.t[k]?.up !== 'FOR') this.fail(`Incorrect syntax: the cursor ${name} needs FOR and a SELECT.`, this.t[from])
+    const selectAt = k + 1
+    let select = this.until(selectAt)
+    const all = this.text(from, this.i)
+    if (/\bFOR\s+UPDATE\b/i.test(select) || options.some((o) => o === 'SCROLL_LOCKS' || o === 'OPTIMISTIC')) return { k: 'refused', line, text: all, reason: 'updatable cursor' }
+    if (options.includes('SCROLL')) return { k: 'refused', line, text: all, reason: 'scroll cursor' }
+    select = select.replace(/\s+FOR\s+READ\s+ONLY\s*$/i, '')
+    if (!/^\s*(SELECT|WITH)\b/i.test(select)) this.fail(`Incorrect syntax: the cursor ${name} needs FOR and a SELECT.`, this.t[from])
+    return { k: 'cursor', line, name, select, local: options.includes('LOCAL'), static: !options.includes('DYNAMIC') && !options.includes('KEYSET') }
+  }
+
+  /** OPEN / CLOSE / DEALLOCATE [GLOBAL] c; FETCH [NEXT | PRIOR | … ] [FROM] [GLOBAL] c [INTO @a, …] */
+  private cursorStatement(line: number): Node {
+    const w = this.peek()!.up
+    this.i++
+    if (w === 'FETCH') {
+      let direction = 'NEXT'
+      if (FETCH_DIRECTIONS.has(this.peek()?.up ?? '')) {
+        direction = this.peek()!.up
+        this.i++
+        if (direction === 'ABSOLUTE' || direction === 'RELATIVE') this.i++
+      }
+      if (this.is('FROM')) this.i++
+      if (this.is('GLOBAL')) this.i++
+      const name = unquote(this.peek()?.text ?? '')
+      if (!name) this.fail("Incorrect syntax near 'FETCH': the cursor's name is missing.")
+      this.i++
+      const into: string[] = []
+      if (this.is('INTO')) {
+        this.i++
+        while (this.peek()?.up.startsWith('@')) {
+          into.push(this.peek()!.text)
+          this.i++
+          if (this.peek()?.text === ',') this.i++
+          else break
+        }
+        if (!into.length) this.fail("Incorrect syntax near 'INTO': a variable is missing.")
+      }
+      return { k: 'fetch', line, direction, name, into }
+    }
+    if (this.is('GLOBAL')) this.i++
+    const name = unquote(this.peek()?.text ?? '')
+    this.i++
+    return { k: 'cursorOp', line, op: w.toLowerCase() as 'open', name }
   }
 
   /** CREATE [OR ALTER] PROCEDURE | FUNCTION | TRIGGER header and body. */
@@ -703,10 +858,32 @@ class Parser {
     const params: Param[] = []
     let returns: string | undefined
     if (kind === 'trigger') {
-      // ON table … AS: kept for stage C.
-      while (this.peek() && !this.is('AS')) this.i++
+      // ON table [WITH …] {FOR | AFTER | INSTEAD OF} INSERT, UPDATE, DELETE [WITH APPEND] [NOT FOR REPLICATION] AS
+      if (!this.is('ON')) this.fail(`Incorrect syntax: the trigger ${name} needs ON and a table.`)
       this.i++
-      return { kind, name, params, body: this.all(), firstLine: first.line }
+      if (this.is('DATABASE') || (this.is('ALL') && this.is('SERVER', 1))) this.fail(`Lab runs DML triggers only (ON a table); ${name} is a DDL trigger (ON DATABASE / ALL SERVER).`)
+      const te = this.nameEnd(this.i)
+      if (te === this.i) this.fail(`Incorrect syntax: the trigger ${name} needs ON and a table.`)
+      const table = this.text(this.i, te)
+      this.i = te
+      if (this.is('WITH')) while (this.peek() && !this.is('FOR') && !this.is('AFTER') && !this.is('INSTEAD')) this.i++
+      let timing: TriggerHeader['timing'] = 'after'
+      if (this.is('INSTEAD') && this.is('OF', 1)) {
+        timing = 'instead'
+        this.i += 2
+      } else if (this.is('FOR') || this.is('AFTER')) this.i++
+      else this.fail(`Incorrect syntax: the trigger ${name} needs AFTER, FOR or INSTEAD OF.`)
+      const events: TriggerHeader['events'] = []
+      while (this.is('INSERT') || this.is('UPDATE') || this.is('DELETE') || this.peek()?.text === ',') {
+        const up = this.peek()!.up
+        if (up && !events.includes(up as 'INSERT')) events.push(up as 'INSERT')
+        this.i++
+      }
+      if (!events.length) this.fail(`Incorrect syntax: the trigger ${name} needs INSERT, UPDATE or DELETE.`)
+      while (this.peek() && !this.is('AS')) this.i++
+      if (!this.is('AS')) this.fail(`Incorrect syntax: AS is missing before the body of ${name}.`)
+      this.i++
+      return { kind, name, params, body: this.all(), firstLine: first.line, trigger: { table, timing, events } }
     }
     const paren = this.peek()?.text === '('
     if (paren) this.i++

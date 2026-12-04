@@ -117,7 +117,7 @@ END CATCH`)
   it('DROP PROCEDURE IF EXISTS a, b; table variables and cursors are refused', () => {
     expect(one('DROP PROC IF EXISTS a, dbo.b')[0]).toMatchObject({ k: 'drop', kind: 'procedure', ifExists: true, names: ['a', 'dbo.b'] })
     expect(one('DECLARE @t TABLE (a int)')[0]).toMatchObject({ k: 'refused', reason: 'table variable' })
-    expect(one('DECLARE c CURSOR FOR SELECT 1')[0]).toMatchObject({ k: 'refused', reason: 'cursor' })
+    expect(one('DECLARE @c CURSOR')[0]).toMatchObject({ k: 'refused', reason: 'cursor' })
     expect(one("EXEC('SELECT 1')")[0]).toMatchObject({ k: 'refused', reason: 'dynamic' })
   })
   it('syntax errors carry the line', () => {
@@ -159,5 +159,66 @@ describe('splitTop and needsInterpreter', () => {
     expect(needsInterpreter('SELECT @@IDENTITY')).toBe(false)
     for (const s of ['DECLARE @x int', 'SELECT @x', 'IF 1 = 1 SELECT 1', "PRINT 'hi'", 'EXEC p', 'CREATE PROCEDURE p AS SELECT 1', 'BEGIN TRY SELECT 1 END TRY BEGIN CATCH END CATCH', 'SELECT @@ROWCOUNT'])
       expect(needsInterpreter(s), s).toBe(true)
+  })
+})
+
+describe('stage C: triggers and cursors', () => {
+  it('reads a trigger header: table, timing, events', () => {
+    const r = parseRoutine('CREATE OR ALTER TRIGGER dbo.trg_x ON dbo.Orders AFTER INSERT, UPDATE AS\nBEGIN\nSET NOCOUNT ON\nIF NOT UPDATE(Qty) RETURN\nPRINT 1\nEND')
+    expect(r.trigger).toEqual({ table: 'dbo.Orders', timing: 'after', events: ['INSERT', 'UPDATE'] })
+    expect(kinds(r.body)).toEqual(['block'])
+    const body = (r.body[0] as Extract<Node, { k: 'block' }>).body
+    expect(kinds(body)).toEqual(['option', 'if', 'print'])
+    expect(parseRoutine('CREATE TRIGGER t ON [Order Lines] FOR DELETE AS SELECT 1').trigger).toEqual({ table: '[Order Lines]', timing: 'after', events: ['DELETE'] })
+    expect(parseRoutine('CREATE TRIGGER t ON x INSTEAD OF DELETE AS SELECT 1').trigger?.timing).toBe('instead')
+    expect(() => parseRoutine('CREATE TRIGGER t ON DATABASE FOR CREATE_TABLE AS SELECT 1')).toThrow(/DDL trigger/)
+  })
+  it('IF UPDATE(a) OR UPDATE(b) is one condition; IF UPDATE(a) UPDATE t … is a condition and a statement', () => {
+    let [n] = one('IF UPDATE(a) OR UPDATE(b) PRINT 1') as Extract<Node, { k: 'if' }>[]
+    expect(n.cond).toBe('UPDATE(a) OR UPDATE(b)')
+    ;[n] = one('IF UPDATE(a) UPDATE t SET b = 1') as Extract<Node, { k: 'if' }>[]
+    expect(n.cond).toBe('UPDATE(a)')
+    expect(n.then).toMatchObject({ k: 'sql', text: 'UPDATE t SET b = 1' })
+    ;[n] = one('IF UPDATE(a) SET @x = 1') as Extract<Node, { k: 'if' }>[]
+    expect(n.then).toMatchObject({ k: 'set' })
+  })
+  it('ENABLE / DISABLE TRIGGER, and the ALTER TABLE form', () => {
+    expect(one('DISABLE TRIGGER trg_a, trg_b ON dbo.Orders')[0]).toMatchObject({ k: 'triggerState', enable: false, names: ['trg_a', 'trg_b'], all: false, table: 'dbo.Orders' })
+    expect(one('ALTER TABLE Orders ENABLE TRIGGER ALL')[0]).toMatchObject({ k: 'triggerState', enable: true, all: true, table: 'Orders' })
+    expect(one('DISABLE TRIGGER ALL ON DATABASE')[0]).toMatchObject({ k: 'refused', reason: 'ddl trigger' })
+    expect(kinds(one('ALTER TABLE t ADD c int'))).toEqual(['sql'])
+  })
+  it('a cursor loop without semicolons', () => {
+    const body = one(`DECLARE c CURSOR LOCAL FAST_FORWARD FOR SELECT id, name FROM t ORDER BY id
+DECLARE @id int, @name nvarchar(20)
+OPEN c
+FETCH NEXT FROM c INTO @id, @name
+WHILE @@FETCH_STATUS = 0
+BEGIN
+  EXEC p @id
+  FETCH NEXT FROM c INTO @id, @name
+END
+CLOSE c
+DEALLOCATE c`)
+    expect(kinds(body)).toEqual(['cursor', 'declare', 'cursorOp', 'fetch', 'while', 'cursorOp', 'cursorOp'])
+    expect(body[0]).toMatchObject({ name: 'c', select: 'SELECT id, name FROM t ORDER BY id', local: true, static: true })
+    expect(body[3]).toMatchObject({ direction: 'NEXT', name: 'c', into: ['@id', '@name'] })
+    const loop = (body[4] as Extract<Node, { k: 'while' }>).body as Extract<Node, { k: 'block' }>
+    expect(loop.body[0]).toMatchObject({ k: 'exec', args: [{ expr: '@id' }] })
+  })
+  it('updatable and scroll cursors are refused; open / close as column names stay columns', () => {
+    expect(one('DECLARE c CURSOR FOR SELECT a FROM t FOR UPDATE OF a')[0]).toMatchObject({ k: 'refused', reason: 'updatable cursor' })
+    expect(one('DECLARE c SCROLL CURSOR FOR SELECT a FROM t')[0]).toMatchObject({ k: 'refused', reason: 'scroll cursor' })
+    expect(one('DECLARE c CURSOR FOR SELECT a FROM t FOR READ ONLY')[0]).toMatchObject({ k: 'cursor', select: 'SELECT a FROM t' })
+    expect(kinds(one('SELECT [date], open, close FROM prices ORDER BY close'))).toEqual(['sql'])
+    expect(kinds(one('SELECT a FROM t ORDER BY a OFFSET 0 ROWS FETCH NEXT 5 ROWS ONLY'))).toEqual(['sql'])
+  })
+})
+
+describe('SET NOCOUNT ON before a DML statement', () => {
+  it('ends at ON: the DELETE after it is a statement of its own (not ON DELETE of a key)', () => {
+    expect(kinds(one('SET NOCOUNT ON\nDELETE FROM t WHERE a = 1'))).toEqual(['option', 'sql'])
+    expect(kinds(one('SET NOCOUNT ON\nINSERT INTO t VALUES (1)'))).toEqual(['option', 'sql'])
+    expect(kinds(one('CREATE TABLE c (a int REFERENCES p (a) ON DELETE CASCADE ON UPDATE NO ACTION)'))).toEqual(['sql'])
   })
 })

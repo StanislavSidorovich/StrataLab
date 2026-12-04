@@ -5,7 +5,10 @@
 // translator and DuckDB come in through TsqlEngine (src/ui/store.ts in the app, the tests' own in tests/).
 import type { TranslatedStatement } from '../dialects/tsql'
 import { sqlServerError } from './dialect'
-import { lex, parseRoutine, parseScript, routineKey, TsqlSyntaxError, type Node, type Routine } from './tsqlScript'
+import { fkCommentSql } from './fkActions'
+import { identitySyncSql } from './identitySync'
+import { lex, parseRoutine, parseScript, routineKey, TsqlSyntaxError, unquote, type Node, type Routine, type TriggerHeader } from './tsqlScript'
+import { dmlShape, insertInto, rowsAfterUpdate, rowsBefore, tableKey, type DmlShape, type DmlVerb } from './tsqlTriggers'
 
 /** What the interpreter needs from the outside. */
 export interface TsqlEngine {
@@ -70,6 +73,10 @@ export class TsqlError extends Error {
   ) {
     super(message)
   }
+  /** RAISERROR: never dooms a transaction, and inside a trigger the trigger goes on */
+  raised = false
+  /** came out of a trigger's body (SQL Server runs triggers with XACT_ABORT ON: the transaction is rolled back) */
+  inTrigger = false
 }
 
 /** Lab stops the script (Stop, WHILE limit, a transaction DuckDB aborted): not catchable by TRY. */
@@ -91,6 +98,54 @@ interface Frame {
   routine: string | null
   /** where RETURN puts its value (a procedure's int, a function's result) */
   returnVar?: VarRef
+  /** a trigger's body: what fired it (UPDATE(col) reads it) */
+  trig?: { verb: DmlVerb; cols: Set<string> | null }
+  /** LOCAL cursors of this batch or routine */
+  cursors?: Map<string, Cursor>
+}
+
+/** A cursor: read-only, forward-only, its rows written down when it is opened (STATIC). */
+interface Cursor {
+  name: string
+  /** T-SQL SELECT */
+  select: string
+  /** the frame it was declared in (its variables are read at OPEN) */
+  frame: Frame
+  /** temp table of its rows while open, else null */
+  table: string | null
+  /** row last fetched (0-based; -1 before the first FETCH) */
+  pos: number
+  rows: number
+  columns: string[]
+}
+
+/** A trigger as Lab keeps it. */
+interface Trig {
+  key: string
+  name: string
+  /** tableKey of its table */
+  table: string
+  timing: TriggerHeader['timing']
+  events: DmlVerb[]
+  disabled: boolean
+  routine: Routine
+}
+
+/** The rows a statement touched, written down for a trigger: temp tables behind `inserted` and `deleted`. */
+interface Capture {
+  seq: number
+  ins: string
+  del: string
+  /** rows affected */
+  n: number
+  verb: DmlVerb
+  /** UPDATE: the columns its SET names (UPDATE(col)); null otherwise */
+  cols: Set<string> | null
+}
+
+interface Acc {
+  last: QueryResult | null
+  count: number | null
 }
 
 /** A procedure or function as Lab keeps it: a row of lab_sys.routines. */
@@ -106,13 +161,21 @@ export const ROUTINES_TABLE = 'lab_sys.routines'
 const ROUTINES_DDL = [
   'CREATE SCHEMA IF NOT EXISTS lab_sys',
   `CREATE TABLE IF NOT EXISTS ${ROUTINES_TABLE} (key VARCHAR PRIMARY KEY, kind VARCHAR NOT NULL, name VARCHAR NOT NULL, definition VARCHAR NOT NULL, undo VARCHAR NOT NULL DEFAULT '')`,
+  // stage C: a trigger's table (tableKey) and ENABLE / DISABLE
+  `ALTER TABLE ${ROUTINES_TABLE} ADD COLUMN IF NOT EXISTS parent VARCHAR`,
+  `ALTER TABLE ${ROUTINES_TABLE} ADD COLUMN IF NOT EXISTS disabled BOOLEAN DEFAULT false`,
 ]
 
 const SYS: Record<string, VarRef> = {
   '@@rowcount': { v: '__lab_sys_rowcount', t: 'int' },
   '@@error': { v: '__lab_sys_error', t: 'int' },
   '@@trancount': { v: '__lab_sys_trancount', t: 'int' },
+  '@@fetch_status': { v: '__lab_sys_fetch_status', t: 'int' },
 }
+
+const TRIGGER_ROLLBACK = 'The transaction ended in the trigger. The batch has been aborted.'
+const TRIGGER_DOOMED = 'An error was raised during trigger execution. The batch has been aborted and the user transaction, if any, has been rolled back.'
+const FK_IN_TRANSACTION = /still referenced by a foreign key/i
 
 export class TsqlRunner {
   messages: TsqlMessage[] = []
@@ -135,10 +198,46 @@ export class TsqlRunner {
   private aborted = false
   /** Lab rolled the aborted transaction back on entering CATCH; it still counts as open (XACT_STATE() -1) until the script's ROLLBACK */
   private doomed = false
+  // ---- triggers (stage C) ----
+  private trigs: Trig[] | null = null
+  /** trigger bodies running now */
+  private firing = 0
+  /** keys of the triggers running, innermost last (RECURSIVE_TRIGGERS OFF: a trigger does not fire itself) */
+  private trigStack: string[] = []
+  /** 'table|VERB' of the INSTEAD OF triggers running: their own statement on the table runs as it is */
+  private insteadActive = new Set<string>()
+  /** captures behind `inserted` / `deleted` now, innermost last */
+  private capStack: Capture[] = []
+  private capSeq = 0
+  /** ROLLBACK ran in the trigger running now */
+  private trigRolledBack = false
+  /** Lab opened a transaction around a statement and its triggers */
+  private wrapping = false
+  /** DuckDB refused a parent's DELETE inside that transaction (it still sees the children deleted before) */
+  private fkLimit = false
+  private said = new Set<string>()
+  private columnsCache = new Map<string, { name: string; type: string }[]>()
+  // ---- cursors ----
+  private cursors = new Map<string, Cursor>()
+  private cursorSeq = 0
+  private cursorTables = new Set<string>()
+  private fetchStatus = -1
+  /** IDENTITY sequences to move past ids a script gave itself, run at the end (as runSql does after a script) */
+  private identitySync: string[] = []
 
   constructor(private engine: TsqlEngine) {}
 
   async run(script: string): Promise<TsqlRunResult> {
+    try {
+      return await this.runBatches(script)
+    } finally {
+      // Cursors end with the Run (SSMS keeps a GLOBAL one open in the session; Lab has no session between Runs).
+      for (const t of this.cursorTables) await this.engine.query(`DROP TABLE IF EXISTS ${t}`).catch(() => undefined)
+      for (const sql of this.identitySync) await this.engine.query(sql).catch(() => undefined)
+    }
+  }
+
+  private async runBatches(script: string): Promise<TsqlRunResult> {
     let stoppedBy: string | undefined
     let batches
     try {
@@ -154,7 +253,9 @@ export class TsqlRunner {
         const frame: Frame = { depth: 0, vars: new Map(), routine: null }
         try {
           await this.body(batch.body, frame)
+          await this.dropLocalCursors(frame)
         } catch (e) {
+          await this.dropLocalCursors(frame)
           if (e instanceof Signal) continue // RETURN ends the batch
           if (e instanceof Halt) {
             stoppedBy = e.message
@@ -212,13 +313,22 @@ export class TsqlRunner {
       if (!e.line) e.line = node.line
       if (e.procedure == null && frame.routine) e.procedure = frame.routine
       const inTran = await this.tran()
-      if (inTran) this.aborted = true
+      if (this.firing && !this.inTry) {
+        // In a trigger: RAISERROR is a message and the trigger goes on; any other error ends it (and undoes its statement).
+        if (!e.raised) throw e
+        this.lastError = e.number
+        this.rowcount = 0
+        this.error(e)
+        return
+      }
+      // RAISERROR never touches DuckDB: the transaction is still good.
+      if (inTran && !e.raised) this.aborted = true
       if (this.inTry) {
         this.lastError = e.number
         throw e
       }
       if (e.abortsBatch) throw e
-      if (inTran) {
+      if (inTran && !e.raised) {
         this.error(e)
         throw new Halt(this.transactionStop())
       }
@@ -293,6 +403,7 @@ export class TsqlRunner {
         if (node.expr && frame.returnVar) await this.assign(frame.returnVar, node.expr, frame)
         throw new Signal('return')
       case 'sql':
+        if (this.firing && /^\s*rollback\b/i.test(node.text)) this.trigRolledBack = true
         if (/^\s*(rollback|commit)\b/i.test(node.text)) {
           this.aborted = false
           if (this.doomed) {
@@ -317,6 +428,14 @@ export class TsqlRunner {
         return this.execProc(node, frame)
       case 'refused':
         throw new TsqlError(REFUSED[node.reason] ?? `Lab cannot run this: ${node.text.split('\n')[0]}`, 50000, 16, 1, 0, null, true)
+      case 'triggerState':
+        return this.triggerState(node)
+      case 'cursor':
+        return this.declareCursor(node, frame)
+      case 'cursorOp':
+        return this.cursorOp(node, frame)
+      case 'fetch':
+        return this.fetch(node, frame)
       default:
         return this.more(node, frame)
     }
@@ -344,6 +463,10 @@ export class TsqlRunner {
    * first and its value put in its place. OBJECT_ID('name') becomes 1 or NULL from what the database holds.
    */
   private async translate(text: string, frame: Frame, rows = false): Promise<string[]> {
+    return (await this.translateFull(text, frame, rows)).filter((s) => s.target).map((s) => s.target!)
+  }
+
+  private async translateFull(text: string, frame: Frame, rows = false): Promise<TranslatedStatement[]> {
     text = await this.calls(text, frame, rows)
     const vars = this.scope(frame)
     const key = `${text}\u0000${JSON.stringify(vars)}`
@@ -357,7 +480,7 @@ export class TsqlRunner {
       const declare = /^Must declare the scalar variable/.test(bad.error!)
       throw new TsqlError(bad.error!, declare ? 137 : bad.refused ? 50000 : 102, 15, 1, 0, null, true)
     }
-    return st.filter((s) => s.target).map((s) => s.target!)
+    return st
   }
 
   // ---- Errors (stage B5) ----
@@ -383,7 +506,9 @@ export class TsqlRunner {
       // DuckDB runs nothing more in an aborted transaction, not even the CATCH's PRINT: Lab rolls it back now.
       await this.engine.query('ROLLBACK').catch(() => undefined)
       this.doomed = true
-      this.print(
+      // In a trigger SQL Server dooms the transaction too (XACT_ABORT ON): nothing to explain there.
+      if (!this.firing)
+        this.print(
         'Note: the error came inside a transaction. DuckDB aborts a transaction at its first error (SQL Server keeps it open unless SET XACT_ABORT ON), so Lab rolled it back on entering CATCH: its changes are undone. XACT_STATE() is -1 and @@TRANCOUNT 1 until the ROLLBACK, as in SQL Server.',
       )
     }
@@ -421,7 +546,9 @@ export class TsqlRunner {
       this.print(text)
       return
     }
-    throw new TsqlError(text, 50000, Math.min(level, 18), Number(state) || 1)
+    const e = new TsqlError(text, 50000, Math.min(level, 18), Number(state) || 1)
+    e.raised = true
+    throw e
   }
 
   /** ERROR_MESSAGE() and the others (NULL outside CATCH), XACT_STATE(): their value as a literal. */
@@ -472,7 +599,12 @@ export class TsqlRunner {
       if (close >= tokens.length) break
       const inner = text.slice(tokens[j + 1].end, tokens[close].start)
       let value: string | null = null
-      if (i === j && /^(ERROR_(MESSAGE|NUMBER|SEVERITY|STATE|LINE|PROCEDURE)|XACT_STATE)$/.test(tokens[i].up) && !inner.trim()) {
+      if (i === j && tokens[i].up === 'UPDATE' && frame.trig) {
+        // UPDATE(col) in a trigger: true for an INSERT, for an UPDATE whose SET names the column; false for a DELETE.
+        const col = unquote(lex(inner).filter((t) => t.text !== '.').pop()?.text ?? '').toLowerCase()
+        const t = frame.trig
+        value = t.verb === 'INSERT' || (t.verb === 'UPDATE' && !!t.cols?.has(col)) ? '(1 = 1)' : '(1 = 0)'
+      } else if (i === j && /^(ERROR_(MESSAGE|NUMBER|SEVERITY|STATE|LINE|PROCEDURE)|XACT_STATE)$/.test(tokens[i].up) && !inner.trim()) {
         value = await this.errorFunction(tokens[i].up)
       } else if (tokens[i].up === 'OBJECT_ID' && i === j) {
         const m = /^\s*N?'([^']*)'/.exec(inner)
@@ -551,7 +683,7 @@ export class TsqlRunner {
 
   /** CREATE / ALTER / CREATE OR ALTER PROCEDURE | FUNCTION: kept in lab_sys.routines; a function that is one expression is also a MACRO. */
   private async create(node: Extract<Node, { k: 'routine' }>) {
-    if (node.kind === 'trigger') throw new TsqlError(REFUSED.triggers, 50000, 16, 1, 0, null, true)
+    if (node.kind === 'trigger') return this.createTrigger(node)
     const r = this.routine(node.text)
     const key = routineKey(node.name)
     const shown = node.name
@@ -597,7 +729,6 @@ export class TsqlRunner {
   }
 
   private async drop(node: Extract<Node, { k: 'drop' }>) {
-    if (node.kind === 'trigger') throw new TsqlError(REFUSED.triggers, 50000, 16, 1, 0, null, true)
     for (const name of node.names) {
       const key = routineKey(name)
       const old = await this.stored(key)
@@ -609,6 +740,7 @@ export class TsqlRunner {
       await this.engine.query(`DELETE FROM ${ROUTINES_TABLE} WHERE key = ${sqlString(key)}`)
     }
     this.functions = null
+    this.trigs = null
   }
 
   /** A new frame for a call, its parameters given their values (args are T-SQL text of the caller's frame). */
@@ -657,12 +789,17 @@ export class TsqlRunner {
     } finally {
       this.level--
       this.nocount = nocount
+      await this.dropLocalCursors(frame)
     }
   }
 
   /** EXEC [@rc =] proc args: positional or named, OUTPUT back into the caller's variables. */
   private async execProc(node: Extract<Node, { k: 'exec' }>, caller: Frame) {
     const key = routineKey(node.name)
+    if (key === 'sp_settriggerorder') {
+      this.print("Note: Lab fires a table's triggers in the order they were made (CREATE OR ALTER makes one the last); sp_settriggerorder changes nothing here.")
+      return
+    }
     const s = await this.stored(key)
     if (!s || s.kind !== 'procedure') {
       if (s?.kind === 'function') throw new TsqlError(`${node.name} is a function: call it in an expression (SELECT ${node.name}(…)), not with EXEC.`, 2812, 16, 62)
@@ -707,11 +844,12 @@ export class TsqlRunner {
 
   /** Sets the system variables a statement reads (only those it names: most statements need none). */
   private async system(text: string) {
-    if (!/@@(rowcount|error|trancount)/i.test(text)) return
+    if (!/@@(rowcount|error|trancount|fetch_status)/i.test(text)) return
     const sets: string[] = []
     if (/@@rowcount/i.test(text)) sets.push(`SET VARIABLE ${SYS['@@rowcount'].v} = ${this.rowcount}`)
     if (/@@error/i.test(text)) sets.push(`SET VARIABLE ${SYS['@@error'].v} = ${this.lastError}`)
     if (/@@trancount/i.test(text)) sets.push(`SET VARIABLE ${SYS['@@trancount'].v} = ${(await this.tran()) ? 1 : 0}`)
+    if (/@@fetch_status/i.test(text)) sets.push(`SET VARIABLE ${SYS['@@fetch_status'].v} = ${this.fetchStatus}`)
     for (const s of sets) await this.engine.query(s)
   }
 
@@ -720,6 +858,7 @@ export class TsqlRunner {
     try {
       return await this.engine.query(sql)
     } catch (e) {
+      if (this.wrapping && FK_IN_TRANSACTION.test(String(e instanceof Error ? e.message : e))) this.fkLimit = true
       throw toTsqlError(e, source)
     }
   }
@@ -751,28 +890,463 @@ export class TsqlRunner {
 
   /** A statement DuckDB runs: SELECT, INSERT, UPDATE, DELETE, CREATE TABLE, BEGIN TRAN, … */
   private async statement(text: string, frame: Frame) {
+    if (/\bWHERE\s+CURRENT\s+OF\b/i.test(text)) throw new TsqlError(REFUSED['updatable cursor'], 50000, 16, 1, 0, null, true)
     await this.system(text)
-    const sqls = await this.translate(text, frame, true)
-    const verb = (lex(text)[0]?.up ?? '').replace('WITH', '')
-    let last: QueryResult | null = null
-    let count: number | null = null
-    for (const sql of sqls) {
-      for (const piece of splitStatements(sql)) {
-        const r = await this.query(piece, text)
-        const pieceVerb = lex(piece)[0]?.up ?? ''
-        if (r.columns.length === 1 && r.columns[0] === 'Count' && /^(INSERT|UPDATE|DELETE|MERGE)$/.test(pieceVerb)) {
-          if (!verb || pieceVerb === verb || verb === 'MERGE') count = Number(r.get(0, 0))
-        } else if (r.columns.length && /^(SELECT|WITH|VALUES|FROM|TABLE|SHOW|DESCRIBE|PRAGMA|EXPLAIN|SUMMARIZE)$/.test(pieceVerb)) last = r
-      }
+    const translated = await this.translateFull(text, frame, true)
+    const words = lex(text)
+    const verb = (words[0]?.up ?? '').replace('WITH', '')
+    const pieces = translated.flatMap((s) => (s.target ? splitStatements(s.target) : []))
+    const acc: Acc = { last: null, count: null }
+    const trigs = /^(INSERT|UPDATE|DELETE)$/.test(verb) ? (await this.triggerList()).filter((t) => !t.disabled) : []
+    const fires = trigs.length > 0 && pieces.some((p) => {
+      const s = dmlShape(p)
+      return !!s && trigs.some((t) => t.table === s.key && t.events.includes(s.verb))
+    })
+    if (fires) await this.withTriggers(verb, pieces, text, frame, acc, trigs)
+    else for (const piece of pieces) await this.runPiece(piece, text, verb, acc)
+    // What runSql does after a script, for each statement here: ON DELETE actions kept with the table, IDENTITY moved on.
+    for (const st of translated) {
+      for (const sql of fkCommentSql([st])) await this.engine.query(sql).catch(() => undefined)
+      this.identitySync.push(...identitySyncSql([st]))
     }
-    if (/^(CREATE|ALTER|DROP)$/.test(verb)) this.engine.schemaChanged?.()
-    if (last) {
-      this.results.push(last)
-      count = last.rowCount
+    if (/^(CREATE|ALTER|DROP)$/.test(verb)) {
+      this.engine.schemaChanged?.()
+      this.columnsCache.clear()
+      if (words[1]?.up === 'TABLE' && verb !== 'ALTER') await this.forgetTriggersOf(words, verb)
+    }
+    if (acc.last) {
+      this.results.push(acc.last)
+      acc.count = acc.last.rowCount
     }
     this.lastError = 0
-    this.rowcount = count ?? 0
-    if (count != null && !this.nocount) this.print(ROWS(count))
+    this.rowcount = acc.count ?? 0
+    if (acc.count != null && !this.nocount) this.print(ROWS(acc.count))
+  }
+
+  /** One DuckDB statement of a T-SQL one; the row count and the result set it gives are kept in `acc`. */
+  private async runPiece(piece: string, text: string, verb: string, acc: Acc) {
+    const r = await this.query(piece, text)
+    const pieceVerb = lex(piece)[0]?.up ?? ''
+    if (r.columns.length === 1 && r.columns[0] === 'Count' && /^(INSERT|UPDATE|DELETE|MERGE)$/.test(pieceVerb)) {
+      if (!verb || pieceVerb === verb || verb === 'MERGE') acc.count = Number(r.get(0, 0))
+    } else if (r.columns.length && /^(SELECT|WITH|VALUES|FROM|TABLE|SHOW|DESCRIBE|PRAGMA|EXPLAIN|SUMMARIZE)$/.test(pieceVerb)) acc.last = r
+  }
+
+  // ---- Triggers (stage C) ----
+
+  /** Every trigger Lab keeps whose table is still there, in the order they were made. */
+  private async triggerList(): Promise<Trig[]> {
+    if (this.trigs) return this.trigs
+    const out: Trig[] = []
+    try {
+      const r = await this.engine.query(`SELECT key, name, definition, coalesce(disabled, false) FROM ${ROUTINES_TABLE} WHERE kind = 'trigger' ORDER BY rowid`)
+      for (let i = 0; i < r.rowCount; i++) {
+        let routine: Routine
+        try {
+          routine = this.routine(String(r.get(i, 2)))
+        } catch {
+          continue
+        }
+        if (!routine.trigger) continue
+        const h = routine.trigger
+        out.push({ key: String(r.get(i, 0)), name: String(r.get(i, 1)), table: tableKey(h.table), timing: h.timing, events: h.events, disabled: !!r.get(i, 3), routine })
+      }
+    } catch {
+      /* no table yet, or one without the trigger columns: no triggers */
+    }
+    if (out.length) {
+      // A trigger whose table was dropped outside a T-SQL script (the tree's menu) fires no more.
+      const tables = await this.engine.query("SELECT schema_name, table_name FROM duckdb_tables() WHERE NOT temporary")
+      const live = new Set<string>()
+      for (let i = 0; i < tables.rowCount; i++) live.add(tableKey(`"${String(tables.get(i, 0))}"."${String(tables.get(i, 1))}"`))
+      this.trigs = out.filter((t) => live.has(t.table))
+    } else this.trigs = out
+    return this.trigs
+  }
+
+  /** DROP TABLE drops the table's triggers, as in SQL Server; CREATE TABLE starts without any (a trigger left from a table dropped elsewhere). */
+  private async forgetTriggersOf(words: ReturnType<typeof lex>, verb: string) {
+    let i = 2
+    if (verb === 'DROP' && words[i]?.up === 'IF' && words[i + 1]?.up === 'EXISTS') i += 2
+    const names: string[] = []
+    while (words[i] && (words[i].type === 'word' || words[i].type === 'name')) {
+      let e = i + 1
+      while (words[e]?.text === '.' && words[e + 1]) e += 2
+      names.push(tableKey(words.slice(i, e).map((t) => t.text).join('')))
+      if (verb !== 'DROP' || words[e]?.text !== ',') break
+      i = e + 1
+    }
+    if (!names.length) return
+    try {
+      const r = await this.engine.query(`SELECT count(*) FROM ${ROUTINES_TABLE} WHERE kind = 'trigger' AND parent IN (${names.map(sqlString).join(', ')})`)
+      if (!Number(r.get(0, 0))) return
+      await this.engine.query(`DELETE FROM ${ROUTINES_TABLE} WHERE kind = 'trigger' AND parent IN (${names.map(sqlString).join(', ')})`)
+      this.trigs = null
+    } catch {
+      /* no routines table: nothing to forget */
+    }
+  }
+
+  /** CREATE [OR ALTER] TRIGGER name ON table {AFTER | FOR | INSTEAD OF} events AS …: kept in lab_sys.routines. */
+  private async createTrigger(node: Extract<Node, { k: 'routine' }>) {
+    const r = this.routine(node.text)
+    const h = r.trigger!
+    const key = routineKey(node.name)
+    const shown = node.name
+    const parent = tableKey(h.table)
+    await this.ensureStore()
+    const old = await this.stored(key)
+    if (old && !node.alter && !node.orAlter) throw new TsqlError(`There is already an object named '${shown}' in the database.`, 2714, 16, 3, 0, null, true)
+    if (!old && node.alter) throw new TsqlError(`Invalid object name '${shown}'.`, 208, 16, 6, 0, null, true)
+    if (old && old.kind !== 'trigger') throw new TsqlError(`'${shown}' is not a trigger: there is already a ${old.kind} of that name.`, 2714, 16, 3, 0, null, true)
+    const [schema, table] = parent.includes('.') ? parent.split('.') : ['main', parent]
+    const found = await this.engine.query(
+      `SELECT (SELECT count(*) FROM duckdb_tables() WHERE NOT temporary AND lower(schema_name) = ${sqlString(schema)} AND lower(table_name) = ${sqlString(table)}), ` +
+        `(SELECT count(*) FROM duckdb_views() WHERE NOT internal AND lower(schema_name) = ${sqlString(schema)} AND lower(view_name) = ${sqlString(table)})`,
+    )
+    if (!Number(found.get(0, 0))) {
+      if (Number(found.get(0, 1))) throw new TsqlError(`Lab runs triggers on tables only; ${h.table} is a view (INSTEAD OF triggers on views are not in Lab).`, 50000, 16, 1, 0, null, true)
+      throw new TsqlError(`The object '${h.table}' does not exist or is invalid for this operation.`, 8197, 16, 4, 0, null, true)
+    }
+    if (h.timing === 'instead') {
+      const other = (await this.triggerList()).find((t) => t.key !== key && t.table === parent && t.timing === 'instead' && t.events.some((e) => h.events.includes(e)))
+      if (other) {
+        const ev = other.events.find((e) => h.events.includes(e))
+        throw new TsqlError(`Cannot CREATE trigger '${shown}' on table '${h.table}' because an INSTEAD OF ${ev} trigger already exists on this object.`, 2111, 16, 1, 0, null, true)
+      }
+    }
+    // CREATE OR ALTER makes it the last of its table's triggers (the order they fire in).
+    await this.engine.query(`DELETE FROM ${ROUTINES_TABLE} WHERE key = ${sqlString(key)}`)
+    await this.engine.query(
+      `INSERT INTO ${ROUTINES_TABLE} (key, kind, name, definition, undo, parent, disabled) VALUES (${sqlString(key)}, 'trigger', ${sqlString(shown)}, ${sqlString(node.text)}, '', ${sqlString(parent)}, false)`,
+    )
+    this.trigs = null
+  }
+
+  /** ENABLE / DISABLE TRIGGER {name, … | ALL} ON t, and ALTER TABLE t ENABLE / DISABLE TRIGGER … */
+  private async triggerState(node: Extract<Node, { k: 'triggerState' }>) {
+    const parent = node.table ? tableKey(node.table) : null
+    let rows: { key: string; parent: string }[] = []
+    try {
+      const r = await this.engine.query(`SELECT key, parent FROM ${ROUTINES_TABLE} WHERE kind = 'trigger'`)
+      rows = Array.from({ length: r.rowCount }, (_, i) => ({ key: String(r.get(i, 0)), parent: String(r.get(i, 1)) }))
+    } catch {
+      /* no triggers at all */
+    }
+    let keys: string[]
+    if (node.all) keys = rows.filter((x) => x.parent === parent).map((x) => x.key)
+    else {
+      keys = []
+      for (const name of node.names) {
+        const key = routineKey(name)
+        const row = rows.find((x) => x.key === key && (!parent || x.parent === parent))
+        if (!row) throw new TsqlError(`Cannot find the object "${name}" because it does not exist or you do not have permissions.`, 1088, 16, 120)
+        keys.push(key)
+      }
+    }
+    if (keys.length) await this.engine.query(`UPDATE ${ROUTINES_TABLE} SET disabled = ${node.enable ? 'false' : 'true'} WHERE key IN (${keys.map(sqlString).join(', ')})`)
+    this.trigs = null
+  }
+
+  /** The columns of a table, for an UPDATE's `inserted`. */
+  private async columnsOf(target: string): Promise<{ name: string; type: string }[]> {
+    let cols = this.columnsCache.get(target)
+    if (!cols) {
+      const r = await this.engine.query(`DESCRIBE ${target}`)
+      const name = r.columns.indexOf('column_name')
+      const type = r.columns.indexOf('column_type')
+      cols = Array.from({ length: r.rowCount }, (_, i) => ({ name: String(r.get(i, name)), type: String(r.get(i, type)) }))
+      this.columnsCache.set(target, cols)
+    }
+    return cols
+  }
+
+  private newCapture(verb: DmlVerb, s: DmlShape): Capture {
+    const seq = ++this.capSeq
+    return { seq, ins: `__lab_trg_${seq}_i`, del: `__lab_trg_${seq}_d`, n: 0, verb, cols: verb === 'UPDATE' ? new Set(s.sets.map((x) => x.column)) : null }
+  }
+
+  /** Before an UPDATE / DELETE runs: its rows (and an UPDATE's new values); before an INSERT: where the table ends now. */
+  private async captureBefore(s: DmlShape, text: string): Promise<Capture> {
+    const cap = this.newCapture(s.verb, s)
+    const empty = `SELECT * FROM ${s.target} LIMIT 0`
+    if (s.verb === 'INSERT') {
+      await this.query(`SET VARIABLE __lab_trg_${cap.seq}_m = (SELECT coalesce(max(rowid), -1) FROM ${s.target})`, text)
+      await this.query(`CREATE OR REPLACE TEMP TABLE ${cap.del} AS ${empty}`, text)
+    } else {
+      await this.query(`CREATE OR REPLACE TEMP TABLE ${cap.del} AS ${rowsBefore(s)}`, text)
+      await this.query(`CREATE OR REPLACE TEMP TABLE ${cap.ins} AS ${s.verb === 'UPDATE' ? rowsAfterUpdate(s, await this.columnsOf(s.target)) : empty}`, text)
+      cap.n = Number((await this.query(`SELECT count(*) FROM ${cap.del}`, text)).get(0, 0))
+    }
+    return cap
+  }
+
+  /** After an INSERT ran: the rows it added (DuckDB appends them after the last rowid). */
+  private async captureAfter(cap: Capture, s: DmlShape, text: string) {
+    if (s.verb !== 'INSERT') return
+    await this.query(`CREATE OR REPLACE TEMP TABLE ${cap.ins} AS SELECT * FROM ${s.target} WHERE rowid > getvariable('__lab_trg_${cap.seq}_m')`, text)
+    cap.n = Number((await this.query(`SELECT count(*) FROM ${cap.ins}`, text)).get(0, 0))
+  }
+
+  /** INSTEAD OF: the rows the statement would touch, without running it (an INSERT goes into an empty copy of the table). */
+  private async captureInstead(s: DmlShape, sql: string, text: string): Promise<Capture> {
+    if (s.verb !== 'INSERT') return this.captureBefore(s, text)
+    const cap = this.newCapture('INSERT', s)
+    await this.query(`CREATE OR REPLACE TEMP TABLE ${cap.del} AS SELECT * FROM ${s.target} LIMIT 0`, text)
+    await this.query(`CREATE OR REPLACE TEMP TABLE ${cap.ins} AS SELECT * FROM ${s.target} LIMIT 0`, text)
+    await this.query(insertInto(sql, s, cap.ins), text)
+    cap.n = Number((await this.query(`SELECT count(*) FROM ${cap.ins}`, text)).get(0, 0))
+    return cap
+  }
+
+  /** `inserted` and `deleted` as views of a capture (none: dropped). */
+  private async showCapture(cap: Capture | undefined) {
+    const q = (sql: string) => this.engine.query(sql).catch(() => undefined)
+    if (!cap) {
+      await q('DROP VIEW IF EXISTS temp.inserted')
+      await q('DROP VIEW IF EXISTS temp.deleted')
+      return
+    }
+    await this.query(`CREATE OR REPLACE TEMP VIEW inserted AS SELECT * FROM ${cap.ins}`, 'inserted')
+    await this.query(`CREATE OR REPLACE TEMP VIEW deleted AS SELECT * FROM ${cap.del}`, 'deleted')
+  }
+
+  private mark() {
+    return { messages: this.messages.length, results: this.results.length, errors: this.errors, rowcount: this.rowcount, lastError: this.lastError, cursors: new Set(this.cursors.keys()), fetch: this.fetchStatus }
+  }
+
+  private async restore(m: ReturnType<TsqlRunner['mark']>) {
+    this.messages.length = m.messages
+    this.results.length = m.results
+    this.errors = m.errors
+    this.rowcount = m.rowcount
+    this.lastError = m.lastError
+    this.fetchStatus = m.fetch
+    this.aborted = false
+    this.doomed = false
+    this.trigRolledBack = false
+    for (const [k, c] of this.cursors) {
+      if (m.cursors.has(k)) continue
+      if (c.table) await this.engine.query(`DROP TABLE IF EXISTS ${c.table}`).catch(() => undefined)
+      this.cursors.delete(k)
+    }
+  }
+
+  /**
+   * A DML statement on a table with triggers. Outside a transaction Lab runs it and its triggers in one BEGIN … COMMIT, so
+   * an error or a ROLLBACK in a trigger undoes the statement. DuckDB refuses a parent's DELETE inside a transaction that
+   * deleted its children first (the course's manual cascade): then Lab runs it all again without the transaction.
+   */
+  private async withTriggers(verb: string, pieces: string[], text: string, frame: Frame, acc: Acc, trigs: Trig[]) {
+    const wrap = !(await this.tran())
+    if (!wrap) return this.fireAround(false, verb, pieces, text, frame, acc, trigs)
+    const m = this.mark()
+    try {
+      await this.fireAround(true, verb, pieces, text, frame, acc, trigs)
+    } catch (e) {
+      if (!this.fkLimit || !(e instanceof TsqlError)) throw e
+      await this.restore(m)
+      acc.last = null
+      acc.count = null
+      if (!this.said.has('fk')) {
+        this.said.add('fk')
+        this.print(
+          "Note: DuckDB rejects a parent row's DELETE in the same transaction that deleted its child rows, so Lab ran this statement and its trigger without a transaction around them: here an error in the trigger would not undo the statement (in SQL Server it would).",
+        )
+      }
+      await this.fireAround(false, verb, pieces, text, frame, acc, trigs)
+    }
+  }
+
+  private async fireAround(wrap: boolean, verb: string, pieces: string[], text: string, frame: Frame, acc: Acc, trigs: Trig[]) {
+    const shapes = pieces.map((p) => dmlShape(p))
+    let mainAt = -1
+    shapes.forEach((s, i) => {
+      if (s && s.verb === verb) mainAt = i
+    })
+    const main = mainAt >= 0 ? shapes[mainAt] : null
+    const instead = main ? trigs.find((t) => t.timing === 'instead' && t.table === main.key && t.events.includes(main.verb) && !this.insteadActive.has(`${main.key}|${main.verb}`)) : undefined
+    const caps: Capture[] = []
+    if (wrap) {
+      await this.engine.query('BEGIN TRANSACTION')
+      this.wrapping = true
+      this.fkLimit = false
+    }
+    try {
+      if (instead && main) {
+        // The statement does not run. Its cascade's snapshots (if any) are what its WHERE reads.
+        for (const [i, p] of pieces.entries()) if (i < mainAt && /^CREATE OR REPLACE TEMP TABLE __lab_cascade_/i.test(p)) await this.query(p, text)
+        const cap = await this.captureInstead(main, pieces[mainAt], text)
+        caps.push(cap)
+        for (const [i, p] of pieces.entries()) if (i > mainAt && /^DROP TABLE IF EXISTS __lab_cascade_/i.test(p)) await this.query(p, text)
+        acc.count = cap.n
+        await this.fire(instead, cap, frame)
+      } else {
+        // AFTER: each piece on a table with triggers is written down; the triggers fire once the statement is done
+        // (a cascade's child tables first, the statement's own table last: SQL Server's order, opposite to the cascade).
+        const pending: { trigs: Trig[]; cap: Capture }[] = []
+        const self = this.trigStack[this.trigStack.length - 1]
+        for (const [i, p] of pieces.entries()) {
+          const s = shapes[i]
+          const afters = s ? trigs.filter((t) => t.timing === 'after' && t.table === s.key && t.events.includes(s.verb) && t.key !== self) : []
+          if (!s || !afters.length) {
+            await this.runPiece(p, text, verb, acc)
+            continue
+          }
+          const cap = await this.captureBefore(s, text)
+          caps.push(cap)
+          await this.runPiece(p, text, verb, acc)
+          await this.captureAfter(cap, s, text)
+          pending.push({ trigs: afters, cap })
+        }
+        for (const { trigs: ts, cap } of pending) for (const t of ts) await this.fire(t, cap, frame)
+      }
+      if (wrap && (await this.engine.inTransaction().catch(() => false))) await this.engine.query('COMMIT')
+    } catch (e) {
+      // SQL Server runs a trigger with XACT_ABORT ON: an error in it rolls back the statement, and the transaction it was in.
+      if ((wrap || (e instanceof TsqlError && e.inTrigger && !this.firing)) && (await this.engine.inTransaction().catch(() => false))) await this.engine.query('ROLLBACK').catch(() => undefined)
+      if (wrap || !this.firing) {
+        this.aborted = false
+        this.doomed = false
+      }
+      throw e
+    } finally {
+      if (wrap) this.wrapping = false
+      for (const c of caps) for (const t of [c.ins, c.del]) await this.engine.query(`DROP TABLE IF EXISTS ${t}`).catch(() => undefined)
+    }
+  }
+
+  /** Runs a trigger's body once for its statement, `inserted` / `deleted` holding every row it touched. */
+  private async fire(trig: Trig, cap: Capture, frame: Frame) {
+    if (this.level >= NEST_LIMIT) {
+      const e = new TsqlError(`Maximum stored procedure, function, trigger, or view nesting level exceeded (limit ${NEST_LIMIT}).`, 217, 16, 1, 0, null, true)
+      e.inTrigger = true
+      throw e
+    }
+    const tframe: Frame = { depth: frame.depth + 1, vars: new Map(), routine: trig.name, trig: { verb: cap.verb, cols: cap.cols } }
+    const instead = trig.timing === 'instead' ? `${trig.table}|${cap.verb}` : null
+    if (instead) this.insteadActive.add(instead)
+    this.trigStack.push(trig.key)
+    this.capStack.push(cap)
+    const saved = { rowcount: this.rowcount, lastError: this.lastError, rolled: this.trigRolledBack, doomed: this.doomed }
+    this.trigRolledBack = false
+    this.rowcount = cap.n
+    this.firing++
+    let rolled = false
+    try {
+      await this.showCapture(cap)
+      await this.call(trig.routine, tframe)
+    } catch (e) {
+      if (e instanceof TsqlError) {
+        e.abortsBatch = true
+        e.inTrigger = true
+      }
+      throw e
+    } finally {
+      this.firing--
+      this.trigStack.pop()
+      this.capStack.pop()
+      if (instead) this.insteadActive.delete(instead)
+      rolled = this.trigRolledBack
+      this.trigRolledBack = saved.rolled
+      this.rowcount = saved.rowcount
+      this.lastError = saved.lastError
+      await this.showCapture(this.capStack[this.capStack.length - 1]).catch(() => undefined)
+    }
+    if (rolled || (this.doomed && !saved.doomed)) {
+      if (!rolled) this.doomed = false
+      const e = new TsqlError(rolled ? TRIGGER_ROLLBACK : TRIGGER_DOOMED, rolled ? 3609 : 3616, 16, rolled ? 1 : 2, 0, null, true)
+      e.inTrigger = true
+      throw e
+    }
+  }
+
+  // ---- Cursors ----
+
+  private cursorOf(name: string, frame: Frame): Cursor {
+    const key = name.toLowerCase()
+    const c = frame.cursors?.get(key) ?? this.cursors.get(key)
+    if (!c) throw new TsqlError(`A cursor with the name '${name}' does not exist.`, 16916, 16, 1)
+    return c
+  }
+
+  private async declareCursor(node: Extract<Node, { k: 'cursor' }>, frame: Frame) {
+    const scope = node.local ? (frame.cursors ??= new Map()) : this.cursors
+    const key = node.name.toLowerCase()
+    if (scope.has(key)) throw new TsqlError(`A cursor with the name '${node.name}' already exists.`, 16915, 16, 1)
+    scope.set(key, { name: node.name, select: node.select, frame, table: null, pos: -1, rows: 0, columns: [] })
+    if (!node.static && !this.said.has('dynamic')) {
+      this.said.add('dynamic')
+      this.print("Note: Lab's cursors are STATIC: the rows are read at OPEN, so a DYNAMIC or KEYSET cursor here does not see changes made after it.")
+    }
+    this.rowcount = 0
+  }
+
+  private async cursorOp(node: Extract<Node, { k: 'cursorOp' }>, frame: Frame) {
+    const c = this.cursorOf(node.name, frame)
+    if (node.op === 'open') {
+      if (c.table) throw new TsqlError('The cursor is already open.', 16905, 16, 1)
+      const sqls = await this.translate(c.select, c.frame, true)
+      await this.system(c.select)
+      const table = `__lab_cursor_${++this.cursorSeq}`
+      this.cursorTables.add(table)
+      // Numbered in the order the SELECT gave them (inside a transaction DuckDB's rowids of new rows don't start at 0).
+      await this.query(`CREATE OR REPLACE TEMP TABLE ${table}_raw AS ${sqls[sqls.length - 1]}`, c.select)
+      await this.query(`CREATE OR REPLACE TEMP TABLE ${table} AS SELECT row_number() OVER (ORDER BY rowid) - 1 AS __lab_n, * FROM ${table}_raw`, c.select)
+      await this.engine.query(`DROP TABLE IF EXISTS ${table}_raw`)
+      c.table = table
+      c.pos = -1
+      c.columns = (await this.engine.query(`SELECT * EXCLUDE (__lab_n) FROM ${table} LIMIT 0`)).columns
+      c.rows = Number((await this.engine.query(`SELECT count(*) FROM ${table}`)).get(0, 0))
+      this.rowcount = 0
+      return
+    }
+    if (node.op === 'close' && !c.table) throw new TsqlError('Cursor is not open.', 16917, 16, 2)
+    if (c.table) {
+      await this.engine.query(`DROP TABLE IF EXISTS ${c.table}`).catch(() => undefined)
+      this.cursorTables.delete(c.table)
+      c.table = null
+    }
+    if (node.op === 'deallocate') {
+      const key = node.name.toLowerCase()
+      if (frame.cursors?.get(key) === c) frame.cursors.delete(key)
+      else this.cursors.delete(key)
+    }
+  }
+
+  private async fetch(node: Extract<Node, { k: 'fetch' }>, frame: Frame) {
+    if (node.direction !== 'NEXT') throw new TsqlError(REFUSED['scroll cursor'], 50000, 16, 1, 0, null, true)
+    const c = this.cursorOf(node.name, frame)
+    if (!c.table) throw new TsqlError('Cursor is not open.', 16917, 16, 2)
+    if (node.into.length && node.into.length !== c.columns.length) throw new TsqlError('Cursorfetch: The number of variables declared in the INTO list must match that of selected columns.', 16924, 16, 1)
+    const refs = node.into.map((v) => this.lookup(v, frame))
+    c.pos = Math.min(c.pos + 1, c.rows)
+    if (c.pos >= c.rows) {
+      this.fetchStatus = -1
+      this.rowcount = 0
+      return
+    }
+    this.fetchStatus = 0
+    this.rowcount = 1
+    if (!refs.length) {
+      this.results.push(await this.query(`SELECT * EXCLUDE (__lab_n) FROM ${c.table} WHERE __lab_n = ${c.pos}`, 'FETCH'))
+      if (!this.nocount) this.print(ROWS(1))
+      return
+    }
+    for (const [i, ref] of refs.entries()) {
+      const [sql] = await this.translate(`SELECT CAST([${c.columns[i].replace(/]/g, ']]')}] AS ${ref.t}) FROM ${c.table}`, frame)
+      await this.query(`SET VARIABLE ${ref.v} = (${sql} WHERE __lab_n = ${c.pos})`, `FETCH ${node.name}`)
+    }
+  }
+
+  private async dropLocalCursors(frame: Frame) {
+    if (!frame.cursors) return
+    for (const c of frame.cursors.values()) {
+      if (!c.table) continue
+      await this.engine.query(`DROP TABLE IF EXISTS ${c.table}`).catch(() => undefined)
+      this.cursorTables.delete(c.table)
+    }
+    frame.cursors.clear()
   }
 
   /** SELECT @a = x, @b = y FROM …: the last row's values (none: the variables keep theirs), as in SQL Server. */
@@ -897,12 +1471,14 @@ export function toTsqlError(e: unknown, statement: string): TsqlError {
 
 const WHERE = 'Practise it in SQL Server (Express or Developer edition, Docker, or the Azure SQL free tier).'
 const REFUSED: Record<string, string> = {
-  cursor: `Lab does not run cursors (DECLARE … CURSOR, OPEN, FETCH): a set-based query (UPDATE … FROM, a window function) usually does the same here. ${WHERE}`,
+  cursor: `Lab runs cursors declared by name (DECLARE c CURSOR FOR SELECT …, OPEN, FETCH NEXT FROM c INTO @a, CLOSE, DEALLOCATE), not cursor variables (DECLARE @c CURSOR). ${WHERE}`,
+  'updatable cursor': `Lab's cursors are read-only (FOR UPDATE, OPTIMISTIC, SCROLL_LOCKS and WHERE CURRENT OF are not in Lab): write the UPDATE or DELETE with a WHERE on the key you fetched. ${WHERE}`,
+  'scroll cursor': `Lab's cursors only go forward (FETCH NEXT): SCROLL and FETCH PRIOR / FIRST / LAST / ABSOLUTE / RELATIVE are not in Lab. ${WHERE}`,
+  'ddl trigger': `Lab runs DML triggers (ON a table, for INSERT, UPDATE, DELETE), not DDL triggers (ON DATABASE / ALL SERVER). ${WHERE}`,
   'table variable': `Lab does not run table variables (DECLARE @t TABLE): use a temporary table (CREATE TABLE #t …) instead. ${WHERE}`,
   dynamic: `Lab does not run dynamic SQL (EXEC('…'), sp_executesql): write the statement itself. ${WHERE}`,
   goto: `Lab does not run GOTO and labels: use WHILE, BREAK and IF instead. ${WHERE}`,
   waitfor: `Lab does not run WAITFOR. ${WHERE}`,
-  triggers: 'Triggers are not in Lab yet (planned: stage C of the T-SQL interpreter).',
 }
 
 /** Runs a T-SQL script with the interpreter. */
