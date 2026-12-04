@@ -206,24 +206,264 @@ def _create_type(text):
 
 
 def _cascades(tree, notes):
-    """ON DELETE / ON UPDATE CASCADE | SET NULL | SET DEFAULT: DuckDB does not read them, so the key stays and the action goes."""
+    """ON DELETE / ON UPDATE CASCADE | SET NULL | SET DEFAULT: DuckDB does not read them, so the key stays and the action goes.
+    Every key of a CREATE TABLE / ALTER TABLE is remembered (_STATE["fks"]) so that a later DELETE in the T-SQL tab can carry
+    the action out itself (see "Referential actions" below), and the entry says which to keep for later Runs (fkActions)."""
+    child = None
+    if isinstance(tree, exp.Create) and tree.args.get("kind") == "TABLE" and isinstance(tree.this, exp.Schema):
+        child = tree.this.this
+        _remember_pk(tree)
+        key = _key(child)
+        _STATE["fks"] = [fk for fk in _STATE["fks"] if fk["child"] != key]  # the table is made anew: its old keys are gone
+    elif isinstance(tree, exp.Alter) and isinstance(tree.this, exp.Table):
+        child = tree.this
     for ref in tree.find_all(exp.Reference):
         options = ref.args.get("options") or []
+        table = ref.this.this.name if isinstance(ref.this, exp.Schema) else ref.this.name
+        actions = {"delete": "NO ACTION", "update": "NO ACTION"}
+        for o in options:
+            om = re.match(r"on\s+(delete|update)\s+(cascade|set\s+null|set\s+default|no\s+action)", str(o).strip(), re.IGNORECASE)
+            if om:
+                actions[om.group(1).lower()] = re.sub(r"\s+", " ", om.group(2).upper())
+        if child is not None:
+            _remember_fk(child, ref, actions)
         if not options:
             continue
         ref.set("options", [])
-        table = ref.this.this.name if isinstance(ref.this, exp.Schema) else ref.this.name
-        for o in options:
-            om = re.match(r"on\s+(delete|update)\s+(cascade|set\s+null|set\s+default)", str(o).strip(), re.IGNORECASE)
-            if not om:
+        for when in ("delete", "update"):
+            action = actions[when].lower()
+            if action == "no action":
                 continue
-            when, action = om.group(1).lower(), re.sub(r"\s+", " ", om.group(2).lower())
             if when == "delete":
                 does = {"cascade": "delete the rows that refer to it here as well", "set null": "set the key to NULL in the rows that refer to it here", "set default": "set the key to its default in the rows that refer to it here"}[action]
-                fix = "delete (or change) the rows here first, then the parent row, each DELETE on its own and not inside one BEGIN … COMMIT (in a transaction DuckDB still sees the old child rows and rejects the parent's DELETE)"
-                notes.append(f"ON DELETE {action.upper()} left out, the foreign key stays (NO ACTION): DuckDB has no referential actions. In SQL Server deleting a {table} row would {does}; here that DELETE is rejected. So a DELETE that SQL Server carries down a chain of CASCADE keys (FESTIVALS → EDITIONS → CONCERTS on the slides) stops here with a foreign key error: that is DuckDB, not a mistake on the slide. To do it by hand, {fix}.")
+                notes.append(
+                    f"ON DELETE {action.upper()}: DuckDB has no referential actions, so the foreign key itself is NO ACTION and Lab carries the action out. "
+                    f"In a T-SQL tab, deleting a {table} row will {does}: Lab runs those statements itself before the DELETE, "
+                    "down the whole chain of keys (see the DELETE's translation). Outside the T-SQL tab, and inside BEGIN TRAN … COMMIT, "
+                    "the DELETE of a row that is still referred to is rejected instead."
+                )
+            elif action == "cascade":
+                notes.append(f"ON UPDATE CASCADE left out, the foreign key stays (NO ACTION): DuckDB has no referential actions. In SQL Server changing a key in {table} would carry the change to the rows that refer to it here; in DuckDB an UPDATE of a key that rows here still refer to is rejected (Lab does not carry this one out).")
             else:
-                notes.append(f"ON UPDATE {action.upper()} left out, the foreign key stays (NO ACTION): DuckDB has no referential actions. In SQL Server changing a key in {table} would carry the change to the rows that refer to it here; in DuckDB an UPDATE of a key that rows here still refer to is rejected.")
+                notes.append(f"ON UPDATE {action.upper()}: DuckDB has no referential actions, so the foreign key itself is NO ACTION. In a T-SQL tab, before an UPDATE that changes a key in {table}, Lab sets the key of the rows that refer to it here to {'NULL' if action == 'set null' else 'its default'} itself.")
+
+
+# ---- Referential actions: Lab carries out ON DELETE CASCADE / SET NULL / SET DEFAULT (T-SQL tab only) ----
+# DuckDB's foreign keys only block. In the T-SQL tab (context "fks"), a DELETE of a table that other tables refer to with an
+# action becomes several statements: the rows to delete are written down first (temporary tables, by rowid, down the chain),
+# a key without an action that still refers to one of them stops everything before anything changes (SQL Server's message),
+# then SET NULL / SET DEFAULT, then the child DELETEs deepest first, then the DELETE itself. Outside a transaction DuckDB takes
+# that order; inside BEGIN TRAN it still sees the child rows deleted earlier in the transaction and rejects the parent.
+CASCADE_DEPTH = 32  # SQL Server's nesting limit
+
+
+def _remember_pk(tree):
+    key = _key(tree.this.this)
+    cols = []
+    for item in tree.this.expressions:
+        if isinstance(item, exp.ColumnDef) and any(isinstance(c.args.get("kind"), exp.PrimaryKeyColumnConstraint) for c in item.args.get("constraints") or []):
+            cols.append(item.name)
+        for pk in item.find_all(exp.PrimaryKey):
+            cols.extend(c.name for c in pk.expressions)
+    if cols:
+        _STATE["pks"][key] = cols
+
+
+def _remember_fk(child, ref, actions):
+    """One foreign key of this script, as the T-SQL tab's DELETE needs it."""
+    con = ref.parent
+    while con is not None and not isinstance(con, (exp.ColumnDef, exp.ForeignKey)):
+        con = con.parent
+    if isinstance(con, exp.ColumnDef):
+        cols = [con.name]
+    elif isinstance(con, exp.ForeignKey):
+        cols = [c.name for c in con.expressions]
+    else:
+        return
+    named = ref.find_ancestor(exp.Constraint)
+    parent = ref.this.this if isinstance(ref.this, exp.Schema) else ref.this
+    if not isinstance(parent, exp.Table):
+        return
+    if not parent.args.get("db") and child.args.get("db") and child.db.lower() != "dbo":
+        parent = exp.to_table(f"{child.db}.{parent.name}")  # DuckDB keys stay in one schema
+    pcols = [c.name for c in ref.this.expressions] if isinstance(ref.this, exp.Schema) else []
+    _STATE["fks"].append({
+        "child": _key(child), "childSql": _plain(child), "columns": cols,
+        "parent": _key(parent), "refColumns": pcols,
+        "onDelete": actions["delete"], "onUpdate": actions["update"],
+        "name": named.name if named is not None and named.name else None,
+        "script": True,
+    })
+
+
+def _plain(table):
+    """A table's DuckDB name without alias, dbo left out."""
+    t = exp.Table(this=table.this.copy(), db=table.args["db"].copy() if table.args.get("db") and table.db.lower() != "dbo" else None)
+    return t.sql(dialect="duckdb")
+
+
+def _fk_actions(source_fks):
+    """fkActions of a statement: the keys it made, for the T-SQL tab to keep (see core/fkActions.ts)."""
+    return [{k: fk[k] for k in ("childSql", "columns", "parent", "refColumns", "onDelete", "onUpdate", "name")} for fk in source_fks]
+
+
+def _children(key):
+    """The keys that refer to a table ('schema.table'): this script's first, then what the database holds."""
+    mine = [fk for fk in _STATE["fks"] if fk["parent"] == key]
+    made = {fk["child"] for fk in _STATE["fks"]}
+    theirs = [fk for fk in _STATE["db_fks"] if fk["parent"] == key and fk["child"] not in made]
+    return mine + theirs
+
+
+def _parent_key(table):
+    """The 'schema.table' a DELETE target names, looking where DuckDB looks (main, then demo) for a name without a schema."""
+    key = _key(table)
+    if table.args.get("db"):
+        return key
+    known = {fk["parent"] for fk in _STATE["fks"] + _STATE["db_fks"]} | set(_STATE["pks"])
+    for schema in ("main", "demo"):
+        k = f"{schema}.{table.name.lower()}"
+        if k in known:
+            return k
+    return key
+
+
+def _ref_columns(fk):
+    if fk["refColumns"]:
+        return fk["refColumns"]
+    return _STATE["pks"].get(fk["parent"]) or _STATE["db_pks"].get(fk["parent"]) or []
+
+
+def _q(name):
+    return exp.to_identifier(name).sql(dialect="duckdb")
+
+
+def _sql_text(text):
+    return "'" + text.replace("'", "''") + "'"
+
+
+def _match(fk, snap):
+    return " AND ".join(f"s.{_q(p)} = c.{_q(c)}" for c, p in zip(fk["columns"], _ref_columns(fk)))
+
+
+def _shown(name):
+    """The table's own name for a message: no schema, no quotes."""
+    return name.split(".")[-1].strip('"')
+
+
+def _snap():
+    _STATE["snap"] += 1
+    return f"__lab_cascade_{_STATE['snap']}"
+
+
+def _cascade_delete(tree, notes):
+    """(statements before, the DELETE to run, statements after) for a DELETE in the T-SQL tab; the DELETE as it was when
+    no key with an action refers to its table."""
+    if not _STATE["cascade"] or not isinstance(tree, exp.Delete) or not isinstance(tree.this, exp.Table):
+        return [], tree, []
+    target = tree.this
+    root = _parent_key(target)
+    if not any(fk["onDelete"] != "NO ACTION" for fk in _children(root)):
+        return [], tree, []
+    ref = target.alias_or_name
+    src = target.copy()
+    using = tree.args.get("using") or []
+    sel = exp.select(exp.alias_(exp.column("rowid", table=ref), "__lab_rowid"), exp.column(exp.Star(), table=ref)).distinct()
+    sel = sel.from_(src)
+    for u in using:
+        sel = sel.join(u.copy())
+    if tree.args.get("where"):
+        sel = sel.where(tree.args["where"].this.copy())
+    first = _snap()
+    snaps = [f"CREATE OR REPLACE TEMP TABLE {first} AS {sel.sql(dialect='duckdb')}"]
+    by_table = {root: [first]}
+    names = {root: target.name}
+    guards, updates, deletes, done = [], [], [], []
+
+    def visit(key, snap, path):
+        if len(path) > CASCADE_DEPTH:
+            raise Refused(f"More than {CASCADE_DEPTH} levels of ON DELETE CASCADE: Lab stops here, as SQL Server stops nesting at {CASCADE_DEPTH}. Nothing was deleted.")
+        for fk in _children(key):
+            if not _ref_columns(fk) or len(_ref_columns(fk)) != len(fk["columns"]):
+                notes.append(f"The key from {fk['childSql']} to this table names no columns Lab could find, so its {fk['onDelete']} is not carried out.")
+                continue
+            action = fk["onDelete"]
+            child = fk["childSql"]
+            cond = f"EXISTS (SELECT 1 FROM {snap} AS s WHERE {_match(fk, snap)})"
+            if action == "CASCADE":
+                if fk["child"] in path:
+                    chain = " → ".join([names.get(p, _shown(p)) for p in path] + [_shown(fk["childSql"])])
+                    raise Refused(f"The ON DELETE CASCADE keys go round in a circle ({chain}). SQL Server refuses such keys when the table is made (error 1785, \"may cause cycles or multiple cascade paths\"), so this DELETE has no SQL Server answer: Lab ran nothing. Make one of the keys NO ACTION.")
+                s2 = _snap()
+                snaps.append(f"CREATE OR REPLACE TEMP TABLE {s2} AS SELECT DISTINCT c.rowid AS __lab_rowid, c.* FROM {child} AS c WHERE {cond}")
+                by_table.setdefault(fk["child"], []).append(s2)
+                names[fk["child"]] = _shown(fk["childSql"])
+                visit(fk["child"], s2, path + [fk["child"]])
+                deletes.append(f"DELETE FROM {child} WHERE rowid IN (SELECT __lab_rowid FROM {s2})")
+                done.append(f"{_shown(child)}: rows deleted (CASCADE)")
+            elif action in ("SET NULL", "SET DEFAULT"):
+                value = "NULL" if action == "SET NULL" else "DEFAULT"
+                sets = ", ".join(f"{_q(c)} = {value}" for c in fk["columns"])
+                updates.append(f"UPDATE {child} AS c SET {sets} WHERE {cond}")
+                done.append(f"{_shown(child)}: {', '.join(fk['columns'])} set to {value} ({action})")
+            else:
+                guards.append((fk, snap))
+
+    visit(root, first, [root])
+    checks = []
+    for fk, snap in guards:
+        cond = f"EXISTS (SELECT 1 FROM {snap} AS s WHERE {_match(fk, snap)})"
+        spared = "".join(f" AND c.rowid NOT IN (SELECT __lab_rowid FROM {s})" for s in by_table.get(fk["child"], []))
+        name = fk.get("name") or f"FK_{_shown(fk['childSql'])}_{_shown(fk['parent']).upper()}"
+        msg = (f"The DELETE statement conflicted with the REFERENCE constraint \"{name}\". The conflict occurred in table \"dbo.{_shown(fk['childSql'])}\", "
+               f"column '{fk['columns'][0]}'. The statement has been terminated. (Lab checked this before changing anything: no row was deleted.)")
+        checks.append(f"SELECT error({_sql_text(msg)}) FROM {fk['childSql']} AS c WHERE {cond}{spared} LIMIT 1")
+    plain = target.copy()
+    plain.set("alias", None)
+    main = exp.Delete(this=plain, where=exp.Where(this=exp.In(this=exp.column("rowid"), query=exp.Subquery(this=exp.select("__lab_rowid").from_(first)))))
+    drops = [f"DROP TABLE IF EXISTS {s}" for s in [first] + [x for k, v in by_table.items() if k != root for x in v] + [x for x in by_table.get(root, [])[1:]]]
+    drops = list(dict.fromkeys(drops))
+    notes.append(
+        "ON DELETE actions carried out by Lab (DuckDB has none): the rows to delete are written down first, a key without an action that still "
+        "refers to one of them stops everything before any change, then " + "; ".join(done) + ", then this DELETE. SQL Server does it in one statement; "
+        "here each part runs on its own, and the row count shown is this table's rows only."
+    )
+    if _STATE["tran"]:
+        notes.append("Inside BEGIN TRAN DuckDB still sees the child rows deleted earlier in the same transaction and rejects the parent's DELETE with a foreign key error. Run this DELETE outside a transaction (end it with COMMIT or ROLLBACK first).")
+    return snaps + checks + updates + deletes, main, drops
+
+
+def _cascade_update(tree, notes):
+    """ON UPDATE SET NULL / SET DEFAULT before an UPDATE that changes a referenced key; a note for ON UPDATE CASCADE."""
+    if not _STATE["cascade"] or not isinstance(tree, exp.Update) or not isinstance(tree.this, exp.Table):
+        return []
+    target = tree.this
+    root = _parent_key(target)
+    changed = {eq.this.name.lower() for eq in tree.expressions if isinstance(eq, exp.EQ) and isinstance(eq.this, exp.Column)}
+    hit = [fk for fk in _children(root) if fk["onUpdate"] != "NO ACTION" and changed & {c.lower() for c in _ref_columns(fk)}]
+    if not hit:
+        return []
+    out = []
+    ref = target.alias_or_name
+    sel = exp.select(exp.column(exp.Star(), table=ref)).distinct().from_(target.copy())
+    f = tree.args.get("from_")
+    if f is not None:
+        sel = sel.join(f.this.copy())
+    if tree.args.get("where"):
+        sel = sel.where(tree.args["where"].this.copy())
+    snap = None
+    for fk in hit:
+        if fk["onUpdate"] == "CASCADE":
+            notes.append(f"ON UPDATE CASCADE from {fk['childSql']} is not carried out: DuckDB cannot change a key that rows still refer to, so this UPDATE is rejected where SQL Server would change {fk['childSql']} too.")
+            continue
+        if snap is None:
+            snap = _snap()
+            out.append(f"CREATE OR REPLACE TEMP TABLE {snap} AS {sel.sql(dialect='duckdb')}")
+        value = "NULL" if fk["onUpdate"] == "SET NULL" else "DEFAULT"
+        sets = ", ".join(f"{_q(c)} = {value}" for c in fk["columns"])
+        out.append(f"UPDATE {fk['childSql']} AS c SET {sets} WHERE EXISTS (SELECT 1 FROM {snap} AS s WHERE {_match(fk, snap)})")
+        notes.append(f"ON UPDATE {fk['onUpdate']} carried out by Lab: before this UPDATE, the rows of {fk['childSql']} that refer to the changed keys get {value}.")
+    return out
 
 
 def _nullable_unique(tree, notes):
@@ -458,6 +698,9 @@ def _peel_databases(text):
         text = m.group(1) + text[m.end():]
 
 
+_TRAN = re.compile(r"(?:\s|--[^\n]*|/\*.*?\*/)*(begin\s+(?:tran|transaction)\b|commit\b|rollback\b)", re.IGNORECASE | re.DOTALL)
+
+
 def translate(script, pretty_multiline=True, context=None):
     """[{source, at, target, notes, error, database?}] per statement; target is None when it could not be read.
     context (the T-SQL tab passes it): {"ints": True, "columns": {"schema.table": {"column": "INTEGER"}}} turns on
@@ -466,6 +709,9 @@ def translate(script, pretty_multiline=True, context=None):
     result = []
     for source, at, batch in _statements(script):
         _STATE["batch"] = batch
+        head = _TRAN.match(source)
+        if head:
+            _STATE["tran"] = head.group(1).lower().startswith("begin")
         whole = source.strip()
         text, dbs = _peel_databases(whole)
         text, identity_lines = _IDENTITY_LINE.subn("", text)
@@ -534,6 +780,7 @@ def _translate_one(text, at, pretty_multiline):
             skipped = refused = False
             if len(parsed) > 1:
                 _handler.items = []
+            fks_before = len(_STATE["fks"])
             try:
                 pretty = pretty_multiline and "\n" in piece
                 identity = []
@@ -556,6 +803,9 @@ def _translate_one(text, at, pretty_multiline):
                 entry["refused"] = True
             if error is None and identity:
                 entry["identity"] = identity
+            made = [fk for fk in _STATE["fks"][fks_before:] if fk.get("script")]
+            if error is None and _STATE["cascade"] and made:
+                entry["fkActions"] = _fk_actions(made)
             result.append(entry)
     return result
 
@@ -577,7 +827,14 @@ def _duckdb_sql(tree, notes, pretty):
     _update_join(tree, notes)
     if isinstance(tree, exp.Insert):
         _remember_insert(tree)
-    return tree.sql(dialect="duckdb", pretty=pretty, unsupported_level=ErrorLevel.WARN)
+    if isinstance(tree, exp.Drop) and str(tree.args.get("kind") or "").upper() == "TABLE" and isinstance(tree.this, exp.Table):
+        gone = _key(tree.this)
+        _STATE["fks"] = [fk for fk in _STATE["fks"] if gone not in (fk["child"], fk["parent"])]
+        _STATE["db_fks"] = [fk for fk in _STATE["db_fks"] if gone not in (fk["child"], fk["parent"])]
+    before, tree, after = _cascade_delete(tree, notes)
+    before = before + _cascade_update(tree, notes)
+    sql = tree.sql(dialect="duckdb", pretty=pretty, unsupported_level=ErrorLevel.WARN)
+    return ";\n".join(before + [sql] + after)
 
 
 def _drop_constraints(tree, notes):
@@ -600,7 +857,8 @@ def _drop_constraints(tree, notes):
 
 
 # ---- What the translation remembers across the statements of one script (reset by translate()) ----
-_STATE = {"ints": False, "columns": {}, "tables": {}, "seqs": {}, "batch": 0, "last_insert": None, "params": {}, "table_macros": set()}
+_STATE = {"ints": False, "columns": {}, "tables": {}, "seqs": {}, "batch": 0, "last_insert": None, "params": {}, "table_macros": set(),
+          "cascade": False, "fks": [], "db_fks": [], "pks": {}, "db_pks": {}, "snap": 0, "tran": False}
 
 
 def _reset(context):
@@ -614,7 +872,25 @@ def _reset(context):
         last_insert=None,
         params={},
         table_macros=set(),
+        cascade="fks" in context,
+        fks=[],
+        db_fks=[_db_fk(fk) for fk in context.get("fks") or []],
+        pks={},
+        db_pks={k.lower(): v for k, v in (context.get("pks") or {}).items()},
+        snap=0,
+        tran=bool(context.get("inTransaction")),
     )
+
+
+def _db_fk(fk):
+    """A key the database holds (from the T-SQL tab: core/fkActions.ts)."""
+    child = fk["child"].lower()
+    schema, name = child.split(".", 1)
+    return {
+        "child": child, "childSql": fk.get("childSql") or (_q(name) if schema == "main" else f"{_q(schema)}.{_q(name)}"),
+        "columns": fk.get("columns") or [], "parent": fk["parent"].lower(), "refColumns": fk.get("refColumns") or [],
+        "onDelete": fk.get("onDelete") or "NO ACTION", "onUpdate": fk.get("onUpdate") or "NO ACTION", "name": fk.get("name"),
+    }
 
 
 def _key(table):
@@ -1151,6 +1427,8 @@ def _source_column(src, name):
         if sel is None:
             key = _key(src)
             cols = _STATE["tables"][key] if key in _STATE["tables"] else _STATE["columns"].get(key)
+            if cols is None and not src.args.get("db"):
+                cols = _STATE["columns"].get(f"demo.{src.name.lower()}")  # DuckDB's search path: main, then demo
             if cols is None:
                 return None
             return cols.get(name, _MISSING)

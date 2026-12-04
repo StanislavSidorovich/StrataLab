@@ -98,11 +98,62 @@ export function constraintHint(error: string, statement = ''): string | null {
       )
     return (
       'Rows in another table still refer to this one. SQL Server rejects this DELETE too, unless that foreign key says ON DELETE CASCADE or SET NULL: ' +
-      'DuckDB has no such actions, so Lab leaves them out (see the T-SQL → DuckDB notes). Delete the rows that refer to it first, then this one, ' +
-      'each DELETE on its own and not inside one BEGIN … COMMIT (in a transaction DuckDB still sees the deleted rows).'
+      'DuckDB has no such actions; a T-SQL tab carries them out itself for keys made there with CREATE TABLE (see the T-SQL → DuckDB notes), other tabs do not. ' +
+      'Here, delete the rows that refer to it first, then this one, each DELETE on its own and not inside one BEGIN … COMMIT (in a transaction DuckDB still sees the deleted rows).'
     )
   }
   if (/Data contains duplicates on indexed column/i.test(error))
     return 'Rows already in the table repeat this value, so the unique rule cannot be added. SQL Server stops the same way: fix or delete the duplicates first.'
+  return null
+}
+
+/** The statement word SQL Server names in its message: the first INSERT / UPDATE / DELETE / MERGE of the (DuckDB) statement. */
+function dmlVerb(statement: string): string {
+  const code = statement.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, '')
+  // Lab's cascade (translate.py) runs before a DELETE: the error belongs to that DELETE.
+  if (/__lab_cascade_\d+/.test(code)) return /^\s*delete\b/im.test(code) ? 'DELETE' : 'UPDATE'
+  return /\b(insert|update|delete|merge)\b/i.exec(code)?.[1]?.toUpperCase() ?? 'INSERT'
+}
+
+/** The table a statement writes to (INSERT INTO x, UPDATE x, DELETE FROM x), for SQL Server's "in object 'dbo.x'". */
+function targetTable(statement: string): string | null {
+  const code = statement.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, '')
+  // Lab's cascade runs the child statements first: the statement written is the last one before the clean-up.
+  const all = [...code.matchAll(/\b(?:insert\s+into|update|delete\s+from)\s+((?:"[^"]+"|[\w$#]+)(?:\.(?:"[^"]+"|[\w$#]+))?)/gi)].filter((m) => !/^__lab_/i.test(m[1]))
+  const m = /__lab_cascade_\d+/.test(code) ? all.at(-1) : all[0]
+  return m ? m[1].replace(/"/g, '') : null
+}
+
+const dbo = (table: string) => (table.includes('.') ? table : `dbo.${table}`)
+
+/**
+ * A constraint error as SQL Server words it (the T-SQL tab shows it above DuckDB's own text): Msg 547 for a foreign key or a
+ * CHECK, 2627 for a duplicate key, 515 for NULL in a NOT NULL column. SQL Server also names the constraint and the database;
+ * DuckDB's error has neither, so those parts are left out. null for any other error.
+ */
+export function sqlServerError(error: string, statement = ''): string | null {
+  const verb = dmlVerb(statement)
+  const table = targetTable(statement)
+  const own = /(The (?:DELETE|UPDATE|INSERT) statement conflicted with the REFERENCE constraint[^\n]*)/.exec(error)
+  if (own) return `Msg 547, Level 16: ${own[1]}`
+  let m = /key "([^":]+): ([^"]*)" is still referenced by a foreign key/i.exec(error)
+  if (m)
+    return `Msg 547, Level 16: The ${verb === 'UPDATE' ? 'UPDATE' : 'DELETE'} statement conflicted with the REFERENCE constraint. The conflict occurred in a table that refers to ${table ? `"${dbo(table)}"` : 'this one'}, column '${m[1]}' (value ${m[2]}). The statement has been terminated.`
+  m = /key "([^":]+): ([^"]*)" does not exist in the referenced table/i.exec(error)
+  if (m)
+    return `Msg 547, Level 16: The ${verb} statement conflicted with the FOREIGN KEY constraint. The conflict occurred in the referenced table, column '${m[1]}': no row has the value ${m[2]}. The statement has been terminated.`
+  m = /Duplicate key "([^"]*)" violates (primary key|unique) constraint/i.exec(error)
+  if (m) {
+    const kind = m[2].toLowerCase() === 'unique' ? 'UNIQUE KEY' : 'PRIMARY KEY'
+    const value = m[1].replace(/^[^:]+:\s*/, '')
+    return `Msg 2627, Level 14: Violation of ${kind} constraint. Cannot insert duplicate key in object '${table ? dbo(table) : 'the table'}'. The duplicate key value is (${value}). The statement has been terminated.`
+  }
+  m = /PRIMARY KEY or UNIQUE constraint violation: duplicate key "([^"]*)"/i.exec(error)
+  if (m)
+    return `Msg 2627, Level 14: Violation of PRIMARY KEY or UNIQUE KEY constraint. Cannot insert duplicate key in object '${table ? dbo(table) : 'the table'}'. The duplicate key value is (${m[1]}). The statement has been terminated.`
+  m = /CHECK constraint failed on table (\S+) with expression CHECK\((.*)\)\s*$/im.exec(error)
+  if (m) return `Msg 547, Level 16: The ${verb} statement conflicted with the CHECK constraint ${m[2]}. The conflict occurred in table "${dbo(m[1])}". The statement has been terminated.`
+  m = /NOT NULL constraint failed: ([^.\s]+(?:\.[^.\s]+)*)\.([^.\s]+)/i.exec(error)
+  if (m) return `Msg 515, Level 16: Cannot insert the value NULL into column '${m[2]}', table '${dbo(m[1])}'; column does not allow nulls. ${verb === 'INSERT' ? 'INSERT' : 'UPDATE'} fails. The statement has been terminated.`
   return null
 }

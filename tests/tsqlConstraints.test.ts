@@ -10,7 +10,9 @@ import { resolve } from 'node:path'
 import { loadPyodide, type PyodideInterface } from 'pyodide'
 import { SQLGLOT_VERSION, type TranslatedStatement } from '../src/dialects/tsql'
 import { foldKeys, runOrder } from '../src/core/pdScript'
-import { constraintHint } from '../src/core/dialect'
+import { constraintHint, sqlServerError } from '../src/core/dialect'
+import { FK_COMMENTS_SQL, FK_CONSTRAINTS_SQL, fkCommentSql, fkContext, readFkComment, type CommentRow, type ConstraintRow } from '../src/core/fkActions'
+import { voteOptions, warmOptions, type VoteQuestion, type WarmQuestion } from '../src/core/lesson'
 
 const require = createRequire(import.meta.url)
 let py: PyodideInterface
@@ -74,9 +76,9 @@ describe('T-SQL constraints, statement by statement', () => {
     const t = one('create table E (ID int primary key, F int references FESTIVALS (IDFESTIVAL) on delete cascade, G int null, constraint FK_G foreign key (G) references X (ID) on delete set null on update cascade)')
     expect(t.target).toBe('CREATE TABLE E (ID INT PRIMARY KEY, F INT REFERENCES FESTIVALS (IDFESTIVAL), G INT NULL, CONSTRAINT FK_G FOREIGN KEY (G) REFERENCES X (ID))')
     expect(t.notes).toHaveLength(3)
-    expect(t.notes[0]).toMatch(/^ON DELETE CASCADE left out, the foreign key stays \(NO ACTION\).*deleting a FESTIVALS row would delete/)
-    expect(t.notes[0]).toMatch(/each DELETE on its own and not inside one BEGIN … COMMIT/)
-    expect(t.notes[1]).toMatch(/^ON DELETE SET NULL .*set the key to NULL/)
+    expect(t.notes[0]).toMatch(/^ON DELETE CASCADE: DuckDB has no referential actions, so the foreign key itself is NO ACTION and Lab carries the action out.*deleting a FESTIVALS row will delete/)
+    expect(t.notes[0]).toMatch(/inside BEGIN TRAN … COMMIT, the DELETE of a row that is still referred to is rejected/)
+    expect(t.notes[1]).toMatch(/^ON DELETE SET NULL: .*set the key to NULL/)
     expect(t.notes[2]).toMatch(/^ON UPDATE CASCADE/)
   })
 
@@ -196,7 +198,7 @@ describe('a course script, tables and ALTERs in one go', () => {
     expect(notes).toMatch(/part of CREATE TABLE FESTIVALS/)
     expect(notes).toMatch(/Not run: AGE is not a column of ARTISTS/)
     expect(notes).toMatch(/UNIQUE on CITY, which allows NULL/)
-    expect(notes).toMatch(/ON DELETE CASCADE left out/)
+    expect(notes).toMatch(/ON DELETE CASCADE: DuckDB has no referential actions/)
     expect(rows('SELECT DURATION FROM CONCERTS')).toEqual([{ DURATION: 70 }, { DURATION: 70 }, { DURATION: 70 }])
     const constraints = rows("SELECT table_name, constraint_type FROM duckdb_constraints() WHERE schema_name = 'one' AND constraint_type IN ('CHECK', 'UNIQUE', 'FOREIGN KEY') ORDER BY ALL")
     expect(constraints).toEqual(
@@ -296,14 +298,14 @@ describe('the class flow: ALTERs on tables loaded before', () => {
     expect(check).toMatchObject({ target: '' })
     expect(check.notes[0]).toMatch(/^Not run: ARTISTS already exists.*SELECT \* FROM ARTISTS WHERE NOT \(NUMBERPEOPLEONSTAGE > 0\)/)
     expect(guest.notes[0]).toMatch(/^WITH NOCHECK left out/)
-    expect(fk.notes.join('\n')).toMatch(/ON DELETE CASCADE left out[\s\S]*Not run: EDITIONS already exists/)
+    expect(fk.notes.join('\n')).toMatch(/ON DELETE CASCADE: DuckDB has no referential actions[\s\S]*Not run: EDITIONS already exists/)
     expect(df.target).toBe('ALTER TABLE CONCERTS ALTER COLUMN DURATION SET DEFAULT 70')
     expect(all).toMatchObject({ target: '' })
   })
 })
 
 describe('Rock in Rio: a cascade by hand', () => {
-  it('the parent DELETE is rejected; children first, each DELETE on its own, works', () => {
+  it('outside the T-SQL tab the parent DELETE is rejected; children first, each DELETE on its own, works', () => {
     duck.query('CREATE SCHEMA IF NOT EXISTS three; USE three')
     const { statements, errors } = run(
       crlf([
@@ -319,7 +321,7 @@ describe('Rock in Rio: a cascade by hand', () => {
       ]),
     )
     expect(errors).toEqual([])
-    expect(allNotes(statements)).toMatch(/In SQL Server deleting a EDITIONS row would delete the rows that refer to it here as well; here that DELETE is rejected/)
+    expect(allNotes(statements)).toMatch(/deleting a EDITIONS row will delete the rows that refer to it here as well: Lab runs those statements itself/)
     expect(run("DELETE FROM FESTIVALS WHERE NAME = 'Rock in Rio';").errors).toEqual([expect.stringMatching(/still referenced by a foreign key/)])
     const byHand = run(
       crlf([
@@ -377,5 +379,192 @@ describe('exercise 7a: the hacker', () => {
       { pid: 12, author: 2 },
     ])
     duck.query('USE memory.main')
+  })
+})
+
+// ---- Stage A (v0.88.0): what the T-SQL tab adds. tab() runs a script as runSql does there: the keys of the database
+// (with the actions Lab kept in column comments) go to the translator, a failed statement does not stop the script
+// (SSMS), and the keys the script made are kept afterwards.
+function tab(script: string, opts: { inTransaction?: boolean } = {}) {
+  const ctx = fkContext(rows(FK_CONSTRAINTS_SQL) as unknown as ConstraintRow[], rows(FK_COMMENTS_SQL) as unknown as CommentRow[])
+  py.globals.set('_script', script)
+  py.globals.set('_ctx', JSON.stringify({ ints: false, columns: {}, ...ctx, inTransaction: !!opts.inTransaction }))
+  const statements: TranslatedStatement[] = foldKeys(JSON.parse(py.runPython('import json\njson.dumps(translate(_script, context=json.loads(_ctx)))')))
+  const refused = statements.filter((st) => st.error).map((st) => String(st.error))
+  const messages: string[] = []
+  if (!refused.length) {
+    for (const sql of runOrder(statements)) {
+      try {
+        duck.query(sql)
+      } catch (e) {
+        messages.push(sqlServerError(String(e), sql) ?? String(e).split('\n')[0])
+      }
+    }
+    for (const c of fkCommentSql(statements)) duck.query(c)
+  }
+  return { statements, refused, messages, notes: allNotes(statements) }
+}
+const count = (t: string) => Number(rows(`SELECT count(*)::INT AS n FROM ${t}`)[0].n)
+const festivals = () => ({ f: count('FESTIVALS'), e: count('EDITIONS'), c: count('CONCERTS'), t: count('TICKETS'), tNull: count('TICKETS WHERE IDEDITION IS NULL') })
+
+const SCHEMA = [
+  'DROP TABLE IF EXISTS REVIEWS; DROP TABLE IF EXISTS TICKETS; DROP TABLE IF EXISTS CONCERTS; DROP TABLE IF EXISTS EDITIONS; DROP TABLE IF EXISTS FESTIVALS;',
+  'create table FESTIVALS (IDFESTIVAL int identity(1,1) primary key, NAME nvarchar(50) not null)',
+  'create table EDITIONS (IDEDITION int primary key, IDFESTIVAL int not null,',
+  '  constraint FK_EDITIONS_FESTIVALS foreign key (IDFESTIVAL) references FESTIVALS (IDFESTIVAL) on delete cascade)',
+  'create table CONCERTS (IDCONCERT int primary key, IDEDITION int not null references EDITIONS on delete cascade, DURATION smallint)',
+  'create table TICKETS (IDTICKET int primary key, IDEDITION int null constraint FK_TICKETS_EDITIONS references EDITIONS (IDEDITION) on delete set null)',
+  'go',
+  "insert into FESTIVALS (NAME) values (N'Bons Sons'), (N'Rock in Rio')",
+  'insert into EDITIONS values (3, 1), (4, 2), (5, 2)',
+  'insert into CONCERTS values (10, 3, 60), (13, 4, 90), (14, 4, 45), (15, 5, 75)',
+  'insert into TICKETS values (1, 3), (2, 4), (3, 5), (4, NULL)',
+].join('\n')
+
+describe('T-SQL tab: ON DELETE CASCADE / SET NULL carried out by Lab', () => {
+  it('a later Run: the actions come back from the column comments, down the chain, children first', () => {
+    const made = tab(SCHEMA)
+    expect(made.messages).toEqual([])
+    expect(made.statements.flatMap((st) => st.fkActions ?? []).map((fk) => `${fk.childSql}.${fk.columns[0]} ${fk.onDelete}`)).toEqual(['EDITIONS.IDFESTIVAL CASCADE', 'CONCERTS.IDEDITION CASCADE', 'TICKETS.IDEDITION SET NULL'])
+    expect(readFkComment(rows("SELECT comment FROM duckdb_columns() WHERE table_name = 'EDITIONS' AND column_name = 'IDFESTIVAL'")[0].comment)).toEqual([{ ref: 'festivals', cols: ['IDFESTIVAL'], del: 'CASCADE', upd: 'NO ACTION', name: 'FK_EDITIONS_FESTIVALS' }])
+    expect(festivals()).toEqual({ f: 2, e: 3, c: 4, t: 4, tNull: 1 })
+    const del = tab("DELETE FROM FESTIVALS WHERE NAME = N'Rock in Rio';")
+    expect(del.messages).toEqual([])
+    expect(del.notes).toMatch(/ON DELETE actions carried out by Lab.*CONCERTS: rows deleted \(CASCADE\); TICKETS: IDEDITION set to NULL \(SET NULL\); EDITIONS: rows deleted \(CASCADE\), then this DELETE/)
+    // SQL Server: Rock in Rio, its editions 4 and 5, their concerts 13-15 gone; tickets of 4 and 5 kept with a NULL edition
+    expect(festivals()).toEqual({ f: 1, e: 1, c: 1, t: 4, tNull: 3 })
+    expect(rows("SELECT count(*)::INT AS n FROM duckdb_tables() WHERE table_name LIKE '__lab_cascade%'")).toEqual([{ n: 0 }])
+  })
+
+  it('the same script: keys made, rows loaded and the DELETE in one Run (F5)', () => {
+    const r = tab(`${SCHEMA}\ngo\ndelete from EDITIONS where IDEDITION in (3, 4)`)
+    expect(r.messages).toEqual([])
+    expect(festivals()).toEqual({ f: 2, e: 1, c: 1, t: 4, tNull: 3 })
+  })
+
+  it('DELETE … FROM … JOIN, and a DELETE that hits no row (nothing happens, no error)', () => {
+    tab(SCHEMA)
+    expect(tab('DELETE FROM FESTIVALS WHERE IDFESTIVAL = 99').messages).toEqual([])
+    expect(festivals()).toEqual({ f: 2, e: 3, c: 4, t: 4, tNull: 1 })
+    const r = tab('DELETE f FROM FESTIVALS f JOIN EDITIONS e ON e.IDFESTIVAL = f.IDFESTIVAL WHERE e.IDEDITION = 3')
+    expect(r.messages).toEqual([])
+    expect(festivals()).toEqual({ f: 1, e: 2, c: 3, t: 4, tNull: 2 })
+  })
+
+  it('a WHERE that reads the children is taken before they go (the rows are written down first)', () => {
+    tab(SCHEMA)
+    // festivals that have an edition without concerts: none, so nothing is deleted, even though the cascade would empty editions first
+    tab('DELETE FROM FESTIVALS WHERE IDFESTIVAL IN (SELECT e.IDFESTIVAL FROM EDITIONS e WHERE NOT EXISTS (SELECT 1 FROM CONCERTS c WHERE c.IDEDITION = e.IDEDITION))')
+    expect(festivals()).toEqual({ f: 2, e: 3, c: 4, t: 4, tNull: 1 })
+  })
+
+  it('a key without an action stops the whole DELETE before any change, in SQL Server words', () => {
+    tab(SCHEMA)
+    tab('create table REVIEWS (IDREVIEW int primary key, IDCONCERT int constraint FK_REVIEWS_CONCERTS references CONCERTS (IDCONCERT))\ngo\ninsert into REVIEWS values (1, 14)')
+    const r = tab("DELETE FROM FESTIVALS WHERE NAME = 'Rock in Rio'")
+    expect(r.messages).toEqual([
+      `Msg 547, Level 16: The DELETE statement conflicted with the REFERENCE constraint "FK_REVIEWS_CONCERTS". The conflict occurred in table "dbo.REVIEWS", column 'IDCONCERT'. The statement has been terminated. (Lab checked this before changing anything: no row was deleted.)`,
+    ])
+    expect(festivals()).toEqual({ f: 2, e: 3, c: 4, t: 4, tNull: 1 })
+    // Bons Sons has no review: its delete goes through
+    expect(tab("DELETE FROM FESTIVALS WHERE NAME = 'Bons Sons'").messages).toEqual([])
+    expect(festivals()).toEqual({ f: 1, e: 2, c: 3, t: 4, tNull: 2 })
+    duck.query('DROP TABLE REVIEWS')
+  })
+
+  it('SET NULL on a NOT NULL column fails before anything is deleted', () => {
+    tab(SCHEMA.replace('IDEDITION int null constraint', 'IDEDITION int not null default 3 constraint').replace('(4, NULL)', '(4, 3)'))
+    const r = tab('DELETE FROM EDITIONS WHERE IDEDITION = 4')
+    expect(r.messages).toEqual([expect.stringMatching(/^Msg 515, Level 16: Cannot insert the value NULL into column 'IDEDITION', table 'dbo.TICKETS'; column does not allow nulls\. UPDATE fails/)])
+    expect(festivals()).toEqual({ f: 2, e: 3, c: 4, t: 4, tNull: 0 })
+  })
+
+  it('a dataset schema (tables made into it, DELETE with the schema written)', () => {
+    duck.query('CREATE SCHEMA IF NOT EXISTS fest; SET search_path = fest')
+    tab(SCHEMA)
+    duck.query("SET search_path = 'main'")
+    expect(rows("SELECT count(*)::INT AS n FROM duckdb_columns() WHERE schema_name = 'fest' AND comment LIKE 'lab:fk%'")).toEqual([{ n: 3 }])
+    expect(tab("DELETE FROM fest.FESTIVALS WHERE NAME = 'Rock in Rio'").messages).toEqual([])
+    expect(rows('SELECT (SELECT count(*) FROM fest.EDITIONS)::INT AS e, (SELECT count(*) FROM fest.CONCERTS)::INT AS c')).toEqual([{ e: 1, c: 1 }])
+  })
+
+  it('outside the T-SQL tab (no context) nothing changes: the parent DELETE is rejected', () => {
+    tab(SCHEMA)
+    expect(run("DELETE FROM FESTIVALS WHERE NAME = 'Rock in Rio';").errors).toEqual([expect.stringMatching(/still referenced by a foreign key/)])
+  })
+
+  it('inside BEGIN TRAN: a note, and DuckDB rejects the chain (SQL Server would cascade)', () => {
+    tab(SCHEMA)
+    const r = tab("BEGIN TRAN\nDELETE FROM FESTIVALS WHERE NAME = 'Rock in Rio'\nROLLBACK")
+    expect(r.notes).toMatch(/Inside BEGIN TRAN DuckDB still sees the child rows deleted earlier/)
+    expect(r.messages[0]).toMatch(/still referenced|REFERENCE constraint/)
+    expect(festivals()).toEqual({ f: 2, e: 3, c: 4, t: 4, tNull: 1 })
+  })
+
+  it('a key that refers to its own table with CASCADE is refused, as SQL Server refuses to make it', () => {
+    py.globals.set('_script', 'DELETE FROM EMP WHERE ID = 1')
+    const ctx = { ints: false, columns: {}, pks: { 'main.emp': ['ID'] }, fks: [{ child: 'main.emp', childSql: 'EMP', columns: ['BOSS'], parent: 'main.emp', refColumns: ['ID'], onDelete: 'CASCADE', onUpdate: 'NO ACTION', name: null }] }
+    py.globals.set('_ctx', JSON.stringify(ctx))
+    const [st] = JSON.parse(py.runPython('import json\njson.dumps(translate(_script, context=json.loads(_ctx)))'))
+    expect(st).toMatchObject({ target: null, refused: true })
+    expect(st.error).toMatch(/go round in a circle \(EMP → EMP\).*error 1785/)
+  })
+
+  it('ON UPDATE SET NULL before a key UPDATE; ON UPDATE CASCADE only a note', () => {
+    tab([
+      'DROP TABLE IF EXISTS B; DROP TABLE IF EXISTS A;',
+      'create table A (ID int primary key)',
+      'create table B (ID int primary key, AID int null references A (ID) on update set null)',
+      'go',
+      'insert into A values (1), (2)',
+      'insert into B values (10, 1), (11, 2)',
+    ].join('\n'))
+    const r = tab('UPDATE A SET ID = 5 WHERE ID = 1')
+    expect(r.messages).toEqual([])
+    expect(rows('SELECT ID, AID FROM B ORDER BY ID')).toEqual([{ ID: 10, AID: null }, { ID: 11, AID: 2 }])
+    expect(rows('SELECT ID FROM A ORDER BY ID')).toEqual([{ ID: 2 }, { ID: 5 }])
+  })
+
+  it('the script goes on after a failed statement, as in SSMS; each error in SQL Server words', () => {
+    tab(SCHEMA)
+    const r = tab([
+      "insert into FESTIVALS (NAME) values (N'MEO Kalorama')",
+      'insert into EDITIONS values (3, 1)',
+      'insert into EDITIONS values (6, 42)',
+      'insert into FESTIVALS (NAME) values (NULL)',
+      'insert into EDITIONS values (7, 3)',
+    ].join('\n'))
+    expect(r.messages).toEqual([
+      "Msg 2627, Level 14: Violation of PRIMARY KEY constraint. Cannot insert duplicate key in object 'dbo.EDITIONS'. The duplicate key value is (3). The statement has been terminated.",
+      "Msg 547, Level 16: The INSERT statement conflicted with the FOREIGN KEY constraint. The conflict occurred in the referenced table, column 'IDFESTIVAL': no row has the value 42. The statement has been terminated.",
+      "Msg 515, Level 16: Cannot insert the value NULL into column 'NAME', table 'dbo.FESTIVALS'; column does not allow nulls. INSERT fails. The statement has been terminated.",
+    ])
+    expect(festivals()).toMatchObject({ f: 3, e: 4 })
+  })
+})
+
+describe('SQL Server wording of DuckDB constraint errors', () => {
+  it('maps each kind, keeps others null', () => {
+    expect(sqlServerError('Constraint Error: CHECK constraint failed on table P with expression CHECK((AGE >= 0))', 'INSERT INTO P VALUES (3, -1)')).toBe(
+      'Msg 547, Level 16: The INSERT statement conflicted with the CHECK constraint (AGE >= 0). The conflict occurred in table "dbo.P". The statement has been terminated.',
+    )
+    expect(sqlServerError('Constraint Error: Duplicate key "NAME: a" violates unique constraint.', 'INSERT INTO music.P VALUES (3, 1)')).toMatch(/^Msg 2627, Level 14: Violation of UNIQUE KEY constraint\. Cannot insert duplicate key in object 'music\.P'\. The duplicate key value is \(a\)/)
+    expect(sqlServerError('Constraint Error: PRIMARY KEY or UNIQUE constraint violation: duplicate key "1"', 'INSERT INTO P VALUES (1)')).toMatch(/^Msg 2627.*\(1\)/)
+    expect(sqlServerError('Constraint Error: Violates foreign key constraint because key "PID: 1" is still referenced by a foreign key in a different table.', 'DELETE FROM P WHERE ID = 1')).toMatch(/^Msg 547, Level 16: The DELETE statement conflicted with the REFERENCE constraint\. The conflict occurred in a table that refers to "dbo\.P", column 'PID' \(value 1\)/)
+    expect(sqlServerError('Constraint Error: NOT NULL constraint failed: P.N', 'UPDATE P SET N = NULL')).toMatch(/UPDATE fails/)
+    expect(sqlServerError('Binder Error: Referenced column "x" not found', 'SELECT x FROM t')).toBeNull()
+  })
+})
+
+describe('lesson questions: SQL Server arithmetic only where a question asks for it', () => {
+  it("dialect 'tsql' reaches the options; the translator then gives 5 / 2 = 2, without it 2.5", () => {
+    const q: VoteQuestion = { taskId: 't', question: 'q', right: 'SELECT 5 / 2', wrong: [{ sql: 'SELECT 1', why: 'w' }, { sql: 'SELECT 2', why: 'w' }, { sql: 'SELECT 3', why: 'w' }], why: 'y', dialect: 'tsql' }
+    expect(voteOptions(q, 0).every((o) => o.dialect === 'tsql')).toBe(true)
+    expect(voteOptions({ ...q, dialect: undefined }, 0).some((o) => 'dialect' in o)).toBe(false)
+    const w: WarmQuestion = { id: 'x', topic: 't', level: 'easy', question: 'q', options: [{ text: 'a', why: 'w' }], right: 0, why: 'y' }
+    expect(warmOptions(w).some((o) => 'dialect' in o)).toBe(false)
+    py.globals.set('_script', 'SELECT 5 / 2 AS h')
+    expect(JSON.parse(py.runPython('import json\njson.dumps(translate(_script, context={"ints": True, "columns": {}}))'))[0].target).toBe('SELECT 5 // 2 AS h')
+    expect(JSON.parse(py.runPython('import json\njson.dumps(translate(_script))'))[0].target).toBe('SELECT 5 / 2 AS h')
   })
 })

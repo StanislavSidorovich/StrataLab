@@ -227,6 +227,39 @@ function ResultBody() {
     )
   if (res.status === 'error' && res.error === STOPPED) return <Empty text={`Stopped after ${((res.ms ?? 0) / 1000).toFixed(1)} s, before the query finished.`} />
   if (res.status === 'error') return <ErrorBox error={res.error!} hints={res.hints ?? []} />
+  if (res.messages?.length)
+    return (
+      <div className="h-full flex flex-col">
+        <ScriptErrors lines={res.messages} />
+        <div className="flex-1 min-h-0">
+          <DoneResult />
+        </div>
+      </div>
+    )
+  return <DoneResult />
+}
+
+/** T-SQL tab: the statements that failed while the script went on (SSMS's Messages), above the last result. */
+function ScriptErrors({ lines }: { lines: string[] }) {
+  const [head, ...rest] = lines
+  return (
+    <div className="shrink-0 overflow-auto px-3 py-1.5" style={{ maxHeight: '40%', background: 'var(--danger-soft, var(--warn-soft))', color: 'var(--danger, var(--warn-text))', fontSize: 12.5, borderBottom: '1px solid var(--line)' }} role="status">
+      <div className="flex items-center gap-2">
+        <AlertTriangle size={14} className="shrink-0" />
+        <span>{head}</span>
+      </div>
+      {rest.map((l, i) => (
+        <div key={i} className="mono whitespace-pre-wrap mt-1" style={{ fontSize: 12 }}>
+          {l}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** A finished run's result: the last table a statement returned, or “Done”. */
+function DoneResult() {
+  const res = useLab((s) => s.results[s.activeTab])!
   const t = res.table!
   if (t.numCols === 0 || (t.numRows === 0 && t.schema.fields.length === 1 && t.schema.fields[0].name === 'Count'))
     return <Empty text={`Done in ${res.ms?.toFixed(0)} ms.`} />

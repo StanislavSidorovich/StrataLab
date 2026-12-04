@@ -613,7 +613,7 @@ function QuizView({ qkey, crumb, question, options, why, item, nav }: QuizProps)
         }
         setRuns((r) => ({ ...r, [o.letter]: { status: 'running' } }))
         try {
-          const { table, more } = await runPracticeQuery(o.sql, `lesson-vote-${o.letter}`, () => stopped.current)
+          const { table, more } = await runPracticeQuery(o.sql, `lesson-vote-${o.letter}`, () => stopped.current, undefined, { sqlServerInts: o.dialect === 'tsql' })
           setRuns((r) => ({ ...r, [o.letter]: { status: 'done', text: describeRun(resultRows(table), 3, more) } }))
         } catch (e) {
           const msg = errorLine(e instanceof Error ? e.message : String(e))
@@ -644,7 +644,7 @@ function QuizView({ qkey, crumb, question, options, why, item, nav }: QuizProps)
     }
     setPick({ letter: o.letter, status: 'running' })
     try {
-      const { table, more } = await runPracticeQuery(o.sql, 'lesson-pick', () => seq !== pickSeq.current)
+      const { table, more } = await runPracticeQuery(o.sql, 'lesson-pick', () => seq !== pickSeq.current, undefined, { sqlServerInts: o.dialect === 'tsql' })
       if (seq === pickSeq.current) setPick({ letter: o.letter, status: 'rows', table: table.slice(0, PICK_ROWS), total: table.numRows, more })
     } catch (e) {
       if (seq !== pickSeq.current) return

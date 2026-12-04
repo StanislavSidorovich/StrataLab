@@ -112,6 +112,8 @@ export interface VoteQuestion {
   wrong: [VoteWrong, VoteWrong, VoteWrong]
   /** one or two sentences after Reveal */
   why: string
+  /** 'tsql': the options run with SQL Server's integer arithmetic (5 / 2 = 2, AVG of an integer column an integer), as the T-SQL tab does; without it they keep DuckDB's (2.5) */
+  dialect?: 'tsql'
 }
 
 /** The four queries in a fixed order that differs from question to question: the right one lands on A, B, C or D by `index`, never random. */
@@ -165,6 +167,8 @@ export interface WarmQuestion {
   why: string
   /** the right option's query is meant to give no rows (NOT IN with a NULL) */
   empty?: boolean
+  /** 'tsql': the options run with SQL Server's integer arithmetic, see VoteQuestion.dialect */
+  dialect?: 'tsql'
 }
 
 /** What one option looks like on the slide, for the warm-up and for the vote on code alike. */
@@ -178,15 +182,17 @@ export interface QuizOption {
   mssql?: string
   mssqlOnly?: boolean
   right: boolean
+  /** run with SQL Server's integer arithmetic (the question's `dialect`) */
+  dialect?: 'tsql'
 }
 
 /** An option that is a bit of SQL (`WHERE`, `COUNT(*)`, `s.id IS NULL`, `TOP (5) alone`) is set in the code font; a sentence is not. */
 export const looksLikeCode = (text: string): boolean =>
   /^[A-Z][A-Z ]*( \(.*\))?$/.test(text) || /^(COUNT|SUM|SELECT|TOP \(|NOT (IN|EXISTS)|<> ANY|FULL |LEFT |RIGHT |INNER |CROSS )/.test(text) || /^[a-z_][\w.]*\s*(=|==|<>|IS)\s/.test(text)
 
-export const warmOptions = (q: WarmQuestion): QuizOption[] => q.options.map((o, i) => ({ letter: LETTERS[i], text: o.text, code: looksLikeCode(o.text), sql: o.sql, why: o.why, mssql: o.mssql, mssqlOnly: o.mssqlOnly, right: i === q.right }))
+export const warmOptions = (q: WarmQuestion): QuizOption[] => q.options.map((o, i) => ({ letter: LETTERS[i], text: o.text, code: looksLikeCode(o.text), sql: o.sql, why: o.why, mssql: o.mssql, mssqlOnly: o.mssqlOnly, right: i === q.right, ...(q.dialect ? { dialect: q.dialect } : {}) }))
 
-export const voteOptions = (q: VoteQuestion, index: number): QuizOption[] => arrange(q, index).map((o) => ({ letter: o.letter, text: o.sql, code: true, sql: o.sql, why: o.why, right: o.right }))
+export const voteOptions = (q: VoteQuestion, index: number): QuizOption[] => arrange(q, index).map((o) => ({ letter: o.letter, text: o.sql, code: true, sql: o.sql, why: o.why, right: o.right, ...(q.dialect ? { dialect: q.dialect } : {}) }))
 
 /**
  * An option shows a piece of a query (`GROUP BY status`), but a class needs to see the whole query around it (does it have COUNT(*)? where does it start?).

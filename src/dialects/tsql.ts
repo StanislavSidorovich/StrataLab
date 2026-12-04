@@ -1,6 +1,7 @@
 // T-SQL → DuckDB (stage 4): asks the sqlglot worker to translate a script, statement by statement.
 import { foldKeys, runOrder } from '../core/pdScript'
 import type { TranslateRequest } from './sqlglotWorker'
+import { FK_COMMENTS_SQL, FK_CONSTRAINTS_SQL, fkContext, type CommentRow, type ConstraintRow, type DbFk, type FkAction } from '../core/fkActions'
 
 export interface TranslatedStatement {
   /** the T-SQL as written */
@@ -19,6 +20,8 @@ export interface TranslatedStatement {
   database?: string
   /** IDENTITY columns (start 1, step 1) this CREATE TABLE turned into sequences: see core/identitySync.ts */
   identity?: { sequence: string; table: string; column: string }[]
+  /** Foreign keys this CREATE / ALTER TABLE made, with the actions DuckDB drops (T-SQL tab only): see core/fkActions.ts */
+  fkActions?: FkAction[]
 }
 
 export type TranslatorProgress = 'download' | 'start'
@@ -58,11 +61,21 @@ export const translatorReady = () => loaded
 export interface TranslateContext {
   ints: boolean
   columns: Record<string, Record<string, string>>
+  /** Keys of the database (T-SQL tab): with them, a DELETE carries out ON DELETE CASCADE / SET NULL / SET DEFAULT */
+  fks?: DbFk[]
+  /** Primary keys of the database, 'schema.table' → columns */
+  pks?: Record<string, string[]>
+  /** An earlier Run left a transaction open */
+  inTransaction?: boolean
 }
 
 export interface TranslateOptions {
   /** SQL Server's integer division and AVG, using the column types of the database (the T-SQL tab) */
   sqlServerInts?: boolean
+  /** Carry out the referential actions DuckDB lacks (the T-SQL tab): the keys of the database go to the translator */
+  referentialActions?: boolean
+  /** An earlier Run left a transaction open (a note on what DuckDB does with a cascade inside one) */
+  inTransaction?: boolean
 }
 
 /** Column types of every table loaded now, for TranslateContext; {} when the database can't be asked. */
@@ -82,11 +95,23 @@ async function columnTypes(): Promise<Record<string, Record<string, string>>> {
   return out
 }
 
+/** The keys of the database and the actions Lab kept for them; none when the database can't be asked. */
+async function foreignKeys(): Promise<{ fks: DbFk[]; pks: Record<string, string[]> }> {
+  try {
+    const { query } = await import('../db/engine')
+    const rows = async <T>(sql: string) => (await query(sql)).toArray().map((r) => r.toJSON() as T)
+    return fkContext(await rows<ConstraintRow>(FK_CONSTRAINTS_SQL), await rows<CommentRow>(FK_COMMENTS_SQL))
+  } catch {
+    return { fks: [], pks: {} }
+  }
+}
+
 export async function translateTsql(script: string, progress?: (p: TranslatorProgress) => void, options: TranslateOptions = {}): Promise<TranslatedStatement[]> {
   onProgress = progress ?? null
   const id = ++nextId
   const base = new URL('.', document.baseURI)
-  const context: TranslateContext | undefined = options.sqlServerInts ? { ints: true, columns: await columnTypes() } : undefined
+  let context: TranslateContext | undefined = options.sqlServerInts ? { ints: true, columns: await columnTypes() } : undefined
+  if (options.referentialActions) context = { ints: false, columns: {}, ...context, ...(await foreignKeys()), inTransaction: !!options.inTransaction }
   const req: TranslateRequest = {
     id,
     script,

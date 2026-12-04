@@ -6,7 +6,8 @@ import { applyUpdate } from '../pwa/register'
 import { ROW_LIMIT } from '../core/rowLimit'
 import { loadCatalog, type TableInfo } from '../db/catalog'
 import { closeSource, createTable, openSource, type ImportSource } from '../db/importer'
-import { constraintHint, dialectHints, sqlNameHint, type DialectHint } from '../core/dialect'
+import { constraintHint, dialectHints, sqlNameHint, sqlServerError, type DialectHint } from '../core/dialect'
+import { fkCommentSql } from '../core/fkActions'
 import { qualifiedName, quoteIdent, sqlName, uniqueName } from '../core/sql'
 import { looksLikeTable } from '../core/editorFiles'
 import { DEMO_SCHEMA, DEMO_SQL, DEMO_TABLES, SEARCH_PATH_SQL, WELCOME_SQL } from '../data/demo'
@@ -46,7 +47,7 @@ import { lessonFromHash } from '../core/lesson'
 import { isHomeHash } from '../core/homeLink'
 import { hashWithPipeline, hashWithoutPipeline, pipelineFromHash } from '../core/pipeline'
 import { BOOK_TABLES } from '../data/pyPractice/tables'
-import { duckdbScript, translateTsql, type TranslatedStatement, type TranslatorProgress } from '../dialects/tsql'
+import { duckdbScript, translateTsql, type TranslatedStatement, type TranslateOptions, type TranslatorProgress } from '../dialects/tsql'
 import { copyToPostgres, explainPostgres, getPostgres, postgresCatalog, runPostgres } from '../dialects/postgres'
 import { copyTitle, dialectSwitch, findMatchingTab, rememberClosed } from '../core/tabs'
 import { labName, pythonNotebookForTable, pythonStarter, pythonTableStarter } from '../core/pyStarter'
@@ -140,6 +141,8 @@ export interface TabResult {
   ms?: number
   error?: string
   hints?: DialectHint[]
+  /** T-SQL tab: statements that failed while the script went on, as SSMS does (one entry per failed statement) */
+  messages?: string[]
   /** the SQL that ran (the selection or the whole tab), for “Show more” */
   sql?: string
   /** the most rows the run brought in (src/core/rowLimit.ts) */
@@ -725,6 +728,7 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
   let statements: string[] = [sql]
   let database: string | undefined
   let syncIdentity: string[] = []
+  let keepFkActions: string[] = []
   if (dialect === 'tsql') {
     const translated = await translate(tabId, sql)
     if (!translated) return
@@ -741,6 +745,7 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
     statements = runOrder(translated)
     database = scriptDatabase(translated)
     syncIdentity = identitySyncSql(translated)
+    keepFkActions = fkCommentSql(translated)
     if (!statements.length) {
       // Only CREATE DATABASE / USE / comments: nothing for DuckDB to run.
       const note = translated.flatMap((st) => st.notes)[0]
@@ -781,14 +786,28 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
       // the script's DROPs are given the dataset's name above).
       await query(`SET search_path = '${into}'`)
     }
-    failedAt = statements.length > 1 ? 1 : 'unknown'
-    let { table, more } = await queryLimited(statements[0], tabId, isStopped, limit)
-    for (const [i, st] of statements.slice(1).entries()) {
-      failedAt = i + 2
-      const next = await queryLimited(st, tabId, isStopped, limit)
-      if (next.table.numCols > 0) ({ table, more } = next)
+    let table: Table | undefined
+    let more = false
+    // T-SQL tab: as in SSMS, a statement that fails does not stop the script; its error goes to `messages` and the next
+    // one runs. Not inside a transaction (DuckDB aborts it at the first error) and not for a single statement.
+    const messages: string[] = []
+    let lastError: unknown = null
+    for (const [i, st] of statements.entries()) {
+      failedAt = statements.length > 1 ? i + 1 : 'unknown'
+      try {
+        const next = await queryLimited(st, tabId, isStopped, limit)
+        if (!table || next.table.numCols > 0) ({ table, more } = next)
+      } catch (e) {
+        if (dialect !== 'tsql' || statements.length === 1 || isCancelled(e) || (await inTransaction().catch(() => true))) throw e
+        const raw = String(e instanceof Error ? e.message : e)
+        const server = sqlServerError(raw, st)
+        messages.push(`Statement ${i + 1}: ${server ? `${server}\nDuckDB: ${raw.split('\n')[0]}` : raw.split('\n')[0]}`)
+        addLog({ sql: st, ok: false, text: `T-SQL statement ${i + 1}: ${(server ?? raw).split('\n')[0]}` })
+        lastError = e
+      }
     }
     failedAt = null
+    if (!table) throw lastError ?? new Error('Nothing ran.')
     // IDENTITY columns loaded with their own ids: the next INSERT without an id goes on after the highest one.
     for (const st of syncIdentity) {
       try {
@@ -797,9 +816,18 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
         /* a sequence that is not where it was expected stays as it is */
       }
     }
+    // ON DELETE / ON UPDATE actions of the keys the script made: kept with the table for later Runs (core/fkActions.ts).
+    for (const st of keepFkActions) {
+      try {
+        await query(st)
+      } catch {
+        /* a table the script did not make after all (its CREATE failed): nothing to keep */
+      }
+    }
     const ms = performance.now() - t0
-    set((s) => ({ results: { ...s.results, [tabId]: { status: 'done', table, ms, sql, limit, more } } }))
-    logRun(tabId, { sql, ok: true, text: `${rowsText(table.numRows, more)} · ${ms.toFixed(0)} ms${dialect === 'tsql' ? ' · T-SQL translated to DuckDB' : ''}${into ? ` · ${made.length} tables in the dataset ${into}` : ''}` })
+    const failed = messages.length ? { messages: [`${messages.length} of ${statements.length} statements failed; the others ran, as in SSMS (an error does not stop a script there either).`, ...messages] } : {}
+    set((s) => ({ results: { ...s.results, [tabId]: { status: 'done', table, ms, sql, limit, more, ...failed } } }))
+    logRun(tabId, { sql, ok: !messages.length, text: `${messages.length ? `${messages.length} failed, ` : ''}${rowsText(table.numRows, more)} · ${ms.toFixed(0)} ms${dialect === 'tsql' ? ' · T-SQL translated to DuckDB' : ''}${into ? ` · ${made.length} tables in the dataset ${into}` : ''}` })
     // A transaction the script left open stays open for the next Run: no CHECKPOINT inside it (src/core/transaction.ts).
     const settled = await settleRun(sql, null)
     // Always: the saved database must hold every change (src/db/engine.ts empties the WAL on
@@ -820,9 +848,15 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
     }
     const raw = String(e instanceof Error ? e.message : e)
     const nameHint = sqlNameHint(raw, get().tables)
-    const keyHint = constraintHint(raw, typeof failedAt === 'number' ? statements[failedAt - 1] : sql)
+    const failedSql = typeof failedAt === 'number' ? statements[failedAt - 1] : sql
+    const keyHint = constraintHint(raw, failedSql)
+    const server = dialect === 'tsql' ? sqlServerError(raw, failedSql) : null
+    const wasInTransaction = dialect === 'tsql' && statements.length > 1 && typeof failedAt === 'number' && failedAt < statements.length && (await inTransaction().catch(() => false))
     const rolledBack = (await settleRun(sql, failedAt)).note
-    const error = [raw, nameHint, keyHint, rolledBack].filter(Boolean).join('\n')
+    const xact = wasInTransaction
+      ? 'SSMS would go on with the next statement inside the transaction (unless SET XACT_ABORT ON); DuckDB aborts the whole transaction at the first error, so Lab stopped here.'
+      : null
+    const error = [server ? `${server}\nDuckDB: ${raw}` : raw, nameHint, keyHint, xact, rolledBack].filter(Boolean).join('\n')
     // In a T-SQL tab the hints are what the translation is for; they'd only repeat it.
     set((s) => ({ results: { ...s.results, [tabId]: { status: 'error', error, hints: dialect === 'tsql' ? [] : dialectHints(sql), ms: performance.now() - t0 } } }))
     logRun(tabId, { sql, ok: false, text: raw.split('\n')[0] })
@@ -957,7 +991,7 @@ export async function translate(tabId: string, sql: string): Promise<TranslatedS
   put({ status: 'loading', progress: 'download' })
   try {
     // The T-SQL tab computes with integers as SQL Server does (7 / 2 = 3); practice, lessons and homework don't.
-    const statements = await translateTsql(sql, (progress) => put({ status: 'loading', progress }), { sqlServerInts: true })
+    const statements = await translateTsql(sql, (progress) => put({ status: 'loading', progress }), { sqlServerInts: true, referentialActions: true, inTransaction: transactionLeftOpen })
     put({ status: 'done', statements, ms: performance.now() - t0 })
     return statements
   } catch (e) {
@@ -2658,12 +2692,13 @@ async function loadKaiyo() {
 }
 
 /** Translates T-SQL and runs it on the practice page; throws with the message to show. The last statement with columns is the result. */
-export async function runPracticeQuery(sql: string, tag: string, isStopped: () => boolean, onProgress?: (p: TranslatorProgress) => void) {
+export async function runPracticeQuery(sql: string, tag: string, isStopped: () => boolean, onProgress?: (p: TranslatorProgress) => void, options: TranslateOptions = {}) {
   // the demo shop plan of lesson mode asks for demo.orders and the like: those need the small demo tables, not the whole Kaiyo dataset
   const demo = /\bdemo\./i.test(sql)
   if (!demo || /\bquaera\./i.test(sql)) await ensureKaiyo()
   if (demo) await ensureDemo()
-  const translated = await translateTsql(sql, (p) => onProgress?.(p))
+  // Practice, lessons and homework keep DuckDB's arithmetic unless a question asks for SQL Server's (`dialect: 'tsql'`).
+  const translated = await translateTsql(sql, (p) => onProgress?.(p), options)
   const bad = translated.find((st) => st.error)
   if (bad) throw new Error(bad.refused ? String(bad.error) : `This could not be read as T-SQL: ${bad.error}`)
   const statements = runOrder(translated)
