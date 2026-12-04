@@ -562,7 +562,11 @@ def _sequences(tree, notes, identity):
             kind = c.args.get("kind")
             if not isinstance(kind, IDENTITY):
                 continue
-            seq = f"{table}_{col.name}_seq"
+            # Next to its table (exam.loans → exam.loans_loan_id_seq): dropping the schema takes it along, and
+            # SCOPE_IDENTITY() / IDENT_CURRENT() find it in the table's schema. dbo. means the default schema here.
+            owner = tree.this.this.args.get("db")
+            prefix = f"{owner.sql(dialect='duckdb')}." if owner is not None and owner.name.lower() != "dbo" and not tree.this.this.args.get("catalog") else ""
+            seq = f"{prefix}{table}_{col.name}_seq"
             _STATE["seqs"][key] = (seq, col.name.lower())
             generated = isinstance(kind, exp.GeneratedAsIdentityColumnConstraint)
             start = kind.args.get("start") if generated else None

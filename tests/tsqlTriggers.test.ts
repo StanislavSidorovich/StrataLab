@@ -429,3 +429,49 @@ CREATE TRIGGER trg_big ON BIG AFTER INSERT AS INSERT INTO BIG_LOG SELECT ID, V *
     expect(ms).toBeLessThan(2500)
   })
 })
+
+// Differences found by running the exam prep page's section 7 in SQL Server 2025 (scripts/mssql-compare.ps1), fixed in v0.91.0.
+describe('as SQL Server 2025 does it', () => {
+  it('SCOPE_IDENTITY() after an INSERT in a procedure; @@IDENTITY sees the INSERT a trigger made', async () => {
+    await ok(`CREATE PROCEDURE add_product @name nvarchar(40), @id int OUTPUT AS
+BEGIN
+  INSERT INTO PRODUCTS (NAME, PRICE) VALUES (@name, 1.00);
+  SET @id = SCOPE_IDENTITY();
+END
+GO
+CREATE TRIGGER trg_audit ON PRODUCTS AFTER INSERT AS INSERT INTO AUDIT (WHAT) VALUES ('a'), ('b'), ('c'), ('d'), ('e')`)
+    const r = await ok(`DECLARE @id int
+EXEC add_product @name = N'Mate', @id = @id OUTPUT
+PRINT CONCAT('id ', @id)
+INSERT INTO PRODUCTS (NAME, PRICE) VALUES ('Chai', 2.00)
+SELECT SCOPE_IDENTITY() AS s, @@IDENTITY AS i`)
+    expect(texts(r)).toContain('id 4')
+    expect(r.results.at(-1)!.get(0, 0)).toBe(5)
+    expect(r.results.at(-1)!.get(0, 1)).toBe(10)
+  })
+  it('SELECT @x = … says no "(n rows affected)" but sets @@ROWCOUNT', async () => {
+    const r = await ok('DECLARE @n int\nSELECT @n = ID FROM PRODUCTS ORDER BY ID\nPRINT CONCAT(@@ROWCOUNT, \' \', @n)')
+    expect(texts(r)).toEqual(['3 3'])
+  })
+  it('PRINT with a subquery: Msg 1046 and nothing of the batch runs; the next batch does', async () => {
+    const r = await run("PRINT 'first'\nPRINT (SELECT COUNT(*) FROM PRODUCTS)\nGO\nPRINT 'next'")
+    expect(texts(r)).toEqual(['Msg 1046, Level 15, State 1, Line 2\nSubqueries are not allowed in this context. Only scalar expressions are allowed.', 'next'])
+    const t = await run("CREATE TRIGGER trg_p ON PRODUCTS AFTER UPDATE AS PRINT CONCAT('n ', (SELECT COUNT(*) FROM inserted))")
+    expect(texts(t)[0]).toMatch(/^Msg 1046, Level 15, State 1, Procedure trg_p/)
+    expect(texts(await ok("UPDATE PRODUCTS SET STOCK = 1 WHERE ID = 1"))).toEqual(['(1 row affected)'])
+  })
+  it('a variable set from a subquery of several rows in a trigger: Msg 512, the INSERT undone', async () => {
+    await ok('CREATE TRIGGER trg_one ON PRODUCTS AFTER INSERT AS\nBEGIN\n  DECLARE @n nvarchar(40) = (SELECT NAME FROM inserted);\nEND')
+    const r = await run("INSERT INTO PRODUCTS (NAME, PRICE) VALUES ('A', 1), ('B', 2)")
+    expect(texts(r)[0]).toMatch(/^Msg 512, Level 16, State 1, Procedure trg_one, Line \d+\nSubquery returned more than 1 value\./)
+    expect(values('SELECT count(*) FROM PRODUCTS')).toEqual([[3]])
+  })
+  it('CREATE PROCEDURE twice: Msg 2714 names the object without its schema', async () => {
+    await ok('CREATE SCHEMA shop')
+    await ok("CREATE PROCEDURE shop.p AS PRINT 'first'")
+    const r = await run("CREATE PROCEDURE shop.p AS PRINT 'second'\nGO\nEXEC shop.p")
+    expect(texts(r)).toEqual(["Msg 2714, Level 16, State 3, Line 1\nThere is already an object named 'p' in the database.", 'first'])
+    await ok('DROP PROCEDURE shop.p')
+    duck.query('DROP SCHEMA shop CASCADE')
+  })
+})

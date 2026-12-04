@@ -114,7 +114,7 @@ SELECT @n = NAME, @m = MUSICIANS FROM ARTISTS ORDER BY IDARTIST
 PRINT @n + ' ' + CAST(@m AS varchar(3))
 SELECT @n = NAME FROM ARTISTS WHERE 1 = 0
 PRINT @n`)
-    expect(texts(r)).toEqual(['(3 rows affected)', "O'Brien 5", '(0 rows affected)', "O'Brien"])
+    expect(texts(r)).toEqual(["O'Brien 5", "O'Brien"])
   })
   it('SET @x = (SELECT …) and a variable in WHERE, INSERT and UPDATE', async () => {
     const r = await run(`DECLARE @artist int = (SELECT IDARTIST FROM ARTISTS WHERE NAME = 'Bons')
@@ -202,8 +202,8 @@ PRINT 'after'`)
   })
   it('F5 twice: the same script gives the same answer (no state left from the last Run)', async () => {
     const script = `DECLARE @c int\nSELECT @c = COUNT(*) FROM ARTISTS\nPRINT @c`
-    expect(texts(await run(script))).toEqual(['(1 row affected)', '3'])
-    expect(texts(await run(script))).toEqual(['(1 row affected)', '3'])
+    expect(texts(await run(script))).toEqual(['3'])
+    expect(texts(await run(script))).toEqual(['3'])
   })
   it('cursors and table variables are refused with a reason', async () => {
     const r = await run('DECLARE @t TABLE (a int)')

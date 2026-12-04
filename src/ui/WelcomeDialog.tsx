@@ -8,6 +8,8 @@ import { ACCEPT } from './Sidebar'
 import { AuthorLinks } from './AuthorLinks'
 import { WELCOME_SQL } from '../data/demo'
 import { installApp } from '../pwa/register'
+import { openCourseScript } from './CourseScriptDialog'
+import { SQL_SERVER_SHORT } from './SqlServerNote'
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
 const mod = isMac ? '⌘' : 'Ctrl+'
@@ -187,6 +189,13 @@ export function WelcomeDialog() {
               <b style={{ color: 'var(--text)' }}>Coming from SQL Server or PostgreSQL?</b> Above the editor, press the <b>SQL · DuckDB</b> button and under <b>Write as…</b> pick <b>T-SQL (SQL Server)</b>: your T-SQL is
               translated to DuckDB before it runs, and you see both side by side. <b>PostgreSQL</b> (same menu) runs on a real PostgreSQL in this browser; copy tables into it from a
               table's ⋯ menu.
+            </p>
+            <p>
+              {SQL_SERVER_SHORT}{' '}
+              <button className="underline" style={{ color: 'var(--accent)' }} onClick={() => (closeWelcome(), openCourseScript())}>
+                Load your course script into the T-SQL tab
+              </button>
+              .
             </p>
             <p>
               <b style={{ color: 'var(--text)' }}>Prefer Python?</b> Open a <b>New Python notebook</b> (the + beside the tabs, File, or a table’s ⋯ menu): pandas, matplotlib and seaborn over the same tables, with{' '}

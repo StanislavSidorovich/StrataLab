@@ -16,6 +16,7 @@ import { useFittedZoom } from './useTextZoom'
 import { GenerateDialog } from './GenerateDialog'
 import { CatalogDialog, DatasetProgressCard } from './CatalogDialog'
 import { WelcomeDialog } from './WelcomeDialog'
+import { CourseScriptDialog, openCourseScript } from './CourseScriptDialog'
 import { AboutDialog } from './AboutDialog'
 import { ShareDialog } from './ShareDialog'
 import { PracticeDialog, TaskBar } from './Practice'
@@ -247,6 +248,7 @@ export function App() {
       <DatasetProgressCard />
       <TablesSheet />
       <WelcomeDialog />
+      <CourseScriptDialog />
       <AboutDialog />
       <ShareDialog />
       <PracticeDialog />
@@ -422,6 +424,7 @@ function HelpMenu() {
     ['SQL practice on Kaiyo Trading', () => openPracticeBook('sql')],
     ['Python practice on Kaiyo Trading', () => openPracticeBook('python')],
     ['SQL Server exam prep', () => openPracticeBook('exam')],
+    ['Load your course script (T-SQL)…', () => openCourseScript()],
     ['Power BI practice on Kaiyo Trading', () => openPracticeBook('powerbi')],
     ['Data pipeline on Kaiyo Trading', () => openPipeline('kaiyo-sellout')],
     'separator',

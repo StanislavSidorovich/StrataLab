@@ -145,14 +145,21 @@ export function sqlServerError(error: string, statement = ''): string | null {
   m = /Duplicate key "([^"]*)" violates (primary key|unique) constraint/i.exec(error)
   if (m) {
     const kind = m[2].toLowerCase() === 'unique' ? 'UNIQUE KEY' : 'PRIMARY KEY'
-    const value = m[1].replace(/^[^:]+:\s*/, '')
+    // DuckDB names each key column ("member_id: 1, book_id: 1"); SQL Server gives the values only: (1, 1).
+    const value = m[1].replace(/(^|,\s*)[^:,]+:\s*/g, '$1')
     return `Msg 2627, Level 14: Violation of ${kind} constraint. Cannot insert duplicate key in object '${table ? dbo(table) : 'the table'}'. The duplicate key value is (${value}). The statement has been terminated.`
   }
   m = /PRIMARY KEY or UNIQUE constraint violation: duplicate key "([^"]*)"/i.exec(error)
   if (m)
     return `Msg 2627, Level 14: Violation of PRIMARY KEY or UNIQUE KEY constraint. Cannot insert duplicate key in object '${table ? dbo(table) : 'the table'}'. The duplicate key value is (${m[1]}). The statement has been terminated.`
   m = /CHECK constraint failed on table (\S+) with expression CHECK\((.*)\)\s*$/im.exec(error)
-  if (m) return `Msg 547, Level 16: The ${verb} statement conflicted with the CHECK constraint ${m[2]}. The conflict occurred in table "${dbo(m[1])}". The statement has been terminated.`
+  if (m) {
+    // DuckDB gives the table without its schema; the statement's own name has it (exam.reviews, not dbo.reviews).
+    const own = table && table.split('.').pop()!.replace(/^["[]|["\]]$/g, '').toLowerCase() === m[1].toLowerCase() ? table : m[1]
+    return `Msg 547, Level 16: The ${verb} statement conflicted with the CHECK constraint ${m[2]}. The conflict occurred in table "${dbo(own)}". The statement has been terminated.`
+  }
+  if (/More than one row returned by a subquery used as an expression/i.test(error))
+    return 'Msg 512, Level 16: Subquery returned more than 1 value. This is not permitted when the subquery follows =, !=, <, <= , >, >= or when the subquery is used as an expression. The statement has been terminated.'
   m = /NOT NULL constraint failed: ([^.\s]+(?:\.[^.\s]+)*)\.([^.\s]+)/i.exec(error)
   if (m) return `Msg 515, Level 16: Cannot insert the value NULL into column '${m[2]}', table '${dbo(m[1])}'; column does not allow nulls. ${verb === 'INSERT' ? 'INSERT' : 'UPDATE'} fails. The statement has been terminated.`
   return null

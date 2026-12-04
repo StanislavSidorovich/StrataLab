@@ -2782,7 +2782,11 @@ async function loadKaiyo() {
 }
 
 /** Translates T-SQL and runs it on the practice page; throws with the message to show. The last statement with columns is the result. */
-export async function runPracticeQuery(sql: string, tag: string, isStopped: () => boolean, onProgress?: (p: TranslatorProgress) => void, options: TranslateOptions = {}) {
+/**
+ * `emptyWithColumns` (the SQL practice page): a SELECT that returns no rows comes back with its columns, so "no rows" can
+ * be the right answer, as on the exam prep page (src/ui/examRun.ts). Lessons and homework leave it off: unchanged.
+ */
+export async function runPracticeQuery(sql: string, tag: string, isStopped: () => boolean, onProgress?: (p: TranslatorProgress) => void, options: TranslateOptions = {}, emptyWithColumns = false) {
   // the demo shop plan of lesson mode asks for demo.orders and the like: those need the small demo tables, not the whole Kaiyo dataset
   const demo = /\bdemo\./i.test(sql)
   if (!demo || /\bquaera\./i.test(sql)) await ensureKaiyo()
@@ -2794,9 +2798,15 @@ export async function runPracticeQuery(sql: string, tag: string, isStopped: () =
   const statements = runOrder(translated)
   if (!statements.length) throw new Error('There is no query to run yet.')
   try {
-    let { table, more } = await queryLimited(statements[0], tag, isStopped, ROW_LIMIT)
+    // A streamed SELECT with no rows comes back without its columns; asked again in one piece it keeps them.
+    const run = async (st: string) => {
+      const r = await queryLimited(st, tag, isStopped, ROW_LIMIT)
+      if (emptyWithColumns && r.table.numCols === 0 && /^\s*(?:\(\s*)?(?:select|with)\b/i.test(st)) return { table: await query(st), more: false }
+      return r
+    }
+    let { table, more } = await run(statements[0])
     for (const st of statements.slice(1)) {
-      const next = await queryLimited(st, tag, isStopped, ROW_LIMIT)
+      const next = await run(st)
       if (next.table.numCols > 0) ({ table, more } = next)
     }
     return { table, more }

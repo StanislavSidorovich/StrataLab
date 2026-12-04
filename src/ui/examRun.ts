@@ -5,10 +5,13 @@ import type { Table } from 'apache-arrow'
 import { create } from 'zustand'
 import { checkpoint, inTransaction, isCancelled, query, queryLimited, rollback } from '../db/engine'
 import { resultRows } from '../db/export'
-import { translateTsql, type TranslatorProgress } from '../dialects/tsql'
+import { translateTsql, translateWith, tsqlContext, type TranslatorProgress } from '../dialects/tsql'
 import { sqlServerError } from '../core/dialect'
-import { CHANGES_DATA, examSeedSql, restoreSql, runExamScript, snapshotSql, type TableStates } from '../core/examPrep'
-import { EXAM_SCHEMA, EXAM_SCRIPT, EXAM_TABLES } from '../data/examPrep/schema'
+import { CHANGES_DATA, printedLines, examRoutinesWhere, examSeedSql, restoreSql, routinesMade, runExamScript, snapshotSql, type TableStates } from '../core/examPrep'
+import { ROUTINES_TABLE, runTsqlScript, type QueryResult, type TsqlMessage } from '../core/tsqlRun'
+import { EXAM_NOT_COMPARED, EXAM_SCHEMA, EXAM_SCRIPT, EXAM_TABLES, type ExamTable } from '../data/examPrep/schema'
+import { SECTIONS } from '../data/examPrep'
+import { tasksOf } from '../data/practiceBook'
 import { refreshCatalog, STOPPED } from './store'
 
 /** The page says when the tables are no longer as Restore left them, and offers Restore. */
@@ -22,8 +25,53 @@ async function seedSql(onProgress?: (p: TranslatorProgress) => void): Promise<st
   const translated = await translateTsql(EXAM_SCRIPT, onProgress)
   const bad = translated.find((st) => st.error)
   if (bad) throw new Error(`The library could not be made: ${bad.error}`)
-  seed = examSeedSql(translated, EXAM_SCHEMA)
+  seed = examSeedSql(translated)
   return seed
+}
+
+/**
+ * Procedures, functions and triggers made on this page without the schema in front (CREATE PROCEDURE add_loan): Restore
+ * drops them along with those in the schema and on its tables. Kept in localStorage so a reload still knows them; where
+ * there is none, the names the page's own solutions use are still dropped.
+ */
+const MADE_KEY = 'stratalab.exam-routines.v1'
+const made = new Set<string>(SECTIONS.flatMap((s) => tasksOf(s).flatMap((t) => routinesMade(`${t.solution}
+${t.then ?? ''}`))))
+try {
+  for (const k of JSON.parse(localStorage.getItem(MADE_KEY) ?? '[]') as string[]) made.add(k)
+} catch {
+  /* no localStorage: the solutions' names only */
+}
+function remember(keys: string[]) {
+  let added = false
+  for (const k of keys) if (!made.has(k)) (made.add(k), (added = true))
+  if (!added) return
+  try {
+    localStorage.setItem(MADE_KEY, JSON.stringify([...made]))
+  } catch {
+    /* remembered for this visit */
+  }
+}
+
+async function routineKeys(): Promise<string[]> {
+  try {
+    return (await query(`SELECT key FROM ${ROUTINES_TABLE}`)).toArray().map((r) => String(r.toJSON().key))
+  } catch {
+    return []
+  }
+}
+
+/** Drops the page's procedures, functions and triggers: no trigger is left to fire in the next task. */
+async function dropExamRoutines() {
+  const where = examRoutinesWhere(EXAM_SCHEMA, [...made])
+  let undo: string[]
+  try {
+    undo = (await query(`SELECT undo FROM ${ROUTINES_TABLE} WHERE ${where}`)).toArray().map((r) => String(r.toJSON().undo ?? ''))
+  } catch {
+    return // no routines kept yet
+  }
+  for (const sql of undo) if (sql) await query(sql).catch(() => {})
+  await query(`DELETE FROM ${ROUTINES_TABLE} WHERE ${where}`)
 }
 
 /** One Restore at a time: a second click while one runs waits for it instead of starting another. */
@@ -39,6 +87,7 @@ export function restoreExam(onProgress?: (p: TranslatorProgress) => void): Promi
       // #temp tables of an earlier script (SELECT … INTO #t) would make the same script fail the next time.
       const temps = (await query('SELECT table_name FROM duckdb_tables() WHERE temporary')).toArray().map((r) => String(r.toJSON().table_name))
       for (const t of temps) await query(`DROP TABLE IF EXISTS temp.main."${t.replace(/"/g, '""')}"`).catch(() => {})
+      await dropExamRoutines()
       for (const sql of restoreSql(EXAM_SCHEMA, sqls)) await query(sql)
       await checkpoint()
       useExamTables.setState({ changed: false })
@@ -59,7 +108,8 @@ let ensured: Promise<void> | null = null
 export function ensureExam(onProgress?: (p: TranslatorProgress) => void): Promise<void> {
   ensured ??= (async () => {
     const have = (await query(`SELECT table_name FROM duckdb_tables() WHERE schema_name = '${EXAM_SCHEMA}'`)).toArray().map((r) => String(r.toJSON().table_name))
-    const ours = EXAM_TABLES.every((t) => have.includes(t))
+    // The library of an earlier version (without exam.log) is ours too: it is made again anyway.
+    const ours = EXAM_TABLES.filter((t) => t !== 'log').every((t) => have.includes(t))
     if (have.length && !ours && !confirm(`There is already a schema called ${EXAM_SCHEMA} with the table${have.length === 1 ? '' : 's'} ${have.join(', ')}. The exam prep page replaces it with its own library and ${have.length === 1 ? 'that table is' : 'those tables are'} lost. Go on?`))
       throw new Error(`The exam prep page needs its own schema ${EXAM_SCHEMA}, which was left as it is.`)
     await restoreExam(onProgress)
@@ -75,6 +125,49 @@ export interface ExamResult {
   more: boolean
   messages: string[]
   notes: string[]
+  output?: TsqlMessage[]
+}
+
+/** Lab's T-SQL interpreter on the page, as a T-SQL tab runs it (src/ui/store.ts runInterpreted). */
+async function interpret(code: string, tag: string, isStopped: () => boolean, onProgress?: (p: TranslatorProgress) => void) {
+  let context: object | undefined
+  const before = new Set(await routineKeys())
+  try {
+    return await runTsqlScript(code, {
+      async translate(text, vars) {
+        context ??= (await tsqlContext({ sqlServerInts: true, referentialActions: true })) ?? {}
+        return translateWith(text, { ...context, vars }, onProgress)
+      },
+      async query(st): Promise<QueryResult> {
+        const { table } = await queryLimited(st, tag, isStopped, ROWS)
+        return {
+          columns: table.schema.fields.map((f) => f.name),
+          rowCount: table.numRows,
+          get: (row, col) => {
+            const v = table.getChildAt(col)?.get(row)
+            return typeof v === 'bigint' ? Number(v) : v
+          },
+          table,
+        }
+      },
+      stopped: isStopped,
+      inTransaction: () => inTransaction(),
+      schemaChanged: () => {
+        context = undefined
+      },
+    })
+  } finally {
+    remember((await routineKeys()).filter((k) => !before.has(k)))
+  }
+}
+
+async function hasTriggers(): Promise<boolean> {
+  try {
+    const t = await query(`SELECT count(*) AS n FROM ${ROUTINES_TABLE} WHERE kind = 'trigger'`)
+    return Number(t.getChildAt(0)?.get(0) ?? 0) > 0
+  } catch {
+    return false
+  }
 }
 
 /** Runs a learner's T-SQL on the library; throws with the message to show. */
@@ -99,6 +192,8 @@ export async function runExam(code: string, tag: string, isStopped: () => boolea
         inTransaction: () => inTransaction(),
         rollback: () => rollback(),
         isCancelled,
+        interpret: (c) => interpret(c, tag, isStopped, onProgress),
+        hasTriggers,
       },
       sqlServerError,
     )
@@ -120,7 +215,7 @@ export async function examStates(tables: string[]): Promise<TableStates> {
   const out: TableStates = {}
   for (const t of tables) {
     try {
-      out[t] = resultRows(await query(snapshotSql(EXAM_SCHEMA, t)))
+      out[t] = resultRows(await query(snapshotSql(EXAM_SCHEMA, t, EXAM_NOT_COMPARED[t as ExamTable])))
     } catch {
       out[t] = null
     }
@@ -128,23 +223,29 @@ export async function examStates(tables: string[]): Promise<TableStates> {
   return out
 }
 
-/** What the solution leaves, per task: computed once per visit (the library is the same every time). */
-const expectedStates = new Map<string, TableStates>()
+/** What the solution leaves and prints, per task: computed once per visit (the library is the same every time). */
+const expectedStates = new Map<string, { states: TableStates; prints: string[] }>()
 
 /**
  * Check of a task that changes data: the solution on a fresh copy, then a fresh copy again for the learner's script
  * (run by `runMine`, which shows its result in the cell). The learner's tables stay as the script left them.
  */
-export async function checkExamWrite(taskId: string, solution: string, tables: string[], runMine: () => Promise<boolean>): Promise<{ got: TableStates; expected: TableStates } | null> {
+export async function checkExamWrite(
+  taskId: string,
+  solution: string,
+  tables: string[],
+  runMine: () => Promise<{ output?: TsqlMessage[] } | null>,
+): Promise<{ got: TableStates; expected: TableStates; gotPrints: string[]; expectedPrints: string[] } | null> {
   await ensureExam()
   let expected = expectedStates.get(taskId)
   if (!expected) {
     await restoreExam()
-    await runExam(solution, `exam-${taskId}-answer`, () => false)
-    expected = await examStates(tables)
+    const r = await runExam(solution, `exam-${taskId}-answer`, () => false)
+    expected = { states: await examStates(tables), prints: printedLines(r.output) }
     expectedStates.set(taskId, expected)
   }
   await restoreExam()
-  if (!(await runMine())) return null
-  return { got: await examStates(tables), expected }
+  const mine = await runMine()
+  if (!mine) return null
+  return { got: await examStates(tables), expected: expected.states, gotPrints: printedLines(mine.output), expectedPrints: expected.prints }
 }

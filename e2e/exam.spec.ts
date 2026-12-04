@@ -1,6 +1,7 @@
 // The exam prep page (`#practice=exam`) as a learner uses it: a reading task, a task that changes data (wrong, then
 // right, Check pressed twice), Restore tables (twice), a failed statement inside a transaction, a pick-one task, a phone
-// width, and the page without localStorage. Fails on any console error or uncaught page error.
+// width, the page without localStorage, and section 7: a trigger checked by table state, Restore dropping it, and a
+// script checked by its PRINT lines. Fails on any console error or uncaught page error.
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 function watchErrors(page: Page) {
@@ -24,7 +25,7 @@ async function write(page: Page, task: Locator, code: string) {
 async function open(page: Page) {
   await page.goto('/#practice=exam')
   await expect(page.getByTestId('sql-practice')).toBeVisible()
-  await expect(page.getByText('Lab translates SQL Server syntax; when in doubt, check the behaviour in SQL Server.').first()).toBeVisible()
+  await expect(page.getByTestId('sqlserver-closeness')).toContainText('How close is this to SQL Server?')
 }
 
 test('exam prep: read, write, restore, transaction, pick one', async ({ page }) => {
@@ -85,6 +86,53 @@ test('exam prep: read, write, restore, transaction, pick one', async ({ page }) 
   await pick.getByRole('button', { name: 'Check', exact: true }).click()
   await expect(pick.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible()
   await expect(pick.getByText('Msg 2627').first()).toBeVisible()
+
+  expectNoErrors()
+})
+
+test('exam prep, section 7: a trigger, Restore, Messages', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await open(page)
+
+  // A script checked by its PRINT lines: wrong (no singular), then right; the lines show under Run.
+  const floors = page.locator('#task-ex7-floors')
+  await floors.scrollIntoViewIfNeeded()
+  const loop = (one: string) =>
+    `DECLARE @floor INT = 0, @n INT;
+WHILE @floor <= 2
+BEGIN
+  SELECT @n = COUNT(*) FROM exam.shelves WHERE floor_no = @floor;
+  PRINT CONCAT('Floor ', @floor, ': ', @n, IIF(@n = 1, ${one}, ' shelves'));
+  SET @floor += 1;
+END`
+  await write(page, floors, loop("' shelves'"))
+  await floors.getByRole('button', { name: 'Check', exact: true }).click()
+  await expect(floors.getByRole('status').filter({ hasText: 'Correct!' })).toHaveCount(0)
+  await expect(floors.getByTestId('prints-said')).toBeVisible()
+  await write(page, floors, loop("' shelf'"))
+  await floors.getByRole('button', { name: 'Run', exact: true }).click()
+  await expect(floors.getByTestId('run-output')).toContainText('Floor 2: 1 shelf')
+  await floors.getByRole('button', { name: 'Check', exact: true }).click()
+  await expect(floors.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible()
+
+  // A trigger, checked by what the INSERT after it leaves in the tables.
+  const trigger = page.locator('#task-ex7-log-insert')
+  await trigger.scrollIntoViewIfNeeded()
+  await write(page, trigger, `CREATE TRIGGER exam.trg_loans_lend ON exam.loans AFTER INSERT AS
+INSERT INTO exam.log (event, book_id, member_id) SELECT 'lend', book_id, member_id FROM inserted;`)
+  await trigger.getByRole('button', { name: 'Check', exact: true }).click()
+  await expect(trigger.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible()
+
+  // Restore drops the trigger: an INSERT afterwards logs nothing.
+  const restore = page.getByTestId('restore-tables')
+  await expect(restore).toContainText('Tables changed')
+  await restore.click()
+  await expect(restore).toContainText('Restore tables')
+  await write(page, trigger, `INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on) VALUES (4, 5, '2026-07-01', '2026-07-15');
+SELECT COUNT(*) AS logged FROM exam.log;`)
+  await trigger.getByRole('button', { name: 'Run', exact: true }).click()
+  await expect(trigger.getByText('0', { exact: true }).first()).toBeVisible()
+  await restore.click()
 
   expectNoErrors()
 })

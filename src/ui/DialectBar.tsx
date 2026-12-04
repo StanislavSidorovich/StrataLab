@@ -7,6 +7,7 @@ import { copyContextForAi, copySchemaToPostgres, explainSql, ownTables, openComp
 import { activeCursorPos, activeSql, addCell, editorCommand, formatActiveTab, getSelectionLines, runActive, runActiveAll, runActiveCell, subscribeSelection } from './SqlEditor'
 import { selectionNote } from '../core/selectionNote'
 import { Menu, type MenuItem } from './Menu'
+import { openCourseScript } from './CourseScriptDialog'
 import { SQL_DIALECTS, dismissNote, needsNote, noteDismissed, sqlLabel, type SqlDialect } from '../core/dialectNote'
 import { pythonProgressLabel, pythonProgressShare } from '../core/progress'
 
@@ -175,6 +176,14 @@ function DialectNote({ dialect }: { dialect: 'tsql' | 'postgres' }) {
         <button className="hover:underline" style={{ color: 'var(--accent)' }} onClick={() => openCompare()}>
           Compare dialects
         </button>
+        {dialect === 'tsql' && (
+          <>
+            {' · '}
+            <button className="hover:underline" style={{ color: 'var(--accent)' }} onClick={() => openCourseScript()}>
+              Load your course script
+            </button>
+          </>
+        )}
       </span>
       <button className="p-0.5 shrink-0" aria-label="Close this note" onClick={() => (dismissNote(dialect), redraw((n) => n + 1))}>
         <X size={13} />

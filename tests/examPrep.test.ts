@@ -5,7 +5,7 @@ import { EXAM_COLUMNS, EXAM_TABLES } from '../src/data/examPrep/schema'
 import { SECTIONS } from '../src/data/examPrep'
 import { tasksOf } from '../src/data/practiceBook'
 import { compareResults } from '../src/core/check'
-import { compareStates } from '../src/core/examPrep'
+import { compareStates, comparePrints, printedLines, withThen } from '../src/core/examPrep'
 
 let db: ExamDb
 beforeAll(async () => {
@@ -61,8 +61,12 @@ describe('every task of the page', () => {
   })
   for (const { t } of tasks.filter(({ t }) => !t.choice && !t.writes))
     it(`reading ${t.id}: the answer runs and every trap gives something else`, async () => {
-      const r = await db.run(t.solution)
+      const r = await db.run(withThen(t.solution, t.then))
       expect(r.messages, t.id).toEqual([])
+      expect((r.output ?? []).filter((m) => m.kind === 'error'), t.id).toEqual([])
+      if (t.prints) expect(printedLines(r.output).length, t.id).toBeGreaterThan(0)
+      if (process.env.EXAM_SHOW) console.log(t.id, JSON.stringify(r.data), printedLines(r.output))
+      if (!r.data) return
       expect(r.data!.rows.length).toBeLessThanOrEqual(1000)
       for (const trap of t.traps ?? []) {
         db.restore()
@@ -73,13 +77,17 @@ describe('every task of the page', () => {
   for (const { t } of tasks.filter(({ t }) => t.writes))
     it(`writing ${t.id}: the answer runs cleanly and changes the tables`, async () => {
       const before = db.states(t.writes!)
-      const r = await db.run(t.solution)
+      const code = withThen(t.solution, t.then)
+      const r = await db.run(code)
       expect(r.messages, t.id).toEqual([])
+      if (process.env.EXAM_SHOW) console.log(t.id, printedLines(r.output), JSON.stringify(db.states(t.writes!)).slice(0, 4000))
       const after = db.states(t.writes!)
-      expect(compareStates(after, before, t.writes!).ok, t.id).toBe(false)
+      // A task checked by Messages may leave the tables as they were (TRY/CATCH: the INSERT was refused).
+      if (!t.prints) expect(compareStates(after, before, t.writes!).ok, t.id).toBe(false)
       db.restore()
-      await db.run(t.solution)
+      const again = await db.run(code)
       expect(compareStates(db.states(t.writes!), after, t.writes!).ok).toBe(true)
+      if (t.prints) expect(comparePrints(printedLines(again.output), printedLines(r.output)).ok, t.id).toBe(true)
       for (const trap of t.traps ?? []) {
         db.restore()
         await db.run(trap.code).catch(() => null)
@@ -103,4 +111,85 @@ describe('every task of the page', () => {
       if (process.env.EXAM_SHOW) console.log(t.id, '\n' + seen.join('\n'))
       expect(seen.length >= 0).toBe(true)
     })
+})
+
+// Each test runs several scripts through the interpreter on a fresh library: seconds, not milliseconds.
+describe('section 7: procedures and triggers', { timeout: 30_000 }, () => {
+  const task = (id: string) => tasks.find(({ t }) => t.id === id)!.t
+  /** What Check does: the code then the task's test, on a fresh copy; the tables and Messages it leaves. */
+  async function check(id: string, code: string) {
+    const t = task(id)
+    db.restore()
+    const r = await db.run(withThen(code, t.then))
+    return { states: db.states(t.writes ?? []), prints: printedLines(r.output), output: r.output ?? [] }
+  }
+  async function same(id: string, code: string) {
+    const t = task(id)
+    const want = await check(id, t.solution)
+    const got = await check(id, code)
+    return compareStates(got.states, want.states, t.writes ?? []).ok && (!t.prints || comparePrints(got.prints, want.prints, t.prints === 'any-order').ok)
+  }
+
+  it('Restore drops the triggers, procedures and functions a task made, also those without the schema', async () => {
+    await db.run(withThen(task('ex7-log-insert').solution, task('ex7-log-insert').then))
+    await db.run("CREATE PROCEDURE add_two AS PRINT 'two'")
+    expect(n('exam.log')).toBe(3)
+    db.restore()
+    await db.run("INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on) VALUES (4, 5, '2026-07-01', '2026-07-15')")
+    expect(n('exam.log')).toBe(0)
+    expect(n(`lab_sys.routines`)).toBe(0)
+  })
+  it('a procedure made twice: Msg 2714 the second time; CREATE OR ALTER replaces it', async () => {
+    const r = await db.run("CREATE PROCEDURE exam.p AS PRINT 'one'\nGO\nCREATE PROCEDURE exam.p AS PRINT 'two'\nGO\nEXEC exam.p")
+    expect(printedLines(r.output)).toEqual(["There is already an object named 'p' in the database.", 'one'])
+    expect(await same('ex7-lend', `${task('ex7-lend').solution}\nGO\n${task('ex7-lend').solution}`)).toBe(true)
+  })
+  it('other correct bodies pass: CONCAT in the loop, a cursor in the log trigger, a WHILE over keys in the INSTEAD OF INSERT', async () => {
+    expect(await same('ex7-floors', `DECLARE @f INT = 0, @c INT;
+WHILE @f < 3
+BEGIN
+  SET @c = (SELECT COUNT(*) FROM exam.shelves WHERE floor_no = @f);
+  PRINT CONCAT('Floor ', @f, ': ', @c, IIF(@c = 1, ' shelf', ' shelves'));
+  SET @f += 1;
+END`)).toBe(true)
+    expect(await same('ex7-log-insert', `CREATE TRIGGER exam.trg_loans_lend ON exam.loans AFTER INSERT AS
+BEGIN
+  DECLARE @b INT, @m INT;
+  DECLARE c CURSOR LOCAL FOR SELECT book_id, member_id FROM inserted ORDER BY book_id;
+  OPEN c;
+  FETCH NEXT FROM c INTO @b, @m;
+  WHILE @@FETCH_STATUS = 0
+  BEGIN
+    INSERT INTO exam.log (event, book_id, member_id) VALUES ('lend', @b, @m);
+    FETCH NEXT FROM c INTO @b, @m;
+  END
+  CLOSE c; DEALLOCATE c;
+END`)).toBe(true)
+    expect(await same('ex7-instead-insert', `CREATE TRIGGER exam.trg_reviews_check ON exam.reviews INSTEAD OF INSERT AS
+BEGIN
+  DECLARE @bad INT;
+  SELECT @bad = COUNT(*) FROM inserted i LEFT JOIN exam.loans l ON l.member_id = i.member_id AND l.book_id = i.book_id WHERE l.loan_id IS NULL;
+  INSERT INTO exam.reviews SELECT DISTINCT i.member_id, i.book_id, i.stars, i.reviewed_on FROM inserted i JOIN exam.loans l ON l.member_id = i.member_id AND l.book_id = i.book_id;
+  IF @bad > 0 PRINT 'Refused: ' + CAST(@bad AS VARCHAR(5));
+END`)).toBe(true)
+    expect(await same('ex7-late-days', `CREATE FUNCTION exam.late_days (@due_on DATE, @returned_at DATETIME) RETURNS INT AS
+BEGIN
+  RETURN IIF(DATEDIFF(day, @due_on, @returned_at) > 0, DATEDIFF(day, @due_on, @returned_at), IIF(@returned_at IS NULL, NULL, 0));
+END`)).toBe(true)
+  })
+  it('wrong bodies fail: one row assumed, Refused: 0 on an empty inserted, OUTPUT not cleared, UPDATE(price) without the join', async () => {
+    expect(await same('ex7-log-insert', `CREATE TRIGGER exam.trg_loans_lend ON exam.loans AFTER INSERT AS
+BEGIN
+  DECLARE @b INT, @m INT;
+  SELECT @b = book_id, @m = member_id FROM inserted;
+  INSERT INTO exam.log (event, book_id, member_id) VALUES ('lend', @b, @m);
+END`)).toBe(false)
+    expect(await same('ex7-instead-insert', task('ex7-instead-insert').solution.replace('IF @n > 0 PRINT', 'PRINT'))).toBe(false)
+    expect(await same('ex7-lend', task('ex7-lend').solution.replace('    SET @loan_id = NULL;\n', ''))).toBe(false)
+    expect(await same('ex7-log-price', task('ex7-log-price').solution.replace('\n    WHERE d.price <> i.price', ''))).toBe(false)
+  })
+  it('the cursor task prints each fine and leaves loan 21 without one', async () => {
+    const r = await check('ex7-cursor', task('ex7-cursor').solution)
+    expect(r.prints).toEqual(['Fine for loan 19: 4.00', 'Fine for loan 20: 0.50'])
+  })
 })

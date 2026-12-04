@@ -102,6 +102,8 @@ interface Frame {
   trig?: { verb: DmlVerb; cols: Set<string> | null }
   /** LOCAL cursors of this batch or routine */
   cursors?: Map<string, Cursor>
+  /** the table of the last INSERT in this scope (batch, procedure or trigger), as DuckDB names it: SCOPE_IDENTITY() reads its IDENTITY */
+  identityTable?: string
 }
 
 /** A cursor: read-only, forward-only, its rows written down when it is opened (STATIC). */
@@ -222,6 +224,8 @@ export class TsqlRunner {
   private cursorSeq = 0
   private cursorTables = new Set<string>()
   private fetchStatus = -1
+  /** the table of the last INSERT in any scope (a trigger's too): @@IDENTITY reads its IDENTITY */
+  private identityTable: string | undefined
   /** IDENTITY sequences to move past ids a script gave itself, run at the end (as runSql does after a script) */
   private identitySync: string[] = []
 
@@ -251,6 +255,12 @@ export class TsqlRunner {
     for (const batch of batches) {
       for (let n = 0; n < batch.times; n++) {
         const frame: Frame = { depth: 0, vars: new Map(), routine: null }
+        // SQL Server compiles the batch first: a PRINT with a subquery stops all of it before anything runs.
+        const bad = printSubquery(batch.body)
+        if (bad) {
+          this.error(new TsqlError('Subqueries are not allowed in this context. Only scalar expressions are allowed.', 1046, 15, 1, bad.line, bad.routine))
+          continue
+        }
         try {
           await this.body(batch.body, frame)
           await this.dropLocalCursors(frame)
@@ -292,7 +302,7 @@ export class TsqlRunner {
 
   private error(e: TsqlError) {
     this.errors++
-    this.messages.push({ kind: 'error', text: `Msg ${e.number}, Level ${e.level}, State ${e.state}${e.procedure ? `, Procedure ${e.procedure}` : ''}, Line ${e.line}\n${e.message}` })
+    this.messages.push({ kind: 'error', text: `Msg ${e.number}, Level ${e.level}, State ${e.state}${e.procedure ? `, Procedure ${bareName(e.procedure)}` : ''}, Line ${e.line}\n${e.message}` })
   }
 
   private print(text: string) {
@@ -467,7 +477,7 @@ export class TsqlRunner {
   }
 
   private async translateFull(text: string, frame: Frame, rows = false): Promise<TranslatedStatement[]> {
-    text = await this.calls(text, frame, rows)
+    text = identityCalls(await this.calls(text, frame, rows), frame.identityTable, this.identityTable)
     const vars = this.scope(frame)
     const key = `${text}\u0000${JSON.stringify(vars)}`
     let st = this.cache.get(key)
@@ -689,7 +699,7 @@ export class TsqlRunner {
     const shown = node.name
     await this.ensureStore()
     const old = await this.stored(key)
-    if (old && !node.alter && !node.orAlter) throw new TsqlError(`There is already an object named '${shown}' in the database.`, 2714, 16, 3, 0, null, true)
+    if (old && !node.alter && !node.orAlter) throw new TsqlError(`There is already an object named '${bareName(shown)}' in the database.`, 2714, 16, 3, 0, null, true)
     if (!old && node.alter) throw new TsqlError(`Invalid object name '${shown}'.`, 208, 16, 6, 0, null, true)
     if (old && old.kind !== node.kind) throw new TsqlError(`'${shown}' is not a ${node.kind}: there is already a ${old.kind} of that name.`, 2714, 16, 3, 0, null, true)
     let undo = ''
@@ -891,6 +901,20 @@ export class TsqlRunner {
   /** A statement DuckDB runs: SELECT, INSERT, UPDATE, DELETE, CREATE TABLE, BEGIN TRAN, … */
   private async statement(text: string, frame: Frame) {
     if (/\bWHERE\s+CURRENT\s+OF\b/i.test(text)) throw new TsqlError(REFUSED['updatable cursor'], 50000, 16, 1, 0, null, true)
+    // The translator sees one statement at a time here, so it cannot follow the INSERT before a SCOPE_IDENTITY(): the
+    // interpreter keeps the INSERT's table, for its scope (SCOPE_IDENTITY) and for any (@@IDENTITY, set before the
+    // statement runs, so that an INSERT its trigger makes comes after it). A failed INSERT counts too: SQL Server would
+    // keep the earlier value, a corner Lab skips.
+    const target = /^\s*INSERT\b/i.test(text) ? dmlShape((await this.translate(text, frame, true).catch(() => [] as string[]))[0] ?? '') : null
+    if (target?.verb === 'INSERT') this.identityTable = target.target
+    try {
+      await this.statementOnly(text, frame)
+    } finally {
+      if (target?.verb === 'INSERT') frame.identityTable = target.target
+    }
+  }
+
+  private async statementOnly(text: string, frame: Frame) {
     await this.system(text)
     const translated = await this.translateFull(text, frame, true)
     const words = lex(text)
@@ -996,7 +1020,7 @@ export class TsqlRunner {
     const parent = tableKey(h.table)
     await this.ensureStore()
     const old = await this.stored(key)
-    if (old && !node.alter && !node.orAlter) throw new TsqlError(`There is already an object named '${shown}' in the database.`, 2714, 16, 3, 0, null, true)
+    if (old && !node.alter && !node.orAlter) throw new TsqlError(`There is already an object named '${bareName(shown)}' in the database.`, 2714, 16, 3, 0, null, true)
     if (!old && node.alter) throw new TsqlError(`Invalid object name '${shown}'.`, 208, 16, 6, 0, null, true)
     if (old && old.kind !== 'trigger') throw new TsqlError(`'${shown}' is not a trigger: there is already a ${old.kind} of that name.`, 2714, 16, 3, 0, null, true)
     const [schema, table] = parent.includes('.') ? parent.split('.') : ['main', parent]
@@ -1365,9 +1389,9 @@ export class TsqlRunner {
           await this.query(`SET VARIABLE ${ref.v} = (${last})`, text)
         }
       }
+      // SQL Server sets @@ROWCOUNT but says nothing: no "(n rows affected)" for a SELECT that only assigns (checked in SQL Server 2025).
       this.rowcount = n
       this.lastError = 0
-      if (!this.nocount) this.print(ROWS(n))
     } finally {
       await this.engine.query('DROP TABLE IF EXISTS __lab_select').catch(() => undefined)
     }
@@ -1442,6 +1466,57 @@ export function singleExpression(r: Routine): string | null {
 }
 
 /** Splits DuckDB SQL at semicolons outside strings and comments. */
+/**
+ * A PRINT whose expression holds a subquery (PRINT (SELECT COUNT(*) FROM t)), anywhere in a batch or in the body of a
+ * procedure, function or trigger it creates: SQL Server refuses it when it compiles the batch (Msg 1046), so nothing of
+ * the batch runs. Null when there is none.
+ */
+/** An object's name without its schema and brackets, as SQL Server's messages give it: [exam].[p] → p. */
+const bareName = (name: string) => unquote(lex(name).filter((t) => t.text !== '.').pop()?.text ?? name)
+
+export function printSubquery(nodes: Node[], routine: string | null = null): { line: number; routine: string | null } | null {
+  for (const n of nodes) {
+    let found: { line: number; routine: string | null } | null = null
+    if (n.k === 'print' && /\(\s*select\b/i.test(n.expr)) found = { line: n.line, routine }
+    else if (n.k === 'if') found = printSubquery(n.else ? [n.then, n.else] : [n.then], routine)
+    else if (n.k === 'while') found = printSubquery([n.body], routine)
+    else if (n.k === 'block') found = printSubquery(n.body, routine)
+    else if (n.k === 'try') found = printSubquery([...n.body, ...n.catch], routine)
+    else if (n.k === 'routine') {
+      try {
+        const r = parseRoutine(n.text)
+        const inner = printSubquery(r.body, n.name.split('.').pop()!.replace(/^\[|\]$/g, ''))
+        if (inner) found = { ...inner, line: inner.line }
+      } catch {
+        /* its own syntax error comes when it runs */
+      }
+    }
+    if (found) return found
+  }
+  return null
+}
+
+/**
+ * SCOPE_IDENTITY() and @@IDENTITY in a statement the interpreter translates on its own: IDENT_CURRENT('<the table of the
+ * last INSERT>') of this scope (SCOPE_IDENTITY) or of any scope (@@IDENTITY). Lab has one session, so the table's
+ * current identity is the id that INSERT was given. With no INSERT before them they are left to the translator (NULL).
+ * Text in quotes is left alone.
+ */
+export function identityCalls(text: string, scope: string | undefined, any: string | undefined): string {
+  if (!/scope_identity|@@identity/i.test(text)) return text
+  const current = (t: string) => `IDENT_CURRENT(${sqlString(t)})`
+  return text
+    .split(/('(?:[^']|'')*')/)
+    .map((part, i) => {
+      if (i % 2) return part
+      let out = part
+      if (scope) out = out.replace(/\bSCOPE_IDENTITY\s*\(\s*\)/gi, current(scope))
+      if (any) out = out.replace(/@@IDENTITY\b/gi, current(any))
+      return out
+    })
+    .join('')
+}
+
 export function splitStatements(sql: string): string[] {
   const out: string[] = []
   let from = 0

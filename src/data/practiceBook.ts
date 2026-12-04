@@ -73,6 +73,10 @@ export interface PracticeTaskCell {
   choice?: ChoiceOption[]
   /** Exam prep page only, with `choice`: a query run after an option's code, to show what it did (then the tables are restored) */
   look?: string
+  /** Exam prep page only: the task's own test, which Check runs after the learner's script (and after the solution) in a batch of its own; the question shows it. A trigger task fires its trigger here, so any correct body passes */
+  then?: string
+  /** Exam prep page only: Check also compares the Messages (PRINT lines and errors, not "(n rows affected)") with the answer's; 'any-order' when the order of the lines is free */
+  prints?: true | 'any-order'
 }
 
 export interface PracticeSkill {

@@ -37,8 +37,11 @@ import { Hint, IndexContext, RecallSearch } from './PracticeRecall'
 import { PowerBiPracticePage } from './PowerBiPractice'
 import { SECTIONS as EXAM_SECTIONS, SECTION_TASKS as EXAM_TASKS } from '../data/examPrep'
 import { EXAM_SCHEMA } from '../data/examPrep/schema'
-import { compareStates, describeState, optionLetter, type StateVerdict } from '../core/examPrep'
+import { comparePrints, compareStates, describePrints, describeState, optionLetter, withThen, type PrintVerdict, type StateVerdict } from '../core/examPrep'
+import type { TsqlMessage } from '../core/tsqlRun'
 import { checkExamWrite, restoreExam, runExam, useExamTables } from './examRun'
+import { openCourseScript } from './CourseScriptDialog'
+import { SqlServerCloseness } from './SqlServerNote'
 
 const LINE = 20
 
@@ -75,6 +78,8 @@ interface BookRun {
   messages?: string[]
   /** what the translation to DuckDB says (exam page) */
   translation?: string[]
+  /** the interpreter ran it (exam page, section 7): SSMS's Messages in order */
+  output?: TsqlMessage[]
 }
 
 /** A page's language: how it runs a cell and what it says. */
@@ -139,10 +144,10 @@ export const SQL_ENGINE: BookEngine = {
     </>
   ),
   run: async (code, tag, isStopped, onProgress) => {
-    const { table, more } = await runPracticeQuery(code, tag, isStopped, (p) => onProgress(p === 'download' ? 'Getting the T-SQL translator (once)…' : 'Starting the T-SQL translator…'))
+    const { table, more } = await runPracticeQuery(code, tag, isStopped, (p) => onProgress(p === 'download' ? 'Getting the T-SQL translator (once)…' : 'Starting the T-SQL translator…'), {}, true)
     return { table, more, notes: fabricNotes(code) }
   },
-  rows: async (code, tag) => resultRows((await runPracticeQuery(code, tag, () => false)).table),
+  rows: async (code, tag) => resultRows((await runPracticeQuery(code, tag, () => false, undefined, {}, true)).table),
   stop: (tag) => void cancelQuery(tag),
   openInLab: (code, title) => openAndRun(code, title, 'tsql'),
   openTitle: 'Open this query in a T-SQL tab of the workbench',
@@ -226,16 +231,18 @@ const EXAM_ENGINE: BookEngine = {
   warmUp: false,
   intro: (
     <>
-      Selection and NULL, joins, subqueries, grouping, changing data and constraints, in the order a database course teaches them, on a small library of our own: shelves, authors, books, members, loans and reviews. Write SQL Server's T-SQL; every table is in the schema{' '}
-      <code className="mono">{EXAM_SCHEMA}</code>, so write <code className="mono">{EXAM_SCHEMA}.books</code> where SQL Server would take <code className="mono">dbo.books</code>. Tasks that change data compare your tables with the answer's, and <b>Restore tables</b> puts the library back as it was.
-      <span className="block mt-3 px-3 py-2 rounded-md" style={{ background: 'var(--warn-soft)', color: 'var(--warn-text)' }}>
-        Lab translates SQL Server syntax; when in doubt, check the behaviour in SQL Server.
-      </span>
+      Selection and NULL, joins, subqueries, grouping, changing data, constraints, procedures and triggers, in the order a database course teaches them, on a small library of our own: shelves, authors, books, members, loans, reviews and a log. Write SQL Server's T-SQL; every table is in the schema{' '}
+      <code className="mono">{EXAM_SCHEMA}</code>, so write <code className="mono">{EXAM_SCHEMA}.books</code> where SQL Server would take <code className="mono">dbo.books</code>. Tasks that change data compare your tables with the answer's, and <b>Restore tables</b> puts the library back as it was (and drops the procedures and triggers you made). Your own course scripts run in a T-SQL tab:{' '}
+      <button className="underline" style={{ color: 'var(--accent)' }} onClick={() => openCourseScript()}>
+        how to load one
+      </button>
+      .
+      <SqlServerCloseness />
     </>
   ),
   run: async (code, tag, isStopped, onProgress) => {
     const r = await runExam(code, tag, isStopped, (p) => onProgress(tsqlProgress(p)))
-    return { table: r.table, more: r.more, notes: [], messages: r.messages, translation: r.notes }
+    return { table: r.table, more: r.more, notes: [], messages: r.messages, translation: r.notes, output: r.output }
   },
   rows: async (code, tag) => {
     const r = await runExam(code, tag, () => false)
@@ -469,8 +476,18 @@ export function RunResult({ run }: { run: Run }) {
         })
       ) : result.table && result.table.numCols > 0 ? (
         <Grid table={result.table} />
-      ) : (
+      ) : result.output ? null : (
         <div style={{ color: 'var(--muted)' }}>Done: no rows to show.</div>
+      )}
+      {!!result.output?.length && (
+        <div className="rounded-md px-3 py-1.5 mono overflow-x-auto" role="log" aria-label="Messages" data-testid="run-output" style={{ background: 'var(--panel-2)', fontSize: 12.5, maxHeight: 260, overflowY: 'auto' }}>
+          <div style={{ color: 'var(--muted)', fontFamily: 'inherit', fontSize: 11 }}>Messages</div>
+          {result.output.map((l, i) => (
+            <div key={i} className="whitespace-pre-wrap" style={{ color: l.kind === 'error' ? 'var(--danger)' : 'var(--text)', padding: '1px 0' }}>
+              {l.text || ' '}
+            </div>
+          ))}
+        </div>
       )}
       <div style={{ color: 'var(--muted)', fontSize: 12 }}>
         {result.table && !(result.outputs?.some(singleValue) && Object.keys(result.frames ?? {}).length === 0) && (
@@ -511,6 +528,26 @@ export function RunResult({ run }: { run: Run }) {
 
 /** The page is wide for code and result tables; running text keeps a line length that reads well. */
 const READABLE = 'max-w-[46rem]'
+
+/** A task's question: running text, and code between lines of three backticks shown as a block. */
+function Question({ text }: { text: string }) {
+  const parts = text.split(/\n*```\n?([\s\S]*?)\n?```\n*/)
+  return (
+    <>
+      {parts.map((p, i) =>
+        i % 2 ? (
+          <pre key={i} className="mono m-0 px-3 py-2 rounded-md overflow-x-auto" style={{ background: 'var(--panel-2)', fontSize: 13 }}>
+            {p}
+          </pre>
+        ) : p.trim() ? (
+          <p key={i} className={`m-0 ${READABLE}`} style={{ fontSize: 15, lineHeight: 1.5 }}>
+            <Prose text={p} />
+          </p>
+        ) : null,
+      )}
+    </>
+  )
+}
 
 function NoteBlock({ block, afterWork, anchor, children }: { block: PracticeNote; afterWork: boolean; anchor: string; children?: ReactNode }) {
   return (
@@ -732,6 +769,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
   const [offer, setOffer] = useState(false)
   const [solutionShown, setSolutionShown] = useState(false)
   const [state, setState] = useState<StateVerdict | null>(null)
+  const [prints, setPrints] = useState<PrintVerdict | null>(null)
   const ready = useLab((s) => s.engine.status === 'ready')
 
   const change = (v: string) => {
@@ -741,6 +779,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
   const go = () => {
     setCheck(null)
     setState(null)
+    setPrints(null)
     void exec(text.current)
   }
   /** Progress after a Check: solved (and the offer to skip the section), or the time it last failed. */
@@ -756,28 +795,33 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
     if (checking) return
     setCheck(null)
     setState(null)
+    setPrints(null)
     setChecking(true)
     try {
-      if (block.writes) {
-        // Changes data: the solution and then the learner's script, each on a fresh copy; the tables are compared.
-        const res = await checkExamWrite(block.id, block.solution, block.writes, async () => {
-          const ran = await exec(text.current)
-          return !!ran && !ran.failed
+      if (block.writes || block.prints) {
+        // Changes data or prints: the solution and then the learner's script (each with the task's own test after it),
+        // each on a fresh copy; the tables and / or the Messages are compared.
+        const tables = block.writes ?? []
+        const res = await checkExamWrite(block.id, withThen(block.solution, block.then), tables, async () => {
+          const ran = await exec(withThen(text.current, block.then))
+          return ran && !ran.failed ? ran : null
         })
         if (!res) return
-        const verdict = compareStates(res.got, res.expected, block.writes)
-        record(verdict.ok)
-        setState(verdict)
+        const verdict = compareStates(res.got, res.expected, tables)
+        const said = block.prints ? comparePrints(res.gotPrints, res.expectedPrints, block.prints === 'any-order') : null
+        record(verdict.ok && (!said || said.ok))
+        if (tables.length && (!verdict.ok || !said || said.ok)) setState(verdict)
+        if (said && (verdict.ok || !tables.length)) setPrints(said)
         return
       }
-      const ran = await exec(text.current)
+      const ran = await exec(withThen(text.current, block.then))
       if (!ran || ran.failed) return
       if (!ran.table || ran.table.numCols === 0) {
         if (book.kind === 'python') note({ id: 'no-answer', text: 'Nothing to check: end the cell with the answer itself, not an assignment. Put the variable’s name on the last line.' })
         return
       }
       const got: ResultData = resultRows(ran.table)
-      const expected = await book.rows(block.solution, `practice-${key}-answer`)
+      const expected = await book.rows(withThen(block.solution, block.then), `practice-${key}-answer`)
       const verdict = compareResults(got, expected, block.ordered)
       let trap: string | null = null
       if (!verdict.ok) {
@@ -842,9 +886,15 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
         {solved ? <CheckCircle2 size={16} style={{ color: 'var(--accent)' }} aria-label="Solved" /> : <GraduationCap size={16} style={{ color: 'var(--muted)' }} />}
         Task {number} · {block.title}
       </div>
-      <p className={`m-0 ${READABLE}`} style={{ fontSize: 15, lineHeight: 1.5 }}>
-        <Prose text={block.question} />
-      </p>
+      <Question text={block.question} />
+      {block.then && (
+        <div className="space-y-1" data-testid="task-then">
+          <div style={{ color: 'var(--muted)', fontSize: 12.5 }}>Check runs your script, then this (after a GO):</div>
+          <pre className="mono m-0 px-3 py-2 rounded-md overflow-x-auto" style={{ background: 'var(--panel-2)', fontSize: 13 }}>
+            {block.then}
+          </pre>
+        </div>
+      )}
       <CellEditor key={editorKey} value={initial} onChange={change} onRun={go} onCheck={() => void doCheck()} minLines={4} hint={book.writeHint} label={`Task ${number}: your answer`} />
       <div className="flex items-center gap-1.5 flex-wrap">
         <RunButton run={run} exec={go} stop={stop} />
@@ -903,7 +953,8 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
         </div>
       )}
       {check && !check.verdict.ok && <ResultCompare got={check.got} expected={check.expected} trap={check.trap != null} />}
-      {state && <StateSaid state={state} next={state.ok ? nextTask(book.tasks, useProgress.getState()) : null} onNext={onNext} />}
+      {state && <StateSaid state={state} next={state.ok && !prints ? nextTask(book.tasks, useProgress.getState()) : null} onNext={onNext} />}
+      {prints && <PrintsSaid verdict={prints} next={prints.ok ? nextTask(book.tasks, useProgress.getState()) : null} onNext={onNext} />}
       {block.why && (solved || solutionShown) && <Why text={block.why} />}
       {offer && (
         <div className="flex items-center gap-2 flex-wrap">
@@ -990,6 +1041,26 @@ function StateSaid({ state, next, onNext }: { state: StateVerdict; next: string 
   )
 }
 
+/** What a Check by Messages says. */
+function PrintsSaid({ verdict, next, onNext }: { verdict: PrintVerdict; next: string | null; onNext: (id: string) => void }) {
+  const said = describePrints(verdict)
+  return (
+    <div role="status" data-testid="prints-said" className="rounded-md px-2.5 py-1.5 flex gap-2" style={verdict.ok ? { background: 'var(--accent-soft)', color: 'var(--accent)' } : { background: 'var(--warn-soft)', color: 'var(--warn-text)' }}>
+      {verdict.ok ? <CheckCircle2 size={15} className="shrink-0 mt-0.5" /> : <XCircle size={15} className="shrink-0 mt-0.5" />}
+      <span className="flex-1 min-w-0">
+        <b>{said.title}</b>
+        {verdict.ok ? ' ' : <br />}
+        <Prose text={said.detail} />
+      </span>
+      {next && (
+        <button className="btn shrink-0" onClick={() => onNext(next)}>
+          Next task <ArrowDown size={14} />
+        </button>
+      )}
+    </div>
+  )
+}
+
 /** One option's code run on the library, then the tables put back: trying an option changes nothing. */
 function OptionRun({ id, code, look }: { id: string; code: string; look?: string }) {
   const { run, exec, stop } = useCellRun(id)
@@ -1044,9 +1115,7 @@ function ChoiceTask({ section, block, onNext }: { section: PracticeSection; bloc
         {solved ? <CheckCircle2 size={16} style={{ color: 'var(--accent)' }} aria-label="Solved" /> : <GraduationCap size={16} style={{ color: 'var(--muted)' }} />}
         Task {number} · {block.title}
       </div>
-      <p className={`m-0 ${READABLE}`} style={{ fontSize: 15, lineHeight: 1.5 }}>
-        <Prose text={block.question} />
-      </p>
+      <Question text={block.question} />
       <div role="radiogroup" aria-label={`Task ${number}: options`} className="space-y-1.5">
         {options.map((o, i) => {
           const shownWhy = reveal || checked === i

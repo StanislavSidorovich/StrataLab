@@ -9,8 +9,9 @@ import { SQLGLOT_VERSION, type TranslatedStatement } from '../../src/dialects/ts
 import { foldKeys } from '../../src/core/pdScript'
 import { FK_COMMENTS_SQL, FK_CONSTRAINTS_SQL, fkContext, type CommentRow, type ConstraintRow } from '../../src/core/fkActions'
 import { sqlServerError } from '../../src/core/dialect'
-import { examSeedSql, restoreSql, runExamScript, snapshotSql, type ExamIo, type TableStates } from '../../src/core/examPrep'
-import { EXAM_SCHEMA, EXAM_SCRIPT } from '../../src/data/examPrep/schema'
+import { examRoutinesWhere, examSeedSql, restoreSql, runExamScript, snapshotSql, type ExamIo, type TableStates } from '../../src/core/examPrep'
+import { ROUTINES_TABLE, runTsqlScript, type QueryResult, type TsqlMessage } from '../../src/core/tsqlRun'
+import { EXAM_NOT_COMPARED, EXAM_SCHEMA, EXAM_SCRIPT, type ExamTable } from '../../src/data/examPrep/schema'
 import type { ResultData } from '../../src/core/check'
 
 const require = createRequire(import.meta.url)
@@ -18,7 +19,7 @@ type Duck = { query: (sql: string) => Table }
 
 export interface ExamDb {
   /** runs a learner's script as the page does */
-  run: (code: string) => Promise<{ data: ResultData | null; messages: string[]; notes: string[] }>
+  run: (code: string) => Promise<{ data: ResultData | null; messages: string[]; notes: string[]; output?: TsqlMessage[] }>
   restore: () => void
   states: (tables: string[]) => TableStates
   rows: (sql: string) => Record<string, unknown>[]
@@ -52,26 +53,42 @@ export async function openExamDb(): Promise<ExamDb> {
     return out
   }
   // As translateTsql(…, { sqlServerInts: true, referentialActions: true }) in the browser.
-  const translate = (code: string): TranslatedStatement[] => {
+  const translate = (code: string, vars?: object): TranslatedStatement[] => {
     const ctx = fkContext(rows(FK_CONSTRAINTS_SQL) as unknown as ConstraintRow[], rows(FK_COMMENTS_SQL) as unknown as CommentRow[])
     py.globals.set('_script', code)
-    py.globals.set('_ctx', JSON.stringify({ ints: true, columns: columnTypes(), ...ctx, inTransaction: false }))
+    py.globals.set('_ctx', JSON.stringify({ ints: true, columns: columnTypes(), ...ctx, inTransaction: false, ...(vars ? { vars } : {}) }))
     return foldKeys(JSON.parse(py.runPython('import json\njson.dumps(translate(_script, context=json.loads(_ctx)))')))
   }
+  // As the app asks (src/db/engine.ts): two reads of the transaction id agree only inside a transaction. A BEGIN probe
+  // would abort a transaction that is open (the interpreter wraps a statement and its triggers in one).
   const inTransaction = () => {
     try {
-      duck.query('SELECT 1')
-      // DuckDB: a second BEGIN inside a transaction fails; the probe is the engine's own (src/db/engine.ts).
-      duck.query('BEGIN TRANSACTION')
-      duck.query('ROLLBACK')
-      return false
+      const txid = () => duck.query('SELECT txid_current() AS t').getChildAt(0)?.get(0)
+      return txid() === txid()
     } catch {
       return true
     }
   }
-  const seed = examSeedSql(translate(EXAM_SCRIPT), EXAM_SCHEMA)
+
+  const seed = examSeedSql(translate(EXAM_SCRIPT))
+  /** procedures, functions and triggers the tests made without a schema in front (the page keeps such a list) */
+  const made = new Set<string>()
+  const routineKeys = () => {
+    try {
+      return rows(`SELECT key FROM ${ROUTINES_TABLE}`).map((r) => String(r.key))
+    } catch {
+      return []
+    }
+  }
   const restore = () => {
     if (inTransaction()) duck.query('ROLLBACK')
+    try {
+      const where = examRoutinesWhere(EXAM_SCHEMA, [...made])
+      for (const r of rows(`SELECT undo FROM ${ROUTINES_TABLE} WHERE ${where}`)) if (r.undo) duck.query(String(r.undo))
+      duck.query(`DELETE FROM ${ROUTINES_TABLE} WHERE ${where}`)
+    } catch {
+      /* no routines yet */
+    }
     for (const r of rows('SELECT table_name FROM duckdb_tables() WHERE temporary')) duck.query(`DROP TABLE IF EXISTS temp.main."${r.table_name}"`)
     for (const sql of restoreSql(EXAM_SCHEMA, seed)) duck.query(sql)
   }
@@ -82,16 +99,40 @@ export async function openExamDb(): Promise<ExamDb> {
     inTransaction: async () => inTransaction(),
     rollback: async () => void duck.query('ROLLBACK'),
     isCancelled: () => false,
+    interpret: async (code) => {
+      const before = new Set(routineKeys())
+      const num = (v: unknown) => (typeof v === 'bigint' ? Number(v) : v)
+      try {
+        return await runTsqlScript(code, {
+          translate: async (sql, vars) => translate(sql, vars),
+          query: async (sql): Promise<QueryResult> => {
+            const t = duck.query(sql)
+            return { columns: t.schema.fields.map((f) => f.name), rowCount: t.numRows, get: (r, c) => num(t.getChildAt(c)?.get(r)), table: t }
+          },
+          stopped: () => false,
+          inTransaction: async () => inTransaction(),
+        })
+      } finally {
+        for (const k of routineKeys()) if (!before.has(k)) made.add(k)
+      }
+    },
+    hasTriggers: async () => {
+      try {
+        return Number(rows(`SELECT count(*) AS n FROM ${ROUTINES_TABLE} WHERE kind = 'trigger'`)[0].n) > 0
+      } catch {
+        return false
+      }
+    },
   }
   return {
     run: async (code) => {
       const r = await runExamScript(code, io, sqlServerError)
-      return { data: r.table ? asData(r.table) : null, messages: r.messages, notes: r.notes }
+      return { data: r.table && r.table.numCols > 0 ? asData(r.table) : null, messages: r.messages, notes: r.notes, output: r.output }
     },
     restore,
     states: (tables) => Object.fromEntries(tables.map((t) => {
       try {
-        return [t, asData(duck.query(snapshotSql(EXAM_SCHEMA, t)))]
+        return [t, asData(duck.query(snapshotSql(EXAM_SCHEMA, t, EXAM_NOT_COMPARED[t as ExamTable])))]
       } catch {
         return [t, null]
       }

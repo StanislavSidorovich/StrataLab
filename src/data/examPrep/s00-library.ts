@@ -7,7 +7,7 @@ export const LIBRARY: PracticeSection = {
   blocks: [
     {
       kind: 'note',
-      text: 'Six small tables, all in the schema `exam`. A book has one author and maybe a shelf; a loan is one book lent to one member, with `returned_at` NULL while it is out; a review is one member\'s stars for one book.',
+      text: 'Six small tables and an empty log, all in the schema `exam`. A book has one author and maybe a shelf; a loan is one book lent to one member, with `returned_at` NULL while it is out; a review is one member\'s stars for one book. The log is where the triggers of section 7 write.',
     },
     {
       kind: 'tables',
@@ -18,6 +18,7 @@ export const LIBRARY: PracticeSection = {
         { name: 'members', row: 'a member (11)', columns: ['member_id', 'full_name', 'email', 'city', 'joined_on', 'referred_by'] },
         { name: 'loans', row: 'a book lent to a member (24)', columns: ['loan_id', 'book_id', 'member_id', 'loaned_at', 'due_on', 'returned_at', 'fine'] },
         { name: 'reviews', row: 'a member\'s stars for a book (15)', columns: ['member_id', 'book_id', 'stars', 'reviewed_on'] },
+        { name: 'log', row: 'something a trigger wrote down (empty at first)', columns: ['log_id', 'event', 'book_id', 'member_id', 'note'] },
       ],
       keys: [
         'members.referred_by → members.member_id (who brought them; no key on it)',
@@ -27,7 +28,7 @@ export const LIBRARY: PracticeSection = {
     },
     {
       kind: 'note',
-      text: '`book_id`, `member_id` and `loan_id` are IDENTITY columns: leave them out of an INSERT and the next number is used. `pages`, `price`, `fine` and `stars` have CHECK constraints; `shelves.label` and `members.email` are UNIQUE.',
+      text: '`book_id`, `member_id`, `loan_id` and `log_id` are IDENTITY columns: leave them out of an INSERT and the next number is used. `pages`, `price`, `fine` and `stars` have CHECK constraints; `shelves.label` and `members.email` are UNIQUE.',
       trap: 'Lab translates SQL Server syntax; when in doubt, check the behaviour in SQL Server.',
     },
     {

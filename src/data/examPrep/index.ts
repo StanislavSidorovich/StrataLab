@@ -8,8 +8,8 @@ import { SUBQUERIES } from './s03-subqueries'
 import { GROUP_BY } from './s04-group-by'
 import { CHANGE } from './s05-change'
 import { CONSTRAINTS } from './s06-constraints'
-import { LATER } from './s07-later'
+import { PROCEDURES } from './s07-procedures'
 
-export const SECTIONS: PracticeSection[] = [LIBRARY, SELECT_NULL, JOINS, SUBQUERIES, GROUP_BY, CHANGE, CONSTRAINTS, LATER]
+export const SECTIONS: PracticeSection[] = [LIBRARY, SELECT_NULL, JOINS, SUBQUERIES, GROUP_BY, CHANGE, CONSTRAINTS, PROCEDURES]
 
 export const SECTION_TASKS = sectionTasks(SECTIONS)

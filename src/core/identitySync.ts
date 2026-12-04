@@ -17,9 +17,12 @@ export const SYNC_LIMIT = 1_000_000
 export function identitySyncSql(statements: TranslatedStatement[]): string[] {
   return statements.flatMap((st) =>
     (st.target ? (st.identity ?? []) : []).map(({ sequence, table, column }) => {
+      // A table in a schema of its own (exam.loans) has its sequence there too: exam.loans_loan_id_seq.
+      const dot = sequence.lastIndexOf('.')
+      const where = dot < 0 ? `sequence_name = ${quoteString(sequence)} AND schema_name = current_schema()` : `sequence_name = ${quoteString(sequence.slice(dot + 1))} AND schema_name = ${quoteString(sequence.slice(0, dot))}`
       const seq = quoteString(sequence)
       return (
-        `WITH s AS (SELECT coalesce(max(last_value), 0) AS l FROM duckdb_sequences() WHERE sequence_name = ${seq} AND schema_name = current_schema()), ` +
+        `WITH s AS (SELECT coalesce(max(last_value), 0) AS l FROM duckdb_sequences() WHERE ${where}), ` +
         `t AS (SELECT CAST(max(${column}) AS BIGINT) AS m FROM ${table}) ` +
         `SELECT count(nextval(${seq})) AS moved FROM s, t, range(CASE WHEN t.m - s.l BETWEEN 1 AND ${SYNC_LIMIT} THEN t.m - s.l ELSE 0 END) r`
       )

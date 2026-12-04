@@ -1,5 +1,5 @@
-// The made-up library the exam prep page (`#practice=exam`) works on: shelves, authors, books, members, loans and
-// reviews in the schema `exam`. Written in T-SQL and run through the same translator as a T-SQL tab, so its IDENTITY
+// The made-up library the exam prep page (`#practice=exam`) works on: shelves, authors, books, members, loans,
+// reviews and an empty log (what the triggers of section 7 write) in the schema `exam`. Written in T-SQL and run through the same translator as a T-SQL tab, so its IDENTITY
 // columns, CHECKs and ON DELETE actions behave as the T-SQL tab makes them behave. Small on purpose: every table fits
 // on one screen, so a learner can see what a query or a DELETE did. Our own data, not a course's. Two warts on purpose:
 // loan 22 has loaned_at and returned_at the wrong way round (a task swaps them back), and loan 24 has no member (the member
@@ -7,8 +7,15 @@
 
 export const EXAM_SCHEMA = 'exam'
 
-export const EXAM_TABLES = ['shelves', 'authors', 'books', 'members', 'loans', 'reviews'] as const
+export const EXAM_TABLES = ['shelves', 'authors', 'books', 'members', 'loans', 'reviews', 'log'] as const
 export type ExamTable = (typeof EXAM_TABLES)[number]
+
+/**
+ * Columns a Check does not compare. The log's ids are given in the order the rows reach it, and SQL Server does not say
+ * in which order an INSERT … SELECT FROM inserted reads its rows (SQL Server 2025 wrote the three loans of task 7.5 in
+ * the reverse order): a trigger with a cursor and a set-based one are both right.
+ */
+export const EXAM_NOT_COMPARED: Partial<Record<ExamTable, string[]>> = { log: ['log_id'] }
 
 /** Each table's columns, in order. tests/examPrep.test.ts keeps it equal to what the script makes. */
 export const EXAM_COLUMNS: Record<ExamTable, string[]> = {
@@ -18,6 +25,7 @@ export const EXAM_COLUMNS: Record<ExamTable, string[]> = {
   members: ['member_id', 'full_name', 'email', 'city', 'joined_on', 'referred_by'],
   loans: ['loan_id', 'book_id', 'member_id', 'loaned_at', 'due_on', 'returned_at', 'fine'],
   reviews: ['member_id', 'book_id', 'stars', 'reviewed_on'],
+  log: ['log_id', 'event', 'book_id', 'member_id', 'note'],
 }
 
 /**
@@ -75,6 +83,14 @@ CREATE TABLE exam.reviews (
   stars       INT NOT NULL CONSTRAINT CK_reviews_stars CHECK (stars BETWEEN 1 AND 5),
   reviewed_on DATE NOT NULL,
   CONSTRAINT PK_reviews PRIMARY KEY (member_id, book_id)
+);
+
+CREATE TABLE exam.log (
+  log_id    INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_log PRIMARY KEY,
+  event     VARCHAR(20) NOT NULL,
+  book_id   INT NULL,
+  member_id INT NULL,
+  note      NVARCHAR(200) NULL
 );
 
 INSERT INTO exam.shelves (shelf_id, label, floor_no) VALUES

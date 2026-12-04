@@ -5,37 +5,24 @@
 import type { TranslatedStatement } from '../dialects/tsql'
 import { compareResults, type ResultData, type Verdict } from './check'
 import { fkCommentSql } from './fkActions'
+import { identitySyncSql } from './identitySync'
 import { runOrder } from './pdScript'
 import { quoteString } from './sql'
+import type { TsqlMessage, TsqlRunResult } from './tsqlRun'
+import { needsInterpreter, routineKey } from './tsqlScript'
 
 /**
- * The DuckDB statements that build the library from its translated script, in order. Two things differ from a plain
- * run of the script in a T-SQL tab:
- * - the IDENTITY sequences go into the schema too (the translator makes them in main), so that dropping the schema takes
- *   them along and SCOPE_IDENTITY() / IDENT_CURRENT() find them next to their table;
- * - each sequence is moved past the ids the script wrote, as SQL Server does after SET IDENTITY_INSERT.
- * The comments that keep ON DELETE actions (src/core/fkActions.ts) come last.
+ * The DuckDB statements that build the library from its translated script, in order, as a T-SQL tab runs it: the
+ * statements, then each IDENTITY sequence moved past the ids the script wrote (as SQL Server does after SET
+ * IDENTITY_INSERT), then the comments that keep ON DELETE actions (src/core/fkActions.ts). The sequences live in the
+ * schema with their tables (translate.py), so dropping the schema takes them along.
  */
-export function examSeedSql(statements: TranslatedStatement[], schema: string): string[] {
-  const sequences = new Set(statements.flatMap((st) => (st.identity ?? []).map((i) => i.sequence)))
-  const qualify = (sql: string) => {
-    let out = sql
-    for (const seq of sequences) {
-      out = out
-        .replace(new RegExp(`(CREATE OR REPLACE SEQUENCE\\s+)${seq}\\b`, 'gi'), `$1${schema}.${seq}`)
-        .replace(new RegExp(`NEXTVAL\\('${seq}'\\)`, 'gi'), `NEXTVAL('${schema}.${seq}')`)
-    }
-    return out
-  }
-  const run = statements.filter((st) => st.target && !st.error).map((st) => qualify(st.target!))
-  const sync = statements.flatMap((st) =>
-    (st.identity ?? []).map(({ sequence, table, column }) => `SELECT count(nextval(${quoteString(`${schema}.${sequence}`)})) AS moved FROM range((SELECT coalesce(max(${column}), 0) FROM ${table}))`),
-  )
-  return [...run, ...sync, ...fkCommentSql(statements)]
+export function examSeedSql(statements: TranslatedStatement[]): string[] {
+  return [...statements.filter((st) => st.target && !st.error).map((st) => st.target!), ...identitySyncSql(statements), ...fkCommentSql(statements)]
 }
 
-/** A table's rows in a fixed order, so two states can be compared (and shown) row by row. */
-export const snapshotSql = (schema: string, table: string) => `SELECT * FROM ${schema}.${table} ORDER BY ALL`
+/** A table's rows in a fixed order, so two states can be compared (and shown) row by row; `leaveOut`: columns not compared. */
+export const snapshotSql = (schema: string, table: string, leaveOut: string[] = []) => `SELECT *${leaveOut.length ? ` EXCLUDE (${leaveOut.join(', ')})` : ''} FROM ${schema}.${table} ORDER BY ALL`
 
 /** The tables of the schema after a script: the rows of each, or null for a table that is not there. */
 export type TableStates = Record<string, ResultData | null>
@@ -111,6 +98,10 @@ export interface ExamIo<T> {
   inTransaction: () => Promise<boolean>
   rollback: () => Promise<void>
   isCancelled: (e: unknown) => boolean
+  /** Lab's T-SQL interpreter (src/core/tsqlRun.ts), as a T-SQL tab runs it: for variables, procedures, TRY, triggers */
+  interpret?: (code: string) => Promise<TsqlRunResult>
+  /** a trigger is kept in the database: any INSERT, UPDATE or DELETE may fire it, so the interpreter runs the script */
+  hasTriggers?: () => Promise<boolean>
 }
 
 export interface ExamRun<T> {
@@ -120,7 +111,12 @@ export interface ExamRun<T> {
   messages: string[]
   /** what the translation says, once each */
   notes: string[]
+  /** the interpreter ran the script: SSMS's Messages, in order (PRINT, "(n rows affected)", Msg … errors) */
+  output?: TsqlMessage[]
 }
+
+/** A script that could fire a trigger (or drop or make the table it is on): the interpreter runs it once a trigger exists. */
+const TRIGGER_WORDS = /\b(insert|update|delete|merge|drop|create|alter)\b/i
 
 const firstLine = (s: string) => s.split('\n')[0]
 
@@ -131,6 +127,16 @@ const firstLine = (s: string) => s.split('\n')[0]
  * throws with the error to show.
  */
 export async function runExamScript<T>(code: string, io: ExamIo<T>, sqlServerError: (raw: string, sql: string) => string | null): Promise<ExamRun<T>> {
+  if (io.interpret && (needsInterpreter(code) || (TRIGGER_WORDS.test(code) && (await io.hasTriggers?.().catch(() => false))))) {
+    const r = await io.interpret(code)
+    const output = [...r.messages]
+    if (await io.inTransaction().catch(() => false)) {
+      await io.rollback().catch(() => {})
+      output.push({ kind: 'info', text: 'A transaction was still open at the end, so Lab rolled it back: nothing since BEGIN TRANSACTION was kept. In SQL Server it would stay open until COMMIT or ROLLBACK.' })
+    }
+    const last = r.results[r.results.length - 1]
+    return { table: (last?.table as T | undefined) ?? null, messages: [], notes: [], output }
+  }
   const translated = await io.translate(code)
   const bad = translated.find((st) => st.error)
   if (bad) throw new Error(bad.refused ? String(bad.error) : `This could not be read as T-SQL: ${bad.error}`)
@@ -172,3 +178,69 @@ export async function runExamScript<T>(code: string, io: ExamIo<T>, sqlServerErr
 
 /** Restore tables: the schema made again from the seed, as it was when the page opened. */
 export const restoreSql = (schema: string, seed: string[]) => [`DROP SCHEMA IF EXISTS ${schema} CASCADE`, `CREATE SCHEMA ${schema}`, ...seed]
+
+// ---- Section 7: procedures and triggers ----
+
+const ROWS_AFFECTED = /^\(\d+ rows? affected\)$/
+
+/**
+ * What a script printed, for a task checked by its Messages: the PRINT lines and the errors' text (the "Msg n, Level …,
+ * Line n" head left out: the line moves with the learner's layout). "(n rows affected)" is left out too: a trigger
+ * written with a cursor says it once per row, a set-based one once, and both are right.
+ */
+export function printedLines(output: TsqlMessage[] | undefined): string[] {
+  return (output ?? [])
+    .filter((m) => !ROWS_AFFECTED.test(m.text) && m.text !== 'Commands completed successfully.')
+    .map((m) => (m.kind === 'error' ? m.text.replace(/^Msg \d+, Level \d+, State \d+(?:, Procedure [^,\n]+)?, Line \d+\n/, '') : m.text).trim())
+}
+
+export type PrintVerdict = { ok: true } | { ok: false; missing: string[]; extra: string[] }
+
+/** The learner's printed lines against the answer's: in order, or as a set of lines when the order is free. */
+export function comparePrints(got: string[], expected: string[], anyOrder = false): PrintVerdict {
+  const a = anyOrder ? [...got].sort() : got
+  const b = anyOrder ? [...expected].sort() : expected
+  if (a.length === b.length && a.every((x, i) => x === b[i])) return { ok: true }
+  const left = [...got]
+  const missing: string[] = []
+  for (const e of expected) {
+    const i = left.indexOf(e)
+    if (i < 0) missing.push(e)
+    else left.splice(i, 1)
+  }
+  return { ok: false, missing, extra: left }
+}
+
+/** What a Messages check says. */
+export function describePrints(v: PrintVerdict): { title: string; detail: string } {
+  if (v.ok) return { title: 'Correct!', detail: 'Your Messages say what the answer says.' }
+  if (!v.missing.length && !v.extra.length) return { title: 'The Messages come in another order', detail: 'Same lines, another order: look at the order your script prints them in.' }
+  const show = (xs: string[]) => xs.slice(0, 3).map((x) => `\`${x}\``).join(', ') + (xs.length > 3 ? ` and ${xs.length - 3} more` : '')
+  return {
+    title: v.missing.length ? 'Messages are missing a line' : 'Messages have a line too many',
+    detail: [v.missing.length ? `The answer prints ${show(v.missing)}.` : '', v.extra.length ? `Yours also prints ${show(v.extra)}.` : ''].filter(Boolean).join(' '),
+  }
+}
+
+/**
+ * The script a Check runs: the learner's, then the task's own test (`then`) in a batch of its own (GO), so that a
+ * CREATE TRIGGER or CREATE PROCEDURE at the end of the learner's script does not swallow it.
+ */
+export const withThen = (code: string, then?: string) => (then ? `${code.trimEnd()}\nGO\n${then}` : code)
+
+/** The keys (lab_sys.routines) of the procedures, functions and triggers a script makes: Restore drops them. */
+export function routinesMade(code: string): string[] {
+  const out: string[] = []
+  const re = /\bcreate\s+(?:or\s+alter\s+)?(?:proc|procedure|function|trigger)\s+((?:\[[^\]]+\]|[\w@#$]+)(?:\s*\.\s*(?:\[[^\]]+\]|[\w@#$]+))*)/gi
+  for (const m of code.matchAll(re)) out.push(routineKey(m[1]))
+  return [...new Set(out)]
+}
+
+/**
+ * Restore tables, for procedures, functions and triggers: which rows of lab_sys.routines go. Those in the schema, those
+ * on its tables, and those the page saw made (`keys`, without a schema in front: CREATE PROCEDURE add_loan).
+ */
+export function examRoutinesWhere(schema: string, keys: string[]): string {
+  const named = keys.length ? ` OR key IN (${keys.map(quoteString).join(', ')})` : ''
+  return `(key LIKE ${quoteString(`${schema}.%`)} OR coalesce(parent, '') LIKE ${quoteString(`${schema}.%`)}${named})`
+}

@@ -119,6 +119,19 @@ SELECT a.NAME, c.DURATION FROM CONCERTS c JOIN ARTISTS a ON a.IDARTIST = c.IDART
     expect(last).toEqual([[null]])
     expect(allNotes(statements)).toMatch(/each Run is a batch of its own/)
   })
+  it('a table in a schema of its own: the sequence lives next to it, and SCOPE_IDENTITY / IDENT_CURRENT find it', () => {
+    run('CREATE SCHEMA shop')
+    const { statements, last } = run(`CREATE TABLE shop.items (id int IDENTITY(1,1) PRIMARY KEY, name varchar(20));
+INSERT INTO shop.items (name) VALUES ('a'), ('b');
+SELECT SCOPE_IDENTITY() AS s, IDENT_CURRENT('shop.items') AS c`)
+    expect(statements[0].identity).toEqual([{ sequence: 'shop.items_id_seq', table: 'shop.items', column: 'id' }])
+    expect(last).toEqual([[2, 2]])
+    expect(values("SELECT schema_name FROM duckdb_sequences() WHERE sequence_name = 'items_id_seq'")).toEqual([['shop']])
+    // a later Run (the table is not in the script): found through duckdb_columns, in the table's schema
+    expect(run("INSERT INTO shop.items (name) VALUES ('c'); SELECT SCOPE_IDENTITY()").last).toEqual([[3]])
+    run('DROP SCHEMA shop CASCADE')
+    expect(values("SELECT count(*) FROM duckdb_sequences() WHERE sequence_name = 'items_id_seq'")).toEqual([[0]])
+  })
   it('IDENT_CURRENT(\'t\'), also dbo.t and [t]', () => {
     expect(run("SELECT IDENT_CURRENT('ARTISTS'), IDENT_CURRENT('dbo.CONCERTS'), IDENT_CURRENT('[STAGES]')").last).toEqual([[4, 5, 3]])
   })
