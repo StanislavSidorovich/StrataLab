@@ -201,7 +201,7 @@ function Privacy() {
           rows go only if you tick <i>&ldquo;Also send the first 20 rows for this request&rdquo;</i> for a single question, but values from your data can be in the rest too: column names, the most frequent value in <code>describe()</code>, what you printed, and error texts.
         </li>
         <li>
-          <b>Code you run yourself</b> runs in your browser with its network: Python can call <code>js.fetch</code> and SQL can read a URL, so a cell can send your data somewhere. Lab never needs that; the AI helper marks a code block that does it with a red line. Read code from anyone, the AI included, before you run it.
+          <b>Code you run yourself</b> runs in your browser. Python is cut off from the internet: it can reach only this site and the place its packages come from, so <code>js.fetch</code> and the like are refused. SQL can still read a URL (that is how a dataset from a link loads), and a query that names someone else&rsquo;s address, also one Python asks for through <code>lab.sql()</code>, can send your data there. Lab never needs that; the AI helper marks a code block that does it with a red line. Read code from anyone, the AI included, before you run it.
         </li>
       </ul>
       <p className="font-semibold">Keep a copy</p>

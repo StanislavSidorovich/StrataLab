@@ -3,13 +3,16 @@
 // from jsDelivr in a copy without them (src/core/python.ts). The page sends one cell at a time,
 // with the tables it reads (src/python/kernel.ts); lab.py runs it and gives Jupyter's outputs.
 // Security (audit 2026-12-03): the AI API key must never be passed to this worker. User code runs
-// here and can reach `js.fetch`, so anything sent to the worker can leave the browser.
+// here and sees the whole worker scope through `import js`; the network lock (src/core/networkLock.ts)
+// lets it reach only this site and the places Pyodide's packages come from, so table data can't be
+// sent out from Python. A new download place goes into `counted` in start(), or its import breaks.
 import type { PyodideInterface } from 'pyodide'
 import type { PyProxy } from 'pyodide/ffi'
 import LAB_PY from './lab.py?raw'
 import BACKEND_PY from './lab_backend.py?raw'
 import type { PyFrame } from './columns'
 import type { Output } from '../core/ipynb'
+import { lockEval, lockNetwork } from '../core/networkLock'
 import { bytesToLoad, fetchStdlib, DOWNLOAD_MANAGER_NOTE, type PackageSize } from '../core/python'
 
 export type ToWorker =
@@ -93,6 +96,9 @@ async function start(msg: Extract<ToWorker, { type: 'init' }>) {
   init = msg
   counted = [msg.indexURL, msg.packageBaseUrl, ...msg.extra.map((x) => x.url)]
   countDownloads()
+  // Outermost, so Python's `js.fetch` meets the lock first. Before Pyodide starts: a module Pyodide
+  // or a package imports at start keeps the locked fetch too (pyodide.http's `from js import fetch`).
+  lockNetwork(self, { origin: self.location.origin, prefixes: counted }, self.location.href)
   const packages = bytesToLoad(msg.sizes, msg.startup, new Set())
   startPhase('Downloading Python', packages === null || !msg.coreBytes ? null : msg.coreBytes + packages)
   const { loadPyodide } = (await import(/* @vite-ignore */ `${msg.indexURL}pyodide.mjs`)) as typeof import('pyodide')
@@ -107,6 +113,8 @@ async function start(msg: Extract<ToWorker, { type: 'init' }>) {
   runCell = lab.run_cell
   imports = lab.imports
   // A table named at run time can be fetched mid-cell only where WebAssembly can wait (JSPI).
+  // After start: Emscripten's own start evaluates code; user cells run only after this.
+  lockEval(self)
   const jspi = typeof (WebAssembly as { Suspending?: unknown }).Suspending === 'function'
   post({ type: 'ready', version: py.runPython('import sys\nsys.version.split()[0]') as string, jspi })
 }
