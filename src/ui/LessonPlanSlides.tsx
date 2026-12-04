@@ -236,6 +236,8 @@ export function ResultsSlide({ items, nav, goStep }: { items: readonly PlanItem[
     <>
       <SlideBar crumb="Results" nav={nav} />
       <div className="lesson-body" data-testid="results-slide">
+        {/* above the table, so Download scores needs no scroll on a projector (the table of 10+ steps runs past 768 px) */}
+        <ScoresBlock items={scoreItems} />
         {rows.length === 0 ? (
           <p className="lesson-q">Nothing was voted on in this lesson.</p>
         ) : (
@@ -289,7 +291,6 @@ export function ResultsSlide({ items, nav, goStep }: { items: readonly PlanItem[
             Phone results need the summary update.
           </p>
         )}
-        <ScoresBlock items={scoreItems} />
       </div>
     </>
   )
@@ -309,7 +310,7 @@ function downloadText(name: string, text: string) {
 }
 
 /**
- * Under the results table, only when the teacher ticked "Ask for student number": how many numbers came in and "Download scores".
+ * Above the results table, only when the teacher ticked "Ask for student number": how many numbers came in and "Download scores".
  * The read needs the room's secret (this browser made the room). Without a live room (hands, no connection) there are no scores, and
  * the block says so instead of offering a file.
  */

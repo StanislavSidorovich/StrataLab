@@ -26,6 +26,7 @@ import { RoomChip, RoomProvider, RoomSide, useRoom, useTeacherRoom } from './Les
 import { ResultsSlide, SchemaSlide, ScopeContext, isShopPlan, loadHands, saveHands, stripTables, useScope } from './LessonPlanSlides'
 import { RESULTS_KEY, closedHere, isRevealed, roomKeyForPlan, roomKeyForSet, sharesFromCounts, teacherView, votesText, withRevealed, withoutLesson, type Revealed, type RoomQuestion } from '../core/voting'
 import { runPracticeQuery, useLab } from './store'
+import { boardZoom } from '../core/boardZoom'
 import './lesson.css'
 
 const LAST_KEY = 'stratalab.lesson.last.v1'
@@ -49,9 +50,23 @@ const CATALOG: PlanCatalog = {
   tasks: Object.fromEntries(SECTIONS.map((s) => [s.id, tasksOf(s).length])),
 }
 
+/** Board mode's zoom for this window (src/core/boardZoom.ts): smaller under Windows scaling, so the slide fits the projector the same way. */
+function useBoardZoom(on: boolean): number {
+  const [z, setZ] = useState(() => boardZoom(window.innerWidth, window.innerHeight))
+  useEffect(() => {
+    if (!on) return
+    const f = () => setZ(boardZoom(window.innerWidth, window.innerHeight))
+    f()
+    window.addEventListener('resize', f)
+    return () => window.removeEventListener('resize', f)
+  }, [on])
+  return z
+}
+
 export function LessonPage() {
   const [hash, setHash] = useState(location.hash)
   const [board, setBoard] = useState(false)
+  const zoom = useBoardZoom(board)
   const [checkOn, setCheckOn] = useState(true)
   useEffect(() => {
     const f = () => setHash(location.hash)
@@ -184,7 +199,7 @@ export function LessonPage() {
 
   return (
     <div className={`lesson-root${board ? ' lesson-board' : ''}`} data-testid="lesson">
-      <div className="lesson-inner">
+      <div className="lesson-inner" style={board ? { zoom } : undefined} data-zoom={board ? zoom : undefined}>
         <div className="lesson-switches">
           <label title="Compare each run with the answer">
             <input type="checkbox" checked={checkOn} onChange={(e) => setCheckOn(e.target.checked)} /> Check answers
@@ -1129,7 +1144,8 @@ function FillView({ q, nav }: { q: number; nav: NavSpec }) {
         </p>
         {!revealed && <TablesUsed item={{ kind: 'f', n: q }} />}
         <div className="lesson-vote">
-          <div className="lesson-opts fill-opts">
+          {/* without a word bank the code has the whole width (a 70% column left it cut off at 125% Windows scaling) */}
+          <div className={`lesson-opts fill-opts${item.mode === 'choose' && !revealed ? '' : ' fill-solo'}`}>
             <FillCode template={item.template} words={revealed ? right : null} />
             {item.mode === 'choose' && !revealed && (
               <div className="fill-bank fill-bank-board" aria-label="Words to choose from">
