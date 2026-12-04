@@ -7,6 +7,8 @@
 const link = { color: 'var(--accent)' }
 
 export const NOT_IN_LAB = [
+  "case-insensitive text ('abc' = 'ABC' is true in SQL Server, false in Lab)",
+  'the VARCHAR(n) length limit (SQL Server refuses a longer value with Msg 2628, Lab stores it)',
   'updatable or scroll cursors',
   'table variables (use #temp)',
   "dynamic SQL (EXEC('…'), sp_executesql)",
@@ -57,4 +59,4 @@ export function SqlServerCloseness() {
 
 /** The short version, for the guide's SQL Server section and the T-SQL tab's first note. */
 export const SQL_SERVER_SHORT =
-  'Lab runs T-SQL on DuckDB, not on SQL Server: queries, changes, constraints, variables, procedures, functions, TRY/CATCH, triggers and read-only cursors run; updatable cursors, table variables, dynamic SQL, MERGE, DDL triggers and ON UPDATE CASCADE do not. When it matters, check in SQL Server itself (Express with SSMS, Docker, or Azure SQL for students).'
+  'Lab runs T-SQL on DuckDB, not on SQL Server: queries, changes, constraints, variables, procedures, functions, TRY/CATCH, triggers and read-only cursors run; text is compared case-sensitively and VARCHAR(n) lengths are not enforced (SQL Server does both); updatable cursors, table variables, dynamic SQL, MERGE, DDL triggers and ON UPDATE CASCADE do not. When it matters, check in SQL Server itself (Express with SSMS, Docker, or Azure SQL for students).'
