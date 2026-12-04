@@ -1,0 +1,102 @@
+// The exam prep page's engine in Node: Pyodide with translate.py and DuckDB-WASM, run the way src/ui/examRun.ts runs
+// them in the browser (the same core functions, only the IO differs). Used by tests/examPrep.test.ts.
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
+import { loadPyodide, type PyodideInterface } from 'pyodide'
+import type { Table } from 'apache-arrow'
+import { SQLGLOT_VERSION, type TranslatedStatement } from '../../src/dialects/tsql'
+import { foldKeys } from '../../src/core/pdScript'
+import { FK_COMMENTS_SQL, FK_CONSTRAINTS_SQL, fkContext, type CommentRow, type ConstraintRow } from '../../src/core/fkActions'
+import { sqlServerError } from '../../src/core/dialect'
+import { examSeedSql, restoreSql, runExamScript, snapshotSql, type ExamIo, type TableStates } from '../../src/core/examPrep'
+import { EXAM_SCHEMA, EXAM_SCRIPT } from '../../src/data/examPrep/schema'
+import type { ResultData } from '../../src/core/check'
+
+const require = createRequire(import.meta.url)
+type Duck = { query: (sql: string) => Table }
+
+export interface ExamDb {
+  /** runs a learner's script as the page does */
+  run: (code: string) => Promise<{ data: ResultData | null; messages: string[]; notes: string[] }>
+  restore: () => void
+  states: (tables: string[]) => TableStates
+  rows: (sql: string) => Record<string, unknown>[]
+  translate: (code: string) => TranslatedStatement[]
+}
+
+const asData = (t: Table): ResultData => ({
+  header: t.schema.fields.map((f) => f.name),
+  rows: t.toArray().map((r) => t.schema.fields.map((f) => {
+    const v = (r.toJSON() as Record<string, unknown>)[f.name]
+    if (v == null) return null
+    if (typeof v === 'bigint') return Number(v)
+    if (typeof v === 'number') return f.type.toString().startsWith('Date') || f.type.toString().startsWith('Timestamp') ? new Date(v).toISOString().replace('T', ' ').replace(/\.000Z$/, '').replace(/ 00:00:00$/, '') : v
+    return typeof v === 'object' ? String(v) : (v as string | number)
+  })),
+})
+
+export async function openExamDb(): Promise<ExamDb> {
+  const py: PyodideInterface = await loadPyodide()
+  py.unpackArchive(new Uint8Array(readFileSync(`public/sqlglot/sqlglot-${SQLGLOT_VERSION}-py3-none-any.whl`)), 'wheel')
+  py.runPython(readFileSync('src/dialects/translate.py', 'utf8'))
+  const duckdb = require('@duckdb/duckdb-wasm/dist/duckdb-node-blocking.cjs')
+  const dist = resolve('node_modules/@duckdb/duckdb-wasm/dist')
+  const db = await duckdb.createDuckDB({ mvp: { mainModule: `${dist}/duckdb-mvp.wasm`, mainWorker: '' }, eh: { mainModule: `${dist}/duckdb-eh.wasm`, mainWorker: '' } }, new duckdb.VoidLogger(), duckdb.NODE_RUNTIME)
+  await db.instantiate()
+  const duck: Duck = db.connect()
+  const rows = (sql: string) => duck.query(sql).toArray().map((r) => r.toJSON() as Record<string, unknown>)
+  const columnTypes = () => {
+    const out: Record<string, Record<string, string>> = {}
+    for (const r of rows('SELECT schema_name, table_name, column_name, data_type FROM duckdb_columns() WHERE NOT internal')) (out[`${r.schema_name}.${r.table_name}`.toLowerCase()] ??= {})[String(r.column_name).toLowerCase()] = String(r.data_type)
+    return out
+  }
+  // As translateTsql(…, { sqlServerInts: true, referentialActions: true }) in the browser.
+  const translate = (code: string): TranslatedStatement[] => {
+    const ctx = fkContext(rows(FK_CONSTRAINTS_SQL) as unknown as ConstraintRow[], rows(FK_COMMENTS_SQL) as unknown as CommentRow[])
+    py.globals.set('_script', code)
+    py.globals.set('_ctx', JSON.stringify({ ints: true, columns: columnTypes(), ...ctx, inTransaction: false }))
+    return foldKeys(JSON.parse(py.runPython('import json\njson.dumps(translate(_script, context=json.loads(_ctx)))')))
+  }
+  const inTransaction = () => {
+    try {
+      duck.query('SELECT 1')
+      // DuckDB: a second BEGIN inside a transaction fails; the probe is the engine's own (src/db/engine.ts).
+      duck.query('BEGIN TRANSACTION')
+      duck.query('ROLLBACK')
+      return false
+    } catch {
+      return true
+    }
+  }
+  const seed = examSeedSql(translate(EXAM_SCRIPT), EXAM_SCHEMA)
+  const restore = () => {
+    if (inTransaction()) duck.query('ROLLBACK')
+    for (const r of rows('SELECT table_name FROM duckdb_tables() WHERE temporary')) duck.query(`DROP TABLE IF EXISTS temp.main."${r.table_name}"`)
+    for (const sql of restoreSql(EXAM_SCHEMA, seed)) duck.query(sql)
+  }
+  const io: ExamIo<Table> = {
+    translate: async (code) => translate(code),
+    run: async (sql) => duck.query(sql),
+    hasColumns: (t) => t.numCols > 0 && !(t.numCols === 1 && t.schema.fields[0].name === 'Count'),
+    inTransaction: async () => inTransaction(),
+    rollback: async () => void duck.query('ROLLBACK'),
+    isCancelled: () => false,
+  }
+  return {
+    run: async (code) => {
+      const r = await runExamScript(code, io, sqlServerError)
+      return { data: r.table ? asData(r.table) : null, messages: r.messages, notes: r.notes }
+    },
+    restore,
+    states: (tables) => Object.fromEntries(tables.map((t) => {
+      try {
+        return [t, asData(duck.query(snapshotSql(EXAM_SCHEMA, t)))]
+      } catch {
+        return [t, null]
+      }
+    })),
+    rows,
+    translate,
+  }
+}

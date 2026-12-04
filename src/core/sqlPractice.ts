@@ -56,13 +56,13 @@ export function readProgress(raw: string | null): PracticeProgress {
   }
 }
 
-export type BookKind = 'sql' | 'python'
-/** The practice pages: the two code books and the Power BI page (src/ui/PowerBiPractice.tsx), which has no code cells. */
+export type BookKind = 'sql' | 'python' | 'exam'
+/** The practice pages: the code books (SQL, Python, the exam prep page in T-SQL) and the Power BI page (src/ui/PowerBiPractice.tsx), which has no code cells. */
 export type PracticeKind = BookKind | 'powerbi'
 
 /** The address of the page: whether it is asked for, which one, and which section. */
 export function practiceFromHash(hash: string): { kind: PracticeKind; at: string | null } | null {
-  const kind = /(?:^#|&)practice=(sql|python|powerbi)(?:&|$)/i.exec(hash)?.[1].toLowerCase() as PracticeKind | undefined
+  const kind = /(?:^#|&)practice=(sql|python|exam|powerbi)(?:&|$)/i.exec(hash)?.[1].toLowerCase() as PracticeKind | undefined
   if (!kind) return null
   return { kind, at: /(?:^#|&)at=([a-z0-9-]+)/i.exec(hash)?.[1].toLowerCase() ?? null }
 }
@@ -130,6 +130,9 @@ export const PRACTICE_RETURN_URL = {
   sql: 'https://quaera.app/#lab-done=practice:sql',
   python: 'https://quaera.app/#lab-done=practice:python',
 } as const
+
+/** Where a practice is counted in Quaera, if it is (the exam prep page is not). */
+export const practiceReturnUrl = (kind: BookKind): string | null => (kind === 'sql' || kind === 'python' ? PRACTICE_RETURN_URL[kind] : null)
 
 /**
  * Solving the last task of a section ("Test me") offers to mark the rest as known, unless the
