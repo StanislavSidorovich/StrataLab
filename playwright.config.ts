@@ -6,6 +6,8 @@ const PORT = 4817
 
 export default defineConfig({
   testDir: 'e2e',
+  // the live-site rehearsal has its own config (playwright.rehearsal.config.ts) and never runs here
+  testIgnore: /\.prod\.spec\.ts$/,
   // DuckDB-WASM starts in every test and the build walk is long: one worker, a generous timeout, no retries (a flaky pass hides a bug).
   workers: 1,
   retries: 0,
