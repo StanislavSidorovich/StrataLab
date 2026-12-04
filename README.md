@@ -38,4 +38,4 @@ Vite · React · TypeScript · Tailwind CSS · DuckDB-WASM · PGlite · Pyodide 
 
 ## Licence
 
-Code: [Apache-2.0](LICENSE). Sample datasets keep their own licences (MIT, BSD-2-Clause, CC BY-NC-SA 4.0): see [public/datasets/NOTICE.md](public/datasets/NOTICE.md). `scripts/build-datasets.py` rebuilds them from their sources. The dialect engines: [public/sqlglot/NOTICE.md](public/sqlglot/NOTICE.md).
+Code: [Apache-2.0](LICENSE). Learning content (practice pages, exam prep, lesson and homework questions, guides): [CC BY-NC-SA 4.0](LICENSE-CONTENT). Sample datasets keep their own licences (MIT, BSD-2-Clause, CC BY-NC-SA 4.0): see [public/datasets/NOTICE.md](public/datasets/NOTICE.md). `scripts/build-datasets.py` rebuilds them from their sources. The dialect engines: [public/sqlglot/NOTICE.md](public/sqlglot/NOTICE.md).
