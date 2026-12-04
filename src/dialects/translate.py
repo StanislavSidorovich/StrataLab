@@ -523,7 +523,12 @@ def _index(tree, notes):
 
 
 def _is_text(node):
-    return (isinstance(node, exp.Literal) and node.is_string) or isinstance(node, exp.DPipe)
+    """Text for sure: a string (N'…' too), a || already made, a CAST / CONVERT to a text type (a text @variable is one)."""
+    if isinstance(node, exp.Paren):
+        return _is_text(node.this)
+    if isinstance(node, (exp.Cast, exp.TryCast)):
+        return isinstance(node.to, exp.DataType) and node.to.this in TEXT_TYPES
+    return (isinstance(node, exp.Literal) and node.is_string) or isinstance(node, (exp.DPipe, exp.National))
 
 
 TEXT_TYPES = (exp.DataType.Type.VARCHAR, exp.DataType.Type.NVARCHAR, exp.DataType.Type.TEXT, exp.DataType.Type.NCHAR, exp.DataType.Type.CHAR)
@@ -817,10 +822,12 @@ def _duckdb_sql(tree, notes, pretty):
     if drop is not None:
         return drop
     _identity_functions(tree, notes)
+    tree = _variables(tree)
     _refuse_variables(tree)
     tree = _fix(tree, notes)
     _top(tree, notes)
     _ints(tree, notes)
+    _divide_by_zero(tree)
     if _index(tree, notes) is None:
         return None
     tree = _delete_join(tree, notes)
@@ -858,7 +865,7 @@ def _drop_constraints(tree, notes):
 
 # ---- What the translation remembers across the statements of one script (reset by translate()) ----
 _STATE = {"ints": False, "columns": {}, "tables": {}, "seqs": {}, "batch": 0, "last_insert": None, "params": {}, "table_macros": set(),
-          "cascade": False, "fks": [], "db_fks": [], "pks": {}, "db_pks": {}, "snap": 0, "tran": False}
+          "cascade": False, "fks": [], "db_fks": [], "pks": {}, "db_pks": {}, "snap": 0, "tran": False, "vars": None}
 
 
 def _reset(context):
@@ -879,6 +886,7 @@ def _reset(context):
         db_pks={k.lower(): v for k, v in (context.get("pks") or {}).items()},
         snap=0,
         tran=bool(context.get("inTransaction")),
+        vars=context.get("vars"),
     )
 
 
@@ -1022,6 +1030,51 @@ def _refuse_variables(tree):
             raise Refused(f"{v.name} is a T-SQL variable and cannot run here: {_NO_PROC}. Write the value in its place to try the query.")
     if tree.find(exp.Declare):
         raise Refused(_proc_message("declare"))
+
+
+# ---- The interpreter's statements (src/core/tsqlRun.ts): context["vars"] names the variables in scope ----
+
+
+def _variables(tree):
+    """@x → CAST(getvariable('__lab_v0_x') AS its declared type), for the variables the interpreter declared.
+    Done on the tree, so an @ inside a string stays as it is. An undeclared @x is SQL Server's Msg 137."""
+    known = _STATE["vars"]
+    if known is None:
+        return tree
+
+    def swap(node):
+        if not isinstance(node, exp.Parameter):
+            return node
+        inner = node.this
+        if isinstance(inner, exp.Parameter):
+            name = "@@" + (inner.this.name if inner.this is not None else "")
+        else:
+            name = "@" + (inner.name if inner is not None else "")
+        v = known.get(name.lower())
+        if v is None:
+            if name.startswith("@@"):
+                return node  # left to _refuse_variables: a system function Lab has no value for
+            raise Refused(f'Must declare the scalar variable "{name}".')
+        get = exp.Anonymous(this="getvariable", expressions=[exp.Literal.string(v["v"])])
+        return exp.Cast(this=get, to=exp.DataType.build(v["t"], dialect="tsql"))
+
+    return tree.transform(swap, copy=False)
+
+
+def _divide_by_zero(tree):
+    """In the interpreter, x / 0 is an error as in SQL Server (Msg 8134), not DuckDB's NULL."""
+    if _STATE["vars"] is None:
+        return
+    for d in list(tree.find_all(exp.Div, exp.IntDiv, exp.Mod)):
+        right = d.expression
+        if isinstance(right, exp.Literal) and not right.is_string and right.this not in ("0", "0.0"):
+            continue
+        guard = exp.Case(
+            ifs=[exp.If(this=exp.EQ(this=right.copy(), expression=exp.Literal.number(0)),
+                        true=exp.Anonymous(this="error", expressions=[exp.Literal.string("Msg 8134: Divide by zero error encountered.")]))],
+            default=right.copy(),
+        )
+        d.set("expression", guard)
 
 
 def _split_top(text):

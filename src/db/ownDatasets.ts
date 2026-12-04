@@ -9,7 +9,7 @@ import { quoteIdent, quoteString } from '../core/sql'
 /** Every schema of the database but main and DuckDB's own, empty ones too. */
 export async function listSchemas(): Promise<string[]> {
   const t = await query(
-    `SELECT schema_name FROM duckdb_schemas() WHERE database_name = current_database() AND NOT internal AND schema_name NOT IN ('main', 'information_schema', 'pg_catalog') ORDER BY schema_name`,
+    `SELECT schema_name FROM duckdb_schemas() WHERE database_name = current_database() AND NOT internal AND schema_name NOT IN ('main', 'information_schema', 'pg_catalog', 'lab_sys') ORDER BY schema_name`,
   )
   return t.toArray().map((r) => String(r.schema_name))
 }

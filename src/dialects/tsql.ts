@@ -67,6 +67,8 @@ export interface TranslateContext {
   pks?: Record<string, string[]>
   /** An earlier Run left a transaction open */
   inTransaction?: boolean
+  /** The interpreter's variables in scope: '@name' → DuckDB variable and T-SQL type (src/core/tsqlRun.ts) */
+  vars?: Record<string, { v: string; t: string }>
 }
 
 export interface TranslateOptions {
@@ -106,12 +108,18 @@ async function foreignKeys(): Promise<{ fks: DbFk[]; pks: Record<string, string[
   }
 }
 
-export async function translateTsql(script: string, progress?: (p: TranslatorProgress) => void, options: TranslateOptions = {}): Promise<TranslatedStatement[]> {
+/** The translator's context for the T-SQL tab: column types (SQL Server's integers) and keys (referential actions). */
+export async function tsqlContext(options: TranslateOptions = {}): Promise<TranslateContext | undefined> {
+  let context: TranslateContext | undefined = options.sqlServerInts ? { ints: true, columns: await columnTypes() } : undefined
+  if (options.referentialActions) context = { ints: false, columns: {}, ...context, ...(await foreignKeys()), inTransaction: !!options.inTransaction }
+  return context
+}
+
+/** Translates with a context already read (the interpreter translates statement by statement: src/core/tsqlRun.ts). */
+export function translateWith(script: string, context: object | undefined, progress?: (p: TranslatorProgress) => void): Promise<TranslatedStatement[]> {
   onProgress = progress ?? null
   const id = ++nextId
   const base = new URL('.', document.baseURI)
-  let context: TranslateContext | undefined = options.sqlServerInts ? { ints: true, columns: await columnTypes() } : undefined
-  if (options.referentialActions) context = { ints: false, columns: {}, ...context, ...(await foreignKeys()), inTransaction: !!options.inTransaction }
   const req: TranslateRequest = {
     id,
     script,
@@ -126,6 +134,10 @@ export async function translateTsql(script: string, progress?: (p: TranslatorPro
     loaded = true
     return foldKeys(r)
   })
+}
+
+export async function translateTsql(script: string, progress?: (p: TranslatorProgress) => void, options: TranslateOptions = {}): Promise<TranslatedStatement[]> {
+  return translateWith(script, await tsqlContext(options), progress)
 }
 
 /** The DuckDB script to run: every translated statement, in the order they run. */
