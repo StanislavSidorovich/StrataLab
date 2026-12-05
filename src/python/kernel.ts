@@ -5,6 +5,7 @@
 import type { Table } from 'apache-arrow'
 import { query } from '../db/engine'
 import { callKey, labCalls, tableSql, type LabCall } from '../core/pyCells'
+import { sqlUrlRefusal } from '../core/sqlUrlGuard'
 import { EXTRA_WHEELS, PYODIDE_DIR, STARTUP_PACKAGES, pyodideCdn, type PackageSize } from '../core/python'
 import { arrowFromFrame, frameFromArrow, transferables, type PyFrame } from './columns'
 import type { CellResult, FromWorker, ToWorker } from './pythonWorker'
@@ -135,7 +136,11 @@ export const kernelRunning = () => worker !== null
 /** A table or query result for Python, or the DuckDB error it gave. */
 async function fetchFrame(c: LabCall): Promise<PyFrame | { error: string }> {
   try {
-    const table = await query(c.kind === 'table' ? tableSql(c.arg) : c.arg)
+    const sql = c.kind === 'table' ? tableSql(c.arg) : c.arg
+    // DuckDB is outside the Python worker's network lock: a statement naming another site never runs.
+    const refused = sqlUrlRefusal(sql, location.origin)
+    if (refused) return { error: refused }
+    const table = await query(sql)
     return frameFromArrow(table)
   } catch (e) {
     return { error: String(e instanceof Error ? e.message : e) }

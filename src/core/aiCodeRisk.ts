@@ -38,7 +38,14 @@ export function codeRiskFindings(code: string): string[] {
   if (!code || !code.trim()) return []
   const found: string[] = []
   for (const r of RULES) if (r.re.test(code)) found.push(r.label)
+  found.push(...codeUrls(code))
+  return found
+}
+
+/** The URLs a piece of code names (scheme://…), each once, trailing punctuation dropped. */
+export function codeUrls(code: string): string[] {
   const urls = new Set<string>()
+  const found: string[] = []
   for (const m of code.matchAll(URL_RE)) {
     const url = m[0].replace(/[.,;:]+$/, '')
     const key = url.toLowerCase()

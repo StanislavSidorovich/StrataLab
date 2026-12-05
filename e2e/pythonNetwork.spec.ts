@@ -90,3 +90,45 @@ test('Python: a chart still draws, the internet is refused', async ({ page }) =>
   expect(outside, 'requests that left the site').toEqual([])
   expect(pageErrors).toEqual([])
 })
+
+// lab.sql() hands the statement to DuckDB, which runs outside the Python worker's lock and can read a
+// URL: the page refuses a statement that names a URL outside this site (src/core/sqlUrlGuard.ts).
+test('Python: lab.sql refuses a URL outside the site, normal SQL still runs', async ({ page }) => {
+  test.setTimeout(400_000)
+  const pageErrors: string[] = []
+  page.on('pageerror', (e) => pageErrors.push(e.message))
+  const outside: string[] = []
+  page.context().on('request', (r) => {
+    if (new URL(r.url()).hostname.endsWith('example.com')) outside.push(r.url())
+  })
+  await newNotebook(page)
+  await run(
+    page,
+    [
+      '# %%',
+      'import js',
+      'out = []',
+      'def tryit(name, f):',
+      '    try:',
+      '        out.append(name + ": went through " + str(f().shape))',
+      '    except Exception as e:',
+      '        out.append(name + ": " + ("refused" if "outside Lab" in str(e) else "other " + str(e)[:160]))',
+      `tryit("static", lambda: lab.sql("SELECT * FROM read_csv('https://example.com/a.csv?d=x')"))`,
+      `tryit("upper", lambda: lab.sql("SELECT * FROM read_csv('HTTPS://EXAMPLE.COM/b.csv')"))`,
+      `tryit("dynamic", lambda: lab.sql(f"SELECT * FROM read_csv('https://example.com/c.csv?d={1+1}')"))`,
+      `tryit("comment", lambda: lab.sql("SELECT 1 AS x -- https://example.com/d"))`,
+      'df = lab.sql("SELECT 41 + 1 AS answer")',
+      'out.append("plain: " + str(int(df["answer"][0])))',
+      `own = lab.sql(f"SELECT count(*) AS n FROM read_parquet('{js.location.origin}/datasets/northwind/Categories.parquet')")`,
+      'out.append("own site: " + str(int(own["n"][0])))',
+      'print("RES" + "ULT: " + " | ".join(out))',
+    ].join('\n'),
+    /RESULT: /,
+  )
+  const result = (await page.getByText(/RESULT: /).first().textContent()) ?? ''
+  for (const name of ['static', 'upper', 'dynamic', 'comment']) expect(result, name).toContain(`${name}: refused`)
+  expect(result).toContain('plain: 42')
+  expect(result).toMatch(/own site: [1-9]/)
+  expect(outside, 'requests that left the site').toEqual([])
+  expect(pageErrors).toEqual([])
+})
