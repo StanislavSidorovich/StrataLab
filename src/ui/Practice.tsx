@@ -8,10 +8,12 @@ import { EXAMPLES, LEVELS, TASKS, taskById, type PracticeTask } from '../data/pr
 import { describeVerdict } from '../core/check'
 import { WALKTHROUGHS } from '../data/walkthroughs'
 
+// The SQL Server exam prep page (`#practice=exam`) is not listed here, nor in the Help menu, on purpose: it is link-only
+// (owner decision 2026-12-05). It is for one course's classmates for now, shared by direct link
+// https://lab.quaera.app/#practice=exam; whether and how it joins the general SQL practice is decided later.
 const BOOKS = [
   { kind: 'sql', title: 'SQL practice on Kaiyo Trading: one long page in T-SQL', text: 'To get SQL back fast: a short note, an example to run, a task to solve, from SELECT to window functions. Skip what you remember.' },
   { kind: 'python', title: 'Python practice on Kaiyo Trading: one long page in pandas', text: 'From a first look at the data through cleaning and merging to a business answer. Nothing to install; Python starts once, in about ten seconds.' },
-  { kind: 'exam', title: 'SQL Server exam prep: a small library, from NULL to constraints', text: 'Selection and NULL, joins, subqueries, grouping, INSERT / UPDATE / DELETE with Restore tables, and constraint traps, in T-SQL. Tasks that change data compare your tables with the answer.' },
   { kind: 'powerbi', title: 'Power BI practice on Kaiyo Trading: short drills with a zip for Power BI Desktop', text: 'Tasks you answer here, then a drill in the free Power BI Desktop (Windows): download the files and steps, build it, type the numbers back. Model, links, measures.' },
 ] as const
 

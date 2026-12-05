@@ -1,7 +1,7 @@
 // Help → "Load your course script (T-SQL)": six steps with screenshots, from opening a .sql file to starting over.
 // The screenshots (public/help/course-script-*.jpg) are taken by e2e/guideShots.spec.ts on the production build, with
 // the guide's own example script (src/data/courseScript.ts), never a course's. Opened from the Help menu, the guide's
-// SQL Server section and the exam prep page.
+// SQL Server section and the exam prep page (which links here; the dialog has no link back into it).
 import { create } from 'zustand'
 import { FileCode2, X } from 'lucide-react'
 import { addTab, openPracticeBook } from './store'

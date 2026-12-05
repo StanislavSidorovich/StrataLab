@@ -28,6 +28,28 @@ async function open(page: Page) {
   await expect(page.getByTestId('sqlserver-closeness')).toContainText('How close is this to SQL Server?')
 }
 
+// Link-only on purpose (owner decision 2026-12-05): neither the Practice dialog nor the Help menu leads here, the link does.
+test('exam prep: not in Practice or Help, the link still opens it', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1'))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Help', exact: true }).click()
+  const help = page.getByRole('menu')
+  await expect(help.getByRole('menuitem', { name: 'SQL practice on Kaiyo Trading' })).toBeVisible()
+  await expect(help.getByRole('menuitem', { name: /exam prep/i })).toHaveCount(0)
+  await help.getByRole('menuitem', { name: /Practice on the demo shop/ }).click()
+  const practice = page.getByRole('dialog', { name: 'Practice' })
+  await expect(practice.getByText('SQL practice on Kaiyo Trading: one long page in T-SQL')).toBeVisible()
+  await expect(practice.getByText(/exam prep/i)).toHaveCount(0)
+  await practice.getByRole('button', { name: 'Close' }).click()
+  expectNoErrors()
+  // the link, opened as a classmate opens it: a fresh page
+  const linked = await page.context().newPage()
+  const expectNoLinkErrors = watchErrors(linked)
+  await open(linked)
+  expectNoLinkErrors()
+})
+
 test('exam prep: read, write, restore, transaction, pick one', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await open(page)
