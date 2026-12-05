@@ -8,7 +8,7 @@ import type { Table } from 'apache-arrow'
 import { ArrowLeft, ArrowRight, CheckCircle2, Copy, Eye, FolderOpen, ListChecks, Loader2, Play, RefreshCw, Square, X, XCircle } from 'lucide-react'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
 import {
-  LETTERS, LEVELS, PICK_ROWS, PLAN_MAX, WARMUP_SET, clampIndex, stepLabel, describeRun, errorLine, handShares, hashWithoutLesson, isRoomItem, lastTask, lessonFromHash, lessonHash, lessonSections, lessonTables, planFromHash, planHash, planKey, sqlAround, voteOptions, warmOptions,
+  ANSWER_FIT_STEPS, LETTERS, LEVELS, PICK_ROWS, PLAN_MAX, WARMUP_SET, clampIndex, stepLabel, describeRun, errorLine, handShares, hashWithoutLesson, isRoomItem, lastTask, lessonFromHash, lessonHash, lessonSections, lessonTables, moreRowsText, planFromHash, queryDiff, planHash, planKey, sqlAround, voteOptions, warmOptions,
   type HandShare, type LessonTable, type Letter, type LessonKind, type Level, type PlanCatalog, type PlanItem, type QuizOption,
 } from '../core/lesson'
 import { cancelQuery, inTransaction, query } from '../db/engine'
@@ -702,6 +702,46 @@ function useFitScreen(active: boolean) {
   return { box, end, scale: steps[step], step, api }
 }
 
+/**
+ * One screen after Reveal: while the answer page (question line, the right option and its rows, why, the other options, the hands)
+ * is taller than the lesson's scroll box, it steps down (ANSWER_FIT_STEPS: fewer result rows, then smaller text). Measured again when
+ * its size changes, and from the top when the window changes, another option is clicked, its rows arrive or the room starts (a
+ * step taken while the rows were still running would stay too small). Phones are left alone.
+ */
+function useFitAnswer(active: boolean, again: unknown) {
+  const box = useRef<HTMLDivElement | null>(null)
+  const [step, setStep] = useState(0)
+  const check = useCallback(() => {
+    const el = box.current
+    if (!active || !el || window.innerWidth <= PHONE_MAX_WIDTH) return
+    const root = el.closest<HTMLElement>('.lesson-root')
+    if (!root) return
+    // the page is scrolled to the answer (scroll-margin-top 8 px), and the lesson keeps 8 px under it
+    if (el.getBoundingClientRect().height > root.clientHeight - 18) setStep((i) => Math.min(i + 1, ANSWER_FIT_STEPS.length - 1))
+  }, [active])
+  useLayoutEffect(() => setStep(0), [again])
+  useLayoutEffect(check, [check, step])
+  useEffect(() => {
+    const el = box.current
+    if (!active || !el) return
+    const fresh = () => setStep(0)
+    window.addEventListener('resize', fresh)
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => check())
+    ro?.observe(el)
+    return () => {
+      window.removeEventListener('resize', fresh)
+      ro?.disconnect()
+    }
+  }, [active, check])
+  return { box, step, ...ANSWER_FIT_STEPS[step] }
+}
+
+/** Whether the vote slide has the QR column on the right (VoteBody's rule). */
+function useSideColumn(): boolean {
+  const room = useRoom()
+  return !!room && !(room.qrHidden && room.state.phase === 'live')
+}
+
 interface RevealApi {
   revealed: Revealed
   add: (key: string) => void
@@ -841,11 +881,13 @@ function QuizView({ qkey, crumb, question, options, why, item, nav, tables }: Qu
   }, [revealed, ready])
   // ...and scrolls to the answer, so the right query and its rows are on screen (the question is above, a scroll away, and on the phones).
   // Again once the rows are in (they change the height), without smooth scrolling, which a layout change mid-way stops short.
-  const answerRef = useRef<HTMLDivElement>(null)
+  const answerFit = useFitAnswer(revealed, `${qkey}|${pick?.letter ?? ''}|${pick?.status ?? ''}|${room?.state.phase ?? ''}`)
+  const answerRef = answerFit.box
+  const side = useSideColumn()
   const rightRows = pick?.letter === rightOpt.letter && pick.status !== 'running'
   useEffect(() => {
     if (revealed) answerRef.current?.scrollIntoView({ block: 'start' })
-  }, [revealed, rightRows])
+  }, [revealed, rightRows, answerRef, answerFit.step])
 
   // The votes shown on the options after Reveal: the phones' when they voted on this question, else the hands typed in.
   const [handShares, setHandShares] = useState<HandShare[] | null>(null)
@@ -859,6 +901,16 @@ function QuizView({ qkey, crumb, question, options, why, item, nav, tables }: Qu
     right: shares?.find((s) => s.letter === rightOpt.letter)?.pct ?? 0,
     of: (l: Letter) => shares?.find((s) => s.letter === l),
   }
+
+  const hands =
+    room?.state.phase === 'live' ? (
+      <details className="lesson-fold lesson-hands-fold" open={room.state.lost || undefined} data-testid="hands-fold">
+        <summary>Count hands instead</summary>
+        <HandCounts right={rightOpt.letter} qkey={qkey} onShares={setHandShares} />
+      </details>
+    ) : (
+      <HandCounts right={rightOpt.letter} qkey={qkey} onShares={setHandShares} />
+    )
 
   return (
     <>
@@ -886,11 +938,14 @@ function QuizView({ qkey, crumb, question, options, why, item, nav, tables }: Qu
       </div>
       <VoteBody
         status={
-          !revealed && (
+          !revealed ? (
             <>
               {room && <PhoneBars right={null} />}
               <p className="lesson-muted lesson-hands">{room?.state.phase === 'live' && !room.state.lost ? 'Vote on your phone, or hands up.' : 'Vote: A, B, C or D (hands up)'}</p>
             </>
+          ) : (
+            // after Reveal the hand counts sit under the QR, where the column has room, so the answer page keeps its height
+            side && hands
           )
         }
       >
@@ -917,7 +972,7 @@ function QuizView({ qkey, crumb, question, options, why, item, nav, tables }: Qu
           // Reveal turns the slide into the answer page, one screen: the question as one small line, the right option big with its
           // result beside it, why, the other three as one line each (a click runs that one into the same place), and the votes on
           // each option itself (phones, or the hands typed below), so no separate chart takes height.
-          <div className="lesson-revealed" ref={answerRef} data-testid="lesson-answer-page">
+          <div className="lesson-revealed" ref={answerRef} style={{ '--fit': answerFit.scale } as CSSProperties} data-fit={answerFit.scale} data-rows={answerFit.rows} data-testid="lesson-answer-page">
             <p className="lesson-q-small">
               <Prose text={question} />
             </p>
@@ -930,28 +985,24 @@ function QuizView({ qkey, crumb, question, options, why, item, nav, tables }: Qu
                 Connection lost: count hands.
               </div>
             )}
-            <div className="lesson-answer-row">
-              <OptionCard option={rightOpt} picked={pick?.letter === rightOpt.letter} onChoose={choose} share={votes.of(rightOpt.letter)} />
-              <div className="lesson-answer-result">{picked && pick ? <PickPanel option={picked} pick={pick} showSql={!picked.right} /> : <div className="lesson-muted">Click an option to run its query.</div>}</div>
+            <div className={`lesson-answer-row${pick?.status === 'rows' ? '' : ' note'}`}>
+              {/* why under the right option, beside the rows: the rows are usually taller than the query, so why takes no height of its own */}
+              <div className="lesson-answer-left">
+                <OptionCard option={rightOpt} picked={pick?.letter === rightOpt.letter} onChoose={choose} share={votes.of(rightOpt.letter)} />
+                <p className="lesson-why">
+                  <b>Why:</b> {why}
+                </p>
+              </div>
+              <div className="lesson-answer-result">{picked && pick ? <PickPanel option={picked} pick={pick} showSql={!picked.right} rows={answerFit.rows} /> : <div className="lesson-muted">Click an option to run its query.</div>}</div>
             </div>
-            <p className="lesson-why">
-              <b>Why:</b> {why}
-            </p>
             <div className="lesson-wrongs">
               {options
                 .filter((o) => !o.right)
                 .map((o) => (
-                  <OptionCard key={o.letter} option={o} picked={pick?.letter === o.letter} onChoose={choose} share={votes.of(o.letter)} line />
+                  <OptionCard key={o.letter} option={o} picked={pick?.letter === o.letter} onChoose={choose} share={votes.of(o.letter)} line rightSql={rightOpt.sql} />
                 ))}
             </div>
-            {room?.state.phase === 'live' ? (
-              <details className="lesson-fold" open={room.state.lost || undefined} data-testid="hands-fold">
-                <summary>Count hands instead</summary>
-                <HandCounts right={rightOpt.letter} qkey={qkey} onShares={setHandShares} />
-              </details>
-            ) : (
-              <HandCounts right={rightOpt.letter} qkey={qkey} onShares={setHandShares} />
-            )}
+            {!side && hands}
             <div className="lesson-results" data-testid="lesson-results">
               {options.map((o) => {
                 const r = runs[o.letter]
@@ -1058,9 +1109,10 @@ function OptionBody({ option: o }: { option: QuizOption }) {
  * An option after Reveal, clickable to run its query: the right one as a full card (its whole query), a wrong one as one line
  * (`line`: the letter, its words or the start of its query, and why it is wrong).
  */
-function OptionCard({ option: o, picked, onChoose, line = false, share }: { option: QuizOption; picked: boolean; onChoose: (o: QuizOption) => void; line?: boolean; /** this option's votes, when anyone voted */ share?: HandShare }) {
+function OptionCard({ option: o, picked, onChoose, line = false, share, rightSql }: { option: QuizOption; picked: boolean; onChoose: (o: QuizOption) => void; line?: boolean; /** this option's votes, when anyone voted */ share?: HandShare; /** a wrong line that is a whole query shows only how it differs from this one */ rightSql?: string }) {
   const label = o.text === o.sql ? o.text.replace(/\s+/g, ' ') : o.text
   const mono = o.code || o.text === o.sql || !!sqlAround(o.sql, o.text)
+  const diff = line && rightSql && o.sql && o.text === o.sql ? queryDiff(rightSql, o.sql) : null
   return (
     <div
       className={`lesson-opt clickable${o.right ? ' right' : ''}${line ? ' lesson-opt-line' : ''}${picked ? ' picked' : ''}`}
@@ -1081,7 +1133,24 @@ function OptionCard({ option: o, picked, onChoose, line = false, share }: { opti
       <b className="lesson-letter">{o.letter}</b>
       {line ? (
         <>
-          <span className={`lesson-line-label${mono ? ' mono' : ''}`}>{label}</span>
+          {diff ? (
+            <span className="lesson-line-label lesson-line-diff mono" title={o.sql} data-testid="line-diff">
+              {diff.removed.map((l, i) => (
+                <span key={`r${i}`} className="del">
+                  <b aria-label="without">−</b> {l}
+                </span>
+              ))}
+              {diff.added.map((l, i) => (
+                <span key={`a${i}`} className="add">
+                  <b aria-label="with">+</b> {l}
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span className={`lesson-line-label${mono ? ' mono' : ''}`} title={o.sql && o.sql !== label ? o.sql : undefined}>
+              {label}
+            </span>
+          )}
           <span className="lesson-line-why">{o.why}</span>
           <ShareBadge share={share} right={o.right} />
         </>
@@ -1109,7 +1178,7 @@ function ShareBadge({ share, right }: { share?: HandShare; right: boolean }) {
 }
 
 /** What a click on an option showed: its query (for a warm-up), then the error with SQL Server's wording, or the first rows. */
-function PickPanel({ option, pick, showSql = true }: { option: QuizOption; pick: Pick; /** false when the query is already on screen beside it (the right option's card) */ showSql?: boolean }) {
+function PickPanel({ option, pick, showSql = true, rows = PICK_ROWS }: { option: QuizOption; pick: Pick; /** false when the query is already on screen beside it (the right option's card) */ showSql?: boolean; /** how many rows the answer page has room for */ rows?: number }) {
   return (
     <div className="lesson-pick" data-testid="lesson-pick">
       {showSql && (
@@ -1140,14 +1209,55 @@ function PickPanel({ option, pick, showSql = true }: { option: QuizOption; pick:
         <div data-testid="pick-rows">
           <div className={option.right ? 'lesson-pick-ok' : 'lesson-pick-diff'}>
             <b>{option.right ? 'Right.' : option.mssqlOnly ? 'Runs here, but SQL Server refuses it.' : 'Runs, but not the answer.'}</b>{' '}
-            {pick.total === 0 ? '0 rows.' : `${pick.total.toLocaleString('en-US')}${pick.more ? '+' : ''} row${pick.total === 1 ? '' : 's'}${pick.total > PICK_ROWS ? `, the first ${PICK_ROWS} shown` : ''}.`}
+            {pick.total === 0 ? '0 rows.' : `${pick.total.toLocaleString('en-US')}${pick.more ? '+' : ''} row${pick.total === 1 && !pick.more ? '' : 's'}.`}
           </div>
           {option.mssqlOnly && option.mssql && (
             <div className="lesson-pick-mssql" data-testid="pick-mssql">
               <b>In SQL Server:</b> {option.mssql}
             </div>
           )}
-          {pick.table.numRows > 0 && <Grid table={pick.table} />}
+          {pick.table.numRows > 0 && <AnswerRows table={pick.table} rows={rows} total={pick.total} more={pick.more} />}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The first rows of a clicked option's result on the answer page: a plain table (column names, no types, no row numbers), as many rows
+ * as the page has room for, the rest as one "+N more rows" line. A long value is cut with … (its whole text in the tooltip), so many
+ * columns stay readable; the panel scrolls sideways only when even that is too wide.
+ */
+function AnswerRows({ table, rows, total, more }: { table: Table; rows: number; total: number; more: boolean }) {
+  const got = resultRows(table, rows)
+  const rest = moreRowsText(total, got.rows.length, more)
+  return (
+    <div className="lesson-answer-rows" data-testid="answer-rows">
+      <table className="mono">
+        <thead>
+          <tr>
+            {got.header.map((h, i) => (
+              <th key={i} title={h}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {got.rows.map((r, i) => (
+            <tr key={i}>
+              {r.map((v, j) => (
+                <td key={j} className={v === null ? 'null' : typeof v === 'number' ? 'num' : undefined} title={v === null ? undefined : String(v)}>
+                  {v === null ? 'NULL' : String(v)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rest && (
+        <div className="lesson-muted lesson-answer-more" data-testid="answer-more">
+          {rest}
         </div>
       )}
     </div>
@@ -1199,7 +1309,7 @@ function HandCounts({ right, qkey, onShares }: { right: Letter; qkey: string; on
         })}
       </div>
       {onShares ? (
-        <div className="lesson-muted">{shares ? `${counted.toLocaleString('en-US')} counted: the shares are on the options above.` : 'Type how many hands each letter got; the shares appear on the options above.'}</div>
+        <div className="lesson-muted">{shares ? `${counted.toLocaleString('en-US')} counted: the shares are on the options.` : 'Type how many hands each letter got; the shares appear on the options.'}</div>
       ) : shares ? (
         <Bars shares={shares} right={right} note={`${counted.toLocaleString('en-US')} counted`} />
       ) : (

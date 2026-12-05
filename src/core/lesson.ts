@@ -218,6 +218,49 @@ export function sqlAround(sql: string | undefined, piece: string): { before: str
 /** The rows of a clicked option's result that the slide shows: few enough that the answer, its rows and the other options fit one projector screen. */
 export const PICK_ROWS = 6
 
+/**
+ * One screen after Reveal (the answer page): the steps it takes down while its end runs past the window. Text scale and how many of
+ * the result's rows show; the rest is one "+N more rows" line. Never under 0.78 of the board size, so it still reads from the back.
+ */
+export const ANSWER_FIT_STEPS: readonly { scale: number; rows: number }[] = [
+  { scale: 1, rows: 5 },
+  { scale: 1, rows: 4 },
+  { scale: 0.92, rows: 3 },
+  { scale: 0.85, rows: 3 },
+  { scale: 0.85, rows: 2 },
+  { scale: 0.78, rows: 2 },
+]
+
+/**
+ * A wrong option that is a whole query, as a line on the answer page: only its lines that differ from the right query ("+" its own,
+ * "−" the right query's lines it lacks), since the rest is on screen in the right option's card. Lines compare trimmed, with spaces
+ * collapsed and a final `;` dropped. Null when the whole query should show instead: a right query under 3 lines, no line differs
+ * (only spacing or order), or more than 4 lines differ.
+ */
+export function queryDiff(right: string, wrong: string): { added: string[]; removed: string[] } | null {
+  const lines = (s: string) =>
+    s
+      .split('\n')
+      .map((l) => l.replace(/\s+/g, ' ').trim().replace(/\s*;$/, ''))
+      .filter(Boolean)
+  const r = lines(right)
+  const w = lines(wrong)
+  if (r.length < 3) return null
+  const added = w.filter((l) => !r.includes(l))
+  const removed = r.filter((l) => !w.includes(l))
+  if (!added.length && !removed.length) return null
+  if (added.length + removed.length > 4) return null
+  return { added, removed }
+}
+
+/** The line under a cut result: "+9 more rows", "+1 more row", "+94+ more rows" when the run stopped counting; null when all show. */
+export function moreRowsText(total: number, shown: number, more = false): string | null {
+  const rest = Math.max(0, total - Math.max(0, shown))
+  if (rest === 0 && !more) return null
+  if (rest === 0) return 'more rows not counted'
+  return `+${rest.toLocaleString('en-US')}${more ? '+' : ''} more row${rest === 1 && !more ? '' : 's'}`
+}
+
 // ------------------------------------------------------------------ hand counts
 
 export interface HandShare {

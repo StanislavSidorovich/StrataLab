@@ -81,11 +81,13 @@
 /* After Reveal: the right option and its result side by side, why, then the other options one line each. */
 .lesson-revealed { display: grid; gap: 10px; scroll-margin-top: 8px; }
 /* the result takes the width its rows need, the query wraps in what is left */
-.lesson-answer-row { display: grid; grid-template-columns: minmax(15rem, 1fr) minmax(0, max-content); gap: 12px; align-items: start; }
+.lesson-answer-row { display: grid; grid-template-columns: minmax(18rem, 1fr) minmax(0, max-content); gap: 12px; align-items: start; }
+.lesson-answer-left { display: grid; gap: calc(10px * var(--fit, 1)); min-width: 0; }
 .lesson-answer-result { min-width: 0; }
 .lesson-answer-result .lesson-pick { overflow-x: auto; }
 .lesson-wrongs { display: grid; gap: 6px; }
-.lesson-opt-line { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr) 8.5rem; gap: 2px 16px; align-items: baseline; padding: 6px 12px 6px 38px; }
+/* a wrong option's line: its words and why it is wrong in two equal columns (the why no longer squeezed into what the query left), the votes last when anyone voted */
+.lesson-opt-line { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto; gap: 2px 16px; align-items: baseline; padding: 6px 12px 6px 38px; }
 .lesson-q-small { margin: 0; font-size: 16px; line-height: 1.4; color: var(--muted); }
 .lesson-answer-votes { font-size: 17px; font-weight: 500; color: var(--muted); }
 /* the votes on each option of the answer page, as on a quiz results screen: a short bar and the share */
@@ -97,7 +99,8 @@
 .lesson-opt:not(.lesson-opt-line) > .lesson-share { margin-top: 8px; }
 .lesson-opt:not(.lesson-opt-line) > .lesson-share.empty { display: none; }
 .lesson-opt-line .lesson-letter { top: 6px; }
-.lesson-line-label { font-size: 15px; line-height: 1.4; max-width: 24rem; overflow-wrap: anywhere; }
+.lesson-line-label { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.lesson-opt-line > .lesson-share.empty { display: none; }
 .lesson-line-why { font-size: 14px; line-height: 1.4; color: var(--muted); }
 @media (max-width: 760px) {
   .lesson-answer-row, .lesson-opt-line { grid-template-columns: 1fr; }
@@ -272,3 +275,48 @@
 .pack-sample td { padding: 1px 8px 1px 0; white-space: nowrap; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
 .pack-sample td.num { text-align: right; }
 .pack-sample td.null { color: var(--muted); font-style: italic; }
+
+/* One screen after Reveal (useFitAnswer in LessonPage.tsx): --fit steps the answer page's text down; the rows are a plain table. */
+.lesson-revealed { gap: calc(10px * var(--fit, 1)); }
+.lesson-revealed .lesson-q-small { font-size: calc(16px * var(--fit, 1)); }
+.lesson-revealed .lesson-answer { font-size: calc(22px * var(--fit, 1)); }
+.lesson-revealed .lesson-answer-votes { font-size: calc(17px * var(--fit, 1)); }
+.lesson-revealed .lesson-why { font-size: calc(17px * var(--fit, 1)); padding: calc(6px * var(--fit, 1)) 14px; line-height: 1.4; }
+.lesson-revealed .lesson-opt pre, .lesson-revealed .lesson-opt-whole { font-size: calc(14px * var(--fit, 1)); }
+.lesson-revealed .lesson-opt-text { font-size: calc(17px * var(--fit, 1)); }
+.lesson-revealed .lesson-opt-sql { font-size: calc(13px * var(--fit, 1)); }
+.lesson-revealed .lesson-line-label { font-size: calc(15px * var(--fit, 1)); }
+.lesson-revealed .lesson-line-why { font-size: calc(14px * var(--fit, 1)); }
+.lesson-revealed .lesson-opt-line { padding-top: calc(5px * var(--fit, 1)); padding-bottom: calc(5px * var(--fit, 1)); }
+.lesson-revealed .lesson-wrongs { gap: calc(6px * var(--fit, 1)); }
+.lesson-revealed .lesson-pick { padding: calc(8px * var(--fit, 1)) 12px; gap: calc(6px * var(--fit, 1)); font-size: calc(15px * var(--fit, 1)); }
+.lesson-answer-rows { min-width: 0; overflow-x: auto; }
+.lesson-answer-rows table { border-collapse: collapse; font-size: calc(14px * var(--fit, 1)); line-height: 1.35; }
+.lesson-answer-rows th { text-align: left; font-weight: 600; color: var(--muted); padding: 2px 14px 2px 0; border-bottom: 1px solid var(--line); white-space: nowrap; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
+.lesson-answer-rows td { padding: 2px 14px 2px 0; border-bottom: 1px solid var(--panel-2); white-space: nowrap; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
+.lesson-answer-rows td.num { text-align: right; }
+.lesson-answer-rows td.null { color: var(--muted); font-style: italic; }
+.lesson-answer-more { font-size: calc(13.5px * var(--fit, 1)); margin-top: 3px; }
+/* the hand counts under the QR after Reveal: two letters a row */
+.lesson-side-status .lesson-handcounts { gap: 4px; font-size: 13px; text-align: left; }
+.lesson-side-status .lesson-hand-inputs { display: grid; grid-template-columns: auto auto; gap: 4px 10px; justify-content: center; }
+.lesson-side-status .lesson-hand-inputs > b:first-child { grid-column: 1 / -1; text-align: center; }
+.lesson-side-status .lesson-hand-inputs input { width: 3.4rem; padding: 1px 6px; }
+.lesson-side-status .lesson-handcounts > .lesson-muted { font-size: 12px; text-align: center; line-height: 1.3; }
+.lesson-side-status .lesson-hands-fold { padding: 4px 8px; text-align: left; }
+.lesson-side-status .lesson-hands-fold > summary { font-size: 13px; }
+@media (max-width: 760px) {
+  .lesson-revealed .lesson-answer-row { grid-template-columns: 1fr; }
+}
+/* a wrong whole query: only its lines that differ from the right one, "−" the right query's line it lacks, "+" its own */
+.lesson-line-diff { display: grid; gap: 1px; }
+.lesson-line-diff > span { display: block; padding-left: 1.1em; text-indent: -1.1em; }
+.lesson-line-diff > span > b { display: inline-block; width: 1.1em; text-indent: 0; }
+.lesson-line-diff .del { color: var(--muted); }
+.lesson-line-diff .del > b { color: var(--danger); }
+.lesson-line-diff .add > b { color: var(--accent); }
+/* a long wrong option never takes more than four lines; a click shows it whole beside the right one */
+.lesson-revealed .lesson-line-label:not(.lesson-line-diff) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+/* an error or a note beside the right option wraps at a reading width instead of taking the row's whole width (max-content) */
+.lesson-answer-row.note { grid-template-columns: minmax(18rem, 1fr) fit-content(42%); }
+.lesson-answer-result [data-testid="pick-error"], .lesson-answer-result .lesson-pick > .lesson-muted, .lesson-answer-result > .lesson-muted, .lesson-answer-result .lesson-pick-mssql { max-width: 26rem; }
