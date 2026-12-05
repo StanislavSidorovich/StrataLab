@@ -233,7 +233,11 @@ export function LessonPage() {
 
   return (
     <div className={`lesson-root${board ? ' lesson-board' : ''}`} data-testid="lesson">
-      <div className="lesson-inner" style={board ? { zoom } : undefined} data-zoom={board ? zoom : undefined}>
+      <div
+        className="lesson-inner"
+        style={board ? { zoom: `calc(${zoom} * var(--lesson-aa, 1))` } : undefined}
+        data-zoom={board ? zoom : undefined}
+      >
         <div className="lesson-switches">
           <label title="Compare each run with the answer">
             <input type="checkbox" checked={checkOn} onChange={(e) => setCheckOn(e.target.checked)} /> Check answers

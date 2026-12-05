@@ -1,7 +1,8 @@
 /* Lesson mode (src/ui/LessonPage.tsx): one task or one vote per screen, for a projector. */
 .lesson-root { position: absolute; inset: 0; z-index: 30; overflow-y: auto; background: var(--bg); color: var(--text); }
 .lesson-board { position: fixed; z-index: 60; }
-.lesson-board .lesson-inner { zoom: 1.4; } /* LessonPage sets the zoom inline from the window size (src/core/boardZoom.ts); this is the fallback */
+.lesson-inner { zoom: var(--lesson-aa, 1); } /* the size chosen under Aa (Appearance.tsx), 1 when none: the workbench root zoom is off here */
+.lesson-board .lesson-inner { zoom: calc(1.4 * var(--lesson-aa, 1)); } /* LessonPage sets the zoom inline from the window size (src/core/boardZoom.ts); this is the fallback */
 /* On the projector the switches are a thin line: every pixel of height goes to the slide, which should fit one screen before Reveal. */
 .lesson-board .lesson-switches { padding: 0 16px; font-size: 12px; }
 .lesson-board .lesson-switches .btn, .lesson-board .lesson-switches .lesson-chip { padding-top: 1px; padding-bottom: 1px; }
@@ -183,9 +184,9 @@
 }
 
 /* schema slide and results slide of a plan */
-.lesson-schema { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 12px; align-items: start; }
-.lesson-schema-card h3 { margin: 0 0 2px; font-size: 18px; color: var(--accent); }
-.lesson-schema-link { margin-top: 4px; font-size: 13px; color: var(--accent); }
+.lesson-schema { min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 12px; align-items: start; }
+.lesson-schema-card h3 { margin: 0 0 2px; overflow-wrap: anywhere; font-size: 18px; color: var(--accent); }
+.lesson-schema-link { margin-top: 4px; overflow-wrap: anywhere; font-size: 13px; color: var(--accent); }
 .lesson-results-table { width: 100%; border-collapse: collapse; font-size: 16px; }
 .lesson-results-table th { text-align: left; padding: 6px 10px; border-bottom: 2px solid var(--line); color: var(--muted); font-weight: 600; }
 .lesson-results-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
