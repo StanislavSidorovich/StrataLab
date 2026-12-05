@@ -4,7 +4,7 @@
 //
 // "Private" means not in the open code and not searchable. Whoever has the file or the link can read questions and answers.
 import { packText, unpackText, TooLarge } from './ddlLink'
-import type { Level, WarmOption, WarmQuestion } from './lesson'
+import type { Level, QuestionLength, WarmOption, WarmQuestion } from './lesson'
 
 export const PACK_FORMAT = 'quaera-lesson-pack'
 export const PACK_VERSION = 1
@@ -46,6 +46,9 @@ export type PackRead = { ok: true; pack: LessonPack } | { ok: false; errors: str
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const str = (v: unknown): v is string => typeof v === 'string'
 const LEVEL_OF: Record<string, Level> = { easy: 'easy', medium: 'medium', hard: 'tricky', tricky: 'tricky' }
+const LENGTH_OF: Record<string, QuestionLength> = { short: 'short', quick: 'short', medium: 'medium', long: 'long' }
+/** A question's `section` (the plan builder's heading for it) holds at most this many characters. */
+export const SECTION_MAX = 40
 
 /** The pack in a file's text, checked: every problem found, as one list a teacher can read; nothing opens when there is any. */
 export function readPack(text: string): PackRead {
@@ -101,6 +104,11 @@ export function readPack(text: string): PackRead {
       if (q.topic !== undefined && !str(q.topic)) errors.push(`${name}: "topic" should be text.`)
       const level = q.level === undefined ? 'medium' : str(q.level) ? LEVEL_OF[q.level.trim().toLowerCase()] : undefined
       if (!level) errors.push(`${name}: "level" should be easy, medium or hard.`)
+      const length = q.length === undefined ? undefined : str(q.length) ? LENGTH_OF[q.length.trim().toLowerCase()] : undefined
+      if (q.length !== undefined && !length) errors.push(`${name}: "length" should be short, medium or long.`)
+      const section = str(q.section) ? q.section.trim().replace(/\s+/g, ' ') : ''
+      if (q.section !== undefined && !str(q.section)) errors.push(`${name}: "section" should be text.`)
+      else if (section.length > SECTION_MAX) errors.push(`${name}: "section" is longer than ${SECTION_MAX} characters.`)
       if (q.star !== undefined && typeof q.star !== 'boolean') errors.push(`${name}: "star" should be true or false.`)
       if (q.why !== undefined && !str(q.why)) errors.push(`${name}: "why" should be text.`)
       if (q.dialect !== undefined && q.dialect !== 'tsql') errors.push(`${name}: "dialect" can only be "tsql".`)
@@ -131,6 +139,8 @@ export function readPack(text: string): PackRead {
         right: typeof right === 'number' ? right : 0,
         why: str(q.why) ? q.why : '',
         star: q.star === true,
+        ...(length ? { length } : {}),
+        ...(section ? { section } : {}),
         ...(q.dialect === 'tsql' ? { dialect: 'tsql' as const } : {}),
       })
     })
@@ -197,6 +207,8 @@ export function packLinkText(p: LessonPack): string {
       ...(q.topic ? { topic: q.topic } : {}),
       level: q.level,
       ...(q.star ? { star: true } : {}),
+      ...(q.length ? { length: q.length } : {}),
+      ...(q.section ? { section: q.section } : {}),
       ...(q.dialect ? { dialect: q.dialect } : {}),
       question: q.question,
       right: q.right,

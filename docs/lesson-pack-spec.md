@@ -32,6 +32,7 @@ the file or the link can read questions and answers. Enough for a class quiz.
   "schema": "music_festivals",
   "setup": "optional: T-SQL script that creates and fills the tables",
   "questions": [ { "id": "q1", "topic": "…", "level": "easy|medium|hard", "star": true,
+                   "length": "short|medium|long", "section": "Joins",
                    "question": "…", "right": 1, "why": "…",
                    "options": [ { "text": "…", "sql": "optional", "mssql": "optional SQL Server message", "why": "…" } ] } ]
 }
@@ -116,3 +117,31 @@ Where it differs from the text above, and why:
 - **Plan size**: a plan holds at most 20 items (`PLAN_MAX`), as before: a 23-question pack runs in two plans, or with some unticked.
 - **Ticks**: the pack's ticked questions go into the plan in file order, in the places the ticks gave them among built-in items.
 - **One pack at a time**: opening another asks first in the builder; a pack link while a plan with pack steps is in the address asks too.
+
+## Length and section (v0.97.0, 2026-12-05)
+
+Two optional fields on a question, still format version 1 (a file without them opens as before):
+
+- `length`: `"short"`, `"medium"` or `"long"` (`"quick"` is read as short; any case). The plan builder shows it as a chip:
+  Quick ≈20 s (one word or one number, a short query), Medium ≈45 s (what does this return), Long ≈90 s (read whole queries).
+  A question without `length` counts as medium; a pack where no question has one says "This pack has no length tags".
+- `section`: free text, at most 40 characters ("Filtering", "Joins", "Aggregation"). The builder lists the pack's questions
+  under their sections; a question without one is listed under its `topic` (or "Questions").
+
+Any other value is a problem `readPack` lists with the others, and nothing opens. Pack links (`#lesson=sql&pack=`) carry both.
+
+Every built-in vote question (warm-up `w`, demo shop `d`, vote on code `v`) has both; `tests/quizBuild.test.ts` holds that.
+
+**Plan builder contents**: sources in this order: the open pack, Kaiyo Trading (w, v), Demo shop (d, f), Write code (t), Slides;
+inside each, its sections; each source and section folds, with its count and how many are ticked; Collapse all / Expand all.
+Filters: level and length (rows without a length, tasks, fill the gaps and slides, are hidden while a length is chosen).
+
+**Build a quiz** (`src/core/quizBuild.ts`): minutes (5 to 40, default 15) and a mix of quick / medium / long as a share of
+questions: Light 60/30/10, Balanced 40/40/20 (default), Deep 20/40/40, or Custom (three whole numbers adding up to 100, else an
+inline error and no build). Source: the open pack, else the dataset chosen there (Kaiyo Trading or Demo shop). Time per question:
+20 / 45 / 90 s plus 15 s for Reveal. It takes the most questions whose share-out by the mix fits the minutes, a length the pool
+lacks from the nearest length (a note says so), then one more while one still fits; inside a length ★ first, then the section
+with fewest picks, then a seed (Shuffle draws a new one). It replaces the ticks of that source's questions, keeps other ticks
+(slides, other kinds), keeps the room a plan has (20 items) and file order. Summary line from what is ticked now, so a hand
+untick updates it: "12 questions, ≈14 min: 6 quick, 4 medium, 2 long". Notes: a short length, a pool smaller than the minutes
+("All 6 questions are ticked, ≈7 min: fewer than 10 minutes."), the plan's limit, minutes too few for one question.

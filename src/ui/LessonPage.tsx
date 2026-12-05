@@ -9,7 +9,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, Copy, Eye, FolderOpen, ListChecks,
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
 import {
   ANSWER_FIT_STEPS, LETTERS, LEVELS, PICK_ROWS, PLAN_MAX, WARMUP_SET, clampIndex, stepLabel, describeRun, errorLine, handShares, hashWithoutLesson, isRoomItem, lastTask, lessonFromHash, lessonHash, lessonSections, lessonTables, moreRowsText, planFromHash, queryDiff, planHash, planKey, sqlAround, voteOptions, warmOptions,
-  type HandShare, type LessonTable, type Letter, type LessonKind, type Level, type PlanCatalog, type PlanItem, type QuizOption,
+  type HandShare, type LessonTable, type Letter, type LessonKind, type Level, type PlanCatalog, type PlanItem, type QuestionLength, type QuizOption,
 } from '../core/lesson'
 import { cancelQuery, inTransaction, query } from '../db/engine'
 import { resultRows } from '../db/export'
@@ -34,6 +34,7 @@ import { takeLessonOrigin } from './lessonOrigin'
 import { packTablesLoaded, packTablesNeeded, packTablesUsed } from '../core/packSchema'
 import { PackSchema, usePackCards } from './PackSchema'
 import { currentPack } from './lessonPackStore'
+import { LENGTHS, LENGTH_LABEL, LENGTH_SECONDS, MIX_PRESETS, QUIZ_DEFAULT_MINUTES, QUIZ_MAX_MINUTES, QUIZ_MIN_MINUTES, REVEAL_SECONDS, buildQuiz, lengthOf, minutesProblem, mixProblem, newSeed, quizSummary, type Mix, type MixPreset, type QuizCandidate } from '../core/quizBuild'
 import './lesson.css'
 
 const LAST_KEY = 'stratalab.lesson.last.v1'
@@ -1693,12 +1694,21 @@ function PlanRun({ items, at, skipped, needPack, capped, checkOn, goPlan }: { it
   )
 }
 
+type SourceId = 'p' | 'kaiyo' | 'shop' | 'tasks' | 'x'
+
 interface PlanRow {
-  group: 'p' | 'w' | 'd' | 'f' | 'v' | 't' | 'x'
+  source: SourceId
   item: PlanItem
   key: string
-  topic: string
+  /** what the row is about, at its right (topic, kind, level) */
+  tag: string
   level?: Level
+  /** vote questions only; a pack question without one counts as medium (`untagged`) */
+  length?: QuestionLength
+  untagged?: boolean
+  /** the heading it is listed under inside its source; none: listed straight under the source (slides) */
+  section?: string
+  star?: boolean
   text: string
   /** what the id column shows when the key is too long for it (a pack question: its own id) */
   label?: string
@@ -1709,32 +1719,37 @@ const plain = (s: string, max = 120) => {
   return t.length > max ? t.slice(0, max - 1) + '…' : t
 }
 
-const GROUPS = [
+/** The contents of the plan builder: the sources (datasets, the open pack, tasks, slides), each with its sections. */
+const SOURCES: { id: Exclude<SourceId, 'p'>; title: string; note: string }[] = [
+  { id: 'kaiyo', title: 'Kaiyo Trading', note: 'warm-up questions (w: four options, click one to run it) and votes on code (v: four whole queries, all run after Reveal)' },
+  { id: 'shop', title: 'Demo shop', note: 'questions on the small demo shop (customers, orders): no business terms needed; fill the gaps (f): phones choose or type the missing words' },
+  { id: 'tasks', title: 'Write code', note: 'practice tasks on Kaiyo Trading: the room writes the query, Check compares it' },
   { id: 'x', title: 'Slides', note: 'the schema and the results of the votes: put them where you want them' },
-  { id: 'w', title: 'Warm-up', note: 'a short question, four options, run a query by clicking an option' },
-  { id: 'd', title: 'Demo shop', note: 'a question on the small demo shop (customers, orders): no business terms needed, run a query by clicking an option' },
-  { id: 'f', title: 'Fill the gaps', note: 'a query with gaps on the demo shop: phones choose words (tap or drag) or type them; without phones the class fills them aloud' },
-  { id: 'v', title: 'Vote on code', note: 'four queries, the room votes, then all four run on the data' },
-  { id: 't', title: 'Write code', note: 'a practice task: the room writes the query, Check compares it' },
+]
+/** the datasets "Build a quiz" can use when no pack is open */
+const QUIZ_DATASETS = [
+  { id: 'kaiyo', title: 'Kaiyo Trading' },
+  { id: 'shop', title: 'Demo shop' },
 ] as const
 
 const ROWS: PlanRow[] = [
-  { item: { kind: 's' }, group: 'x', key: 's', topic: 'Slides', text: 'The tables the plan uses, with keys and links' },
-  { item: { kind: 'r' }, group: 'x', key: 'r', topic: 'Slides', text: 'Results of every vote in the plan: votes and share right' },
-  ...WARMUP.map((q, i): PlanRow => ({ item: { kind: 'w', n: i + 1 }, group: 'w', key: `w${i + 1}`, topic: q.topic, level: q.level, text: plain(q.question) })),
-  ...SHOP_VOTES.map((q, i): PlanRow => ({ item: { kind: 'd', n: i + 1 }, group: 'd', key: `d${i + 1}`, topic: `Demo shop · ${q.topic}`, level: q.level, text: plain(q.question) })),
-  ...FILL_QUESTIONS.map((q, i): PlanRow => ({ item: { kind: 'f', n: i + 1 }, group: 'f', key: `f${i + 1}`, topic: `Demo shop · ${q.topic}`, level: q.level, text: plain(q.question) })),
+  ...WARMUP.map((q, i): PlanRow => ({ item: { kind: 'w', n: i + 1 }, source: 'kaiyo', key: `w${i + 1}`, tag: `Warm-up · ${q.topic}`, level: q.level, length: lengthOf(q), section: q.section ?? 'Other', text: plain(q.question) })),
   ...Object.entries(VOTES).flatMap(([setId, qs]) => {
     const s = SECTIONS.find((x) => x.id === setId)!
-    return qs.map((q, i): PlanRow => ({ item: { kind: 'v', set: setId, n: i + 1 }, group: 'v', key: planKey({ kind: 'v', set: setId, n: i + 1 }), topic: `${s.n}. ${s.title}`, text: plain(q.question) }))
+    return qs.map((q, i): PlanRow => ({ item: { kind: 'v', set: setId, n: i + 1 }, source: 'kaiyo', key: planKey({ kind: 'v', set: setId, n: i + 1 }), tag: `Vote on code · ${s.n}. ${s.title}`, length: lengthOf(q), section: q.section ?? 'Other', text: plain(q.question) }))
   }),
+  ...SHOP_VOTES.map((q, i): PlanRow => ({ item: { kind: 'd', n: i + 1 }, source: 'shop', key: `d${i + 1}`, tag: q.topic, level: q.level, length: lengthOf(q), section: q.section ?? 'Other', text: plain(q.question) })),
+  ...FILL_QUESTIONS.map((q, i): PlanRow => ({ item: { kind: 'f', n: i + 1 }, source: 'shop', key: `f${i + 1}`, tag: `Fill the gaps · ${q.topic}`, level: q.level, section: 'Fill the gaps', text: plain(q.question) })),
   ...lessonSections(SECTIONS).flatMap((s) =>
-    tasksOf(s).map((t, i): PlanRow => ({ item: { kind: 't', set: s.id, n: i + 1 }, group: 't', key: planKey({ kind: 't', set: s.id, n: i + 1 }), topic: `${s.n}. ${s.title}`, text: plain(t.question) })),
+    tasksOf(s).map((t, i): PlanRow => ({ item: { kind: 't', set: s.id, n: i + 1 }, source: 'tasks', key: planKey({ kind: 't', set: s.id, n: i + 1 }), tag: 'Write code', section: `${s.n}. ${s.title}`, text: plain(t.question) })),
   ),
+  { item: { kind: 's' }, source: 'x', key: 's', tag: 'Slide', text: 'The tables the plan uses, with keys and links' },
+  { item: { kind: 'r' }, source: 'x', key: 'r', tag: 'Slide', text: 'Results of every vote in the plan: votes and share right' },
 ]
-const WARM_TOPICS = [...new Set(WARMUP.map((q) => q.topic))]
-const SHOP_TOPICS = [...new Set([...SHOP_VOTES.map((q) => q.topic), ...FILL_QUESTIONS.map((q) => q.topic)].map((t) => `Demo shop · ${t}`))]
-const SECTION_TOPICS = [...new Set(ROWS.filter((r) => r.group === 'v' || r.group === 't').map((r) => r.topic))]
+
+/** A row "Build a quiz" may tick: a vote question (it has a length). */
+const isQuizRow = (r: PlanRow): boolean => r.length !== undefined
+const quizCandidate = (r: PlanRow): QuizCandidate => ({ key: r.key, length: r.untagged ? undefined : r.length, section: r.section ?? '', star: r.star })
 
 /** The items of the plan Exit lesson just left, for the builder it goes back to (read once, then forgotten). */
 let planBackToBuilder: PlanItem[] | null = null
@@ -1746,12 +1761,12 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
     // back from a running plan (Exit lesson): its items stay ticked, as the teacher left them (pack steps of another pack dropped)
     const back = planBackToBuilder
     planBackToBuilder = null
-    if (back) return back.filter((x) => x.kind !== 'p' || x.pack === pack?.id)
+    if (back) return back.filter((x) => x.kind !== 'p' || (x.pack === pack?.id && x.n <= pack.questions.length))
     return pack ? starred(pack, []) : []
   })
-  const [group, setGroup] = useState<'all' | 'p' | 'w' | 'd' | 'f' | 'v' | 't' | 'x'>('all')
-  const [topic, setTopic] = useState('')
   const [level, setLevel] = useState<'' | Level>('')
+  const [length, setLength] = useState<'' | QuestionLength>('')
+  const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set())
   const [copied, setCopied] = useState<'' | 'ok' | 'fail'>('')
   const linkRef = useRef<HTMLInputElement>(null)
   // the pack's ★ questions are ticked when it opens; a pack that is closed or replaced takes its ticks with it
@@ -1768,12 +1783,28 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
   const full = sel.length >= PLAN_MAX
 
   const packRows = useMemo(
-    () => (pack ? pack.questions.map((q, i): PlanRow => ({ item: { kind: 'p', pack: pack.id, n: i + 1 }, group: 'p', key: packItemKey(pack.id, i + 1), label: q.id, topic: `${pack.title}${q.topic ? ` · ${q.topic}` : ''}`, level: q.level, text: `${q.star ? '★ ' : ''}${plain(q.question)}` })) : []),
+    () =>
+      pack
+        ? pack.questions.map((q, i): PlanRow => ({
+            item: { kind: 'p', pack: pack.id, n: i + 1 },
+            source: 'p',
+            key: packItemKey(pack.id, i + 1),
+            label: q.id,
+            tag: q.topic,
+            level: q.level,
+            length: lengthOf(q),
+            untagged: !q.length,
+            section: q.section || q.topic || 'Questions',
+            star: q.star,
+            text: `${q.star ? '★ ' : ''}${plain(q.question)}`,
+          }))
+        : [],
     [pack],
   )
-  const groups = useMemo(() => [...(pack ? [{ id: 'p' as const, title: `From ${pack.title}`, note: 'the questions of the pack file open on this device: ★ ones are ticked when it opens' }] : []), ...GROUPS], [pack])
-  const shown = useMemo(() => [...packRows, ...ROWS].filter((r) => (group === 'all' || r.group === group) && (!topic || r.topic === topic) && (!level || r.level === level)), [packRows, group, topic, level])
-  const packTopics = useMemo(() => [...new Set(packRows.map((r) => r.topic))], [packRows])
+  const packUntagged = !!pack && pack.questions.every((q) => !q.length)
+  const sources = useMemo(() => [...(pack ? [{ id: 'p' as const, title: pack.title, note: 'the questions of the pack file open on this device: ★ ones are ticked when it opens' }] : []), ...SOURCES], [pack])
+  const all = useMemo(() => [...packRows, ...ROWS], [packRows])
+  const shown = useMemo(() => all.filter((r) => (!level || r.level === level) && (!length || r.length === length)), [all, level, length])
   const toggle = (row: PlanRow) => {
     setCopied('')
     setSel((s) => (s.some((x) => planKey(x) === row.key) ? s.filter((x) => planKey(x) !== row.key) : s.length >= PLAN_MAX ? s : row.item.kind === 'r' ? [...s, row.item] : addBeforeResults(s, [row.item])))
@@ -1798,11 +1829,18 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
     }
   }
   const packTicked = sel.filter((x) => x.kind === 'p').length
+  const flip = (id: string) =>
+    setClosed((c) => {
+      const n = new Set(c)
+      if (!n.delete(id)) n.add(id)
+      return n
+    })
+  const everyFold = sources.flatMap((s) => [s.id, ...new Set(all.filter((r) => r.source === s.id && r.section).map((r) => `${s.id}/${r.section}`))])
 
   return (
     <div className="lesson-plan" data-testid="plan-builder" data-pack-drop="">
       <h2>Lesson plan</h2>
-      <p className="lesson-muted">Tick what to use, in the order you want it. The link opens the items one after another, with Back and Next.</p>
+      <p className="lesson-muted">Tick what to use, in the order you want it, or build a quiz for a number of minutes. The link opens the items one after another, with Back and Next.</p>
       {note && <p className="lesson-plannote" data-testid="plan-builder-note">{note}</p>}
       <PackBox />
       <div className="lesson-planbox">
@@ -1828,48 +1866,23 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
         {full && <div className="lesson-muted">That is the most a plan holds ({PLAN_MAX}). Untick an item to add another.</div>}
         {packTicked > 0 && <div className="lesson-muted">The pack's questions are not in the link: open the same pack file on the computer that runs the lesson.</div>}
       </div>
+      <QuizBox
+        pack={pack}
+        rows={all}
+        sel={sel}
+        untagged={packUntagged}
+        onPick={(sourceKeys, picked) => {
+          setCopied('')
+          setSel((s) => {
+            const kept = s.filter((x) => !sourceKeys.has(planKey(x)))
+            const items = all.filter((r) => picked.includes(r.key)).map((r) => r.item)
+            return addBeforeResults(kept, items)
+          })
+        }}
+      />
       <div className="lesson-filters">
         <label>
-          Kind{' '}
-          <select value={group} onChange={(e) => setGroup(e.target.value as typeof group)} data-testid="plan-kind">
-            <option value="all">All kinds</option>
-            {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Topic or section{' '}
-          <select value={topic} onChange={(e) => setTopic(e.target.value)} data-testid="plan-topic">
-            <option value="">All</option>
-            {packTopics.length > 0 && (
-              <optgroup label={pack!.title}>
-                {packTopics.map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </optgroup>
-            )}
-            <optgroup label="Warm-up topics">
-              {WARM_TOPICS.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </optgroup>
-            <optgroup label="Demo shop">
-              {SHOP_TOPICS.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </optgroup>
-            <optgroup label="Sections">
-              {SECTION_TOPICS.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </optgroup>
-          </select>
-        </label>
-        <label title="Only warm-up, demo shop and pack questions have a level">
-          Level (warm-up, shop, pack){' '}
+          Level{' '}
           <select value={level} onChange={(e) => setLevel(e.target.value as typeof level)} data-testid="plan-level">
             <option value="">Any</option>
             {LEVELS.map((l) => (
@@ -1877,16 +1890,45 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
             ))}
           </select>
         </label>
+        <label>
+          Length{' '}
+          <select value={length} onChange={(e) => setLength(e.target.value as typeof length)} data-testid="plan-length">
+            <option value="">Any</option>
+            {LENGTHS.map((l) => (
+              <option key={l} value={l}>
+                {LENGTH_LABEL[l]} ≈{LENGTH_SECONDS[l]} s
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="lesson-filterbtns">
+          <button className="btn btn-ghost" onClick={() => setClosed(new Set(everyFold))} data-testid="toc-collapse-all">
+            Collapse all
+          </button>
+          <button className="btn btn-ghost" onClick={() => setClosed(new Set())} data-testid="toc-expand-all">
+            Expand all
+          </button>
+        </span>
       </div>
-      {groups.map((g) => {
-        const rows = shown.filter((r) => r.group === g.id)
+      {sources.map((src) => {
+        const rows = shown.filter((r) => r.source === src.id)
         if (rows.length === 0) return null
+        const open = !closed.has(src.id)
+        const ticked = rows.filter((r) => keys.includes(r.key)).length
+        const sections = [...new Set(rows.map((r) => r.section))]
         return (
-          <section key={g.id} className="lesson-planlist" data-testid={`plan-group-${g.id}`}>
+          <section key={src.id} className="lesson-planlist" data-testid={`plan-source-${src.id}`}>
             <h3>
-              {g.title} <span className="lesson-muted">({rows.length}) · {g.note}</span>
+              <button className="lesson-toc" aria-expanded={open} onClick={() => flip(src.id)} data-testid={`toc-${src.id}`}>
+                <span className="lesson-tocarrow">{open ? '▾' : '▸'}</span> {src.id === 'p' ? `From ${src.title}` : src.title}{' '}
+                <span className="lesson-muted" data-testid={`toc-count-${src.id}`}>
+                  ({rows.length}
+                  {ticked ? `, ${ticked} ticked` : ''})
+                </span>
+              </button>{' '}
+              <span className="lesson-muted lesson-tocnote">{src.note}</span>
             </h3>
-            {g.id === 'p' && (
+            {open && src.id === 'p' && (
               <div className="lesson-packpick">
                 <span data-testid="pack-ticked">
                   {packTicked} of {packRows.length} ticked
@@ -1898,24 +1940,196 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
                   None
                 </button>
                 {packTicked === 0 && <span className="lesson-muted">No question of the pack is ticked.</span>}
+                {packUntagged && (
+                  <span className="lesson-muted" data-testid="pack-untagged">
+                    This pack has no length tags: every question counts as medium (≈45 s).
+                  </span>
+                )}
               </div>
             )}
-            {rows.map((r) => {
-              const at = keys.indexOf(r.key)
-              return (
-                <label key={r.key} className={`lesson-planrow${at >= 0 ? ' on' : ''}`}>
-                  <input type="checkbox" checked={at >= 0} disabled={at < 0 && full} onChange={() => toggle(r)} data-testid={`plan-pick-${r.key}`} />
-                  <span className="mono lesson-planid" title={r.key}>{r.label ?? r.key}</span>
-                  <span className="lesson-plantext">{r.text}</span>
-                  <span className="lesson-muted lesson-plantag">{r.level ? `${r.topic} · ${r.level}` : r.topic}</span>
-                  {at >= 0 && <span className="lesson-planat">{at + 1}</span>}
-                </label>
-              )
-            })}
+            {open &&
+              sections.map((sec) => {
+                const secRows = rows.filter((r) => r.section === sec)
+                if (sec === undefined) return <PlanRows key="-" rows={secRows} keys={keys} full={full} toggle={toggle} />
+                const id = `${src.id}/${sec}`
+                const secOpen = !closed.has(id)
+                const secTicked = secRows.filter((r) => keys.includes(r.key)).length
+                return (
+                  <div key={id} className="lesson-plansec" data-testid={`toc-section-${src.id}-${slug(sec)}`}>
+                    <button className="lesson-toc lesson-tocsec" aria-expanded={secOpen} onClick={() => flip(id)}>
+                      <span className="lesson-tocarrow">{secOpen ? '▾' : '▸'}</span> {sec}{' '}
+                      <span className="lesson-muted">
+                        ({secRows.length}
+                        {secTicked ? `, ${secTicked} ticked` : ''})
+                      </span>
+                    </button>
+                    {secOpen && <PlanRows rows={secRows} keys={keys} full={full} toggle={toggle} />}
+                  </div>
+                )
+              })}
           </section>
         )
       })}
       {shown.length === 0 && <p className="lesson-muted">Nothing matches these filters.</p>}
+    </div>
+  )
+}
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+function PlanRows({ rows, keys, full, toggle }: { rows: PlanRow[]; keys: string[]; full: boolean; toggle: (r: PlanRow) => void }) {
+  return (
+    <>
+      {rows.map((r) => {
+        const at = keys.indexOf(r.key)
+        return (
+          <label key={r.key} className={`lesson-planrow${at >= 0 ? ' on' : ''}`}>
+            <input type="checkbox" checked={at >= 0} disabled={at < 0 && full} onChange={() => toggle(r)} data-testid={`plan-pick-${r.key}`} />
+            <span className="mono lesson-planid" title={r.key}>
+              {r.label ?? r.key}
+            </span>
+            <span className="lesson-plantext">{r.text}</span>
+            <span className="lesson-muted lesson-plantag">{[r.tag, r.level].filter(Boolean).join(' · ')}</span>
+            {r.length ? (
+              <span className={`lesson-lenchip len-${r.length}${r.untagged ? ' untagged' : ''}`} title={r.untagged ? 'No length tag: counted as medium' : `About ${LENGTH_SECONDS[r.length]} s to read and answer, plus Reveal`} data-testid={`plan-len-${r.key}`}>
+                {LENGTH_LABEL[r.length]}
+              </span>
+            ) : (
+              <span />
+            )}
+            {at >= 0 ? <span className="lesson-planat">{at + 1}</span> : <span />}
+          </label>
+        )
+      })}
+    </>
+  )
+}
+
+/**
+ * "Build a quiz": minutes and a mix of quick, medium and long questions tick questions of one source (the open pack, else the
+ * dataset chosen here) in place of that source's ticked questions; Shuffle picks another set. The teacher can untick or tick after.
+ */
+function QuizBox({ pack, rows, sel, untagged, onPick }: { pack: LessonPack | null; rows: PlanRow[]; sel: PlanItem[]; untagged: boolean; onPick: (sourceKeys: Set<string>, picked: string[]) => void }) {
+  const [dataset, setDataset] = useState<'kaiyo' | 'shop'>('kaiyo')
+  const [minutesText_, setMinutesText] = useState(String(QUIZ_DEFAULT_MINUTES))
+  const [preset, setPreset] = useState<MixPreset | 'custom'>('balanced')
+  const [custom, setCustom] = useState(['40', '40', '20'])
+  const [seed, setSeed] = useState(1)
+  const [notes, setNotes] = useState<string[] | null>(null)
+  const source: SourceId = pack ? 'p' : dataset
+  useEffect(() => setNotes(null), [source, pack])
+  const pool = useMemo(() => rows.filter((r) => r.source === source && isQuizRow(r)), [rows, source])
+  const sourceKeys = useMemo(() => new Set(pool.map((r) => r.key)), [pool])
+  const minutes = minutesText_.trim() === '' ? NaN : Number(minutesText_)
+  const minutesErr = minutesProblem(minutes)
+  const mix: Mix = preset === 'custom' ? (custom.map((c) => (c.trim() === '' ? NaN : Number(c))) as unknown as Mix) : MIX_PRESETS[preset].mix
+  const mixErr = preset === 'custom' ? mixProblem(mix) : null
+  const sourceTitle = pack ? pack.title : QUIZ_DATASETS.find((d) => d.id === dataset)!.title
+  const blocked = pool.length === 0 ? `${sourceTitle} has no questions to build a quiz from.` : null
+  const selKeys = sel.map(planKey)
+  const tickedHere = pool.filter((r) => selKeys.includes(r.key))
+  const build = (s: number) => {
+    if (blocked || minutesErr || mixErr) return
+    const room = PLAN_MAX - sel.filter((x) => !sourceKeys.has(planKey(x))).length
+    const r = buildQuiz(pool.map(quizCandidate), { minutes, mix, seed: s, max: room })
+    onPick(sourceKeys, r.keys)
+    setNotes(r.notes)
+  }
+
+  return (
+    <div className="lesson-quiz" data-testid="quiz-box">
+      <div className="lesson-quizrow">
+        <b>Build a quiz</b>
+        {pack ? (
+          <span className="lesson-muted" data-testid="quiz-source">
+            from the pack {pack.title}
+          </span>
+        ) : (
+          <label>
+            from{' '}
+            <select value={dataset} onChange={(e) => setDataset(e.target.value as typeof dataset)} data-testid="quiz-dataset">
+              {QUIZ_DATASETS.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label>
+          for{' '}
+          <input className="lesson-quiznum" type="number" min={QUIZ_MIN_MINUTES} max={QUIZ_MAX_MINUTES} step={1} value={minutesText_} onChange={(e) => setMinutesText(e.target.value)} aria-invalid={!!minutesErr} data-testid="quiz-minutes" /> minutes
+        </label>
+        <label>
+          Mix{' '}
+          <select value={preset} onChange={(e) => setPreset(e.target.value as typeof preset)} data-testid="quiz-mix">
+            {(Object.keys(MIX_PRESETS) as MixPreset[]).map((k) => (
+              <option key={k} value={k}>
+                {MIX_PRESETS[k].label} ({MIX_PRESETS[k].mix.join(' / ')})
+              </option>
+            ))}
+            <option value="custom">Custom</option>
+          </select>
+        </label>
+        {preset === 'custom' && (
+          <span className="lesson-quizcustom">
+            {LENGTHS.map((l, i) => (
+              <label key={l}>
+                {LENGTH_LABEL[l]}{' '}
+                <input
+                  className="lesson-quiznum"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={custom[i]}
+                  onChange={(e) => setCustom((c) => c.map((x, j) => (j === i ? e.target.value : x)))}
+                  aria-invalid={!!mixErr}
+                  data-testid={`quiz-custom-${l}`}
+                />
+                %
+              </label>
+            ))}
+          </span>
+        )}
+        <button className="btn btn-primary" disabled={!!(blocked || minutesErr || mixErr)} title={blocked ?? minutesErr ?? mixErr ?? undefined} onClick={() => build(seed)} data-testid="quiz-build">
+          Build
+        </button>
+        <button
+          className="btn btn-ghost"
+          disabled={!!(blocked || minutesErr || mixErr) || notes === null}
+          onClick={() => {
+            const s = newSeed()
+            setSeed(s)
+            build(s)
+          }}
+          data-testid="quiz-shuffle"
+        >
+          <RefreshCw size={14} /> Shuffle
+        </button>
+      </div>
+      {(blocked || minutesErr || mixErr) && (
+        <div className="lesson-quizerr" role="alert" data-testid="quiz-error">
+          {blocked ?? minutesErr ?? mixErr}
+        </div>
+      )}
+      {(notes !== null || tickedHere.length > 0) && (
+        <div data-testid="quiz-summary">
+          {quizSummary(tickedHere.map((r) => (r.untagged ? undefined : r.length)))}
+          <span className="lesson-muted"> ticked from {sourceTitle}</span>
+        </div>
+      )}
+      {notes && notes.length > 0 && (
+        <ul className="lesson-quiznotes" data-testid="quiz-notes">
+          {notes.map((n, i) => (
+            <li key={i}>{n}</li>
+          ))}
+        </ul>
+      )}
+      {untagged && <div className="lesson-muted">This pack has no length tags: every question counts as medium (≈45 s).</div>}
+      <div className="lesson-muted lesson-quizhelp">
+        Quick ≈{LENGTH_SECONDS.short} s, medium ≈{LENGTH_SECONDS.medium} s, long ≈{LENGTH_SECONDS.long} s, each plus {REVEAL_SECONDS} s for Reveal. Build replaces the questions ticked from {sourceTitle}; ★ first, sections spread.
+      </div>
     </div>
   )
 }
@@ -1926,7 +2140,7 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
  */
 function starred(pack: LessonPack, sel: readonly PlanItem[]): PlanItem[] {
   const rest = withPackSlides(
-    sel.filter((x) => x.kind !== 'p' || x.pack === pack.id),
+    sel.filter((x) => x.kind !== 'p' || (x.pack === pack.id && x.n <= pack.questions.length)),
     { kind: 's' } as PlanItem,
     { kind: 'r' } as PlanItem,
     PLAN_MAX,

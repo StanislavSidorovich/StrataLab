@@ -9,6 +9,8 @@
     {
       "id": "q1",
       "topic": "COUNT",
+      "length": "medium",
+      "section": "Aggregation",
       "level": "easy",
       "star": true,
       "question": "How many customers does the shop have? Which query answers it?",
@@ -24,6 +26,8 @@
     {
       "id": "q2",
       "topic": "WHERE and ORDER BY",
+      "length": "long",
+      "section": "Filtering",
       "level": "easy",
       "star": true,
       "question": "List the name and price of products cheaper than 10, cheapest first. Which query does it?",
@@ -39,6 +43,8 @@
     {
       "id": "q3",
       "topic": "GROUP BY",
+      "length": "short",
+      "section": "Aggregation",
       "level": "medium",
       "star": true,
       "question": "Customers per city: `SELECT city, COUNT(*) FROM customers ___ city;` Which words fill the gap?",
@@ -53,6 +59,8 @@
     {
       "id": "q4",
       "topic": "UPDATE",
+      "length": "medium",
+      "section": "Changing data",
       "level": "medium",
       "star": true,
       "question": "Every price goes up by 10%. Which statement does it? (The options run inside a transaction that is rolled back, so the shop stays as it is.)",
@@ -68,6 +76,8 @@
     {
       "id": "q5",
       "topic": "JOIN",
+      "length": "long",
+      "section": "Joins",
       "level": "medium",
       "question": "Each order with the name of the customer who placed it. Which join is right?",
       "right": 1,
@@ -82,6 +92,8 @@
     {
       "id": "q6",
       "topic": "WHERE or HAVING",
+      "length": "short",
+      "section": "Filtering",
       "level": "easy",
       "question": "Cities with more than one customer: `SELECT city, COUNT(*) FROM customers GROUP BY city ___ COUNT(*) > 1;` Which word fills the gap?",
       "right": 1,

@@ -148,7 +148,7 @@
 .lesson-planlink input { flex: 1; min-width: 16rem; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--text); font: 13px ui-monospace, monospace; }
 .lesson-filters { display: flex; gap: 12px 20px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 .lesson-filters select { padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; max-width: 18rem; }
-.lesson-planrow { display: grid; grid-template-columns: auto 4.5rem 1fr auto 1.6rem; gap: 8px; align-items: baseline; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+.lesson-planrow { display: grid; grid-template-columns: auto 4.5rem 1fr auto 4.2rem 1.6rem; gap: 8px; align-items: baseline; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 14px; }
 .lesson-planrow:hover { background: var(--panel-2); }
 .lesson-planrow.on { background: var(--accent-soft); }
 .lesson-planid { color: var(--accent); font-size: 12.5px; }
@@ -165,9 +165,31 @@
 .lesson-packlink { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--text); font: 12px ui-monospace, monospace; }
 .lesson-packpriv { margin: 0; font-size: 12.5px; }
 .lesson-packpick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; padding: 0 8px 4px; }
+.lesson-filterbtns { display: inline-flex; gap: 4px; margin-left: auto; }
+.lesson-toc { all: unset; cursor: pointer; font-weight: 650; border-radius: 4px; }
+.lesson-toc:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lesson-toc .lesson-muted { font-weight: 400; }
+.lesson-tocarrow { display: inline-block; width: 1em; color: var(--muted); }
+.lesson-tocnote { font-size: 12.5px; font-weight: 400; }
+.lesson-plansec { display: grid; padding-left: 12px; }
+.lesson-tocsec { font-size: 14px; font-weight: 600; padding: 4px 0 2px; }
+.lesson-lenchip { font-size: 11.5px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); text-align: center; white-space: nowrap; color: var(--text); }
+.lesson-lenchip.len-short { background: var(--panel-2); }
+.lesson-lenchip.len-long { border-color: var(--accent); color: var(--accent); }
+.lesson-lenchip.untagged { border-style: dashed; color: var(--muted); }
+.lesson-quiz { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; font-size: 13.5px; }
+.lesson-quizrow { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; }
+.lesson-quizrow select, .lesson-quiznum { padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; }
+.lesson-quiznum { width: 4.2rem; }
+.lesson-quiznum[aria-invalid="true"] { border-color: var(--warn-text); }
+.lesson-quizcustom { display: inline-flex; gap: 10px; flex-wrap: wrap; }
+.lesson-quizerr { color: var(--warn-text); }
+.lesson-quiznotes { margin: 0; padding-left: 1.2rem; color: var(--warn-text); }
+.lesson-quizhelp { font-size: 12.5px; }
 @media (max-width: 760px) {
-  .lesson-planrow { grid-template-columns: auto 3.5rem 1fr; }
+  .lesson-planrow { grid-template-columns: auto 3.5rem 1fr auto; }
   .lesson-plantag, .lesson-planat { display: none; }
+  .lesson-filterbtns { margin-left: 0; }
 }
 
 /* phone voting (teacher side) */

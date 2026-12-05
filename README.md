@@ -27,6 +27,8 @@ SQL Server Management Studio is a ~2 GB install plus a database server, a licenc
 
 A lecturer's quiz questions can run in Lab's lesson mode without being in this repository or on any server. They live in a `*.lesson-pack.json` file the teacher keeps (format and rules: [docs/lesson-pack-spec.md](docs/lesson-pack-spec.md); an example on the demo shop: [tests/fixtures/lesson-pack-demo.json](tests/fixtures/lesson-pack-demo.json)). Open `lab.quaera.app/#lesson=sql`, press **Open question pack…** (or drop the file on the page), tick the questions for today (the ones marked ★ in the file come ticked) and press **Start**. Lab checks the file first and lists what is wrong, runs every option that has a query and warns when the right one fails or a wrong one gives the same rows, and keeps the pack on this device so a reload mid-lesson keeps it. Phones never see the pack: they get the step and send back a letter, and the scores are worked out in the teacher's browser. "Private" means not in the open code and not searchable: anyone who has the file, or a pack link made with **Copy pack link**, can read the questions and their answers.
 
+Each question can carry a `length` (short, medium or long: about 20, 45 or 90 seconds to read and answer) and a `section` ("Joins", "Aggregation"). The plan builder lists questions by source and section, filters them by level and length, and **Build a quiz** ticks questions for a number of minutes with a mix of quick, medium and long ones (Light, Balanced, Deep or your own shares); untick or tick by hand afterwards.
+
 ## Run locally
 
 ```bash

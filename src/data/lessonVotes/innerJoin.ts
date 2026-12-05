@@ -13,6 +13,8 @@ const question = (id: string) => task(id).question
 export const INNER_JOIN_VOTES: VoteQuestion[] = [
   {
     taskId: 'join-outlet-regions',
+    length: 'long',
+    section: 'Joins',
     question: question('join-outlet-regions'),
     right: right('join-outlet-regions'),
     wrong: [
@@ -39,6 +41,8 @@ WHERE r.tier = 1;`,
   },
   {
     taskId: 'join-brand-week-lines',
+    length: 'long',
+    section: 'Joins',
     question: question('join-brand-week-lines'),
     right: right('join-brand-week-lines'),
     wrong: [
@@ -70,6 +74,8 @@ WHERE p.brand = 'Aqualis'
   },
   {
     taskId: 'join-revenue-by-channel',
+    length: 'long',
+    section: 'Joins',
     question: question('join-revenue-by-channel'),
     right: right('join-revenue-by-channel'),
     wrong: [
@@ -102,6 +108,8 @@ ORDER BY revenue DESC;`,
   },
   {
     taskId: 'join-team-outlets',
+    length: 'long',
+    section: 'Joins',
     question: question('join-team-outlets'),
     right: right('join-team-outlets'),
     wrong: [
@@ -134,6 +142,8 @@ ORDER BY customers DESC;`,
   },
   {
     taskId: 'join-units-division-channel',
+    length: 'long',
+    section: 'Joins',
     question: question('join-units-division-channel'),
     right: right('join-units-division-channel'),
     wrong: [
@@ -170,6 +180,8 @@ ORDER BY p.division, c.channel;`,
   },
   {
     taskId: 'join-pharma-by-region-tier',
+    length: 'long',
+    section: 'Joins',
     question: question('join-pharma-by-region-tier'),
     right: right('join-pharma-by-region-tier'),
     wrong: [
@@ -210,6 +222,8 @@ ORDER BY r.tier;`,
   },
   {
     taskId: 'join-top-distributors',
+    length: 'long',
+    section: 'Joins',
     question: question('join-top-distributors'),
     right: right('join-top-distributors'),
     wrong: [

@@ -118,6 +118,10 @@ export interface VoteQuestion {
   why: string
   /** 'tsql': the options run with SQL Server's integer arithmetic (5 / 2 = 2, AVG of an integer column an integer), as the T-SQL tab does; without it they keep DuckDB's (2.5) */
   dialect?: 'tsql'
+  /** see WarmQuestion.length: four whole queries to read are long */
+  length?: QuestionLength
+  /** see WarmQuestion.section */
+  section?: string
 }
 
 /** The four queries in a fixed order that differs from question to question: the right one lands on A, B, C or D by `index`, never random. */
@@ -144,6 +148,8 @@ export const errorLine = (message: string): string => message.split('\n')[0].tri
 // ------------------------------------------------------------------ warm-up questions and clickable options
 
 export type Level = 'easy' | 'medium' | 'tricky'
+/** Quick (≈20 s: one word or number), medium (≈45 s: what does it return), long (≈90 s: read whole queries). */
+export type QuestionLength = 'short' | 'medium' | 'long'
 export const LEVELS: readonly Level[] = ['easy', 'medium', 'tricky']
 
 export interface WarmOption {
@@ -173,6 +179,10 @@ export interface WarmQuestion {
   empty?: boolean
   /** 'tsql': the options run with SQL Server's integer arithmetic, see VoteQuestion.dialect */
   dialect?: 'tsql'
+  /** how long the room needs to read and answer it (src/core/quizBuild.ts); absent counts as medium */
+  length?: QuestionLength
+  /** where the plan builder lists it ("Joins", "Aggregation"); at most 40 characters */
+  section?: string
 }
 
 /** What one option looks like on the slide, for the warm-up and for the vote on code alike. */
