@@ -31,7 +31,7 @@ import { closePack, openPack, usePack } from './lessonPackStore'
 import { openCourseScript } from './CourseScriptDialog'
 import { boardZoom } from '../core/boardZoom'
 import { takeLessonOrigin } from './lessonOrigin'
-import { packTablesUsed } from '../core/packSchema'
+import { packTablesLoaded, packTablesNeeded, packTablesUsed } from '../core/packSchema'
 import { PackSchema } from './PackSchema'
 import { currentPack } from './lessonPackStore'
 import './lesson.css'
@@ -126,6 +126,14 @@ export function LessonPage() {
     setHash(location.hash)
   }, [])
   const exit = () => {
+    // a running plan goes back to its builder (pack open, the plan's items ticked; the origin stays remembered for the builder's Exit)
+    if (running && plan) {
+      planBackToBuilder = [...plan.items]
+      history.replaceState(null, '', location.pathname + location.search + lessonHash(location.hash, { kind: 'sql' }))
+      setHash(location.hash)
+      setBoard(false)
+      return
+    }
     // back to where the lesson was opened from (the exam page, a practice page), else the workbench
     const from = takeLessonOrigin()
     const before = location.href
@@ -257,7 +265,7 @@ export function LessonPage() {
           <RoomProvider value={pageRoom}>
             <RoomChip />
           </RoomProvider>
-          <button className="btn btn-ghost" onClick={exit} title="Back to the page the lesson was opened from (the workbench when none)">
+          <button className="btn btn-ghost" onClick={exit} title={running ? 'Back to the lesson plan (the pack stays open, the plan stays ticked)' : 'Back to the page the lesson was opened from (the workbench when none)'}>
             Exit lesson
           </button>
         </div>
@@ -1214,10 +1222,18 @@ function PackTablesUsed({ pack, sqls }: { pack: LessonPack; sqls: readonly strin
   )
 }
 
-/** The pack's tables are loaded: no schema named (Lab's own tables), the demo shop (loaded on the first run), or a schema in the catalog. */
+/**
+ * The pack's tables are loaded: no schema named (Lab's own tables), the demo shop (loaded on the first run), or every table the pack
+ * waits for (`packTablesNeeded`: what its setup creates, else what its right options name) in its schema. Leftover tables of the same
+ * schema do not count (a `main` pack with other tables in My tables).
+ */
 function usePackTables(pack: LessonPack | null): boolean {
   const schema = pack?.schema
-  return useLab((s) => !schema || schema === 'demo' || schema === 'quaera' || s.tables.some((t) => t.schema === schema))
+  const needed = useMemo(
+    () => (pack ? packTablesNeeded(pack.questions.map((q) => q.options[q.right]?.sql ?? ''), pack.setup, pack.schema ?? 'main') : []),
+    [pack],
+  )
+  return useLab((s) => !schema || schema === 'demo' || schema === 'quaera' || packTablesLoaded(needed, s.tables.filter((t) => t.schema === schema).map((t) => t.name)))
 }
 
 /** "Load the course script first", with the guide and, when the pack has one, its own setup script (run in a T-SQL tab, as a course script). */
@@ -1396,10 +1412,19 @@ const WARM_TOPICS = [...new Set(WARMUP.map((q) => q.topic))]
 const SHOP_TOPICS = [...new Set([...SHOP_VOTES.map((q) => q.topic), ...FILL_QUESTIONS.map((q) => q.topic)].map((t) => `Demo shop · ${t}`))]
 const SECTION_TOPICS = [...new Set(ROWS.filter((r) => r.group === 'v' || r.group === 't').map((r) => r.topic))]
 
+/** The items of the plan Exit lesson just left, for the builder it goes back to (read once, then forgotten). */
+let planBackToBuilder: PlanItem[] | null = null
+
 /** `#lesson=sql`: the teacher ticks warm-up questions, votes and tasks, and gets a link that runs them in order. */
 function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: PlanItem[]) => void }) {
   const pack = usePack((s) => s.pack)
-  const [sel, setSel] = useState<PlanItem[]>(() => (pack ? starred(pack, []) : []))
+  const [sel, setSel] = useState<PlanItem[]>(() => {
+    // back from a running plan (Exit lesson): its items stay ticked, as the teacher left them (pack steps of another pack dropped)
+    const back = planBackToBuilder
+    planBackToBuilder = null
+    if (back) return back.filter((x) => x.kind !== 'p' || x.pack === pack?.id)
+    return pack ? starred(pack, []) : []
+  })
   const [group, setGroup] = useState<'all' | 'p' | 'w' | 'd' | 'f' | 'v' | 't' | 'x'>('all')
   const [topic, setTopic] = useState('')
   const [level, setLevel] = useState<'' | Level>('')
@@ -1605,7 +1630,14 @@ function PackBox() {
   const tablesThere = usePackTables(pack)
   const [over, setOver] = useState(false)
 
-  // check on open: every option that has a query runs once the engine is up and the tables are there
+  // check on open: every option that has a query runs once the engine is up and the tables are there; tables that go and come back
+  // (dropped, then the setup or a course script run again) drop the old result and check once more
+  const hadTables = useRef(tablesThere)
+  useEffect(() => {
+    const came = tablesThere && !hadTables.current
+    hadTables.current = tablesThere
+    if (came && pack && problems !== null) usePack.setState({ problems: null })
+  }, [tablesThere, pack, problems])
   useEffect(() => {
     if (!pack || !ready || !tablesThere || problems !== null || checking !== null) return
     void checkPack(pack)
@@ -1690,13 +1722,13 @@ function PackBox() {
       {pack && memoryOnly && <p className="lesson-muted" role="status" data-testid="pack-memory">This browser does not keep data: the pack will be gone after a reload.</p>}
       {pack && pack.unused.length > 0 && <p className="lesson-muted" data-testid="pack-unused">Not used: {pack.unused.join('; ')}.</p>}
       {pack && <PackTablesNote pack={pack} />}
-      {pack && checking && (
+      {pack && tablesThere && checking && (
         <p className="lesson-muted" role="status" data-testid="pack-checking">
           <Loader2 size={14} className="animate-spin inline" /> {checking}
         </p>
       )}
-      {pack && problems && problems.length === 0 && <p className="lesson-muted" data-testid="pack-check">Checked: every option with a query runs as the pack says.</p>}
-      {pack && problems && problems.length > 0 && (
+      {pack && tablesThere && problems && problems.length === 0 && <p className="lesson-muted" data-testid="pack-check">Checked: every option with a query runs as the pack says.</p>}
+      {pack && tablesThere && problems && problems.length > 0 && (
         <div className="lesson-packerr warn" role="status" data-testid="pack-check">
           <b>The check found {problems.length} problem{problems.length === 1 ? '' : 's'}</b> (the pack can still be used):
           <ul>

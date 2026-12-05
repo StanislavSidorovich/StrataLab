@@ -89,3 +89,44 @@ export function toNames(v: unknown): string[] {
   if (typeof it.toArray === 'function') return Array.from(it.toArray(), String)
   return [String(v)]
 }
+
+/**
+ * The tables a pack waits for before its options can run (and before the check on open): the tables its `setup` creates when it has one
+ * (the script makes them all at once), else the tables its right options read or write (a wrong option may name a table on purpose).
+ * Names a query makes itself (a CTE, a CREATE TABLE of the same query), table functions (`read_csv(…)`) and names qualified with another
+ * schema (`information_schema.tables`) are left out; `dbo.` and the pack's own schema count as unqualified. Case kept from the first use.
+ */
+export function packTablesNeeded(rightSqls: readonly string[], setup?: string, schema = 'main'): string[] {
+  const clean = (s: string) => s.replace(/--[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/'(?:[^']|'')*'/g, "''")
+  const ident = String.raw`(?:(\[[^\]]+\]|"[^"]+"|\w+)\s*\.\s*)?(\[[^\]]+\]|"[^"]+"|\w+)`
+  const bare = (s: string) => s.replace(/^[["]|[\]"]$/g, '')
+  const own = (q: string | undefined) => !q || ['dbo', schema.toLowerCase()].includes(bare(q).toLowerCase())
+  const out: string[] = []
+  const add = (n: string) => {
+    if (!out.some((o) => same(o, n))) out.push(n)
+  }
+  const created = (text: string) =>
+    [...text.matchAll(new RegExp(String.raw`\bcreate\s+(?:or\s+replace\s+)?table\s+(?:if\s+not\s+exists\s+)?${ident}`, 'gi'))].filter((m) => own(m[1])).map((m) => bare(m[2]))
+  if (setup && setup.trim()) {
+    created(clean(setup)).forEach(add)
+    if (out.length) return out
+  }
+  for (const raw of rightSqls) {
+    const text = clean(raw)
+    const made = new Set([
+      ...created(text).map((n) => n.toLowerCase()),
+      ...[...text.matchAll(/(?:\bwith(?:\s+recursive)?|,)\s+(\w+)\s*(?:\([^)]*\)\s*)?as\s*(?:not\s+)?(?:materialized\s*)?\(/gi)].map((m) => m[1].toLowerCase()),
+    ])
+    for (const m of text.matchAll(new RegExp(String.raw`\b(?:from|join|into|update)\s+${ident}(?![\w.]|\s*\()`, 'gi'))) {
+      const name = bare(m[2])
+      if (!own(m[1]) || made.has(name.toLowerCase()) || /^(?:select|values|lateral|unnest)$/i.test(name)) continue
+      add(name)
+    }
+  }
+  return out
+}
+
+/** Every table the pack waits for is in the schema (case-blind); nothing to wait for: loaded. */
+export function packTablesLoaded(needed: readonly string[], have: readonly string[]): boolean {
+  return needed.every((n) => have.some((h) => same(h, n)))
+}

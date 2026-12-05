@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { packCards, packLinkText, packTablesUsed, scriptForeignKeys, toNames } from '../src/core/packSchema'
+import { packCards, packLinkText, packTablesLoaded, packTablesNeeded, packTablesUsed, scriptForeignKeys, toNames } from '../src/core/packSchema'
 
 const tables = [
   { name: 'FESTIVALS', columns: [{ name: 'IDFESTIVAL', type: 'INTEGER' }, { name: 'NAME', type: 'VARCHAR' }] },
@@ -64,5 +64,47 @@ describe('toNames', () => {
     expect(toNames(['A'])).toEqual(['A'])
     expect(toNames({ toArray: () => ['B', 'C'] })).toEqual(['B', 'C'])
     expect(toNames(null)).toEqual([])
+  })
+})
+
+describe('packTablesNeeded', () => {
+  it('takes the tables the setup creates, whatever the options name', () => {
+    const setup = 'create table ARTISTS (id int)\ngo\nCREATE TABLE [dbo].[CONCERTS] (id int)\n-- create table OLD (x int)\ncreate table if not exists "STAGES" (id int)'
+    expect(packTablesNeeded(['SELECT * FROM nothing_here'], setup)).toEqual(['ARTISTS', 'CONCERTS', 'STAGES'])
+  })
+  it('without setup: the tables the right options read or write, once, case-blind', () => {
+    const sqls = [
+      'SELECT c.name FROM CONCERTS c JOIN dbo.ARTISTS a ON a.id = c.artist',
+      "select * from concerts where note = 'from fake'",
+      'UPDATE [STAGES] SET x = 1',
+      'INSERT INTO cities VALUES (1)',
+      'DELETE FROM main.EDITIONS',
+    ]
+    expect(packTablesNeeded(sqls)).toEqual(['CONCERTS', 'ARTISTS', 'STAGES', 'cities', 'EDITIONS'])
+  })
+  it('leaves out CTEs, subqueries, table functions, other schemas and tables the query makes', () => {
+    const sqls = [
+      'WITH t AS (SELECT 1), u (a) AS (SELECT 2) SELECT * FROM t JOIN u ON 1=1',
+      'SELECT * FROM (SELECT 1) x, generate_series(1, 3)',
+      'SELECT * FROM information_schema.tables',
+      "SELECT * FROM read_csv ('x.csv')",
+      'CREATE TABLE tmp (a int); INSERT INTO tmp VALUES (1)',
+      'SELECT * FROM FESTIVALS /* FROM ghost */',
+    ]
+    expect(packTablesNeeded(sqls)).toEqual(['FESTIVALS'])
+  })
+  it('the pack schema counts as its own', () => {
+    expect(packTablesNeeded(['SELECT * FROM music_festivals.CONCERTS, other.X'], undefined, 'music_festivals')).toEqual(['CONCERTS'])
+  })
+  it('no queries: nothing to wait for', () => {
+    expect(packTablesNeeded(['', 'SELECT 1'])).toEqual([])
+    expect(packTablesLoaded([], [])).toBe(true)
+  })
+})
+
+describe('packTablesLoaded', () => {
+  it('needs every table, case-blind; leftovers do not count', () => {
+    expect(packTablesLoaded(['CONCERTS', 'ARTISTS'], ['concerts', 'artists', 'leftover'])).toBe(true)
+    expect(packTablesLoaded(['CONCERTS', 'ARTISTS'], ['leftover', 'ARTISTS'])).toBe(false)
   })
 })
