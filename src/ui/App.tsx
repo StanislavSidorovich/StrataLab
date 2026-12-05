@@ -40,6 +40,7 @@ import { AppearanceButton } from './Appearance'
 import { Menu, useLongPress, type MenuItem } from './Menu'
 import { tabsToClose } from '../core/tabs'
 import { lessonFromHash } from '../core/lesson'
+import './lessonOrigin' // remembers the page a lesson opens from, for Exit lesson
 
 /** The tables panel: its width in px (kept in this browser), what dragging its edge allows. */
 const SIDE_KEY = 'stratalab.sidebar-width'
@@ -174,7 +175,10 @@ export function App() {
 
   return (
     <div className="h-full flex flex-col" style={{ zoom: rootZoom }} data-zoom={rootZoom}>
-      <TopBar />
+      {/* the root stays at 100% on a lesson address; the top bar still follows Aa */}
+      <div className="shrink-0" style={rootZoom === textZoom ? undefined : { zoom: textZoom }}>
+        <TopBar />
+      </div>
       <MemoryBanner />
       <div className="flex-1 min-h-0 flex relative">
         <PracticeBookPage />

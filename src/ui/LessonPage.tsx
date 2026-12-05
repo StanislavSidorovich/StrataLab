@@ -30,6 +30,10 @@ import { PACK_LINK_MAX, decodePack, encodePack, fileTooLarge, hashWithoutPack, i
 import { closePack, openPack, usePack } from './lessonPackStore'
 import { openCourseScript } from './CourseScriptDialog'
 import { boardZoom } from '../core/boardZoom'
+import { takeLessonOrigin } from './lessonOrigin'
+import { packTablesUsed } from '../core/packSchema'
+import { PackSchema } from './PackSchema'
+import { currentPack } from './lessonPackStore'
 import './lesson.css'
 
 const LAST_KEY = 'stratalab.lesson.last.v1'
@@ -122,7 +126,12 @@ export function LessonPage() {
     setHash(location.hash)
   }, [])
   const exit = () => {
-    history.replaceState(null, '', location.pathname + location.search + hashWithoutLesson(location.hash))
+    // back to where the lesson was opened from (the exam page, a practice page), else the workbench
+    const from = takeLessonOrigin()
+    const before = location.href
+    history.replaceState(null, '', location.pathname + location.search + (from || hashWithoutLesson(location.hash)))
+    // replaceState fires no hashchange: tell the workbench (its root zoom and pages follow the hash)
+    window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: before, newURL: location.href }))
     setHash(location.hash)
     setBoard(false)
   }
@@ -248,7 +257,7 @@ export function LessonPage() {
           <RoomProvider value={pageRoom}>
             <RoomChip />
           </RoomProvider>
-          <button className="btn btn-ghost" onClick={exit} title="Back to the workbench">
+          <button className="btn btn-ghost" onClick={exit} title="Back to the page the lesson was opened from (the workbench when none)">
             Exit lesson
           </button>
         </div>
@@ -1170,8 +1179,38 @@ function PackView({ pack, q, nav }: { pack: LessonPack; q: number; nav: NavSpec 
   return (
     <>
       <PackTablesNote pack={pack} />
+      <PackTablesUsed pack={pack} sqls={item.options.map((o) => o.sql ?? '')} />
       <QuizView qkey={planKey({ kind: 'p', pack: pack.id, n: q })} crumb={`SQL · ${pack.title}${item.topic ? ` · ${item.topic}` : ''} · ${item.level}`} question={item.question} options={options} why={item.why} item={{ kind: 'p', pack: pack.id, n: q }} nav={nav} />
     </>
+  )
+}
+
+/** "Tables (2)" above a pack question: the tables its options name, with keys and links, folded like Tables used; all of them when none is named. */
+function PackTablesUsed({ pack, sqls }: { pack: LessonPack; sqls: readonly string[] }) {
+  const schema = pack.schema ?? 'main'
+  const loaded = useLab((s) => s.tables.filter((t) => t.schema === schema && t.kind === 'table').map((t) => t.name).join(','))
+  const used = useMemo(() => packTablesUsed(sqls, loaded ? loaded.split(',') : []), [sqls, loaded])
+  const [open, setOpen] = useState(readTablesOpen)
+  if (!loaded) return null
+  return (
+    <details
+      className="lesson-fold lesson-used"
+      open={open}
+      data-testid="pack-tables-used"
+      onToggle={(e) => {
+        const now = e.currentTarget.open
+        setOpen(now)
+        tablesOpenMemory = now
+        try {
+          sessionStorage.setItem(TABLES_OPEN_KEY, now ? '1' : '0')
+        } catch {
+          /* kept in memory */
+        }
+      }}
+    >
+      <summary>{used.length ? `Tables used (${used.length})` : 'Tables'}</summary>
+      {open && <PackSchema schema={schema} only={used.length ? used : undefined} setup={pack.setup} />}
+    </details>
   )
 }
 
@@ -1289,7 +1328,7 @@ function PlanRun({ items, at, skipped, needPack, capped, checkOn, goPlan }: { it
   const pack = usePack((s) => s.pack)
   const section = it.kind === 'w' || it.kind === 'd' || it.kind === 'f' || it.kind === 's' || it.kind === 'r' || it.kind === 'p' ? undefined : SECTIONS.find((s) => s.id === it.set)
   let body = null
-  if (it.kind === 's') body = <SchemaSlide key="s" items={items} nav={nav} />
+  if (it.kind === 's') body = <SchemaSlide key="s" items={items} nav={nav} course={<PackSchema schema={currentPack()?.schema ?? 'main'} setup={currentPack()?.setup} />} />
   else if (it.kind === 'r') body = <ResultsSlide key="r" items={items} nav={nav} goStep={(m) => goPlan(items, m)} />
   else if (it.kind === 'w') body = <WarmView key={`w${it.n}`} q={it.n} count={WARMUP.length} nav={nav} />
   else if (it.kind === 'd') body = <ShopView key={`d${it.n}`} q={it.n} nav={nav} />

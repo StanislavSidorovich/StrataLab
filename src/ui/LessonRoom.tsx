@@ -23,6 +23,8 @@ export interface RoomApi {
   /** the "Ask for student number" box (off by default); read when the room starts */
   askNumber: boolean
   setAskNumber: (on: boolean) => void
+  /** switch student numbers on in the running room (the box was forgotten at the start) */
+  askNow: () => Promise<void>
   /** the box was on but the room could not be told: 'missing' (0007 not run) or 'failed' (no answer); voting runs anonymously */
   numbersNote: null | 'missing' | 'failed'
 }
@@ -125,6 +127,22 @@ export function useTeacherRoom(roomKey: string | null, current: RoomQuestion | n
     dispatch({ t: 'end' })
   }, [roomKey])
 
+  // the box was forgotten: numbers can be switched on in the running room. Phones already in ask at their next poll; their earlier
+  // votes are tied to the phone, so they still count once it gives a number.
+  const askNow = useCallback(async () => {
+    if (!code || !secret.current) return
+    setNumbersNote(null)
+    try {
+      if (!(await setAskNumber(code, secret.current, true))) setNumbersNote('failed')
+      else {
+        setAskNumberBox(true)
+        void tick()
+      }
+    } catch (e) {
+      setNumbersNote(e instanceof ApiError && e.kind === 'not-set-up' ? 'missing' : 'failed')
+    }
+  }, [code, tick])
+
   const reveal = useCallback(
     (key: string) => {
       pendingReveal.current = key
@@ -134,7 +152,7 @@ export function useTeacherRoom(roomKey: string | null, current: RoomQuestion | n
   )
 
   if (!roomKey) return null
-  return { state, current, start, end, reveal, qrHidden, setQrHidden, askNumber, setAskNumber: setAskNumberBox, numbersNote }
+  return { state, current, start, end, reveal, askNow, qrHidden, setQrHidden, askNumber, setAskNumber: setAskNumberBox, numbersNote }
 }
 
 const NOTICE: Record<string, string> = {
@@ -161,9 +179,16 @@ export function RoomSide() {
           <QrCode text={link} label={`QR code for ${link}`} />
           <div className="lesson-muted lesson-room-link mono">{link.replace(/^https?:\/\//, '')}</div>
           {!current && <div className="lesson-muted">No vote on this screen.</div>}
-          {state.askNumber && (
+          {state.askNumber ? (
             <div className="lesson-muted lesson-room-note" data-testid="room-numbers">
               Phones give a student number first.
+            </div>
+          ) : (
+            <div className="lesson-muted lesson-room-note" data-testid="room-no-numbers">
+              No student numbers: scores cannot be downloaded.{' '}
+              <button className="btn btn-ghost" onClick={() => void room.askNow()} data-testid="room-ask-now" title="Phones already in ask for the number at once; the votes they gave still count. Same room, same QR.">
+                Ask for numbers now
+              </button>
             </div>
           )}
           <div className="lesson-room-actions">

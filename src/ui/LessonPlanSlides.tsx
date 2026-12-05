@@ -1,6 +1,6 @@
 // The two slides a lesson plan can hold besides questions and tasks: `s` the schema (the tables the plan uses, with keys and links)
 // and `r` the results (every vote of the plan with its votes and the share who were right). Rules: src/core/lessonSchema.ts, lessonResults.ts.
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { LETTERS, arrange, warmOptions, planKey, stepLabel, type LessonTable, type PlanItem } from '../core/lesson'
 import { rightQuery } from '../core/lessonFill'
@@ -159,18 +159,15 @@ function SlideBar({ crumb, nav }: { crumb: string; nav: SlideNav }) {
   )
 }
 
-export function SchemaSlide({ items, nav }: { items: readonly PlanItem[]; nav: SlideNav }) {
+/** `course`: what the slide shows when the plan's tables are a course schema (a question pack), drawn by LessonPage from the database. */
+export function SchemaSlide({ items, nav, course }: { items: readonly PlanItem[]; nav: SlideNav; course?: ReactNode }) {
   const tables = useMemo(() => planSchema(items), [items])
   const shown = new Set(tables.map((t) => t.name))
   return (
     <>
       <SlideBar crumb="The tables" nav={nav} />
       <div className="lesson-body" data-testid="schema-slide">
-        {tables.length === 0 && (
-          <p className="lesson-q" data-testid="schema-course">
-            The tables of this lesson are in <b className="mono">{currentPack()?.schema}</b>, from the course script: open them in Lab's tree (Exit lesson) to show columns and keys.
-          </p>
-        )}
+        {tables.length === 0 && course}
         <div className="lesson-schema">
           {tables.map((t) => (
             <section key={t.name} className="lesson-fold lesson-schema-card" data-testid={`schema-${t.name}`}>
