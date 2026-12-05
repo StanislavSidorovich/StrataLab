@@ -27,6 +27,10 @@ export interface RoomApi {
   askNow: () => Promise<void>
   /** the box was on but the room could not be told: 'missing' (0007 not run) or 'failed' (no answer); voting runs anonymously */
   numbersNote: null | 'missing' | 'failed'
+  /** this lesson's room was ended (End voting, or the server lost it): Results says so (set by LessonPage) */
+  ended?: boolean
+  /** the plan has a Results slide and the screen is on another step: End voting asks first, this goes to Results (set by LessonPage) */
+  results?: (() => void) | null
 }
 
 const RoomContext = createContext<RoomApi | null>(null)
@@ -168,6 +172,12 @@ export function RoomSide() {
   const room = useRoom()
   if (!room) return null
   const { state, current } = room
+  return <RoomSideBody room={room} key={state.code ?? ''} current={current} />
+}
+
+function RoomSideBody({ room, current }: { room: RoomApi; current: RoomApi['current'] }) {
+  const { state } = room
+  const [asking, setAsking] = useState(false)
   const link = state.code ? voteLink(location.origin, state.code) : ''
   return (
     <div className="lesson-room" data-testid="lesson-room">
@@ -195,10 +205,38 @@ export function RoomSide() {
             <button className="btn btn-ghost" onClick={() => room.setQrHidden(true)} data-testid="room-hide" title="Phones already in follow the screen. The code stays in the top bar; click it to bring the QR back.">
               Hide QR
             </button>
-            <button className="btn btn-ghost" onClick={room.end} data-testid="room-end">
+            <button className="btn btn-ghost" onClick={() => (room.results ? setAsking(true) : room.end())} data-testid="room-end">
               End voting
             </button>
           </div>
+          {asking && room.results && (
+            <div className="lesson-room-confirm" role="alertdialog" aria-label="End voting?" data-testid="room-end-ask">
+              <b>End voting?</b> The results slide needs the room open.
+              <div className="lesson-room-actions">
+                <button
+                  className="btn btn-primary"
+                  autoFocus
+                  onClick={() => {
+                    setAsking(false)
+                    room.results?.()
+                  }}
+                  data-testid="room-end-results"
+                >
+                  Go to results first
+                </button>
+                <button
+                  className="btn"
+                  onClick={() => {
+                    setAsking(false)
+                    room.end()
+                  }}
+                  data-testid="room-end-anyway"
+                >
+                  End anyway
+                </button>
+              </div>
+            </div>
+          )}
         </>
       ) : (
         <>

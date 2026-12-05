@@ -224,3 +224,20 @@ export const isWriteSql = (sql: string): boolean => /^\s*(?:insert|update|delete
 export function rolledBack(sql: string): string {
   return `BEGIN TRANSACTION;\n${sql.trim().replace(/;\s*$/, '')};\nROLLBACK;`
 }
+
+/**
+ * A plan with a pack open starts on the model slide and ends on the results slide: `s` first and `r` last are added when missing
+ * (the teacher can untick them). `max` is the plan's size limit: the slides are only added when they fit.
+ */
+export function withPackSlides<T extends { kind: string }>(items: readonly T[], s: T, r: T, max: number): T[] {
+  let out = [...items]
+  if (!out.some((x) => x.kind === 's') && out.length < max) out = [s, ...out]
+  if (!out.some((x) => x.kind === 'r') && out.length < max) out = [...out, r]
+  return out
+}
+
+/** New items go before a results slide that ends the plan, so Results stays the last step; else at the end. */
+export function addBeforeResults<T extends { kind: string }>(items: readonly T[], add: readonly T[]): T[] {
+  if (items.length > 0 && items[items.length - 1].kind === 'r') return [...items.slice(0, -1), ...add, items[items.length - 1]]
+  return [...items, ...add]
+}

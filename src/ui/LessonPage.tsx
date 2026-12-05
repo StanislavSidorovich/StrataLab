@@ -3,7 +3,7 @@
 // and `#lesson=sql` alone is the page where a teacher builds a plan (`&plan=w3,v2,t:inner-join:4`) that runs the chosen
 // items in order. Hidden: no menu, button or page links here. It reuses the practice page's editor, runner and check;
 // it records no progress and counts nothing in Quaera.
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Table } from 'apache-arrow'
 import { ArrowLeft, ArrowRight, CheckCircle2, Copy, Eye, FolderOpen, ListChecks, Loader2, Play, RefreshCw, Square, X, XCircle } from 'lucide-react'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
@@ -26,13 +26,13 @@ import { RoomChip, RoomProvider, RoomSide, useRoom, useTeacherRoom } from './Les
 import { ResultsSlide, SchemaSlide, ScopeContext, isShopPlan, loadHands, saveHands, stripTables, useScope } from './LessonPlanSlides'
 import { RESULTS_KEY, closedHere, isRevealed, roomKeyForPlan, roomKeyForSet, sharesFromCounts, teacherView, votesText, withRevealed, withoutLesson, type Revealed, type RoomQuestion } from '../core/voting'
 import { openAndRun, runPracticeQuery, useLab } from './store'
-import { PACK_LINK_MAX, decodePack, encodePack, fileTooLarge, hashWithoutPack, isWriteSql, packDataFromHash, packInFileOrder, packItemKey, packLinkText, rolledBack, type LessonPack } from '../core/lessonPack'
+import { PACK_LINK_MAX, decodePack, encodePack, fileTooLarge, hashWithoutPack, isWriteSql, packDataFromHash, packInFileOrder, addBeforeResults, withPackSlides, packItemKey, packLinkText, rolledBack, type LessonPack } from '../core/lessonPack'
 import { closePack, openPack, usePack } from './lessonPackStore'
 import { openCourseScript } from './CourseScriptDialog'
-import { boardZoom } from '../core/boardZoom'
+import { PHONE_MAX_WIDTH, boardZoom } from '../core/boardZoom'
 import { takeLessonOrigin } from './lessonOrigin'
 import { packTablesLoaded, packTablesNeeded, packTablesUsed } from '../core/packSchema'
-import { PackSchema } from './PackSchema'
+import { PackSchema, usePackCards } from './PackSchema'
 import { currentPack } from './lessonPackStore'
 import './lesson.css'
 
@@ -213,12 +213,23 @@ export function LessonPage() {
   // "End voting" clears them, so the next class on the same plan starts closed
   const [reveals, setReveals] = useState<Revealed>({})
   const revealApi = useMemo<RevealApi>(() => ({ revealed: reveals, add: (k) => setReveals((r) => withRevealed(r, roomKey, k)) }), [reveals, roomKey])
+  // a plan with a Results slide: End voting on another step asks first (Results reads the votes from the open room); a room ended
+  // here is remembered for this tab, so Results says so instead of showing an empty table
+  const resultsAt = running && plan ? plan.items.findIndex((x) => x.kind === 'r') + 1 : 0
+  const [endedRooms, setEndedRooms] = useState<string[]>(loadEndedRooms)
+  const live = room?.state.phase === 'live'
+  useEffect(() => {
+    if (live && roomKey && endedRooms.includes(roomKey)) setEndedRooms(saveEndedRooms(endedRooms.filter((k) => k !== roomKey)))
+  }, [live, roomKey, endedRooms])
   const pageRoom = room && {
     ...room,
     end: () => {
       room.end()
       setReveals((r) => withoutLesson(r, roomKey))
+      if (roomKey && !endedRooms.includes(roomKey)) setEndedRooms(saveEndedRooms([...endedRooms, roomKey]))
     },
+    ended: !!roomKey && (endedRooms.includes(roomKey) || room.state.notice === 'ended'),
+    results: resultsAt > 0 && plan && plan.at !== resultsAt ? () => goPlan(plan.items, resultsAt) : null,
   }
 
   if (!route) return null
@@ -277,6 +288,28 @@ export function LessonPage() {
       </div>
     </div>
   )
+}
+
+const ENDED_KEY = 'stratalab.lesson.ended'
+let endedMemory: string[] = [] // where sessionStorage is not available
+
+function loadEndedRooms(): string[] {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(ENDED_KEY) ?? '[]')
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return endedMemory
+  }
+}
+
+function saveEndedRooms(keys: string[]): string[] {
+  endedMemory = keys
+  try {
+    sessionStorage.setItem(ENDED_KEY, JSON.stringify(keys))
+  } catch {
+    /* kept in memory */
+  }
+  return keys
 }
 
 function SetList({ mode, unknown }: { mode: 'task' | 'vote'; unknown: string | null }) {
@@ -455,7 +488,7 @@ type ListedTable = LessonTable & { key: string }
  * columns with the key marked, and the first `rowsShown` rows read live. `quiet` (the strip under a question): a table that cannot be
  * read is left out instead of showing an error, and the rest still load.
  */
-function TablesList({ tables, schema, rowsShown = 2, quiet = false }: { tables: ListedTable[]; schema: 'quaera' | 'demo'; rowsShown?: number; quiet?: boolean }) {
+function TablesList({ tables, schema, rowsShown = 2, quiet = false }: { tables: ListedTable[]; /** quaera, demo, or a question pack's course schema */ schema: string; rowsShown?: number; quiet?: boolean }) {
   const names = tables.map((t) => t.name).join(',')
   const ready = useLab((s) => s.engine.status)
   const [rows, setRows] = useState<Record<string, { table: Table } | { error: string }>>({})
@@ -493,7 +526,7 @@ function TablesList({ tables, schema, rowsShown = 2, quiet = false }: { tables: 
     void (async () => {
       for (const name of names.split(',')) {
         try {
-          const { table } = await runPracticeQuery(`SELECT TOP (${rowsShown}) * FROM ${schema}.${name};`, `lesson-peek-${name}`, () => off)
+          const { table } = await runPracticeQuery(`SELECT TOP (${rowsShown}) * FROM ${schema}.${name};`, `lesson-peek-${name}`, () => off, undefined, {}, false, schema === 'quaera' || schema === 'demo' ? undefined : schema)
           if (!off) setRows((r) => ({ ...r, [name]: { table } }))
         } catch (e) {
           if (!off) setRows((r) => ({ ...r, [name]: { error: errorLine(e instanceof Error ? e.message : String(e)) } }))
@@ -525,7 +558,7 @@ function TablesList({ tables, schema, rowsShown = 2, quiet = false }: { tables: 
         return (
           <details key={t.name} open data-table={t.name} className={`lesson-fold lesson-table${wide.includes(t.name) ? ' wide' : ''}`}>
             <summary>
-              <b className="mono">{t.name}</b> <span className="lesson-muted">· {t.row}</span>
+              <b className="mono">{t.name}</b>{t.row && <span className="lesson-muted"> · {t.row}</span>}
               {/* on the projector the grid's head already names the columns: only the key is said, on the same line */}
               {quiet && t.key && <span className="mono lesson-col key lesson-col-inline">{t.key} · key</span>}
             </summary>
@@ -611,6 +644,62 @@ interface QuizProps {
   /** the plan item, to find the tables its queries use */
   item: PlanItem
   nav: NavSpec
+  /** the tables under the question, in place of the Kaiyo / demo strip (a pack question's own) */
+  tables?: ReactNode
+}
+
+/**
+ * One screen before Reveal: when the question, its tables and the options run past the bottom of the window, the slide steps down
+ * (text to 92%, 85%, then the pack's tables fold to their one line, then 78%, 72%). Measured, not guessed from the text length: the
+ * end of the options against the bottom of the lesson's scroll box, again when the window or the slide's size changes (rows of the
+ * tables arriving). A teacher who opens the tables by hand keeps them; the text shrinks instead. Phones (≤ 760 px) are left alone.
+ */
+const FIT_STEPS = [1, 0.92, 0.85, 0.85, 0.78, 0.72]
+const FIT_STEPS_KEPT = [1, 0.92, 0.85, 0.78, 0.72]
+const FIT_FOLD_AT = 3
+interface FitApi {
+  foldTables: boolean
+  keepTables: () => void
+}
+const FitContext = createContext<FitApi>({ foldTables: false, keepTables: () => undefined })
+
+function useFitScreen(active: boolean) {
+  const box = useRef<HTMLDivElement>(null)
+  const end = useRef<HTMLDivElement>(null)
+  const [step, setStep] = useState(0)
+  const [kept, setKept] = useState(false)
+  const steps = kept ? FIT_STEPS_KEPT : FIT_STEPS
+  const check = useCallback(() => {
+    const el = end.current
+    if (!active || !el || window.innerWidth <= PHONE_MAX_WIDTH) return
+    const root = el.closest<HTMLElement>('.lesson-root')
+    const bottom = root ? root.getBoundingClientRect().bottom + root.scrollTop : window.innerHeight
+    if (el.getBoundingClientRect().bottom > bottom - 2) setStep((i) => Math.min(i + 1, steps.length - 1))
+  }, [active, steps.length])
+  useLayoutEffect(check, [check, step])
+  useEffect(() => {
+    const el = box.current
+    if (!active || !el) return
+    const again = () => setStep(0)
+    window.addEventListener('resize', again)
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => check())
+    ro?.observe(el)
+    return () => {
+      window.removeEventListener('resize', again)
+      ro?.disconnect()
+    }
+  }, [active, check])
+  const api = useMemo<FitApi>(
+    () => ({
+      foldTables: !kept && step >= FIT_FOLD_AT,
+      keepTables: () => {
+        setKept(true)
+        setStep(0)
+      },
+    }),
+    [kept, step],
+  )
+  return { box, end, scale: steps[step], step, api }
 }
 
 interface RevealApi {
@@ -666,7 +755,7 @@ async function runOption(o: { sql?: string; dialect?: 'tsql'; schema?: string },
 
 const failedLoad = (msg: string) => /could not be loaded|was not loaded/.test(msg)
 
-function QuizView({ qkey, crumb, question, options, why, item, nav }: QuizProps) {
+function QuizView({ qkey, crumb, question, options, why, item, nav, tables }: QuizProps) {
   const [revealed, reveal] = useRevealed(qkey)
   const [runs, setRuns] = useState<Partial<Record<Letter, Option>>>({})
   const [running, setRunning] = useState(false)
@@ -678,6 +767,8 @@ function QuizView({ qkey, crumb, question, options, why, item, nav }: QuizProps)
   const room = useRoom()
   useNavArrows(nav)
   const queries = options.filter((o) => o.sql).length
+  const fit = useFitScreen(!revealed)
+  const fitEnd = fit.end
 
   const runAll = async () => {
     if (busy.current) return
@@ -804,12 +895,13 @@ function QuizView({ qkey, crumb, question, options, why, item, nav }: QuizProps)
         }
       >
         {!revealed ? (
-          <>
+          <FitContext.Provider value={fit.api}>
+          <div ref={fit.box} className="lesson-fit" style={{ '--fit': fit.scale } as CSSProperties} data-fit={fit.scale} data-testid="lesson-fit">
             <p className="lesson-q">
               <Prose text={question} />
             </p>
-            <TablesUsed item={item} />
-            <div className="lesson-vote">
+            {tables ?? <TablesUsed item={item} />}
+            <div className="lesson-vote" ref={fitEnd}>
               <div className="lesson-opts">
                 {options.map((o) => (
                   <div key={o.letter} className="lesson-opt" data-testid={`opt-${o.letter}`}>
@@ -819,7 +911,8 @@ function QuizView({ qkey, crumb, question, options, why, item, nav }: QuizProps)
                 ))}
               </div>
             </div>
-          </>
+          </div>
+          </FitContext.Provider>
         ) : (
           // Reveal turns the slide into the answer page, one screen: the question as one small line, the right option big with its
           // result beside it, why, the other three as one line each (a click runs that one into the same place), and the votes on
@@ -1187,38 +1280,155 @@ function PackView({ pack, q, nav }: { pack: LessonPack; q: number; nav: NavSpec 
   return (
     <>
       <PackTablesNote pack={pack} />
-      <PackTablesUsed pack={pack} sqls={item.options.map((o) => o.sql ?? '')} />
-      <QuizView qkey={planKey({ kind: 'p', pack: pack.id, n: q })} crumb={`SQL · ${pack.title}${item.topic ? ` · ${item.topic}` : ''} · ${item.level}`} question={item.question} options={options} why={item.why} item={{ kind: 'p', pack: pack.id, n: q }} nav={nav} />
+      <QuizView
+        qkey={planKey({ kind: 'p', pack: pack.id, n: q })}
+        crumb={`SQL · ${pack.title}${item.topic ? ` · ${item.topic}` : ''} · ${item.level}`}
+        question={item.question}
+        options={options}
+        why={item.why}
+        item={{ kind: 'p', pack: pack.id, n: q }}
+        nav={nav}
+        tables={<PackTablesUsed pack={pack} sqls={item.options.map((o) => o.sql ?? '')} />}
+      />
     </>
   )
 }
 
-/** "Tables (2)" above a pack question: the tables its options name, with keys and links, folded like Tables used; all of them when none is named. */
+const PACK_TABLES_KEY = 'stratalab.lesson.pack-tables.open'
+let packTablesMemory = true // where sessionStorage is not available: kept for this page load
+
+/**
+ * "Tables used: CONCERTS, ARTISTS" under a pack question: only the tables its options name, each with its key and 2 rows of the
+ * pack's schema (TablesList, as the Kaiyo and demo questions). Open by default, the teacher's choice is kept for the session; the
+ * slide's fit (useFitScreen) folds it when the question and the options would not fit one screen with it. A question that names no
+ * table shows nothing.
+ */
 function PackTablesUsed({ pack, sqls }: { pack: LessonPack; sqls: readonly string[] }) {
   const schema = pack.schema ?? 'main'
-  const loaded = useLab((s) => s.tables.filter((t) => t.schema === schema && t.kind === 'table').map((t) => t.name).join(','))
-  const used = useMemo(() => packTablesUsed(sqls, loaded ? loaded.split(',') : []), [sqls, loaded])
-  const [open, setOpen] = useState(readTablesOpen)
-  if (!loaded) return null
+  const { cards, loaded } = usePackCards(schema, pack.setup)
+  const used = useMemo(() => packTablesUsed(sqls, cards.map((c) => c.name)), [sqls, cards])
+  const fit = useContext(FitContext)
+  const [open, setOpen] = useState(() => {
+    try {
+      const v = sessionStorage.getItem(PACK_TABLES_KEY)
+      return v === null ? packTablesMemory : v === '1'
+    } catch {
+      return packTablesMemory
+    }
+  })
+  const ready = useLab((s) => s.engine.status === 'ready')
+  const tables = useMemo<ListedTable[]>(
+    () => used.map((n) => cards.find((c) => c.name === n)!).map((c) => ({ name: c.name, row: '', columns: c.columns.map((x) => x.name), key: c.key[0] ?? '' })),
+    [used, cards],
+  )
+  if (!loaded || tables.length === 0) return null
+  const shown = open && !fit.foldTables
   return (
     <details
-      className="lesson-fold lesson-used"
-      open={open}
+      className="lesson-fold lesson-used lesson-used-pack"
+      open={shown}
       data-testid="pack-tables-used"
       onToggle={(e) => {
         const now = e.currentTarget.open
+        if (now === shown) return
         setOpen(now)
-        tablesOpenMemory = now
+        if (now) fit.keepTables() // opened by hand: the teacher wants them, the fit shrinks the text instead
+        packTablesMemory = now
         try {
-          sessionStorage.setItem(TABLES_OPEN_KEY, now ? '1' : '0')
+          sessionStorage.setItem(PACK_TABLES_KEY, now ? '1' : '0')
         } catch {
           /* kept in memory */
         }
       }}
     >
-      <summary>{used.length ? `Tables used (${used.length})` : 'Tables'}</summary>
-      {open && <PackSchema schema={schema} only={used.length ? used : undefined} setup={pack.setup} />}
+      <summary>
+        Tables used: <span className="mono">{tables.map((t) => t.name).join(', ')}</span>
+      </summary>
+      {shown && (ready ? <PackSamples tables={tables} schema={schema} /> : <div className="lesson-muted" data-testid="tables-used-loading">Loading tables…</div>)}
     </details>
+  )
+}
+
+/**
+ * The first 2 rows of each table a pack question uses, as small plain tables side by side: column names (the key underlined) and two
+ * rows, no type line, so the strip costs three short lines of height. A table that cannot be read says so in one line.
+ */
+function PackSamples({ tables, schema }: { tables: ListedTable[]; schema: string }) {
+  const names = tables.map((t) => t.name).join(',')
+  const [rows, setRows] = useState<Record<string, ResultData | { error: string }>>({})
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    let off = false
+    setRows({})
+    void (async () => {
+      for (const name of names.split(',')) {
+        try {
+          // straight to DuckDB (the names come from its catalog): no T-SQL translation, so the rows show before the translator loads
+          const table = await query(`SELECT * FROM "${schema.replace(/"/g, '""')}"."${name.replace(/"/g, '""')}" LIMIT 2`)
+          if (!off) setRows((r) => ({ ...r, [name]: resultRows(table, 2) }))
+        } catch (e) {
+          if (!off) setRows((r) => ({ ...r, [name]: { error: errorLine(e instanceof Error ? e.message : String(e)) } }))
+        }
+      }
+    })()
+    return () => {
+      off = true
+    }
+  }, [names, schema, attempt])
+  return (
+    <div className="pack-samples" data-testid="lesson-tables">
+      {tables.map((t) => {
+        const got = rows[t.name]
+        return (
+          <div key={t.name} className="pack-sample" data-table={t.name}>
+            <b className="mono">{t.name}</b>
+            {!got ? (
+              <div className="lesson-muted">
+                <Loader2 size={12} className="animate-spin inline" /> Loading…
+              </div>
+            ) : 'error' in got ? (
+              <div className="lesson-err">
+                {got.error}{' '}
+                <button className="btn btn-ghost" onClick={() => setAttempt(attempt + 1)}>
+                  <RefreshCw size={12} /> Retry
+                </button>
+              </div>
+            ) : (
+              <table className="mono">
+                <thead>
+                  <tr>
+                    {got.header.map((h) => (
+                      <th key={h} className={h.toLowerCase() === t.key.toLowerCase() ? 'key' : undefined} title={h.toLowerCase() === t.key.toLowerCase() ? 'primary key' : undefined}>
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {got.rows.length === 0 ? (
+                    <tr>
+                      <td colSpan={got.header.length} className="lesson-muted">
+                        no rows
+                      </td>
+                    </tr>
+                  ) : (
+                    got.rows.map((r, i) => (
+                      <tr key={i}>
+                        {r.map((v, j) => (
+                          <td key={j} className={v === null ? 'null' : typeof v === 'number' ? 'num' : undefined}>
+                            {v === null ? 'NULL' : String(v)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )
+      })}
+    </div>
   )
 }
 
@@ -1452,7 +1662,7 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
   const packTopics = useMemo(() => [...new Set(packRows.map((r) => r.topic))], [packRows])
   const toggle = (row: PlanRow) => {
     setCopied('')
-    setSel((s) => (s.some((x) => planKey(x) === row.key) ? s.filter((x) => planKey(x) !== row.key) : s.length >= PLAN_MAX ? s : [...s, row.item]))
+    setSel((s) => (s.some((x) => planKey(x) === row.key) ? s.filter((x) => planKey(x) !== row.key) : s.length >= PLAN_MAX ? s : row.item.kind === 'r' ? [...s, row.item] : addBeforeResults(s, [row.item])))
   }
   const setAllPack = (on: boolean) => {
     setCopied('')
@@ -1461,7 +1671,7 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
       if (!on) return rest
       const kept = s.filter((x) => x.kind === 'p')
       const add = packRows.map((r) => r.item).filter((it) => !kept.some((x) => planKey(x) === planKey(it)))
-      return [...s, ...add.slice(0, Math.max(0, PLAN_MAX - s.length))]
+      return addBeforeResults(s, add.slice(0, Math.max(0, PLAN_MAX - s.length)))
     })
   }
   const copy = async () => {
@@ -1596,11 +1806,19 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
   )
 }
 
-/** The plan with the pack's ★ questions added (in file order, within PLAN_MAX), and no question of another pack. */
+/**
+ * The plan with the pack's ★ questions added (in file order, within PLAN_MAX), and no question of another pack. A pack opens with the
+ * model slide ("The tables") first and Results last ticked, so a class starts on the tables and ends on its votes; untick to leave out.
+ */
 function starred(pack: LessonPack, sel: readonly PlanItem[]): PlanItem[] {
-  const rest = sel.filter((x) => x.kind !== 'p' || x.pack === pack.id)
+  const rest = withPackSlides(
+    sel.filter((x) => x.kind !== 'p' || x.pack === pack.id),
+    { kind: 's' } as PlanItem,
+    { kind: 'r' } as PlanItem,
+    PLAN_MAX,
+  )
   const add = pack.questions.flatMap((q, i): PlanItem[] => (q.star && !rest.some((x) => x.kind === 'p' && x.n === i + 1) ? [{ kind: 'p', pack: pack.id, n: i + 1 }] : []))
-  return [...rest, ...add.slice(0, Math.max(0, PLAN_MAX - rest.length))]
+  return addBeforeResults(rest, add.slice(0, Math.max(0, PLAN_MAX - rest.length)))
 }
 
 // ------------------------------------------------------------------ the question pack box of the plan builder

@@ -226,3 +226,49 @@
 .lesson-used .lesson-table { padding: 3px 10px; }
 .lesson-used .lesson-cols { margin: 3px 0; }
 .lesson-scores { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 14px; }
+
+/* The model slide of a question pack (PackSchema.tsx): boxes in columns, one row per column, lines from each FK to its key. */
+.pack-model-wrap { min-width: 0; overflow: hidden; }
+.pack-model { position: relative; display: flex; gap: 52px; align-items: center; width: max-content; transform-origin: top left; padding: 2px; }
+.pack-model.grid { flex-wrap: wrap; width: auto; align-items: flex-start; gap: 16px; }
+.pack-layer { display: flex; flex-direction: column; gap: 18px; }
+.pack-box { border: 2px solid var(--line); border-radius: 8px; background: var(--panel); min-width: 13rem; }
+.pack-box h3 { margin: 0; padding: 5px 12px; font-size: 16px; color: var(--accent); border-bottom: 2px solid var(--line); background: var(--accent-soft); border-radius: 6px 6px 0 0; }
+.pack-box ul { list-style: none; margin: 0; padding: 3px 0; }
+.pack-box li { display: grid; grid-template-columns: 2.6rem max-content 1fr auto; gap: 8px; align-items: baseline; padding: 1px 12px 1px 8px; font-size: 15px; line-height: 1.5; }
+.pack-mark { font-size: 11px; font-weight: 700; color: var(--muted); }
+.pack-box li.pk .pack-mark, .pack-box li.pk .pack-col { color: var(--accent); }
+.pack-box li.pk .pack-col { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.pack-box li.fk .pack-mark { color: var(--warn-text); }
+.pack-type { font-size: 12.5px; color: var(--muted); }
+.pack-to { font-size: 12.5px; color: var(--accent); }
+.pack-lines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.pack-lines path { fill: none; stroke: var(--accent); stroke-width: 1.8; opacity: 0.8; }
+.pack-lines circle { fill: var(--accent); }
+
+/* One screen before Reveal (useFitScreen in LessonPage.tsx): --fit steps the question, the options and the tables down together. */
+.lesson-fit { display: grid; gap: calc(10px * var(--fit, 1)); min-width: 0; }
+.lesson-fit .lesson-q { font-size: calc(24px * var(--fit, 1)); }
+.lesson-fit .lesson-opt pre, .lesson-fit .lesson-opt-whole { font-size: calc(14px * var(--fit, 1)); }
+.lesson-fit .lesson-opt-text { font-size: calc(17px * var(--fit, 1)); }
+.lesson-fit .lesson-opt-sql { font-size: calc(13px * var(--fit, 1)); }
+.lesson-fit .lesson-opt { padding-top: calc(8px * var(--fit, 1)); padding-bottom: calc(8px * var(--fit, 1)); }
+.lesson-fit .lesson-opts { gap: calc(10px * var(--fit, 1)); }
+.lesson-fit .lesson-used .lesson-table { font-size: calc(13px * var(--fit, 1)); }
+@media (max-width: 760px) { .lesson-fit .lesson-q { font-size: 19px; } }
+/* a pack question's tables: side by side, each as wide as its two rows, one line when folded */
+.lesson-used-pack > summary { font-weight: 600; }
+.lesson-used-pack > summary .mono { font-weight: 500; color: var(--accent); }
+.lesson-used-pack > .lesson-tables { max-height: none; }
+.lesson-room-confirm { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--warn-text); border-radius: 8px; background: var(--warn-soft); color: var(--warn-text); font-size: 13px; line-height: 1.35; }
+.lesson-fit { grid-template-columns: minmax(0, 1fr); }
+.lesson-used-pack { width: auto; }
+.pack-samples { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; align-items: flex-start; }
+.pack-sample { min-width: 0; max-width: 100%; overflow-x: auto; display: grid; gap: 1px; }
+.pack-sample > b { font-size: calc(12px * var(--fit, 1)); color: var(--accent); }
+.pack-sample table { border-collapse: collapse; font-size: calc(12.5px * var(--fit, 1)); line-height: 1.3; }
+.pack-sample th { text-align: left; font-weight: 600; color: var(--muted); padding: 1px 8px 1px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.pack-sample th.key { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.pack-sample td { padding: 1px 8px 1px 0; white-space: nowrap; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
+.pack-sample td.num { text-align: right; }
+.pack-sample td.null { color: var(--muted); font-style: italic; }

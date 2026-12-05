@@ -98,7 +98,10 @@ test.describe('lesson question pack', () => {
     await page.getByTestId(`plan-pick-${K(2)}`).uncheck()
     await page.getByTestId(`plan-pick-${K(3)}`).uncheck()
     await expect(page.getByTestId('pack-ticked')).toHaveText('2 of 5 ticked')
-    await page.getByTestId('plan-pick-r').check()
+    // a pack opens with the model slide first and Results last ticked (v0.95.0); this walk starts on the question
+    await expect(page.getByTestId('plan-pick-s')).toBeChecked()
+    await expect(page.getByTestId('plan-pick-r')).toBeChecked()
+    await page.getByTestId('plan-pick-s').uncheck()
     await expect(page.getByTestId('plan-link')).toHaveValue(new RegExp(`#lesson=sql&plan=${K(1)},${K(4)},r$`))
     await page.screenshot({ path: info.outputPath('builder-1366.png') })
     await page.getByTestId('plan-open').click()

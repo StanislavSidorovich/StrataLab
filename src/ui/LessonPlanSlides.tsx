@@ -256,8 +256,13 @@ export function ResultsSlide({ items, nav, goStep }: { items: readonly PlanItem[
       <div className="lesson-body" data-testid="results-slide">
         {/* above the table, so Download scores needs no scroll on a projector (the table of 10+ steps runs past 768 px) */}
         <ScoresBlock items={scoreItems} />
+        {!code && room?.ended && (
+          <p className="lesson-plannote" role="status" data-testid="results-ended">
+            Phone voting was ended, so the phones' votes are no longer here.{rows.length > 0 ? ' Only hands typed on the slides are counted below.' : ''} Start phone voting again for the next class.
+          </p>
+        )}
         {rows.length === 0 ? (
-          <p className="lesson-q">Nothing was voted on in this lesson.</p>
+          !(room?.ended && !code) && <p className="lesson-q">Nothing was voted on in this lesson.</p>
         ) : (
           <table className="lesson-results-table">
             <thead>
