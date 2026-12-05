@@ -1,0 +1,113 @@
+# Lab: lesson question pack from a file (spec, hub 2026-12-05)
+
+Goal: a lecturer's quiz questions (first case: Jorge's Music Festivals quiz, 23 questions) run in Lab's lesson mode
+**without being in the public repo or on a server**. The code is open; the questions live in a file the owner keeps.
+The teacher opens the file, ticks the questions for today on the existing plan builder, runs the lesson as now.
+
+Honest limit (write it in the UI help and README): "private" means not in the open code and not searchable. Whoever has
+the file or the link can read questions and answers. Enough for a class quiz.
+
+## Where it fits in the code (read first)
+
+- Lesson mode: `src/ui/LessonPage.tsx`, `src/core/lesson.ts` (`PlanItem`, `parsePlan`, `PLAN_PRESETS`, `PlanCatalog`,
+  `planFromHash`), questions `src/data/lessonVotes/*.ts` (type `WarmQuestion`), fill questions `src/data/lessonFill.ts`.
+- `#lesson=sql` with no plan is the teacher's plan builder: the pack's questions appear there as a new group with checkboxes.
+- Phones: `src/data/lessonPhone.ts` (`phoneItems()`, the answer key from the bundle) and `src/ui/PhoneResult.tsx`
+  (`fallback` for a key it does not know). A pack item is NOT in the phone bundle: the phone shows its own letter and the
+  fallback ("See the answer on the board"), never a wrong key. Phones never load the pack.
+- Scores: `src/core/lessonScores.ts` works teacher-side against the plan's `ResultItem` list, so pack items score with
+  the right letter from the pack. Supabase keeps keys and letters only, as now. No migration.
+
+## File format (`*.lesson-pack.json`, version 1)
+
+```json
+{
+  "format": "quaera-lesson-pack", "version": 1,
+  "id": "music-festivals", "title": "Music Festivals quiz", "author": "…",
+  "schema": "music_festivals",
+  "setup": "optional: T-SQL script that creates and fills the tables",
+  "questions": [ { "id": "q1", "topic": "…", "level": "easy|medium|hard", "star": true,
+                   "question": "…", "right": 1, "why": "…",
+                   "options": [ { "text": "…", "sql": "optional", "mssql": "optional SQL Server message", "why": "…" } ] } ]
+}
+```
+
+Questions are `WarmQuestion` plus `star` (pre-ticked in the builder). Reuse the type; write a validator, not a second model.
+The schema/kinds stay open for a v2 `"tasks"` array (practice tasks with an answer query, for course datasets on the
+practice book); v1 refuses a pack that has only `tasks` with a clear message, ignores nothing silently.
+
+## Behaviour
+
+1. **Open**: "Open question pack…" on the plan builder (file picker) and drag-and-drop of the file onto it. Also
+   `#lesson=sql&pack=<deflate+base64url>` (same codec as Flow share / Model `#sql=`; reuse Lab's `ddlLink` helpers)
+   and "Copy pack link" in the builder. If the link would exceed 30 000 characters (a pack with a big `setup`), say so
+   and offer the file instead.
+2. **Remember**: the open pack is kept on this device (IndexedDB or localStorage key `stratalab.lessonPack.v1`), so a
+   reload in the middle of the lesson keeps it. "Close pack" removes it. Storage unavailable: works in memory, one line
+   says it will be gone after a reload.
+3. **Plan items**: `p:<packId>:<n>` (n = 1-based position in the file). `parsePlan` accepts it; `planFromHash` keeps it
+   only if that pack is open, else lists it under skipped with "open the pack file first". `PLAN_PRESETS` unchanged.
+4. **Builder**: group "From <title>" with all questions, ★ ones ticked, topic and level shown, select all / none,
+   count of ticked; ticked ones go into the plan in file order, mixable with built-in items. The plan link stays short
+   (it carries keys, not text).
+5. **Dataset**: if `schema` is given and its tables are not loaded, the start slide says "Load the course script first"
+   with the existing course-script guide; if `setup` is present, a "Load tables from the pack" button runs it in a
+   T-SQL tab path (same as a course script). Click-to-run options run against that schema; DML options inside
+   `BEGIN … ROLLBACK` as the ROADMAP item says.
+6. **Check on open** (before saving the pack): every option that has `sql` is run if the tables are there; the `right`
+   one must answer, a wrong one must fail or answer differently. Show a list of problems; the teacher may still use the
+   pack (a warning, not a refusal), because the tables may load later.
+
+## Edge cases
+
+- Empty: no questions, or zero ticked → builder says so, Start disabled. Empty file → "This file is empty."
+- Bad file: not JSON, wrong `format`, `version` > 1 ("made by a newer Lab"), `right` outside options, 1 or more than 4
+  options, duplicate ids, missing question text → one readable list of what is wrong, nothing opened.
+- Size: refuse a file over 2 MB; more than 200 questions → refuse with a message.
+- Duplicates: opening the same pack again replaces it (by `id`), no second group. Another pack replaces the first
+  (one pack at a time in v1), with a confirm if a lesson is running.
+- Formats: file encoding UTF-8 with or without BOM; questions are text, rendered as text (no HTML) — this is a file from
+  someone else: treat it as data (same rule as the AI audit). Keys are lower-cased and checked `^[a-z0-9-]{1,40}$`.
+- Failures: link payload broken → "This pack link is damaged", plan builder still opens; a phone with a pack key shows
+  the fallback; the teacher's laptop without Supabase still runs the slides.
+
+## Tests and checks
+
+- Unit: validator (every bad case above), codec round trip, `parsePlan`/`planFromHash` with `p:` items, scores with a
+  pack item.
+- An example pack on the demo shop in `tests/fixtures/lesson-pack-demo.json` (our own questions, public; never Jorge's).
+- e2e on the production build (`lab-preview`): open the fixture file, untick two, start, vote from one phone page,
+  results slide, scores CSV includes the pack items; reload keeps the pack; damaged link message.
+- `.gitignore`: add `private/` (course packs live in `lab/private/course/`, never committed).
+- ROADMAP entry, version bump (minor), README one paragraph "Your own questions: a pack file".
+
+Out of scope v1: practice tasks from a pack on `#practice=…` (v2, course datasets), several packs at once, editing
+questions in the browser, encryption.
+
+## As built (v0.93.0, 2026-12-05)
+
+Code: `src/core/lessonPack.ts` (file check, link codec, plan order, DML rollback), `src/ui/lessonPackStore.ts` (the open pack,
+localStorage `stratalab.lessonPack.v1`), `src/ui/LessonPage.tsx` (`PackBox`, `PackView`, `checkPack`), `src/ui/LessonPlanSlides.tsx`
+(strip, schema slide, `resultItems` for `p:` items). Tests: `tests/lessonPack.test.ts`, `e2e/lessonPack.spec.ts`; example pack
+`tests/fixtures/lesson-pack-demo.json` (our demo shop only).
+
+Where it differs from the text above, and why:
+
+- **Pack id: at most 32 characters**, not 40. The room key of a step is `p:<packId>:<n>` and Supabase keeps a key of 40 characters
+  at most (`supabase/0001`), so 2 + 32 + 1 + 3 (n ≤ 200) = 38. Question ids keep `^[a-z0-9-]{1,40}$` (they never leave the browser).
+- **Optional fields**: `topic`, `level` (default medium), `why`, `star`, an option's `sql` / `mssql` / `why`. `level` takes easy,
+  medium or hard; hard is shown as "tricky" (the slide's own word). `mssqlOnly: true` marks an option DuckDB runs but SQL Server
+  refuses (the check does not compare it). `dialect: "tsql"` gives SQL Server's integer arithmetic, as for built-in questions.
+- **2 to 4 options**; a phone always offers A to D (it does not know the question).
+- **Tasks**: a pack with only `tasks` is refused with a message; `tasks` next to `questions` are named under the pack ("not used yet").
+- **Schema**: an option's query runs with `search_path = '<schema>,main'` (put back afterwards), so `FROM festival` finds the course
+  table; the Kaiyo dataset is not loaded for a course schema. `demo` and `quaera` count as always there (Lab loads them itself).
+- **Setup**: "Load tables from the pack" opens the script in a T-SQL tab and runs it there (the course-script path, which may ask
+  for a dataset name). Not covered by e2e.
+- **Check on open**: runs once the engine is up and the schema's tables are there, each time the plan builder shows the pack
+  (after a reload too). A wrong option that gives the same rows as the right one is not reported when the right one changes rows.
+- **Phones**: a pack step shows "Closed, look at the screen" and the phone's own letter after Reveal (PhoneResult's fallback), and
+  from the first pack step on the phone lists no tables (it cannot know a course schema's).
+- **Plan size**: a plan holds at most 20 items (`PLAN_MAX`), as before: a 23-question pack runs in two plans, or with some unticked.
+- **Ticks**: the pack's ticked questions go into the plan in file order, in the places the ticks gave them among built-in items.
+- **One pack at a time**: opening another asks first in the builder; a pack link while a plan with pack steps is in the address asks too.

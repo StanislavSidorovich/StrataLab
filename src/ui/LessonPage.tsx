@@ -5,13 +5,13 @@
 // it records no progress and counts nothing in Quaera.
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Table } from 'apache-arrow'
-import { ArrowLeft, ArrowRight, CheckCircle2, Copy, Eye, ListChecks, Loader2, Play, RefreshCw, Square, XCircle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Copy, Eye, FolderOpen, ListChecks, Loader2, Play, RefreshCw, Square, X, XCircle } from 'lucide-react'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
 import {
   LETTERS, LEVELS, PICK_ROWS, PLAN_MAX, WARMUP_SET, clampIndex, stepLabel, describeRun, errorLine, handShares, hashWithoutLesson, isRoomItem, lastTask, lessonFromHash, lessonHash, lessonSections, lessonTables, planFromHash, planHash, planKey, sqlAround, voteOptions, warmOptions,
   type HandShare, type LessonTable, type Letter, type LessonKind, type Level, type PlanCatalog, type PlanItem, type QuizOption,
 } from '../core/lesson'
-import { cancelQuery } from '../db/engine'
+import { cancelQuery, inTransaction, query } from '../db/engine'
 import { resultRows } from '../db/export'
 import { SECTIONS } from '../data/sqlPractice'
 import { SHOP_VOTES, VOTES, WARMUP } from '../data/lessonVotes'
@@ -25,7 +25,10 @@ import { ResultCompare } from './ResultCompare'
 import { RoomChip, RoomProvider, RoomSide, useRoom, useTeacherRoom } from './LessonRoom'
 import { ResultsSlide, SchemaSlide, ScopeContext, isShopPlan, loadHands, saveHands, stripTables, useScope } from './LessonPlanSlides'
 import { RESULTS_KEY, closedHere, isRevealed, roomKeyForPlan, roomKeyForSet, sharesFromCounts, teacherView, votesText, withRevealed, withoutLesson, type Revealed, type RoomQuestion } from '../core/voting'
-import { runPracticeQuery, useLab } from './store'
+import { openAndRun, runPracticeQuery, useLab } from './store'
+import { PACK_LINK_MAX, decodePack, encodePack, fileTooLarge, hashWithoutPack, isWriteSql, packDataFromHash, packInFileOrder, packItemKey, packLinkText, rolledBack, type LessonPack } from '../core/lessonPack'
+import { closePack, openPack, usePack } from './lessonPackStore'
+import { openCourseScript } from './CourseScriptDialog'
 import { boardZoom } from '../core/boardZoom'
 import './lesson.css'
 
@@ -81,7 +84,31 @@ export function LessonPage() {
     if (inLesson) useLab.setState({ welcomeOpen: false })
   }, [inLesson])
   const kind: LessonKind = route?.kind ?? 'sql'
-  const plan = route && kind === 'sql' ? planFromHash(hash, CATALOG) : null
+  // the question pack open on this device joins the catalog: its items `p:<id>:<n>` exist only while it is open
+  const pack = usePack((s) => s.pack)
+  const catalog = useMemo<PlanCatalog>(() => (pack ? { ...CATALOG, pack: { id: pack.id, count: pack.questions.length } } : CATALOG), [pack])
+  // `#lesson=sql&pack=<data>`: the pack is opened (and kept), then the link loses its `pack=` part, so the plan link stays short
+  const packData = route && kind === 'sql' ? packDataFromHash(hash) : null
+  useEffect(() => {
+    if (!packData) return
+    let off = false
+    void decodePack(packData).then(
+      (text) => {
+        if (off) return
+        const running = /(?:^#|&)plan=[^&]*\bp:/i.test(location.hash)
+        openPack(text, (old, next) => !running || confirm(`A lesson with "${old.title}" is running. Open "${next.title}" instead? One pack at a time.`))
+      },
+      (e) => !off && usePack.setState({ errors: null, note: e instanceof Error ? e.message : String(e) }),
+    ).finally(() => {
+      if (off) return
+      history.replaceState(null, '', location.pathname + location.search + hashWithoutPack(location.hash))
+      setHash(location.hash)
+    })
+    return () => {
+      off = true
+    }
+  }, [packData])
+  const plan = route && kind === 'sql' && !packData ? planFromHash(hash, catalog) : null
   const running = !!plan && plan.items.length > 0
   const go: Go = useCallback(
     (r) => {
@@ -190,8 +217,15 @@ export function LessonPage() {
         </p>
       </div>
     )
-  else if (plan && plan.items.length > 0) body = <PlanRun key={plan.items.map(planKey).join()} items={plan.items} at={plan.at} skipped={plan.skipped} capped={plan.capped} checkOn={checkOn} goPlan={goPlan} />
-  else if (plan || (!route.set && route.n === null && mode === 'task')) body = <PlanBuilder note={plan ? (plan.skipped.length ? `Nothing in that plan could be used (${plan.skipped.join(', ')}).` : 'That plan is empty.') : null} onOpen={(items) => goPlan(items, 1)} />
+  else if (packData) body = <p className="lesson-muted" data-testid="pack-opening">Opening the question pack…</p>
+  else if (plan && plan.items.length > 0) body = <PlanRun key={plan.items.map(planKey).join()} items={plan.items} at={plan.at} skipped={plan.skipped} needPack={plan.needPack} capped={plan.capped} checkOn={checkOn} goPlan={goPlan} />
+  else if (plan || (!route.set && route.n === null && mode === 'task'))
+    body = (
+      <PlanBuilder
+        note={plan ? (plan.needPack.length ? needPackText(plan.needPack, pack) : plan.skipped.length ? `Nothing in that plan could be used (${plan.skipped.join(', ')}).` : 'That plan is empty.') : null}
+        onOpen={(items) => goPlan(items, 1)}
+      />
+    )
   else if (warm) body = <WarmView key={n} q={n} count={count} nav={setNav('Question', n, count, WARMUP_SET)} />
   else if (!section || count === 0) body = <SetList mode={mode} unknown={route.set} />
   else if (mode === 'vote') body = <VoteView key={`${section.id}-${n}`} section={section} q={n} nav={setNav('Question', n, count, section.id)} />
@@ -595,6 +629,20 @@ function useRevealed(qkey: string): [boolean, () => void] {
   return [revealed, reveal]
 }
 
+/**
+ * Runs an option's query: with SQL Server's arithmetic when the question asks, in the pack's schema, and a query that changes rows
+ * (a pack's INSERT / UPDATE / DELETE) inside BEGIN … ROLLBACK, so the class's tables survive the lesson.
+ */
+async function runOption(o: { sql?: string; dialect?: 'tsql'; schema?: string }, tag: string, stopped: () => boolean) {
+  const write = isWriteSql(o.sql!)
+  try {
+    return await runPracticeQuery(write ? rolledBack(o.sql!) : o.sql!, tag, stopped, undefined, { sqlServerInts: o.dialect === 'tsql' }, false, o.schema)
+  } catch (e) {
+    if (write && (await inTransaction().catch(() => false))) await query('ROLLBACK').catch(() => undefined) // the failed statement left it open
+    throw e
+  }
+}
+
 const failedLoad = (msg: string) => /could not be loaded|was not loaded/.test(msg)
 
 function QuizView({ qkey, crumb, question, options, why, item, nav }: QuizProps) {
@@ -628,7 +676,7 @@ function QuizView({ qkey, crumb, question, options, why, item, nav }: QuizProps)
         }
         setRuns((r) => ({ ...r, [o.letter]: { status: 'running' } }))
         try {
-          const { table, more } = await runPracticeQuery(o.sql, `lesson-vote-${o.letter}`, () => stopped.current, undefined, { sqlServerInts: o.dialect === 'tsql' })
+          const { table, more } = await runOption(o, `lesson-vote-${o.letter}`, () => stopped.current)
           setRuns((r) => ({ ...r, [o.letter]: { status: 'done', text: describeRun(resultRows(table), 3, more) } }))
         } catch (e) {
           const msg = errorLine(e instanceof Error ? e.message : String(e))
@@ -659,7 +707,7 @@ function QuizView({ qkey, crumb, question, options, why, item, nav }: QuizProps)
     }
     setPick({ letter: o.letter, status: 'running' })
     try {
-      const { table, more } = await runPracticeQuery(o.sql, 'lesson-pick', () => seq !== pickSeq.current, undefined, { sqlServerInts: o.dialect === 'tsql' })
+      const { table, more } = await runOption(o, 'lesson-pick', () => seq !== pickSeq.current)
       if (seq === pickSeq.current) setPick({ letter: o.letter, status: 'rows', table: table.slice(0, PICK_ROWS), total: table.numRows, more })
     } catch (e) {
       if (seq !== pickSeq.current) return
@@ -1108,6 +1156,55 @@ function ShopView({ q, nav }: { q: number; nav: NavSpec }) {
   return <QuizView qkey={`d${q}`} crumb={`SQL · Demo shop · ${item.topic}`} question={item.question} options={warmOptions(item)} why={item.why} item={{ kind: 'd', n: q }} nav={nav} />
 }
 
+/**
+ * A question from the pack open on this device (plan item `p:<pack>:<n>`): the same slide as a warm-up. Its queries run in the pack's
+ * schema; when that schema's tables are not loaded, the slide says so first (the course script, or the pack's own setup script).
+ */
+function PackView({ pack, q, nav }: { pack: LessonPack; q: number; nav: NavSpec }) {
+  const item = pack.questions[q - 1]
+  const options = useMemo(() => warmOptions(item).map((o) => (pack.schema ? { ...o, schema: pack.schema } : o)), [item, pack.schema])
+  return (
+    <>
+      <PackTablesNote pack={pack} />
+      <QuizView qkey={planKey({ kind: 'p', pack: pack.id, n: q })} crumb={`SQL · ${pack.title}${item.topic ? ` · ${item.topic}` : ''} · ${item.level}`} question={item.question} options={options} why={item.why} item={{ kind: 'p', pack: pack.id, n: q }} nav={nav} />
+    </>
+  )
+}
+
+/** The pack's tables are loaded: no schema named (Lab's own tables), the demo shop (loaded on the first run), or a schema in the catalog. */
+function usePackTables(pack: LessonPack | null): boolean {
+  const schema = pack?.schema
+  return useLab((s) => !schema || schema === 'demo' || schema === 'quaera' || s.tables.some((t) => t.schema === schema))
+}
+
+/** "Load the course script first", with the guide and, when the pack has one, its own setup script (run in a T-SQL tab, as a course script). */
+function PackTablesNote({ pack }: { pack: LessonPack }) {
+  const loaded = usePackTables(pack)
+  const [started, setStarted] = useState(false)
+  if (loaded) return null
+  return (
+    <div className="lesson-plannote" role="status" data-testid="pack-tables">
+      The tables of <b className="mono">{pack.schema}</b> are not loaded: load the course script first, or the options will not run.{' '}
+      <button className="btn btn-ghost" onClick={() => openCourseScript()}>
+        How to load a course script
+      </button>
+      {pack.setup && (
+        <button
+          className="btn"
+          disabled={started}
+          data-testid="pack-setup"
+          onClick={() => {
+            setStarted(true)
+            openAndRun(pack.setup!, `${pack.title} (setup)`, 'tsql')
+          }}
+        >
+          {started ? 'Loading in a T-SQL tab…' : 'Load tables from the pack'}
+        </button>
+      )}
+    </div>
+  )
+}
+
 /** A fill-the-gaps question (plan item `f<n>`): the code with gaps, phones answer by choosing words or typing; Reveal shows who got what right. */
 function FillView({ q, nav }: { q: number; nav: NavSpec }) {
   const item = FILL_QUESTIONS[q - 1]
@@ -1176,16 +1273,24 @@ function FillView({ q, nav }: { q: number; nav: NavSpec }) {
 
 // ------------------------------------------------------------------ C: a lesson plan, run in order
 
-function PlanRun({ items, at, skipped, capped, checkOn, goPlan }: { items: PlanItem[]; at: number; skipped: string[]; capped: boolean; checkOn: boolean; goPlan: (items: readonly PlanItem[], at: number) => void }) {
+/** What the page says when a plan names pack questions and their pack is not open here. */
+function needPackText(keys: readonly string[], open: LessonPack | null): string {
+  const ids = [...new Set(keys.map((k) => k.split(':')[1]))]
+  return `${keys.length} step${keys.length === 1 ? '' : 's'} (${keys.join(', ')}) come${keys.length === 1 ? 's' : ''} from the question pack "${ids.join('", "')}": open the pack file first${open ? ` (the pack open here is "${open.id}")` : ''}.`
+}
+
+function PlanRun({ items, at, skipped, needPack, capped, checkOn, goPlan }: { items: PlanItem[]; at: number; skipped: string[]; needPack: string[]; capped: boolean; checkOn: boolean; goPlan: (items: readonly PlanItem[], at: number) => void }) {
   const nav: NavSpec = { label: 'Step', n: at, count: items.length, go: (m) => goPlan(items, m) }
   const it = items[at - 1]
-  const section = it.kind === 'w' || it.kind === 'd' || it.kind === 'f' || it.kind === 's' || it.kind === 'r' ? undefined : SECTIONS.find((s) => s.id === it.set)
+  const pack = usePack((s) => s.pack)
+  const section = it.kind === 'w' || it.kind === 'd' || it.kind === 'f' || it.kind === 's' || it.kind === 'r' || it.kind === 'p' ? undefined : SECTIONS.find((s) => s.id === it.set)
   let body = null
   if (it.kind === 's') body = <SchemaSlide key="s" items={items} nav={nav} />
   else if (it.kind === 'r') body = <ResultsSlide key="r" items={items} nav={nav} goStep={(m) => goPlan(items, m)} />
   else if (it.kind === 'w') body = <WarmView key={`w${it.n}`} q={it.n} count={WARMUP.length} nav={nav} />
   else if (it.kind === 'd') body = <ShopView key={`d${it.n}`} q={it.n} nav={nav} />
   else if (it.kind === 'f') body = <FillView key={`f${it.n}`} q={it.n} nav={nav} />
+  else if (it.kind === 'p' && pack?.id === it.pack) body = <PackView key={planKey(it)} pack={pack} q={it.n} nav={nav} />
   else if (section && it.kind === 'v') body = <VoteView key={`v-${section.id}-${it.n}`} section={section} q={it.n} nav={nav} />
   else if (section && it.kind === 't') {
     const task = tasksOf(section)[it.n - 1]
@@ -1193,9 +1298,10 @@ function PlanRun({ items, at, skipped, capped, checkOn, goPlan }: { items: PlanI
   }
   return (
     <>
-      {(skipped.length > 0 || capped) && (
+      {(skipped.length > 0 || capped || needPack.length > 0) && (
         <div className="lesson-plannote" data-testid="plan-note">
           {skipped.length > 0 && <>Skipped, not found: {skipped.join(', ')}. </>}
+          {needPack.length > 0 && <>Skipped: {needPackText(needPack, pack)} </>}
           {capped && <>Only the first {PLAN_MAX} items are used.</>}
         </div>
       )}
@@ -1205,12 +1311,14 @@ function PlanRun({ items, at, skipped, capped, checkOn, goPlan }: { items: PlanI
 }
 
 interface PlanRow {
-  group: 'w' | 'd' | 'f' | 'v' | 't' | 'x'
+  group: 'p' | 'w' | 'd' | 'f' | 'v' | 't' | 'x'
   item: PlanItem
   key: string
   topic: string
   level?: Level
   text: string
+  /** what the id column shows when the key is too long for it (a pack question: its own id) */
+  label?: string
 }
 
 const plain = (s: string, max = 120) => {
@@ -1247,20 +1355,46 @@ const SECTION_TOPICS = [...new Set(ROWS.filter((r) => r.group === 'v' || r.group
 
 /** `#lesson=sql`: the teacher ticks warm-up questions, votes and tasks, and gets a link that runs them in order. */
 function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: PlanItem[]) => void }) {
-  const [sel, setSel] = useState<PlanItem[]>([])
-  const [group, setGroup] = useState<'all' | 'w' | 'd' | 'f' | 'v' | 't' | 'x'>('all')
+  const pack = usePack((s) => s.pack)
+  const [sel, setSel] = useState<PlanItem[]>(() => (pack ? starred(pack, []) : []))
+  const [group, setGroup] = useState<'all' | 'p' | 'w' | 'd' | 'f' | 'v' | 't' | 'x'>('all')
   const [topic, setTopic] = useState('')
   const [level, setLevel] = useState<'' | Level>('')
   const [copied, setCopied] = useState<'' | 'ok' | 'fail'>('')
   const linkRef = useRef<HTMLInputElement>(null)
-  const keys = sel.map(planKey)
-  const link = sel.length ? location.origin + location.pathname + location.search + planHash('', sel) : ''
+  // the pack's ★ questions are ticked when it opens; a pack that is closed or replaced takes its ticks with it
+  const packSeen = useRef(pack)
+  useEffect(() => {
+    if (packSeen.current === pack) return
+    packSeen.current = pack
+    setCopied('')
+    setSel((s) => (pack ? starred(pack, s) : s.filter((x) => x.kind !== 'p')))
+  }, [pack])
+  const ordered = useMemo(() => packInFileOrder(sel, (x) => (x.kind === 'p' ? x.n : null)), [sel])
+  const keys = ordered.map(planKey)
+  const link = sel.length ? location.origin + location.pathname + location.search + planHash('', ordered) : ''
   const full = sel.length >= PLAN_MAX
 
-  const shown = useMemo(() => ROWS.filter((r) => (group === 'all' || r.group === group) && (!topic || r.topic === topic) && (!level || r.level === level)), [group, topic, level])
+  const packRows = useMemo(
+    () => (pack ? pack.questions.map((q, i): PlanRow => ({ item: { kind: 'p', pack: pack.id, n: i + 1 }, group: 'p', key: packItemKey(pack.id, i + 1), label: q.id, topic: `${pack.title}${q.topic ? ` · ${q.topic}` : ''}`, level: q.level, text: `${q.star ? '★ ' : ''}${plain(q.question)}` })) : []),
+    [pack],
+  )
+  const groups = useMemo(() => [...(pack ? [{ id: 'p' as const, title: `From ${pack.title}`, note: 'the questions of the pack file open on this device: ★ ones are ticked when it opens' }] : []), ...GROUPS], [pack])
+  const shown = useMemo(() => [...packRows, ...ROWS].filter((r) => (group === 'all' || r.group === group) && (!topic || r.topic === topic) && (!level || r.level === level)), [packRows, group, topic, level])
+  const packTopics = useMemo(() => [...new Set(packRows.map((r) => r.topic))], [packRows])
   const toggle = (row: PlanRow) => {
     setCopied('')
     setSel((s) => (s.some((x) => planKey(x) === row.key) ? s.filter((x) => planKey(x) !== row.key) : s.length >= PLAN_MAX ? s : [...s, row.item]))
+  }
+  const setAllPack = (on: boolean) => {
+    setCopied('')
+    setSel((s) => {
+      const rest = s.filter((x) => x.kind !== 'p')
+      if (!on) return rest
+      const kept = s.filter((x) => x.kind === 'p')
+      const add = packRows.map((r) => r.item).filter((it) => !kept.some((x) => planKey(x) === planKey(it)))
+      return [...s, ...add.slice(0, Math.max(0, PLAN_MAX - s.length))]
+    })
   }
   const copy = async () => {
     try {
@@ -1271,12 +1405,14 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
       setCopied('fail')
     }
   }
+  const packTicked = sel.filter((x) => x.kind === 'p').length
 
   return (
-    <div className="lesson-plan" data-testid="plan-builder">
+    <div className="lesson-plan" data-testid="plan-builder" data-pack-drop="">
       <h2>Lesson plan</h2>
       <p className="lesson-muted">Tick what to use, in the order you want it. The link opens the items one after another, with Back and Next.</p>
-      {note && <p className="lesson-plannote">{note}</p>}
+      {note && <p className="lesson-plannote" data-testid="plan-builder-note">{note}</p>}
+      <PackBox />
       <div className="lesson-planbox">
         <div>
           <b data-testid="plan-count">
@@ -1289,7 +1425,7 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
           <button className="btn" disabled={!sel.length} onClick={() => void copy()} data-testid="plan-copy">
             <Copy size={14} /> {copied === 'ok' ? 'Copied' : 'Copy link'}
           </button>
-          <button className="btn btn-primary" disabled={!sel.length} onClick={() => onOpen(sel)} data-testid="plan-open">
+          <button className="btn btn-primary" disabled={!sel.length} onClick={() => onOpen(ordered)} data-testid="plan-open">
             <ListChecks size={14} /> Start
           </button>
           <button className="btn btn-ghost" disabled={!sel.length} onClick={() => setSel([])}>
@@ -1298,13 +1434,14 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
         </div>
         {copied === 'fail' && <div className="lesson-muted">Could not copy automatically: the link is selected, press Ctrl+C.</div>}
         {full && <div className="lesson-muted">That is the most a plan holds ({PLAN_MAX}). Untick an item to add another.</div>}
+        {packTicked > 0 && <div className="lesson-muted">The pack's questions are not in the link: open the same pack file on the computer that runs the lesson.</div>}
       </div>
       <div className="lesson-filters">
         <label>
           Kind{' '}
           <select value={group} onChange={(e) => setGroup(e.target.value as typeof group)} data-testid="plan-kind">
             <option value="all">All kinds</option>
-            {GROUPS.map((g) => (
+            {groups.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.title}
               </option>
@@ -1315,6 +1452,13 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
           Topic or section{' '}
           <select value={topic} onChange={(e) => setTopic(e.target.value)} data-testid="plan-topic">
             <option value="">All</option>
+            {packTopics.length > 0 && (
+              <optgroup label={pack!.title}>
+                {packTopics.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </optgroup>
+            )}
             <optgroup label="Warm-up topics">
               {WARM_TOPICS.map((t) => (
                 <option key={t}>{t}</option>
@@ -1332,8 +1476,8 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
             </optgroup>
           </select>
         </label>
-        <label title="Only warm-up and demo shop questions have a level">
-          Level (warm-up, shop){' '}
+        <label title="Only warm-up, demo shop and pack questions have a level">
+          Level (warm-up, shop, pack){' '}
           <select value={level} onChange={(e) => setLevel(e.target.value as typeof level)} data-testid="plan-level">
             <option value="">Any</option>
             {LEVELS.map((l) => (
@@ -1342,7 +1486,7 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
           </select>
         </label>
       </div>
-      {GROUPS.map((g) => {
+      {groups.map((g) => {
         const rows = shown.filter((r) => r.group === g.id)
         if (rows.length === 0) return null
         return (
@@ -1350,12 +1494,26 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
             <h3>
               {g.title} <span className="lesson-muted">({rows.length}) · {g.note}</span>
             </h3>
+            {g.id === 'p' && (
+              <div className="lesson-packpick">
+                <span data-testid="pack-ticked">
+                  {packTicked} of {packRows.length} ticked
+                </span>
+                <button className="btn btn-ghost" onClick={() => setAllPack(true)} disabled={full} data-testid="pack-all">
+                  Select all
+                </button>
+                <button className="btn btn-ghost" onClick={() => setAllPack(false)} disabled={!packTicked} data-testid="pack-none">
+                  None
+                </button>
+                {packTicked === 0 && <span className="lesson-muted">No question of the pack is ticked.</span>}
+              </div>
+            )}
             {rows.map((r) => {
               const at = keys.indexOf(r.key)
               return (
                 <label key={r.key} className={`lesson-planrow${at >= 0 ? ' on' : ''}`}>
                   <input type="checkbox" checked={at >= 0} disabled={at < 0 && full} onChange={() => toggle(r)} data-testid={`plan-pick-${r.key}`} />
-                  <span className="mono lesson-planid">{r.key}</span>
+                  <span className="mono lesson-planid" title={r.key}>{r.label ?? r.key}</span>
                   <span className="lesson-plantext">{r.text}</span>
                   <span className="lesson-muted lesson-plantag">{r.level ? `${r.topic} · ${r.level}` : r.topic}</span>
                   {at >= 0 && <span className="lesson-planat">{at + 1}</span>}
@@ -1368,4 +1526,188 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
       {shown.length === 0 && <p className="lesson-muted">Nothing matches these filters.</p>}
     </div>
   )
+}
+
+/** The plan with the pack's ★ questions added (in file order, within PLAN_MAX), and no question of another pack. */
+function starred(pack: LessonPack, sel: readonly PlanItem[]): PlanItem[] {
+  const rest = sel.filter((x) => x.kind !== 'p' || x.pack === pack.id)
+  const add = pack.questions.flatMap((q, i): PlanItem[] => (q.star && !rest.some((x) => x.kind === 'p' && x.n === i + 1) ? [{ kind: 'p', pack: pack.id, n: i + 1 }] : []))
+  return [...rest, ...add.slice(0, Math.max(0, PLAN_MAX - rest.length))]
+}
+
+// ------------------------------------------------------------------ the question pack box of the plan builder
+
+/** Reads a dropped or picked file as a pack (size first, then the text). */
+async function openPackFile(file: File) {
+  const big = fileTooLarge(file.size)
+  if (big) return void usePack.setState({ errors: [big], note: null })
+  let text: string
+  try {
+    text = await file.text()
+  } catch {
+    return void usePack.setState({ errors: ['This file could not be read.'], note: null })
+  }
+  openPack(text, (old, next) => confirm(`Close "${old.title}" and open "${next.title}"? One pack at a time.`))
+}
+
+/**
+ * "Open question pack…" (and a file dropped anywhere on the builder), what is open, Copy pack link and Close pack, the errors of a file
+ * that did not open, and the check of every option that has a query (a warning: the teacher may still use the pack).
+ */
+function PackBox() {
+  const { pack, errors, note, memoryOnly, problems, checking } = usePack()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [linkState, setLinkState] = useState<null | { text: string } | { tooLong: number } | 'copied' | 'fail'>(null)
+  const ready = useLab((s) => s.engine.status === 'ready')
+  const tablesThere = usePackTables(pack)
+  const [over, setOver] = useState(false)
+
+  // check on open: every option that has a query runs once the engine is up and the tables are there
+  useEffect(() => {
+    if (!pack || !ready || !tablesThere || problems !== null || checking !== null) return
+    void checkPack(pack)
+  }, [pack, ready, tablesThere, problems, checking])
+  useEffect(() => setLinkState(null), [pack])
+
+  const copyLink = async () => {
+    if (!pack) return
+    const url = location.origin + location.pathname + location.search + '#lesson=sql&pack=' + (await encodePack(packLinkText(pack)))
+    if (url.length > PACK_LINK_MAX) return setLinkState({ tooLong: url.length })
+    try {
+      await navigator.clipboard.writeText(url)
+      setLinkState('copied')
+    } catch {
+      setLinkState({ text: url })
+    }
+  }
+  const pick = (files: FileList | null) => {
+    const f = files?.[0]
+    if (f) void openPackFile(f)
+  }
+
+  return (
+    <div
+      className={`lesson-pack${over ? ' over' : ''}`}
+      data-testid="pack-box"
+      onDragOver={(e) => {
+        if ([...e.dataTransfer.types].includes('Files')) {
+          e.preventDefault()
+          setOver(true)
+        }
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault()
+        setOver(false)
+        pick(e.dataTransfer.files)
+      }}
+    >
+      <input ref={fileRef} type="file" accept=".json,application/json" hidden data-testid="pack-file" onChange={(e) => (pick(e.target.files), (e.target.value = ''))} />
+      {!pack ? (
+        <div className="lesson-packrow">
+          <b>Your own questions</b>
+          <button className="btn" onClick={() => fileRef.current?.click()} data-testid="pack-open">
+            <FolderOpen size={14} /> Open question pack…
+          </button>
+          <span className="lesson-muted">or drop a .lesson-pack.json file here.</span>
+        </div>
+      ) : (
+        <div className="lesson-packrow" data-testid="pack-open-now">
+          <b>
+            Pack: <span data-testid="pack-title">{pack.title}</span>
+          </b>
+          <span className="lesson-muted">
+            {pack.questions.length} question{pack.questions.length === 1 ? '' : 's'}
+            {pack.author ? ` · ${pack.author}` : ''}
+            {pack.schema ? ` · tables in ${pack.schema}` : ''}
+          </span>
+          <button className="btn btn-ghost" onClick={() => void copyLink()} data-testid="pack-copy">
+            <Copy size={14} /> {linkState === 'copied' ? 'Copied' : 'Copy pack link'}
+          </button>
+          <button className="btn btn-ghost" onClick={() => fileRef.current?.click()} data-testid="pack-open">
+            <FolderOpen size={14} /> Open another…
+          </button>
+          <button className="btn btn-ghost" onClick={() => closePack()} data-testid="pack-close">
+            <X size={14} /> Close pack
+          </button>
+        </div>
+      )}
+      {note && <p className="lesson-muted" role="status" data-testid="pack-note">{note}</p>}
+      {errors && (
+        <div className="lesson-packerr" role="alert" data-testid="pack-errors">
+          <b>This pack did not open:</b>
+          <ul>
+            {errors.slice(0, 20).map((e, i) => (
+              <li key={i}>{e}</li>
+            ))}
+            {errors.length > 20 && <li>…and {errors.length - 20} more.</li>}
+          </ul>
+        </div>
+      )}
+      {pack && memoryOnly && <p className="lesson-muted" role="status" data-testid="pack-memory">This browser does not keep data: the pack will be gone after a reload.</p>}
+      {pack && pack.unused.length > 0 && <p className="lesson-muted" data-testid="pack-unused">Not used: {pack.unused.join('; ')}.</p>}
+      {pack && <PackTablesNote pack={pack} />}
+      {pack && checking && (
+        <p className="lesson-muted" role="status" data-testid="pack-checking">
+          <Loader2 size={14} className="animate-spin inline" /> {checking}
+        </p>
+      )}
+      {pack && problems && problems.length === 0 && <p className="lesson-muted" data-testid="pack-check">Checked: every option with a query runs as the pack says.</p>}
+      {pack && problems && problems.length > 0 && (
+        <div className="lesson-packerr warn" role="status" data-testid="pack-check">
+          <b>The check found {problems.length} problem{problems.length === 1 ? '' : 's'}</b> (the pack can still be used):
+          <ul>
+            {problems.slice(0, 20).map((p, i) => (
+              <li key={i}>{p}</li>
+            ))}
+            {problems.length > 20 && <li>…and {problems.length - 20} more.</li>}
+          </ul>
+        </div>
+      )}
+      {linkState && typeof linkState === 'object' && 'tooLong' in linkState && (
+        <p className="lesson-muted" role="status" data-testid="pack-link-long">
+          The link would be {linkState.tooLong.toLocaleString('en-US')} characters long (most places cut links past {PACK_LINK_MAX.toLocaleString('en-US')}): send the pack file instead.
+        </p>
+      )}
+      {linkState && typeof linkState === 'object' && 'text' in linkState && <input readOnly className="lesson-packlink" value={linkState.text} aria-label="Pack link" onFocus={(e) => e.target.select()} autoFocus />}
+      <p className="lesson-muted lesson-packpriv">
+        A pack's questions stay out of Lab's open code and off any server: phones get only the step and send back a letter. Anyone who has the file or the pack link can read the questions and their answers.
+      </p>
+    </div>
+  )
+}
+
+/**
+ * The check on open: every option with a query runs on the pack's tables. The right one must answer; a wrong one must fail or give
+ * other rows (not checked for a right option that changes rows, nor for an option only SQL Server refuses). Problems are a warning.
+ */
+async function checkPack(pack: LessonPack) {
+  const still = () => usePack.getState().pack === pack
+  const problems: string[] = []
+  const n = pack.questions.length
+  for (const [i, q] of pack.questions.entries()) {
+    if (!still()) return
+    usePack.setState({ checking: `Checking question ${i + 1} of ${n}…` })
+    const name = `Question ${i + 1} (${q.id})`
+    const run = async (o: (typeof q.options)[number]) => resultRows((await runOption({ sql: o.sql, dialect: q.dialect, schema: pack.schema }, 'lesson-pack-check', () => !still())).table)
+    const right = q.options[q.right]
+    let rightRows: ReturnType<typeof resultRows> | null = null
+    if (right.sql) {
+      try {
+        rightRows = await run(right)
+      } catch (e) {
+        problems.push(`${name}: the right option ${LETTERS[q.right]} fails: ${errorLine(e instanceof Error ? e.message : String(e))}`)
+      }
+    }
+    for (const [j, o] of q.options.entries()) {
+      if (j === q.right || !o.sql) continue
+      try {
+        const rows = await run(o)
+        if (rightRows && !isWriteSql(right.sql!) && !o.mssqlOnly && compareResults(rows, rightRows, false).ok) problems.push(`${name}: option ${LETTERS[j]} gives the same rows as the right option ${LETTERS[q.right]}.`)
+      } catch {
+        /* a wrong option may fail: that is its point */
+      }
+    }
+  }
+  if (still()) usePack.setState({ problems, checking: null })
 }

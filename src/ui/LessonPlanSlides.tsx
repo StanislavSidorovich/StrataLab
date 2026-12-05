@@ -17,6 +17,7 @@ import { FILL_QUESTIONS } from '../data/lessonFill'
 import { SHOP_KEYS, SHOP_TABLES } from '../data/shopTables'
 import { tasksOf } from '../data/practiceBook'
 import { useRoom } from './LessonRoom'
+import { currentPack } from './lessonPackStore'
 
 /** The lesson the screen belongs to (its room key): typed hand counts are kept under it for this browser session. */
 export const ScopeContext = createContext<string | null>(null)
@@ -59,8 +60,8 @@ const ALL_KEYS = DATA?.kind === 'tables' ? (DATA.keys ?? []) : []
 /** Every query one plan item shows: the options of warm-ups and votes, the right query of a fill question, the solution of a task. */
 export function sqlsOfItem(it: PlanItem): string[] {
   const out: string[] = []
-  if (it.kind === 'w' || it.kind === 'd') {
-    const q = (it.kind === 'w' ? WARMUP : SHOP_VOTES)[it.n - 1]
+  if (it.kind === 'w' || it.kind === 'd' || it.kind === 'p') {
+    const q = it.kind === 'p' ? packQuestion(it) : (it.kind === 'w' ? WARMUP : SHOP_VOTES)[it.n - 1]
     if (q) for (const o of warmOptions(q)) if (o.sql) out.push(o.sql)
   } else if (it.kind === 'v') {
     const q = VOTES[it.set]?.[it.n - 1]
@@ -77,24 +78,38 @@ export function sqlsOfItem(it: PlanItem): string[] {
   return out
 }
 
+/** The question of a pack item, when that pack is the one open here. */
+export function packQuestion(it: Extract<PlanItem, { kind: 'p' }>) {
+  const pack = currentPack()
+  return pack && pack.id === it.pack ? pack.questions[it.n - 1] : undefined
+}
+
+/** A pack item whose pack runs on the demo shop (`"schema": "demo"`) shows the shop's tables, like `d` and `f`. */
+const onShop = (it: PlanItem): boolean => it.kind === 'd' || it.kind === 'f' || (it.kind === 'p' && currentPack()?.id === it.pack && currentPack()?.schema === 'demo')
+/** A pack item on a course schema (not Lab's own tables): no strip of Kaiyo tables for it. */
+const onCourseSchema = (it: PlanItem): boolean => it.kind === 'p' && !onShop(it) && !!currentPack()?.schema
+
 /** Every query a plan's items show. */
 const sqlsOf = (items: readonly PlanItem[]): string[] => items.flatMap(sqlsOfItem)
 
 /** The tables one question's queries use (the strip under it on the projector): metadata, key = first column; the demo shop's for `d` and `f`. */
 export function stripTables(it: PlanItem): { schema: 'quaera' | 'demo'; tables: (LessonTable & { key: string })[] } {
-  const shop = it.kind === 'd' || it.kind === 'f'
+  const shop = onShop(it)
+  if (onCourseSchema(it)) return { schema: 'quaera', tables: [] }
   const all: readonly LessonTable[] = shop ? SHOP_TABLES : ALL_TABLES
   const tables = tablesOfQueries(sqlsOfItem(it), all).map((n) => all.find((t) => t.name === n)!).map((t) => ({ ...t, key: t.columns[0] }))
   return { schema: shop ? 'demo' : 'quaera', tables }
 }
 
 /** A plan with demo shop questions describes the demo shop (the phone follows the same rule by the question key: isShopKey). */
-export const isShopPlan = (items: readonly PlanItem[]): boolean => items.some((it) => it.kind === 'd' || it.kind === 'f')
+export const isShopPlan = (items: readonly PlanItem[]): boolean => items.some(onShop)
 
 /** The tables of the plan, with keys and links; all of the Kaiyo tables when the plan runs no query. */
 export function planSchema(items: readonly PlanItem[]) {
   if (isShopPlan(items)) return schemaOf(SHOP_TABLES.map((t) => t.name), SHOP_TABLES, SHOP_KEYS) // all four: the class sees the whole shop once
   const names = tablesOfQueries(sqlsOf(items), ALL_TABLES)
+  // a plan of course-schema pack questions only: Lab knows no row meanings or links for those tables (the slide says where they are)
+  if (!names.length && items.some(onCourseSchema)) return []
   return schemaOf(names.length ? names : ALL_TABLES.map((t) => t.name), ALL_TABLES, ALL_KEYS)
 }
 
@@ -102,8 +117,9 @@ export function planSchema(items: readonly PlanItem[]) {
 export function resultItems(items: readonly PlanItem[]): ResultItem[] {
   const out: ResultItem[] = []
   items.forEach((it, i) => {
-    if (it.kind === 'w' || it.kind === 'd') {
-      const q = (it.kind === 'w' ? WARMUP : SHOP_VOTES)[it.n - 1]
+    if (it.kind === 'w' || it.kind === 'd' || it.kind === 'p') {
+      // a pack question is scored here, by the teacher's browser, from the pack: the server and the phones never hold its answer
+      const q = it.kind === 'p' ? packQuestion(it) : (it.kind === 'w' ? WARMUP : SHOP_VOTES)[it.n - 1]
       if (q) out.push({ step: i + 1, key: planKey(it), text: shortText(q.question), right: LETTERS[q.right] })
     } else if (it.kind === 'v') {
       const q = VOTES[it.set]?.[it.n - 1]
@@ -150,6 +166,11 @@ export function SchemaSlide({ items, nav }: { items: readonly PlanItem[]; nav: S
     <>
       <SlideBar crumb="The tables" nav={nav} />
       <div className="lesson-body" data-testid="schema-slide">
+        {tables.length === 0 && (
+          <p className="lesson-q" data-testid="schema-course">
+            The tables of this lesson are in <b className="mono">{currentPack()?.schema}</b>, from the course script: open them in Lab's tree (Exit lesson) to show columns and keys.
+          </p>
+        )}
         <div className="lesson-schema">
           {tables.map((t) => (
             <section key={t.name} className="lesson-fold lesson-schema-card" data-testid={`schema-${t.name}`}>

@@ -1,7 +1,7 @@
 // The phone page of lesson voting: `#vote=K7M2P`. Small on purpose: no DuckDB, no store, no App; only fetch and localStorage (with a
 // memory fallback), so it opens in a camera app or an in-app browser. Rules: src/core/voting.ts.
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
-import { LETTERS, isShopKey, type Letter } from '../core/lesson'
+import { LETTERS, isPackKey, isShopKey, type Letter } from '../core/lesson'
 import { ApiError, castFill, castVote, roomState, setNumber } from '../core/voteApi'
 import { loadFillMine, loadMine, loadNumber, numberFor, safeStore, saveFillMine, saveMine, saveNumber, voterToken } from '../core/voteStorage'
 import { cleanStudentNumber, isStudentNumber, numberProblem } from '../core/lessonScores'
@@ -235,6 +235,9 @@ function Room({ code }: { code: string }) {
   // Once a question of the demo shop was on the screen, this lesson is the shop's: its results slide lists the same tables.
   const shopLesson = useRef(false)
   if (isShopKey(room?.q_key)) shopLesson.current = true
+  // A step from a teacher's question pack: the phone knows nothing of its tables (and never loads the pack), so it lists none.
+  const packLesson = useRef(false)
+  if (isPackKey(room?.q_key)) packLesson.current = true
   const mine = phoneMine(s)
 
   const vote = useCallback(
@@ -404,7 +407,7 @@ function Room({ code }: { code: string }) {
           {!s.problem && !mine && <p className="vote-msg">Tap A, B, C or D.</p>}
         </div>
       )}
-      {status !== 'loading' && status !== 'offline' && status !== 'ended' && <TablesFold key={shopLesson.current ? 'shop' : 'kaiyo'} shop={shopLesson.current} />}
+      {status !== 'loading' && status !== 'offline' && status !== 'ended' && !packLesson.current && <TablesFold key={shopLesson.current ? 'shop' : 'kaiyo'} shop={shopLesson.current} />}
     </>
   )
 }

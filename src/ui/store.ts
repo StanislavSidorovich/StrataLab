@@ -2788,11 +2788,28 @@ async function loadKaiyo() {
  * `emptyWithColumns` (the SQL practice page): a SELECT that returns no rows comes back with its columns, so "no rows" can
  * be the right answer, as on the exam prep page (src/ui/examRun.ts). Lessons and homework leave it off: unchanged.
  */
-export async function runPracticeQuery(sql: string, tag: string, isStopped: () => boolean, onProgress?: (p: TranslatorProgress) => void, options: TranslateOptions = {}, emptyWithColumns = false) {
+export async function runPracticeQuery(sql: string, tag: string, isStopped: () => boolean, onProgress?: (p: TranslatorProgress) => void, options: TranslateOptions = {}, emptyWithColumns = false, schema?: string) {
   // the demo shop plan of lesson mode asks for demo.orders and the like: those need the small demo tables, not the whole Kaiyo dataset
-  const demo = /\bdemo\./i.test(sql)
-  if (!demo || /\bquaera\./i.test(sql)) await ensureKaiyo()
+  const demo = /\bdemo\./i.test(sql) || schema === 'demo'
+  // a lesson pack's question on a course schema (loaded from the course script) needs neither
+  const course = !!schema && schema !== 'demo' && schema !== 'quaera'
+  if ((!demo && !course) || /\bquaera\./i.test(sql)) await ensureKaiyo()
   if (demo) await ensureDemo()
+  // ...and its unqualified names (`FROM festival`) are looked up in that schema first, as after loading the script; put back afterwards
+  let pathBefore: string | null = null
+  if (schema) {
+    const r = await query(`SELECT current_setting('search_path') AS p`)
+    pathBefore = String(r.getChild('p')?.get(0) ?? '')
+    await query(`SET search_path = '${schema},main'`)
+  }
+  try {
+    return await runPracticeStatements(sql, tag, isStopped, onProgress, options, emptyWithColumns)
+  } finally {
+    if (pathBefore !== null) await query(pathBefore ? `SET search_path = '${pathBefore.replace(/'/g, "''")}'` : 'RESET search_path').catch(() => undefined)
+  }
+}
+
+async function runPracticeStatements(sql: string, tag: string, isStopped: () => boolean, onProgress: ((p: TranslatorProgress) => void) | undefined, options: TranslateOptions, emptyWithColumns: boolean) {
   // Practice, lessons and homework keep DuckDB's arithmetic unless a question asks for SQL Server's (`dialect: 'tsql'`).
   const translated = await translateTsql(sql, (p) => onProgress?.(p), options)
   const bad = translated.find((st) => st.error)

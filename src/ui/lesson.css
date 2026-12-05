@@ -152,6 +152,15 @@
 .lesson-planat { font-weight: 700; color: var(--accent); text-align: right; }
 .lesson-plannote { margin: 0; padding: 6px 16px; font-size: 13.5px; background: var(--warn-soft); color: var(--warn-text); }
 .lesson-plan .lesson-plannote { border-radius: 8px; }
+.lesson-pack { border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px; display: grid; gap: 6px; font-size: 13.5px; }
+.lesson-pack.over { border-color: var(--accent); background: var(--panel-2); }
+.lesson-packrow { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
+.lesson-packerr { margin: 0; padding: 6px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--warn-text); }
+.lesson-packerr ul { margin: 4px 0 0; padding-left: 1.2rem; }
+.lesson-packerr.warn { background: var(--panel-2); color: var(--text); }
+.lesson-packlink { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--text); font: 12px ui-monospace, monospace; }
+.lesson-packpriv { margin: 0; font-size: 12.5px; }
+.lesson-packpick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; padding: 0 8px 4px; }
 @media (max-width: 760px) {
   .lesson-planrow { grid-template-columns: auto 3.5rem 1fr; }
   .lesson-plantag, .lesson-planat { display: none; }

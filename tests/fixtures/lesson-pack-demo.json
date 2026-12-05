@@ -1,0 +1,83 @@
+{
+  "format": "quaera-lesson-pack",
+  "version": 1,
+  "id": "demo-shop-quiz",
+  "title": "Demo shop quiz (example pack)",
+  "author": "Quaera Lab",
+  "schema": "demo",
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "COUNT",
+      "level": "easy",
+      "star": true,
+      "question": "How many customers does the shop have? Which query answers it?",
+      "right": 0,
+      "why": "COUNT(*) counts the rows of customers, and one row is one customer.",
+      "options": [
+        { "text": "SELECT COUNT(*) FROM customers;", "sql": "SELECT COUNT(*) AS answer FROM customers;", "why": "Right: one row per customer, so the number of rows is the number of customers." },
+        { "text": "SELECT COUNT(DISTINCT city) FROM customers;", "sql": "SELECT COUNT(DISTINCT city) AS answer FROM customers;", "why": "This counts the cities the customers live in, not the customers." },
+        { "text": "SELECT COUNT(*) FROM orders;", "sql": "SELECT COUNT(*) AS answer FROM orders;", "why": "This counts orders: most customers ordered more than once." },
+        { "text": "SELECT SUM(customer_id) FROM customers;", "sql": "SELECT SUM(customer_id) AS answer FROM customers;", "why": "SUM adds the ids up: a big number that means nothing." }
+      ]
+    },
+    {
+      "id": "q2",
+      "topic": "WHERE and ORDER BY",
+      "level": "easy",
+      "star": true,
+      "question": "List the name and price of products cheaper than 10, cheapest first. Which query does it?",
+      "right": 2,
+      "why": "WHERE keeps the cheap products, ORDER BY price sorts them from the lowest price up, and both columns are in the SELECT.",
+      "options": [
+        { "text": "SELECT product_name FROM products WHERE price < 10 ORDER BY price;", "sql": "SELECT product_name FROM products WHERE price < 10 ORDER BY price;", "why": "Sorted and filtered, but the price column is missing." },
+        { "text": "SELECT product_name, price FROM products WHERE price > 10 ORDER BY price;", "sql": "SELECT product_name, price FROM products WHERE price > 10 ORDER BY price;", "why": "The sign is turned round: these are the products dearer than 10." },
+        { "text": "SELECT product_name, price FROM products WHERE price < 10 ORDER BY price;", "sql": "SELECT product_name, price FROM products WHERE price < 10 ORDER BY price;", "why": "Right: filter, then sort from the lowest price." },
+        { "text": "SELECT product_name, price FROM products ORDER BY price WHERE price < 10;", "sql": "SELECT product_name, price FROM products ORDER BY price WHERE price < 10;", "mssql": "Msg 156, Level 15: Incorrect syntax near the keyword 'WHERE'.", "mssqlOnly": true, "why": "WHERE comes before ORDER BY: SQL Server refuses this order (Lab's translator puts it right and runs it)." }
+      ]
+    },
+    {
+      "id": "q3",
+      "topic": "GROUP BY",
+      "level": "medium",
+      "star": true,
+      "question": "Customers per city: `SELECT city, COUNT(*) FROM customers ___ city;` Which words fill the gap?",
+      "right": 1,
+      "why": "GROUP BY city makes one group per city, and COUNT(*) counts the rows of each group.",
+      "options": [
+        { "text": "ORDER BY", "sql": "SELECT city, COUNT(*) AS customers FROM customers ORDER BY city;", "mssql": "Msg 8120, Level 16: Column 'customers.city' is invalid in the select list because it is not contained in either an aggregate function or the GROUP BY clause.", "why": "ORDER BY sorts, it makes no groups: COUNT(*) next to city has nothing to count per city." },
+        { "text": "GROUP BY", "sql": "SELECT city, COUNT(*) AS customers FROM customers GROUP BY city;", "why": "Right: one row per city with its number of customers." },
+        { "text": "HAVING", "sql": "SELECT city, COUNT(*) AS customers FROM customers HAVING city;", "why": "HAVING filters groups that already exist; here there are none, and `city` alone is no condition." }
+      ]
+    },
+    {
+      "id": "q4",
+      "topic": "UPDATE",
+      "level": "medium",
+      "star": true,
+      "question": "Every price goes up by 10%. Which statement does it? (The options run inside a transaction that is rolled back, so the shop stays as it is.)",
+      "right": 3,
+      "why": "UPDATE … SET changes the rows that are stored; multiplying by 1.1 adds 10% to each price.",
+      "options": [
+        { "text": "UPDATE products SET price = price + 10;", "sql": "UPDATE products SET price = price + 10;", "why": "This adds 10 (money), not 10%: a cheap product would more than double." },
+        { "text": "SELECT price * 1.1 FROM products;", "sql": "SELECT price * 1.1 AS new_price FROM products;", "why": "A SELECT shows the new prices but stores nothing: the table is unchanged." },
+        { "text": "UPDATE products price = price * 1.1;", "sql": "UPDATE products price = price * 1.1;", "mssql": "Msg 102, Level 15: Incorrect syntax near 'price'.", "why": "SET is missing: the statement does not run." },
+        { "text": "UPDATE products SET price = price * 1.1;", "sql": "UPDATE products SET price = price * 1.1;", "why": "Right: every row, each price times 1.1." }
+      ]
+    },
+    {
+      "id": "q5",
+      "topic": "JOIN",
+      "level": "medium",
+      "question": "Each order with the name of the customer who placed it. Which join is right?",
+      "right": 1,
+      "why": "The order's customer_id points at the customer: the join matches on that key.",
+      "options": [
+        { "text": "LEFT JOIN customers AS c ON c.customer_id = o.order_id", "sql": "SELECT o.order_id, c.full_name FROM orders AS o LEFT JOIN customers AS c ON c.customer_id = o.order_id ORDER BY o.order_id;", "why": "Matches customers by the order's number: wrong names, and most orders get none." },
+        { "text": "JOIN customers AS c ON c.customer_id = o.customer_id", "sql": "SELECT o.order_id, c.full_name FROM orders AS o JOIN customers AS c ON c.customer_id = o.customer_id ORDER BY o.order_id;", "why": "Right: the order's customer_id is the key of customers." },
+        { "text": "JOIN customers AS c ON c.customer_id = o.order_id", "sql": "SELECT o.order_id, c.full_name FROM orders AS o JOIN customers AS c ON c.customer_id = o.order_id ORDER BY o.order_id;", "why": "The same wrong key as the LEFT JOIN: only orders whose number is also a customer's id are left." },
+        { "text": "UNION customers", "why": "UNION stacks rows of two queries under each other; it does not put a name next to an order." }
+      ]
+    }
+  ]
+}

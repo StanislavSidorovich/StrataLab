@@ -10,6 +10,7 @@
 //                      that knows no business terms. Same four-option shape as a warm-up. f<n> fill the gaps of a query on the demo shop (f1). Prefixes in use: w v t s r d f
 //   s                  the schema slide: the tables the plan's items use, their keys and links
 //   r                  the results slide: every vote of the plan with its votes and the share who were right
+//   p:<pack>:<n>       question n of the question pack open on this device (src/core/lessonPack.ts); without that pack it is skipped
 // A plan value that is a name in PLAN_PRESETS (`plan=intro`) stands for that list of items.
 // `i` is the 1-based position being shown (absent = 1). Duplicates are dropped, at most PLAN_MAX (20) items are used, an item
 // that does not exist is skipped and named on the page. `set=…&mode=vote&q=N` links keep working on their own.
@@ -30,6 +31,9 @@ export interface LessonRoute {
 export const WARMUP_SET = 'warmup'
 
 /** The question keys of the demo shop plan (`d3`, `f1`, and its schema slide `s:shop`): what tells a phone to list the demo tables, not Kaiyo's. */
+/** A step of a question pack (`p:music-festivals:3`): the phone has no answer key for it and shows its own letter and "see the board". */
+export const isPackKey = (key: string | null | undefined): boolean => !!key && /^p:[a-z0-9-]{1,32}:\d{1,4}$/.test(key)
+
 export const isShopKey = (key: string | null | undefined): boolean => !!key && /^(?:d\d{1,4}|f\d{1,4}|s:shop)$/.test(key)
 
 const param = (hash: string, name: string) => new RegExp(`(?:^#|&)${name}=([^&]*)`, 'i').exec(hash)?.[1]
@@ -51,7 +55,7 @@ export function clampIndex(n: number | null, count: number): number {
   return Math.min(count, Math.max(1, Math.trunc(n)))
 }
 
-const LESSON_KEYS = /^(lesson|set|task|mode|q|plan|i)=/i
+const LESSON_KEYS = /^(lesson|set|task|mode|q|plan|i|pack)=/i
 
 export function hashWithoutLesson(hash: string): string {
   const rest = hash.replace(/^#/, '').split('&').filter((p) => p && !LESSON_KEYS.test(p))
@@ -184,6 +188,8 @@ export interface QuizOption {
   right: boolean
   /** run with SQL Server's integer arithmetic (the question's `dialect`) */
   dialect?: 'tsql'
+  /** a lesson pack's schema: the query's plain table names are looked up there first */
+  schema?: string
 }
 
 /** An option that is a bit of SQL (`WHERE`, `COUNT(*)`, `s.id IS NULL`, `TOP (5) alone`) is set in the code font; a sentence is not. */
@@ -240,7 +246,7 @@ export function handShares(raw: readonly (string | undefined)[]): HandShare[] | 
 export const PLAN_MAX = 20
 export const VOTE_DEFAULT_SET = 'inner-join'
 
-export type PlanItem = { kind: 'w'; n: number } | { kind: 'd'; n: number } | { kind: 'f'; n: number } | { kind: 'v'; set: string; n: number } | { kind: 't'; set: string; n: number } | { kind: 's' } | { kind: 'r' }
+export type PlanItem = { kind: 'w'; n: number } | { kind: 'p'; pack: string; n: number } | { kind: 'd'; n: number } | { kind: 'f'; n: number } | { kind: 'v'; set: string; n: number } | { kind: 't'; set: string; n: number } | { kind: 's' } | { kind: 'r' }
 
 /**
  * Named plans: `#lesson=sql&plan=intro`. `intro` is the first lesson for a class that has not seen the Kaiyo tables: the schema, six
@@ -260,10 +266,10 @@ export const PLAN_PRESETS: Record<string, string> = {
 export const stepLabel = (at: number, count: number): string => `Step ${at} of ${count}`
 
 /** The questions a plan can be voted on: warm-ups and votes on code (the items that have four options). */
-export const isVoteItem = (it: PlanItem): it is Extract<PlanItem, { kind: 'w' | 'v' | 'd' }> => it.kind === 'w' || it.kind === 'v' || it.kind === 'd'
+export const isVoteItem = (it: PlanItem): it is Extract<PlanItem, { kind: 'w' | 'v' | 'd' | 'p' }> => it.kind === 'w' || it.kind === 'v' || it.kind === 'd' || it.kind === 'p'
 
 /** The items the room can ask the phones: votes (a letter) and fill questions (words). */
-export const isRoomItem = (it: PlanItem): it is Extract<PlanItem, { kind: 'w' | 'v' | 'd' | 'f' }> => isVoteItem(it) || it.kind === 'f'
+export const isRoomItem = (it: PlanItem): it is Extract<PlanItem, { kind: 'w' | 'v' | 'd' | 'p' | 'f' }> => isVoteItem(it) || it.kind === 'f'
 
 /** The item as written in a plan link. */
 export function planKey(it: PlanItem): string {
@@ -271,6 +277,7 @@ export function planKey(it: PlanItem): string {
   if (it.kind === 'w') return `w${it.n}`
   if (it.kind === 'd') return `d${it.n}`
   if (it.kind === 'f') return `f${it.n}`
+  if (it.kind === 'p') return `p:${it.pack}:${it.n}`
   if (it.kind === 'v') return it.set === VOTE_DEFAULT_SET ? `v${it.n}` : `v:${it.set}:${it.n}`
   return `t:${it.set}:${it.n}`
 }
@@ -285,6 +292,8 @@ function parseItem(raw: string): PlanItem | null {
   if (m) return { kind: 'f', n: Number(m[1]) }
   m = /^v(\d{1,4})$/.exec(raw)
   if (m) return { kind: 'v', set: VOTE_DEFAULT_SET, n: Number(m[1]) }
+  m = /^p:([a-z0-9-]{1,32}):(\d{1,4})$/.exec(raw)
+  if (m) return { kind: 'p', pack: m[1], n: Number(m[2]) }
   m = /^([vt]):([a-z0-9-]{1,40}):(\d{1,4})$/.exec(raw)
   if (m) return { kind: m[1] as 'v' | 't', set: m[2], n: Number(m[3]) }
   return null
@@ -322,6 +331,8 @@ export interface PlanCatalog {
   fill?: number
   votes: Record<string, number>
   tasks: Record<string, number>
+  /** the question pack open on this device: its id and number of questions */
+  pack?: { id: string; count: number }
 }
 
 export interface PlanRead {
@@ -332,6 +343,8 @@ export interface PlanRead {
   capped: boolean
   /** 1-based position asked for, held to the items */
   at: number
+  /** pack items left out because their pack is not open here (a different one, or none): "open the pack file first" */
+  needPack: string[]
 }
 
 /** The plan in an address: null when there is no `plan=`. */
@@ -340,8 +353,18 @@ export function planFromHash(hash: string, cat: PlanCatalog): PlanRead | null {
   if (raw === undefined) return null
   const { items, bad } = parsePlan(raw)
   const skipped = [...bad]
+  const needPack: string[] = []
   const known = items.filter((it) => {
     if (it.kind === 's' || it.kind === 'r') return true
+    if (it.kind === 'p') {
+      if (cat.pack?.id !== it.pack) {
+        needPack.push(planKey(it))
+        return false
+      }
+      if (it.n <= cat.pack.count) return true
+      skipped.push(planKey(it))
+      return false
+    }
     const have = it.kind === 'w' ? cat.warm : it.kind === 'd' ? (cat.shop ?? 0) : it.kind === 'f' ? (cat.fill ?? 0) : ((it.kind === 'v' ? cat.votes : cat.tasks)[it.set] ?? 0)
     if (it.n <= have) return true
     skipped.push(planKey(it))
@@ -349,7 +372,7 @@ export function planFromHash(hash: string, cat: PlanCatalog): PlanRead | null {
   })
   const rawAt = param(hash, 'i')
   const used = known.slice(0, PLAN_MAX)
-  return { items: used, skipped, capped: known.length > PLAN_MAX, at: clampIndex(rawAt === undefined || rawAt.trim() === '' ? null : Number(rawAt), used.length) }
+  return { items: used, skipped, needPack, capped: known.length > PLAN_MAX, at: clampIndex(rawAt === undefined || rawAt.trim() === '' ? null : Number(rawAt), used.length) }
 }
 
 /** The address of a plan, at a position; other parts of the hash stay after it. */

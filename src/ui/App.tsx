@@ -284,6 +284,8 @@ function useDropZone() {
       e.preventDefault()
       depth = 0
       setDragging(false)
+      // the lesson plan builder takes a question pack file itself (src/ui/LessonPage.tsx): not a table
+      if ((e.target as Element | null)?.closest?.('[data-pack-drop]')) return
       // Dropped on a table in the object tree: add the rows to it; on a dataset's folder: new tables in it.
       const at = (e.target as Element | null)?.closest?.('[data-fill-table], [data-fill-schema]')
       const table = at?.getAttribute('data-fill-table') ?? undefined

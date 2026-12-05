@@ -23,6 +23,10 @@ SQL Server Management Studio is a ~2 GB install plus a database server, a licenc
 - **Learn** the dialect: in a DuckDB tab, SQL Server habits (`TOP`, `[brackets]`, `ISNULL`, `GETDATE()`) get a "use this instead" hint and a button to run the tab as T-SQL.
 - A **welcome screen** (the ? button) says where things are; a **demo shop** dataset is loaded on the first visit.
 
+## Your own questions: a pack file
+
+A lecturer's quiz questions can run in Lab's lesson mode without being in this repository or on any server. They live in a `*.lesson-pack.json` file the teacher keeps (format and rules: [docs/lesson-pack-spec.md](docs/lesson-pack-spec.md); an example on the demo shop: [tests/fixtures/lesson-pack-demo.json](tests/fixtures/lesson-pack-demo.json)). Open `lab.quaera.app/#lesson=sql`, press **Open question pack…** (or drop the file on the page), tick the questions for today (the ones marked ★ in the file come ticked) and press **Start**. Lab checks the file first and lists what is wrong, runs every option that has a query and warns when the right one fails or a wrong one gives the same rows, and keeps the pack on this device so a reload mid-lesson keeps it. Phones never see the pack: they get the step and send back a letter, and the scores are worked out in the teacher's browser. "Private" means not in the open code and not searchable: anyone who has the file, or a pack link made with **Copy pack link**, can read the questions and their answers.
+
 ## Run locally
 
 ```bash
