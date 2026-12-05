@@ -109,7 +109,49 @@ export const parseLetter = (raw: unknown): Letter | null => (typeof raw === 'str
 
 export interface RoomQuestion {
   key: string
+  /** what the phones show, with the option count in it when the question has fewer than four (labelWithOptions) */
   label: string
+  /** how many options the question has (2 to 4); none: A to D */
+  options?: number
+}
+
+// ------------------------------------------------------------------ how many options the current question has
+
+/**
+ * A vote has 2 to 4 options. Phones never load a pack, and the server keeps no count, so the teacher puts it in the label the room
+ * already carries (`q_label`, up to 80 characters, no migration): "Step 6 of 12 · A–C". The phone reads it back and strips it
+ * (splitLabel). Four options, and anything the phone cannot read, mean A to D, as before the count existed: never fewer than the real count.
+ */
+export const optionCount = (n: unknown): number => (typeof n === 'number' && Number.isInteger(n) && n >= 2 && n <= LETTERS.length ? n : LETTERS.length)
+
+const OPTIONS_SUFFIX = / · A–([BC])$/
+const LABEL_MAX = 80
+
+/** The label the room is told: the count added for 2 or 3 options (left off when it would pass the server's 80 characters). */
+export function labelWithOptions(label: string, options?: number): string {
+  const n = optionCount(options)
+  if (n >= LETTERS.length) return label
+  const out = `${label} · A–${LETTERS[n - 1]}`
+  return out.length <= LABEL_MAX ? out : label
+}
+
+/** The label as the phone shows it, and the number of buttons. */
+export function splitLabel(raw: string | null | undefined): { label: string | null; options: number } {
+  if (raw == null) return { label: null, options: LETTERS.length }
+  const m = OPTIONS_SUFFIX.exec(raw)
+  return m ? { label: raw.slice(0, m.index), options: LETTERS.indexOf(m[1] as Letter) + 1 } : { label: raw, options: LETTERS.length }
+}
+
+/** True when the letter is one of the first `options` (a vote beyond them comes from a stale phone or a crafted request). */
+export const letterInRange = (l: Letter, options?: number): boolean => LETTERS.indexOf(l) < optionCount(options)
+
+/** The counts with the letters beyond the question's options left out (set to 0): such votes are ignored, not counted as wrong. */
+export function countsInRange(counts: Counts, options?: number): Counts {
+  const n = optionCount(options)
+  if (n >= LETTERS.length) return counts
+  const out = emptyCounts()
+  LETTERS.forEach((l, i) => (out[l] = i < n ? counts[l] : 0))
+  return out
 }
 
 /** Caps the server holds too (kept here so the text can say them). */
@@ -216,7 +258,8 @@ export function teacherReduce(s: TeacherState, e: TeacherEvent): TeacherState {
 /** Bars and the count for the question the teacher is on now: none while the room is on another question or has none. */
 export function teacherView(s: TeacherState, current: RoomQuestion | null): { here: boolean; open: boolean; total: number; shares: HandShare[] | null } {
   const here = s.phase === 'live' && !!current && s.q_key === current.key
-  return { here, open: here && s.open, total: here ? s.total : 0, shares: here ? sharesFromCounts(s.counts) : null }
+  const counts = countsInRange(s.counts, current?.options)
+  return { here, open: here && s.open, total: here ? LETTERS.reduce((a, l) => a + counts[l], 0) : 0, shares: here ? sharesFromCounts(counts) : null }
 }
 
 /**

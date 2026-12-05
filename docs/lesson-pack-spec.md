@@ -15,6 +15,11 @@ the file or the link can read questions and answers. Enough for a class quiz.
 - Phones: `src/data/lessonPhone.ts` (`phoneItems()`, the answer key from the bundle) and `src/ui/PhoneResult.tsx`
   (`fallback` for a key it does not know). A pack item is NOT in the phone bundle: the phone shows its own letter and the
   fallback ("See the answer on the board"), never a wrong key. Phones never load the pack.
+- Option count (v0.96.0): a question with 2 or 3 options gets as many buttons on the phones. The teacher adds the count
+  to the room's label (`q_label`: "Step 6 of 12 · A–C", `labelWithOptions` in `src/core/voting.ts`); the phone reads it
+  back and strips it (`splitLabel`). No count, or one the phone cannot read, means A–D. A vote for a letter past the
+  count (a stale phone, a crafted request; the server takes A–D for any key) is ignored by the live bars, the results
+  slide and the scores: as if never sent. No migration.
 - Scores: `src/core/lessonScores.ts` works teacher-side against the plan's `ResultItem` list, so pack items score with
   the right letter from the pack. Supabase keeps keys and letters only, as now. No migration.
 

@@ -2,7 +2,7 @@
 // Counts come from the phones (the room's summary) or from the hands the teacher typed; phones win when both exist. Pure.
 import { LETTERS, parseCount, type Letter } from './lesson'
 import { allRight, type FillRow } from './lessonFill'
-import { emptyCounts, type Counts } from './voting'
+import { countsInRange, emptyCounts, type Counts } from './voting'
 
 /** One vote of the plan, as the slide knows it before any count. */
 export interface ResultItem {
@@ -14,6 +14,8 @@ export interface ResultItem {
   text: string
   /** the letter that is right (a vote) */
   right?: Letter
+  /** how many options the vote has (2 to 4; none: 4): votes for a letter beyond them are ignored */
+  options?: number
   /** a fill question: the accepted spellings of every gap; "right" then means every gap right */
   fill?: readonly (readonly string[])[]
 }
@@ -54,8 +56,10 @@ export function computeResults(
       const fully = rows.reduce((a, r) => a + (allRight(it.fill!, r.answers) ? r.n : 0), 0)
       return { ...it, counts: null, total, rightPct: total > 0 ? Math.round((fully / total) * 100) : null, source: total > 0 ? 'phones' : null }
     }
-    const p = phones?.[it.key]
-    const h = handsToCounts(hands?.[it.key])
+    const pAll = phones?.[it.key]
+    const p = pAll ? countsInRange(pAll, it.options) : undefined
+    const hAll = handsToCounts(hands?.[it.key])
+    const h = hAll && sum(countsInRange(hAll, it.options)) > 0 ? countsInRange(hAll, it.options) : null
     let counts: Counts | null = null
     let source: ResultSource | null = null
     if (p && sum(p) > 0) {

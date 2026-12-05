@@ -23,8 +23,8 @@ import { taskNumber, tasksOf, type PracticeSection, type PracticeTaskCell } from
 import { CellEditor, Grid, Prose, RunButton, RunResult, SQL_ENGINE, useCellRun } from './PracticeBook'
 import { ResultCompare } from './ResultCompare'
 import { RoomChip, RoomProvider, RoomSide, useRoom, useTeacherRoom } from './LessonRoom'
-import { ResultsSlide, SchemaSlide, ScopeContext, isShopPlan, loadHands, saveHands, stripTables, useScope } from './LessonPlanSlides'
-import { RESULTS_KEY, closedHere, isRevealed, roomKeyForPlan, roomKeyForSet, sharesFromCounts, teacherView, votesText, withRevealed, withoutLesson, type Revealed, type RoomQuestion } from '../core/voting'
+import { ResultsSlide, SchemaSlide, ScopeContext, isShopPlan, itemOptions, loadHands, saveHands, stripTables, useScope } from './LessonPlanSlides'
+import { RESULTS_KEY, closedHere, isRevealed, labelWithOptions, roomKeyForPlan, roomKeyForSet, teacherView, votesText, withRevealed, withoutLesson, type Revealed, type RoomQuestion } from '../core/voting'
 import { openAndRun, runPracticeQuery, useLab } from './store'
 import { PACK_LINK_MAX, decodePack, encodePack, fileTooLarge, hashWithoutPack, isWriteSql, packDataFromHash, packInFileOrder, addBeforeResults, withPackSlides, packItemKey, packLinkText, rolledBack, type LessonPack } from '../core/lessonPack'
 import { closePack, openPack, usePack } from './lessonPackStore'
@@ -196,7 +196,11 @@ export function LessonPage() {
       roomKey = roomKeyForPlan(plan.items.map(planKey))
       // the phone shows the projector's own "Step 3 of 8"; a slide or a task has no vote (the results slide is told apart by its key)
       const label = stepLabel(plan.at, plan.items.length)
-      if (planItem && isRoomItem(planItem)) asked = { key: planKey(planItem), label }
+      // a vote with 2 or 3 options tells the phones in the label (labelWithOptions): they never load a pack
+      if (planItem && isRoomItem(planItem)) {
+        const options = itemOptions(planItem)
+        asked = { key: planKey(planItem), label: labelWithOptions(label, options), ...(options ? { options } : {}) }
+      }
       else if (planItem?.kind === 'r') asked = { key: RESULTS_KEY, label }
       // the demo shop's schema slide tells the phones which tables to list (the key is no question: the phone shows "no vote right now")
       else if (planItem?.kind === 's' && isShopPlan(plan.items)) asked = { key: 's:shop', label }
@@ -1357,7 +1361,7 @@ function PhoneBars({ right }: { right: Letter | null }) {
           <div className="lesson-phonehead">
             <b data-testid="phone-total">{votesText(v.total)}</b> <span className="lesson-muted">from phones{v.open ? ' · open' : ' · closed'}</span>
           </div>
-          {sharesFromCounts(room.state.counts) && <Bars id="phone-" shares={sharesFromCounts(room.state.counts)!} right={right} note={`${v.total.toLocaleString('en-US')} counted`} />}
+          {v.shares && <Bars id="phone-" shares={v.shares} right={right} note={`${v.total.toLocaleString('en-US')} counted`} />}
         </>
       )}
     </div>

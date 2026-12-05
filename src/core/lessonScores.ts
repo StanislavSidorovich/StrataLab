@@ -1,7 +1,7 @@
 // Student numbers in lesson voting and the teacher's scores CSV (supabase/0007_lesson_student_number.sql). Pure: no fetch, no storage.
 // The teacher may ask for a NOVA student number when starting phone voting; then the phones give it once and the results slide can
 // download one row per number. The server keeps no answer key: the score is worked out here against the plan's ResultItem list.
-import { parseLetter } from './voting'
+import { letterInRange, parseLetter } from './voting'
 import { allRight } from './lessonFill'
 import { CSV_SEP, csvField } from './homeStats'
 import type { Letter } from './lesson'
@@ -93,7 +93,8 @@ export interface ScoreRow {
  * answers once a question is revealed). ✱ When one number answered from two phones, the later answer of the two counts for that step.
  * A step is seen when the student answered it, or it was revealed after the student first gave the number; a step not seen is blank
  * and left out of the denominator (a late joiner is not marked down for what came before). A step never revealed that the student did
- * not answer is blank too. A fill question is right only when every gap is right.
+ * not answer is blank too. A fill question is right only when every gap is right. A vote for a letter beyond the question's options
+ * (a stale phone, a crafted request) is ignored: as if it was never sent, not wrong.
  */
 export function computeScores(items: readonly ResultItem[], data: ScoresData): ScoreRow[] {
   const byNumber = new Map<string, DeviceAnswers[]>()
@@ -112,14 +113,14 @@ export function computeScores(items: readonly ResultItem[], data: ScoresData): S
         if (it.fill) {
           for (const f of d.fills) if (f.q === it.key && f.at >= at) ((at = f.at), (right = allRight(it.fill, f.a)))
         } else {
-          for (const v of d.votes) if (v.q === it.key && v.at >= at) ((at = v.at), (right = v.a === it.right))
+          for (const v of d.votes) if (v.q === it.key && letterInRange(v.a, it.options) && v.at >= at) ((at = v.at), (right = v.a === it.right))
         }
       }
       if (right !== null) return right
       const closedAt = data.closed[it.key]
       return closedAt !== undefined && closedAt >= joined ? false : null
     })
-    const answered = items.filter((it) => devs.some((d) => (it.fill ? d.fills : d.votes).some((x) => x.q === it.key))).length
+    const answered = items.filter((it) => devs.some((d) => (it.fill ? d.fills.some((f) => f.q === it.key) : d.votes.some((v) => v.q === it.key && letterInRange(v.a, it.options))))).length
     const seen = steps.filter((s) => s !== null).length
     const correct = steps.filter((s) => s === true).length
     rows.push({ number, steps, correct, answered, seen, pct: seen > 0 ? Math.round((correct / seen) * 100) : null, devices: devs.length })

@@ -113,6 +113,18 @@ export function planSchema(items: readonly PlanItem[]) {
   return schemaOf(names.length ? names : ALL_TABLES.map((t) => t.name), ALL_TABLES, ALL_KEYS)
 }
 
+/** How many options a vote item has (2 to 4), for the phones' buttons; undefined for anything else, or a pack that is not open here (A to D). */
+export function itemOptions(it: PlanItem): number | undefined {
+  if (it.kind === 'p') return packQuestion(it)?.options.length
+  if (it.kind === 'w') return WARMUP[it.n - 1]?.options.length
+  if (it.kind === 'd') return SHOP_VOTES[it.n - 1]?.options.length
+  if (it.kind === 'v') {
+    const q = VOTES[it.set]?.[it.n - 1]
+    return q ? arrange(q, it.n - 1).length : undefined
+  }
+  return undefined
+}
+
 /** The votes of a plan as the results slide lists them: step, key, short question, the right letter. */
 export function resultItems(items: readonly PlanItem[]): ResultItem[] {
   const out: ResultItem[] = []
@@ -120,10 +132,11 @@ export function resultItems(items: readonly PlanItem[]): ResultItem[] {
     if (it.kind === 'w' || it.kind === 'd' || it.kind === 'p') {
       // a pack question is scored here, by the teacher's browser, from the pack: the server and the phones never hold its answer
       const q = it.kind === 'p' ? packQuestion(it) : (it.kind === 'w' ? WARMUP : SHOP_VOTES)[it.n - 1]
-      if (q) out.push({ step: i + 1, key: planKey(it), text: shortText(q.question), right: LETTERS[q.right] })
+      if (q) out.push({ step: i + 1, key: planKey(it), text: shortText(q.question), right: LETTERS[q.right], options: q.options.length })
     } else if (it.kind === 'v') {
       const q = VOTES[it.set]?.[it.n - 1]
-      if (q) out.push({ step: i + 1, key: planKey(it), text: shortText(q.question), right: arrange(q, it.n - 1).find((o) => o.right)!.letter })
+      const a = q ? arrange(q, it.n - 1) : []
+      if (q) out.push({ step: i + 1, key: planKey(it), text: shortText(q.question), right: a.find((o) => o.right)!.letter, options: a.length })
     } else if (it.kind === 'f') {
       const q = FILL_QUESTIONS[it.n - 1]
       if (q) out.push({ step: i + 1, key: planKey(it), text: shortText(q.question), fill: FILL_ANSWERS[q.id] })

@@ -45,9 +45,10 @@ describe('reading a pack file', () => {
     const p = packOf(FIXTURE)
     expect(p.id).toBe('demo-shop-quiz')
     expect(p.schema).toBe('demo')
-    expect(p.questions).toHaveLength(5)
+    expect(p.questions).toHaveLength(6)
     expect(p.questions.filter((q) => q.star).map((q) => q.id)).toEqual(['q1', 'q2', 'q3', 'q4'])
     expect(p.questions[2].options).toHaveLength(3)
+    expect(p.questions[5].options).toHaveLength(2)
     expect(p.unused).toEqual([])
   })
   it('reads UTF-8 with a BOM, lower-cases ids and maps "hard" to the slide level "tricky"', () => {

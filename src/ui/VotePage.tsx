@@ -5,7 +5,7 @@ import { LETTERS, isPackKey, isShopKey, type Letter } from '../core/lesson'
 import { ApiError, castFill, castVote, roomState, setNumber } from '../core/voteApi'
 import { loadFillMine, loadMine, loadNumber, numberFor, safeStore, saveFillMine, saveMine, saveNumber, voterToken } from '../core/voteStorage'
 import { cleanStudentNumber, isStudentNumber, numberProblem } from '../core/lessonScores'
-import { PHONE_POLL_MS, PROBLEM_TEXT, type SendProblem, isVoteHash, normaliseRoomCode, phoneMine, phoneOffline, phoneReduce, phoneStart, phoneStatus, voteCodeFromHash, voteHash } from '../core/voting'
+import { PHONE_POLL_MS, PROBLEM_TEXT, type SendProblem, isVoteHash, normaliseRoomCode, phoneMine, phoneOffline, phoneReduce, phoneStart, phoneStatus, splitLabel, voteCodeFromHash, voteHash } from '../core/voting'
 
 import { DATA_MAP } from '../data/sqlPractice/s00-data'
 import { SHOP_KEYS, SHOP_TABLES } from '../data/shopTables'
@@ -239,11 +239,16 @@ function Room({ code }: { code: string }) {
   const packLesson = useRef(false)
   if (isPackKey(room?.q_key)) packLesson.current = true
   const mine = phoneMine(s)
+  // the room's label carries the option count of a 2- or 3-option question (labelWithOptions): only those letters are buttons
+  const { label: qLabel, options } = splitLabel(room?.q_label)
+  const letters = LETTERS.slice(0, options)
+  const optionsRef = useRef(options)
+  optionsRef.current = options
 
   const vote = useCallback(
     async (letter: Letter) => {
       const key = sRef.current.room?.q_key
-      if (!key || sending.current) return
+      if (!key || sending.current || LETTERS.indexOf(letter) >= optionsRef.current) return
       sending.current = true
       dispatch({ t: 'sending', letter })
       try {
@@ -356,13 +361,13 @@ function Room({ code }: { code: string }) {
       )}
       {status === 'results' && room && (
         <div data-testid="vote-state" data-state="results">
-          <h1 className="vote-q">{room.q_label}</h1>
+          <h1 className="vote-q">{qLabel}</h1>
           <p className="vote-msg">Results are on the screen.</p>
         </div>
       )}
       {status === 'closed' && room && (
         <div data-testid="vote-state" data-state="closed">
-          <h1 className="vote-q">{room.q_label}</h1>
+          <h1 className="vote-q">{qLabel}</h1>
           <ClosedResult
             qkey={room.q_key!}
             mine={mine}
@@ -379,16 +384,16 @@ function Room({ code }: { code: string }) {
       )}
       {(status === 'open' || status === 'voted') && room && fillQ && (
         <div data-testid="vote-state" data-state="open" data-fill={fillQ.id}>
-          <h1 className="vote-q">{room.q_label}</h1>
+          <h1 className="vote-q">{qLabel}</h1>
           <p className="vote-msg fill-ask">{fillQ.question}</p>
           <FillPad key={fillQ.id} q={fillQ} saved={fillMine[fillQ.id] ?? null} busy={fillBusy} problem={fillProblem} onSend={(a) => void sendFill(a)} />
         </div>
       )}
       {(status === 'open' || status === 'voted') && room && !fillQ && (
         <div data-testid="vote-state" data-state={status}>
-          <h1 className="vote-q">{room.q_label}</h1>
+          <h1 className="vote-q">{qLabel}</h1>
           <div className="vote-letters" role="group" aria-label="Your answer">
-            {LETTERS.map((l) => (
+            {letters.map((l) => (
               <button key={l} className={`vote-letter${mine === l ? ' on' : ''}`} disabled={!!s.sending} aria-pressed={mine === l} data-testid={`vote-${l}`} onClick={() => void vote(l)}>
                 {s.sending === l ? '…' : l}
               </button>
@@ -404,7 +409,7 @@ function Room({ code }: { code: string }) {
               Vote received: <b>{mine}</b>. You can change it until the teacher reveals.
             </p>
           )}
-          {!s.problem && !mine && <p className="vote-msg">Tap A, B, C or D.</p>}
+          {!s.problem && !mine && <p className="vote-msg">Tap {letters.slice(0, -1).join(', ')} or {letters[letters.length - 1]}.</p>}
         </div>
       )}
       {status !== 'loading' && status !== 'offline' && status !== 'ended' && !packLesson.current && <TablesFold key={shopLesson.current ? 'shop' : 'kaiyo'} shop={shopLesson.current} />}
