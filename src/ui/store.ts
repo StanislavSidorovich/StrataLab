@@ -17,6 +17,7 @@ import { planDdl, starterSql, type DdlNote, type DdlPlan } from '../core/ddlPlan
 import { applyPlan, type Existing } from '../db/ddl'
 import { clearFill } from '../db/fill'
 import { DATASETS, datasetById, datasetFromHash, hashWithoutDataset, type Dataset } from '../data/datasets'
+import { guideFromHash } from '../core/guideLink'
 import { loadDataset, removeDataset, type DatasetProgress } from '../db/datasets'
 import { splitCells } from '../core/pyCells'
 import {
@@ -388,7 +389,8 @@ function loadTabs(): { tabs: QueryTab[]; activeTab: string } {
 
 /** First visit, and not arriving with a model or a dataset link (those came for that). */
 function firstVisit(): boolean {
-  if (ddlDataFromHash(location.hash) !== null || datasetFromHash(location.hash) || shareDataFromHash(location.hash)) return false
+  // a link with its own purpose (also #guide=course-script: the guide opens instead of the welcome)
+  if (ddlDataFromHash(location.hash) !== null || datasetFromHash(location.hash) || shareDataFromHash(location.hash) || guideFromHash(location.hash)) return false
   try {
     return localStorage.getItem(WELCOME_KEY) !== '1'
   } catch {

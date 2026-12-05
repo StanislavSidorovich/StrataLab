@@ -1,15 +1,57 @@
 // Help → "Load your course script (T-SQL)": six steps with screenshots, from opening a .sql file to starting over.
 // The screenshots (public/help/course-script-*.jpg) are taken by e2e/guideShots.spec.ts on the production build, with
 // the guide's own example script (src/data/courseScript.ts), never a course's. Opened from the Help menu, the guide's
-// SQL Server section and the exam prep page (which links here; the dialog has no link back into it).
+// SQL Server section and the exam prep page (which links here; the dialog has no link back into it), and by the direct
+// link https://lab.quaera.app/#guide=course-script (src/core/guideLink.ts), shown in the guide to copy.
+import { useEffect, useState } from 'react'
 import { create } from 'zustand'
-import { FileCode2, X } from 'lucide-react'
+import { Check, Copy, FileCode2, X } from 'lucide-react'
+import { guideFromHash, guideUrl, hasGuidePart, hashWithoutGuide } from '../core/guideLink'
 import { addTab, openPracticeBook } from './store'
 import { COURSE_SCRIPT, COURSE_SCRIPT_NAME } from '../data/courseScript'
 import { SQL_SERVER_SHORT } from './SqlServerNote'
 
 const useOpen = create<{ open: boolean }>(() => ({ open: false }))
 export const openCourseScript = (open = true) => useOpen.setState({ open })
+
+/** `#guide=course-script` in the address: open the guide and take the part out, so a reload doesn't reopen it. */
+export function openGuideFromHash(): boolean {
+  if (!hasGuidePart(location.hash)) return false
+  const id = guideFromHash(location.hash)
+  history.replaceState(null, '', location.pathname + location.search + hashWithoutGuide(location.hash))
+  if (id === 'course-script') openCourseScript()
+  return id !== null
+}
+
+const SHARE_URL = guideUrl('course-script')
+
+/** The guide's own address with a copy button (the owner sends it to classmates). */
+function ShareLine() {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(SHARE_URL)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // no clipboard (http, an old browser, permission): select the address so Ctrl+C copies it
+      const el = document.getElementById('course-script-share')
+      if (el) getSelection()?.selectAllChildren(el)
+    }
+  }
+  return (
+    <p className="m-0 flex items-center gap-2 flex-wrap" style={{ color: 'var(--muted)' }}>
+      <span>Share this guide:</span>
+      <code id="course-script-share" className="select-all" style={{ color: 'var(--text)' }}>
+        {SHARE_URL}
+      </code>
+      <button className="btn btn-ghost" onClick={copy} data-testid="course-script-copy" aria-label="Copy the link to this guide">
+        {copied ? <Check size={14} /> : <Copy size={14} />}
+        {copied ? 'Copied' : 'Copy'}
+      </button>
+    </p>
+  )
+}
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 const mod = isMac ? '⌘' : 'Ctrl+'
@@ -63,6 +105,12 @@ export const STEPS: Step[] = [
 
 export function CourseScriptDialog() {
   const open = useOpen((s) => s.open)
+  useEffect(() => {
+    openGuideFromHash()
+    const f = () => void openGuideFromHash()
+    window.addEventListener('hashchange', f)
+    return () => window.removeEventListener('hashchange', f)
+  }, [])
   if (!open) return null
   const close = () => openCourseScript(false)
   const example = () => {
@@ -104,6 +152,7 @@ export function CourseScriptDialog() {
             A download manager such as IDM can catch the files Lab downloads for itself the first time (the T-SQL translator runs on Python in this browser). If a run never gets past “Getting the T-SQL
             translator”, or Lab says a download manager may be intercepting files, add lab.quaera.app to its exceptions and reload the page.
           </p>
+          <ShareLine />
         </div>
         <div className="flex items-center gap-2 px-4 sm:px-5 py-3 flex-wrap" style={{ borderTop: '1px solid var(--line)' }}>
           <button className="btn btn-primary" onClick={example} data-testid="course-script-example">
