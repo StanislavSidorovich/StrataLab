@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { packCards, packLinkText, packTablesLoaded, packTablesNeeded, packTablesUsed, scriptForeignKeys, toNames } from '../src/core/packSchema'
+import { packCards, packLinkText, packTablesLoaded, packTablesNeeded, packTablesUsed, packOwnTables, onlyPackTables, scriptForeignKeys, toNames } from '../src/core/packSchema'
 
 const tables = [
   { name: 'FESTIVALS', columns: [{ name: 'IDFESTIVAL', type: 'INTEGER' }, { name: 'NAME', type: 'VARCHAR' }] },
@@ -106,5 +106,35 @@ describe('packTablesLoaded', () => {
   it('needs every table, case-blind; leftovers do not count', () => {
     expect(packTablesLoaded(['CONCERTS', 'ARTISTS'], ['concerts', 'artists', 'leftover'])).toBe(true)
     expect(packTablesLoaded(['CONCERTS', 'ARTISTS'], ['leftover', 'ARTISTS'])).toBe(false)
+  })
+})
+
+describe('packOwnTables / onlyPackTables: the model slide shows the pack, not leftovers in its schema', () => {
+  const catalog = [{ name: 'mini_customers' }, { name: 'ARTISTS' }, { name: 'CONCERTS' }, { name: 'student_data' }, { name: 'STAGES' }]
+  it('setup tables plus every table any option names, leftovers in main left out', () => {
+    const setup = 'CREATE TABLE ARTISTS (id int)\nGO\nCREATE TABLE CONCERTS (id int)'
+    const own = packOwnTables(['SELECT * FROM concerts', 'SELECT * FROM STAGES s JOIN ARTISTS a ON 1 = 1'], setup)
+    expect(own).toEqual(['ARTISTS', 'CONCERTS', 'STAGES'])
+    expect(onlyPackTables(catalog, own).map((t) => t.name)).toEqual(['ARTISTS', 'CONCERTS', 'STAGES'])
+  })
+  it('without setup: the tables the options name, wrong options too', () => {
+    expect(onlyPackTables(catalog, packOwnTables(['SELECT 1 FROM artists', 'DELETE FROM Concerts']))).toEqual([{ name: 'ARTISTS' }, { name: 'CONCERTS' }])
+  })
+  it('a pack that names no table: the whole schema', () => {
+    const own = packOwnTables(['SELECT 1', ''], undefined)
+    expect(own).toEqual([])
+    expect(onlyPackTables(catalog, own)).toHaveLength(5)
+  })
+  it('the links come only from the tables kept (packCards drops constraints of a table not drawn)', () => {
+    const kept = onlyPackTables(catalog, ['ARTISTS', 'CONCERTS'])
+    const cards = packCards(
+      kept.map((t) => ({ name: t.name, columns: [] })),
+      [
+        { table: 'CONCERTS', type: 'FOREIGN KEY', columns: ['IDARTIST'], refTable: 'ARTISTS', refColumns: ['IDARTIST'] },
+        { table: 'student_data', type: 'FOREIGN KEY', columns: ['x'], refTable: 'mini_customers', refColumns: ['id'] },
+      ],
+    )
+    expect(cards.map((c) => c.name)).toEqual(['ARTISTS', 'CONCERTS'])
+    expect(cards.flatMap((c) => c.links.map((l) => l.to))).toEqual(['ARTISTS'])
   })
 })

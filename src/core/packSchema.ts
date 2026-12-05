@@ -126,6 +126,22 @@ export function packTablesNeeded(rightSqls: readonly string[], setup?: string, s
   return out
 }
 
+/**
+ * The pack's own tables, for its model slide and the tables under its questions: what its `setup` creates plus what any of its options'
+ * queries names (right or wrong; rules of packTablesNeeded), so a leftover table in the same schema (`main.mini_customers`) stays off
+ * the slide. Empty when the pack names none (no setup, no query): then the caller shows the whole schema.
+ */
+export function packOwnTables(sqls: readonly string[], setup?: string, schema = 'main'): string[] {
+  const out = setup && setup.trim() ? packTablesNeeded([], setup, schema) : []
+  for (const n of packTablesNeeded(sqls, undefined, schema)) if (!out.some((o) => same(o, n))) out.push(n)
+  return out
+}
+
+/** The tables of the schema that are the pack's own (case-blind), in catalog order; all of them when the pack names none. */
+export function onlyPackTables<T extends { name: string }>(tables: readonly T[], own: readonly string[]): T[] {
+  return own.length ? tables.filter((t) => own.some((o) => same(o, t.name))) : [...tables]
+}
+
 /** Every table the pack waits for is in the schema (case-blind); nothing to wait for: loaded. */
 export function packTablesLoaded(needed: readonly string[], have: readonly string[]): boolean {
   return needed.every((n) => have.some((h) => same(h, n)))

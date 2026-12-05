@@ -3,16 +3,26 @@
 // Kept apart from LessonPlanSlides.tsx, which tests import without the store.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLab } from './store'
+import { usePack } from './lessonPackStore'
 import { query } from '../db/engine'
-import { packCards, packLayers, scriptColumnTypes, scriptForeignKeys, shortType, toNames, type PackCard, type PackConstraint } from '../core/packSchema'
+import { onlyPackTables, packCards, packLayers, packOwnTables, scriptColumnTypes, scriptForeignKeys, shortType, toNames, type PackCard, type PackConstraint } from '../core/packSchema'
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
-/** The pack's tables as loaded, with their keys: from the database's catalog plus the foreign keys of the pack's setup script. */
+/**
+ * The pack's tables as loaded, with their keys: from the database's catalog plus the foreign keys of the pack's setup script. Only the
+ * open pack's own tables (packOwnTables: what its setup creates and its options name), so a leftover table in the same schema is not
+ * drawn; the whole schema when the pack names none, or when the open pack is on another schema.
+ */
 export function usePackCards(schema: string, setup?: string): { cards: PackCard[]; loaded: boolean } {
   const fromScript = useMemo(() => (setup ? scriptForeignKeys(setup) : []), [setup])
   const tables = useLab((s) => s.tables)
-  const mine = useMemo(() => tables.filter((t) => t.schema === schema && t.kind === 'table'), [tables, schema])
+  const pack = usePack((s) => s.pack)
+  const own = useMemo(
+    () => (pack && (pack.schema ?? 'main') === schema ? packOwnTables(pack.questions.flatMap((q) => q.options.map((o) => o.sql ?? '')), pack.setup, schema) : []),
+    [pack, schema],
+  )
+  const mine = useMemo(() => onlyPackTables(tables.filter((t) => t.schema === schema && t.kind === 'table'), own), [tables, schema, own])
   const [cons, setCons] = useState<PackConstraint[] | null>(null)
   const names = mine.map((t) => t.name).join(',')
   useEffect(() => {
@@ -43,7 +53,7 @@ export function usePackCards(schema: string, setup?: string): { cards: PackCard[
   return { cards, loaded: mine.length > 0 }
 }
 
-/** The pack's model on the schema slide: every table of the schema as a box, the foreign keys as lines, scaled to fit the screen. */
+/** The pack's model on the schema slide: every table of the pack as a box, the foreign keys as lines, scaled to fit the screen. */
 export function PackSchema({ schema, setup }: { schema: string; setup?: string }) {
   const { cards, loaded } = usePackCards(schema, setup)
   const ready = useLab((s) => s.engine.status === 'ready')
