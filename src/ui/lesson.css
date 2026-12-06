@@ -352,3 +352,12 @@
 .lesson-fit[data-fit-last] .lesson-q-code { max-height: 40vh; }
 .lesson-revealed .lesson-q-small .lesson-q-code { font-size: calc(13px * var(--fit, 1)); margin: 4px 0; padding: 4px 10px; max-height: 40vh; }
 @media (max-width: 760px) { .lesson-q-code { font-size: 15px; } }
+
+/* The start page's two paths (ReadyLessons and the pack section in LessonPage.tsx): the ready lessons as cards. */
+.lesson-path { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; }
+.lesson-path > h3 { margin: 0; font-size: 17px; }
+.lesson-path > p { margin: 0; }
+.lesson-ready { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 10px; }
+.lesson-readycard { display: grid; gap: 4px; align-content: start; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: inherit; cursor: pointer; font-size: 13.5px; }
+.lesson-readycard:hover, .lesson-readycard:focus-visible { border-color: var(--accent); background: var(--panel-2); }
+.lesson-readycard > b { font-size: 15px; }

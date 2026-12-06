@@ -1777,6 +1777,53 @@ const ROWS: PlanRow[] = [
 const isQuizRow = (r: PlanRow): boolean => r.length !== undefined
 const quizCandidate = (r: PlanRow): QuizCandidate => ({ key: r.key, length: r.untagged ? undefined : r.length, section: r.section ?? '', star: r.star })
 
+/** The ready lessons on Lab's own data (names in PLAN_PRESETS): what each covers and what the phones do. */
+const READY_LESSONS = [
+  { id: 'shop', title: 'Demo shop', covers: 'SELECT, JOIN and GROUP BY on a small shop (customers, orders, products), for a class that knows no business terms.', phones: 'Phones vote A–D, fill in the gaps and drag the pieces.' },
+  { id: 'basics', title: 'Basics', covers: 'The first SQL Server lesson: SELECT, WHERE, ORDER BY, TOP and GROUP BY.', phones: 'Phones vote A–D and fill in the gaps.' },
+  { id: 'basics-join', title: 'Basics + join', covers: 'The basics lesson, then the join (INNER and LEFT).', phones: 'Phones vote A–D and fill in the gaps.' },
+  { id: 'intro', title: 'Kaiyo Trading', covers: 'A first lesson on the Kaiyo tables: WHERE or HAVING, joins, ON or WHERE in a LEFT JOIN, one query to write.', phones: 'Phones vote A–D; the query to write is on the projector.' },
+] as const
+
+/** About how long a plan runs, in minutes: each vote by its length plus Reveal, a fill about 105 s, a task about 2 min, a slide 30 s. */
+export function planMinutes(items: readonly PlanItem[]): number {
+  let sec = 0
+  for (const it of items) {
+    if (it.kind === 'w') sec += LENGTH_SECONDS[lengthOf(WARMUP[it.n - 1] ?? {})] + REVEAL_SECONDS
+    else if (it.kind === 'v') sec += LENGTH_SECONDS[lengthOf(VOTES[it.set]?.[it.n - 1] ?? {})] + REVEAL_SECONDS
+    else if (it.kind === 'd') sec += LENGTH_SECONDS[lengthOf(SHOP_VOTES[it.n - 1] ?? {})] + REVEAL_SECONDS
+    else if (it.kind === 'f') sec += 90 + REVEAL_SECONDS
+    else if (it.kind === 't') sec += 120
+    else sec += 30
+  }
+  return Math.max(1, Math.round(sec / 60))
+}
+
+/** Path 1 of the start page: a card per ready lesson; one click opens its plan. */
+function ReadyLessons({ onOpen }: { onOpen: (items: PlanItem[]) => void }) {
+  return (
+    <section className="lesson-path" data-testid="path-ready">
+      <h3>Ready lessons on Lab's own data</h3>
+      <p className="lesson-muted">Nothing to load. One click opens the plan; you can change it below first.</p>
+      <div className="lesson-ready">
+        {READY_LESSONS.map((l) => {
+          const items = planFromHash(`#lesson=sql&plan=${l.id}`, CATALOG)?.items ?? []
+          return (
+            <button key={l.id} className="lesson-readycard" onClick={() => onOpen(items)} data-testid={`ready-${l.id}`}>
+              <b>{l.title}</b>
+              <span>{l.covers}</span>
+              <span className="lesson-muted">{l.phones}</span>
+              <span className="lesson-muted">
+                {items.length} steps · about {planMinutes(items)} min
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 /** The items of the plan Exit lesson just left, for the builder it goes back to (read once, then forgotten). */
 let planBackToBuilder: PlanItem[] | null = null
 
@@ -1845,6 +1892,22 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
       return addBeforeResults(s, add.slice(0, Math.max(0, PLAN_MAX - s.length)))
     })
   }
+  const quizBox = (
+    <QuizBox
+      pack={pack}
+      rows={all}
+      sel={sel}
+      untagged={packUntagged}
+      onPick={(sourceKeys, picked) => {
+        setCopied('')
+        setSel((s) => {
+          const kept = s.filter((x) => !sourceKeys.has(planKey(x)))
+          const items = all.filter((r) => picked.includes(r.key)).map((r) => r.item)
+          return addBeforeResults(kept, items)
+        })
+      }}
+    />
+  )
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link)
@@ -1866,9 +1929,18 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
   return (
     <div className="lesson-plan" data-testid="plan-builder" data-pack-drop="">
       <h2>Lesson plan</h2>
-      <p className="lesson-muted">Tick what to use, in the order you want it, or build a quiz for a number of minutes. The link opens the items one after another, with Back and Next.</p>
+      <p className="lesson-muted">Two ways to start: a ready lesson on Lab's own data, or your own questions from a pack file.</p>
       {note && <p className="lesson-plannote" data-testid="plan-builder-note">{note}</p>}
-      <PackBox />
+      <ReadyLessons onOpen={onOpen} />
+      <section className="lesson-path" data-testid="path-pack">
+        <h3>Your own questions from a pack file</h3>
+        <p className="lesson-muted" data-testid="path-pack-help">
+          For a lecturer's dataset (for example Music Festivals): load the <span className="mono">*.lesson-pack.json</span> file, then build a quiz for the minutes you have. With a pack, phones answer A–D only (no fill or drag).
+        </p>
+        <PackBox />
+        {pack && quizBox}
+      </section>
+      <h3>Your plan</h3>
       <div className="lesson-planbox">
         <div>
           <b data-testid="plan-count">
@@ -1892,20 +1964,9 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
         {full && <div className="lesson-muted">That is the most a plan holds ({PLAN_MAX}). Untick an item to add another.</div>}
         {packTicked > 0 && <div className="lesson-muted">The pack's questions are not in the link: open the same pack file on the computer that runs the lesson.</div>}
       </div>
-      <QuizBox
-        pack={pack}
-        rows={all}
-        sel={sel}
-        untagged={packUntagged}
-        onPick={(sourceKeys, picked) => {
-          setCopied('')
-          setSel((s) => {
-            const kept = s.filter((x) => !sourceKeys.has(planKey(x)))
-            const items = all.filter((r) => picked.includes(r.key)).map((r) => r.item)
-            return addBeforeResults(kept, items)
-          })
-        }}
-      />
+      <h3>Pick questions yourself</h3>
+      <p className="lesson-muted">Tick what to use, in the order you want it, or build a quiz from Lab's questions. The link opens the items one after another, with Back and Next.</p>
+      {!pack && quizBox}
       <div className="lesson-filters">
         <label>
           Level{' '}
