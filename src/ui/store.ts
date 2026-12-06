@@ -43,6 +43,7 @@ import { runOrder } from '../core/pdScript'
 import { identitySyncSql } from '../core/identitySync'
 import { settleTransaction, TRANSACTION_OPEN_NOTE, type Settled } from '../core/transaction'
 import { hashWithPractice, hashWithoutPractice, practiceFromHash, readableError, type PracticeKind } from '../core/sqlPractice'
+import { readSqlChoice, writeSqlChoice, type SqlChoice } from '../core/sqlChoice'
 import { buildFromHash, hashWithBuild, hashWithoutBuild } from '../core/build'
 import { lessonFromHash } from '../core/lesson'
 import { isHomeHash } from '../core/homeLink'
@@ -2745,6 +2746,23 @@ export function openPracticeBook(kind: PracticeKind | null, at: string | null = 
   const hash = kind ? hashWithPractice(base, at, kind) : hashWithoutPractice(base)
   history.replaceState(null, '', location.pathname + location.search + hash)
   set({ practiceBook: kind, ...(kind ? { pipeline: null, build: null } : {}) })
+}
+
+/** "SQL practice" from a card or a menu: the book the learner used last (SQL Kaiyo when none, or a stale value). */
+export function openSqlPractice() {
+  openPracticeBook(readSqlChoice() ?? 'sql')
+}
+
+/**
+ * The switch at the top of the two SQL books, and the T-SQL entries: remembers the choice and opens that book as a new history
+ * entry, so Back returns to the book the learner came from. A direct link does not call this: it just opens its page.
+ */
+export function chooseSqlPractice(choice: SqlChoice) {
+  writeSqlChoice(choice)
+  if (get().practiceBook === choice) return
+  const base = hashWithoutBuild(hashWithoutPipeline(location.hash))
+  history.pushState(null, '', location.pathname + location.search + hashWithPractice(base, null, choice))
+  set({ practiceBook: choice, pipeline: null, build: null })
 }
 
 // ------------------------------------------------------------------ data pipeline on Kaiyo

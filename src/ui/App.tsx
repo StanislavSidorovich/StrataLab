@@ -35,7 +35,7 @@ import { checkForUpdates, updateCheckMessage, useUpdateReady } from '../pwa/regi
 import { memoryNote } from '../core/dbLock'
 import { takeDatabaseHere } from '../db/engine'
 import { engineLoadingLabel, engineLoadingShort } from './EngineLoading'
-import { addTab, closeTabs, currentPythonStarter, newPythonTab, openAiSettings, openPipeline, openPractice, openPracticeBook, switchTabDialect, syncPythonPanelsForViewport, tabDialect, downloadBackup, duplicateTab, enqueueFiles, openAbout, openCatalog, openShare, openTables, openWelcome, pasteTable, pasteTableFromClipboard, renameTab, reopenClosedTab, updateNow, useLab } from './store'
+import { addTab, closeTabs, currentPythonStarter, newPythonTab, openAiSettings, openPipeline, openPractice, openPracticeBook, openSqlPractice, chooseSqlPractice, switchTabDialect, syncPythonPanelsForViewport, tabDialect, downloadBackup, duplicateTab, enqueueFiles, openAbout, openCatalog, openShare, openTables, openWelcome, pasteTable, pasteTableFromClipboard, renameTab, reopenClosedTab, updateNow, useLab } from './store'
 import { AppearanceButton } from './Appearance'
 import { Menu, useLongPress, type MenuItem } from './Menu'
 import { tabsToClose } from '../core/tabs'
@@ -427,7 +427,8 @@ function HelpMenu() {
   const items: MenuItem[] = [
     ['How to use Quaera Lab', openWelcome],
     ['Practice on the demo shop…', () => openPractice()],
-    ['SQL practice on Kaiyo Trading', () => openPracticeBook('sql')],
+    ['SQL practice on Kaiyo Trading', openSqlPractice],
+    ['T-SQL practice for SQL Server learners', () => chooseSqlPractice('exam')],
     ['Python practice on Kaiyo Trading', () => openPracticeBook('python')],
     ['Load your course script (T-SQL)…', () => openCourseScript()],
     ['Power BI practice on Kaiyo Trading', () => openPracticeBook('powerbi')],

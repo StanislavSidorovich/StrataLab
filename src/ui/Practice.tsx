@@ -2,17 +2,17 @@
 // above the editor of a task's tab (the question, Check, hints one at a time, the solution).
 import { Check, CheckCircle2, ChevronRight, Eye, GraduationCap, Hammer, Lightbulb, Link2, Loader2, NotebookText, Play, Workflow, X, XCircle } from 'lucide-react'
 import { useState } from 'react'
-import { checkTask, nextHint, openExample, openPractice, openBuild, openPipeline, openPracticeBook, openTask, openWalkthrough, useLab } from './store'
+import { checkTask, nextHint, openExample, openPractice, openBuild, openPipeline, openPracticeBook, openSqlPractice, chooseSqlPractice, openTask, openWalkthrough, useLab } from './store'
 import { activeSql, appendToActive } from './SqlEditor'
 import { EXAMPLES, LEVELS, TASKS, taskById, type PracticeTask } from '../data/practice'
 import { describeVerdict } from '../core/check'
 import { WALKTHROUGHS } from '../data/walkthroughs'
 
-// The SQL Server exam prep page (`#practice=exam`) is not listed here, nor in the Help menu, on purpose: it is link-only
-// (owner decision 2026-12-05). It is for one course's classmates for now, shared by direct link
-// https://lab.quaera.app/#practice=exam; whether and how it joins the general SQL practice is decided later.
+// The T-SQL practice (`#practice=exam`) is listed beside the SQL practice; the switch at the top of both pages moves between them
+// (src/core/sqlChoice.ts remembers the last one, the "SQL practice" card reopens it).
 const BOOKS = [
-  { kind: 'sql', title: 'SQL practice on Kaiyo Trading: one long page in T-SQL', text: 'To get SQL back fast: a short note, an example to run, a task to solve, from SELECT to window functions. Skip what you remember.' },
+  { kind: 'sql', title: 'SQL practice on Kaiyo Trading: one long page in T-SQL', text: 'To get SQL back fast: a short note, an example to run, a task to solve, from SELECT to window functions. Skip what you remember. Opens the SQL page you used last.' },
+  { kind: 'exam', title: 'T-SQL practice for SQL Server learners: a small library', text: 'Selection and NULL, joins, subqueries, grouping, changing data, constraints, procedures and triggers, in T-SQL on a made-up library. Pick-one questions and tasks that change data.' },
   { kind: 'python', title: 'Python practice on Kaiyo Trading: one long page in pandas', text: 'From a first look at the data through cleaning and merging to a business answer. Nothing to install; Python starts once, in about ten seconds.' },
   { kind: 'powerbi', title: 'Power BI practice on Kaiyo Trading: short drills with a zip for Power BI Desktop', text: 'Tasks you answer here, then a drill in the free Power BI Desktop (Windows): download the files and steps, build it, type the numbers back. Model, links, measures.' },
 ] as const
@@ -74,7 +74,9 @@ export function PracticeDialog() {
               style={{ border: '1px solid var(--accent)', background: 'var(--accent-soft)' }}
               onClick={() => {
                 openPractice(false)
-                openPracticeBook(b.kind)
+                if (b.kind === 'sql') openSqlPractice()
+                else if (b.kind === 'exam') chooseSqlPractice('exam')
+                else openPracticeBook(b.kind)
               }}
             >
               <NotebookText size={15} className="shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />

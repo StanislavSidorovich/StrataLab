@@ -26,7 +26,7 @@ import { DataGrid } from './DataGrid'
 import { Menu, useLongPress, type MenuItem } from './Menu'
 import { completionSchema, darkBackground, lightTheme } from './SqlEditor'
 import { OutputView } from './PythonOutput'
-import { addTab, openAndRun, openPracticeBook, restartPython, runPracticePython, runPracticeQuery, startPython, useLab } from './store'
+import { addTab, chooseSqlPractice, openAndRun, openPracticeBook, restartPython, runPracticePython, runPracticeQuery, startPython, useLab } from './store'
 import { followQuaeraLink } from '../core/quaeraLink'
 import './practiceNote.css'
 import { Prose, TermChips } from './Prose'
@@ -219,7 +219,7 @@ const tsqlProgress = (p: string) => (p === 'download' ? 'Getting the T-SQL trans
 
 const EXAM_ENGINE: BookEngine = {
   kind: 'exam',
-  title: 'SQL Server exam prep · a small library',
+  title: 'T-SQL practice for SQL Server · a small library',
   sections: EXAM_SECTIONS,
   tasks: EXAM_TASKS,
   useProgress: progressStore('stratalab.exam-practice.v1'),
@@ -1316,6 +1316,37 @@ export function PracticeBookPage() {
   )
 }
 
+const SQL_BOOKS = [
+  { kind: 'sql', title: 'SQL on Kaiyo Trading', who: 'For MySQL and PostgreSQL learners, or anyone getting SQL back: 43 tasks on a trading company, SELECT to window functions; the queries are T-SQL and many solutions also show the PostgreSQL form.' },
+  { kind: 'exam', title: 'Microsoft SQL Server (T-SQL)', who: 'For SQL Server learners: a small library, from SELECT to procedures and triggers, with pick-one questions and tasks that change data.' },
+] as const
+
+/** Two SQL books, one switch: where the learner is shows pressed. The choice is remembered (src/core/sqlChoice.ts), a direct link still wins. */
+function SqlSwitch({ current }: { current: 'sql' | 'exam' }) {
+  return (
+    <div role="group" aria-label="Which SQL practice" className="grid grid-cols-1 sm:grid-cols-2 gap-2 px-4 pt-3" data-testid="sql-switch">
+      {SQL_BOOKS.map((b) => {
+        const on = b.kind === current
+        return (
+          <button
+            key={b.kind}
+            type="button"
+            className="text-left rounded-lg px-3 py-2"
+            aria-pressed={on}
+            style={{ border: `1px solid ${on ? 'var(--accent)' : 'var(--line)'}`, background: on ? 'var(--accent-soft)' : 'transparent', color: 'var(--text)' }}
+            onClick={() => chooseSqlPractice(b.kind)}
+          >
+            <span className="block font-semibold">{b.title}</span>
+            <span className="block" style={{ color: 'var(--muted)', fontSize: 12 }}>
+              {b.who}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 function Page() {
   const book = useBook()
   const { sections: SECTIONS, tasks: SECTION_TASKS, useProgress } = book
@@ -1444,6 +1475,7 @@ function Page() {
             <X size={16} />
           </button>
         </header>
+        {(book.kind === 'sql' || book.kind === 'exam') && <SqlSwitch current={book.kind} />}
         <div className="md:hidden px-4 pt-3">
           <select className="field w-full" aria-label="Go to section" value={active} onChange={(e) => toSection(e.target.value)}>
             {SECTIONS.map((s) => (

@@ -28,26 +28,55 @@ async function open(page: Page) {
   await expect(page.getByTestId('sqlserver-closeness')).toContainText('How close is this to SQL Server?')
 }
 
-// Link-only on purpose (owner decision 2026-12-05): neither the Practice dialog nor the Help menu leads here, the link does.
-test('exam prep: not in Practice or Help, the link still opens it', async ({ page }) => {
+// Visible since v0.98.0 (owner 2026-12-06): Practice and Help list it, a switch at the top of both SQL books moves between them.
+test('T-SQL practice: in Practice and Help, a switch between the two books, the old link opens straight', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1'))
   await page.goto('/')
+  // the engine is ready once Practice works: the address listener (Back) is in place from then on
+  await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeEnabled()
   await page.getByRole('button', { name: 'Help', exact: true }).click()
   const help = page.getByRole('menu')
   await expect(help.getByRole('menuitem', { name: 'SQL practice on Kaiyo Trading' })).toBeVisible()
-  await expect(help.getByRole('menuitem', { name: /exam prep/i })).toHaveCount(0)
+  await expect(help.getByRole('menuitem', { name: 'T-SQL practice for SQL Server learners' })).toBeVisible()
   await help.getByRole('menuitem', { name: /Practice on the demo shop/ }).click()
   const practice = page.getByRole('dialog', { name: 'Practice' })
-  await expect(practice.getByText('SQL practice on Kaiyo Trading: one long page in T-SQL')).toBeVisible()
-  await expect(practice.getByText(/exam prep/i)).toHaveCount(0)
-  await practice.getByRole('button', { name: 'Close' }).click()
+  await expect(practice.getByText('T-SQL practice for SQL Server learners: a small library')).toBeVisible()
+  await practice.getByText('T-SQL practice for SQL Server learners: a small library').click()
+  await expect(page).toHaveURL(/#practice=exam/)
+  const sw = page.getByTestId('sql-switch')
+  await expect(sw.getByRole('button', { name: /Microsoft SQL Server/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('exam prep', { exact: false })).toHaveCount(0)
+  // the other book, then Back returns to the one we came from
+  await sw.getByRole('button', { name: /SQL on Kaiyo Trading/ }).click()
+  await expect(page).toHaveURL(/#practice=sql/)
+  await expect(page.getByTestId('sql-switch').getByRole('button', { name: /SQL on Kaiyo Trading/ })).toHaveAttribute('aria-pressed', 'true')
+  await page.goBack()
+  await expect(page).toHaveURL(/#practice=exam/)
+  await expect(page.getByTestId('sql-switch').getByRole('button', { name: /Microsoft SQL Server/ })).toHaveAttribute('aria-pressed', 'true')
+  // the last pick (a click, not Back) is remembered
+  expect(await page.evaluate(() => localStorage.getItem('stratalab.sql-practice-choice'))).toBe('sql')
   expectNoErrors()
-  // the link, opened as a classmate opens it: a fresh page
+  // the link, opened as a classmate opens it: a fresh page, straight in, even with another choice remembered
   const linked = await page.context().newPage()
+  await linked.addInitScript(() => localStorage.setItem('stratalab.sql-practice-choice', 'sql'))
   const expectNoLinkErrors = watchErrors(linked)
   await open(linked)
+  await expect(linked.getByTestId('sql-switch').getByRole('button', { name: /Microsoft SQL Server/ })).toHaveAttribute('aria-pressed', 'true')
   expectNoLinkErrors()
+  // storage that refuses and a stale value: the switch still works
+  const bad = await page.context().newPage()
+  await bad.addInitScript(() => {
+    localStorage.setItem('stratalab.welcome-seen', '1')
+    Storage.prototype.setItem = () => {
+      throw new Error('blocked')
+    }
+  })
+  const expectNoBadErrors = watchErrors(bad)
+  await bad.goto('/#practice=sql')
+  await bad.getByTestId('sql-switch').getByRole('button', { name: /Microsoft SQL Server/ }).click()
+  await expect(bad).toHaveURL(/#practice=exam/)
+  expectNoBadErrors()
 })
 
 test('exam prep: read, write, restore, transaction, pick one', async ({ page }) => {
