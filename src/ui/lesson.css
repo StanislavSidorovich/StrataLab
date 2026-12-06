@@ -342,3 +342,13 @@
 /* an error or a note beside the right option wraps at a reading width instead of taking the row's whole width (max-content) */
 .lesson-answer-row.note { grid-template-columns: minmax(18rem, 1fr) fit-content(42%); }
 .lesson-answer-result [data-testid="pick-error"], .lesson-answer-result .lesson-pick > .lesson-muted, .lesson-answer-result > .lesson-muted, .lesson-answer-result .lesson-pick-mssql { max-width: 26rem; }
+
+/* A question's text with line breaks (Stem in LessonPage.tsx): each text line kept, the lines that read as SQL in one code block that
+   wraps its long lines. The slide first steps its text down (useFitScreen); only at its smallest step does a block taller than 40% of
+   the window scroll inside itself, so the slide still fits one screen. */
+.lesson-q-line { display: block; white-space: pre-wrap; }
+.lesson-q-code { margin: 6px 0; padding: 6px 12px; border-radius: 6px; background: var(--panel-2); font-size: 20px; font-weight: 500; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; }
+.lesson-fit .lesson-q-code { font-size: calc(20px * var(--fit, 1)); }
+.lesson-fit[data-fit-last] .lesson-q-code { max-height: 40vh; }
+.lesson-revealed .lesson-q-small .lesson-q-code { font-size: calc(13px * var(--fit, 1)); margin: 4px 0; padding: 4px 10px; max-height: 40vh; }
+@media (max-width: 760px) { .lesson-q-code { font-size: 15px; } }

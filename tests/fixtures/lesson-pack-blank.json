@@ -1,0 +1,55 @@
+{
+  "format": "quaera-lesson-pack",
+  "version": 1,
+  "id": "demo-shop-blank",
+  "title": "Demo shop: fill the blank (example pack)",
+  "author": "Quaera Lab",
+  "schema": "demo",
+  "questions": [
+    {
+      "id": "b1",
+      "topic": "WHERE or HAVING",
+      "length": "short",
+      "section": "Aggregation",
+      "level": "easy",
+      "star": true,
+      "question": "Customers with more than three orders. Which word fills the blank?\nSELECT customer_id, COUNT(*) AS orders\nFROM orders\nGROUP BY customer_id\n____ COUNT(*) > 3;",
+      "right": 1,
+      "why": "A condition on COUNT(*) filters groups, so it is HAVING; WHERE filters rows before the groups are made.",
+      "options": [
+        { "text": "WHERE", "sql": "SELECT customer_id, COUNT(*) AS orders FROM orders GROUP BY customer_id WHERE COUNT(*) > 3;", "mssql": "Msg 156, Level 15: Incorrect syntax near the keyword 'WHERE'.", "why": "WHERE cannot follow GROUP BY, and it cannot test COUNT(*)." },
+        { "text": "HAVING", "sql": "SELECT customer_id, COUNT(*) AS orders\nFROM orders\nGROUP BY customer_id\nHAVING COUNT(*) > 3;", "why": "Right: one row per customer who ordered more than three times." },
+        { "text": "ORDER BY", "sql": "SELECT customer_id, COUNT(*) AS orders FROM orders GROUP BY customer_id ORDER BY COUNT(*) > 3;", "why": "ORDER BY sorts; it keeps every customer." }
+      ]
+    },
+    {
+      "id": "b2",
+      "topic": "Reading a longer query",
+      "length": "long",
+      "section": "Joins",
+      "level": "medium",
+      "question": "Read the query.   \r\nHow many rows does it return?\r\nSELECT c.city,\r\n       COUNT(DISTINCT c.customer_id) AS customers,\r\n       COUNT(o.order_id) AS orders\r\nFROM customers c\r\nLEFT JOIN orders o\r\n  ON o.customer_id = c.customer_id\r\n AND o.status = 'delivered'\r\nWHERE c.city IS NOT NULL\r\nGROUP BY c.city\r\nHAVING COUNT(o.order_id) >= 0\r\nORDER BY customers DESC, c.city;\r\nThe `LEFT JOIN` keeps customers with no delivered order.",
+      "right": 0,
+      "why": "One row per city that has customers: the LEFT JOIN keeps every customer and HAVING >= 0 drops no group.",
+      "options": [
+        { "text": "One row per city", "why": "Right: every city with a customer." },
+        { "text": "One row per delivered order", "why": "GROUP BY c.city makes one row per city." },
+        { "text": "Only cities with a delivered order", "why": "LEFT JOIN keeps the cities without one too." }
+      ]
+    },
+    {
+      "id": "b3",
+      "topic": "COUNT",
+      "length": "medium",
+      "section": "Aggregation",
+      "level": "easy",
+      "question": "No blank here: each option keeps its query under its words. Which counts the customers?",
+      "right": 0,
+      "why": "COUNT(*) on customers counts one row per customer.",
+      "options": [
+        { "text": "Count the rows of customers", "sql": "SELECT COUNT(*) AS answer FROM customers;", "why": "Right." },
+        { "text": "Count the cities", "sql": "SELECT COUNT(DISTINCT city) AS answer FROM customers;", "why": "Cities, not customers." }
+      ]
+    }
+  ]
+}

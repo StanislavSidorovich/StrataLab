@@ -4,7 +4,7 @@
 //
 // "Private" means not in the open code and not searchable. Whoever has the file or the link can read questions and answers.
 import { packText, unpackText, TooLarge } from './ddlLink'
-import type { Level, QuestionLength, WarmOption, WarmQuestion } from './lesson'
+import { BLANK_RE, WORDS_MAX, plainLines, type Level, type QuestionLength, type WarmOption, type WarmQuestion } from './lesson'
 
 export const PACK_FORMAT = 'quaera-lesson-pack'
 export const PACK_VERSION = 1
@@ -98,7 +98,7 @@ export function readPack(text: string): PackRead {
       if (!QUESTION_ID_RE.test(qid)) errors.push(`${name}: "id" should be 1 to 40 characters: letters a-z, digits and "-".`)
       else if (ids.has(qid)) errors.push(`${name}: the id "${qid}" is used twice.`)
       ids.add(qid)
-      const question = str(q.question) ? q.question.trim() : ''
+      const question = str(q.question) ? plainLines(q.question) : ''
       if (!question) errors.push(`${name}: the question text is missing.`)
       else if (question.length > 2000) errors.push(`${name}: the question is longer than 2000 characters.`)
       if (q.topic !== undefined && !str(q.topic)) errors.push(`${name}: "topic" should be text.`)
@@ -125,6 +125,8 @@ export function readPack(text: string): PackRead {
           else if (text.length > 1000) errors.push(`${name}, option ${letter}: the text is longer than 1000 characters.`)
           for (const f of ['sql', 'mssql', 'why'] as const) if (o[f] !== undefined && !str(o[f])) errors.push(`${name}, option ${letter}: "${f}" should be text.`)
           if (str(o.sql) && o.sql.length > 20_000) errors.push(`${name}, option ${letter}: the query is longer than 20000 characters.`)
+          if (BLANK_RE.test(question) && str(o.sql) && o.sql.trim() && text.length > WORDS_MAX)
+            errors.push(`${name}, option ${letter}: the question has a blank (____), so the slide shows this text in place of the query until Reveal; it is longer than ${WORDS_MAX} characters. Shorten it to the words that fill the blank.`)
           options.push({ text, why: str(o.why) ? o.why : '', ...(str(o.sql) && o.sql.trim() ? { sql: o.sql } : {}), ...(str(o.mssql) && o.mssql.trim() ? { mssql: o.mssql } : {}), ...(o.mssqlOnly === true ? { mssqlOnly: true } : {}) })
         })
       const right = q.right

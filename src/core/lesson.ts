@@ -200,15 +200,61 @@ export interface QuizOption {
   dialect?: 'tsql'
   /** a lesson pack's schema: the query's plain table names are looked up there first */
   schema?: string
+  /**
+   * The question has a blank (`____`) and this option fills it with words (`HAVING`) that carry a query: the question slide shows only
+   * the words, and the answer page the words with the query, which a click runs.
+   */
+  words?: boolean
 }
+
+/** A blank in a question's text: three or more underscores (`____`). */
+export const BLANK_RE = /_{3,}/
+
+/** The words that fill a blank are short; longer text is a description and is refused in a pack (src/core/lessonPack.ts). */
+export const WORDS_MAX = 120
+
+/** A question with a blank whose options carry queries: each such option shows its words before Reveal, its query after. */
+const fillsBlank = (question: string, o: { text: string; sql?: string }): boolean => BLANK_RE.test(question) && !!o.sql?.trim() && o.sql.trim() !== o.text.trim()
 
 /** An option that is a bit of SQL (`WHERE`, `COUNT(*)`, `s.id IS NULL`, `TOP (5) alone`) is set in the code font; a sentence is not. */
 export const looksLikeCode = (text: string): boolean =>
   /^[A-Z][A-Z ]*( \(.*\))?$/.test(text) || /^(COUNT|SUM|SELECT|TOP \(|NOT (IN|EXISTS)|<> ANY|FULL |LEFT |RIGHT |INNER |CROSS )/.test(text) || /^[a-z_][\w.]*\s*(=|==|<>|IS)\s/.test(text)
 
-export const warmOptions = (q: WarmQuestion): QuizOption[] => q.options.map((o, i) => ({ letter: LETTERS[i], text: o.text, code: looksLikeCode(o.text), sql: o.sql, why: o.why, mssql: o.mssql, mssqlOnly: o.mssqlOnly, right: i === q.right, ...(q.dialect ? { dialect: q.dialect } : {}) }))
+export const warmOptions = (q: WarmQuestion): QuizOption[] => q.options.map((o, i) => ({ letter: LETTERS[i], text: o.text, code: looksLikeCode(o.text), sql: o.sql, why: o.why, mssql: o.mssql, mssqlOnly: o.mssqlOnly, right: i === q.right, ...(q.dialect ? { dialect: q.dialect } : {}), ...(fillsBlank(q.question, o) ? { words: true } : {}) }))
 
 export const voteOptions = (q: VoteQuestion, index: number): QuizOption[] => arrange(q, index).map((o) => ({ letter: o.letter, text: o.sql, code: true, sql: o.sql, why: o.why, right: o.right, ...(q.dialect ? { dialect: q.dialect } : {}) }))
+
+/** A line of a question's text that reads as SQL: it starts with an upper-case keyword, or it is indented under such a line or starts with a blank (`____ COUNT(*) > 1`) right after one. */
+const CODE_LINE_RE = /^\s*(?:SELECT|FROM|WHERE|GROUP BY|HAVING|ORDER BY|(?:(?:LEFT|RIGHT|FULL|INNER|CROSS)(?: OUTER)? )?JOIN|ON|AND|OR|INSERT|UPDATE|DELETE|SET|VALUES|WITH|UNION|EXCEPT|INTERSECT|CASE|WHEN|ELSE|END|TOP|INTO|BEGIN|COMMIT|ROLLBACK|CREATE|ALTER|DROP|DECLARE|EXEC|IF|GO)\b|^\s*\)/
+
+/** A question's text with Windows line ends made plain and the spaces at line ends dropped (a pack written in Notepad). */
+export const plainLines = (text: string): string =>
+  text
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((l) => l.trimEnd())
+    .join('\n')
+    .trim()
+
+/**
+ * A question's text as the slide sets it: its line breaks kept, and the lines that read as SQL as one code block, so a short query in
+ * the question stays the shape it was written in. Text with no line break is one piece, as before.
+ */
+export function stemParts(text: string): { kind: 'text' | 'code'; text: string }[] {
+  const plain = plainLines(text)
+  if (!plain.includes('\n')) return [{ kind: 'text', text: plain }]
+  const out: { kind: 'text' | 'code'; text: string }[] = []
+  let inCode = false
+  for (const line of plain.split('\n')) {
+    const code: boolean = CODE_LINE_RE.test(line) || (inCode && /^(?:\s+\S|_{3,})/.test(line))
+    const kind = code ? 'code' : 'text'
+    inCode = code
+    const last = out[out.length - 1]
+    if (last && last.kind === kind) last.text += `\n${line}`
+    else out.push({ kind, text: line })
+  }
+  return out.map((p) => ({ ...p, text: p.kind === 'text' ? p.text.trim() : p.text.replace(/^\n+|\n+$/g, '') })).filter((p) => p.text.trim())
+}
 
 /**
  * An option shows a piece of a query (`GROUP BY status`), but a class needs to see the whole query around it (does it have COUNT(*)? where does it start?).

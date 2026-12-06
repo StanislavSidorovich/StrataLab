@@ -8,7 +8,7 @@ import type { Table } from 'apache-arrow'
 import { ArrowLeft, ArrowRight, CheckCircle2, Copy, Eye, FolderOpen, ListChecks, Loader2, Play, RefreshCw, Square, X, XCircle } from 'lucide-react'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
 import {
-  ANSWER_FIT_STEPS, LETTERS, LEVELS, PICK_ROWS, PLAN_MAX, WARMUP_SET, clampIndex, stepLabel, describeRun, errorLine, handShares, hashWithoutLesson, isRoomItem, lastTask, lessonFromHash, lessonHash, lessonSections, lessonTables, moreRowsText, planFromHash, queryDiff, planHash, planKey, sqlAround, voteOptions, warmOptions,
+  ANSWER_FIT_STEPS, LETTERS, LEVELS, PICK_ROWS, PLAN_MAX, WARMUP_SET, clampIndex, stepLabel, describeRun, errorLine, handShares, hashWithoutLesson, isRoomItem, lastTask, lessonFromHash, lessonHash, lessonSections, lessonTables, moreRowsText, planFromHash, queryDiff, planHash, planKey, sqlAround, stemParts, voteOptions, warmOptions,
   type HandShare, type LessonTable, type Letter, type LessonKind, type Level, type PlanCatalog, type PlanItem, type QuestionLength, type QuizOption,
 } from '../core/lesson'
 import { cancelQuery, inTransaction, query } from '../db/engine'
@@ -704,7 +704,7 @@ function useFitScreen(active: boolean) {
     }),
     [kept, step],
   )
-  return { box, end, scale: steps[step], step, api }
+  return { box, end, scale: steps[step], step, last: step === steps.length - 1, api }
 }
 
 /**
@@ -956,10 +956,10 @@ function QuizView({ qkey, crumb, question, options, why, item, nav, tables }: Qu
       >
         {!revealed ? (
           <FitContext.Provider value={fit.api}>
-          <div ref={fit.box} className="lesson-fit" style={{ '--fit': fit.scale } as CSSProperties} data-fit={fit.scale} data-testid="lesson-fit">
-            <p className="lesson-q">
-              <Prose text={question} />
-            </p>
+          <div ref={fit.box} className="lesson-fit" style={{ '--fit': fit.scale } as CSSProperties} data-fit={fit.scale} data-fit-last={fit.last || undefined} data-testid="lesson-fit">
+            <div className="lesson-q">
+              <Stem text={question} />
+            </div>
             {tables ?? <TablesUsed item={item} />}
             <div className="lesson-vote" ref={fitEnd}>
               <div className="lesson-opts">
@@ -978,9 +978,9 @@ function QuizView({ qkey, crumb, question, options, why, item, nav, tables }: Qu
           // result beside it, why, the other three as one line each (a click runs that one into the same place), and the votes on
           // each option itself (phones, or the hands typed below), so no separate chart takes height.
           <div className="lesson-revealed" ref={answerRef} style={{ '--fit': answerFit.scale } as CSSProperties} data-fit={answerFit.scale} data-rows={answerFit.rows} data-testid="lesson-answer-page">
-            <p className="lesson-q-small">
-              <Prose text={question} />
-            </p>
+            <div className="lesson-q-small">
+              <Stem text={question} />
+            </div>
             <h3 className="lesson-answer">
               {rightOpt.letter} is right.
               {votes.total > 0 && <span className="lesson-answer-votes"> {votes.right}% of {votes.label} chose it.</span>}
@@ -1082,10 +1082,36 @@ function VoteBody({ children, status }: { children: ReactNode; /** the vote coun
 }
 
 /**
+ * A question's text: its line breaks kept, the lines that read as SQL in one code block (a short query in a pack question keeps the
+ * shape it was written in), the rest as running text with `code` in backticks.
+ */
+function Stem({ text }: { text: string }) {
+  const parts = stemParts(text)
+  if (parts.length === 1 && parts[0].kind === 'text') return <Prose text={parts[0].text} />
+  return (
+    <>
+      {parts.map((p, i) =>
+        p.kind === 'code' ? (
+          <pre key={i} className="mono lesson-q-code" data-testid="stem-code">
+            {p.text}
+          </pre>
+        ) : (
+          <span key={i} className="lesson-q-line">
+            <Prose text={p.text} />
+          </span>
+        ),
+      )}
+    </>
+  )
+}
+
+/**
  * One option's text. A piece of a query (`GROUP BY status`) is set inside the whole query with the piece marked, so the class sees where the
  * query starts and what else it holds (SELECT, COUNT(*)). A description (`TOP (5) alone`) keeps its words and gets the query under them.
  */
-function OptionBody({ option: o }: { option: QuizOption }) {
+function OptionBody({ option: o, answer = false }: { option: QuizOption; /** on the answer page (after Reveal) */ answer?: boolean }) {
+  // a blank's words (`HAVING`): only the words until Reveal, so the slide reads fast; the query comes with the answer
+  if (o.words && !answer) return o.code ? <pre className="mono">{o.text}</pre> : <div className="lesson-opt-text"><Prose text={o.text} /></div>
   const parts = sqlAround(o.sql, o.text)
   if (parts) {
     return (
@@ -1161,7 +1187,7 @@ function OptionCard({ option: o, picked, onChoose, line = false, share, rightSql
         </>
       ) : (
         <>
-          <OptionBody option={o} />
+          <OptionBody option={o} answer />
           <ShareBadge share={share} right={o.right} />
         </>
       )}

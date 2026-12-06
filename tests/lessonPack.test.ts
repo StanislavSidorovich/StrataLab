@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadPyodide, type PyodideInterface } from 'pyodide'
 import { PACK_FORMAT, PACK_ID_RE, PACK_MAX_BYTES, decodePack, encodePack, fileTooLarge, hashWithoutPack, isWriteSql, packDataFromHash, packInFileOrder, packItemKey, packLinkText, readPack, rolledBack, type LessonPack } from '../src/core/lessonPack'
-import { hashWithoutLesson, isPackKey, isRoomItem, lessonFromHash, parsePlan, planFromHash, planHash, planKey, type PlanCatalog, type PlanItem } from '../src/core/lesson'
+import { BLANK_RE, WORDS_MAX, hashWithoutLesson, isPackKey, stemParts, warmOptions, isRoomItem, lessonFromHash, parsePlan, planFromHash, planHash, planKey, type PlanCatalog, type PlanItem } from '../src/core/lesson'
 import { computeScores, scoresCsv, type ScoresData } from '../src/core/lessonScores'
 import { compareResults, type ResultData } from '../src/core/check'
 import { resultRows } from '../src/db/export'
@@ -18,6 +18,7 @@ import { planSchema, resultItems, stripTables } from '../src/ui/LessonPlanSlides
 
 const require = createRequire(import.meta.url)
 const FIXTURE = readFileSync('tests/fixtures/lesson-pack-demo.json', 'utf8')
+const BLANK = readFileSync('tests/fixtures/lesson-pack-blank.json', 'utf8')
 
 /** A small valid pack as an object, to break one thing at a time. */
 const base = () => ({
@@ -122,6 +123,62 @@ describe('reading a pack file', () => {
     expect(PACK_ID_RE.test(id)).toBe(true)
     expect(packItemKey(id, 200).length).toBeLessThanOrEqual(40)
     expect(packItemKey(id, 200)).toMatch(/^[A-Za-z0-9:_-]+$/) // supabase/0001's key rule
+  })
+})
+
+describe('fill the blank and line breaks (v0.97.1)', () => {
+  it('a blank question shows the words of an option with a query; the answer page gets the query', () => {
+    const p = packOf(BLANK)
+    const [b1, b2, b3] = p.questions
+    expect(BLANK_RE.test(b1.question)).toBe(true)
+    const o = warmOptions(b1)
+    expect(o.map((x) => x.words)).toEqual([true, true, true])
+    expect(o.map((x) => x.text)).toEqual(['WHERE', 'HAVING', 'ORDER BY'])
+    expect(o[1].sql).toContain('HAVING COUNT(*) > 3')
+    // no blank: unchanged (query under the words); an option without a query: plain words
+    expect(warmOptions(b3).some((x) => x.words)).toBe(false)
+    expect(warmOptions(b2).some((x) => x.words)).toBe(false)
+  })
+  it('the demo pack: its `___` question now shows words; an option whose text is its whole query keeps the old shape', () => {
+    const p = packOf(FIXTURE)
+    expect(warmOptions(p.questions[2]).every((x) => x.words)).toBe(true)
+    const whole = { ...base().questions[0], question: 'Pick ____.', options: [{ text: 'SELECT 1;', sql: 'SELECT 1;', why: '' }, { text: 'B', why: '' }] }
+    expect(warmOptions(packOf({ ...base(), questions: [whole] }).questions[0]).map((x) => !!x.words)).toEqual([false, false])
+  })
+  it('a blank with no queries anywhere is plain text, as before', () => {
+    const q = packOf({ ...base(), questions: [{ id: 'n', question: 'SELECT ____ FROM t;', right: 0, options: [{ text: 'a' }, { text: 'b' }] }] }).questions[0]
+    expect(warmOptions(q).some((x) => x.words)).toBe(false)
+  })
+  it('refuses a blank whose words are too long, and an empty text as before', () => {
+    const long = 'x'.repeat(WORDS_MAX + 1)
+    const v = { ...base(), questions: [{ id: 'l', question: 'Fill ____ in.', right: 0, options: [{ text: long, sql: 'SELECT 1;' }, { text: '   ', sql: 'SELECT 2;' }] }] }
+    const errs = errorsOf(v)
+    expect(errs).toContain(`Question 1 (l), option A: the question has a blank (____), so the slide shows this text in place of the query until Reveal; it is longer than ${WORDS_MAX} characters. Shorten it to the words that fill the blank.`)
+    expect(errs).toContain('Question 1 (l), option B: the text is missing.')
+    // the same long text without a blank, or without a query, is fine
+    expect(errorsOf({ ...v, questions: [{ ...v.questions[0], question: 'No blank.', options: [{ text: long, sql: 'SELECT 1;' }, { text: 'B' }] }] })).toEqual([])
+    expect(errorsOf({ ...v, questions: [{ ...v.questions[0], options: [{ text: long }, { text: 'B' }] }] })).toEqual([])
+  })
+  it('keeps line breaks: CRLF read as one break, spaces at line ends dropped, SQL lines as one code block', () => {
+    const b2 = packOf(BLANK).questions[1]
+    expect(b2.question).not.toMatch(/\r|[ \t]\n/)
+    const parts = stemParts(b2.question)
+    expect(parts.map((x) => x.kind)).toEqual(['text', 'code', 'text'])
+    expect(parts[0].text).toBe('Read the query.\nHow many rows does it return?')
+    expect(parts[1].text.split('\n')).toHaveLength(11)
+    expect(parts[1].text).toContain('\n       COUNT(DISTINCT c.customer_id) AS customers,')
+    expect(parts[1].text).toContain('\n  ON o.customer_id = c.customer_id')
+    expect(parts[2].text).toBe('The `LEFT JOIN` keeps customers with no delivered order.')
+    // a line that starts with the blank, right after SQL, belongs to the code block
+    expect(stemParts(packOf(BLANK).questions[0].question)).toEqual([
+      { kind: 'text', text: 'Customers with more than three orders. Which word fills the blank?' },
+      { kind: 'code', text: 'SELECT customer_id, COUNT(*) AS orders\nFROM orders\nGROUP BY customer_id\n____ COUNT(*) > 3;' },
+    ])
+    expect(stemParts('Pick one.\r\n\r\n\r\nSELECT 1;  ')).toEqual([{ kind: 'text', text: 'Pick one.' }, { kind: 'code', text: 'SELECT 1;' }])
+  })
+  it('a question without a line break is one piece of text, as before (inline `code` included)', () => {
+    expect(stemParts('What does `SELECT 1` return?')).toEqual([{ kind: 'text', text: 'What does `SELECT 1` return?' }])
+    expect(stemParts('Select the right one\nand explain.')).toEqual([{ kind: 'text', text: 'Select the right one\nand explain.' }])
   })
 })
 
@@ -271,8 +328,9 @@ describe('the example pack on the demo shop data', () => {
   const isError = (r: ReturnType<typeof attempt>): r is { error: string } => 'error' in r
 
   it('every right option answers; every wrong one fails or answers differently; an SQL Server line only where it fails here', () => {
-    for (const q of packOf(FIXTURE).questions) {
+    for (const q of [...packOf(FIXTURE).questions, ...packOf(BLANK).questions]) {
       const right = q.options[q.right]
+      if (!right.sql) continue // a question answered by words alone (lesson-pack-blank b2)
       const good = attempt(right.sql!)
       expect(isError(good) ? good.error : 'ok', `${q.id}: right option`).toBe('ok')
       q.options.forEach((o, i) => {

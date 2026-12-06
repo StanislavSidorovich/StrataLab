@@ -145,3 +145,33 @@ with fewest picks, then a seed (Shuffle draws a new one). It replaces the ticks 
 (slides, other kinds), keeps the room a plan has (20 items) and file order. Summary line from what is ticked now, so a hand
 untick updates it: "12 questions, ≈14 min: 6 quick, 4 medium, 2 long". Notes: a short length, a pool smaller than the minutes
 ("All 6 questions are ticked, ≈7 min: fewer than 10 minutes."), the plan's limit, minutes too few for one question.
+
+## Fill the blank and line breaks (v0.97.1, 2026-12-06)
+
+No new field; still format version 1, and every file that opened before opens the same.
+
+- **A question with a blank** (three or more underscores, `____`, in `question`): an option that has a `sql` different from its
+  `text` shows only its `text` (the words that fill the blank, `HAVING`) on the question slide, so the class reads the words, not
+  four whole queries. After Reveal the answer page shows the right option's words with its query (the words marked inside it when
+  they are in it as written, else the query under them), and a click on any option runs its query as before (the pack's schema,
+  `BEGIN … ROLLBACK` around a change). The phones still show letters only.
+- An option with no `sql`, or whose `text` is its whole query, keeps the old behaviour. So does any question without a blank: its
+  options show their query under the words, as before. A blank with no queries on its options is plain text, as before.
+- `text` is required, so a blank's words are never empty (an empty or all-spaces `text` is refused, as before). In a question with
+  a blank, an option with a query whose `text` is longer than 120 characters is refused (`readPack` lists it): shorten it to the
+  words, or drop the blank to keep a description with its query under it.
+- **Line breaks in `question` are kept** on the slide and on the answer page. Windows line ends (`\r\n`) are read as one break and
+  spaces at line ends are dropped. Lines that read as SQL (they start with an upper-case keyword such as `SELECT`, `FROM`, `WHERE`,
+  `GROUP BY`, `HAVING`, `JOIN`, `ON`, `AND`, `DELETE`, `UPDATE`, or a `)`, and the lines under them that are indented or start with
+  the blank) form one code block;
+  the other lines stay running text with `code` in backticks. Text stays text: no HTML. A long line wraps; a code block taller than
+  40% of the window scrolls inside itself (the slide first steps its text down), so the slide still fits one screen. A question with no line break is shown as before.
+
+Example (the demo shop's own fixture, `tests/fixtures/lesson-pack-blank.json`):
+
+```json
+{ "id": "b1", "question": "Customers with more than three orders. Which word fills the blank?\nSELECT customer_id, COUNT(*) AS orders\nFROM orders\nGROUP BY customer_id\n____ COUNT(*) > 3;",
+  "right": 1,
+  "options": [ { "text": "WHERE", "sql": "SELECT customer_id, COUNT(*) AS orders FROM orders GROUP BY customer_id WHERE COUNT(*) > 3;", "why": "…" },
+               { "text": "HAVING", "sql": "SELECT customer_id, COUNT(*) AS orders FROM orders GROUP BY customer_id HAVING COUNT(*) > 3;", "why": "…" } ] }
+```
