@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { LETTERS, arrange, warmOptions, planKey, stepLabel, type LessonTable, type PlanItem } from '../core/lesson'
 import { rightQuery } from '../core/lessonFill'
 import { HANDS_KEY, computeResults, readHands, shortText, sourceText, type HandsStore, type ResultItem } from '../core/lessonResults'
-import { linkText, schemaOf, tablesOfQueries } from '../core/lessonSchema'
+import { linkText, schemaOf, tablesOfQueries, type SchemaTable } from '../core/lessonSchema'
 import { ApiError, fillRead, readScores, roomSummary } from '../core/voteApi'
 import { computeScores, scoresCsv, scoresFileName, type ScoresData } from '../core/lessonScores'
 import type { FillRow } from '../core/lessonFill'
@@ -173,7 +173,7 @@ function SlideBar({ crumb, nav }: { crumb: string; nav: SlideNav }) {
 }
 
 /** `course`: what the slide shows when the plan's tables are a course schema (a question pack), drawn by LessonPage from the database. */
-export function SchemaSlide({ items, nav, course }: { items: readonly PlanItem[]; nav: SlideNav; course?: ReactNode }) {
+export function SchemaSlide({ items, nav, course, model }: { items: readonly PlanItem[]; nav: SlideNav; course?: ReactNode; /** draws the plan's own tables as a data model (LessonPage); the plain cards without it */ model?: (tables: SchemaTable[]) => ReactNode }) {
   const tables = useMemo(() => planSchema(items), [items])
   const shown = new Set(tables.map((t) => t.name))
   return (
@@ -181,8 +181,9 @@ export function SchemaSlide({ items, nav, course }: { items: readonly PlanItem[]
       <SlideBar crumb="The tables" nav={nav} />
       <div className="lesson-body" data-testid="schema-slide">
         {tables.length === 0 && course}
+        {model && tables.length > 0 ? model(tables) : null}
         <div className="lesson-schema">
-          {tables.map((t) => (
+          {(model ? [] : tables).map((t) => (
             <section key={t.name} className="lesson-fold lesson-schema-card" data-testid={`schema-${t.name}`}>
               <h3 className="mono">{t.name}</h3>
               <div className="lesson-muted">one row: {t.row}</div>

@@ -5,7 +5,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLab } from './store'
 import { usePack } from './lessonPackStore'
 import { query } from '../db/engine'
-import { onlyPackTables, packCards, packLayers, packOwnTables, scriptColumnTypes, scriptForeignKeys, shortType, toNames, type PackCard, type PackConstraint } from '../core/packSchema'
+import type { SchemaTable } from '../core/lessonSchema'
+import { onlyPackTables, packCards, packLayers, packOwnTables, scriptColumnTypes, scriptForeignKeys, shortType, staticCards, toNames, type PackCard, type PackConstraint } from '../core/packSchema'
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
@@ -73,6 +74,16 @@ interface Line {
   d: string
   from: [number, number]
   to: [number, number]
+}
+
+/** Lab's own tables (the demo shop or Kaiyo Trading) as the same data model a pack gets: boxes, keys, a line for each link. */
+export function LabModel({ tables, schema }: { tables: readonly SchemaTable[]; schema: 'demo' | 'quaera' }) {
+  const loaded = useLab((s) => s.tables)
+  const cards = useMemo(() => {
+    const mine = loaded.filter((t) => t.schema === schema)
+    return staticCards(tables, (t, c) => mine.find((x) => x.name === t)?.columns.find((k) => k.name === c)?.type ?? '')
+  }, [tables, loaded, schema])
+  return <PackModel cards={cards} />
 }
 
 function PackModel({ cards, setup }: { cards: PackCard[]; setup?: string }) {

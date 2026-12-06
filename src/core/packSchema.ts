@@ -46,6 +46,23 @@ export function packCards(tables: readonly { name: string; columns: readonly Pac
   })
 }
 
+/**
+ * Cards for Lab's own tables (the demo shop, Kaiyo Trading), whose keys and links are written down in the lesson data rather than read
+ * from the database: the same shape as `packCards`, so the schema slide draws them as the pack's model. The key is the first column;
+ * `typeOf` gives a column's type ('' when the tables are not loaded yet).
+ */
+export function staticCards(
+  tables: readonly { name: string; columns: readonly string[]; key: string; links: readonly { from: string; to: string; toColumn: string }[] }[],
+  typeOf: (table: string, column: string) => string = () => '',
+): PackCard[] {
+  return tables.map((t) => ({
+    name: t.name,
+    columns: t.columns.map((c) => ({ name: c, type: typeOf(t.name, c) })),
+    key: [t.key],
+    links: t.links.map((l) => ({ columns: [l.from], to: l.to, toColumns: [l.toColumn] })),
+  }))
+}
+
 /** "CONCERTS.IDFESTIVAL → FESTIVALS" (the target column only when its name differs). */
 export function packLinkText(table: string, l: PackLink): string {
   const from = l.columns.join(', ')

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { packCards, packLinkText, packTablesLoaded, packTablesNeeded, packTablesUsed, packOwnTables, onlyPackTables, scriptForeignKeys, toNames } from '../src/core/packSchema'
+import { packCards, packLinkText, packTablesLoaded, packTablesNeeded, packTablesUsed, packOwnTables, onlyPackTables, scriptForeignKeys, staticCards, toNames } from '../src/core/packSchema'
 
 const tables = [
   { name: 'FESTIVALS', columns: [{ name: 'IDFESTIVAL', type: 'INTEGER' }, { name: 'NAME', type: 'VARCHAR' }] },
@@ -136,5 +136,22 @@ describe('packOwnTables / onlyPackTables: the model slide shows the pack, not le
     )
     expect(cards.map((c) => c.name)).toEqual(['ARTISTS', 'CONCERTS'])
     expect(cards.flatMap((c) => c.links.map((l) => l.to))).toEqual(['ARTISTS'])
+  })
+})
+
+describe('staticCards (Lab\'s own tables as the pack\'s model)', () => {
+  it('keeps the key, the links and the columns; types come from the loader or stay empty', () => {
+    const cards = staticCards(
+      [
+        { name: 'orders', columns: ['order_id', 'customer_id'], key: 'order_id', links: [{ from: 'customer_id', to: 'customers', toColumn: 'customer_id' }] },
+        { name: 'customers', columns: ['customer_id'], key: 'customer_id', links: [] },
+      ],
+      (t, c) => (t === 'orders' && c === 'order_id' ? 'INTEGER' : ''),
+    )
+    expect(cards.map((c) => c.name)).toEqual(['orders', 'customers'])
+    expect(cards[0].key).toEqual(['order_id'])
+    expect(cards[0].links).toEqual([{ columns: ['customer_id'], to: 'customers', toColumns: ['customer_id'] }])
+    expect(cards[0].columns).toEqual([{ name: 'order_id', type: 'INTEGER' }, { name: 'customer_id', type: '' }])
+    expect(staticCards([])).toEqual([])
   })
 })

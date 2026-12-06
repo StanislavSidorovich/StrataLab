@@ -32,7 +32,7 @@ import { openCourseScript } from './CourseScriptDialog'
 import { PHONE_MAX_WIDTH, boardZoom } from '../core/boardZoom'
 import { takeLessonOrigin } from './lessonOrigin'
 import { packTablesLoaded, packTablesNeeded, packTablesUsed } from '../core/packSchema'
-import { PackSchema, usePackCards } from './PackSchema'
+import { LabModel, PackSchema, usePackCards } from './PackSchema'
 import { currentPack } from './lessonPackStore'
 import { LENGTHS, LENGTH_LABEL, LENGTH_SECONDS, MIX_PRESETS, QUIZ_DEFAULT_MINUTES, QUIZ_MAX_MINUTES, QUIZ_MIN_MINUTES, REVEAL_SECONDS, buildQuiz, lengthOf, minutesProblem, mixProblem, newSeed, quizSummary, type Mix, type MixPreset, type QuizCandidate } from '../core/quizBuild'
 import './lesson.css'
@@ -594,31 +594,41 @@ function TablesList({ tables, schema, rowsShown = 2, quiet = false }: { tables: 
 }
 
 const TABLES_OPEN_KEY = 'stratalab.lesson.tables-used.open'
-let tablesOpenMemory = false // where sessionStorage is not available: kept for this page load
+let tablesOpenMemory = true // where sessionStorage is not available: kept for this page load
 
-function readTablesOpen(): boolean {
-  try {
-    const v = sessionStorage.getItem(TABLES_OPEN_KEY)
-    return v === null ? tablesOpenMemory : v === '1'
-  } catch {
-    return tablesOpenMemory
-  }
-}
+/** The first rows of one of Lab's own tables (the demo shop or Kaiyo Trading), loaded on first use. */
+const peekLab = (schema: 'demo' | 'quaera') => async (name: string): Promise<Table> => (await runPracticeQuery(`SELECT TOP (2) * FROM ${schema}.${name};`, `lesson-peek-${name}`, () => false, undefined, {}, false, undefined)).table
+const PEEK = { demo: peekLab('demo'), quaera: peekLab('quaera') }
 
-/** "Tables used (2)" under a question on the projector: folded by default, the choice is kept for the session. */
+/**
+ * "Tables used: customers, orders" under a built-in question, as under a pack's: only the tables the question's queries name, each with
+ * its key and its first 2 rows (PackSamples). Open by default, the choice is kept for the session; the slide's fit (useFitScreen) folds it
+ * when the question and the options would not fit one screen with it. A question that names no table shows nothing.
+ */
 function TablesUsed({ item }: { item: PlanItem }) {
   const { schema, tables } = useMemo(() => stripTables(item), [item])
-  const [open, setOpen] = useState(readTablesOpen)
+  const fit = useContext(FitContext)
+  const [open, setOpen] = useState(() => {
+    try {
+      const v = sessionStorage.getItem(TABLES_OPEN_KEY)
+      return v === null ? tablesOpenMemory : v === '1'
+    } catch {
+      return tablesOpenMemory
+    }
+  })
   const ready = useLab((s) => s.engine.status === 'ready')
   if (tables.length === 0) return null
+  const shown = open && !fit.foldTables
   return (
     <details
-      className="lesson-fold lesson-used"
-      open={open}
+      className="lesson-fold lesson-used lesson-used-pack"
+      open={shown}
       data-testid="tables-used"
       onToggle={(e) => {
         const now = e.currentTarget.open
+        if (now === shown) return
         setOpen(now)
+        if (now) fit.keepTables() // opened by hand: the teacher wants them, the fit shrinks the text instead
         tablesOpenMemory = now
         try {
           sessionStorage.setItem(TABLES_OPEN_KEY, now ? '1' : '0')
@@ -627,8 +637,10 @@ function TablesUsed({ item }: { item: PlanItem }) {
         }
       }}
     >
-      <summary>Tables used ({tables.length})</summary>
-      {open && (ready ? <TablesList tables={tables} schema={schema} rowsShown={2} quiet /> : <div className="lesson-muted" data-testid="tables-used-loading">Loading tables…</div>)}
+      <summary>
+        Tables used: <span className="mono">{tables.map((t) => t.name).join(', ')}</span>
+      </summary>
+      {shown && (ready ? <PackSamples tables={tables} schema={schema} load={PEEK[schema]} /> : <div className="lesson-muted" data-testid="tables-used-loading">Loading tables…</div>)}
     </details>
   )
 }
@@ -1494,7 +1506,7 @@ function PackTablesUsed({ pack, sqls }: { pack: LessonPack; sqls: readonly strin
  * The first 2 rows of each table a pack question uses, as small plain tables side by side: column names (the key underlined) and two
  * rows, no type line, so the strip costs three short lines of height. A table that cannot be read says so in one line.
  */
-function PackSamples({ tables, schema }: { tables: ListedTable[]; schema: string }) {
+function PackSamples({ tables, schema, load }: { tables: ListedTable[]; schema: string; /** how to read a table's first rows when not straight from DuckDB (Lab's own tables load on first use) */ load?: (name: string) => Promise<Table> }) {
   const names = tables.map((t) => t.name).join(',')
   const [rows, setRows] = useState<Record<string, ResultData | { error: string }>>({})
   const [attempt, setAttempt] = useState(0)
@@ -1505,7 +1517,7 @@ function PackSamples({ tables, schema }: { tables: ListedTable[]; schema: string
       for (const name of names.split(',')) {
         try {
           // straight to DuckDB (the names come from its catalog): no T-SQL translation, so the rows show before the translator loads
-          const table = await query(`SELECT * FROM "${schema.replace(/"/g, '""')}"."${name.replace(/"/g, '""')}" LIMIT 2`)
+          const table = load ? await load(name) : await query(`SELECT * FROM "${schema.replace(/"/g, '""')}"."${name.replace(/"/g, '""')}" LIMIT 2`)
           if (!off) setRows((r) => ({ ...r, [name]: resultRows(table, 2) }))
         } catch (e) {
           if (!off) setRows((r) => ({ ...r, [name]: { error: errorLine(e instanceof Error ? e.message : String(e)) } }))
@@ -1515,7 +1527,7 @@ function PackSamples({ tables, schema }: { tables: ListedTable[]; schema: string
     return () => {
       off = true
     }
-  }, [names, schema, attempt])
+  }, [names, schema, attempt, load])
   return (
     <div className="pack-samples" data-testid="lesson-tables">
       {tables.map((t) => {
@@ -1695,7 +1707,8 @@ function PlanRun({ items, at, skipped, needPack, capped, checkOn, goPlan }: { it
   const pack = usePack((s) => s.pack)
   const section = it.kind === 'w' || it.kind === 'd' || it.kind === 'f' || it.kind === 's' || it.kind === 'r' || it.kind === 'p' ? undefined : SECTIONS.find((s) => s.id === it.set)
   let body = null
-  if (it.kind === 's') body = <SchemaSlide key="s" items={items} nav={nav} course={<PackSchema schema={currentPack()?.schema ?? 'main'} setup={currentPack()?.setup} />} />
+  if (it.kind === 's')
+    body = <SchemaSlide key="s" items={items} nav={nav} course={<PackSchema schema={currentPack()?.schema ?? 'main'} setup={currentPack()?.setup} />} model={(tables) => <LabModel tables={tables} schema={isShopPlan(items) ? 'demo' : 'quaera'} />} />
   else if (it.kind === 'r') body = <ResultsSlide key="r" items={items} nav={nav} goStep={(m) => goPlan(items, m)} />
   else if (it.kind === 'w') body = <WarmView key={`w${it.n}`} q={it.n} count={WARMUP.length} nav={nav} />
   else if (it.kind === 'd') body = <ShopView key={`d${it.n}`} q={it.n} nav={nav} />
