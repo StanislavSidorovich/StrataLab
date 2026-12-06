@@ -34,6 +34,8 @@ import { takeLessonOrigin } from './lessonOrigin'
 import { packTablesLoaded, packTablesNeeded, packTablesUsed } from '../core/packSchema'
 import { LabModel, PackSchema, usePackCards } from './PackSchema'
 import { currentPack } from './lessonPackStore'
+import { sourceOf } from '../core/planBuild'
+import { buildWhole, foreignSources, lessonsText, planLine } from '../core/planBuild'
 import { LENGTHS, LENGTH_LABEL, LENGTH_SECONDS, MIX_PRESETS, QUIZ_DEFAULT_MINUTES, QUIZ_MAX_MINUTES, QUIZ_MIN_MINUTES, REVEAL_SECONDS, buildQuiz, lengthOf, minutesProblem, mixProblem, newSeed, quizSummary, type Mix, type MixPreset, type QuizCandidate } from '../core/quizBuild'
 import './lesson.css'
 
@@ -1807,6 +1809,7 @@ export function planMinutes(items: readonly PlanItem[]): number {
     else if (it.kind === 'd') sec += LENGTH_SECONDS[lengthOf(SHOP_VOTES[it.n - 1] ?? {})] + REVEAL_SECONDS
     else if (it.kind === 'f') sec += 90 + REVEAL_SECONDS
     else if (it.kind === 't') sec += 120
+    else if (it.kind === 'p') sec += LENGTH_SECONDS[lengthOf(currentPack()?.id === it.pack ? (currentPack()?.questions[it.n - 1] ?? {}) : {})] + REVEAL_SECONDS
     else sec += 30
   }
   return Math.max(1, Math.round(sec / 60))
@@ -1854,6 +1857,8 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
   const [length, setLength] = useState<'' | QuestionLength>('')
   const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set())
   const [copied, setCopied] = useState<'' | 'ok' | 'fail'>('')
+  // the plan a Build replaced, for Undo (this visit only)
+  const [replaced, setReplaced] = useState<{ prev: PlanItem[]; text: string } | null>(null)
   const linkRef = useRef<HTMLInputElement>(null)
   // the pack's ★ questions are ticked when it opens; a pack that is closed or replaced takes its ticks with it
   const packSeen = useRef(pack)
@@ -1861,7 +1866,9 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
     if (packSeen.current === pack) return
     packSeen.current = pack
     setCopied('')
-    setSel((s) => (pack ? starred(pack, s) : s.filter((x) => x.kind !== 'p')))
+    setReplaced(null)
+    // a pack opened over a plan of another source does not mix into it: the page says so (see `foreign`), Build or Clear decides
+    setSel((s) => (pack ? (foreignSources(s, new Set([`p:${pack.id}`])).length ? s.filter((x) => x.kind !== 'p' || (x.pack === pack.id && x.n <= pack.questions.length)) : starred(pack, s)) : s.filter((x) => x.kind !== 'p')))
   }, [pack])
   const ordered = useMemo(() => packInFileOrder(sel, (x) => (x.kind === 'p' ? x.n : null)), [sel])
   const keys = ordered.map(planKey)
@@ -1893,10 +1900,12 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
   const shown = useMemo(() => all.filter((r) => (!level || r.level === level) && (!length || r.length === length)), [all, level, length])
   const toggle = (row: PlanRow) => {
     setCopied('')
+    setReplaced(null)
     setSel((s) => (s.some((x) => planKey(x) === row.key) ? s.filter((x) => planKey(x) !== row.key) : s.length >= PLAN_MAX ? s : row.item.kind === 'r' ? [...s, row.item] : addBeforeResults(s, [row.item])))
   }
   const setAllPack = (on: boolean) => {
     setCopied('')
+    setReplaced(null)
     setSel((s) => {
       const rest = s.filter((x) => x.kind !== 'p')
       if (!on) return rest
@@ -1905,19 +1914,26 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
       return addBeforeResults(s, add.slice(0, Math.max(0, PLAN_MAX - s.length)))
     })
   }
+  const foreign = pack ? foreignSources(sel, new Set([`p:${pack.id}`])) : []
   const quizBox = (
     <QuizBox
       pack={pack}
       rows={all}
       sel={sel}
       untagged={packUntagged}
-      onPick={(sourceKeys, picked) => {
+      replaced={replaced}
+      onUndo={() => {
+        if (!replaced) return
         setCopied('')
-        setSel((s) => {
-          const kept = s.filter((x) => !sourceKeys.has(planKey(x)))
-          const items = all.filter((r) => picked.includes(r.key)).map((r) => r.item)
-          return addBeforeResults(kept, items)
-        })
+        setSel(replaced.prev)
+        setReplaced(null)
+      }}
+      onBuild={(picked) => {
+        setCopied('')
+        const built = all.filter((r) => picked.includes(r.key)).map((r) => r.item)
+        const others = foreignSources(sel, new Set(built.map((x) => sourceOf(x) ?? '')))
+        setSel(buildWhole(sel, built, PLAN_MAX))
+        setReplaced(others.length ? { prev: sel, text: `Replaced ${lessonsText(others, pack).replace(/ lessons?$/, '')} plan (${sel.length} item${sel.length === 1 ? '' : 's'}).` } : null)
       }}
     />
   )
@@ -1951,10 +1967,20 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
           For a lecturer's dataset (for example Music Festivals): load the <span className="mono">*.lesson-pack.json</span> file, then build a quiz for the minutes you have. With a pack, phones answer A–D only (no fill or drag).
         </p>
         <PackBox />
+        {pack && foreign.length > 0 && (
+          <div className="lesson-plannote" role="status" data-testid="pack-foreign">
+            Your plan still has {lessonsText(foreign, pack)}. Build a quiz from this pack, or{' '}
+            <button className="btn btn-ghost" onClick={() => { setReplaced(null); setSel([]) }} data-testid="pack-foreign-clear">
+              Clear the plan
+            </button>
+            .
+          </div>
+        )}
         {pack && quizBox}
       </section>
       <h3>Your plan</h3>
       <div className="lesson-planbox">
+        {sel.length > 0 && <div data-testid="plan-source"><b>{planLine(ordered, pack, planMinutes)}</b></div>}
         <div>
           <b data-testid="plan-count">
             {sel.length} of {PLAN_MAX} items
@@ -1969,7 +1995,7 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
           <button className="btn btn-primary" disabled={!sel.length} onClick={() => onOpen(ordered)} data-testid="plan-open">
             <ListChecks size={14} /> Start
           </button>
-          <button className="btn btn-ghost" disabled={!sel.length} onClick={() => setSel([])}>
+          <button className="btn btn-ghost" disabled={!sel.length} onClick={() => { setReplaced(null); setSel([]) }}>
             Clear
           </button>
         </div>
@@ -2109,7 +2135,7 @@ function PlanRows({ rows, keys, full, toggle }: { rows: PlanRow[]; keys: string[
  * "Build a quiz": minutes and a mix of quick, medium and long questions tick questions of one source (the open pack, else the
  * dataset chosen here) in place of that source's ticked questions; Shuffle picks another set. The teacher can untick or tick after.
  */
-function QuizBox({ pack, rows, sel, untagged, onPick }: { pack: LessonPack | null; rows: PlanRow[]; sel: PlanItem[]; untagged: boolean; onPick: (sourceKeys: Set<string>, picked: string[]) => void }) {
+function QuizBox({ pack, rows, sel, untagged, replaced, onUndo, onBuild }: { pack: LessonPack | null; rows: PlanRow[]; sel: PlanItem[]; untagged: boolean; replaced: { text: string } | null; onUndo: () => void; onBuild: (picked: string[]) => void }) {
   const [dataset, setDataset] = useState<'kaiyo' | 'shop'>('kaiyo')
   const [minutesText_, setMinutesText] = useState(String(QUIZ_DEFAULT_MINUTES))
   const [preset, setPreset] = useState<MixPreset | 'custom'>('balanced')
@@ -2119,7 +2145,6 @@ function QuizBox({ pack, rows, sel, untagged, onPick }: { pack: LessonPack | nul
   const source: SourceId = pack ? 'p' : dataset
   useEffect(() => setNotes(null), [source, pack])
   const pool = useMemo(() => rows.filter((r) => r.source === source && isQuizRow(r)), [rows, source])
-  const sourceKeys = useMemo(() => new Set(pool.map((r) => r.key)), [pool])
   const minutes = minutesText_.trim() === '' ? NaN : Number(minutesText_)
   const minutesErr = minutesProblem(minutes)
   const mix: Mix = preset === 'custom' ? (custom.map((c) => (c.trim() === '' ? NaN : Number(c))) as unknown as Mix) : MIX_PRESETS[preset].mix
@@ -2130,9 +2155,10 @@ function QuizBox({ pack, rows, sel, untagged, onPick }: { pack: LessonPack | nul
   const tickedHere = pool.filter((r) => selKeys.includes(r.key))
   const build = (s: number) => {
     if (blocked || minutesErr || mixErr) return
-    const room = PLAN_MAX - sel.filter((x) => !sourceKeys.has(planKey(x))).length
-    const r = buildQuiz(pool.map(quizCandidate), { minutes, mix, seed: s, max: room })
-    onPick(sourceKeys, r.keys)
+    // the plan is rebuilt whole: the schema slide and Results take two of the places
+    const r = buildQuiz(pool.map(quizCandidate), { minutes, mix, seed: s, max: PLAN_MAX - 2 })
+    if (r.keys.length === 0) return void setNotes([...r.notes, 'No question fits that time and mix, so the plan is unchanged.'])
+    onBuild(r.keys)
     setNotes(r.notes)
   }
 
@@ -2213,6 +2239,14 @@ function QuizBox({ pack, rows, sel, untagged, onPick }: { pack: LessonPack | nul
           {blocked ?? minutesErr ?? mixErr}
         </div>
       )}
+      {replaced && (
+        <div className="lesson-plannote" role="status" data-testid="quiz-replaced">
+          {replaced.text}{' '}
+          <button className="btn btn-ghost" onClick={onUndo} data-testid="quiz-undo">
+            Undo
+          </button>
+        </div>
+      )}
       {(notes !== null || tickedHere.length > 0) && (
         <div data-testid="quiz-summary">
           {quizSummary(tickedHere.map((r) => (r.untagged ? undefined : r.length)))}
@@ -2228,7 +2262,7 @@ function QuizBox({ pack, rows, sel, untagged, onPick }: { pack: LessonPack | nul
       )}
       {untagged && <div className="lesson-muted">This pack has no length tags: every question counts as medium (≈45 s).</div>}
       <div className="lesson-muted lesson-quizhelp">
-        Quick ≈{LENGTH_SECONDS.short} s, medium ≈{LENGTH_SECONDS.medium} s, long ≈{LENGTH_SECONDS.long} s, each plus {REVEAL_SECONDS} s for Reveal. Build replaces the questions ticked from {sourceTitle}; ★ first, sections spread.
+        Quick ≈{LENGTH_SECONDS.short} s, medium ≈{LENGTH_SECONDS.medium} s, long ≈{LENGTH_SECONDS.long} s, each plus {REVEAL_SECONDS} s for Reveal. Build makes the whole plan from {sourceTitle}: the tables, the questions, Results; ★ first, sections spread. Questions from another source are replaced.
       </div>
     </div>
   )
