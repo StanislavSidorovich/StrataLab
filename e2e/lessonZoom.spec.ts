@@ -1,7 +1,7 @@
 // The projector at 1366x768 with Windows scaling 100 / 125 / 150 % (1366, 1093 and 911 CSS px wide) on the production build, in board
-// mode with a phone room whose calls are answered here (page.route), student numbers on. Each slide must fit one screen: the fill code
-// wraps instead of scrolling sideways, the four options and the vote count under the QR stay in the window, and Download scores on the
-// results slide needs no scroll. Light and dark theme, QR shown and hidden. Screenshots and numbers go to test-results/zoom-fix/<ZOOM_SHOTS>
+// mode with a phone room whose calls are answered here (page.route), nicknames on. Each slide must fit one screen: the fill code
+// wraps instead of scrolling sideways, the four options and the vote count under the QR stay in the window, and Download scores and the
+// top 3 on the results slide need no scroll. Light and dark theme, QR shown and hidden. Screenshots and numbers go to test-results/zoom-fix/<ZOOM_SHOTS>
 // (default "after"; uncommitted).
 import { expect, test, type Page } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -16,6 +16,12 @@ const PROJECTOR = { width: 1366, height: 768 }
 // chromium only: Windows scaling is a device scale factor, which WebKit and Firefox in Playwright handle the same way for layout
 test.skip(({ browserName }) => browserName !== 'chromium', 'layout check, one engine is enough')
 
+const at = new Date().toISOString()
+const player = (device: number, number: string, keys: string[]) => ({ number, device, joined: at, votes: keys.map((q) => ({ q, a: RIGHT[q], at })), fills: [] })
+// the right letters of the first three votes of the plan
+const RIGHT: Record<string, string> = { d7: 'A', d8: 'B', d9: 'C' }
+const PLAYERS = [player(1, 'W'.repeat(20), ['d7', 'd8', 'd9']), player(2, 'M'.repeat(20), ['d7', 'd8']), ...Array.from({ length: 9 }, (_, i) => player(3 + i, `Wanderer number ${i}`, ['d7']))]
+
 async function mockRoom(page: Page) {
   let q: { key: string | null; label: string | null } = { key: null, label: null }
   await page.route('**/rest/v1/rpc/**', async (route) => {
@@ -24,6 +30,8 @@ async function mockRoom(page: Page) {
     switch (fn) {
       case 'lesson_create_room':
         return route.fulfill({ json: { code: 'K7M2P', secret: SECRET } })
+      case 'lesson_set_nickname':
+        return route.fulfill({ json: 'invalid' })
       case 'lesson_set_ask_number':
         return route.fulfill({ json: 'ok' })
       case 'lesson_set_question':
@@ -36,7 +44,8 @@ async function mockRoom(page: Page) {
       case 'lesson_fill_read':
         return route.fulfill({ json: [] })
       case 'lesson_scores':
-        return route.fulfill({ json: { ask_number: true, closed: [], students: [{ number: '20990001', device: 1, joined: new Date().toISOString(), votes: [], fills: [] }] } })
+        // the widest top 3 there can be: a long name on every place and a big tie on the third
+        return route.fulfill({ json: { ask_number: true, closed: [], students: PLAYERS } })
     }
     return route.fulfill({ json: null })
   })
@@ -111,9 +120,16 @@ for (const z of [1, 1.25, 1.5]) {
       // results slide
       await go(AT.r)
       await expect(page.getByTestId('results-slide')).toBeVisible()
-      await expect(page.getByTestId('scores-count')).toHaveText('1 student number')
+      await expect(page.getByTestId('scores-count')).toHaveText('11 nicknames')
       const results = await measure(page)
       await shot('results')
+      await page.getByTestId('top-toggle').click()
+      await expect(page.getByTestId('top-three')).toBeVisible()
+      const top = await page.getByTestId('top-three').evaluate((e) => {
+        const r = e.getBoundingClientRect()
+        return { top: r.top, bottom: r.bottom, right: r.right, vw: innerWidth, vh: innerHeight, sideways: document.documentElement.scrollWidth > innerWidth }
+      })
+      await page.screenshot({ path: join(OUT, `zoom${pct}-${theme}-top3.png`) })
       writeFileSync(join(OUT, `measure-${pct}-${theme}.json`), JSON.stringify({ zoom: pct, theme, vote, voteHidden, fills, results }, null, 2))
       await ctx.close()
 
@@ -123,6 +139,8 @@ for (const z of [1, 1.25, 1.5]) {
       for (const o of voteHidden.options) expect(o.inside, `vote, QR hidden: ${o.id} at ${JSON.stringify(o)} in ${voteHidden.viewport}`).toBe(true)
       expect(vote.qr!.inside, `QR ${JSON.stringify(vote.qr)}`).toBe(true)
       expect(vote.status!.inside, `vote count under the QR ${JSON.stringify(vote.status)} in ${vote.viewport}`).toBe(true)
+      expect(top.sideways, `top 3: sideways scroll ${JSON.stringify(top)}`).toBe(false)
+      expect(top.top >= 0 && top.bottom <= top.vh + 0.5 && top.right <= top.vw + 0.5, `top 3 on one screen ${JSON.stringify(top)}`).toBe(true)
       expect(results.download!.inside, `Download scores ${JSON.stringify(results.download)} in ${results.viewport}`).toBe(true)
     })
   }

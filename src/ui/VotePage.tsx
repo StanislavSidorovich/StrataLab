@@ -2,9 +2,9 @@
 // memory fallback), so it opens in a camera app or an in-app browser. Rules: src/core/voting.ts.
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { LETTERS, isPackKey, isShopKey, type Letter } from '../core/lesson'
-import { ApiError, castFill, castVote, roomState, setNumber } from '../core/voteApi'
+import { ApiError, castFill, castVote, roomState, setNickname, setNumber } from '../core/voteApi'
 import { loadFillMine, loadMine, loadNumber, numberFor, safeStore, saveFillMine, saveMine, saveNumber, voterToken } from '../core/voteStorage'
-import { cleanStudentNumber, isStudentNumber, numberProblem } from '../core/lessonScores'
+import { ASK_MODE, ASK_WORDS, cleanIdentity, identityProblem, isIdentity } from '../core/lessonScores'
 import { PHONE_POLL_MS, PROBLEM_TEXT, type SendProblem, isVoteHash, normaliseRoomCode, phoneMine, phoneOffline, phoneReduce, phoneStart, phoneStatus, splitLabel, voteCodeFromHash, voteHash } from '../core/voting'
 
 import { DATA_MAP } from '../data/sqlPractice/s00-data'
@@ -122,35 +122,38 @@ function CodeForm({ bad }: { bad: boolean }) {
 }
 
 const NUMBER_TEXT: Record<string, string> = {
-  locked: 'You have already answered with your first number, so it cannot change now.',
+  locked: ASK_WORDS.locked,
   room_full: 'The room is full. Raise your hand instead.',
   unknown: 'This vote has ended or the code is wrong.',
-  invalid: 'That does not look like a student number.',
+  invalid: ASK_WORDS.invalid,
   network: 'Not sent, tap again.',
 }
 
-/** The room asks for a student number: one screen before the first question (and again when the student taps Change). */
+/** The room asks who the phone is (a nickname or a student number): one screen before the first question (and again when the student taps Change). */
 function NumberForm({ code, tokenOf, onDone, onCancel }: { code: string; tokenOf: () => string; onDone: (n: string | null) => void; onCancel?: () => void }) {
   const [text, setText] = useState(() => numberFor(store, code) ?? loadNumber(store).last ?? '')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const typed = numberProblem(text)
-  const ok = isStudentNumber(text)
+  // Enter on an empty field sends nothing (the button is off) but says why
+  const [tried, setTried] = useState(false)
+  const typed = identityProblem(text) ?? (tried && !text ? `Type a ${ASK_WORDS.one}.` : null)
+  const ok = isIdentity(text)
+  const byNumber = ASK_MODE === 'number'
   const send = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!ok || busy) return
-    const n = cleanStudentNumber(text)
+    const n = cleanIdentity(text)
     setBusy(true)
     setProblem(null)
     try {
-      const r = await setNumber(code, tokenOf(), n)
+      const r = await (byNumber ? setNumber : setNickname)(code, tokenOf(), n)
       if (r === 'ok') {
         saveNumber(store, code, n)
         onDone(n)
       } else if (r === 'not_asked') onDone(null) // the teacher switched it off: vote without it
       else setProblem(NUMBER_TEXT[r])
     } catch (err) {
-      // 0007 gone from the project: nothing can take the number, so the phone votes without it
+      // the migration gone from the project: nothing can take it, so the phone votes without it
       if (err instanceof ApiError && err.kind === 'not-set-up') onDone(null)
       else setProblem(NUMBER_TEXT.network)
     } finally {
@@ -159,19 +162,23 @@ function NumberForm({ code, tokenOf, onDone, onCancel }: { code: string; tokenOf
   }
   return (
     <form className="vote-card" onSubmit={send} data-testid="vote-number-form">
-      <label className="vote-msg" htmlFor="vote-number">Student number</label>
+      <label className="vote-msg" htmlFor="vote-number">{ASK_WORDS.ask}</label>
       <input
         id="vote-number"
-        className="vote-input"
+        className={byNumber ? 'vote-input' : 'vote-input vote-name'}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        inputMode="numeric"
-        pattern="[0-9 ]*"
+        onKeyDown={(e) => e.key === 'Enter' && setTried(true)}
+        inputMode={byNumber ? 'numeric' : 'text'}
+        pattern={byNumber ? '[0-9 ]*' : undefined}
+        enterKeyHint="go"
+        autoCapitalize={byNumber ? 'off' : 'words'}
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
-        maxLength={12}
-        placeholder="20260259"
+        // longer than the cap on purpose: a long paste is told "20 at most", not cut in silence
+        maxLength={byNumber ? 12 : 60}
+        placeholder={ASK_WORDS.placeholder}
         data-testid="vote-number-input"
       />
       {typed && <p className="vote-small" data-testid="vote-number-hint">{typed}</p>}
@@ -188,7 +195,7 @@ function NumberForm({ code, tokenOf, onDone, onCancel }: { code: string; tokenOf
           Keep {numberFor(store, code)}
         </button>
       )}
-      <p className="vote-small">Your number goes to your lecturer only, for extra credit.</p>
+      <p className="vote-small">{ASK_WORDS.footnote}</p>
     </form>
   )
 }
@@ -204,10 +211,10 @@ function Room({ code }: { code: string }) {
   const sendingFill = useRef(false)
   const sRef = useRef(s)
   sRef.current = s
-  // the student number this phone gave in this room (kept on the phone, so a reload does not ask again); null: none yet
+  // the number or nickname this phone gave in this room (kept on the phone, so a reload does not ask again); null: none yet
   const [myNumber, setMyNumber] = useState<string | null>(() => numberFor(store, code))
   const [editingNumber, setEditingNumber] = useState(false)
-  // the room stopped asking, or the project cannot take numbers: vote without one
+  // the room stopped asking, or the project cannot take it: vote without one
   const [skipNumber, setSkipNumber] = useState(false)
   const tokenOf = useCallback(() => (tokenRef.current ??= voterToken(store)), [])
 
@@ -329,7 +336,9 @@ function Room({ code }: { code: string }) {
     <>
       {live && room?.askNumber && myNumber && !skipNumber && (
         <p className="vote-number" data-testid="vote-number">
-          Student <b className="mono">{myNumber}</b>
+          <span>
+            {ASK_WORDS.who} <b className={ASK_MODE === 'number' ? 'mono' : undefined}><bdi>{myNumber}</bdi></b>
+          </span>
           {!answeredAny && (
             <button className="vote-link" type="button" onClick={() => setEditingNumber(true)} data-testid="vote-number-change">
               Change

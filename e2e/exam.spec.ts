@@ -54,10 +54,8 @@ test('T-SQL practice: in Practice and Help, a switch between the two books, the 
   await page.goBack()
   await expect(page).toHaveURL(/#practice=exam/)
   await expect(page.getByTestId('sql-switch').getByRole('button', { name: /Microsoft SQL Server/ })).toHaveAttribute('aria-pressed', 'true')
-  // the last pick (a click, not Back) is remembered
-  expect(await page.evaluate(() => localStorage.getItem('stratalab.sql-practice-choice'))).toBe('sql')
   expectNoErrors()
-  // the link, opened as a classmate opens it: a fresh page, straight in, even with another choice remembered
+  // the link, opened as a classmate opens it: a fresh page, straight in, whatever an older version had remembered
   const linked = await page.context().newPage()
   await linked.addInitScript(() => localStorage.setItem('stratalab.sql-practice-choice', 'sql'))
   const expectNoLinkErrors = watchErrors(linked)
@@ -77,6 +75,36 @@ test('T-SQL practice: in Practice and Help, a switch between the two books, the 
   await bad.getByTestId('sql-switch').getByRole('button', { name: /Microsoft SQL Server/ }).click()
   await expect(bad).toHaveURL(/#practice=exam/)
   expectNoBadErrors()
+})
+
+// v0.99.0: after a visit to the library, both Kaiyo entries led to it. Each entry opens its own book.
+test('each SQL practice entry opens its own book, also after the other one', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.addInitScript(() => {
+    localStorage.setItem('stratalab.welcome-seen', '1')
+    localStorage.setItem('stratalab.sql-practice-choice', 'exam') // left by v0.98
+  })
+  const fromHelp = async (name: string) => {
+    await page.goto('/')
+    await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeEnabled()
+    await page.getByRole('button', { name: 'Help', exact: true }).click()
+    await page.getByRole('menu').getByRole('menuitem', { name }).click()
+  }
+  const fromCard = async (title: string) => {
+    await page.goto('/')
+    await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeEnabled()
+    await page.getByRole('button', { name: 'Practice', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Practice' }).getByText(title).click()
+  }
+  await fromCard('T-SQL practice for SQL Server learners: a small library')
+  await expect(page).toHaveURL(/#practice=exam/)
+  await fromCard('SQL practice on Kaiyo Trading: one long page in T-SQL')
+  await expect(page).toHaveURL(/#practice=sql/)
+  await fromHelp('T-SQL practice for SQL Server learners')
+  await expect(page).toHaveURL(/#practice=exam/)
+  await fromHelp('SQL practice on Kaiyo Trading')
+  await expect(page).toHaveURL(/#practice=sql/)
+  expectNoErrors()
 })
 
 test('exam prep: read, write, restore, transaction, pick one', async ({ page }) => {

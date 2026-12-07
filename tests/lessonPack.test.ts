@@ -285,7 +285,7 @@ describe('a pack open in the teacher’s browser: slides and scores', () => {
       ['20260259', [true, false, false], 1, 3],
       ['20260300', [false, false, true], 1, 3],
     ])
-    expect(scoresCsv(ri, rows).split('\r\n')[0]).toBe('﻿"Student number";"Correct";"Answered";"Seen";"Percent";"Step 1 (p:demo-shop-quiz:1)";"Step 2 (d7)";"Step 3 (p:demo-shop-quiz:3)";"Same number on 2+ phones"')
+    expect(scoresCsv(ri, rows).split('\r\n')[0]).toBe('﻿"Nickname";"Correct";"Answered";"Seen";"Percent";"Step 1 (p:demo-shop-quiz:1)";"Step 2 (d7)";"Step 3 (p:demo-shop-quiz:3)"')
   })
   it('without the pack (closed, or another device) a pack item has nothing to score', () => {
     closePack()

@@ -1,14 +1,14 @@
-// Student numbers in lesson voting (supabase/0007) on the production build, with the Supabase calls answered here (context.route, a
-// small stand-in with 0007's rules): the teacher's "Ask for student number" box at 1366x768, the phone's number screen at 375 wide
-// (spaces, the hint, reload, Change until the first vote, a locked number), the scores CSV on the results slide, a project without
-// 0007 (anonymous, and the teacher is told), and the box left off (today's flow, no question asked).
+// Nicknames in lesson voting (supabase/0007 + 0008; ASK_MODE 'nickname') on the production build, with the Supabase calls answered
+// here (context.route, a small stand-in with their rules): the teacher's "Ask for nickname" box at 1366x768, the phone's nickname
+// screen at 375 wide (empty, blank, too long, reload, Change until the first vote, a locked name), the same name on two phones, the
+// scores CSV and "Show top 3" on the results slide, a project without 0008 (anonymous, and the teacher is told), the box left off.
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 
 const SECRET = '11111111-2222-4333-8444-555555555555'
 const CODE = 'K7M2P'
 
 interface Fake {
-  no0007: boolean
+  no0008: boolean
   ask: boolean
   q: { key: string | null; label: string | null; open: boolean }
   closed: Record<string, string>
@@ -17,8 +17,8 @@ interface Fake {
   calls: { fn: string; body: Record<string, unknown> }[]
 }
 
-async function fakeServer(ctx: BrowserContext, opts: Partial<Pick<Fake, 'no0007' | 'ask'>> = {}, shared?: Fake): Promise<Fake> {
-  const f: Fake = shared ?? { no0007: false, ask: false, q: { key: null, label: null, open: false }, closed: {}, numbers: new Map(), votes: new Map(), calls: [], ...opts }
+async function fakeServer(ctx: BrowserContext, opts: Partial<Pick<Fake, 'no0008' | 'ask'>> = {}, shared?: Fake): Promise<Fake> {
+  const f: Fake = shared ?? { no0008: false, ask: false, q: { key: null, label: null, open: false }, closed: {}, numbers: new Map(), votes: new Map(), calls: [], ...opts }
   const missing = { status: 404, body: '{"code":"PGRST202","message":"Could not find the function"}' }
   await ctx.route('**/rest/v1/rpc/**', async (route) => {
     const fn = new URL(route.request().url()).pathname.split('/').pop()!
@@ -36,7 +36,7 @@ async function fakeServer(ctx: BrowserContext, opts: Partial<Pick<Fake, 'no0007'
         if (f.q.key === body.p_q_key) f.q.open = false
         return route.fulfill({ json: 'ok' })
       case 'lesson_room_state':
-        return route.fulfill({ json: { q_key: f.q.key, q_label: f.q.label, open: f.q.open, counts: { A: 0, B: 0, C: 0, D: 0 }, total: 0, ...(f.no0007 ? {} : { ask_number: f.ask }) } })
+        return route.fulfill({ json: { q_key: f.q.key, q_label: f.q.label, open: f.q.open, counts: { A: 0, B: 0, C: 0, D: 0 }, total: 0, ask_number: f.ask } })
       case 'lesson_room_summary':
         return route.fulfill({ json: [] })
       case 'lesson_cast_vote': {
@@ -46,13 +46,12 @@ async function fakeServer(ctx: BrowserContext, opts: Partial<Pick<Fake, 'no0007'
         return route.fulfill({ json: 'ok' })
       }
       case 'lesson_set_ask_number':
-        if (f.no0007) return route.fulfill(missing)
         f.ask = body.p_ask
         return route.fulfill({ json: 'ok' })
-      case 'lesson_set_number': {
-        if (f.no0007) return route.fulfill(missing)
-        const n = String(body.p_number).replace(/\s/g, '')
-        if (!/^20\d{6}$/.test(n)) return route.fulfill({ json: 'invalid' })
+      case 'lesson_set_nickname': {
+        if (f.no0008) return route.fulfill(missing)
+        const n = String(body.p_nickname ?? '').replace(/\s+/g, ' ').trim()
+        if (!body.p_code || !n || [...n].length > 20) return route.fulfill({ json: 'invalid' })
         if (!f.ask) return route.fulfill({ json: 'not_asked' })
         const old = f.numbers.get(body.p_token)
         if (old && old.number !== n && (f.votes.get(body.p_token) ?? []).length > 0) return route.fulfill({ json: 'locked' })
@@ -60,7 +59,6 @@ async function fakeServer(ctx: BrowserContext, opts: Partial<Pick<Fake, 'no0007'
         return route.fulfill({ json: 'ok' })
       }
       case 'lesson_scores': {
-        if (f.no0007) return route.fulfill(missing)
         if (body.p_secret !== SECRET) return route.fulfill({ json: null })
         let device = 0
         return route.fulfill({
@@ -83,115 +81,153 @@ const phone = async (ctx: BrowserContext): Promise<Page> => {
   return p
 }
 
-test.describe('student numbers', () => {
+test.describe('nicknames', () => {
   test.use({ viewport: { width: 1366, height: 768 } })
 
-  test('teacher asks, phones give numbers, the results slide downloads the scores', async ({ browser, context, page }, info) => {
+  test('teacher asks, phones pick nicknames, the results slide shows the top 3 and downloads the scores', async ({ browser, context, page }, info) => {
     const f = await fakeServer(context)
     await page.goto('/#lesson=sql&plan=d7,d8,r&i=1')
     const box = page.getByTestId('room-ask-number')
     await expect(box).not.toBeChecked() // off by default
+    await expect(page.getByText('Ask for nickname')).toBeVisible()
     await box.check()
     await page.getByTestId('room-start').click()
     await expect(page.getByTestId('room-code')).toHaveText(CODE)
-    await expect(page.getByTestId('room-numbers')).toBeVisible()
+    await expect(page.getByTestId('room-numbers')).toHaveText('Phones pick a nickname first.')
     expect(f.ask).toBe(true)
     // the ask goes out before the room is shown, so no phone joins it anonymous
     const order = f.calls.map((c) => c.fn)
     expect(order.indexOf('lesson_set_ask_number')).toBeLessThan(order.indexOf('lesson_room_state'))
-    await page.screenshot({ path: info.outputPath('teacher-1366.png') })
 
-    // phone 1: the number screen comes first
+    // phone 1: the nickname screen comes first; empty and blank are not accepted, Enter sends nothing
     const p1 = await phone(context)
     await p1.goto(`/#vote=${CODE}`)
-    await expect(p1.getByTestId('vote-number-form')).toBeVisible()
-    await expect(p1.getByText('Your number goes to your lecturer only, for extra credit.')).toBeVisible()
-    await expect(p1.getByTestId('vote-number-input')).toHaveAttribute('inputmode', 'numeric')
-    await p1.getByTestId('vote-number-input').fill('2026')
-    await expect(p1.getByTestId('vote-number-hint')).toHaveText('8 digits, you have 4.')
+    await expect(p1.getByText('Pick a nickname for the leaderboard')).toBeVisible()
+    const input = p1.getByTestId('vote-number-input')
+    const sent = () => f.calls.filter((c) => c.fn === 'lesson_set_nickname' && c.body.p_code).length
+    await input.press('Enter')
+    await expect(p1.getByTestId('vote-number-hint')).toHaveText('Type a nickname.')
+    await input.fill('   ')
+    await input.press('Enter')
+    await expect(p1.getByTestId('vote-number-hint')).toHaveText('Type a nickname.')
     await expect(p1.getByTestId('vote-number-send')).toBeDisabled()
-    await p1.getByTestId('vote-number-input').fill('2026 0259')
+    await input.fill('x'.repeat(23))
+    await expect(p1.getByTestId('vote-number-hint')).toHaveText('20 characters at most, you have 23.')
+    await expect(p1.getByTestId('vote-number-send')).toBeDisabled()
+    expect(sent()).toBe(0)
+    await input.fill('  Ana  ')
     await expect(p1.getByTestId('vote-number-hint')).toHaveCount(0)
-    await p1.screenshot({ path: info.outputPath('phone-number-375.png') })
-    await p1.getByTestId('vote-number-send').click()
-    await expect(p1.getByTestId('vote-number')).toContainText('20260259')
-    expect(f.calls.find((c) => c.fn === 'lesson_set_number')?.body.p_number).toBe('20260259')
+    await p1.screenshot({ path: info.outputPath('phone-nickname-375.png') })
+    await input.press('Enter')
+    await expect(p1.getByTestId('vote-number')).toContainText('Playing as Ana')
+    expect(f.calls.find((c) => c.fn === 'lesson_set_nickname' && c.body.p_code)?.body.p_nickname).toBe('Ana')
     expect(await p1.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
-    // reload mid-quiz: no second ask, the number stays
+    // reload mid-quiz: no second ask; Change until the first vote, then gone
     await p1.reload()
     await expect(p1.getByTestId('vote-B')).toBeVisible()
     await expect(p1.getByTestId('vote-number-form')).toHaveCount(0)
-    // Change until the first vote, then gone
     await p1.getByTestId('vote-number-change').click()
-    await expect(p1.getByTestId('vote-number-input')).toHaveValue('20260259')
+    await expect(input).toHaveValue('Ana')
     await p1.getByTestId('vote-number-cancel').click()
-    await p1.getByTestId('vote-B').click()
+    await p1.getByTestId('vote-B').click() // wrong: d7's right answer is A
     await expect(p1.getByTestId('vote-received')).toBeVisible()
     await expect(p1.getByTestId('vote-number-change')).toHaveCount(0)
-    await p1.screenshot({ path: info.outputPath('phone-voted-375.png') })
 
-    // phone 2 (another device: its own storage) votes wrong
+    // phone 2, the same nickname on another device, votes right
     const ctx2 = await browser.newContext({ serviceWorkers: 'block' })
     await fakeServer(ctx2, {}, f)
     const p2 = await phone(ctx2)
     await p2.goto(`/#vote=${CODE}`)
-    await p2.getByTestId('vote-number-input').fill('20260300')
+    await p2.getByTestId('vote-number-input').fill('Ana')
     await p2.getByTestId('vote-number-send').click()
     await p2.getByTestId('vote-A').click()
     await expect(p2.getByTestId('vote-received')).toBeVisible()
 
-    // Reveal step 1, go to the results slide, download
     await page.getByRole('button', { name: 'Reveal', exact: true }).click()
     await expect.poll(() => Object.keys(f.closed)).toContain('d7')
     await page.goto('/#lesson=sql&plan=d7,d8,r&i=3')
-    await expect(page.getByTestId('results-slide')).toBeVisible()
-    await expect(page.getByTestId('scores-count')).toHaveText('2 student numbers')
+    await expect(page.getByTestId('scores-count')).toHaveText('2 nicknames')
+    // no name on the projector until the teacher asks for it
+    await expect(page.getByTestId('results-slide')).not.toContainText('Ana')
+    await page.getByTestId('top-toggle').click()
+    await expect(page.getByTestId('top-place')).toHaveCount(1)
+    await expect(page.getByTestId('top-place')).toContainText('1st')
+    await expect(page.getByTestId('top-place')).toContainText('Ana (2)')
+    await expect(page.getByTestId('top-place')).toContainText('1 correct')
+    await page.screenshot({ path: info.outputPath('top3-1366.png') })
+    await page.getByTestId('top-toggle').click()
+    await expect(page.getByTestId('top-three')).toHaveCount(0)
+
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('scores-download').click()])
     expect(dl.suggestedFilename()).toMatch(/^lesson-K7M2P-scores-\d{4}-\d\d-\d\d\.csv$/)
     const csv = await (await dl.createReadStream()).toArray().then((b) => Buffer.concat(b).toString('utf8'))
-    const lines = csv.replace(/^﻿/, '').trim().split('\r\n')
-    expect(lines[0]).toBe('"Student number";"Correct";"Answered";"Seen";"Percent";"Step 1 (d7)";"Step 2 (d8)";"Same number on 2+ phones"')
-    // d7's right answer is A: phone 2 is right, phone 1 (B) is wrong
-    expect(lines.slice(1).sort()).toEqual(['"20260259";"0";"1";"1";"0";"0";"";""', '"20260300";"1";"1";"1";"100";"1";"";""'])
-    await page.screenshot({ path: info.outputPath('results-1366.png') })
+    const lines = csv.replace(/^\uFEFF/, '').trim().split('\r\n')
+    expect(lines[0]).toBe('"Nickname";"Correct";"Answered";"Seen";"Percent";"Step 1 (d7)";"Step 2 (d8)"')
+    expect(lines.slice(1)).toEqual(['"Ana";"0";"1";"1";"0";"0";""', '"Ana (2)";"1";"1";"1";"100";"1";""'])
   })
 
-  test('a number cannot change after the first vote (the server says locked)', async ({ context }) => {
-    const f = await fakeServer(context, { ask: true })
-    f.q = { key: 'd7', label: 'Step 1 of 3', open: true }
-    const p = await phone(context)
-    await p.goto(`/#vote=${CODE}`)
-    await p.getByTestId('vote-number-input').fill('20260259')
-    await p.getByTestId('vote-number-send').click()
-    await p.getByTestId('vote-C').click()
-    await expect(p.getByTestId('vote-received')).toBeVisible()
-    // a second number from the same phone: the page offers no Change, and the server refuses it anyway
-    const token = [...f.numbers.keys()][0]
-    const r = await p.evaluate(async ([t]) => {
-      const res = await fetch('https://lueignziprnjnjiixdsh.supabase.co/rest/v1/rpc/lesson_set_number', { method: 'POST', body: JSON.stringify({ p_code: 'K7M2P', p_token: t, p_number: '20269999' }) })
-      return res.json()
-    }, [token])
-    expect(r).toBe('locked')
-    expect(f.numbers.get(token)?.number).toBe('20260259')
-  })
-
-  test('without 0007: the room is anonymous, the teacher is told, the phone never asks', async ({ context, page }) => {
-    await fakeServer(context, { no0007: true })
+  test('top 3 with nobody, then with nobody right: a calm line, no podium', async ({ context, page }) => {
+    const f = await fakeServer(context)
     await page.goto('/#lesson=sql&plan=d7,r&i=1')
     await page.getByTestId('room-ask-number').check()
     await page.getByTestId('room-start').click()
     await expect(page.getByTestId('room-code')).toHaveText(CODE)
-    await expect(page.getByTestId('room-numbers-note')).toHaveText('Student numbers need supabase/0007 in Supabase. This room is anonymous.')
+    await page.goto('/#lesson=sql&plan=d7,r&i=2')
+    await page.getByTestId('top-toggle').click()
+    await expect(page.getByTestId('top-none')).toHaveText('Nobody has picked a nickname yet.')
+    f.numbers.set('t1', { number: 'Ben', joined: new Date().toISOString() })
+    f.votes.set('t1', [{ q: 'd7', a: 'C', at: new Date().toISOString() }])
+    await expect(page.getByTestId('top-none')).toHaveText('No correct answers yet, so no top 3.')
+    await expect(page.getByTestId('top-three')).toHaveCount(0)
+  })
+
+  test('a nickname cannot change after the first vote (the server says locked)', async ({ context }) => {
+    const f = await fakeServer(context, { ask: true })
+    f.q = { key: 'd7', label: 'Step 1 of 3', open: true }
+    const p = await phone(context)
+    await p.goto(`/#vote=${CODE}`)
+    await p.getByTestId('vote-number-input').fill('Ana')
+    await p.getByTestId('vote-number-send').click()
+    await p.getByTestId('vote-C').click()
+    await expect(p.getByTestId('vote-received')).toBeVisible()
+    await expect(p.getByTestId('vote-number-change')).toHaveCount(0)
+    expect([...f.numbers.values()].map((n) => n.number)).toEqual(['Ana'])
+  })
+
+  test('a phone with storage refused still picks a nickname and votes', async ({ context }) => {
+    const f = await fakeServer(context, { ask: true })
+    f.q = { key: 'd7', label: 'Step 1 of 3', open: true }
+    const p = await phone(context)
+    await p.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { get: () => { throw new Error('storage disabled') } })
+    })
+    await p.goto(`/#vote=${CODE}`)
+    await p.getByTestId('vote-number-input').fill('Ana')
+    await p.getByTestId('vote-number-send').click()
+    await p.getByTestId('vote-C').click()
+    await expect(p.getByTestId('vote-received')).toBeVisible()
+    await expect(p.getByTestId('vote-number')).toContainText('Ana')
+  })
+
+  test('without 0008: the room is anonymous, the teacher is told, the phone never asks', async ({ context, page }) => {
+    const f = await fakeServer(context, { no0008: true })
+    await page.goto('/#lesson=sql&plan=d7,r&i=1')
+    await page.getByTestId('room-ask-number').check()
+    await page.getByTestId('room-start').click()
+    await expect(page.getByTestId('room-code')).toHaveText(CODE)
+    await expect(page.getByTestId('room-numbers-note')).toHaveText('Nicknames need supabase/0008 in Supabase. This room is anonymous.')
+    await expect(page.getByTestId('room-no-numbers')).toContainText('Ask for nicknames now')
+    expect(f.ask).toBe(false)
     const p = await phone(context)
     await p.goto(`/#vote=${CODE}`)
     await expect(p.getByTestId('vote-A')).toBeVisible()
     await expect(p.getByTestId('vote-number-form')).toHaveCount(0)
     await page.goto('/#lesson=sql&plan=d7,r&i=2')
-    await expect(page.getByTestId('scores-none')).toContainText('run supabase/0007')
+    await expect(page.getByTestId('scores-none')).toContainText('run supabase/0008')
   })
 
-  test('box off: today’s flow, no number asked, no scores block', async ({ context, page }) => {
+  test('box off: today’s flow, no nickname asked, no scores block', async ({ context, page }) => {
     const f = await fakeServer(context)
     await page.goto('/#lesson=sql&plan=basics-join&i=2')
     await page.getByTestId('room-start').click()

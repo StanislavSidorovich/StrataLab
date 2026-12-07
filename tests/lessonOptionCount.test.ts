@@ -101,7 +101,7 @@ describe('option count: votes beyond the options are ignored', () => {
     expect(b).toMatchObject({ steps: [false, true, false], answered: 2, correct: 1, seen: 3 })
     // the CSV keeps its shape: one column per step
     const csv = scoresCsv(ITEMS, [a, b]).replace('﻿', '').trim().split('\r\n')
-    expect(csv[0]).toBe('"Student number";"Correct";"Answered";"Seen";"Percent";"Step 1 (p:demo:1)";"Step 2 (p:demo:2)";"Step 3 (p:demo:3)";"Same number on 2+ phones"')
-    expect(csv[1]).toBe('"20260001";"2";"2";"3";"67";"1";"0";"1";""')
+    expect(csv[0]).toBe('"Nickname";"Correct";"Answered";"Seen";"Percent";"Step 1 (p:demo:1)";"Step 2 (p:demo:2)";"Step 3 (p:demo:3)"')
+    expect(csv[1]).toBe('"20260001";"2";"2";"3";"67";"1";"0";"1"')
   })
 })

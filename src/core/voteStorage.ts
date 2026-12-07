@@ -1,5 +1,6 @@
 // What phone voting remembers in the browser, with a memory fallback for when localStorage throws (a blocked or full store,
 // an in-app browser): then it lives for this page load only. No React, no fetch.
+import { ASK_MODE, cleanIdentity, isIdentity, type AskMode } from './lessonScores'
 import { LETTERS, type Letter } from './lesson'
 import { normaliseRoomCode, readStoredRooms, type StoredRoom, type StoredRooms } from './voting'
 
@@ -8,6 +9,8 @@ export const TOKEN_KEY = 'stratalab.vote.token.v1'
 export const MINE_KEY = 'stratalab.vote.mine.v1'
 export const FILL_KEY = 'stratalab.vote.fill.v1'
 export const NUMBER_KEY = 'stratalab.vote.number.v1'
+/** its own key: a student number kept on a phone must never be filled in as a nickname that goes on the projector */
+export const NICKNAME_KEY = 'stratalab.vote.nickname.v1'
 
 export interface Store {
   get(key: string): string | null
@@ -131,38 +134,39 @@ export function saveMine(store: Store, code: string, mine: Record<string, Letter
 }
 
 /**
- * The student number this phone gave, `{room: code, number}` (only the latest room is kept, like the votes), and the last number typed
- * anywhere, to fill the field in next time. Read back only when it still looks like a number.
+ * The student number or nickname this phone gave, `{room: code, number}` (only the latest room is kept, like the votes), and the last
+ * one typed anywhere, to fill the field in next time. Read back only when it still passes the rule of its mode.
  */
 export interface StoredNumber {
   /** the room it was given in, and accepted by the server */
   room: string | null
   number: string | null
-  /** the last number typed (to fill the field in for the next lesson) */
+  /** the last one typed (to fill the field in for the next lesson) */
   last: string | null
 }
 
-const NUM = /^20\d{6}$/
+const keyOf = (mode: AskMode) => (mode === 'number' ? NUMBER_KEY : NICKNAME_KEY)
+const kept = (v: unknown, mode: AskMode): string | null => (typeof v === 'string' && isIdentity(v, mode) && cleanIdentity(v, mode) === v ? v : null)
 
-export function loadNumber(store: Store): StoredNumber {
+export function loadNumber(store: Store, mode: AskMode = ASK_MODE): StoredNumber {
   try {
-    const p = JSON.parse(store.get(NUMBER_KEY) ?? 'null') as Partial<StoredNumber> | null
+    const p = JSON.parse(store.get(keyOf(mode)) ?? 'null') as Partial<StoredNumber> | null
     const room = typeof p?.room === 'string' ? normaliseRoomCode(p.room) : null
-    const number = typeof p?.number === 'string' && NUM.test(p.number) ? p.number : null
-    const last = typeof p?.last === 'string' && NUM.test(p.last) ? p.last : null
+    const number = kept(p?.number, mode)
+    const last = kept(p?.last, mode)
     return { room: room && number ? room : null, number: room ? number : null, last: last ?? number }
   } catch {
     return { room: null, number: null, last: null }
   }
 }
 
-/** The number given in this room (null when this phone has given none here). */
-export const numberFor = (store: Store, code: string): string | null => {
-  const n = loadNumber(store)
+/** What was given in this room (null when this phone has given nothing here). */
+export const numberFor = (store: Store, code: string, mode: AskMode = ASK_MODE): string | null => {
+  const n = loadNumber(store, mode)
   return n.room === code ? n.number : null
 }
 
-export function saveNumber(store: Store, code: string, number: string): void {
-  if (!normaliseRoomCode(code) || !NUM.test(number)) return
-  store.set(NUMBER_KEY, JSON.stringify({ room: code, number, last: number }))
+export function saveNumber(store: Store, code: string, number: string, mode: AskMode = ASK_MODE): void {
+  if (!normaliseRoomCode(code) || kept(number, mode) === null) return
+  store.set(keyOf(mode), JSON.stringify({ room: code, number, last: number }))
 }

@@ -1,6 +1,6 @@
 // A lesson question pack (docs/lesson-pack-spec.md) on the production build, with the Supabase calls answered here (a small stand-in, as
 // in lessonNumber.spec.ts): the teacher opens the example pack file (our own demo shop questions), the check on open, ★ questions
-// ticked, two unticked, Start; a phone gives a number and votes and sees only its letter (it never loads the pack); the results slide's
+// ticked, two unticked, Start; a phone gives a nickname and votes and sees only its letter (it never loads the pack); the results slide's
 // scores CSV counts the pack steps; a reload keeps the pack; a plan link without the pack asks for it; a pack link opens it; a damaged
 // link and a broken file say what is wrong.
 import { readFileSync } from 'node:fs'
@@ -57,8 +57,9 @@ async function fakeServer(ctx: BrowserContext): Promise<Fake> {
       case 'lesson_set_ask_number':
         f.ask = body.p_ask
         return route.fulfill({ json: 'ok' })
-      case 'lesson_set_number': {
-        const n = String(body.p_number).replace(/\s/g, '')
+      case 'lesson_set_nickname': {
+        if (!body.p_code) return route.fulfill({ json: 'invalid' })
+        const n = String(body.p_nickname).trim()
         f.numbers.set(body.p_token, { number: n, joined: f.numbers.get(body.p_token)?.joined ?? now })
         return route.fulfill({ json: 'ok' })
       }
@@ -112,7 +113,7 @@ test.describe('lesson question pack', () => {
     await expect(page.getByTestId('lesson-position')).toHaveText('Step 1 of 3')
     await expect(page.getByText('How many customers does the shop have?')).toBeVisible()
 
-    // phone voting with student numbers
+    // phone voting with nicknames
     await page.getByTestId('room-ask-number').check()
     await page.getByTestId('room-start').click()
     await expect(page.getByTestId('room-code')).toHaveText(CODE)
@@ -121,7 +122,7 @@ test.describe('lesson question pack', () => {
     const phoneErrors = errorsOf(phone)
     await phone.setViewportSize({ width: 375, height: 812 })
     await phone.goto(`/#vote=${CODE}`)
-    await phone.getByTestId('vote-number-input').fill('20260259')
+    await phone.getByTestId('vote-number-input').fill('Ana')
     await phone.getByTestId('vote-number-send').click()
     await phone.getByTestId('vote-A').click() // right (q1: A)
     await expect(phone.getByTestId('vote-received')).toBeVisible()
@@ -150,12 +151,12 @@ test.describe('lesson question pack', () => {
     await page.getByRole('button', { name: 'Next' }).first().click()
     await expect(page.getByTestId('results-slide')).toBeVisible()
     await expect(page.getByTestId(`result-${K(1)}`)).toBeVisible()
-    await expect(page.getByTestId('scores-count')).toHaveText('1 student number')
+    await expect(page.getByTestId('scores-count')).toHaveText('1 nickname')
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('scores-download').click()])
     const csv = await (await dl.createReadStream()).toArray().then((b) => Buffer.concat(b).toString('utf8'))
     const lines = csv.replace(/^﻿/, '').trim().split('\r\n')
-    expect(lines[0]).toBe(`"Student number";"Correct";"Answered";"Seen";"Percent";"Step 1 (${K(1)})";"Step 2 (${K(4)})";"Same number on 2+ phones"`)
-    expect(lines.slice(1)).toEqual(['"20260259";"1";"2";"2";"50";"1";"0";""'])
+    expect(lines[0]).toBe(`"Nickname";"Correct";"Answered";"Seen";"Percent";"Step 1 (${K(1)})";"Step 2 (${K(4)})"`)
+    expect(lines.slice(1)).toEqual(['"Ana";"1";"2";"2";"50";"1";"0"'])
     expect(f.keys.every((k) => k === null || k.length <= 40)).toBe(true)
     await page.screenshot({ path: info.outputPath('results-1366.png') })
 
@@ -191,7 +192,7 @@ test.describe('lesson question pack', () => {
     const phoneErrors = errorsOf(phone)
     await phone.setViewportSize({ width: 375, height: 812 })
     await phone.goto(`/#vote=${CODE}`)
-    await phone.getByTestId('vote-number-input').fill('20260259')
+    await phone.getByTestId('vote-number-input').fill('Ana')
     await phone.getByTestId('vote-number-send').click()
     const letters = phone.locator('.vote-letters button')
     await expect(letters).toHaveText(['A', 'B', 'C', 'D'])
@@ -211,7 +212,7 @@ test.describe('lesson question pack', () => {
     await phone.getByTestId('vote-B').click() // right (q3: B)
     await expect(phone.getByTestId('vote-received')).toContainText('B')
     // another phone sends D to this 3-option step by hand (a crafted request; the stand-in server takes it, as the real one does)
-    f.numbers.set('crafted', { number: '20260260', joined: new Date().toISOString() })
+    f.numbers.set('crafted', { number: 'Ben', joined: new Date().toISOString() })
     f.votes.set('crafted', [{ q: K(3), a: 'D', at: new Date().toISOString() }])
     await page.getByRole('button', { name: 'Reveal', exact: true }).click()
     await expect(page.getByTestId('lesson-answer-page')).toContainText('B is right.')
@@ -243,12 +244,12 @@ test.describe('lesson question pack', () => {
     await expect(page.getByTestId(`result-votes-${K(6)}`)).toContainText('1 phone')
     await expect(page.getByTestId(`result-${K(3)}`)).toContainText('100%')
     await expect(page.getByTestId(`result-${K(1)}`)).toContainText('0%')
-    await expect(page.getByTestId('scores-count')).toHaveText('2 student numbers')
+    await expect(page.getByTestId('scores-count')).toHaveText('2 nicknames')
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('scores-download').click()])
     const csv = await (await dl.createReadStream()).toArray().then((b) => Buffer.concat(b).toString('utf8'))
     const lines = csv.replace(/^﻿/, '').trim().split('\r\n')
-    expect(lines[0]).toBe(`"Student number";"Correct";"Answered";"Seen";"Percent";"Step 1 (${K(1)})";"Step 2 (${K(3)})";"Step 3 (${K(6)})";"Same number on 2+ phones"`)
-    expect(lines.slice(1)).toEqual(['"20260259";"2";"3";"3";"67";"0";"1";"1";""', '"20260260";"0";"0";"2";"0";"";"0";"0";""'])
+    expect(lines[0]).toBe(`"Nickname";"Correct";"Answered";"Seen";"Percent";"Step 1 (${K(1)})";"Step 2 (${K(3)})";"Step 3 (${K(6)})"`)
+    expect(lines.slice(1)).toEqual(['"Ana";"2";"3";"3";"67";"0";"1";"1"', '"Ben";"0";"0";"2";"0";"";"0";"0"'])
     await page.screenshot({ path: info.outputPath('results-options-1366.png') })
     expect(errors).toEqual([])
     expect(phoneErrors).toEqual([])

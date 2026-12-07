@@ -3,12 +3,23 @@
 // the hand counts work as before.
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react'
 import { Loader2, QrCode as QrCodeIcon, Smartphone } from 'lucide-react'
-import { ApiError, createRoom, revealQuestion, roomState, setAskNumber, setQuestion } from '../core/voteApi'
+import { ApiError, checkNicknames, createRoom, revealQuestion, roomState, setAskNumber, setQuestion } from '../core/voteApi'
+import { ASK_MODE, ASK_WORDS } from '../core/lessonScores'
 import { dropRoom, loadRooms, safeStore, saveRoom } from '../core/voteStorage'
 import { TEACHER_POLL_MS, teacherReduce, teacherStart, voteLink, type RoomQuestion, type TeacherState } from '../core/voting'
 import { QrCode } from './QrCode'
 
 const store = safeStore(() => localStorage)
+
+/** Tells the room to ask phones who they are; null when done, else why the room stays anonymous. */
+async function turnOnAsk(code: string, secret: string): Promise<'missing' | 'failed' | null> {
+  try {
+    if (ASK_MODE === 'nickname') await checkNicknames()
+    return (await setAskNumber(code, secret, true)) ? null : 'failed'
+  } catch (e) {
+    return e instanceof ApiError && e.kind === 'not-set-up' ? 'missing' : 'failed'
+  }
+}
 
 export interface RoomApi {
   state: TeacherState
@@ -20,12 +31,12 @@ export interface RoomApi {
   /** the QR is folded away (phones already in follow the screen on their own); the top bar's chip still shows the code */
   qrHidden: boolean
   setQrHidden: (hidden: boolean) => void
-  /** the "Ask for student number" box (off by default); read when the room starts */
+  /** the "Ask for nickname" (or student number) box (off by default); read when the room starts */
   askNumber: boolean
   setAskNumber: (on: boolean) => void
-  /** switch student numbers on in the running room (the box was forgotten at the start) */
+  /** switch the question on in the running room (the box was forgotten at the start) */
   askNow: () => Promise<void>
-  /** the box was on but the room could not be told: 'missing' (0007 not run) or 'failed' (no answer); voting runs anonymously */
+  /** the box was on but the room could not be told: 'missing' (0007 or 0008 not run) or 'failed' (no answer); voting runs anonymously */
   numbersNote: null | 'missing' | 'failed'
   /** this lesson's room was ended (End voting, or the server lost it): Results says so (set by LessonPage) */
   ended?: boolean
@@ -108,15 +119,9 @@ export function useTeacherRoom(roomKey: string | null, current: RoomQuestion | n
     createRoom().then(
       async (r) => {
         if (!saveRoom(store, roomKey, { code: r.code, secret: r.secret, created: Date.now() })) dispatch({ t: 'storageBlocked' })
-        // student numbers are asked for before the room is shown, so no phone joins an anonymous room by mistake; a project without
-        // 0007 (or a lost call) still gets its room, anonymous, and the teacher is told
-        if (askRef.current) {
-          try {
-            if (!(await setAskNumber(r.code, r.secret, true))) setNumbersNote('failed')
-          } catch (e) {
-            setNumbersNote(e instanceof ApiError && e.kind === 'not-set-up' ? 'missing' : 'failed')
-          }
-        }
+        // the question is switched on before the room is shown, so no phone joins an anonymous room by mistake; a project without
+        // the migration (or a lost call) still gets its room, anonymous, and the teacher is told
+        if (askRef.current) setNumbersNote(await turnOnAsk(r.code, r.secret))
         dispatch({ t: 'created', code: r.code, secret: r.secret })
       },
       (e) => dispatch({ t: 'createFailed', reason: e instanceof ApiError && (e.kind === 'busy' || e.kind === 'not-set-up') ? e.kind : 'network' }),
@@ -131,19 +136,16 @@ export function useTeacherRoom(roomKey: string | null, current: RoomQuestion | n
     dispatch({ t: 'end' })
   }, [roomKey])
 
-  // the box was forgotten: numbers can be switched on in the running room. Phones already in ask at their next poll; their earlier
-  // votes are tied to the phone, so they still count once it gives a number.
+  // the box was forgotten: the question can be switched on in the running room. Phones already in ask at their next poll; their earlier
+  // votes are tied to the phone, so they still count once it answers.
   const askNow = useCallback(async () => {
     if (!code || !secret.current) return
     setNumbersNote(null)
-    try {
-      if (!(await setAskNumber(code, secret.current, true))) setNumbersNote('failed')
-      else {
-        setAskNumberBox(true)
-        void tick()
-      }
-    } catch (e) {
-      setNumbersNote(e instanceof ApiError && e.kind === 'not-set-up' ? 'missing' : 'failed')
+    const note = await turnOnAsk(code, secret.current)
+    setNumbersNote(note)
+    if (!note) {
+      setAskNumberBox(true)
+      void tick()
     }
   }, [code, tick])
 
@@ -191,13 +193,13 @@ function RoomSideBody({ room, current }: { room: RoomApi; current: RoomApi['curr
           {!current && <div className="lesson-muted">No vote on this screen.</div>}
           {state.askNumber ? (
             <div className="lesson-muted lesson-room-note" data-testid="room-numbers">
-              Phones give a student number first.
+              {ASK_WORDS.asking}
             </div>
           ) : (
             <div className="lesson-muted lesson-room-note" data-testid="room-no-numbers">
-              No student numbers: scores cannot be downloaded.{' '}
-              <button className="btn btn-ghost" onClick={() => void room.askNow()} data-testid="room-ask-now" title="Phones already in ask for the number at once; the votes they gave still count. Same room, same QR.">
-                Ask for numbers now
+              {ASK_WORDS.none}{' '}
+              <button className="btn btn-ghost" onClick={() => void room.askNow()} data-testid="room-ask-now" title={ASK_WORDS.askNowTitle}>
+                {ASK_WORDS.askNow}
               </button>
             </div>
           )}
@@ -243,14 +245,14 @@ function RoomSideBody({ room, current }: { room: RoomApi; current: RoomApi['curr
           <button className="btn btn-primary" onClick={room.start} disabled={state.phase === 'creating'} data-testid="room-start">
             {state.phase === 'creating' ? <Loader2 size={14} className="animate-spin" /> : <Smartphone size={14} />} Start phone voting
           </button>
-          <label className="lesson-room-ask" title="Each phone types its student number once, before the first question. On the results slide you can then download the scores by number. Only the number is kept, for 24 h.">
-            <input type="checkbox" checked={room.askNumber} onChange={(e) => room.setAskNumber(e.target.checked)} disabled={state.phase === 'creating'} data-testid="room-ask-number" /> Ask for student number
+          <label className="lesson-room-ask" title={ASK_WORDS.boxTitle}>
+            <input type="checkbox" checked={room.askNumber} onChange={(e) => room.setAskNumber(e.target.checked)} disabled={state.phase === 'creating'} data-testid="room-ask-number" /> {ASK_WORDS.box}
           </label>
         </>
       )}
       {room.numbersNote && state.phase === 'live' && (
         <div className="lesson-muted lesson-room-note" role="status" data-testid="room-numbers-note">
-          {room.numbersNote === 'missing' ? 'Student numbers need supabase/0007 in Supabase. This room is anonymous.' : 'Could not switch student numbers on. This room is anonymous; end it and start again to retry.'}
+          {room.numbersNote === 'missing' ? ASK_WORDS.missing : ASK_WORDS.failed}
         </div>
       )}
       {state.notice && (

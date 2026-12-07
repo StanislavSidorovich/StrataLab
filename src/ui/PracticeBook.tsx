@@ -1321,7 +1321,7 @@ const SQL_BOOKS = [
   { kind: 'exam', title: 'Microsoft SQL Server (T-SQL)', who: 'For SQL Server learners: a small library, from SELECT to procedures and triggers, with pick-one questions and tasks that change data.' },
 ] as const
 
-/** Two SQL books, one switch: where the learner is shows pressed. The choice is remembered (src/core/sqlChoice.ts), a direct link still wins. */
+/** Two SQL books, one switch: where the learner is shows pressed. Every entry and link opens its own book; nothing is remembered. */
 function SqlSwitch({ current }: { current: 'sql' | 'exam' }) {
   return (
     <div role="group" aria-label="Which SQL practice" className="grid grid-cols-1 sm:grid-cols-2 gap-2 px-4 pt-3" data-testid="sql-switch">

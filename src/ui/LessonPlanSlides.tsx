@@ -7,7 +7,7 @@ import { rightQuery } from '../core/lessonFill'
 import { HANDS_KEY, computeResults, readHands, shortText, sourceText, type HandsStore, type ResultItem } from '../core/lessonResults'
 import { linkText, schemaOf, tablesOfQueries, type SchemaTable } from '../core/lessonSchema'
 import { ApiError, fillRead, readScores, roomSummary } from '../core/voteApi'
-import { computeScores, scoresCsv, scoresFileName, type ScoresData } from '../core/lessonScores'
+import { ASK_MODE, ASK_WORDS, computeScores, scoresCsv, scoresFileName, topThree, type ScoreRow, type ScoresData } from '../core/lessonScores'
 import type { FillRow } from '../core/lessonFill'
 import { TEACHER_POLL_MS, type Counts } from '../core/voting'
 import { SECTIONS } from '../data/sqlPractice'
@@ -333,7 +333,7 @@ export function ResultsSlide({ items, nav, goStep }: { items: readonly PlanItem[
   )
 }
 
-// ------------------------------------------------------------------ scores by student number (supabase/0007)
+// ------------------------------------------------------------------ scores and the top 3 (supabase/0007, 0008)
 
 function downloadText(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
@@ -347,7 +347,8 @@ function downloadText(name: string, text: string) {
 }
 
 /**
- * Above the results table, only when the teacher ticked "Ask for student number": how many numbers came in and "Download scores".
+ * Above the results table, only when the teacher asked who the phones are: how many answered that, "Download scores" and, for
+ * nicknames, "Show top 3" (names go on the projector only when the teacher presses it).
  * The read needs the room's secret (this browser made the room). Without a live room (hands, no connection) there are no scores, and
  * the block says so instead of offering a file.
  */
@@ -360,6 +361,7 @@ function ScoresBlock({ items }: { items: readonly ResultItem[] }) {
   const [data, setData] = useState<ScoresData | null>(null)
   const [problem, setProblem] = useState<null | 'missing' | 'network'>(null)
   const [busy, setBusy] = useState(false)
+  const [podium, setPodium] = useState(false)
 
   useEffect(() => {
     if (!code || !secret || !room?.state.askNumber) {
@@ -388,18 +390,20 @@ function ScoresBlock({ items }: { items: readonly ResultItem[] }) {
   if (!live || room.state.lost) {
     return (
       <p className="lesson-muted" role="status" data-testid="scores-none">
-        No scores: phone voting is not running{room.state.lost ? ' (no connection)' : ''}. Hand counts carry no student numbers.
+        No scores: phone voting is not running{room.state.lost ? ' (no connection)' : ''}. Hand counts carry no {ASK_WORDS.many}.
       </p>
     )
   }
   if (!room.state.askNumber) {
     return (
       <p className="lesson-muted" role="status" data-testid="scores-none">
-        No scores: this room did not ask for student numbers{room.numbersNote === 'missing' ? ' (run supabase/0007 in Supabase first)' : ''}.
+        No scores: this room did not ask for {ASK_WORDS.many}
+        {room.numbersNote === 'missing' ? ` (run supabase/${ASK_WORDS.sql} in Supabase first)` : ''}.
       </p>
     )
   }
-  const numbers = data ? new Set(data.devices.map((d) => d.number)).size : 0
+  // a student number on two phones is one student; two phones with one nickname are two people
+  const numbers = !data ? 0 : ASK_MODE === 'number' ? new Set(data.devices.map((d) => d.number)).size : data.devices.length
   const download = async () => {
     setBusy(true)
     try {
@@ -416,16 +420,63 @@ function ScoresBlock({ items }: { items: readonly ResultItem[] }) {
   return (
     <div className="lesson-scores" data-testid="scores-block">
       <span data-testid="scores-count">
-        {numbers.toLocaleString('en-US')} student number{numbers === 1 ? '' : 's'}
+        {numbers.toLocaleString('en-US')} {numbers === 1 ? ASK_WORDS.one : ASK_WORDS.many}
       </span>
-      <button className="btn" onClick={() => void download()} disabled={busy || numbers === 0} data-testid="scores-download" title="One row per student number: correct, answered, steps seen, percent, each step 1/0/blank; a flag when one number voted from 2+ phones.">
+      <button className="btn" onClick={() => void download()} disabled={busy || numbers === 0} data-testid="scores-download" title={ASK_WORDS.csvTitle}>
         Download scores
       </button>
+      {ASK_MODE === 'nickname' && (
+        <button className="btn btn-primary" onClick={() => setPodium(!podium)} aria-expanded={podium} data-testid="top-toggle">
+          {podium ? 'Hide top 3' : 'Show top 3'}
+        </button>
+      )}
       {problem && (
         <span className="lesson-muted" role="status" data-testid="scores-problem">
           {problem === 'missing' ? 'Scores need supabase/0007 in Supabase.' : 'Could not read the scores (no connection?). Try again.'}
         </span>
       )}
+      {podium && <Podium rows={data ? computeScores(items, data) : null} />}
+    </div>
+  )
+}
+
+const PLACE = ['1st', '2nd', '3rd']
+/** names shown for one place before "and N more": a big tie must not push the slide off the screen */
+const PODIUM_NAMES = 6
+
+function Podium({ rows }: { rows: ScoreRow[] | null }) {
+  const places = rows ? topThree(rows) : []
+  if (places.length === 0) {
+    return (
+      <p className="lesson-podium-none" role="status" data-testid="top-none">
+        {!rows ? 'Reading the scores…' : rows.length === 0 ? 'Nobody has picked a nickname yet.' : 'No correct answers yet, so no top 3.'}
+      </p>
+    )
+  }
+  // equal on correct but on different places: only the time of the answers set them apart
+  const byTime = places.some((p, i) => i > 0 && places[i - 1].correct === p.correct)
+  return (
+    <div className="lesson-podium" data-testid="top-three">
+      <ol>
+        {places.map((p, i) => (
+          <li key={i} data-testid="top-place">
+            <b>{PLACE[p.place - 1]}</b>
+            <span className="lesson-podium-names">
+              {p.names.slice(0, PODIUM_NAMES).map((n, k) => (
+                <span key={k}>
+                  {k > 0 && ', '}
+                  <bdi>{n}</bdi>
+                </span>
+              ))}
+              {p.names.length > PODIUM_NAMES && ` and ${p.names.length - PODIUM_NAMES} more`}
+            </span>
+            <span className="lesson-muted">
+              {p.correct} correct{p.names.length > 1 ? ' · tied' : ''}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {byTime && <p className="lesson-muted">Equal on correct answers: the faster answers come first.</p>}
     </div>
   )
 }

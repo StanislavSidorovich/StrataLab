@@ -251,6 +251,15 @@
 .lesson-used .lesson-table { padding: 3px 10px; }
 .lesson-used .lesson-cols { margin: 3px 0; }
 .lesson-scores { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 14px; }
+.lesson-podium, .lesson-podium-none { flex-basis: 100%; margin: 0; }
+.lesson-podium-none { font-size: 20px; }
+.lesson-podium { border: 2px solid var(--line); border-radius: 10px; background: var(--panel); padding: 6px 16px; }
+.lesson-podium ol { list-style: none; margin: 0; padding: 0; }
+.lesson-podium li { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 3px 0; font-size: 22px; line-height: 1.3; }
+.lesson-podium li > b { color: var(--accent); }
+.lesson-podium-names { font-weight: 600; overflow-wrap: anywhere; }
+.lesson-podium li > .lesson-muted { font-size: 15px; }
+.lesson-podium p { margin: 2px 0; font-size: 13px; }
 
 /* The model slide of a question pack (PackSchema.tsx): boxes in columns, one row per column, lines from each FK to its key. */
 .pack-model-wrap { min-width: 0; overflow: hidden; }

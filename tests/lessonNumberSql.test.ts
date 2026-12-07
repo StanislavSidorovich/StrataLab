@@ -105,7 +105,7 @@ describe('0007_lesson_student_number.sql', () => {
     expect(await fill(TOKEN(4), 'f3', ['WHERE', 'GROUP BY'])).toBe('ok')
     expect(await reveal('f3')).toBe('ok')
 
-    const data = parseScores(await scores())!
+    const data = parseScores(await scores(), 'number')!
     expect(data.askNumber).toBe(true)
     expect(Object.keys(data.closed).sort()).toEqual(['d7', 'f3'])
     expect(data.devices.map((d) => [d.device, d.number])).toEqual([[1, '20260001'], [2, '20260002'], [3, '20260003'], [4, '20260002']])
@@ -115,7 +115,7 @@ describe('0007_lesson_student_number.sql', () => {
       { step: 1, key: 'd7', text: '', right: 'B' },
       { step: 2, key: 'f3', text: '', fill: [['WHERE'], ['ORDER BY']] },
     ]
-    const rows = computeScores(items, data)
+    const rows = computeScores(items, data, 'number')
     expect(rows.map((r) => [r.number, r.steps, r.devices])).toEqual([
       ['20260001', [true, true], 1],
       ['20260002', [false, false], 2],
@@ -144,7 +144,7 @@ describe('0007_lesson_student_number.sql', () => {
     expect(given.every((x) => x === 'ok')).toBe(true)
     const votes = await Promise.all(tokens.map((t, i) => vote(t, 'd8', 'ABCD'[i % 4])))
     expect(votes.every((x) => x === 'ok')).toBe(true)
-    const data = parseScores(await scores())!
+    const data = parseScores(await scores(), 'number')!
     expect(data.devices).toHaveLength(30)
     expect(new Set(data.devices.map((d) => d.number)).size).toBe(30)
   })

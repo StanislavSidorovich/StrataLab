@@ -98,7 +98,17 @@ export async function castVote(code: string, key: string, token: string, letter:
   return r === 'ok' || r === 'closed' || r === 'room_full' || r === 'too_many_changes' ? r : 'unknown'
 }
 
-// ------------------------------------------------------------------ student numbers (supabase/0007_lesson_student_number.sql)
+// ------------------------------------------------------------------ student numbers and nicknames (supabase/0007, 0008)
+
+/** A phone gives its nickname for a room (0008). */
+export async function setNickname(code: string, token: string, nickname: string, f?: Fetch): Promise<NumberResult> {
+  return parseNumberResult(await rpc('lesson_set_nickname', { p_code: code, p_token: token, p_nickname: nickname }, f))
+}
+
+/** Throws not-set-up while 0008 has not been run (with it, the function just refuses the nulls). */
+export async function checkNicknames(f?: Fetch): Promise<void> {
+  await rpc('lesson_set_nickname', { p_code: null, p_token: null, p_nickname: null }, f)
+}
 
 /** The teacher turns "ask for student number" on for a room. Throws not-set-up while 0007 has not been run. */
 export async function setAskNumber(code: string, secret: string, ask: boolean, f?: Fetch): Promise<boolean> {
