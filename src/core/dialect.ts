@@ -3,6 +3,8 @@
 // DuckDB expects instead. Hints are shown next to the error, never applied
 // silently: seeing the difference is part of learning.
 
+import { tableNameFrom } from './sql'
+
 export interface DialectHint {
   id: string
   found: string
@@ -59,16 +61,38 @@ const ref = (t: NamedTable) => (t.schema === 'main' ? t.name : `${t.schema}.${t.
  * `Product.head()`): says to read it with lab.table, schema-qualified. Null when the name is neither.
  */
 export function pythonNameHint(evalue: string, tables: readonly NamedTable[]): string | null {
-  const word = /^name '([^']+)' is not defined/.exec(evalue)?.[1]?.toLowerCase()
-  if (!word) return null
+  const written = /^name '([^']+)' is not defined/.exec(evalue)?.[1]
+  if (!written) return null
+  const word = written.toLowerCase()
   const call = (t: NamedTable) => `lab.table("${ref(t)}")`
   const ofSchema = tables.filter((t) => t.schema !== 'main' && t.schema.toLowerCase() === word)
   if (ofSchema.length) {
     const [first, ...rest] = ofSchema
     return `Did you mean ${call(first)}? “${first.schema}” is a dataset, not a Python variable; its tables: ${[first, ...rest].slice(0, 3).map(call).join(', ')}.`
   }
-  const named = tables.find((t) => t.name.toLowerCase() === word)
-  return named ? `Did you mean ${call(named)}? Tables are read with lab.table(…), they are not Python variables.` : null
+  const named = tables.find((t) => t.name.toLowerCase() === word) ?? tables.find((t) => loose(t.name) === loose(word))
+  return named ? `Did you mean ${call(named)}? Tables are not Python variables until you read them: ${written} = ${call(named)}` : null
+}
+
+/** `StudentData`, `student_data` and “Student Data” are one name. */
+const loose = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+
+/**
+ * `pd.read_excel("Student Data.xlsx")` from a notebook written for Jupyter: Python here sees no files of
+ * the computer, so says to read the loaded table instead. Null when the missing file is not a data file.
+ */
+export function pythonFileHint(evalue: string, tables: readonly NamedTable[]): string | null {
+  const path = /No such file or directory: (['"])(.*)\1/.exec(evalue)?.[2]
+  const file = path?.split(/[\\/]+/).pop()
+  if (!file || !/\.(csv|tsv|txt|xlsx|xlsm|xls|parquet|json)$/i.test(file)) return null
+  const intro = 'Python in Lab cannot open files on your computer; it reads the tables loaded in Lab.'
+  if (!tables.length) return `${intro} Drop the file onto the page first, then use lab.table("table_name").`
+  const call = (t: NamedTable) => `lab.table("${ref(t)}")`
+  const ordered = [...tables].sort((a, b) => Number(a.schema !== 'main') - Number(b.schema !== 'main'))
+  const want = [loose(file.replace(/\.[^.]+$/, '')), loose(tableNameFrom(file))]
+  const match = ordered.find((t) => want.includes(loose(t.name)))
+  if (match) return `${intro} Replace this line with: df = ${call(match)} (keep your own variable name instead of df).`
+  return `${intro} If the file is already loaded, use ${ordered.slice(0, 3).map(call).join(' or ')} (lab.tables() lists all); if not, drop it onto the page.`
 }
 
 /**

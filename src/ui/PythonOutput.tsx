@@ -12,15 +12,15 @@ import { formatterFor, isNumericField } from '../db/format'
 import type { ShownFrame } from '../python/kernel'
 import { askAiFromError, openFrame, useLab, type PyCellRun, type TabResult } from './store'
 import { pythonLoading, useSlowLoading } from './DialectBar'
-import { pythonNameHint } from '../core/dialect'
+import { pythonFileHint, pythonNameHint } from '../core/dialect'
 
 const pre = 'mono whitespace-pre-wrap break-words'
 
-/** A NameError on a dataset or table name: says how to read it. */
+/** A NameError on a table name, or a read of a file that is not there: says how to read the table. */
 function NameHint({ evalue }: { evalue: string }) {
   const tables = useLab((s) => s.tables)
-  const hint = pythonNameHint(evalue, tables)
-  return hint ? <div className="mt-1.5 font-semibold">{hint}</div> : null
+  const hint = pythonNameHint(evalue, tables) ?? pythonFileHint(evalue, tables)
+  return hint ? <div className="mt-1.5 mb-1.5 font-semibold">{hint}</div> : null
 }
 
 function AskAiErrorButton({ errorText }: { errorText: string }) {
@@ -130,12 +130,12 @@ export function OutputView({ o, frame }: { o: Output; frame?: ReactNode }) {
           <div className="font-semibold">
             {o.ename}: {o.evalue}
           </div>
+          <NameHint evalue={o.evalue} />
           {o.traceback.length > 1 && (
             <pre className={pre} style={{ fontSize: 12, marginTop: 4 }}>
               {o.traceback.slice(0, -1).join('\n')}
             </pre>
           )}
-          <NameHint evalue={o.evalue} />
           <AskAiErrorButton errorText={`${o.ename}: ${o.evalue}`} />
         </div>
       </div>

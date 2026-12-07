@@ -257,6 +257,23 @@ describe('name hints', () => {
     expect(pythonNameHint("name 'order_items' is not defined", [...tables, { schema: 'demo', name: 'order_items' }])).toContain('lab.table("demo.order_items")')
     expect(pythonNameHint("name 'x' is not defined", tables)).toBeNull()
   })
+  it('Python: a table name written another way, with the line to write', async () => {
+    const { pythonNameHint } = await import('../src/core/dialect')
+    const mine = [{ schema: 'main', name: 'student_data' }]
+    expect(pythonNameHint("name 'StudentData' is not defined", mine)).toContain('StudentData = lab.table("student_data")')
+    expect(pythonNameHint("name 'data' is not defined", mine)).toBeNull()
+  })
+  it('Python: reading a file that is only on the computer', async () => {
+    const { pythonFileHint } = await import('../src/core/dialect')
+    const mine = [...tables, { schema: 'main', name: 'student_data' }]
+    const missing = (path: string) => `[Errno 44] No such file or directory: '${path}'`
+    for (const path of ['Student Data.xlsx', 'student_data.csv', '../data/StudentData.XLS', 'C:\\Users\\me\\student data.csv'])
+      expect(pythonFileHint(missing(path), mine), path).toContain('df = lab.table("student_data")')
+    expect(pythonFileHint(missing('other.csv'), mine)).toContain('lab.table("orders")')
+    expect(pythonFileHint(missing('other.csv'), [])).toContain('Drop the file onto the page')
+    expect(pythonFileHint(missing('model.pkl'), mine)).toBeNull()
+    expect(pythonFileHint("name 'x' is not defined", mine)).toBeNull()
+  })
   it('SQL: names the schema-qualified table unless DuckDB already did', async () => {
     const { sqlNameHint } = await import('../src/core/dialect')
     expect(sqlNameHint('Catalog Error: Table with name Product does not exist!\nDid you mean "Products"?', tables)).toContain('adventureworks.Product')
