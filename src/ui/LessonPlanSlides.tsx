@@ -2,9 +2,10 @@
 // and `r` the results (every vote of the plan with its votes and the share who were right). Rules: src/core/lessonSchema.ts, lessonResults.ts.
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { LETTERS, arrange, warmOptions, planKey, stepLabel, type LessonTable, type PlanItem } from '../core/lesson'
+import { LETTERS, arrange, warmOptions, planKey, stepLabel, type LessonTable, type PlanItem, type QuestionLength } from '../core/lesson'
+import { countedItems, hardestFirst, podiumColumns, scoredOutOf, type QuizRecord } from '../core/lessonQuiz'
 import { rightQuery } from '../core/lessonFill'
-import { HANDS_KEY, computeResults, readHands, shortText, sourceText, type HandsStore, type ResultItem } from '../core/lessonResults'
+import { HANDS_KEY, computeResults, readHands, shortText, sourceText, type HandsStore, type ResultItem, type ResultRow } from '../core/lessonResults'
 import { linkText, schemaOf, tablesOfQueries, type SchemaTable } from '../core/lessonSchema'
 import { ApiError, fillRead, readScores, roomSummary } from '../core/voteApi'
 import { ASK_MODE, ASK_WORDS, computeScores, scoresCsv, scoresFileName, topThree, type ScoreRow, type ScoresData } from '../core/lessonScores'
@@ -125,6 +126,15 @@ export function itemOptions(it: PlanItem): number | undefined {
   return undefined
 }
 
+/** A vote question's length tag, for the presenter timer; undefined (counted as medium) for a fill question or an untagged one. */
+export function itemLength(it: PlanItem): QuestionLength | undefined {
+  if (it.kind === 'p') return packQuestion(it)?.length
+  if (it.kind === 'w') return WARMUP[it.n - 1]?.length
+  if (it.kind === 'd') return SHOP_VOTES[it.n - 1]?.length
+  if (it.kind === 'v') return VOTES[it.set]?.[it.n - 1]?.length
+  return undefined
+}
+
 /** The votes of a plan as the results slide lists them: step, key, short question, the right letter. */
 export function resultItems(items: readonly PlanItem[]): ResultItem[] {
   const out: ResultItem[] = []
@@ -210,7 +220,7 @@ export function SchemaSlide({ items, nav, course, model }: { items: readonly Pla
 
 // ------------------------------------------------------------------ r: the results slide
 
-export function ResultsSlide({ items, nav, goStep }: { items: readonly PlanItem[]; nav: SlideNav; goStep: (step: number) => void }) {
+export function ResultsSlide({ items, nav, goStep, quiz }: { items: readonly PlanItem[]; nav: SlideNav; goStep: (step: number) => void; quiz: QuizRecord }) {
   const room = useRoom()
   const scope = useScope()
   const code = room?.state.phase === 'live' ? room.state.code : null
@@ -262,62 +272,38 @@ export function ResultsSlide({ items, nav, goStep }: { items: readonly PlanItem[
     }
   }, [code, scope, hasFill, secret])
 
-  const rows = useMemo(() => computeResults(resultItems(items), phones, typed, fills), [items, phones, typed, fills])
-  const scoreItems = useMemo(() => resultItems(items), [items])
+  const scores = useScores()
+  const allItems = useMemo(() => resultItems(items), [items])
+  const closed = scores.data?.closed
+  const scoreItems = useMemo(() => countedItems(allItems, quiz, closed), [allItems, quiz, closed])
+  const rows = useMemo(() => computeResults(scoreItems, phones, typed, fills), [scoreItems, phones, typed, fills])
+  const ranked = useMemo(() => hardestFirst(rows), [rows])
+  const [podium, setPodium] = useState(false)
+  const voted = rows.some((r) => r.total > 0)
+  const endedNoRoom = !code && !!room?.ended
   return (
     <>
       <SlideBar crumb="Results" nav={nav} />
-      <div className="lesson-body" data-testid="results-slide">
-        {/* above the table, so Download scores needs no scroll on a projector (the table of 10+ steps runs past 768 px) */}
-        <ScoresBlock items={scoreItems} />
-        {!code && room?.ended && (
+      <div className="lesson-body lesson-dash" data-testid="results-slide">
+        <ScoresBlock allItems={allItems} quiz={quiz} scores={scores} podium={podium} setPodium={setPodium} />
+        {endedNoRoom && (
           <p className="lesson-plannote" role="status" data-testid="results-ended">
             Phone voting was ended, so the phones' votes are no longer here.{rows.length > 0 ? ' Only hands typed on the slides are counted below.' : ''} Start phone voting again for the next class.
           </p>
         )}
-        {rows.length === 0 ? (
-          !(room?.ended && !code) && <p className="lesson-q">Nothing was voted on in this lesson.</p>
-        ) : (
-          <table className="lesson-results-table">
-            <thead>
-              <tr>
-                <th>Step</th>
-                <th>Question</th>
-                <th>Votes</th>
-                <th>Right</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.key} className="lesson-results-row" tabIndex={0} role="link" data-testid={`result-${r.key}`} onClick={() => goStep(r.step)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), goStep(r.step))} title={`Go to step ${r.step}`}>
-                  <td className="mono">{r.step}</td>
-                  <td>{r.text}</td>
-                  <td data-testid={`result-votes-${r.key}`}>
-                    {r.total > 0 ? (
-                      <>
-                        {r.total.toLocaleString('en-US')} <span className="lesson-muted">{sourceText(r.total, r.source)}</span>
-                      </>
-                    ) : (
-                      <span className="lesson-muted">not counted</span>
-                    )}
-                  </td>
-                  <td>
-                    {r.rightPct === null ? (
-                      <span className="lesson-muted">–</span>
-                    ) : (
-                      <div className="lesson-barrow lesson-resultbar">
-                        <div className="lesson-bartrack">
-                          <div className="lesson-barfill right" style={{ width: `${r.rightPct}%` }} />
-                        </div>
-                        <span className="lesson-barnum">{r.rightPct}%</span>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {quiz.ended && (
+          <p className="lesson-muted" role="status" data-testid="results-early">
+            Quiz ended early: {scoreItems.length} of {allItems.length} question{allItems.length === 1 ? '' : 's'} count{scoreItems.length === 1 ? 's' : ''} (the revealed ones).
+          </p>
         )}
+        <div className={`lesson-dash-cols${podium ? ' two' : ''}`}>
+          {podium && <Podium rows={scores.data ? computeScores(scoreItems, scores.data) : null} />}
+          {rows.length === 0 ? (
+            !endedNoRoom && <p className="lesson-q">{quiz.ended && allItems.length > 0 ? 'No question was revealed, so there is nothing to count.' : 'Nothing was voted on in this lesson.'}</p>
+          ) : (
+            <Hardest rows={ranked} voted={voted} goStep={goStep} />
+          )}
+        </div>
         {hasFill && fillMissing && (
           <p className="lesson-muted" role="status" data-testid="results-fill-note">
             Run supabase/0003 to collect fill answers.
@@ -330,6 +316,40 @@ export function ResultsSlide({ items, nav, goStep }: { items: readonly PlanItem[
         )}
       </div>
     </>
+  )
+}
+
+/** Every counted question, the hardest first; a row opens that question's answer page. The list scrolls inside itself, never the page. */
+function Hardest({ rows, voted, goStep }: { rows: readonly ResultRow[]; voted: boolean; goStep: (step: number) => void }) {
+  return (
+    <section className="lesson-hardest" data-testid="hardest">
+      <h3>
+        Hardest questions
+        {!voted && (
+          <span className="lesson-muted" role="status" data-testid="hardest-none">
+            {' '}
+            No votes yet.
+          </span>
+        )}
+      </h3>
+      <ol>
+        {rows.map((r) => (
+          <li key={r.key}>
+            <button className="lesson-hard-row" data-testid={`result-${r.key}`} onClick={() => goStep(r.step)} title={`Open step ${r.step}: ${r.text}`}>
+              <span className="mono lesson-muted">{r.step}</span>
+              <span className="lesson-hard-text">{r.text}</span>
+              <span className="lesson-hard-bar" aria-hidden>
+                {r.rightPct !== null && <span style={{ width: `${r.rightPct}%` }} />}
+              </span>
+              <b className="lesson-hard-pct">{r.rightPct === null ? '–' : `${r.rightPct}% right`}</b>
+              <span className="lesson-muted lesson-hard-votes" data-testid={`result-votes-${r.key}`}>
+                {r.total > 0 ? `${r.total.toLocaleString('en-US')} ${sourceText(r.total, r.source)}` : 'no votes'}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
 
@@ -346,25 +366,18 @@ function downloadText(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
-/**
- * Above the results table, only when the teacher asked who the phones are: how many answered that, "Download scores" and, for
- * nicknames, "Show top 3" (names go on the projector only when the teacher presses it).
- * The read needs the room's secret (this browser made the room). Without a live room (hands, no connection) there are no scores, and
- * the block says so instead of offering a file.
- */
-function ScoresBlock({ items }: { items: readonly ResultItem[] }) {
+/** The scores of the room, read while the results slide is open: only when the room asked who the phones are. */
+function useScores() {
   const room = useRoom()
   const live = room?.state.phase === 'live' && !!room.state.code && !!room.state.secret
-  const asked = !!room && (room.askNumber || room.state.askNumber)
   const code = live ? room!.state.code! : null
   const secret = live ? room!.state.secret! : null
+  const asking = !!room?.state.askNumber
   const [data, setData] = useState<ScoresData | null>(null)
   const [problem, setProblem] = useState<null | 'missing' | 'network'>(null)
-  const [busy, setBusy] = useState(false)
-  const [podium, setPodium] = useState(false)
 
   useEffect(() => {
-    if (!code || !secret || !room?.state.askNumber) {
+    if (!code || !secret || !asking) {
       setData(null)
       return
     }
@@ -384,7 +397,21 @@ function ScoresBlock({ items }: { items: readonly ResultItem[] }) {
       off = true
       clearInterval(id)
     }
-  }, [code, secret, room?.state.askNumber])
+  }, [code, secret, asking])
+  return { live, code, secret, data, setData, problem, setProblem }
+}
+
+/**
+ * Above the dashboard, only when the teacher asked who the phones are: how many answered that, "Download scores" and, for
+ * nicknames, "Show top 3" (names go on the projector only when the teacher presses it).
+ * The read needs the room's secret (this browser made the room). Without a live room (hands, no connection) there are no scores, and
+ * the block says so instead of offering a file.
+ */
+function ScoresBlock({ allItems, quiz, scores, podium, setPodium }: { allItems: readonly ResultItem[]; quiz: QuizRecord; scores: ReturnType<typeof useScores>; podium: boolean; setPodium: (on: boolean) => void }) {
+  const room = useRoom()
+  const asked = !!room && (room.askNumber || room.state.askNumber)
+  const { live, code, secret, data, setData, problem, setProblem } = scores
+  const [busy, setBusy] = useState(false)
 
   if (!room || !asked) return null
   if (!live || room.state.lost) {
@@ -410,7 +437,8 @@ function ScoresBlock({ items }: { items: readonly ResultItem[] }) {
       const d = (await readScores(code!, secret!)) ?? data
       if (!d) return
       setData(d)
-      downloadText(scoresFileName(code!), scoresCsv(items, computeScores(items, d)))
+      const counted = countedItems(allItems, quiz, d.closed)
+      downloadText(scoresFileName(code!), scoresCsv(counted, computeScores(counted, d)))
     } catch (e) {
       setProblem(e instanceof ApiError && e.kind === 'not-set-up' ? 'missing' : 'network')
     } finally {
@@ -435,46 +463,51 @@ function ScoresBlock({ items }: { items: readonly ResultItem[] }) {
           {problem === 'missing' ? 'Scores need supabase/0007 in Supabase.' : 'Could not read the scores (no connection?). Try again.'}
         </span>
       )}
-      {podium && <Podium rows={data ? computeScores(items, data) : null} />}
     </div>
   )
 }
 
 const PLACE = ['1st', '2nd', '3rd']
 /** names shown for one place before "and N more": a big tie must not push the slide off the screen */
-const PODIUM_NAMES = 6
+const PODIUM_NAMES = 4
 
 function Podium({ rows }: { rows: ScoreRow[] | null }) {
   const places = rows ? topThree(rows) : []
-  if (places.length === 0) {
+  if (!rows || places.length === 0) {
     return (
       <p className="lesson-podium-none" role="status" data-testid="top-none">
         {!rows ? 'Reading the scores…' : rows.length === 0 ? 'Nobody has picked a nickname yet.' : 'No correct answers yet, so no top 3.'}
       </p>
     )
   }
+  const outOf = scoredOutOf(rows)
   // equal on correct but on different places: only the time of the answers set them apart
   const byTime = places.some((p, i) => i > 0 && places[i - 1].correct === p.correct)
   return (
     <div className="lesson-podium" data-testid="top-three">
       <ol>
-        {places.map((p, i) => (
-          <li key={i} data-testid="top-place">
-            <b>{PLACE[p.place - 1]}</b>
-            <span className="lesson-podium-names">
-              {p.names.slice(0, PODIUM_NAMES).map((n, k) => (
-                <span key={k}>
-                  {k > 0 && ', '}
-                  <bdi>{n}</bdi>
+        {/* in the order of the places (as read aloud); the style puts 2nd on the left and 1st in the middle */}
+        {podiumColumns(places)
+          .sort((a, b) => a.place - b.place)
+          .map(({ place, at }) =>
+            at ? (
+              <li key={place} className={`place-${place}`} data-testid="top-place">
+                <span className="lesson-podium-names">
+                  {at.names.slice(0, PODIUM_NAMES).map((n, k) => (
+                    <bdi key={k}>{n}</bdi>
+                  ))}
+                  {at.names.length > PODIUM_NAMES && <span>and {at.names.length - PODIUM_NAMES} more</span>}
                 </span>
-              ))}
-              {p.names.length > PODIUM_NAMES && ` and ${p.names.length - PODIUM_NAMES} more`}
-            </span>
-            <span className="lesson-muted">
-              {p.correct} correct{p.names.length > 1 ? ' · tied' : ''}
-            </span>
-          </li>
-        ))}
+                <span className="lesson-podium-score">
+                  <b>
+                    {at.correct}/{outOf}
+                  </b>
+                  {at.names.length > 1 ? ' · tied' : ''}
+                </span>
+                <b className="lesson-podium-step">{PLACE[place - 1]}</b>
+              </li>
+            ) : null,
+          )}
       </ol>
       {byTime && <p className="lesson-muted">Equal on correct answers: the faster answers come first.</p>}
     </div>

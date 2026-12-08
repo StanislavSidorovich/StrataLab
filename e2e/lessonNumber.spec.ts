@@ -154,7 +154,7 @@ test.describe('nicknames', () => {
     await expect(page.getByTestId('top-place')).toHaveCount(1)
     await expect(page.getByTestId('top-place')).toContainText('1st')
     await expect(page.getByTestId('top-place')).toContainText('Ana (2)')
-    await expect(page.getByTestId('top-place')).toContainText('1 correct')
+    await expect(page.getByTestId('top-place')).toContainText('1/1')
     await page.screenshot({ path: info.outputPath('top3-1366.png') })
     await page.getByTestId('top-toggle').click()
     await expect(page.getByTestId('top-three')).toHaveCount(0)

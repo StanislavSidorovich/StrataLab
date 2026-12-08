@@ -23,7 +23,9 @@ import { taskNumber, tasksOf, type PracticeSection, type PracticeTaskCell } from
 import { CellEditor, Grid, Prose, RunButton, RunResult, SQL_ENGINE, useCellRun } from './PracticeBook'
 import { ResultCompare } from './ResultCompare'
 import { RoomChip, RoomProvider, RoomSide, useRoom, useTeacherRoom } from './LessonRoom'
-import { ResultsSlide, SchemaSlide, ScopeContext, isShopPlan, itemOptions, loadHands, saveHands, stripTables, useScope } from './LessonPlanSlides'
+import { EndQuiz, TimerChip, loadQuizStore, saveQuizStore } from './LessonQuiz'
+import { quizForRoom, quizRevealed, type QuizRecord } from '../core/lessonQuiz'
+import { ResultsSlide, SchemaSlide, ScopeContext, isShopPlan, itemLength, itemOptions, loadHands, resultItems, saveHands, stripTables, useScope } from './LessonPlanSlides'
 import { RESULTS_KEY, closedHere, isRevealed, labelWithOptions, roomKeyForPlan, roomKeyForSet, teacherView, votesText, withRevealed, withoutLesson, type Revealed, type RoomQuestion } from '../core/voting'
 import { openAndRun, runPracticeQuery, useLab } from './store'
 import { PACK_LINK_MAX, decodePack, encodePack, fileTooLarge, hashWithoutPack, isWriteSql, packDataFromHash, packInFileOrder, addBeforeResults, withPackSlides, packItemKey, packLinkText, rolledBack, type LessonPack } from '../core/lessonPack'
@@ -219,7 +221,25 @@ export function LessonPage() {
   // the questions revealed in this lesson, so a step the teacher goes back to (from Results, or with ←) opens on its answer page;
   // "End voting" clears them, so the next class on the same plan starts closed
   const [reveals, setReveals] = useState<Revealed>({})
-  const revealApi = useMemo<RevealApi>(() => ({ revealed: reveals, add: (k) => setReveals((r) => withRevealed(r, roomKey, k)) }), [reveals, roomKey])
+  // what was revealed and whether the quiz was ended early, kept for the tab so a reload on Results keeps the result
+  const [quizzes, setQuizzes] = useState(loadQuizStore)
+  const roomCode = room?.state.phase === 'live' ? room.state.code : null
+  const quiz = quizForRoom(quizzes[roomKey ?? ''], roomCode)
+  const keepQuiz = useCallback(
+    (change: (q: QuizRecord) => QuizRecord) => setQuizzes((all) => saveQuizStore({ ...all, [roomKey ?? '']: change(quizForRoom(all[roomKey ?? ''], roomCode)) })),
+    [roomKey, roomCode],
+  )
+  const revealApi = useMemo<RevealApi>(
+    () => ({
+      // after an early end the revealed questions open on their answer page even after a reload (the results rows lead there)
+      revealed: quiz.ended ? quiz.revealed.reduce((r, k) => withRevealed(r, roomKey, k), reveals) : reveals,
+      add: (k) => {
+        setReveals((r) => withRevealed(r, roomKey, k))
+        keepQuiz((q) => quizRevealed(q, k))
+      },
+    }),
+    [reveals, roomKey, quiz.ended, quiz.revealed, keepQuiz],
+  )
   // a plan with a Results slide: End voting on another step asks first (Results reads the votes from the open room); a room ended
   // here is remembered for this tab, so Results says so instead of showing an empty table
   const resultsAt = running && plan ? plan.items.findIndex((x) => x.kind === 'r') + 1 : 0
@@ -233,11 +253,20 @@ export function LessonPage() {
     end: () => {
       room.end()
       setReveals((r) => withoutLesson(r, roomKey))
+      setQuizzes((all) => {
+        const { [roomKey ?? '']: _gone, ...rest } = all
+        return saveQuizStore(rest)
+      })
       if (roomKey && !endedRooms.includes(roomKey)) setEndedRooms(saveEndedRooms([...endedRooms, roomKey]))
     },
     ended: !!roomKey && (endedRooms.includes(roomKey) || room.state.notice === 'ended'),
     results: resultsAt > 0 && plan && plan.at !== resultsAt ? () => goPlan(plan.items, resultsAt) : null,
   }
+
+  // the quiz's questions, for the timer and "End quiz" in the top bar of a question step
+  const quizQuestions = running && plan ? resultItems(plan.items) : []
+  const questionAt = running && plan ? quizQuestions.findIndex((q) => q.step === plan.at) : -1
+  const stepKey = questionAt >= 0 ? quizQuestions[questionAt].key : null
 
   if (!route) return null
 
@@ -253,7 +282,7 @@ export function LessonPage() {
       </div>
     )
   else if (packData) body = <p className="lesson-muted" data-testid="pack-opening">Opening the question pack…</p>
-  else if (plan && plan.items.length > 0) body = <PlanRun key={plan.items.map(planKey).join()} items={plan.items} at={plan.at} skipped={plan.skipped} needPack={plan.needPack} capped={plan.capped} checkOn={checkOn} goPlan={goPlan} />
+  else if (plan && plan.items.length > 0) body = <PlanRun key={plan.items.map(planKey).join()} items={plan.items} at={plan.at} skipped={plan.skipped} needPack={plan.needPack} capped={plan.capped} checkOn={checkOn} goPlan={goPlan} quiz={quiz} />
   else if (plan || (!route.set && route.n === null && mode === 'task'))
     body = (
       <PlanBuilder
@@ -267,7 +296,7 @@ export function LessonPage() {
   else body = <TaskView key={tasks[n - 1].id} section={section} task={tasks[n - 1]} check={checkOn} nav={setNav('Task', n, count, section.id)} />
 
   return (
-    <div className={`lesson-root${board ? ' lesson-board' : ''}`} data-testid="lesson">
+    <div className={`lesson-root${board ? ' lesson-board' : ''}${running && plan?.items[plan.at - 1]?.kind === 'r' ? ' lesson-onresults' : ''}`} data-testid="lesson">
       <div
         className="lesson-inner"
         style={board ? { zoom: `calc(${zoom} * var(--lesson-aa, 1))` } : undefined}
@@ -283,6 +312,20 @@ export function LessonPage() {
           <RoomProvider value={pageRoom}>
             <RoomChip />
           </RoomProvider>
+          {running && plan && stepKey && <TimerChip key={`timer-${plan.at}`} length={itemLength(plan.items[plan.at - 1])} />}
+          {running && plan && stepKey && resultsAt > 0 && (
+            <EndQuiz
+              key={`end-${plan.at}`}
+              question={questionAt + 1}
+              revealed={isRevealed(revealApi.revealed, roomKey, stepKey) || (!!room && closedHere(room.state, room.current))}
+              room={room && roomCode && room.state.secret ? { code: roomCode, secret: room.state.secret, label: stepLabel(resultsAt, plan.items.length) } : null}
+              onEnd={() => {
+                const closedNow = !!room && closedHere(room.state, room.current)
+                keepQuiz((q) => ({ ...(closedNow ? quizRevealed(q, stepKey) : q), ended: true }))
+                goPlan(plan.items, resultsAt)
+              }}
+            />
+          )}
           <button className="btn btn-ghost" onClick={exit} title={running ? 'Back to the lesson plan (the pack stays open, the plan stays ticked)' : 'Back to the page the lesson was opened from (the workbench when none)'}>
             Exit lesson
           </button>
@@ -1703,7 +1746,7 @@ function needPackText(keys: readonly string[], open: LessonPack | null): string 
   return `${keys.length} step${keys.length === 1 ? '' : 's'} (${keys.join(', ')}) come${keys.length === 1 ? 's' : ''} from the question pack "${ids.join('", "')}": open the pack file first${open ? ` (the pack open here is "${open.id}")` : ''}.`
 }
 
-function PlanRun({ items, at, skipped, needPack, capped, checkOn, goPlan }: { items: PlanItem[]; at: number; skipped: string[]; needPack: string[]; capped: boolean; checkOn: boolean; goPlan: (items: readonly PlanItem[], at: number) => void }) {
+function PlanRun({ items, at, skipped, needPack, capped, checkOn, goPlan, quiz }: { items: PlanItem[]; at: number; skipped: string[]; needPack: string[]; capped: boolean; checkOn: boolean; goPlan: (items: readonly PlanItem[], at: number) => void; quiz: QuizRecord }) {
   const nav: NavSpec = { label: 'Step', n: at, count: items.length, go: (m) => goPlan(items, m) }
   const it = items[at - 1]
   const pack = usePack((s) => s.pack)
@@ -1711,7 +1754,7 @@ function PlanRun({ items, at, skipped, needPack, capped, checkOn, goPlan }: { it
   let body = null
   if (it.kind === 's')
     body = <SchemaSlide key="s" items={items} nav={nav} course={<PackSchema schema={currentPack()?.schema ?? 'main'} setup={currentPack()?.setup} />} model={(tables) => <LabModel tables={tables} schema={isShopPlan(items) ? 'demo' : 'quaera'} />} />
-  else if (it.kind === 'r') body = <ResultsSlide key="r" items={items} nav={nav} goStep={(m) => goPlan(items, m)} />
+  else if (it.kind === 'r') body = <ResultsSlide key="r" items={items} nav={nav} goStep={(m) => goPlan(items, m)} quiz={quiz} />
   else if (it.kind === 'w') body = <WarmView key={`w${it.n}`} q={it.n} count={WARMUP.length} nav={nav} />
   else if (it.kind === 'd') body = <ShopView key={`d${it.n}`} q={it.n} nav={nav} />
   else if (it.kind === 'f') body = <FillView key={`f${it.n}`} q={it.n} nav={nav} />

@@ -120,7 +120,7 @@ async function fitCheck(p: Page) {
     // the code of a fill slide scrolls sideways inside its box when its column is too narrow: the projector then shows it cut off
     const code = document.querySelector('[data-testid="fill-code"]') as HTMLElement | null
     // how far the slide's content (options, the fill code, the results table and scores, the live count under the QR) runs below the window
-    const parts = [...document.querySelectorAll('[data-testid^="opt-"], [data-testid="fill-code"], .lesson-results-table, [data-testid="scores-block"], .lesson-side-status')]
+    const parts = [...document.querySelectorAll('[data-testid^="opt-"], [data-testid="fill-code"], .lesson-hardest, [data-testid="scores-block"], .lesson-side-status')]
     const bottom = Math.max(0, ...parts.map((e) => e.getBoundingClientRect().bottom))
     return {
       viewport: `${vw}x${vh}`,
