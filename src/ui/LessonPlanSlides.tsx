@@ -21,6 +21,8 @@ import { FIX_ANSWERS } from '../data/lessonFixAnswers'
 import { fixedQuery } from '../core/lessonFix'
 import { SHOP_KEYS, SHOP_TABLES } from '../data/shopTables'
 import { tasksOf } from '../data/practiceBook'
+import { medians, quizTimeText, timingEnd } from '../core/lessonTiming'
+import { keepTiming, loadTiming } from './lessonTimingStore'
 import { useRoom } from './LessonRoom'
 import { currentPack } from './lessonPackStore'
 
@@ -237,6 +239,17 @@ export function SchemaSlide({ items, nav, course, model }: { items: readonly Pla
 
 // ------------------------------------------------------------------ r: the results slide
 
+/** Median seconds to answer, by step: the running room's; after "End voting", the last room's. */
+function timesOf(code: string | null, items: readonly { key: string }[]): Record<string, number> {
+  const t = loadTiming()
+  return code && t.code !== code ? {} : medians(t, items.map((it) => it.key))
+}
+
+function quizTimeOf(code: string | null, items: readonly { key: string }[]): string | null {
+  const t = loadTiming()
+  return code && t.code !== code ? null : quizTimeText(t, items.map((it) => it.key))
+}
+
 export function ResultsSlide({ items, nav, goStep, quiz }: { items: readonly PlanItem[]; nav: SlideNav; goStep: (step: number) => void; quiz: QuizRecord }) {
   const room = useRoom()
   const scope = useScope()
@@ -294,6 +307,9 @@ export function ResultsSlide({ items, nav, goStep, quiz }: { items: readonly Pla
   const closed = scores.data?.closed
   const scoreItems = useMemo(() => countedItems(allItems, quiz, closed), [allItems, quiz, closed])
   const rows = useMemo(() => computeResults(scoreItems, phones, typed, fills), [scoreItems, phones, typed, fills])
+  const seconds = timesOf(code, scoreItems)
+  if (code) keepTiming((t) => timingEnd(t, code, Date.now()))
+  const quizTime = quizTimeOf(code, scoreItems)
   const ranked = useMemo(() => hardestFirst(rows), [rows])
   const [podium, setPodium] = useState(false)
   const voted = rows.some((r) => r.total > 0)
@@ -313,12 +329,17 @@ export function ResultsSlide({ items, nav, goStep, quiz }: { items: readonly Pla
             Quiz ended early: {scoreItems.length} of {allItems.length} question{allItems.length === 1 ? '' : 's'} count{scoreItems.length === 1 ? 's' : ''} (the revealed ones).
           </p>
         )}
+        {quizTime && (
+          <p className="lesson-muted" data-testid="results-time" title="From the first question opening to Results; answer times are good to about 2 s">
+            {quizTime}
+          </p>
+        )}
         <div className={`lesson-dash-cols${podium ? ' two' : ''}`}>
           {podium && <Podium rows={scores.data ? computeScores(scoreItems, scores.data) : null} />}
           {rows.length === 0 ? (
             !endedNoRoom && <p className="lesson-q">{quiz.ended && allItems.length > 0 ? 'No question was revealed, so there is nothing to count.' : 'Nothing was voted on in this lesson.'}</p>
           ) : (
-            <Hardest rows={ranked} voted={voted} goStep={goStep} />
+            <Hardest rows={ranked} voted={voted} goStep={goStep} seconds={seconds} />
           )}
         </div>
         {hasFill && fillMissing && (
@@ -337,7 +358,7 @@ export function ResultsSlide({ items, nav, goStep, quiz }: { items: readonly Pla
 }
 
 /** Every counted question, the hardest first; a row opens that question's answer page. The list scrolls inside itself, never the page. */
-function Hardest({ rows, voted, goStep }: { rows: readonly ResultRow[]; voted: boolean; goStep: (step: number) => void }) {
+function Hardest({ rows, voted, goStep, seconds }: { rows: readonly ResultRow[]; voted: boolean; goStep: (step: number) => void; /** median seconds to answer, by step key */ seconds: Readonly<Record<string, number>> }) {
   return (
     <section className="lesson-hardest" data-testid="hardest">
       <h3>
@@ -361,6 +382,12 @@ function Hardest({ rows, voted, goStep }: { rows: readonly ResultRow[]; voted: b
               <b className="lesson-hard-pct">{r.rightPct === null ? '–' : `${r.rightPct}% right`}</b>
               <span className="lesson-muted lesson-hard-votes" data-testid={`result-votes-${r.key}`}>
                 {r.total > 0 ? `${r.total.toLocaleString('en-US')} ${sourceText(r.total, r.source)}` : 'no votes'}
+                {r.key in seconds && (
+                  <span title="Median time from the question opening to an answer, to about 2 s" data-testid={`result-time-${r.key}`}>
+                    {' '}
+                    · {seconds[r.key]} s
+                  </span>
+                )}
               </span>
             </button>
           </li>
@@ -455,7 +482,7 @@ function ScoresBlock({ allItems, quiz, scores, podium, setPodium }: { allItems: 
       if (!d) return
       setData(d)
       const counted = countedItems(allItems, quiz, d.closed)
-      downloadText(scoresFileName(code!), scoresCsv(counted, computeScores(counted, d)))
+      downloadText(scoresFileName(code!), scoresCsv(counted, computeScores(counted, d), undefined, timesOf(code, counted), quizTimeOf(code, counted)))
     } catch (e) {
       setProblem(e instanceof ApiError && e.kind === 'not-set-up' ? 'missing' : 'network')
     } finally {

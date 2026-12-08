@@ -187,8 +187,8 @@ for (const scale of [1.25, 1.5]) {
       return (await dl.createReadStream()).toArray().then((b) => Buffer.concat(b).toString('utf8').replace(/^\uFEFF/, '').trim().split('\r\n'))
     }
     const lines = await csvNow()
-    expect(lines[0]).toBe(`"Nickname";"Correct";"Answered";"Seen";"Percent";${[1, 2, 3, 4].map((n) => `"Step ${n} (${K(n)})"`).join(';')}`)
-    expect(lines.slice(1)).toEqual(['"Ana";"4";"4";"4";"100";"1";"1";"1";"1"', '"Bartholomew-the-long";"3";"4";"4";"75";"1";"0";"1";"1"', '"Cy";"1";"4";"4";"25";"1";"0";"0";"0"', '"Dee";"2";"2";"2";"100";"";"";"1";"1"'])
+    expect(lines[0].replace(/;"\d+ questions? in [^"]*"$/, '')).toBe(`"Nickname";"Correct";"Answered";"Seen";"Percent";${[1, 2, 3, 4].map((n) => `"Step ${n} (${K(n)})"`).join(';')}`)
+    expect(lines.slice(1).filter((l) => !l.startsWith('"Median s"'))).toEqual(['"Ana";"4";"4";"4";"100";"1";"1";"1";"1"', '"Bartholomew-the-long";"3";"4";"4";"75";"1";"0";"1";"1"', '"Cy";"1";"4";"4";"25";"1";"0";"0";"0"', '"Dee";"2";"2";"2";"100";"";"";"1";"1"'])
 
     // a reload keeps the result
     await page.reload()

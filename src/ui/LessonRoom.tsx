@@ -7,6 +7,8 @@ import { ApiError, checkNicknames, createRoom, revealQuestion, roomState, setAsk
 import { ASK_MODE, ASK_WORDS } from '../core/lessonScores'
 import { dropRoom, loadRooms, safeStore, saveRoom } from '../core/voteStorage'
 import { TEACHER_POLL_MS, teacherReduce, teacherStart, voteLink, type RoomQuestion, type TeacherState } from '../core/voting'
+import { timingPoll, timingReveal } from '../core/lessonTiming'
+import { keepTiming } from './lessonTimingStore'
 import { QrCode } from './QrCode'
 
 const store = safeStore(() => localStorage)
@@ -85,6 +87,7 @@ export function useTeacherRoom(roomKey: string | null, current: RoomQuestion | n
       }
       dispatch({ t: 'poll', room })
       const want = cur.current
+      if (want && room.q_key === want.key) keepTiming((t) => timingPoll(t, code, want.key, room.total, room.open, Date.now()))
       const s = secret.current
       if (!s) return
       // the room is on another question than the screen: tell it (a failed call is tried again at the next poll)
@@ -152,6 +155,7 @@ export function useTeacherRoom(roomKey: string | null, current: RoomQuestion | n
   const reveal = useCallback(
     (key: string) => {
       pendingReveal.current = key
+      if (code) keepTiming((t) => timingReveal(t, code, key, Date.now()))
       if (code && secret.current) void revealQuestion(code, secret.current, key).then(() => tick(), () => undefined)
     },
     [code, tick],

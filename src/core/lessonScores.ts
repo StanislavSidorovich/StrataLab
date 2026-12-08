@@ -258,14 +258,20 @@ export function topThree(rows: readonly ScoreRow[]): PodiumPlace[] {
 }
 
 /** The scores as a CSV the lecturer opens in Excel: `;`, every field quoted, UTF-8 with a BOM, CRLF (as the homework gradebook). */
-export function scoresCsv(items: readonly ResultItem[], rows: readonly ScoreRow[], mode: AskMode = ASK_MODE): string {
+export function scoresCsv(items: readonly ResultItem[], rows: readonly ScoreRow[], mode: AskMode = ASK_MODE, seconds: Readonly<Record<string, number>> = {}, quizTime: string | null = null): string {
   const line = (cells: readonly string[]) => cells.map(csvField).join(CSV_SEP)
   const byNumber = mode === 'number'
   const head = [byNumber ? 'Student number' : 'Nickname', 'Correct', 'Answered', 'Seen', 'Percent', ...items.map((it) => `Step ${it.step} (${it.key})`), ...(byNumber ? ['Same number on 2+ phones'] : [])]
-  const lines = [line(head)]
+  // the whole quiz's time stands as one more heading, after the columns
+  const lines = [line(quizTime ? [...head, quizTime] : head)]
   for (const r of rows) {
     const cells = [r.number, String(r.correct), String(r.answered), String(r.seen), r.pct === null ? '' : String(r.pct), ...r.steps.map((s) => (s === null ? '' : s ? '1' : '0'))]
     lines.push(line(byNumber ? [...cells, r.devices > 1 ? `yes (${r.devices})` : ''] : cells))
+  }
+  // last, the class's median time to answer each step (src/core/lessonTiming.ts); no row when nothing was timed
+  if (items.some((it) => it.key in seconds)) {
+    const cells = ['Median s', '', '', '', '', ...items.map((it) => (it.key in seconds ? String(seconds[it.key]) : ''))]
+    lines.push(line(byNumber ? [...cells, ''] : cells))
   }
   return '﻿' + lines.join('\r\n') + '\r\n'
 }
