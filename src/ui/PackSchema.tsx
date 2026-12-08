@@ -6,6 +6,7 @@ import { useLab } from './store'
 import { usePack } from './lessonPackStore'
 import { query } from '../db/engine'
 import type { SchemaTable } from '../core/lessonSchema'
+import { stemParts } from '../core/lesson'
 import { onlyPackTables, packCards, packLayers, packOwnTables, scriptColumnTypes, scriptForeignKeys, shortType, staticCards, toNames, type PackCard, type PackConstraint } from '../core/packSchema'
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
@@ -20,7 +21,7 @@ export function usePackCards(schema: string, setup?: string): { cards: PackCard[
   const tables = useLab((s) => s.tables)
   const pack = usePack((s) => s.pack)
   const own = useMemo(
-    () => (pack && (pack.schema ?? 'main') === schema ? packOwnTables(pack.questions.flatMap((q) => q.options.map((o) => o.sql ?? '')), pack.setup, schema) : []),
+    () => (pack && (pack.schema ?? 'main') === schema ? packOwnTables(pack.questions.flatMap((q) => [...stemParts(q.question).filter((p) => p.kind === 'code').map((p) => p.text), ...q.options.map((o) => o.sql ?? '')]), pack.setup, schema) : []),
     [pack, schema],
   )
   const mine = useMemo(() => onlyPackTables(tables.filter((t) => t.schema === schema && t.kind === 'table'), own), [tables, schema, own])

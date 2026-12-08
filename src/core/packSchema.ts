@@ -72,11 +72,31 @@ export function packLinkText(table: string, l: PackLink): string {
 
 /** Tables a set of queries names (FROM, JOIN, INTO, UPDATE, DELETE FROM), case-insensitive, in the cards' order. */
 export function packTablesUsed(sqls: readonly string[], names: readonly string[]): string[] {
-  const text = sqls.join('\n').replace(/--[^\n]*/g, ' ').replace(/'(?:[^']|'')*'/g, "''")
+  const text = sqls.join('\n').replace(/--[^\n]*/g, ' ').replace(/'(?:[^'\n]|'')*'/g, "''")
   return names.filter((n) => {
     const esc = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     return new RegExp(`\\b(?:FROM|JOIN|INTO|UPDATE)\\s+(?:\\[?\\w+\\]?\\.)?\\[?"?${esc}"?\\]?(?![\\w])`, 'i').test(text)
   })
+}
+
+/** At most this many tables stand under a question before Reveal. */
+export const QUESTION_TABLES_MAX = 3
+
+/**
+ * The tables to show under one question, in the order its text meets them: first the question's own text (a short query in it), then the
+ * right option's query, then the other options'. At most `max`. A question that names no known table gives none.
+ */
+export function questionTables(question: string, rightSql: string | undefined, otherSqls: readonly (string | undefined)[], names: readonly string[], max = QUESTION_TABLES_MAX): string[] {
+  const out: string[] = []
+  for (const text of [question, rightSql ?? '', ...otherSqls.map((s) => s ?? '')]) {
+    const clean = text.replace(/--[^\n]*/g, ' ').replace(/'(?:[^'\n]|'')*'/g, "''")
+    packTablesUsed([text], names)
+      // where the query names it (FROM books), not where the prose happens to say the word
+      .map((n) => ({ n, at: clean.search(new RegExp(`\\b(?:FROM|JOIN|INTO|UPDATE)\\s+(?:\\[?\\w+\\]?\\.)?\\[?"?${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w])`, 'i')) }))
+      .sort((a, b) => a.at - b.at)
+      .forEach(({ n }) => out.includes(n) || out.push(n))
+  }
+  return out.slice(0, max)
 }
 
 /**

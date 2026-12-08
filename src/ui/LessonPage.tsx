@@ -37,7 +37,7 @@ import { closePack, openPack, usePack } from './lessonPackStore'
 import { openCourseScript } from './CourseScriptDialog'
 import { PHONE_MAX_WIDTH, boardZoom } from '../core/boardZoom'
 import { takeLessonOrigin } from './lessonOrigin'
-import { packTablesLoaded, packTablesNeeded, packTablesUsed } from '../core/packSchema'
+import { packTablesLoaded, packTablesNeeded, questionTables } from '../core/packSchema'
 import { LabModel, PackSchema, usePackCards } from './PackSchema'
 import { currentPack } from './lessonPackStore'
 import { sourceOf } from '../core/planBuild'
@@ -1516,7 +1516,7 @@ function PackView({ pack, q, nav }: { pack: LessonPack; q: number; nav: NavSpec 
         why={item.why}
         item={{ kind: 'p', pack: pack.id, n: q }}
         nav={nav}
-        tables={<PackTablesUsed pack={pack} sqls={item.options.map((o) => o.sql ?? '')} />}
+        tables={<PackTablesUsed pack={pack} question={item} />}
       />
     </>
   )
@@ -1526,15 +1526,18 @@ const PACK_TABLES_KEY = 'stratalab.lesson.pack-tables.open'
 let packTablesMemory = true // where sessionStorage is not available: kept for this page load
 
 /**
- * "Tables used: CONCERTS, ARTISTS" under a pack question: only the tables its options name, each with its key and 2 rows of the
+ * "Tables used: CONCERTS, ARTISTS" under a pack question: only the tables its text and its options name (at most 3),r each with its key and 2 rows of the
  * pack's schema (TablesList, as the Kaiyo and demo questions). Open by default, the teacher's choice is kept for the session; the
  * slide's fit (useFitScreen) folds it when the question and the options would not fit one screen with it. A question that names no
  * table shows nothing.
  */
-function PackTablesUsed({ pack, sqls }: { pack: LessonPack; sqls: readonly string[] }) {
+function PackTablesUsed({ pack, question }: { pack: LessonPack; question: LessonPack['questions'][number] }) {
   const schema = pack.schema ?? 'main'
   const { cards, loaded } = usePackCards(schema, pack.setup)
-  const used = useMemo(() => packTablesUsed(sqls, cards.map((c) => c.name)), [sqls, cards])
+  const used = useMemo(
+    () => questionTables(question.question, question.options[question.right]?.sql, question.options.filter((_, i) => i !== question.right).map((o) => o.sql), cards.map((c) => c.name)),
+    [question, cards],
+  )
   const fit = useContext(FitContext)
   const [open, setOpen] = useState(() => {
     try {

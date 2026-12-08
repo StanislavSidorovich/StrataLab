@@ -2,11 +2,12 @@
 // and `r` the results (every vote of the plan with its votes and the share who were right). Rules: src/core/lessonSchema.ts, lessonResults.ts.
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { LETTERS, arrange, warmOptions, planKey, stepLabel, type LessonTable, type PlanItem, type QuestionLength } from '../core/lesson'
+import { LETTERS, arrange, warmOptions, planKey, stemParts, stepLabel, type LessonTable, type PlanItem, type QuestionLength } from '../core/lesson'
 import { countedItems, hardestFirst, podiumColumns, scoredOutOf, type QuizRecord } from '../core/lessonQuiz'
 import { rightQuery } from '../core/lessonFill'
 import { HANDS_KEY, computeResults, readHands, shortText, sourceText, type HandsStore, type ResultItem, type ResultRow } from '../core/lessonResults'
 import { linkText, schemaOf, tablesOfQueries, type SchemaTable } from '../core/lessonSchema'
+import { QUESTION_TABLES_MAX, questionTables } from '../core/packSchema'
 import { ApiError, fillRead, readScores, roomSummary } from '../core/voteApi'
 import { ASK_MODE, ASK_WORDS, computeScores, scoresCsv, scoresFileName, topThree, type ScoreRow, type ScoresData } from '../core/lessonScores'
 import type { FillRow } from '../core/lessonFill'
@@ -100,12 +101,21 @@ const onCourseSchema = (it: PlanItem): boolean => it.kind === 'p' && !onShop(it)
 /** Every query a plan's items show. */
 const sqlsOf = (items: readonly PlanItem[]): string[] => items.flatMap(sqlsOfItem)
 
+/** The queries written in a question's own text (its code lines), '' when none. */
+function stemSql(it: PlanItem): string {
+  const q = it.kind === 'w' ? WARMUP[it.n - 1] : it.kind === 'd' ? SHOP_VOTES[it.n - 1] : it.kind === 'p' ? packQuestion(it) : it.kind === 'v' ? VOTES[it.set]?.[it.n - 1] : undefined
+  return q ? stemParts(q.question).filter((p) => p.kind === 'code').map((p) => p.text).join('\n') : ''
+}
+
 /** The tables one question's queries use (the strip under it on the projector): metadata, key = first column; the demo shop's for `d` and `f`. */
 export function stripTables(it: PlanItem): { schema: 'quaera' | 'demo'; tables: (LessonTable & { key: string })[] } {
   const shop = onShop(it)
   if (onCourseSchema(it)) return { schema: 'quaera', tables: [] }
   const all: readonly LessonTable[] = shop ? SHOP_TABLES : ALL_TABLES
-  const tables = tablesOfQueries(sqlsOfItem(it), all).map((n) => all.find((t) => t.name === n)!).map((t) => ({ ...t, key: t.columns[0] }))
+  // the tables the question's text names come first, then those of its queries; at most three stand on the slide
+  const known = all.map((t) => t.name)
+  const names = [...questionTables(stemSql(it), undefined, [], known, known.length), ...tablesOfQueries(sqlsOfItem(it), all)]
+  const tables = [...new Set(names)].slice(0, QUESTION_TABLES_MAX).map((n) => all.find((t) => t.name === n)!).map((t) => ({ ...t, key: t.columns[0] }))
   return { schema: shop ? 'demo' : 'quaera', tables }
 }
 

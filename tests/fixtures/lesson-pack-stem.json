@@ -1,0 +1,79 @@
+{
+  "format": "quaera-lesson-pack",
+  "version": 1,
+  "id": "library-stem",
+  "title": "Library: questions about a query in the text",
+  "schema": "main",
+  "setup": "create table AUTHORS (IDAUTHOR int not null primary key, NAME varchar(80) not null)\ngo\ncreate table BOOKS (IDBOOK int not null primary key, IDAUTHOR int not null, IDEDITOR int null, TITLE varchar(200) not null, PUBLISHEDAT datetime not null, PAGES smallint not null)\ngo\ncreate table LOANS (IDLOAN int not null primary key, IDBOOK int not null, READER varchar(40) not null)\ngo\ncreate table SHELVES (IDSHELF int not null primary key, ROOM varchar(20) not null)\ngo\ninsert into AUTHORS values (1, 'Ada Quill'), (2, 'Bo Marsh'), (3, 'Cy Vale'), (4, 'Dee Longname-Featherstonehaugh of the Northern Reading Rooms')\ngo\ninsert into BOOKS values (1, 1, null, 'A very long title that goes on and on about the quiet life of a reading room in winter', '2020-03-01 10:00', 120), (2, 1, 3, 'Tides', '2021-05-04 10:00', 90), (3, 2, null, 'Orchard', '2021-05-04 10:00', 300), (4, 2, null, 'Salt', '2022-01-09 09:00', 210), (5, 3, 1, 'Glass', '2023-07-07 12:00', 180)\ngo\ninsert into LOANS values (1, 1, 'Eli'), (2, 1, 'Fay'), (3, 3, 'Gus')\ngo\ninsert into SHELVES values (1, 'North')\ngo\n",
+  "questions": [
+    {
+      "id": "s1",
+      "topic": "NOT IN and NULL",
+      "star": true,
+      "question": "3 books have no editor (NULL). How many authors does this return?\nSELECT NAME\nFROM AUTHORS\nWHERE IDAUTHOR NOT IN (SELECT IDEDITOR FROM BOOKS);",
+      "right": 0,
+      "why": "NOT IN with a NULL in the list is never true, so no row comes back.",
+      "options": [{ "text": "0", "why": "Right." }, { "text": "2", "why": "Needs the NULLs removed." }, { "text": "4", "why": "The filter does filter." }]
+    },
+    {
+      "id": "s2",
+      "topic": "Self join",
+      "star": true,
+      "question": "Two books came out at the same moment. How many rows?\nSELECT b1.IDBOOK, b2.IDBOOK\nFROM BOOKS b1\nJOIN BOOKS b2 ON b2.PUBLISHEDAT = b1.PUBLISHEDAT AND b1.IDBOOK < b2.IDBOOK;",
+      "right": 1,
+      "why": "< keeps each pair once.",
+      "options": [{ "text": "0", "why": "A table can join itself." }, { "text": "1", "why": "Right." }, { "text": "2", "why": "What <> gives." }]
+    },
+    {
+      "id": "s3",
+      "topic": "DELETE and NULL",
+      "star": true,
+      "question": "3 books have no editor. How many rows does this delete?\nDELETE FROM BOOKS WHERE IDEDITOR = NULL;",
+      "right": 0,
+      "why": "= NULL is never true.",
+      "options": [{ "text": "0", "why": "Right." }, { "text": "2", "why": "That is IS NOT NULL." }, { "text": "3", "why": "What IS NULL would delete." }]
+    },
+    {
+      "id": "s4",
+      "topic": "Three tables",
+      "star": true,
+      "question": "Every author with the books lent out. Bo Marsh's loans count too. How many rows?\nSELECT a.NAME, b.TITLE, l.READER\nFROM AUTHORS a\nJOIN BOOKS b ON b.IDAUTHOR = a.IDAUTHOR\nJOIN LOANS l ON l.IDBOOK = b.IDBOOK;",
+      "right": 2,
+      "why": "One row per loan.",
+      "options": [{ "text": "1", "why": "There are 3 loans." }, { "text": "2", "why": "There are 3 loans." }, { "text": "3", "why": "Right." }, { "text": "5", "why": "Inner joins drop books never lent." }]
+    },
+    {
+      "id": "s5",
+      "topic": "Blank in a DELETE",
+      "question": "Remove every loan of book 1.\nDELETE ____ LOANS\nWHERE IDBOOK = 1;",
+      "right": 0,
+      "why": "DELETE FROM.",
+      "options": [{ "text": "FROM", "why": "Right." }, { "text": "INTO", "why": "INTO is INSERT's word." }]
+    },
+    {
+      "id": "s6",
+      "topic": "No table",
+      "question": "Which word removes duplicate rows from a result?",
+      "right": 0,
+      "why": "DISTINCT.",
+      "options": [{ "text": "DISTINCT", "why": "Right." }, { "text": "UNIQUE", "why": "A constraint." }]
+    },
+    {
+      "id": "s7",
+      "topic": "An error is the answer",
+      "question": "Bo Marsh's books are on loan. What happens?\nDELETE FROM AUTHORS WHERE IDAUTHOR = 2;",
+      "right": 1,
+      "why": "The foreign key stops it in SQL Server.",
+      "options": [{ "text": "1 row deleted", "why": "The key stops it." }, { "text": "None: error", "why": "Right." }]
+    },
+    {
+      "id": "s8",
+      "topic": "answerSql",
+      "question": "How many books does Ada Quill have?\nSELECT a.NAME, COUNT(*) FROM AUTHORS a JOIN BOOKS b ON b.IDAUTHOR = a.IDAUTHOR GROUP BY a.NAME;",
+      "right": 0,
+      "why": "Two.",
+      "answerSql": "SELECT COUNT(*) AS ada_books FROM BOOKS WHERE IDAUTHOR = 1;",
+      "options": [{ "text": "2", "why": "Right." }, { "text": "3", "why": "No." }]
+    }
+  ]
+}
