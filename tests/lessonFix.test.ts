@@ -19,11 +19,11 @@ describe('fix the query: the items', () => {
     run = await makeRunner()
   }, 120_000)
 
-  it('are numbered x1, x2 and each is repaired by one word', () => {
-    expect(FIX_QUESTIONS.map((q) => q.id)).toEqual(['x1', 'x2'])
+  it('are numbered x1 to x4 and each is repaired by one word', () => {
+    expect(FIX_QUESTIONS.map((q) => q.id)).toEqual(['x1', 'x2', 'x3', 'x4'])
     for (const q of FIX_QUESTIONS) {
       const a = FIX_ANSWERS[q.id]
-      expect(a.to, q.id).toMatch(/^[A-Z]+$/)
+      expect(a.to, q.id).toMatch(/^([A-Z]+|[a-z_]+)$/)
       expect(a.why.length, q.id).toBeGreaterThan(20)
       expect(q.hint.length, q.id).toBeGreaterThan(20)
       expect(fixedQuery(q.start, a.from, a.to), q.id).not.toBe(q.start)
@@ -48,6 +48,21 @@ describe('fix the query: the items', () => {
     const one = run.attempt(FIX_QUESTIONS[0].start)
     expect(isError(one) ? 0 : one.rows.length).toBe(3)
     expect(isError(run.attempt(FIX_QUESTIONS[1].start))).toBe(true)
+  })
+
+  it('x3 broken gives no rows; x4 broken gives five wrong people, and the mark lands on the repaired key', () => {
+    const three = run.attempt(FIX_QUESTIONS[2].start)
+    expect(isError(three) ? -1 : three.rows.length).toBe(0)
+    const q = FIX_QUESTIONS[3]
+    const four = run.attempt(q.start)
+    if (isError(four)) throw new Error(four.error)
+    expect(four.rows.length).toBe(5)
+    expect(q.expected.rows.length).toBe(5)
+    four.rows.forEach((r, i) => expect(r[0]).not.toBe(q.expected.rows[i][0]))
+    // the board marks the first `customer_id` of the repaired query: it must be the one that changed
+    const fixed = fixedQuery(q.start, 'order_id', 'customer_id')
+    expect(fixed).toContain('ON o.customer_id = c.customer_id')
+    expect(fixed.search(/\bcustomer_id\b/)).toBe(q.start.search(/\border_id\b/))
   })
 })
 
