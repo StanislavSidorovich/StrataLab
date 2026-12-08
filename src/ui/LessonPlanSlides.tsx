@@ -15,6 +15,9 @@ import { SECTIONS } from '../data/sqlPractice'
 import { SHOP_VOTES, VOTES, WARMUP } from '../data/lessonVotes'
 import { FILL_ANSWERS } from '../data/lessonFillAnswers'
 import { FILL_QUESTIONS } from '../data/lessonFill'
+import { FIX_QUESTIONS } from '../data/lessonFix'
+import { FIX_ANSWERS } from '../data/lessonFixAnswers'
+import { fixedQuery } from '../core/lessonFix'
 import { SHOP_KEYS, SHOP_TABLES } from '../data/shopTables'
 import { tasksOf } from '../data/practiceBook'
 import { useRoom } from './LessonRoom'
@@ -71,6 +74,10 @@ export function sqlsOfItem(it: PlanItem): string[] {
     const q = FILL_QUESTIONS[it.n - 1]
     const accepted = q && FILL_ANSWERS[q.id]
     if (q && accepted) out.push(rightQuery(q.template, accepted))
+  } else if (it.kind === 'x') {
+    const q = FIX_QUESTIONS[it.n - 1]
+    const a = q && FIX_ANSWERS[q.id]
+    if (q && a) out.push(fixedQuery(q.start, a.from, a.to))
   } else if (it.kind === 't') {
     const s = SECTIONS.find((x) => x.id === it.set)
     const t = s ? tasksOf(s)[it.n - 1] : undefined
@@ -86,7 +93,7 @@ export function packQuestion(it: Extract<PlanItem, { kind: 'p' }>) {
 }
 
 /** A pack item whose pack runs on the demo shop (`"schema": "demo"`) shows the shop's tables, like `d` and `f`. */
-const onShop = (it: PlanItem): boolean => it.kind === 'd' || it.kind === 'f' || (it.kind === 'p' && currentPack()?.id === it.pack && currentPack()?.schema === 'demo')
+const onShop = (it: PlanItem): boolean => it.kind === 'd' || it.kind === 'f' || it.kind === 'x' || (it.kind === 'p' && currentPack()?.id === it.pack && currentPack()?.schema === 'demo')
 /** A pack item on a course schema (not Lab's own tables): no strip of Kaiyo tables for it. */
 const onCourseSchema = (it: PlanItem): boolean => it.kind === 'p' && !onShop(it) && !!currentPack()?.schema
 

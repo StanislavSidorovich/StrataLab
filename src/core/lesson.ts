@@ -8,6 +8,7 @@
 //   t:<section>:<n>    write-code task n of a practice section (t:inner-join:4)
 //   d<n>               vote on the demo shop (schema `demo`: customers, products, orders, order_items), question n (d3); for a class
 //                      that knows no business terms. Same four-option shape as a warm-up. f<n> fill the gaps of a query on the demo shop (f1). Prefixes in use: w v t s r d f
+//   x<n>               fix a broken query on the demo shop (x1): the phone has an editor; a right Check is sent as the vote A (lessonFix.ts)
 //   s                  the schema slide: the tables the plan's items use, their keys and links
 //   r                  the results slide: every vote of the plan with its votes and the share who were right
 //   p:<pack>:<n>       question n of the question pack open on this device (src/core/lessonPack.ts); without that pack it is skipped
@@ -34,7 +35,7 @@ export const WARMUP_SET = 'warmup'
 /** A step of a question pack (`p:music-festivals:3`): the phone has no answer key for it and shows its own letter and "see the board". */
 export const isPackKey = (key: string | null | undefined): boolean => !!key && /^p:[a-z0-9-]{1,32}:\d{1,4}$/.test(key)
 
-export const isShopKey = (key: string | null | undefined): boolean => !!key && /^(?:d\d{1,4}|f\d{1,4}|s:shop)$/.test(key)
+export const isShopKey = (key: string | null | undefined): boolean => !!key && /^(?:d\d{1,4}|f\d{1,4}|x\d{1,4}|s:shop)$/.test(key)
 
 const param = (hash: string, name: string) => new RegExp(`(?:^#|&)${name}=([^&]*)`, 'i').exec(hash)?.[1]
 
@@ -345,7 +346,7 @@ export function handShares(raw: readonly (string | undefined)[]): HandShare[] | 
 export const PLAN_MAX = 20
 export const VOTE_DEFAULT_SET = 'inner-join'
 
-export type PlanItem = { kind: 'w'; n: number } | { kind: 'p'; pack: string; n: number } | { kind: 'd'; n: number } | { kind: 'f'; n: number } | { kind: 'v'; set: string; n: number } | { kind: 't'; set: string; n: number } | { kind: 's' } | { kind: 'r' }
+export type PlanItem = { kind: 'w'; n: number } | { kind: 'p'; pack: string; n: number } | { kind: 'd'; n: number } | { kind: 'f'; n: number } | { kind: 'x'; n: number } | { kind: 'v'; set: string; n: number } | { kind: 't'; set: string; n: number } | { kind: 's' } | { kind: 'r' }
 
 /**
  * Named plans: `#lesson=sql&plan=intro`. `intro` is the first lesson for a class that has not seen the Kaiyo tables: the schema, six
@@ -367,8 +368,8 @@ export const stepLabel = (at: number, count: number): string => `Step ${at} of $
 /** The questions a plan can be voted on: warm-ups and votes on code (the items that have four options). */
 export const isVoteItem = (it: PlanItem): it is Extract<PlanItem, { kind: 'w' | 'v' | 'd' | 'p' }> => it.kind === 'w' || it.kind === 'v' || it.kind === 'd' || it.kind === 'p'
 
-/** The items the room can ask the phones: votes (a letter) and fill questions (words). */
-export const isRoomItem = (it: PlanItem): it is Extract<PlanItem, { kind: 'w' | 'v' | 'd' | 'p' | 'f' }> => isVoteItem(it) || it.kind === 'f'
+/** The items the room can ask the phones: votes (a letter), fill questions (words) and "fix the query" (an editor). */
+export const isRoomItem = (it: PlanItem): it is Extract<PlanItem, { kind: 'w' | 'v' | 'd' | 'p' | 'f' | 'x' }> => isVoteItem(it) || it.kind === 'f' || it.kind === 'x'
 
 /** The item as written in a plan link. */
 export function planKey(it: PlanItem): string {
@@ -376,6 +377,7 @@ export function planKey(it: PlanItem): string {
   if (it.kind === 'w') return `w${it.n}`
   if (it.kind === 'd') return `d${it.n}`
   if (it.kind === 'f') return `f${it.n}`
+  if (it.kind === 'x') return `x${it.n}`
   if (it.kind === 'p') return `p:${it.pack}:${it.n}`
   if (it.kind === 'v') return it.set === VOTE_DEFAULT_SET ? `v${it.n}` : `v:${it.set}:${it.n}`
   return `t:${it.set}:${it.n}`
@@ -389,6 +391,8 @@ function parseItem(raw: string): PlanItem | null {
   if (m) return { kind: 'd', n: Number(m[1]) }
   m = /^f(\d{1,4})$/.exec(raw)
   if (m) return { kind: 'f', n: Number(m[1]) }
+  m = /^x(\d{1,4})$/.exec(raw)
+  if (m) return { kind: 'x', n: Number(m[1]) }
   m = /^v(\d{1,4})$/.exec(raw)
   if (m) return { kind: 'v', set: VOTE_DEFAULT_SET, n: Number(m[1]) }
   m = /^p:([a-z0-9-]{1,32}):(\d{1,4})$/.exec(raw)
@@ -428,6 +432,8 @@ export interface PlanCatalog {
   shop?: number
   /** fill-the-gaps questions (f1, ...) */
   fill?: number
+  /** fix-the-query steps (x1, ...) */
+  fix?: number
   votes: Record<string, number>
   tasks: Record<string, number>
   /** the question pack open on this device: its id and number of questions */
@@ -464,7 +470,7 @@ export function planFromHash(hash: string, cat: PlanCatalog): PlanRead | null {
       skipped.push(planKey(it))
       return false
     }
-    const have = it.kind === 'w' ? cat.warm : it.kind === 'd' ? (cat.shop ?? 0) : it.kind === 'f' ? (cat.fill ?? 0) : ((it.kind === 'v' ? cat.votes : cat.tasks)[it.set] ?? 0)
+    const have = it.kind === 'w' ? cat.warm : it.kind === 'd' ? (cat.shop ?? 0) : it.kind === 'f' ? (cat.fill ?? 0) : it.kind === 'x' ? (cat.fix ?? 0) : ((it.kind === 'v' ? cat.votes : cat.tasks)[it.set] ?? 0)
     if (it.n <= have) return true
     skipped.push(planKey(it))
     return false

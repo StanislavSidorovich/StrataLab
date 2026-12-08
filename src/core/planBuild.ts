@@ -5,7 +5,7 @@ import type { PlanItem } from './lesson'
 /** Where an item comes from: `p:<pack id>`, `shop` (d, f), `kaiyo` (w, v), `tasks` (t); null for the slides (s, r), which belong to any plan. */
 export function sourceOf(it: PlanItem): string | null {
   if (it.kind === 'p') return `p:${it.pack}`
-  if (it.kind === 'd' || it.kind === 'f') return 'shop'
+  if (it.kind === 'd' || it.kind === 'f' || it.kind === 'x') return 'shop'
   if (it.kind === 'w' || it.kind === 'v') return 'kaiyo'
   if (it.kind === 't') return 'tasks'
   return null

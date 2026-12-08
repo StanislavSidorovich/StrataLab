@@ -32,6 +32,12 @@ export interface Engine {
 export type EngineProgress = { step: 'download'; percent: number | null } | { step: 'start' }
 
 let enginePromise: Promise<Engine> | null = null
+let memoryOnly = false
+
+/** Before the first start: this page keeps its database in memory and leaves the saved one alone (a phone in a lesson). */
+export function keepInMemory() {
+  memoryOnly = true
+}
 
 /** The first caller's `onProgress` hears about the start; later callers just wait. */
 export function getEngine(onProgress?: (p: EngineProgress) => void): Promise<Engine> {
@@ -57,7 +63,8 @@ async function start(onProgress: (p: EngineProgress) => void): Promise<Engine> {
 
   let persistent = false
   let reason: MemoryReason | undefined
-  try {
+  if (memoryOnly) await db.open({})
+  else try {
     if (!(await takeDbLock())) throw new Error('The database is locked by another tab')
     await openPersistent(db)
     persistent = true

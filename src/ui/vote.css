@@ -67,3 +67,23 @@ html, body { margin: 0; background: var(--q-bg, #fff); color: var(--q-text, #101
 .phone-gaps li.ok { background: color-mix(in srgb, var(--q-accent, #15803d) 12%, var(--q-surface, #fff)); }
 .phone-gaps li.bad { background: #fef3f2; }
 .phone-gap-n { color: var(--q-muted, #667085); margin-right: 6px; }
+
+/* Fix the query (src/ui/FixPhone.tsx) */
+.fix-phone { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.fix-ask { margin: 0; font-size: 17px; line-height: 1.4; }
+.fix-label { margin: 0; font-size: 14px; color: var(--q-muted, #667085); }
+.fix-rows { max-width: 100%; overflow-x: auto; border: 1px solid var(--q-line, #d0d5dd); border-radius: 10px; }
+.fix-rows table { border-collapse: collapse; width: 100%; font-family: ui-monospace, monospace; font-size: 13px; }
+.fix-rows th, .fix-rows td { padding: 3px 10px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--q-line, #d0d5dd); }
+.fix-rows tr:last-child td { border-bottom: 0; }
+.fix-rows th { background: var(--q-surface-2, #f2f4f7); }
+/* 16px: below that a phone zooms the page when the box is touched */
+.fix-editor { box-sizing: border-box; width: 100%; padding: 10px; font-family: ui-monospace, monospace; font-size: 16px; line-height: 1.45; color: var(--q-text, #101828); background: var(--q-surface, #fff); border: 2px solid var(--q-line, #d0d5dd); border-radius: 10px; resize: vertical; }
+.fix-editor:focus { outline: 3px solid color-mix(in srgb, var(--q-accent, #15803d) 35%, transparent); border-color: var(--q-accent, #15803d); }
+.fix-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vote-btn.fix-run { background: var(--q-surface, #fff); color: var(--q-text, #101828); border: 2px solid var(--q-line, #d0d5dd); }
+.fix-solved { margin: 0; padding: 10px 12px; font-size: 18px; font-weight: 700; border-radius: 10px; color: var(--q-accent, #15803d); background: color-mix(in srgb, var(--q-accent, #15803d) 12%, var(--q-surface, #fff)); }
+.fix-message { margin: 0; font-size: 15px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fix-message.error { color: var(--q-bad, #b42318); }
+.fix-hint summary { cursor: pointer; padding: 11px 0; }
+.fix-hint p { margin: 0 0 6px; font-size: 15px; line-height: 1.4; }

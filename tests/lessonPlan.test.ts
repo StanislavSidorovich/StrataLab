@@ -63,9 +63,9 @@ describe('lesson: the plan', () => {
     expect(items.map(planKey)).toEqual(['w3', 'w7', 'v2', 't:inner-join:4', 'v:where:1'])
   })
   it('drops repeats, keeps order, reports what it cannot read', () => {
-    const { items, bad } = parsePlan('w3,w3,v2,v:inner-join:2,,w0,x9,t:bad,w-1,w3')
+    const { items, bad } = parsePlan('w3,w3,v2,v:inner-join:2,,w0,z9,t:bad,w-1,w3')
     expect(items.map(planKey)).toEqual(['w3', 'v2'])
-    expect(bad).toEqual(['w0', 'x9', 't:bad', 'w-1'])
+    expect(bad).toEqual(['w0', 'z9', 't:bad', 'w-1'])
     expect(parsePlan(null).items).toEqual([])
     expect(parsePlan('').items).toEqual([])
   })

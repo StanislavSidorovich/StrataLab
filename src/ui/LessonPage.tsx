@@ -17,6 +17,9 @@ import { SECTIONS } from '../data/sqlPractice'
 import { SHOP_VOTES, VOTES, WARMUP } from '../data/lessonVotes'
 import { FILL_ANSWERS, FILL_WHY } from '../data/lessonFillAnswers'
 import { FILL_QUESTIONS } from '../data/lessonFill'
+import { FIX_QUESTIONS } from '../data/lessonFix'
+import { FIX_ANSWERS } from '../data/lessonFixAnswers'
+import { FixBoard, FixCounter, useFixSolved } from './LessonFix'
 import { fillStats, rightQuery } from '../core/lessonFill'
 import { FillCode, FillPhones, FillStatsPanel, FilledQuery, useFillRead } from './LessonFill'
 import { taskNumber, tasksOf, type PracticeSection, type PracticeTaskCell } from '../data/practiceBook'
@@ -58,6 +61,7 @@ const CATALOG: PlanCatalog = {
   warm: WARMUP.length,
   shop: SHOP_VOTES.length,
   fill: FILL_QUESTIONS.length,
+  fix: FIX_QUESTIONS.length,
   votes: Object.fromEntries(Object.entries(VOTES).map(([k, v]) => [k, v.length])),
   tasks: Object.fromEntries(SECTIONS.map((s) => [s.id, tasksOf(s).length])),
 }
@@ -1738,6 +1742,42 @@ function FillView({ q, nav }: { q: number; nav: NavSpec }) {
   )
 }
 
+/** "Fix the query" (plan item `x<n>`): the broken query and the rows wanted; phones repair it, the board counts who did. */
+function FixView({ q, nav }: { q: number; nav: NavSpec }) {
+  const item = FIX_QUESTIONS[q - 1]
+  const answer = FIX_ANSWERS[item.id]
+  const [revealed, reveal] = useRevealed(item.id)
+  const counter = useFixSolved(item.id)
+  useNavArrows(nav)
+  return (
+    <>
+      <div className="lesson-bar">
+        <span className="lesson-crumb">SQL · Demo shop · Fix the query</span>
+        <Nav nav={nav} />
+        <span className="lesson-nav">
+          {!revealed && (
+            <button className="btn btn-primary" data-testid="fix-reveal" onClick={reveal}>
+              Reveal
+            </button>
+          )}
+        </span>
+      </div>
+      <VoteBody>
+        <p className={revealed ? 'lesson-q-small' : 'lesson-q fix-q'}>
+          <Prose text={item.question} />
+        </p>
+        <FixCounter {...counter} />
+        <FixBoard item={item} answer={revealed ? answer : null} />
+        {revealed && (
+          <p className="lesson-why" data-testid="fix-why">
+            <b>Why:</b> {answer.why}
+          </p>
+        )}
+      </VoteBody>
+    </>
+  )
+}
+
 // ------------------------------------------------------------------ C: a lesson plan, run in order
 
 /** What the page says when a plan names pack questions and their pack is not open here. */
@@ -1750,7 +1790,7 @@ function PlanRun({ items, at, skipped, needPack, capped, checkOn, goPlan, quiz }
   const nav: NavSpec = { label: 'Step', n: at, count: items.length, go: (m) => goPlan(items, m) }
   const it = items[at - 1]
   const pack = usePack((s) => s.pack)
-  const section = it.kind === 'w' || it.kind === 'd' || it.kind === 'f' || it.kind === 's' || it.kind === 'r' || it.kind === 'p' ? undefined : SECTIONS.find((s) => s.id === it.set)
+  const section = it.kind === 'w' || it.kind === 'd' || it.kind === 'f' || it.kind === 'x' || it.kind === 's' || it.kind === 'r' || it.kind === 'p' ? undefined : SECTIONS.find((s) => s.id === it.set)
   let body = null
   if (it.kind === 's')
     body = <SchemaSlide key="s" items={items} nav={nav} course={<PackSchema schema={currentPack()?.schema ?? 'main'} setup={currentPack()?.setup} />} model={(tables) => <LabModel tables={tables} schema={isShopPlan(items) ? 'demo' : 'quaera'} />} />
@@ -1758,6 +1798,7 @@ function PlanRun({ items, at, skipped, needPack, capped, checkOn, goPlan, quiz }
   else if (it.kind === 'w') body = <WarmView key={`w${it.n}`} q={it.n} count={WARMUP.length} nav={nav} />
   else if (it.kind === 'd') body = <ShopView key={`d${it.n}`} q={it.n} nav={nav} />
   else if (it.kind === 'f') body = <FillView key={`f${it.n}`} q={it.n} nav={nav} />
+  else if (it.kind === 'x') body = <FixView key={`x${it.n}`} q={it.n} nav={nav} />
   else if (it.kind === 'p' && pack?.id === it.pack) body = <PackView key={planKey(it)} pack={pack} q={it.n} nav={nav} />
   else if (section && it.kind === 'v') body = <VoteView key={`v-${section.id}-${it.n}`} section={section} q={it.n} nav={nav} />
   else if (section && it.kind === 't') {
@@ -1806,7 +1847,7 @@ const plain = (s: string, max = 120) => {
 /** The contents of the plan builder: the sources (datasets, the open pack, tasks, slides), each with its sections. */
 const SOURCES: { id: Exclude<SourceId, 'p'>; title: string; note: string }[] = [
   { id: 'kaiyo', title: 'Kaiyo Trading', note: 'warm-up questions (w: four options, click one to run it) and votes on code (v: four whole queries, all run after Reveal)' },
-  { id: 'shop', title: 'Demo shop', note: 'questions on the small demo shop (customers, orders): no business terms needed; fill the gaps (f): phones choose or type the missing words' },
+  { id: 'shop', title: 'Demo shop', note: 'questions on the small demo shop (customers, orders): no business terms needed; fill the gaps (f): phones choose or type the missing words; fix the query (x): phones repair a broken query' },
   { id: 'tasks', title: 'Write code', note: 'practice tasks on Kaiyo Trading: the room writes the query, Check compares it' },
   { id: 'x', title: 'Slides', note: 'the schema and the results of the votes: put them where you want them' },
 ]
@@ -1824,6 +1865,7 @@ const ROWS: PlanRow[] = [
   }),
   ...SHOP_VOTES.map((q, i): PlanRow => ({ item: { kind: 'd', n: i + 1 }, source: 'shop', key: `d${i + 1}`, tag: q.topic, level: q.level, length: lengthOf(q), section: q.section ?? 'Other', text: plain(q.question) })),
   ...FILL_QUESTIONS.map((q, i): PlanRow => ({ item: { kind: 'f', n: i + 1 }, source: 'shop', key: `f${i + 1}`, tag: `Fill the gaps · ${q.topic}`, level: q.level, section: 'Fill the gaps', text: plain(q.question) })),
+  ...FIX_QUESTIONS.map((q, i): PlanRow => ({ item: { kind: 'x', n: i + 1 }, source: 'shop', key: q.id, tag: `Fix the query · ${q.topic}`, section: 'Fix the query', text: plain(q.question) })),
   ...lessonSections(SECTIONS).flatMap((s) =>
     tasksOf(s).map((t, i): PlanRow => ({ item: { kind: 't', set: s.id, n: i + 1 }, source: 'tasks', key: planKey({ kind: 't', set: s.id, n: i + 1 }), tag: 'Write code', section: `${s.n}. ${s.title}`, text: plain(t.question) })),
   ),
@@ -1851,6 +1893,7 @@ export function planMinutes(items: readonly PlanItem[]): number {
     else if (it.kind === 'v') sec += LENGTH_SECONDS[lengthOf(VOTES[it.set]?.[it.n - 1] ?? {})] + REVEAL_SECONDS
     else if (it.kind === 'd') sec += LENGTH_SECONDS[lengthOf(SHOP_VOTES[it.n - 1] ?? {})] + REVEAL_SECONDS
     else if (it.kind === 'f') sec += 90 + REVEAL_SECONDS
+    else if (it.kind === 'x') sec += 180 + REVEAL_SECONDS
     else if (it.kind === 't') sec += 120
     else if (it.kind === 'p') sec += LENGTH_SECONDS[lengthOf(currentPack()?.id === it.pack ? (currentPack()?.questions[it.n - 1] ?? {}) : {})] + REVEAL_SECONDS
     else sec += 30

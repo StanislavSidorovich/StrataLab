@@ -1,6 +1,6 @@
 // The phone page of lesson voting: `#vote=K7M2P`. Small on purpose: no DuckDB, no store, no App; only fetch and localStorage (with a
 // memory fallback), so it opens in a camera app or an in-app browser. Rules: src/core/voting.ts.
-import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
+import { Component, Suspense, lazy, useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { LETTERS, isPackKey, isShopKey, type Letter } from '../core/lesson'
 import { ApiError, castFill, castVote, roomState, setNickname, setNumber } from '../core/voteApi'
 import { loadFillMine, loadMine, loadNumber, numberFor, safeStore, saveFillMine, saveMine, saveNumber, voterToken } from '../core/voteStorage'
@@ -10,6 +10,8 @@ import { PHONE_POLL_MS, PROBLEM_TEXT, type SendProblem, isVoteHash, normaliseRoo
 import { DATA_MAP } from '../data/sqlPractice/s00-data'
 import { SHOP_KEYS, SHOP_TABLES } from '../data/shopTables'
 import { FILL_QUESTIONS } from '../data/lessonFill'
+import { FIX_QUESTIONS } from '../data/lessonFix'
+import { SOLVED_LETTER, fixNumber } from '../core/lessonFix'
 import { fillNumber } from '../core/lessonFill'
 import { FillPad } from './FillPhone'
 import { linkText, schemaOf } from '../core/lessonSchema'
@@ -48,6 +50,28 @@ function TablesFold({ shop }: { shop: boolean }) {
       ))}
     </details>
   )
+}
+
+// the editor of a "Fix the query" step brings the database engine with it: loaded only when such a step is on the screen
+const FixPhone = lazy(() => import('./FixPhone'))
+
+/** A chunk that could not be loaded (offline, a stale tab after a deploy) must not blank the page. */
+class LoadGuard extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <p className="vote-problem" role="alert">
+        The editor could not be loaded.{' '}
+        <button className="vote-link" type="button" onClick={() => location.reload()}>
+          Reload the page
+        </button>
+      </p>
+    )
+  }
 }
 
 type PhoneResultModule = typeof import('./PhoneResult')
@@ -253,9 +277,10 @@ function Room({ code }: { code: string }) {
   optionsRef.current = options
 
   const vote = useCallback(
-    async (letter: Letter) => {
+    async (letter: Letter, forKey?: string) => {
       const key = sRef.current.room?.q_key
-      if (!key || sending.current || LETTERS.indexOf(letter) >= optionsRef.current) return
+      // `forKey`: an answer worked out for one step must never be sent to the next (the teacher moved on meanwhile)
+      if (!key || (forKey && key !== forKey) || sending.current || LETTERS.indexOf(letter) >= optionsRef.current) return
       sending.current = true
       dispatch({ t: 'sending', letter })
       try {
@@ -277,6 +302,8 @@ function Room({ code }: { code: string }) {
 
   const fillKey = room?.q_key ?? null
   const fillQ = fillNumber(fillKey) ? FILL_QUESTIONS[fillNumber(fillKey)! - 1] : undefined
+  const fixN = fixNumber(fillKey)
+  const fixQ = fixN ? FIX_QUESTIONS[fixN - 1] : undefined
   // a new question starts without the last one's complaint
   useEffect(() => setFillProblem(null), [fillKey])
   const sendFill = useCallback(
@@ -384,7 +411,8 @@ function Room({ code }: { code: string }) {
             fallback={
               <>
                 <p className="vote-msg">Closed, look at the screen.</p>
-                {mine && <p className="vote-mine">Your vote: <b>{mine}</b></p>}
+                {mine && !fixQ && <p className="vote-mine">Your vote: <b>{mine}</b></p>}
+                {mine && fixQ && <p className="vote-mine">You solved it ✓</p>}
                 {fillKey && fillMine[fillKey] && <p className="vote-mine">Your answer: <b className="mono">{fillMine[fillKey].join(' · ')}</b></p>}
               </>
             }
@@ -398,7 +426,17 @@ function Room({ code }: { code: string }) {
           <FillPad key={fillQ.id} q={fillQ} saved={fillMine[fillQ.id] ?? null} busy={fillBusy} problem={fillProblem} onSend={(a) => void sendFill(a)} />
         </div>
       )}
-      {(status === 'open' || status === 'voted') && room && !fillQ && (
+      {(status === 'open' || status === 'voted') && room && fixQ && (
+        <div data-testid="vote-state" data-state="open" data-fix={fixQ.id}>
+          <h1 className="vote-q">{qLabel}</h1>
+          <LoadGuard key={fixQ.id}>
+            <Suspense fallback={<p className="vote-msg">Loading the editor…</p>}>
+              <FixPhone q={fixQ} code={code} sent={mine === SOLVED_LETTER} sending={!!s.sending} problem={s.problem} onSolved={() => void vote(SOLVED_LETTER, fixQ.id)} />
+            </Suspense>
+          </LoadGuard>
+        </div>
+      )}
+      {(status === 'open' || status === 'voted') && room && !fillQ && !fixQ && (
         <div data-testid="vote-state" data-state={status}>
           <h1 className="vote-q">{qLabel}</h1>
           <div className="vote-letters" role="group" aria-label="Your answer">
