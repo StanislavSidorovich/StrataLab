@@ -33,10 +33,12 @@ export function timingPoll(t: Timing, code: string, key: string, total: number, 
   return { ...mine, code, steps: { ...mine.steps, [key]: { ...step, seen: [...step.seen, ...Array<number>(total - step.seen.length).fill(now)] } } }
 }
 
+/** Reveal was pressed. A step revealed before any poll saw it open still counts as a question, with no answer times. */
 export function timingReveal(t: Timing, code: string, key: string, now: number): Timing {
-  const step = t.code === code ? t.steps[key] : undefined
-  if (!step || step.revealed !== undefined) return t
-  return { ...t, steps: { ...t.steps, [key]: { ...step, revealed: now } } }
+  const mine = t.code === code ? t : emptyTiming(code)
+  const step = mine.steps[key] ?? { opened: now, seen: [] }
+  if (step.revealed !== undefined) return mine
+  return { ...mine, steps: { ...mine.steps, [key]: { ...step, revealed: now } } }
 }
 
 /** Results is on the screen: the quiz's clock stops, once. */

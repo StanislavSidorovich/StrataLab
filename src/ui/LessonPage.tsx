@@ -720,13 +720,14 @@ interface QuizProps {
 
 /**
  * One screen before Reveal: when the question, its tables and the options run past the bottom of the window, the slide steps down
- * (text to 92%, 85%, 78%, 72%; only then the tables fold to their one line, since they are what the question is read against). Measured, not guessed from the text length: the
+ * (text to 92%, 85%, 78% with the tables, which are what the question is read against; only then they fold to their one line and the
+ * text starts again from 85%, down to 72%). Measured, not guessed from the text length: the
  * end of the options against the bottom of the lesson's scroll box, again when the window or the slide's size changes (rows of the
  * tables arriving). A teacher who opens the tables by hand keeps them; the text shrinks instead. Phones (≤ 760 px) are left alone.
  */
-const FIT_STEPS = [1, 0.92, 0.85, 0.78, 0.72, 0.72]
+const FIT_STEPS = [1, 0.92, 0.85, 0.78, 0.85, 0.78, 0.72]
 const FIT_STEPS_KEPT = [1, 0.92, 0.85, 0.78, 0.72]
-const FIT_FOLD_AT = 5
+const FIT_FOLD_AT = 4
 /** the padding under the options (the body's and the page's): without room for it the page scrolls by a few pixels */
 const FIT_BOTTOM_PX = 20
 interface FitApi {
@@ -745,8 +746,9 @@ function useFitScreen(active: boolean) {
     const el = end.current
     if (!active || !el || window.innerWidth <= PHONE_MAX_WIDTH) return
     const root = el.closest<HTMLElement>('.lesson-root')
-    const bottom = root ? root.getBoundingClientRect().bottom + root.scrollTop : window.innerHeight
-    if (el.getBoundingClientRect().bottom > bottom - FIT_BOTTOM_PX) setStep((i) => Math.min(i + 1, steps.length - 1))
+    // where the options would end with the page at its top: a scroll left over from the answer page before must not hide an overflow
+    const bottom = root ? root.getBoundingClientRect().bottom : window.innerHeight
+    if (el.getBoundingClientRect().bottom + (root?.scrollTop ?? 0) > bottom - FIT_BOTTOM_PX) setStep((i) => Math.min(i + 1, steps.length - 1))
   }, [active, steps.length])
   useLayoutEffect(check, [check, step])
   useEffect(() => {
@@ -884,6 +886,12 @@ function QuizView({ qkey, crumb, question, options, why, item, nav, tables, answ
   const queries = options.filter((o) => o.sql).length
   const fit = useFitScreen(!revealed)
   const fitEnd = fit.end
+  // a question opens at the top of the page, not where the answer page before it was scrolled to
+  useLayoutEffect(() => {
+    const root = fitEnd.current?.closest<HTMLElement>('.lesson-root')
+    if (!revealed && root) root.scrollTop = 0
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qkey, revealed])
 
   const runAll = async () => {
     if (busy.current) return

@@ -163,7 +163,7 @@ test.describe('nicknames', () => {
     expect(dl.suggestedFilename()).toMatch(/^lesson-K7M2P-scores-\d{4}-\d\d-\d\d\.csv$/)
     const csv = await (await dl.createReadStream()).toArray().then((b) => Buffer.concat(b).toString('utf8'))
     const lines = csv.replace(/^\uFEFF/, '').trim().split('\r\n')
-    expect(lines[0]).toBe('"Nickname";"Correct";"Answered";"Seen";"Percent";"Step 1 (d7)";"Step 2 (d8)"')
+    expect(lines[0].replace(/;"\d+ questions? in [^"]*"$/, '')).toBe('"Nickname";"Correct";"Answered";"Seen";"Percent";"Step 1 (d7)";"Step 2 (d8)"')
     expect(lines.slice(1)).toEqual(['"Ana";"0";"1";"1";"0";"0";""', '"Ana (2)";"1";"1";"1";"100";"1";""'])
   })
 

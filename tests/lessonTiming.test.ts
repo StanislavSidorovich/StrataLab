@@ -18,6 +18,12 @@ describe('timing', () => {
     expect(timingPoll(emptyTiming('K'), 'K', 'w2', 4, false, 1).steps).toEqual({})
     expect(medianSeconds(walk([[1000, 0]]).steps.w1)).toBeNull()
   })
+  it('counts a question revealed before any poll saw it, with no answer time', () => {
+    const t = timingReveal(walk([[1000, 0]]), 'K', 'w2', 2000)
+    expect(t.steps.w2).toEqual({ opened: 2000, revealed: 2000, seen: [] })
+    expect(quizTimeText(timingEnd(t, 'K', 5000), ['w1', 'w2'])).toBe('2 questions in 4 s')
+    expect(walk([[9000, 3]], timingReveal(t, 'K', 'w1', 3000)).steps.w1.seen).toEqual([])
+  })
   it('does not time votes that were there before it looked; another room starts again', () => {
     const t = walk([[1000, 2], [5000, 3]])
     expect(medianSeconds(t.steps.w1)).toBe(4)

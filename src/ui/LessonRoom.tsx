@@ -6,7 +6,7 @@ import { Loader2, QrCode as QrCodeIcon, Smartphone } from 'lucide-react'
 import { ApiError, checkNicknames, createRoom, revealQuestion, roomState, setAskNumber, setQuestion } from '../core/voteApi'
 import { ASK_MODE, ASK_WORDS } from '../core/lessonScores'
 import { dropRoom, loadRooms, safeStore, saveRoom } from '../core/voteStorage'
-import { TEACHER_POLL_MS, teacherReduce, teacherStart, voteLink, type RoomQuestion, type TeacherState } from '../core/voting'
+import { RESULTS_KEY, TEACHER_POLL_MS, isSlideKey, teacherReduce, teacherStart, voteLink, type RoomQuestion, type TeacherState } from '../core/voting'
 import { timingPoll, timingReveal } from '../core/lessonTiming'
 import { keepTiming } from './lessonTimingStore'
 import { QrCode } from './QrCode'
@@ -87,7 +87,8 @@ export function useTeacherRoom(roomKey: string | null, current: RoomQuestion | n
       }
       dispatch({ t: 'poll', room })
       const want = cur.current
-      if (want && room.q_key === want.key) keepTiming((t) => timingPoll(t, code, want.key, room.total, room.open, Date.now()))
+      // the Results and schema slides are "open" in the room too, but are no questions: timing them would restart the quiz's clock
+      if (want && room.q_key === want.key && want.key !== RESULTS_KEY && !isSlideKey(want.key)) keepTiming((t) => timingPoll(t, code, want.key, room.total, room.open, Date.now()))
       const s = secret.current
       if (!s) return
       // the room is on another question than the screen: tell it (a failed call is tried again at the next poll)
