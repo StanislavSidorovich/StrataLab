@@ -153,9 +153,14 @@ const dbo = (table: string) => (table.includes('.') ? table : `dbo.${table}`)
 /**
  * A constraint error as SQL Server words it (the T-SQL tab shows it above DuckDB's own text): Msg 547 for a foreign key or a
  * CHECK, 2627 for a duplicate key, 515 for NULL in a NOT NULL column. SQL Server also names the constraint and the database;
- * DuckDB's error has neither, so those parts are left out. null for any other error.
+ * DuckDB's error has neither, so those parts are left out. Two grouping mistakes get SQL Server's words too (8120, 147):
+ * DuckDB's advice for the first (ANY_VALUE) is not T-SQL. null for any other error.
  */
 export function sqlServerError(error: string, statement = ''): string | null {
+  const grouped = /column "?([\w$#. ]+?)"? must appear in the GROUP BY clause/i.exec(error)
+  if (grouped) return `Msg 8120, Level 16: Column '${grouped[1]}' is invalid in the select list because it is not contained in either an aggregate function or the GROUP BY clause.`
+  if (/WHERE clause cannot contain aggregates/i.test(error))
+    return 'Msg 147, Level 15: An aggregate may not appear in the WHERE clause unless it is in a subquery contained in a HAVING clause or a select list.'
   const verb = dmlVerb(statement)
   const table = targetTable(statement)
   const own = /(The (?:DELETE|UPDATE|INSERT) statement conflicted with the REFERENCE constraint[^\n]*)/.exec(error)

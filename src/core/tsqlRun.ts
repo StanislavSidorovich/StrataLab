@@ -1320,7 +1320,9 @@ export class TsqlRunner {
       await this.engine.query(`DROP TABLE IF EXISTS ${table}_raw`)
       c.table = table
       c.pos = -1
-      c.columns = (await this.engine.query(`SELECT * EXCLUDE (__lab_n) FROM ${table} LIMIT 0`)).columns
+      // DESCRIBE, a row per column: in the browser a result with no rows (LIMIT 0) arrives without its columns, and every FETCH INTO failed (Msg 16924).
+      const described = await this.engine.query(`DESCRIBE SELECT * EXCLUDE (__lab_n) FROM ${table}`)
+      c.columns = Array.from({ length: described.rowCount }, (_, i) => String(described.get(i, 0)))
       c.rows = Number((await this.engine.query(`SELECT count(*) FROM ${table}`)).get(0, 0))
       this.rowcount = 0
       return

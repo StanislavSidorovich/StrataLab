@@ -7,8 +7,16 @@ export const SUBQUERIES: PracticeSection = {
   blocks: [
     {
       kind: 'note',
+      topic: 'Subquery',
       text: 'A subquery is a query in brackets inside another. One that returns one value (a scalar subquery) can stand where a number would.',
       syntax: 'WHERE price > (SELECT AVG(price) FROM exam.books)',
+    },
+    {
+      kind: 'example',
+      id: 'ex-sub-scalar',
+      title: 'Longer than the average book',
+      code: 'SELECT title, pages\nFROM exam.books\nWHERE pages > (SELECT AVG(pages) FROM exam.books)\nORDER BY pages DESC, title;',
+      sees: 'Nine books. Run the part in brackets alone: it gives one number, and the outer query compares every book with it.',
     },
     {
       kind: 'task',
@@ -23,9 +31,17 @@ export const SUBQUERIES: PracticeSection = {
     },
     {
       kind: 'note',
+      topic: 'IN and EXISTS',
       text: '`IN (subquery)` keeps a row whose value is in the list. `EXISTS (subquery)` is TRUE when the subquery returns any row; it usually refers to the outer row (a correlated subquery).',
       syntax: 'WHERE NOT EXISTS (SELECT * FROM exam.reviews r WHERE r.member_id = m.member_id)',
       trap: '`NOT IN` over a list with a NULL returns nothing (section 1); `NOT EXISTS` does not have that problem.',
+    },
+    {
+      kind: 'example',
+      id: 'ex-sub-exists',
+      title: 'Authors who wrote a Crime book',
+      code: 'SELECT a.full_name\nFROM exam.authors a\nWHERE EXISTS (SELECT * FROM exam.books b\n              WHERE b.author_id = a.author_id AND b.genre = \'Crime\')\nORDER BY a.full_name;',
+      sees: 'Two authors, each listed once, although one of them wrote two Crime books.',
     },
     {
       kind: 'task',
@@ -61,8 +77,16 @@ export const SUBQUERIES: PracticeSection = {
     },
     {
       kind: 'note',
-      text: '`x >= ALL (subquery)` is TRUE when x is at least every value of the list: the way to say "the largest" without TOP.',
+      topic: 'ALL',
+      text: '`ALL` compares with every value of a list: `~x >= ALL (subquery)` is TRUE when x is at least every one of them, the way to say "the largest" without TOP.',
       syntax: 'WHERE pages >= ALL (SELECT pages FROM exam.books)',
+    },
+    {
+      kind: 'example',
+      id: 'ex-sub-all',
+      title: 'The cheapest book',
+      code: 'SELECT title, price\nFROM exam.books\nWHERE price <= ALL (SELECT price FROM exam.books);',
+      sees: 'One book: its price is not above any price in the list.',
     },
     {
       kind: 'task',
@@ -88,8 +112,16 @@ export const SUBQUERIES: PracticeSection = {
     },
     {
       kind: 'note',
+      topic: 'TOP and WITH TIES',
       text: '`TOP (n)` cuts the sorted result after n rows, whatever comes next. `TOP (n) WITH TIES` also keeps the rows that tie with the last one on the ORDER BY.',
       syntax: 'SELECT TOP (1) WITH TIES … ORDER BY COUNT(*) DESC',
+    },
+    {
+      kind: 'example',
+      id: 'ex-sub-ties',
+      title: 'The three dearest books, ties kept',
+      code: 'SELECT TOP (3) WITH TIES title, price\nFROM exam.books\nORDER BY price DESC;',
+      sees: 'Four rows, not three: the third and fourth books cost the same.',
     },
     {
       kind: 'task',

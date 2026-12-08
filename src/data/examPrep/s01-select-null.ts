@@ -7,9 +7,42 @@ export const SELECT_NULL: PracticeSection = {
   blocks: [
     {
       kind: 'note',
-      text: 'NULL means "not known". Any comparison with it, `=` and `<>` included, is UNKNOWN, and WHERE keeps only TRUE rows. Test for it with `IS NULL` / `IS NOT NULL`.',
+      topic: 'SELECT and DISTINCT',
+      text: '`SELECT` picks columns, `ORDER BY` sorts the rows, and a query returns one row for every row it reads, repeats included. `DISTINCT` after SELECT keeps each different row once.',
+      syntax: 'SELECT DISTINCT genre FROM exam.books ORDER BY genre;',
+    },
+    {
+      kind: 'example',
+      id: 'ex-sel-distinct',
+      title: 'The genres of the library, each once',
+      code: 'SELECT DISTINCT genre\nFROM exam.books\nORDER BY genre;',
+      sees: '6 rows from 16 books: one for each genre, and one NULL for the book without a genre. Delete `DISTINCT` and run it again: 16 rows.',
+    },
+    {
+      kind: 'task',
+      id: 'ex1-fix-distinct',
+      title: 'Fix the query: each city once',
+      question: 'The librarian wants the list of cities the members live in, each city once, ordered by `city` (members with no city count as one NULL row). The query below runs, but its list is too long. Fix it.',
+      ordered: true,
+      start: 'SELECT city\nFROM exam.members\nORDER BY city;',
+      expected: { header: ['city'], rows: [[null], ['Braga'], ['Coimbra'], ['Faro'], ['Lisbon'], ['Porto']] },
+      hints: ['Run it and compare with the expected rows: which rows repeat?', 'One word after SELECT keeps each different row once.', 'SELECT DISTINCT city …'],
+      solution: 'SELECT DISTINCT city\nFROM exam.members\nORDER BY city;',
+      why: 'A query returns a row per row it reads: 11 members, 11 rows. `DISTINCT` works on the whole row of the SELECT list, so adding `full_name` would bring all 11 back. All NULLs count as one value here.',
+    },
+    {
+      kind: 'note',
+      topic: 'NULL',
+      text: 'NULL means "not known". Any comparison with it, `~=` and `~<>` included, is UNKNOWN, and WHERE keeps only TRUE rows. Test for it with `IS NULL` / `IS NOT NULL`.',
       syntax: 'SELECT full_name FROM exam.members WHERE email IS NULL;',
       trap: '`WHERE city = NULL` runs without an error and returns nothing.',
+    },
+    {
+      kind: 'example',
+      id: 'ex-sel-null',
+      title: 'Who has no email',
+      code: 'SELECT full_name, email, city\nFROM exam.members\nWHERE email IS NULL;',
+      sees: 'One member, Carla Nunes. Change `IS NULL` to `= NULL`: no error, and no rows.',
     },
     {
       kind: 'task',
@@ -40,8 +73,16 @@ export const SELECT_NULL: PracticeSection = {
     },
     {
       kind: 'note',
+      topic: 'COALESCE',
       text: '`COALESCE(a, b, …)` gives the first value that is not NULL; SQL Server also has `ISNULL(a, b)`, with two arguments only and the type of the first.',
       syntax: "SELECT title, COALESCE(genre, 'no genre') AS genre FROM exam.books;",
+    },
+    {
+      kind: 'example',
+      id: 'ex-sel-coalesce',
+      title: 'A text where the value is missing',
+      code: 'SELECT title,\n       COALESCE(genre, \'no genre\') AS genre,\n       ISNULL(published_year, 0) AS published_year\nFROM exam.books\nWHERE genre IS NULL OR published_year IS NULL\nORDER BY title;',
+      sees: 'Two books: one had no genre, one no year. The NULLs are replaced in the result only; the table is unchanged.',
     },
     {
       kind: 'task',
@@ -55,8 +96,16 @@ export const SELECT_NULL: PracticeSection = {
     },
     {
       kind: 'note',
+      topic: 'LIKE',
       text: '`LIKE` matches a pattern: `%` is any number of characters, `_` exactly one.',
       syntax: "SELECT title FROM exam.books WHERE title LIKE 'The %';",
+    },
+    {
+      kind: 'example',
+      id: 'ex-sel-like',
+      title: 'Titles that start with The',
+      code: 'SELECT title\nFROM exam.books\nWHERE title LIKE \'The %\'\nORDER BY title;',
+      sees: 'Three titles. The space before `%` matters: without it, a title starting with Theory would match too.',
     },
     {
       kind: 'task',
@@ -87,9 +136,17 @@ export const SELECT_NULL: PracticeSection = {
     },
     {
       kind: 'note',
-      text: '`loaned_at` is a DATETIME: a date and a time. Compared with a date alone, `\'2026-03-31\'` means midnight, the very start of that day.',
+      topic: 'Dates with a time',
+      text: '`~loaned_at` is a DATETIME: a date and a time. Compared with a date alone, `~\'2026-03-31\'` means midnight, the very start of that day.',
       syntax: "WHERE loaned_at >= '2026-03-01' AND loaned_at < '2026-04-01'",
       trap: "`BETWEEN '2026-03-01' AND '2026-03-31'` stops at 31 March 00:00 and misses the rest of that day.",
+    },
+    {
+      kind: 'example',
+      id: 'ex-sel-dates',
+      title: 'Loans in April',
+      code: 'SELECT loan_id, loaned_at\nFROM exam.loans\nWHERE loaned_at >= \'2026-04-01\' AND loaned_at < \'2026-05-01\'\nORDER BY loaned_at;',
+      sees: 'Three loans, each with its time of day. From the first of April up to, not including, the first of May.',
     },
     {
       kind: 'task',

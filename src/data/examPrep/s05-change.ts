@@ -11,6 +11,13 @@ export const CHANGE: PracticeSection = {
       text: 'A task here changes the tables. Check runs the answer on a fresh copy of the library, then your script on another fresh copy, and compares the tables; Run works on the tables as they are now. Restore tables puts everything back.',
     },
     {
+      kind: 'example',
+      id: 'ex-change-insert',
+      title: 'A new shelf',
+      code: 'INSERT INTO exam.shelves (shelf_id, label, floor_no)\nVALUES (6, \'C2\', 2);\n\nSELECT shelf_id, label, floor_no FROM exam.shelves ORDER BY shelf_id;',
+      sees: 'Six shelves, the new one last. After an example that changes data, the tables are put back by themselves.',
+    },
+    {
       kind: 'task',
       id: 'ex5-new-member',
       title: 'A new member',
@@ -23,9 +30,17 @@ export const CHANGE: PracticeSection = {
     },
     {
       kind: 'note',
+      topic: 'A value from a subquery',
       text: 'A value can come from a subquery inside VALUES, so a script never has to know an id by heart. After an INSERT into a table with an IDENTITY, `SCOPE_IDENTITY()` gives the id it was given, in the same script.',
       syntax: "INSERT INTO exam.books (title, author_id, pages, price)\nVALUES (N'…', (SELECT author_id FROM exam.authors WHERE full_name = N'…'), 100, 10.00);",
       trap: 'In Lab, run the INSERT and the SCOPE_IDENTITY() together (the whole cell): each Run is a batch of its own.',
+    },
+    {
+      kind: 'example',
+      id: 'ex-change-subquery',
+      title: 'A review, the member found by name',
+      code: 'INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on)\nVALUES ((SELECT member_id FROM exam.members WHERE full_name = N\'Kátia Reis\'), 1, 5, \'2026-07-01\');\n\nSELECT member_id, book_id, stars FROM exam.reviews WHERE book_id = 1 ORDER BY member_id;',
+      sees: 'Book 1 now has three reviews; the third is by member 11, whose id the subquery found.',
     },
     {
       kind: 'task',
@@ -51,9 +66,17 @@ export const CHANGE: PracticeSection = {
     },
     {
       kind: 'note',
-      text: '`UPDATE … SET` can compute the new value from the old one, with CASE for several rules in one pass. SQL Server can also take the rows from a join: `UPDATE alias SET … FROM table alias JOIN …`.',
+      topic: 'UPDATE',
+      text: '`UPDATE … SET` can compute the new value from the old one, with CASE for several rules in one pass. SQL Server can also take the rows from a join: `~UPDATE alias SET … FROM table alias JOIN …`.',
       syntax: "UPDATE l SET due_on = DATEADD(day, 7, l.due_on)\nFROM exam.loans l JOIN exam.members m ON m.member_id = l.member_id\nWHERE m.city = N'Faro';",
       trap: 'An UPDATE without WHERE changes every row. Run the same FROM and WHERE as a SELECT first.',
+    },
+    {
+      kind: 'example',
+      id: 'ex-change-update',
+      title: 'Nature books cost 1.00 more',
+      code: 'UPDATE exam.books\nSET price = price + 1\nWHERE genre = \'Nature\';\n\nSELECT title, price FROM exam.books WHERE genre = \'Nature\' ORDER BY title;',
+      sees: 'Both Nature books went from 29.90 to 30.90. The other books were not touched, thanks to WHERE.',
     },
     {
       kind: 'task',
@@ -93,8 +116,16 @@ export const CHANGE: PracticeSection = {
     },
     {
       kind: 'note',
-      text: 'A DELETE of a row that other rows refer to is refused (Msg 547) unless the key says what to do: delete the children first. Here `reviews → members` is NO ACTION, `loans → members` is ON DELETE SET NULL.',
+      topic: 'DELETE and foreign keys',
+      text: 'A DELETE of a row that other rows refer to is refused (Msg 547) unless the key says what to do: delete the children first. Here `~reviews → members` is NO ACTION, `~loans → members` is ON DELETE SET NULL.',
       trap: 'In SSMS, and here, the statement after a failed one still runs: a script in the wrong order deletes the children and leaves the parent.',
+    },
+    {
+      kind: 'example',
+      id: 'ex-change-delete',
+      title: 'Remove the poorest reviews',
+      code: 'DELETE FROM exam.reviews\nWHERE stars <= 2;\n\nSELECT COUNT(*) AS reviews FROM exam.reviews;',
+      sees: '14 reviews are left of 15. Nothing refers to a review, so nothing stops the DELETE.',
     },
     {
       kind: 'task',

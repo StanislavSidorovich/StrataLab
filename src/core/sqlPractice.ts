@@ -67,8 +67,22 @@ export function practiceFromHash(hash: string): { kind: PracticeKind; at: string
   return { kind, at: /(?:^#|&)at=([a-z0-9-]+)/i.exec(hash)?.[1].toLowerCase() ?? null }
 }
 
+/** The task a practice address points at (`#practice=exam&task=<id>`); null without one, and outside a practice address (`#task=` alone is a demo-shop task). */
+export function linkedTaskFromHash(hash: string): string | null {
+  if (!practiceFromHash(hash)) return null
+  return /(?:^#|&)task=([a-z0-9-]+)(?:&|$)/i.exec(hash)?.[1].toLowerCase() ?? null
+}
+
+/** Whether a cell still holds the query it started with: spacing, letter case and a closing `;` or `GO` do not count. */
+export function sameQuery(a: string, b: string): boolean {
+  const plain = (s: string) => s.replace(/\s+/g, ' ').replace(/(?:\s|;|\bgo\b)+$/i, '').trim().toLowerCase()
+  return plain(a) === plain(b)
+}
+
 export function hashWithoutPractice(hash: string): string {
-  const rest = hash.replace(/^#/, '').split('&').filter((p) => p && !/^(practice|at)=/i.test(p))
+  // `task=` goes only with a practice address: alone it names a demo-shop task, and in a lesson address its own number.
+  const own = practiceFromHash(hash) ? /^(practice|at|task)=/i : /^(practice|at)=/i
+  const rest = hash.replace(/^#/, '').split('&').filter((p) => p && !own.test(p))
   return rest.length ? '#' + rest.join('&') : ''
 }
 

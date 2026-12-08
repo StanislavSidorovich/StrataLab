@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { openExamDb, type ExamDb } from './helpers/examDb'
 import { EXAM_COLUMNS, EXAM_TABLES } from '../src/data/examPrep/schema'
 import { SECTIONS } from '../src/data/examPrep'
-import { tasksOf } from '../src/data/practiceBook'
+import { examplesOf, tasksOf } from '../src/data/practiceBook'
 import { compareResults } from '../src/core/check'
 import { compareStates, comparePrints, printedLines, withThen } from '../src/core/examPrep'
 
@@ -45,6 +45,88 @@ describe('the library', () => {
     const r = await db.run('SELECT AVG(stars) AS a FROM exam.reviews WHERE book_id = 9')
     expect(r.data!.rows).toEqual([[4]])
   })
+})
+
+// What each example shows: [rows of its last result, lines in Messages]. The `sees` text under an example claims these.
+const EXAMPLES: Record<string, { rows?: unknown[][]; count?: number; prints?: string[]; error?: RegExp }> = {
+  'ex-lib-loans': { count: 24 },
+  'ex-sel-distinct': { rows: [[null], ['Crime'], ['History'], ['Nature'], ['Novel'], ['Tech']] },
+  'ex-sel-null': { rows: [['Carla Nunes', null, 'Lisbon']] },
+  'ex-sel-coalesce': { rows: [['Small Engines', 'no genre', 2023], ['The Olive Ledger', 'Crime', 0]] },
+  'ex-sel-like': { rows: [['The Olive Ledger'], ['The Quiet Lake'], ['The Salt Road']] },
+  'ex-sel-dates': { count: 3 },
+  'ex-join-left': { count: 5 },
+  'ex-join-count': { rows: [['Hanna Berg', 2, 2], ['Mei Tanaka', 1, 0], ['Oskar Lind', 2, 2]] },
+  'ex-join-self': { rows: [[0, 'A1', 'A2'], [1, 'B1', 'B2']] },
+  'ex-sub-scalar': { count: 9 },
+  'ex-sub-exists': { rows: [['Lucía Ferrer'], ['Oskar Lind']] },
+  'ex-sub-all': { rows: [['Tide Tables', '990']] }, // DECIMAL(6,2) arrives unscaled in the Node helper: 9.90
+  'ex-sub-ties': { count: 4 },
+  'ex-group-floors': { rows: [[0, 2], [1, 2], [2, 1]] },
+  'ex-group-having': { rows: [[1, 2], [3, 2], [7, 3], [9, 2]] },
+  'ex-change-insert': { count: 6 },
+  'ex-change-subquery': { rows: [[1, 1, 5], [6, 1, 5], [11, 1, 5]] },
+  'ex-change-update': { rows: [['Northern Gardens', '3090'], ['Winter Birds', '3090']] },
+  'ex-change-delete': { rows: [[14]] },
+  'ex-con-unique': { rows: [[5]], error: /Msg 2627/ },
+  'ex-con-cascade': { rows: [[1, 1]] },
+  'ex-proc-if': { prints: ['Many books: 16'] },
+  'ex-proc-procedure': { prints: ['Loans: 4'] },
+  'ex-proc-function': { count: 2 },
+  'ex-proc-try': { prints: ['Failed with error 2627'] },
+  'ex-proc-trigger': { rows: [['review', 4, 10]] },
+  'ex-proc-cursor': { prints: ['Shelf A1', 'Shelf A2'] },
+}
+
+describe('the examples', () => {
+  const examples = SECTIONS.flatMap((s) => examplesOf(s))
+  it('every section from 1 on shows an example before its first task', () => {
+    for (const s of SECTIONS.slice(1)) {
+      const first = s.blocks.findIndex((b) => b.kind === 'task')
+      expect(s.blocks.slice(0, first).some((b) => b.kind === 'example'), s.id).toBe(true)
+    }
+    expect(examples.map((e) => e.id).sort()).toEqual(Object.keys(EXAMPLES).sort())
+  })
+  for (const e of examples)
+    it(`${e.id} runs and shows what it claims`, { timeout: 30_000 }, async () => {
+      const r = await db.run(e.code)
+      if (process.env.EXAM_SHOW) console.log(e.id, JSON.stringify(r.data?.rows), r.messages, printedLines(r.output))
+      const want = EXAMPLES[e.id]
+      const said = [...r.messages, ...(r.output ?? []).filter((m) => m.kind === 'error').map((m) => m.text)].join('\n')
+      if (want.error) expect(said).toMatch(want.error)
+      else expect(said).toBe('')
+      if (want.rows) expect(r.data!.rows).toEqual(want.rows)
+      if (want.count != null) expect(r.data!.rows.length).toBe(want.count)
+      if (want.prints) expect(printedLines(r.output)).toEqual(want.prints)
+    })
+})
+
+describe('Fix the query', () => {
+  const fixes = SECTIONS.flatMap((s) => tasksOf(s)).filter((t) => t.start)
+  it('is there for DISTINCT, LEFT JOIN, GROUP BY and HAVING', () => {
+    expect(fixes.map((t) => t.id)).toEqual(['ex1-fix-distinct', 'ex2-fix-left-join', 'ex4-fix-group-by', 'ex4-fix-having'])
+  })
+  /** What the learner gets from the cell: rows, or the words of the failure. */
+  const attempt = async (code: string) => {
+    try {
+      const r = await db.run(code)
+      return { data: r.data, said: r.messages.join('\n') }
+    } catch (e) {
+      return { data: null, said: String(e instanceof Error ? e.message : e) }
+    }
+  }
+  for (const t of fixes)
+    it(`${t.id}: the answer gives the rows shown, the starting query does not, also with ; and GO`, async () => {
+      const right = await attempt(t.solution)
+      expect(right.said).toBe('')
+      expect(right.data).toEqual(t.expected)
+      const start = await attempt(t.start!)
+      if (process.env.EXAM_SHOW) console.log(t.id, JSON.stringify(start))
+      if (start.data) expect(compareResults(start.data, right.data!, t.ordered).ok).toBe(false)
+      else expect(start.said).toMatch(t.id === 'ex4-fix-group-by' ? /^Msg 8120, Level 16: Column 'city'/ : /^Msg 147, Level 15: An aggregate may not appear/)
+      const tail = await attempt(`${t.solution.replace(/;?$/, ';')}\nGO\n`)
+      expect(tail.data).toEqual(t.expected)
+    })
 })
 
 const tasks = SECTIONS.flatMap((s) => tasksOf(s).map((t) => ({ s, t })))

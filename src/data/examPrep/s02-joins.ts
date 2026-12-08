@@ -7,8 +7,16 @@ export const JOINS: PracticeSection = {
   blocks: [
     {
       kind: 'note',
+      topic: 'INNER JOIN and LEFT JOIN',
       text: '`INNER JOIN` keeps only the pairs that match. `LEFT JOIN` keeps every row of the left table, with NULLs where nothing on the right matches.',
       syntax: 'FROM exam.loans l JOIN exam.books b ON b.book_id = l.book_id',
+    },
+    {
+      kind: 'example',
+      id: 'ex-join-left',
+      title: 'Authors from Sweden and Japan, with their books',
+      code: 'SELECT a.full_name, b.title\nFROM exam.authors a\nLEFT JOIN exam.books b ON b.author_id = a.author_id\nWHERE a.country IN (N\'Sweden\', N\'Japan\')\nORDER BY a.full_name, b.title;',
+      sees: 'Five rows. Mei Tanaka has no book, and LEFT JOIN keeps her with NULL as the title. Change `LEFT JOIN` to `JOIN` and she is gone.',
     },
     {
       kind: 'task',
@@ -23,8 +31,28 @@ export const JOINS: PracticeSection = {
     },
     {
       kind: 'note',
+      topic: 'Counting after a LEFT JOIN',
       text: 'To count per member, `GROUP BY` the member (section 4 has more). `COUNT(*)` counts rows, `COUNT(col)` counts the values that are not NULL: after a LEFT JOIN, a member with no loans still has one row, with NULLs.',
       trap: '`COUNT(*)` after a LEFT JOIN gives 1, not 0, for a member with no loans.',
+    },
+    {
+      kind: 'example',
+      id: 'ex-join-count',
+      title: 'Books per author, zero included',
+      code: 'SELECT a.full_name, COUNT(*) AS rows_counted, COUNT(b.book_id) AS books\nFROM exam.authors a\nLEFT JOIN exam.books b ON b.author_id = a.author_id\nWHERE a.country IN (N\'Sweden\', N\'Japan\')\nGROUP BY a.author_id, a.full_name\nORDER BY a.full_name;',
+      sees: 'For Mei Tanaka `COUNT(*)` says 1 (her one row of NULLs) and `COUNT(b.book_id)` says 0.',
+    },
+    {
+      kind: 'task',
+      id: 'ex2-fix-left-join',
+      title: 'Fix the query: the member with no loans',
+      question: 'The report should show every member who lives in Lisbon and how many loans they made, 0 included: `full_name`, `loans`, ordered by `full_name`. The query below runs, but one member is missing. Fix it.',
+      ordered: true,
+      start: 'SELECT m.full_name, COUNT(l.loan_id) AS loans\nFROM exam.members m\nJOIN exam.loans l ON l.member_id = m.member_id\nWHERE m.city = N\'Lisbon\'\nGROUP BY m.member_id, m.full_name\nORDER BY m.full_name;',
+      expected: { header: ['full_name', 'loans'], rows: [['Carla Nunes', 3], ['Gabriela Pinto', 2], ['Kátia Reis', 0], ['Rita Alves', 4]] },
+      hints: ['Which name is in the expected rows and not in yours? How many loans does that member have?', 'An inner JOIN keeps only members who have a matching loan.', 'LEFT JOIN exam.loans l ON l.member_id = m.member_id'],
+      solution: 'SELECT m.full_name, COUNT(l.loan_id) AS loans\nFROM exam.members m\nLEFT JOIN exam.loans l ON l.member_id = m.member_id\nWHERE m.city = N\'Lisbon\'\nGROUP BY m.member_id, m.full_name\nORDER BY m.full_name;',
+      why: 'Kátia Reis has no loan, so an inner join has no pair for her and drops her without a word. LEFT JOIN keeps her with NULLs, and `COUNT(l.loan_id)` counts those as 0.',
     },
     {
       kind: 'task',
@@ -53,8 +81,16 @@ export const JOINS: PracticeSection = {
     },
     {
       kind: 'note',
+      topic: 'Self join',
       text: 'A self join reads the same table twice under two aliases: one member, and the member who brought them.',
       syntax: 'FROM exam.members m JOIN exam.members r ON r.member_id = m.referred_by',
+    },
+    {
+      kind: 'example',
+      id: 'ex-join-self',
+      title: 'Shelves that share a floor',
+      code: 'SELECT s1.floor_no, s1.label AS shelf, s2.label AS neighbour\nFROM exam.shelves s1\nJOIN exam.shelves s2 ON s2.floor_no = s1.floor_no AND s2.label > s1.label\nORDER BY s1.floor_no;',
+      sees: 'The same table read twice, as `s1` and `s2`: two pairs. `s2.label > s1.label` keeps a shelf from pairing with itself and each pair from appearing twice.',
     },
     {
       kind: 'task',

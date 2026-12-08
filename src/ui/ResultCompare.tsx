@@ -6,8 +6,8 @@ import './resultCompare.css'
 const SHOWN = 5
 const plural = (n: number, w: string) => `${n.toLocaleString('en-US')} ${w}${n === 1 ? '' : 's'}`
 
-function Side({ title, data, marks }: { title: string; data: ResultData; marks: boolean[] }) {
-  const shown = data.rows.slice(0, SHOWN)
+function Side({ title, data, marks, limit = SHOWN }: { title: string; data: ResultData; marks: boolean[]; limit?: number }) {
+  const shown = data.rows.slice(0, limit)
   return (
     <div className="rc-side">
       <div className="rc-title">
@@ -39,7 +39,16 @@ function Side({ title, data, marks }: { title: string; data: ResultData; marks: 
           </table>
         </div>
       )}
-      {data.rows.length > SHOWN && <div className="rc-more">first {SHOWN} of {data.rows.length.toLocaleString('en-US')} rows</div>}
+      {data.rows.length > limit && <div className="rc-more">first {limit} of {data.rows.length.toLocaleString('en-US')} rows</div>}
+    </div>
+  )
+}
+
+/** The rows a right answer gives, all of them, shown beside a "Fix the query" cell before any Run. */
+export function ExpectedRows({ data }: { data: ResultData }) {
+  return (
+    <div className="rc rc-expected" aria-label="Expected result" data-testid="expected-rows">
+      <Side title="Expected" data={data} marks={data.rows.map(() => false)} limit={data.rows.length} />
     </div>
   )
 }

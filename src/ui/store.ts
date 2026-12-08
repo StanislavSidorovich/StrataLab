@@ -2888,7 +2888,8 @@ export async function openTask(t: PracticeTask) {
 
 export async function openTaskFromHash(): Promise<boolean> {
   // In a lesson address `task=N` is the lesson's own number (src/core/lesson.ts), not a demo-shop task.
-  if (lessonFromHash(location.hash)) return false
+  // In a practice address `task=<id>` points at a task of that page (src/ui/PracticeBook.tsx).
+  if (lessonFromHash(location.hash) || practiceFromHash(location.hash)) return false
   const id = taskFromHash(location.hash)
   if (!id) return false
   history.replaceState(null, '', location.pathname + location.search + hashWithoutTask(location.hash))

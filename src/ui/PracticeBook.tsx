@@ -9,13 +9,13 @@ import { MSSQL, sql as sqlLang } from '@codemirror/lang-sql'
 import { python } from '@codemirror/lang-python'
 import { oneDark } from '@codemirror/theme-one-dark'
 import type { Table } from 'apache-arrow'
-import { ArrowDown, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, X, XCircle } from 'lucide-react'
+import { ArrowDown, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
 import { create } from 'zustand'
-import { ResultCompare } from './ResultCompare'
+import { ExpectedRows, ResultCompare } from './ResultCompare'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
 import type { Output } from '../core/ipynb'
 import './practiceTableKeys.css'
-import { fabricNotes, hashWithPractice, nextTask, offersKnown, practiceCounts, practiceFromHash, practiceSections, practiceReturnUrl, readProgress, type BookKind, type FabricNote, type PracticeProgress, type SectionTasks } from '../core/sqlPractice'
+import { fabricNotes, hashWithPractice, linkedTaskFromHash, sameQuery, nextTask, offersKnown, practiceCounts, practiceFromHash, practiceSections, practiceReturnUrl, readProgress, type BookKind, type FabricNote, type PracticeProgress, type SectionTasks } from '../core/sqlPractice'
 import { cancelQuery } from '../db/engine'
 import { resultRows } from '../db/export'
 import { SECTIONS as SQL_SECTIONS, SECTION_TASKS as SQL_TASKS } from '../data/sqlPractice'
@@ -37,7 +37,7 @@ import { Hint, IndexContext, RecallSearch } from './PracticeRecall'
 import { PowerBiPracticePage } from './PowerBiPractice'
 import { SECTIONS as EXAM_SECTIONS, SECTION_TASKS as EXAM_TASKS } from '../data/examPrep'
 import { EXAM_SCHEMA } from '../data/examPrep/schema'
-import { comparePrints, compareStates, describePrints, describeState, optionLetter, withThen, type PrintVerdict, type StateVerdict } from '../core/examPrep'
+import { CHANGES_DATA, comparePrints, compareStates, describePrints, describeState, optionLetter, withThen, type PrintVerdict, type StateVerdict } from '../core/examPrep'
 import type { TsqlMessage } from '../core/tsqlRun'
 import { checkExamWrite, restoreExam, runExam, useExamTables } from './examRun'
 import { openCourseScript } from './CourseScriptDialog'
@@ -231,7 +231,7 @@ const EXAM_ENGINE: BookEngine = {
   warmUp: false,
   intro: (
     <>
-      Selection and NULL, joins, subqueries, grouping, changing data, constraints, procedures and triggers, in the order a database course teaches them, on a small library of our own: shelves, authors, books, members, loans, reviews and a log. Write SQL Server's T-SQL; every table is in the schema{' '}
+      Selection and NULL, joins, subqueries, grouping, changing data, constraints, procedures and triggers, in the order a database course teaches them, on a small library of our own: shelves, authors, books, members, loans, reviews and a log. Read the note, run the example, then solve the task by analogy; a <b>Fix the query</b> task starts with a query that has a mistake in it. Nothing is graded. Write SQL Server's T-SQL; every table is in the schema{' '}
       <code className="mono">{EXAM_SCHEMA}</code>, so write <code className="mono">{EXAM_SCHEMA}.books</code> where SQL Server would take <code className="mono">dbo.books</code>. Tasks that change data compare your tables with the answer's, and <b>Restore tables</b> puts the library back as it was (and drops the procedures and triggers you made). Your own course scripts run in a T-SQL tab:{' '}
       <button className="underline" style={{ color: 'var(--accent)' }} onClick={() => openCourseScript()}>
         how to load one
@@ -325,7 +325,8 @@ export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, la
   const marksKey = marks?.join(' ') ?? ''
 
   useEffect(() => {
-    const seen = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: '600px 0px' })
+    // The last entry is the current one: after a jump to a linked task two can arrive together, the older "not in view" first.
+    const seen = new IntersectionObserver((entries) => setVisible(entries[entries.length - 1].isIntersecting), { rootMargin: '600px 0px' })
     seen.observe(box.current!)
     return () => seen.disconnect()
   }, [])
@@ -476,7 +477,7 @@ export function RunResult({ run }: { run: Run }) {
         })
       ) : result.table && result.table.numCols > 0 ? (
         <Grid table={result.table} />
-      ) : result.output ? null : (
+      ) : result.output || result.messages?.length ? null : (
         <div style={{ color: 'var(--muted)' }}>Done: no rows to show.</div>
       )}
       {!!result.output?.length && (
@@ -681,8 +682,14 @@ export function RunButton({ run, exec, stop }: { run: Run; exec: () => void; sto
 function ExampleBlock({ block, marks }: { block: PracticeExampleCell; marks?: string[] }) {
   const [text, setText] = useState(block.code)
   const { run, exec, stop } = useCellRun(block.id)
-  const go = () => void exec(text)
   const book = useBook()
+  // The library page: an example that changes data is put back after its run, so the tasks after it meet the usual tables.
+  const restores = book.kind === 'exam' && CHANGES_DATA.test(text)
+  const go = () =>
+    void (async () => {
+      await exec(text)
+      if (restores) await restoreExam().catch(() => {})
+    })()
   const ready = useLab((s) => s.engine.status === 'ready')
   const menu = useContextMenu(() => [
     run.status === 'running' ? ['Stop', stop] : ['Run', go, { disabled: !ready, keys: 'Ctrl+Enter' }],
@@ -701,6 +708,11 @@ function ExampleBlock({ block, marks }: { block: PracticeExampleCell; marks?: st
         <OpenInLab code={text} title={block.title} />
       </div>
       <CellEditor value={block.code} onChange={setText} onRun={go} minLines={1} label={`Example: ${block.title}`} marks={marks} />
+      {restores && (
+        <p className="m-0" style={{ color: 'var(--muted)', fontSize: 12.5 }}>
+          This one changes data: the tables are put back as they were after the run.
+        </p>
+      )}
       <RunResult run={run} />
       {block.sees && run.status === 'done' && (
         <p className={`m-0 ${READABLE}`}>
@@ -757,7 +769,8 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
   const book = useBook()
   const useProgress = book.useProgress
   const number = taskNumber(section, block)
-  const saved = useProgress((p) => p.drafts[block.id] ?? '')
+  // A "Fix the query" cell opens with its broken query until the learner changes it; their own text, empty included, stays.
+  const saved = useProgress((p) => p.drafts[block.id] ?? block.start ?? '')
   const hints = useProgress((p) => p.hints[block.id] ?? 0)
   const solved = useProgress((p) => p.solved.includes(block.id))
   const [initial, setInitial] = useState(saved)
@@ -832,6 +845,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
             break
           }
         }
+        if (block.start && sameQuery(text.current, block.start)) trap = 'This is still the starting query. Compare your rows with the expected ones: what differs?'
         useProgress.setState((p) => ({ failedAt: { ...p.failedAt, [block.id]: Date.now() } }))
       } else {
         const p = useProgress.getState()
@@ -851,7 +865,9 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
   }
   const showSolution = () => {
     if (!confirm('Show the solution? It is added under what you wrote.')) return
-    const next = `${text.current.trimEnd()}${text.current.trim() ? '\n\n' : ''}${book.comment} Solution:\n${block.solution}\n`
+    // Under a broken query the solution would run after it: what is there is kept as comments.
+    const mine = block.start ? text.current.trimEnd().replace(/^(?!\s*--)(?=.)/gm, `${book.comment} `) : text.current.trimEnd()
+    const next = `${mine}${text.current.trim() ? '\n\n' : ''}${book.comment} Solution:\n${block.solution}\n`
     change(next)
     setInitial(next)
     setEditorKey((k) => k + 1)
@@ -868,6 +884,19 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
     setEditorKey((k) => k + 1)
     setCheck(null)
   }
+  const edited = block.start != null && saved !== block.start
+  const resetToStart = () => {
+    if (block.start == null) return
+    if (text.current.trim() && !sameQuery(text.current, block.start) && !confirm('Replace what you wrote with the starting query?')) return
+    useProgress.setState((p) => {
+      const { [block.id]: _gone, ...drafts } = p.drafts
+      return { drafts }
+    })
+    text.current = block.start
+    setInitial(block.start)
+    setEditorKey((k) => k + 1)
+    setCheck(null)
+  }
   const menu = useContextMenu(() => [
     run.status === 'running' ? ['Stop', stop] : ['Run', go, { disabled: !ready, keys: 'Ctrl+Enter' }],
     ['Check', () => void doCheck(), { disabled: !ready || checking, keys: 'Ctrl+Shift+Enter' }],
@@ -877,13 +906,15 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
     'separator',
     ['Copy my answer', () => copy(text.current), { disabled: !text.current.trim() }],
     ['Open in Lab', () => (openPracticeBook(null), book.openInLab(text.current, `Task ${number}`)), { disabled: !text.current.trim() }],
-    ['Clear my answer', clear],
+    block.start != null ? ['Reset to the starting query', resetToStart, { disabled: !edited }] : ['Clear my answer', clear],
+    ...(book.kind === 'exam' ? ([['Copy link to this task', () => copy(`${location.origin}${location.pathname}#practice=exam&task=${block.id}`)]] as MenuItem[]) : []),
   ])
+  const editor = <CellEditor key={editorKey} value={initial} onChange={change} onRun={go} onCheck={() => void doCheck()} minLines={4} hint={book.writeHint} label={`Task ${number}: your answer`} />
 
   return (
     <div id={`${warm ? 'warm-' : ''}task-${block.id}`} className="rounded-lg p-3 space-y-2" {...menu} style={{ background: 'var(--panel)', border: `1px solid ${solved ? 'var(--accent)' : 'var(--line)'}`, scrollMarginTop: 72 }}>
       <div className="font-semibold flex items-center gap-2">
-        {solved ? <CheckCircle2 size={16} style={{ color: 'var(--accent)' }} aria-label="Solved" /> : <GraduationCap size={16} style={{ color: 'var(--muted)' }} />}
+        {solved ? <CheckCircle2 size={16} style={{ color: 'var(--accent)' }} aria-label="Solved" /> : block.start != null ? <Wrench size={16} style={{ color: 'var(--warn-text)' }} /> : <GraduationCap size={16} style={{ color: 'var(--muted)' }} />}
         Task {number} · {block.title}
       </div>
       <Question text={block.question} />
@@ -895,7 +926,14 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
           </pre>
         </div>
       )}
-      <CellEditor key={editorKey} value={initial} onChange={change} onRun={go} onCheck={() => void doCheck()} minLines={4} hint={book.writeHint} label={`Task ${number}: your answer`} />
+      {block.expected ? (
+        <div className="grid gap-2 items-start grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(12rem,18rem)]">
+          <div className="min-w-0">{editor}</div>
+          <ExpectedRows data={block.expected} />
+        </div>
+      ) : (
+        editor
+      )}
       <div className="flex items-center gap-1.5 flex-wrap">
         <RunButton run={run} exec={go} stop={stop} />
         <button className="btn btn-primary" disabled={!ready || checking} onClick={() => void doCheck()} title="Run your cell and compare its result with the answer (Ctrl+Shift+Enter)">
@@ -907,6 +945,11 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
         <button className="btn btn-ghost" onClick={showSolution}>
           <Eye size={14} /> Solution
         </button>
+        {block.start != null && (
+          <button className="btn btn-ghost" disabled={!edited} onClick={resetToStart} title="Put the starting query back in the cell">
+            <RotateCcw size={14} /> Reset to start
+          </button>
+        )}
         <OpenInLab code={text.current} title={`Task ${number}`} />
         {block.writes && <RestoreButton />}
       </div>
@@ -1246,13 +1289,13 @@ function WarmUp({ section, onNext }: { section: PracticeSection; onNext: (id: st
   )
 }
 
-function SectionView({ section, onNext }: { section: PracticeSection; onNext: (id: string) => void }) {
+function SectionView({ section, onNext, linked = false }: { section: PracticeSection; onNext: (id: string) => void; /** the address points at a task of this section */ linked?: boolean }) {
   const book = useBook()
   const useProgress = book.useProgress
   const known = useProgress((p) => p.known.includes(section.id))
   const [opened, setOpened] = useState(false)
   const tasks = tasksOf(section)
-  const open = !known || opened
+  const open = !known || opened || linked
   return (
     <section id={`section-${section.id}`} data-section={section.id} className="space-y-4" style={{ scrollMarginTop: 64 }}>
       <div className="flex items-center gap-2 flex-wrap pb-2" style={{ borderBottom: '1px solid var(--line)' }}>
@@ -1318,7 +1361,7 @@ export function PracticeBookPage() {
 
 const SQL_BOOKS = [
   { kind: 'sql', title: 'SQL on Kaiyo Trading', who: 'For MySQL and PostgreSQL learners, or anyone getting SQL back: 43 tasks on a trading company, SELECT to window functions; the queries are T-SQL and many solutions also show the PostgreSQL form.' },
-  { kind: 'exam', title: 'Microsoft SQL Server (T-SQL)', who: 'For SQL Server learners: a small library, from SELECT to procedures and triggers, with pick-one questions and tasks that change data.' },
+  { kind: 'exam', title: 'Microsoft SQL Server (T-SQL)', who: 'For SQL Server learners: a small library, from SELECT to procedures and triggers: examples to run, queries to fix, pick-one questions and tasks that change data.' },
 ] as const
 
 /** Two SQL books, one switch: where the learner is shows pressed. Every entry and link opens its own book; nothing is remembered. */
@@ -1358,7 +1401,13 @@ function Page() {
   const [active, setActive] = useState(() => practiceFromHash(location.hash)?.at ?? SECTIONS[0].id)
   const [tablesOpen, setTablesOpen] = useState(false)
   const tablesBlock = useMemo(() => SECTIONS.flatMap((s) => s.blocks).find((b): b is PracticeTables => b.kind === 'tables'), [SECTIONS])
-  const shown = useMemo(() => SECTIONS.filter((s) => !progress.hideKnown || !progress.known.includes(s.id)), [progress.hideKnown, progress.known])
+  // `&task=<id>`: one task of this page, linked from a slide or a QR code. An id the page does not have is ignored.
+  const sectionWith = (id: string | null) => (id ? (SECTIONS.find((s) => tasksOf(s).some((t) => t.id === id))?.id ?? null) : null)
+  const [linked, setLinked] = useState(() => {
+    const task = linkedTaskFromHash(location.hash)
+    return sectionWith(task) ? { task: task!, section: sectionWith(task)! } : null
+  })
+  const shown = useMemo(() => SECTIONS.filter((s) => !progress.hideKnown || !progress.known.includes(s.id) || s.id === linked?.section), [progress.hideKnown, progress.known, linked])
 
   // Python takes a few seconds to start: have it ready before the first Run.
   useEffect(() => {
@@ -1373,9 +1422,39 @@ function Page() {
   const settled = useRef(false)
   useEffect(() => {
     const at = practiceFromHash(location.hash)?.at
-    if (at) toSection(at)
+    if (at && !linked) toSection(at)
+    if (linked) return
     const done = setTimeout(() => (settled.current = true), 300)
     return () => clearTimeout(done)
+  }, [])
+
+  // Go to the linked task. Editors above it are made as they come near and change the page's height, so it is
+  // brought back a few times, until the learner scrolls, taps or types.
+  useEffect(() => {
+    if (!linked) return
+    settled.current = false
+    setActive(linked.section)
+    let touched = false
+    const touch = () => (touched = true)
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+    for (const e of events) window.addEventListener(e, touch, { passive: true })
+    const timers = [0, 150, 500, 1200].map((ms) => setTimeout(() => void (touched || toTask(linked.task)), ms))
+    timers.push(setTimeout(() => (settled.current = true), 1500))
+    return () => {
+      timers.forEach(clearTimeout)
+      for (const e of events) window.removeEventListener(e, touch)
+    }
+  }, [linked])
+
+  // A second link opened in the same tab.
+  useEffect(() => {
+    const follow = () => {
+      const task = linkedTaskFromHash(location.hash)
+      const section = sectionWith(task)
+      if (task && section) setLinked({ task, section })
+    }
+    window.addEventListener('hashchange', follow)
+    return () => window.removeEventListener('hashchange', follow)
   }, [])
 
   // The section being read: marked in the list and kept in the address.
@@ -1504,7 +1583,7 @@ function Page() {
           {shown.map((s) => (
             <div key={s.id} className="space-y-4">
               {s.part && <div className="pt-2 text-xl font-semibold">{s.part}</div>}
-              <SectionView section={s} onNext={toTask} />
+              <SectionView section={s} onNext={toTask} linked={linked?.section === s.id} />
             </div>
           ))}
           {book.outro && (

@@ -7,8 +7,16 @@ export const CONSTRAINTS: PracticeSection = {
   blocks: [
     {
       kind: 'note',
+      topic: 'Constraints',
       text: 'Constraints are checked on every INSERT, UPDATE and DELETE: PRIMARY KEY and UNIQUE (no duplicates, Msg 2627), NOT NULL (Msg 515), CHECK and FOREIGN KEY (Msg 547). A statement that breaks one changes nothing at all.',
       trap: 'CHECK rejects only FALSE: a condition that is UNKNOWN because of a NULL passes.',
+    },
+    {
+      kind: 'example',
+      id: 'ex-con-unique',
+      title: 'A second shelf called A1',
+      code: 'INSERT INTO exam.shelves (shelf_id, label, floor_no)\nVALUES (6, \'A1\', 2);\n\nSELECT COUNT(*) AS shelves FROM exam.shelves;',
+      sees: 'Msg 2627: the label is UNIQUE. The count is still 5, because a refused statement changes nothing.',
     },
     {
       kind: 'task',
@@ -62,8 +70,16 @@ export const CONSTRAINTS: PracticeSection = {
     },
     {
       kind: 'note',
+      topic: 'ON DELETE actions',
       text: '`ON DELETE CASCADE` deletes the referring rows along with the row; `ON DELETE SET NULL` keeps them with NULL in the key. Without an action (NO ACTION), the DELETE is refused while anything refers to the row.',
       syntax: 'book_id INT NOT NULL REFERENCES exam.books (book_id) ON DELETE CASCADE',
+    },
+    {
+      kind: 'example',
+      id: 'ex-con-cascade',
+      title: 'What hangs on one book',
+      code: 'SELECT (SELECT COUNT(*) FROM exam.loans WHERE book_id = 16) AS loans,\n       (SELECT COUNT(*) FROM exam.reviews WHERE book_id = 16) AS reviews;',
+      sees: 'Book 16 has 1 loan and 1 review. Both keys are ON DELETE CASCADE, so in SQL Server a DELETE of the book takes these two rows with it.',
     },
     {
       kind: 'task',
