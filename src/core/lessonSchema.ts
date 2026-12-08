@@ -2,6 +2,7 @@
 // the key, and the links between tables. Pure; the table metadata is the "The data" block of the SQL practice page.
 import type { PracticeTables } from '../data/practiceBook'
 import { tablesNamed } from './lesson'
+import { questionTables } from './packSchema'
 
 type Table = PracticeTables['tables'][number]
 
@@ -62,6 +63,12 @@ export function tablesOfQueries(sqls: readonly string[], all: readonly Table[]):
   const used = new Set<string>()
   for (const sql of sqls) for (const n of tablesNamed(sql, known)) used.add(n)
   return known.filter((n) => used.has(n))
+}
+
+/** The tables a broken query names, in the order it names them, with the key (the first column); none when it names no known table. */
+export function fixTables(sql: string, all: readonly Table[]): (Table & { key: string })[] {
+  const names = questionTables(sql, undefined, [], all.map((t) => t.name))
+  return names.map((n) => all.find((t) => t.name === n)!).map((t) => ({ ...t, key: t.columns[0] }))
 }
 
 /** The tables to show, with their keys and links; links to tables that are not shown are kept (a join may leave one out), marked by `shown`. */

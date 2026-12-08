@@ -261,3 +261,39 @@ test('fix the query: the two easy steps are solved on a phone', async ({ browser
   await ctx.close()
   await teacher.close()
 })
+
+// the lesson's own steps (x3, x4) and x2 fit one screen with the tables open; x1 (the longest query) and x4 after Reveal at 1280x720 scroll
+// by a few lines of the tables, which come last
+const TABLES: Record<string, string[]> = { x1: ['customers', 'orders'], x2: ['orders'], x3: ['products'], x4: ['orders', 'customers'] }
+
+for (const [width, height] of [[1536, 864], [1280, 720]]) {
+  test(`fix the query: the tables stand under the step on one screen, ${width}x${height}`, async ({ browser, baseURL }) => {
+    const f = newFake()
+    const teacher = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', baseURL })
+    await serve(teacher, f)
+    const board = await teacher.newPage()
+    const errors: string[] = []
+    errorsOf(board, errors)
+    await board.goto('/#lesson=sql&plan=x1,x2,x3,x4')
+    await board.getByTestId('room-ask-number').check()
+    await board.getByTestId('room-start').click()
+    await expect(board.getByTestId('room-code')).toHaveText(CODE)
+    for (const [id, names] of Object.entries(TABLES)) {
+      const tables = board.getByTestId('fix-tables')
+      await expect(tables.locator('summary')).toHaveText(`Tables used: ${names.join(', ')}`)
+      await expect(tables.locator('.pack-sample')).toHaveCount(names.length)
+      for (const n of names) await expect(tables.locator(`.pack-sample[data-table="${n}"] tbody tr`)).toHaveCount(3, { timeout: 120_000 })
+      if (SHOTS) await board.screenshot({ path: `${SHOTS}/fix-tables-${id}-${width}.png` })
+      for (const t of ['fix-broken', 'fix-want', 'fix-counter']) await expect(board.getByTestId(t)).toBeInViewport({ ratio: 1 })
+      if (id !== 'x1') await fits(board)
+      await board.getByTestId('fix-reveal').click()
+      await expect(board.getByTestId('fix-why')).toBeVisible()
+      for (const t of ['fix-answer', 'fix-want', 'fix-counter', 'fix-why']) await expect(board.getByTestId(t)).toBeInViewport({ ratio: 1 })
+      if (id === 'x2' || id === 'x3' || (id === 'x4' && width === 1536)) await fits(board)
+      if (SHOTS) await board.screenshot({ path: `${SHOTS}/fix-tables-${id}-${width}-revealed.png` })
+      if (id !== 'x4') await board.getByRole('button', { name: 'Next' }).first().click()
+    }
+    expect(errors).toEqual([])
+    await teacher.close()
+  })
+}

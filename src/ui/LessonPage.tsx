@@ -18,6 +18,8 @@ import { SHOP_VOTES, VOTES, WARMUP } from '../data/lessonVotes'
 import { FILL_ANSWERS, FILL_WHY } from '../data/lessonFillAnswers'
 import { FILL_QUESTIONS } from '../data/lessonFill'
 import { FIX_QUESTIONS } from '../data/lessonFix'
+import { SHOP_TABLES } from '../data/shopTables'
+import { fixTables } from '../core/lessonSchema'
 import { FIX_ANSWERS } from '../data/lessonFixAnswers'
 import { FixBoard, FixCounter, useFixSolved } from './LessonFix'
 import { fillStats, rightQuery } from '../core/lessonFill'
@@ -648,8 +650,31 @@ const TABLES_OPEN_KEY = 'stratalab.lesson.tables-used.open'
 let tablesOpenMemory = true // where sessionStorage is not available: kept for this page load
 
 /** The first rows of one of Lab's own tables (the demo shop or Kaiyo Trading), loaded on first use. */
-const peekLab = (schema: 'demo' | 'quaera') => async (name: string): Promise<Table> => (await runPracticeQuery(`SELECT TOP (2) * FROM ${schema}.${name};`, `lesson-peek-${name}`, () => false, undefined, {}, false, undefined)).table
+const peekLab = (schema: 'demo' | 'quaera', rows = 2) => async (name: string): Promise<Table> => (await runPracticeQuery(`SELECT TOP (${rows}) * FROM ${schema}.${name};`, `lesson-peek-${name}`, () => false, undefined, {}, false, undefined)).table
 const PEEK = { demo: peekLab('demo'), quaera: peekLab('quaera') }
+const FIX_ROWS = 3
+const FIX_PEEK = peekLab('demo', FIX_ROWS)
+const FIX_TABLES_OPEN_HEIGHT = 700
+
+/**
+ * The tables under a "Fix the query" step: those its broken query names, in the order it names them, each with its key marked as under a
+ * quiz question and its first 3 rows. Open by default, folded in a short window (a laptop at 125% or 150% scaling), where the query and
+ * the wanted rows take the screen. A query that names no table of the demo shop shows nothing.
+ */
+function FixTables({ sql }: { sql: string }) {
+  const tables = useMemo(() => fixTables(sql, SHOP_TABLES), [sql])
+  const ready = useLab((s) => s.engine.status === 'ready')
+  const [open, setOpen] = useState(() => window.innerHeight >= FIX_TABLES_OPEN_HEIGHT)
+  if (tables.length === 0) return null
+  return (
+    <details className="lesson-fold lesson-used lesson-used-pack fix-tables" open={open} onToggle={(e) => setOpen(e.currentTarget.open)} data-testid="fix-tables">
+      <summary>
+        Tables used: <span className="mono">{tables.map((t) => t.name).join(', ')}</span>
+      </summary>
+      {open && (ready ? <PackSamples tables={tables} schema="demo" load={FIX_PEEK} rowsShown={FIX_ROWS} /> : <div className="lesson-muted">Loading tables…</div>)}
+    </details>
+  )
+}
 
 /**
  * "Tables used: customers, orders" under a built-in question, as under a pack's: only the tables the question's queries name, each with
@@ -1662,7 +1687,7 @@ function PackTablesUsed({ pack, question }: { pack: LessonPack; question: Lesson
  * The first 2 rows of each table a pack question uses, as small plain tables side by side: column names (the key underlined) and two
  * rows, no type line, so the strip costs three short lines of height. A table that cannot be read says so in one line.
  */
-function PackSamples({ tables, schema, load }: { tables: ListedTable[]; schema: string; /** how to read a table's first rows when not straight from DuckDB (Lab's own tables load on first use) */ load?: (name: string) => Promise<Table> }) {
+function PackSamples({ tables, schema, load, rowsShown = 2 }: { tables: ListedTable[]; schema: string; /** how to read a table's first rows when not straight from DuckDB (Lab's own tables load on first use) */ load?: (name: string) => Promise<Table>; rowsShown?: number }) {
   const names = tables.map((t) => t.name).join(',')
   const [rows, setRows] = useState<Record<string, ResultData | { error: string }>>({})
   const [attempt, setAttempt] = useState(0)
@@ -1673,8 +1698,8 @@ function PackSamples({ tables, schema, load }: { tables: ListedTable[]; schema: 
       for (const name of names.split(',')) {
         try {
           // straight to DuckDB (the names come from its catalog): no T-SQL translation, so the rows show before the translator loads
-          const table = load ? await load(name) : await query(`SELECT * FROM "${schema.replace(/"/g, '""')}"."${name.replace(/"/g, '""')}" LIMIT 2`)
-          if (!off) setRows((r) => ({ ...r, [name]: resultRows(table, 2) }))
+          const table = load ? await load(name) : await query(`SELECT * FROM "${schema.replace(/"/g, '""')}"."${name.replace(/"/g, '""')}" LIMIT ${rowsShown}`)
+          if (!off) setRows((r) => ({ ...r, [name]: resultRows(table, rowsShown) }))
         } catch (e) {
           if (!off) setRows((r) => ({ ...r, [name]: { error: errorLine(e instanceof Error ? e.message : String(e)) } }))
         }
@@ -1683,7 +1708,7 @@ function PackSamples({ tables, schema, load }: { tables: ListedTable[]; schema: 
     return () => {
       off = true
     }
-  }, [names, schema, attempt, load])
+  }, [names, schema, attempt, load, rowsShown])
   return (
     <div className="pack-samples" data-testid="lesson-tables">
       {tables.map((t) => {
@@ -1870,16 +1895,20 @@ function FixView({ q, nav }: { q: number; nav: NavSpec }) {
         </span>
       </div>
       <VoteBody>
-        <p className={revealed ? 'lesson-q-small' : 'lesson-q fix-q'}>
-          <Prose text={item.question} />
-        </p>
-        <FixCounter {...counter} />
+        {/* the count beside the question, not under it: the tables below need the height */}
+        <div className="fix-head">
+          <p className={revealed ? 'lesson-q-small' : 'lesson-q fix-q'}>
+            <Prose text={item.question} />
+          </p>
+          <FixCounter {...counter} />
+        </div>
         <FixBoard item={item} answer={revealed ? answer : null} />
         {revealed && (
           <p className="lesson-why" data-testid="fix-why">
             <b>Why:</b> {answer.why}
           </p>
         )}
+        <FixTables sql={item.start} />
       </VoteBody>
     </>
   )

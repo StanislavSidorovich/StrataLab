@@ -8,6 +8,9 @@ import type { DeviceAnswers } from '../src/core/lessonScores'
 import { sourceOf } from '../src/core/planBuild'
 import { FIX_QUESTIONS } from '../src/data/lessonFix'
 import { FIX_ANSWERS } from '../src/data/lessonFixAnswers'
+import { fixTables } from '../src/core/lessonSchema'
+import { SHOP_TABLES } from '../src/data/shopTables'
+import { DEMO_COLUMNS } from '../src/data/demo'
 import { planSchema, resultItems } from '../src/ui/LessonPlanSlides'
 import { isError, makeRunner, type Runner } from './helpers/runner'
 
@@ -138,5 +141,23 @@ describe('fix the query: the counter', () => {
   })
   it('never shows more solved than the room', () => {
     expect(solvedText(fixSolved('x1', [phone(1, 'Ana', 1)], 3))).toBe('Solved: 3 of 3')
+  })
+})
+
+describe('fix the query: the tables under the step', () => {
+  const names = (sql: string) => fixTables(sql, SHOP_TABLES).map((t) => t.name)
+  it('are those the broken query names, in its order', () => {
+    expect(FIX_QUESTIONS.map((q) => names(q.start))).toEqual([['customers', 'orders'], ['orders'], ['products'], ['orders', 'customers']])
+  })
+  it('mark the key and keep the columns of the demo shop', () => {
+    for (const t of fixTables(FIX_QUESTIONS[3].start, SHOP_TABLES)) {
+      expect(t.columns).toEqual(DEMO_COLUMNS[t.name])
+      expect(t.key).toBe(t.columns[0])
+    }
+  })
+  it('are none when the query names no table that can be read', () => {
+    expect(names('SELECT 1;')).toEqual([])
+    expect(names('SELECT * FROM demo.nothing;')).toEqual([])
+    expect(names('')).toEqual([])
   })
 })
