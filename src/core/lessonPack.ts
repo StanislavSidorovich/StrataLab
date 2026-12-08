@@ -24,6 +24,8 @@ export const QUESTION_ID_RE = /^[a-z0-9-]{1,40}$/
 const SCHEMA_RE = /^[a-z_][a-z0-9_]{0,62}$/
 
 export interface PackQuestion extends WarmQuestion {
+  /** for a right option without a query ("3"): the one query whose result the answer page shows (src/core/lessonAnswer.ts) */
+  answerSql?: string
   /** ticked by itself when the pack opens in the plan builder */
   star: boolean
 }
@@ -112,6 +114,8 @@ export function readPack(text: string): PackRead {
       if (q.star !== undefined && typeof q.star !== 'boolean') errors.push(`${name}: "star" should be true or false.`)
       if (q.why !== undefined && !str(q.why)) errors.push(`${name}: "why" should be text.`)
       if (q.dialect !== undefined && q.dialect !== 'tsql') errors.push(`${name}: "dialect" can only be "tsql".`)
+      if (q.answerSql !== undefined && !str(q.answerSql)) errors.push(`${name}: "answerSql" should be text.`)
+      else if (str(q.answerSql) && q.answerSql.length > 20_000) errors.push(`${name}: "answerSql" is longer than 20000 characters.`)
       const opts = q.options
       const options: WarmOption[] = []
       if (!Array.isArray(opts)) errors.push(`${name}: "options" should be a list.`)
@@ -144,6 +148,7 @@ export function readPack(text: string): PackRead {
         ...(length ? { length } : {}),
         ...(section ? { section } : {}),
         ...(q.dialect === 'tsql' ? { dialect: 'tsql' as const } : {}),
+        ...(str(q.answerSql) && q.answerSql.trim() ? { answerSql: q.answerSql } : {}),
       })
     })
   }
@@ -212,6 +217,7 @@ export function packLinkText(p: LessonPack): string {
       ...(q.length ? { length: q.length } : {}),
       ...(q.section ? { section: q.section } : {}),
       ...(q.dialect ? { dialect: q.dialect } : {}),
+      ...(q.answerSql ? { answerSql: q.answerSql } : {}),
       question: q.question,
       right: q.right,
       why: q.why,

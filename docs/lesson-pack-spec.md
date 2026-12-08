@@ -175,3 +175,23 @@ Example (the demo shop's own fixture, `tests/fixtures/lesson-pack-blank.json`):
   "options": [ { "text": "WHERE", "sql": "SELECT customer_id, COUNT(*) AS orders FROM orders GROUP BY customer_id WHERE COUNT(*) > 3;", "why": "…" },
                { "text": "HAVING", "sql": "SELECT customer_id, COUNT(*) AS orders FROM orders GROUP BY customer_id HAVING COUNT(*) > 3;", "why": "…" } ] }
 ```
+
+## The result of a question with number or word options (v0.103.0, 2026-12-08)
+
+When the right option has no `sql` ("3", "Never headlined"), the answer page runs one query and shows its first rows beside the why:
+
+1. the question's optional field `"answerSql"`, if present;
+2. else the SQL lines of the question's own text, a blank (`____`) filled with the right option's text.
+
+`answerSql` (optional, text, at most 20000 characters, format version still 1) is **one** SELECT, INSERT, UPDATE or DELETE statement.
+Anything that changes rows runs inside `BEGIN … ROLLBACK`; the page then says how many rows it changed. Write `answerSql` when the
+query in the text does not put the answer in its first two rows (add a `WHERE` that keeps the row the question asks about), or when
+the text has no query. A query derived from the text that fails shows nothing; a failing `answerSql` is said on the slide and by the
+check on open.
+
+When the right option has `mssql`, or its text says "error" or "fails", nothing is derived from the text and an `answerSql` that
+changes rows is **not run**: DuckDB lacks some of SQL Server's checks (a foreign key added after the table was made), so its result
+would contradict the slide. A SELECT as `answerSql` still runs (for example the rows that block a DELETE).
+
+Tables under the question before Reveal: those the question's text names after FROM, JOIN, INTO or UPDATE, then the right option's
+`sql`, then the other options'; at most three, each with its column names and two rows.

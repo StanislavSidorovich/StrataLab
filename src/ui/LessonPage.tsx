@@ -21,6 +21,7 @@ import { FIX_QUESTIONS } from '../data/lessonFix'
 import { FIX_ANSWERS } from '../data/lessonFixAnswers'
 import { FixBoard, FixCounter, useFixSolved } from './LessonFix'
 import { fillStats, rightQuery } from '../core/lessonFill'
+import { answerIsError, answerQuery, type AnswerQuery } from '../core/lessonAnswer'
 import { FillCode, FillPhones, FillStatsPanel, FilledQuery, useFillRead } from './LessonFill'
 import { taskNumber, tasksOf, type PracticeSection, type PracticeTaskCell } from '../data/practiceBook'
 import { CellEditor, Grid, Prose, RunButton, RunResult, SQL_ENGINE, useCellRun } from './PracticeBook'
@@ -713,17 +714,21 @@ interface QuizProps {
   nav: NavSpec
   /** the tables under the question, in place of the Kaiyo / demo strip (a pack question's own) */
   tables?: ReactNode
+  /** for a right option without a query: what the answer page runs to show the result (`schema`: a pack's) */
+  answer?: AnswerQuery & { dialect?: 'tsql'; schema?: string }
 }
 
 /**
  * One screen before Reveal: when the question, its tables and the options run past the bottom of the window, the slide steps down
- * (text to 92%, 85%, then the pack's tables fold to their one line, then 78%, 72%). Measured, not guessed from the text length: the
+ * (text to 92%, 85%, 78%, 72%; only then the tables fold to their one line, since they are what the question is read against). Measured, not guessed from the text length: the
  * end of the options against the bottom of the lesson's scroll box, again when the window or the slide's size changes (rows of the
  * tables arriving). A teacher who opens the tables by hand keeps them; the text shrinks instead. Phones (≤ 760 px) are left alone.
  */
-const FIT_STEPS = [1, 0.92, 0.85, 0.85, 0.78, 0.72]
+const FIT_STEPS = [1, 0.92, 0.85, 0.78, 0.72, 0.72]
 const FIT_STEPS_KEPT = [1, 0.92, 0.85, 0.78, 0.72]
-const FIT_FOLD_AT = 3
+const FIT_FOLD_AT = 5
+/** the padding under the options (the body's and the page's): without room for it the page scrolls by a few pixels */
+const FIT_BOTTOM_PX = 20
 interface FitApi {
   foldTables: boolean
   keepTables: () => void
@@ -741,7 +746,7 @@ function useFitScreen(active: boolean) {
     if (!active || !el || window.innerWidth <= PHONE_MAX_WIDTH) return
     const root = el.closest<HTMLElement>('.lesson-root')
     const bottom = root ? root.getBoundingClientRect().bottom + root.scrollTop : window.innerHeight
-    if (el.getBoundingClientRect().bottom > bottom - 2) setStep((i) => Math.min(i + 1, steps.length - 1))
+    if (el.getBoundingClientRect().bottom > bottom - FIT_BOTTOM_PX) setStep((i) => Math.min(i + 1, steps.length - 1))
   }, [active, steps.length])
   useLayoutEffect(check, [check, step])
   useEffect(() => {
@@ -850,8 +855,8 @@ function useRevealed(qkey: string): [boolean, () => void] {
  * Runs an option's query: with SQL Server's arithmetic when the question asks, in the pack's schema, and a query that changes rows
  * (a pack's INSERT / UPDATE / DELETE) inside BEGIN … ROLLBACK, so the class's tables survive the lesson.
  */
-async function runOption(o: { sql?: string; dialect?: 'tsql'; schema?: string }, tag: string, stopped: () => boolean) {
-  const write = isWriteSql(o.sql!)
+async function runOption(o: { sql?: string; dialect?: 'tsql'; schema?: string; write?: boolean }, tag: string, stopped: () => boolean) {
+  const write = o.write || isWriteSql(o.sql!)
   try {
     return await runPracticeQuery(write ? rolledBack(o.sql!) : o.sql!, tag, stopped, undefined, { sqlServerInts: o.dialect === 'tsql' }, false, o.schema)
   } catch (e) {
@@ -860,9 +865,12 @@ async function runOption(o: { sql?: string; dialect?: 'tsql'; schema?: string },
   }
 }
 
+/** The rows the answer page may show. An empty streamed result can come without its columns, and slicing that one throws. */
+const firstRows = (table: Table): Table => (table.numRows > 0 ? table.slice(0, PICK_ROWS) : table)
+
 const failedLoad = (msg: string) => /could not be loaded|was not loaded/.test(msg)
 
-function QuizView({ qkey, crumb, question, options, why, item, nav, tables }: QuizProps) {
+function QuizView({ qkey, crumb, question, options, why, item, nav, tables, answer }: QuizProps) {
   const [revealed, reveal] = useRevealed(qkey)
   const [runs, setRuns] = useState<Partial<Record<Letter, Option>>>({})
   const [running, setRunning] = useState(false)
@@ -927,7 +935,7 @@ function QuizView({ qkey, crumb, question, options, why, item, nav, tables }: Qu
     setPick({ letter: o.letter, status: 'running' })
     try {
       const { table, more } = await runOption(o, 'lesson-pick', () => seq !== pickSeq.current)
-      if (seq === pickSeq.current) setPick({ letter: o.letter, status: 'rows', table: table.slice(0, PICK_ROWS), total: table.numRows, more })
+      if (seq === pickSeq.current) setPick({ letter: o.letter, status: 'rows', table: firstRows(table), total: table.numRows, more })
     } catch (e) {
       if (seq !== pickSeq.current) return
       const msg = errorLine(e instanceof Error ? e.message : String(e))
@@ -946,15 +954,34 @@ function QuizView({ qkey, crumb, question, options, why, item, nav, tables }: Qu
     if (revealed && ready && rightOpt.sql && pickSeq.current === 0) void choose(rightOpt)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealed, ready])
+  // A right option that is only a number or a word: the question's own query runs once, and its result stands where a click's would.
+  const [result, setResult] = useState<AnswerResult | null>(null)
+  const asked = useRef(false)
+  useEffect(() => {
+    if (!revealed || !ready || !answer || asked.current) return
+    asked.current = true
+    void (async () => {
+      try {
+        const { table, more } = await runOption(answer, 'lesson-answer', () => false)
+        setResult({ status: 'rows', table: firstRows(table), total: table.numRows, more })
+      } catch (e) {
+        // a query read out of the question's text that does not run shows nothing; the author's own says why
+        if (answer.from === 'pack') setResult({ status: 'error', text: errorLine(e instanceof Error ? e.message : String(e)) })
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealed, ready])
+  // a click on an option with a query shows that query's rows; any other click leaves the answer's result where it is
+  const showResult = !!result && (!picked || !picked.sql)
   // ...and scrolls to the answer, so the right query and its rows are on screen (the question is above, a scroll away, and on the phones).
   // Again once the rows are in (they change the height), without smooth scrolling, which a layout change mid-way stops short.
-  const answerFit = useFitAnswer(revealed, `${qkey}|${pick?.letter ?? ''}|${pick?.status ?? ''}|${room?.state.phase ?? ''}`)
+  const answerFit = useFitAnswer(revealed, `${qkey}|${pick?.letter ?? ''}|${pick?.status ?? ''}|${result?.status ?? ''}|${room?.state.phase ?? ''}`)
   const answerRef = answerFit.box
   const side = useSideColumn()
   const rightRows = pick?.letter === rightOpt.letter && pick.status !== 'running'
   useEffect(() => {
     if (revealed) answerRef.current?.scrollIntoView({ block: 'start' })
-  }, [revealed, rightRows, answerRef, answerFit.step])
+  }, [revealed, rightRows, result, answerRef, answerFit.step])
 
   // The votes shown on the options after Reveal: the phones' when they voted on this question, else the hands typed in.
   const [handShares, setHandShares] = useState<HandShare[] | null>(null)
@@ -1052,7 +1079,7 @@ function QuizView({ qkey, crumb, question, options, why, item, nav, tables }: Qu
                 Connection lost: count hands.
               </div>
             )}
-            <div className={`lesson-answer-row${pick?.status === 'rows' ? '' : ' note'}`}>
+            <div className={`lesson-answer-row${(showResult ? result.status === 'rows' : pick?.status === 'rows') ? '' : ' note'}`}>
               {/* why under the right option, beside the rows: the rows are usually taller than the query, so why takes no height of its own */}
               <div className="lesson-answer-left">
                 <OptionCard option={rightOpt} picked={pick?.letter === rightOpt.letter} onChoose={choose} share={votes.of(rightOpt.letter)} />
@@ -1060,7 +1087,15 @@ function QuizView({ qkey, crumb, question, options, why, item, nav, tables }: Qu
                   <b>Why:</b> {why}
                 </p>
               </div>
-              <div className="lesson-answer-result">{picked && pick ? <PickPanel option={picked} pick={pick} showSql={!picked.right} rows={answerFit.rows} /> : <div className="lesson-muted">Click an option to run its query.</div>}</div>
+              <div className="lesson-answer-result">
+                {showResult ? (
+                  <AnswerPanel result={result} write={!!answer?.write} rows={answerFit.rows} />
+                ) : picked && pick ? (
+                  <PickPanel option={picked} pick={pick} showSql={!picked.right} rows={answerFit.rows} />
+                ) : (
+                  queries > 0 && <div className="lesson-muted">Click an option to run its query.</div>
+                )}
+              </div>
             </div>
             <div className="lesson-wrongs">
               {options
@@ -1316,6 +1351,30 @@ function PickPanel({ option, pick, showSql = true, rows = PICK_ROWS }: { option:
   )
 }
 
+type AnswerResult = { status: 'rows'; table: Table; total: number; more: boolean } | { status: 'error'; text: string }
+
+/** What the question's own query gives, for a right option without one. A query that changes rows says how many, and that they are back. */
+function AnswerPanel({ result, write, rows }: { result: AnswerResult; write: boolean; rows: number }) {
+  if (result.status === 'error')
+    return (
+      <div className="lesson-pick" data-testid="answer-result">
+        <div className="lesson-pick-err">
+          <b>The question's query did not run:</b> {result.text}
+        </div>
+      </div>
+    )
+  const changed = write && result.table.numCols === 1 && result.table.schema.fields[0].name === 'Count' && result.table.numRows === 1 ? Number(result.table.getChildAt(0)?.get(0)) : null
+  return (
+    <div className="lesson-pick" data-testid="answer-result">
+      <div className="lesson-pick-ok">
+        <b>{changed !== null ? `${changed.toLocaleString('en-US')} row${changed === 1 ? '' : 's'} changed.` : 'The query gives:'}</b>{' '}
+        {changed !== null ? <span className="lesson-muted">Rolled back: the tables are as before.</span> : result.total === 0 ? '0 rows.' : `${result.total.toLocaleString('en-US')}${result.more ? '+' : ''} row${result.total === 1 && !result.more ? '' : 's'}.`}
+      </div>
+      {changed === null && result.table.numRows > 0 && <AnswerRows table={result.table} rows={rows} total={result.total} more={result.more} />}
+    </div>
+  )
+}
+
 /**
  * The first rows of a clicked option's result on the answer page: a plain table (column names, no types, no row numbers), as many rows
  * as the page has room for, the rest as one "+N more rows" line. A long value is cut with … (its whole text in the tooltip), so many
@@ -1482,6 +1541,12 @@ function useJoined(code: string | null, secret: string | null): number | null {
   return joined
 }
 
+/** The result query of a warm-up or demo shop question whose right option is not a query (see answerQuery). */
+const builtInAnswer = (q: (typeof WARMUP)[number], schema?: 'demo') => {
+  const a = answerQuery(q)
+  return a ? { ...a, ...(q.dialect ? { dialect: q.dialect } : {}), ...(schema ? { schema } : {}) } : undefined
+}
+
 function VoteView({ section, q, nav }: { section: PracticeSection; q: number; nav: NavSpec }) {
   const item = VOTES[section.id][q - 1]
   return <QuizView qkey={planKey({ kind: 'v', set: section.id, n: q })} crumb={`SQL · ${section.n}. ${section.title} · vote`} question={item.question} options={voteOptions(item, q - 1)} why={item.why} item={{ kind: 'v', set: section.id, n: q }} nav={nav} />
@@ -1489,13 +1554,13 @@ function VoteView({ section, q, nav }: { section: PracticeSection; q: number; na
 
 function WarmView({ q, nav }: { q: number; count: number; nav: NavSpec }) {
   const item = WARMUP[q - 1]
-  return <QuizView qkey={`w${q}`} crumb={`SQL · Warm-up · ${item.topic} · ${item.level}`} question={item.question} options={warmOptions(item)} why={item.why} item={{ kind: 'w', n: q }} nav={nav} />
+  return <QuizView answer={builtInAnswer(item)} qkey={`w${q}`} crumb={`SQL · Warm-up · ${item.topic} · ${item.level}`} question={item.question} options={warmOptions(item)} why={item.why} item={{ kind: 'w', n: q }} nav={nav} />
 }
 
 /** A question on the demo shop (plan item `d<n>`): the same slide as a warm-up, over demo.customers, orders and the rest. */
 function ShopView({ q, nav }: { q: number; nav: NavSpec }) {
   const item = SHOP_VOTES[q - 1]
-  return <QuizView qkey={`d${q}`} crumb={`SQL · Demo shop · ${item.topic}`} question={item.question} options={warmOptions(item)} why={item.why} item={{ kind: 'd', n: q }} nav={nav} />
+  return <QuizView answer={builtInAnswer(item, 'demo')} qkey={`d${q}`} crumb={`SQL · Demo shop · ${item.topic}`} question={item.question} options={warmOptions(item)} why={item.why} item={{ kind: 'd', n: q }} nav={nav} />
 }
 
 /**
@@ -1505,6 +1570,10 @@ function ShopView({ q, nav }: { q: number; nav: NavSpec }) {
 function PackView({ pack, q, nav }: { pack: LessonPack; q: number; nav: NavSpec }) {
   const item = pack.questions[q - 1]
   const options = useMemo(() => warmOptions(item).map((o) => (pack.schema ? { ...o, schema: pack.schema } : o)), [item, pack.schema])
+  const answer = useMemo(() => {
+    const a = answerQuery(item)
+    return a ? { ...a, ...(item.dialect ? { dialect: item.dialect } : {}), ...(pack.schema ? { schema: pack.schema } : {}) } : undefined
+  }, [item, pack.schema])
   return (
     <>
       <PackTablesNote pack={pack} />
@@ -1517,6 +1586,7 @@ function PackView({ pack, q, nav }: { pack: LessonPack; q: number; nav: NavSpec 
         item={{ kind: 'p', pack: pack.id, n: q }}
         nav={nav}
         tables={<PackTablesUsed pack={pack} question={item} />}
+        answer={answer}
       />
     </>
   )
@@ -2586,6 +2656,16 @@ async function checkPack(pack: LessonPack) {
     const name = `Question ${i + 1} (${q.id})`
     const run = async (o: (typeof q.options)[number]) => resultRows((await runOption({ sql: o.sql, dialect: q.dialect, schema: pack.schema }, 'lesson-pack-check', () => !still())).table)
     const right = q.options[q.right]
+    const answer = q.answerSql ? answerQuery(q) : null
+    if (q.answerSql && !right.sql) {
+      if (!answer && !answerIsError(right)) problems.push(`${name}: "answerSql" should be one SELECT, INSERT, UPDATE or DELETE statement.`)
+      else if (answer)
+        try {
+          await runOption({ ...answer, dialect: q.dialect, schema: pack.schema }, 'lesson-pack-check', () => !still())
+        } catch (e) {
+          problems.push(`${name}: "answerSql" fails: ${errorLine(e instanceof Error ? e.message : String(e))}`)
+        }
+    }
     let rightRows: ReturnType<typeof resultRows> | null = null
     if (right.sql) {
       try {
