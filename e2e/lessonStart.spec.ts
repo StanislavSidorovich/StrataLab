@@ -133,3 +133,37 @@ test('Clear the plan from the pack message; Clear then Build leaves no note', as
   await expect(page.getByTestId('quiz-replaced')).toHaveCount(0)
   await expect(page.getByTestId('plan-source')).toContainText('Course quiz (test) quiz ·')
 })
+
+// v0.104.0: two columns on a laptop (the pack path wide and first, ready lessons beside it), one column when narrow.
+for (const [width, height] of [[1366, 657], [1093, 526]] as const) {
+  test(`laptop ${width}x${height}: the pack path is left of the ready lessons; Build and Start are in view without scrolling`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/#lesson=sql')
+    await expect(page.getByTestId('pack-open')).toBeInViewport({ ratio: 1 })
+    const pack = (await page.getByTestId('path-pack').boundingBox())!
+    const ready = (await page.getByTestId('path-ready').boundingBox())!
+    expect(ready.x).toBeGreaterThanOrEqual(pack.x + pack.width)
+    expect(pack.width).toBeGreaterThan(ready.width * 2)
+    await page.getByTestId('pack-file').setInputFiles(coursePack())
+    await expect(page.getByTestId('quiz-build')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('plan-open')).toBeInViewport({ ratio: 1 })
+    // not under the plan box, which sits at the bottom of a short window
+    const build = (await page.getByTestId('quiz-build').boundingBox())!
+    const plan = (await page.getByTestId('plan-box').boundingBox())!
+    expect(build.y + build.height).toBeLessThanOrEqual(plan.y)
+    expect(await page.locator('.lesson-root').evaluate((e) => [e.scrollTop, e.scrollWidth - e.clientWidth])).toEqual([0, 0])
+  })
+}
+
+test('phone width: one column, pack then ready lessons then pick yourself; the count and Start follow while ticking', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/#lesson=sql')
+  const box = async (id: string) => (await page.getByTestId(id).boundingBox())!
+  const [pack, ready, pick] = [await box('path-pack'), await box('path-ready'), await box('path-pick')]
+  expect(ready.y).toBeGreaterThanOrEqual(pack.y + pack.height)
+  expect(pick.y).toBeGreaterThanOrEqual(ready.y + ready.height)
+  expect(await page.locator('.lesson-root').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0)
+  await page.locator('[data-testid^="plan-pick-"]').last().check()
+  await expect(page.getByTestId('plan-mini')).toContainText('1 of 20 items')
+  await expect(page.getByTestId('plan-mini-open')).toBeInViewport({ ratio: 1 })
+})

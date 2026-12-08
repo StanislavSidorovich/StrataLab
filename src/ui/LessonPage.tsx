@@ -1906,7 +1906,7 @@ function ReadyLessons({ onOpen }: { onOpen: (items: PlanItem[]) => void }) {
   return (
     <section className="lesson-path" data-testid="path-ready">
       <h3>Ready lessons on Lab's own data</h3>
-      <p className="lesson-muted">Nothing to load. One click opens the plan; you can change it below first.</p>
+      <p className="lesson-muted">Nothing to load. One click opens the plan; Exit lesson comes back here to change it.</p>
       <div className="lesson-ready">
         {READY_LESSONS.map((l) => {
           const items = planFromHash(`#lesson=sql&plan=${l.id}`, CATALOG)?.items ?? []
@@ -2023,6 +2023,11 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
       }}
     />
   )
+  const packHelp = (
+    <p className="lesson-muted" data-testid="path-pack-help">
+      For a lecturer's dataset (for example Music Festivals): load the <span className="mono">*.lesson-pack.json</span> file, then build a quiz for the minutes you have. With a pack, phones answer A–D only (no fill or drag).
+    </p>
+  )
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link)
@@ -2043,15 +2048,17 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
 
   return (
     <div className="lesson-plan" data-testid="plan-builder" data-pack-drop="">
-      <h2>Lesson plan</h2>
-      <p className="lesson-muted">Two ways to start: a ready lesson on Lab's own data, or your own questions from a pack file.</p>
+      <div className="lesson-planhead">
+        <h2>Lesson plan</h2>
+        <p className="lesson-muted">Two ways to start: your own questions from a pack file, or a ready lesson on Lab's own data.</p>
+      </div>
       {note && <p className="lesson-plannote" data-testid="plan-builder-note">{note}</p>}
-      <ReadyLessons onOpen={onOpen} />
-      <section className="lesson-path" data-testid="path-pack">
+      {/* the pack path first and wide, the ready lessons beside it (below it on a narrow screen): lesson.css */}
+      <div className="lesson-start">
+      <div className="lesson-startmain">
+      <section className="lesson-path lesson-packpath" data-testid="path-pack">
         <h3>Your own questions from a pack file</h3>
-        <p className="lesson-muted" data-testid="path-pack-help">
-          For a lecturer's dataset (for example Music Festivals): load the <span className="mono">*.lesson-pack.json</span> file, then build a quiz for the minutes you have. With a pack, phones answer A–D only (no fill or drag).
-        </p>
+        {!pack && packHelp}
         <PackBox />
         {pack && foreign.length > 0 && (
           <div className="lesson-plannote" role="status" data-testid="pack-foreign">
@@ -2063,16 +2070,21 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
           </div>
         )}
         {pack && quizBox}
+        {/* with a pack open the two notes go under the controls, so Load tables, Build and Start fit a laptop screen */}
+        {pack && packHelp}
+        <p className="lesson-muted lesson-packpriv">
+          A pack's questions stay out of Lab's open code and off any server: phones get only the step and send back a letter. Anyone who has the file or the pack link can read the questions and their answers.
+        </p>
       </section>
-      <h3>Your plan</h3>
-      <div className="lesson-planbox">
-        {sel.length > 0 && <div data-testid="plan-source"><b>{planLine(ordered, pack, planMinutes)}</b></div>}
-        <div>
+      <div className="lesson-planbox" data-testid="plan-box">
+        <div className="lesson-planline">
+          <h3>Your plan</h3>
+          {sel.length > 0 && <div data-testid="plan-source"><b>{planLine(ordered, pack, planMinutes)}</b></div>}
           <b data-testid="plan-count">
             {sel.length} of {PLAN_MAX} items
-          </b>{' '}
-          <span className="mono lesson-plankeys">{keys.join(', ') || 'nothing yet'}</span>
+          </b>
         </div>
+        <div className="mono lesson-plankeys">{keys.join(', ') || 'nothing yet'}</div>
         <div className="lesson-planlink">
           <input ref={linkRef} readOnly value={link} placeholder="The link appears when you tick an item" aria-label="Plan link" data-testid="plan-link" onFocus={(e) => e.target.select()} />
           <button className="btn" disabled={!sel.length} onClick={() => void copy()} data-testid="plan-copy">
@@ -2089,9 +2101,24 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
         {full && <div className="lesson-muted">That is the most a plan holds ({PLAN_MAX}). Untick an item to add another.</div>}
         {packTicked > 0 && <div className="lesson-muted">The pack's questions are not in the link: open the same pack file on the computer that runs the lesson.</div>}
       </div>
+      </div>
+      <ReadyLessons onOpen={onOpen} />
+      </div>
+      <section className="lesson-pickself" data-testid="path-pick">
       <h3>Pick questions yourself</h3>
       <p className="lesson-muted">Tick what to use, in the order you want it, or build a quiz from Lab's questions. The link opens the items one after another, with Back and Next.</p>
       {!pack && quizBox}
+      {/* the plan box stays at the top of the page; this line keeps the count and Start in view while ticking further down */}
+      {sel.length > 0 && (
+        <div className="lesson-planmini" data-testid="plan-mini">
+          <b>
+            Your plan: {sel.length} of {PLAN_MAX} items
+          </b>
+          <button className="btn btn-primary" onClick={() => onOpen(ordered)} data-testid="plan-mini-open">
+            <ListChecks size={14} /> Start
+          </button>
+        </div>
+      )}
       <div className="lesson-filters">
         <label>
           Level{' '}
@@ -2183,6 +2210,7 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
         )
       })}
       {shown.length === 0 && <p className="lesson-muted">Nothing matches these filters.</p>}
+      </section>
     </div>
   )
 }
@@ -2428,7 +2456,7 @@ function PackBox() {
 
   return (
     <div
-      className={`lesson-pack${over ? ' over' : ''}`}
+      className={`lesson-pack${over ? ' over' : ''}${pack ? '' : ' empty'}`}
       data-testid="pack-box"
       onDragOver={(e) => {
         if ([...e.dataTransfer.types].includes('Files')) {
@@ -2447,7 +2475,7 @@ function PackBox() {
       {!pack ? (
         <div className="lesson-packrow">
           <b>Your own questions</b>
-          <button className="btn" onClick={() => fileRef.current?.click()} data-testid="pack-open">
+          <button className="btn btn-primary" onClick={() => fileRef.current?.click()} data-testid="pack-open">
             <FolderOpen size={14} /> Open question pack…
           </button>
           <span className="lesson-muted">or drop a .lesson-pack.json file here.</span>
@@ -2457,7 +2485,7 @@ function PackBox() {
           <b>
             Pack: <span data-testid="pack-title">{pack.title}</span>
           </b>
-          <span className="lesson-muted">
+          <span className="lesson-muted lesson-packmeta">
             {pack.questions.length} question{pack.questions.length === 1 ? '' : 's'}
             {pack.author ? ` · ${pack.author}` : ''}
             {pack.schema ? ` · tables in ${pack.schema}` : ''}
@@ -2511,9 +2539,6 @@ function PackBox() {
         </p>
       )}
       {linkState && typeof linkState === 'object' && 'text' in linkState && <input readOnly className="lesson-packlink" value={linkState.text} aria-label="Pack link" onFocus={(e) => e.target.select()} autoFocus />}
-      <p className="lesson-muted lesson-packpriv">
-        A pack's questions stay out of Lab's open code and off any server: phones get only the step and send back a letter. Anyone who has the file or the pack link can read the questions and their answers.
-      </p>
     </div>
   )
 }
