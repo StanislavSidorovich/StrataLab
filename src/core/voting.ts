@@ -101,6 +101,15 @@ export function parseSummary(raw: unknown): Record<string, Counts> | null {
   return out
 }
 
+/**
+ * The only thing the projector says about the votes before Reveal: how many answered, never what. `joined` is the number of phones
+ * that gave a nickname (null when the room asks for none); a vote can be heard before the phone is, so it is never under `voted`.
+ */
+export const votedText = (voted: number, joined: number | null = null): string => {
+  const n = voted.toLocaleString('en-US')
+  return joined === null || (joined <= 0 && voted <= 0) ? `Voted: ${n}` : `Voted: ${n} of ${Math.max(joined, voted).toLocaleString('en-US')}`
+}
+
 export const votesText = (n: number): string => `${n.toLocaleString('en-US')} vote${n === 1 ? '' : 's'}`
 
 export const parseLetter = (raw: unknown): Letter | null => (typeof raw === 'string' && (LETTERS as readonly string[]).includes(raw.toUpperCase()) ? (raw.toUpperCase() as Letter) : null)

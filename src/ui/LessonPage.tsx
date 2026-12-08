@@ -29,8 +29,9 @@ import { RoomChip, RoomProvider, RoomSide, useRoom, useTeacherRoom } from './Les
 import { EndQuiz, TimerChip, loadQuizStore, saveQuizStore } from './LessonQuiz'
 import { quizForRoom, quizRevealed, type QuizRecord } from '../core/lessonQuiz'
 import { ResultsSlide, SchemaSlide, ScopeContext, isShopPlan, itemLength, itemOptions, loadHands, resultItems, saveHands, stripTables, useScope } from './LessonPlanSlides'
-import { RESULTS_KEY, closedHere, isRevealed, labelWithOptions, roomKeyForPlan, roomKeyForSet, teacherView, votesText, withRevealed, withoutLesson, type Revealed, type RoomQuestion } from '../core/voting'
+import { RESULTS_KEY, TEACHER_POLL_MS, closedHere, isRevealed, labelWithOptions, roomKeyForPlan, roomKeyForSet, teacherView, votedText, votesText, withRevealed, withoutLesson, type Revealed, type RoomQuestion } from '../core/voting'
 import { openAndRun, runPracticeQuery, useLab } from './store'
+import { readScores } from '../core/voteApi'
 import { PACK_LINK_MAX, decodePack, encodePack, fileTooLarge, hashWithoutPack, isWriteSql, packDataFromHash, packInFileOrder, addBeforeResults, withPackSlides, packItemKey, packLinkText, rolledBack, type LessonPack } from '../core/lessonPack'
 import { closePack, openPack, usePack } from './lessonPackStore'
 import { openCourseScript } from './CourseScriptDialog'
@@ -1006,7 +1007,7 @@ function QuizView({ qkey, crumb, question, options, why, item, nav, tables }: Qu
         status={
           !revealed ? (
             <>
-              {room && <PhoneBars right={null} />}
+              {room && <PhoneVoted />}
               <p className="lesson-muted lesson-hands">{room?.state.phase === 'live' && !room.state.lost ? 'Vote on your phone, or hands up.' : 'Vote: A, B, C or D (hands up)'}</p>
             </>
           ) : (
@@ -1431,10 +1432,15 @@ function Bars({ shares, right, note, id = '' }: { shares: NonNullable<ReturnType
   )
 }
 
-/** Live votes from the room for the question on the screen: "N votes" and bars (none while nobody has voted). */
-function PhoneBars({ right }: { right: Letter | null }) {
+/**
+ * Before Reveal: how many phones have voted, and of how many when they gave nicknames. Never the split by option, which would tell the
+ * room what the others picked; the shares come with the answer page.
+ */
+function PhoneVoted() {
   const room = useRoom()
-  if (!room || room.state.phase !== 'live') return null
+  const live = room?.state.phase === 'live'
+  const joined = useJoined(live && room.state.askNumber ? room.state.code : null, room?.state.secret ?? null)
+  if (!room || !live) return null
   const v = teacherView(room.state, room.current)
   const lost = room.state.lost
   return (
@@ -1445,15 +1451,35 @@ function PhoneBars({ right }: { right: Letter | null }) {
         </div>
       )}
       {v.here && !lost && (
-        <>
-          <div className="lesson-phonehead">
-            <b data-testid="phone-total">{votesText(v.total)}</b> <span className="lesson-muted">from phones{v.open ? ' · open' : ' · closed'}</span>
-          </div>
-          {v.shares && <Bars id="phone-" shares={v.shares} right={right} note={`${v.total.toLocaleString('en-US')} counted`} />}
-        </>
+        <div className="lesson-phonehead">
+          <b data-testid="phone-total">{votedText(v.total, joined)}</b>
+          {!v.open && <span className="lesson-muted"> · closed</span>}
+        </div>
       )}
     </div>
   )
+}
+
+/** How many phones gave a nickname, read while a question waits for its votes; null when the room asks for none (or the read fails). */
+function useJoined(code: string | null, secret: string | null): number | null {
+  const [joined, setJoined] = useState<number | null>(null)
+  useEffect(() => {
+    setJoined(null)
+    if (!code || !secret) return
+    let off = false
+    const tick = () =>
+      readScores(code, secret).then(
+        (d) => !off && d && setJoined(d.devices.length),
+        () => undefined, // the last number stays
+      )
+    void tick()
+    const id = setInterval(() => void tick(), TEACHER_POLL_MS * 2)
+    return () => {
+      off = true
+      clearInterval(id)
+    }
+  }, [code, secret])
+  return joined
 }
 
 function VoteView({ section, q, nav }: { section: PracticeSection; q: number; nav: NavSpec }) {

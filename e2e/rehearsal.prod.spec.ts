@@ -93,7 +93,7 @@ async function voteAndTime(p: Page, teacher: Page, letter: string, expectTotal: 
   const t0 = Date.now()
   await p.getByTestId(`vote-${letter}`).click()
   await expect(p.getByTestId('vote-received')).toContainText(`Vote received: ${letter}`)
-  await expect(teacher.getByTestId('phone-total')).toHaveText(`${expectTotal} vote${expectTotal === 1 ? '' : 's'}`, { timeout: 15_000 })
+  await expect(teacher.getByTestId('phone-total')).toHaveText(new RegExp(`^Voted: ${expectTotal}( of \d+)?$`), { timeout: 15_000 })
   const ms = Date.now() - t0
   report.latency.push({ what, ms })
   return ms
@@ -220,12 +220,12 @@ test('class lesson rehearsal on the live site', async ({ browser, baseURL }) => 
       const t0 = Date.now()
       await p2.getByTestId('vote-B').dblclick()
       await expect(p2.getByTestId('vote-received')).toContainText('Vote received: B')
-      await expect(teacher.getByTestId('phone-total')).toHaveText('2 votes', { timeout: 15_000 })
+      await expect(teacher.getByTestId('phone-total')).toHaveText(/^Voted: 2( of \d+)?$/, { timeout: 15_000 })
       report.latency.push({ what: 'd7 phone 2 B (double click)', ms: Date.now() - t0 })
       // two more polls: the count must stay 2
       await teacher.waitForTimeout(5_000)
-      await expect(teacher.getByTestId('phone-total')).toHaveText('2 votes')
-      await expect(teacher.getByTestId('phone-bar-B')).toContainText('1 · 50%')
+      await expect(teacher.getByTestId('phone-total')).toHaveText(/^Voted: 2( of \d+)?$/)
+      await expect(teacher.getByTestId('phone-bar-B')).toHaveCount(0) // no split before Reveal
       await teacher.screenshot({ path: join(OUT, 'vote-slide-d7-live-1366.png') })
     })
     await step('7. d7 Reveal: shares on the options equal the votes (A 50% · 1, B 50% · 1)', all, async () => {
@@ -256,7 +256,7 @@ test('class lesson rehearsal on the live site', async ({ browser, baseURL }) => 
       await expect(p2.getByTestId('vote-problem').or(p2.getByTestId('vote-offline')).first()).toBeVisible({ timeout: 20_000 })
       const msg = await p2.getByTestId('vote-problem').or(p2.getByTestId('vote-offline')).first().innerText()
       await p2.screenshot({ path: join(OUT, 'phone-offline-375.png') })
-      await expect(teacher.getByTestId('phone-total')).toHaveText('1 vote')
+      await expect(teacher.getByTestId('phone-total')).toHaveText(/^Voted: 1( of \d+)?$/)
       await phones[1].ctx.setOffline(false)
       await voteAndTime(p2, teacher, 'B', 2, 'd8 phone 2 B after offline')
       await expect(p2.getByTestId('vote-problem')).toHaveCount(0)
