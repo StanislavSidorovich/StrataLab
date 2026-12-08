@@ -46,7 +46,7 @@ export function FixCounter({ solved, total, first, live, lost }: FixCount) {
   if (!live)
     return (
       <p className="lesson-muted" data-testid="fix-need-phones">
-        Tick Ask for nickname, then Start phone voting: phones get the editor and this screen counts who solved it.
+        Tick Ask for nickname, then Open on phones: phones get the editor and this screen counts who solved it.
       </p>
     )
   return (

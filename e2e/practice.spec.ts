@@ -43,3 +43,60 @@ for (const [kind, at, term] of [['sql', 'group-by', 'max'], ['python', 'groupby'
     expectNoErrors()
   })
 }
+
+for (const kind of ['exam', 'sql', 'python'] as const) {
+  test(`${kind} practice: the section list can be widened and the width is kept`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.goto(`/#practice=${kind}`)
+    const nav = page.getByRole('navigation', { name: 'Sections' })
+    const handle = page.getByTestId('practice-nav-handle')
+    const width = async () => Math.round((await nav.boundingBox())!.width)
+    await expect(nav).toBeVisible()
+    // the page may be zoomed (Aa): the handle says the width in page pixels, boundingBox in window pixels
+    const value = async () => Number(await handle.getAttribute('aria-valuenow'))
+    await expect.poll(value).toBe(288)
+    const zoom = (await width()) / 288
+    // no title is cut off
+    expect(await nav.evaluate((n) => [...n.querySelectorAll('button span')].filter((el) => el.scrollWidth > el.clientWidth + 1).length)).toBe(0)
+
+    const before = await width()
+    const box = (await handle.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, 300)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2 + 60, 300, { steps: 4 })
+    await page.mouse.up()
+    expect(Math.abs((await width()) - before - 60)).toBeLessThanOrEqual(2)
+    const dragged = await value()
+    await handle.press('ArrowLeft')
+    expect(await value()).toBe(dragged - 16)
+    await handle.press('End')
+    expect(await value()).toBe(448)
+
+    const tables = page.getByRole('button', { name: 'Tables', exact: true })
+    if (await tables.count()) {
+      await tables.click()
+      const aside = page.getByRole('complementary', { name: 'Tables and columns' })
+      const b = (await aside.boundingBox())!
+      expect(b.x + b.width).toBeLessThanOrEqual(1281)
+      await expect.poll(async () => 1280 - (await width()) - b.width).toBeGreaterThanOrEqual(448 * zoom - 2)
+      await aside.getByRole('button', { name: 'Close the tables' }).click()
+    }
+
+    await page.reload()
+    await expect(nav).toBeVisible()
+    await expect.poll(value).toBe(448)
+    await handle.dblclick()
+    expect(await value()).toBe(288)
+
+    await page.evaluate(() => localStorage.setItem('lab.practice.navWidth', 'junk'))
+    await page.reload()
+    await expect(nav).toBeVisible()
+    await expect.poll(value).toBe(288)
+    await page.setViewportSize({ width: 1536, height: 864 })
+    if (process.env.NAV_SHOTS) await page.screenshot({ path: `${process.env.NAV_SHOTS}/nav-${kind}-1536.png` })
+
+    await page.setViewportSize({ width: 600, height: 720 })
+    await expect(nav).toBeHidden()
+    await expect(handle).toBeHidden()
+  })
+}

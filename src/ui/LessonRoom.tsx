@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useReducer, useRef, 
 import { Loader2, QrCode as QrCodeIcon, Smartphone } from 'lucide-react'
 import { ApiError, checkNicknames, createRoom, revealQuestion, roomState, setAskNumber, setQuestion } from '../core/voteApi'
 import { ASK_MODE, ASK_WORDS } from '../core/lessonScores'
+import { fixNumber } from '../core/lessonFix'
 import { dropRoom, loadRooms, safeStore, saveRoom } from '../core/voteStorage'
 import { RESULTS_KEY, TEACHER_POLL_MS, isSlideKey, teacherReduce, teacherStart, voteLink, type RoomQuestion, type TeacherState } from '../core/voting'
 import { timingPoll, timingReveal } from '../core/lessonTiming'
@@ -174,7 +175,7 @@ const NOTICE: Record<string, string> = {
   storage: 'This browser will not keep the room, so it lasts until you reload this page.',
 }
 
-/** The block beside the options: Start phone voting, then the code with its QR. */
+/** The block beside the options: Start phone voting (Open on phones on a Fix step), then the code with its QR. */
 export function RoomSide() {
   const room = useRoom()
   if (!room) return null
@@ -248,7 +249,7 @@ function RoomSideBody({ room, current }: { room: RoomApi; current: RoomApi['curr
       ) : (
         <>
           <button className="btn btn-primary" onClick={room.start} disabled={state.phase === 'creating'} data-testid="room-start">
-            {state.phase === 'creating' ? <Loader2 size={14} className="animate-spin" /> : <Smartphone size={14} />} Start phone voting
+            {state.phase === 'creating' ? <Loader2 size={14} className="animate-spin" /> : <Smartphone size={14} />} {fixNumber(current?.key) ? 'Open on phones' : 'Start phone voting'}
           </button>
           <label className="lesson-room-ask" title={ASK_WORDS.boxTitle}>
             <input type="checkbox" checked={room.askNumber} onChange={(e) => room.setAskNumber(e.target.checked)} disabled={state.phase === 'creating'} data-testid="room-ask-number" /> {ASK_WORDS.box}

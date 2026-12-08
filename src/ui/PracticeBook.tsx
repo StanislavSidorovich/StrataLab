@@ -11,6 +11,7 @@ import { oneDark } from '@codemirror/theme-one-dark'
 import type { Table } from 'apache-arrow'
 import { ArrowDown, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
 import { create } from 'zustand'
+import { PracticeNav } from './PracticeNav'
 import { ExpectedRows, ResultCompare } from './ResultCompare'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
 import type { Output } from '../core/ipynb'
@@ -1494,7 +1495,8 @@ function Page() {
   return (
     <MenuContext.Provider value={openMenu}>
     <div className="absolute inset-0 z-30 flex min-w-0" style={{ background: 'var(--bg)' }} data-testid="sql-practice">
-      <nav aria-label="Sections" className="hidden md:flex flex-col w-56 shrink-0 overflow-y-auto p-2" style={{ background: 'var(--panel)', borderRight: '1px solid var(--line)' }}>
+      {/* 320: the Tables panel (md:w-80), when it is open beside the text */}
+      <PracticeNav reserved={tablesOpen && tablesBlock ? 320 : 0}>
         <ul className="m-0 p-0 list-none flex-1">
           {SECTIONS.map((s) => {
             const st = statusOf(s)
@@ -1507,7 +1509,7 @@ function Page() {
                 )}
                 <button
                   {...sectionMenu(s, st.known)}
-                  className="w-full text-left flex items-center gap-1.5 px-2 py-1.5 rounded-md"
+                  className="w-full text-left flex items-baseline gap-1.5 px-2 py-1.5 rounded-md"
                   style={s.id === active ? { background: 'var(--accent-soft)', fontWeight: 600 } : { color: st.known ? 'var(--muted)' : undefined }}
                   aria-current={s.id === active ? 'true' : undefined}
                   onClick={() => toSection(s.id)}
@@ -1515,7 +1517,7 @@ function Page() {
                   <span className="w-5 shrink-0 tabular-nums" style={{ color: 'var(--muted)' }}>
                     {s.n}
                   </span>
-                  <span className="flex-1 min-w-0 truncate">{s.title}</span>
+                  <span className="flex-1 min-w-0 break-words">{s.title}</span>
                   {st.total > 0 && (
                     <span className="shrink-0 tabular-nums" style={{ color: 'var(--muted)', fontSize: 12 }}>
                       {st.done === st.total ? <CheckCircle2 size={13} style={{ color: 'var(--accent)' }} aria-label="All solved" /> : st.known ? 'known' : `${st.done}/${st.total}`}
@@ -1530,7 +1532,7 @@ function Page() {
           <input type="checkbox" checked={progress.hideKnown} onChange={(e) => useProgress.setState({ hideKnown: e.target.checked })} /> Hide known sections
         </label>
         <RecallSearch id="rail" up />
-      </nav>
+      </PracticeNav>
       <div ref={main} className="work-centre flex-1 min-w-0 overflow-y-auto">
         <header className="sticky top-0 z-20 px-4 py-2 flex items-center gap-2 flex-wrap" style={{ background: 'var(--panel)', borderBottom: '1px solid var(--line)' }}>
           <div className="flex-1 min-w-[10rem]">
