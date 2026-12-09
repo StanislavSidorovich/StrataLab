@@ -1,6 +1,6 @@
 // Answer times on the teacher's laptop (v0.103.0): from the vote count it already polls.
 import { describe, expect, it } from 'vitest'
-import { emptyTiming, medianSeconds, medians, quizTimeText, readTiming, timingEnd, timingPoll, timingReveal, type Timing } from '../src/core/lessonTiming'
+import { averageSeconds, emptyTiming, medianSeconds, questionSeconds, questionTimes, medians, quizTimeText, readTiming, timingEnd, timingPoll, timingReveal, type Timing } from '../src/core/lessonTiming'
 import { scoresCsv } from '../src/core/lessonScores'
 
 const walk = (polls: [now: number, total: number][], t: Timing = emptyTiming()) => polls.reduce((a, [now, total]) => timingPoll(a, 'K', 'w1', total, true, now), t)
@@ -52,5 +52,24 @@ describe('timing', () => {
     const items = [{ step: 1, key: 'w1', text: 'q' }, { step: 2, key: 'w2', text: 'q' }]
     expect(scoresCsv(items, [], 'nickname')).not.toContain('Median')
     expect(scoresCsv(items, [], 'nickname', { w2: 12 }).trim().split('\r\n').at(-1)).toBe('"Median s";"";"";"";"";"";"12"')
+  })
+})
+
+describe('time on screen per question (v0.109.0)', () => {
+  it('is opening to Reveal, only for revealed questions, never negative, no NaN on an empty quiz', () => {
+    let t = walk([[1000, 0]])
+    expect(questionSeconds(t.steps.w1)).toBeNull()
+    t = timingReveal(t, 'K', 'w1', 46_000)
+    t = timingReveal(t, 'K', 'w2', 2000) // revealed before any poll: 0 s
+    expect(questionTimes(t, ['w1', 'w2', 'w3'])).toEqual({ w1: 45, w2: 0 })
+    expect(averageSeconds(questionTimes(t, ['w1', 'w2']))).toBe(23)
+    expect(averageSeconds(questionTimes(emptyTiming('K'), ['w1']))).toBeNull()
+    expect(questionSeconds({ opened: 5000, revealed: 1000, seen: [] })).toBe(0)
+  })
+  it('the scores CSV gets "Question s" and "Average question s" rows after the median row', () => {
+    const items = [{ key: 'w1', step: 1 }, { key: 'w2', step: 2 }] as never
+    const last = scoresCsv(items, [], 'nickname', { w2: 12 }, null, { w1: 40, w2: 20 }).trim().split('\r\n').slice(-3)
+    expect(last).toEqual(['"Median s";"";"";"";"";"";"12"', '"Question s";"";"";"";"";"40";"20"', '"Average question s";"30";"";"";"";"";""'])
+    expect(scoresCsv(items, [], 'nickname', {}, null, {}).trim().split('\r\n')).toHaveLength(1)
   })
 })

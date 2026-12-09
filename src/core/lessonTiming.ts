@@ -93,3 +93,19 @@ export function readTiming(raw: string | null): Timing {
     return emptyTiming()
   }
 }
+
+/** Whole seconds a question was on the screen, from opening to Reveal, on the teacher's clock (never negative); null until it is revealed. */
+export function questionSeconds(step: StepTime | undefined): number | null {
+  if (!step || step.revealed === undefined) return null
+  return Math.max(0, Math.round((step.revealed - step.opened) / 1000))
+}
+
+/** Seconds on screen by step key, for the revealed questions among `keys` only (an early-ended quiz has no row for the rest). */
+export const questionTimes = (t: Timing, keys: readonly string[]): Record<string, number> =>
+  Object.fromEntries(keys.flatMap((k) => (questionSeconds(t.steps[k]) === null ? [] : [[k, questionSeconds(t.steps[k])!]])))
+
+/** The mean of those times in whole seconds; null when there are none (no NaN for a quiz ended before any question). */
+export function averageSeconds(times: Readonly<Record<string, number>>): number | null {
+  const v = Object.values(times)
+  return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null
+}

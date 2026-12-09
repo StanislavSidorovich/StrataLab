@@ -258,7 +258,7 @@ export function topThree(rows: readonly ScoreRow[]): PodiumPlace[] {
 }
 
 /** The scores as a CSV the lecturer opens in Excel: `;`, every field quoted, UTF-8 with a BOM, CRLF (as the homework gradebook). */
-export function scoresCsv(items: readonly ResultItem[], rows: readonly ScoreRow[], mode: AskMode = ASK_MODE, seconds: Readonly<Record<string, number>> = {}, quizTime: string | null = null): string {
+export function scoresCsv(items: readonly ResultItem[], rows: readonly ScoreRow[], mode: AskMode = ASK_MODE, seconds: Readonly<Record<string, number>> = {}, quizTime: string | null = null, onScreen: Readonly<Record<string, number>> = {}): string {
   const line = (cells: readonly string[]) => cells.map(csvField).join(CSV_SEP)
   const byNumber = mode === 'number'
   const head = [byNumber ? 'Student number' : 'Nickname', 'Correct', 'Answered', 'Seen', 'Percent', ...items.map((it) => `Step ${it.step} (${it.key})`), ...(byNumber ? ['Same number on 2+ phones'] : [])]
@@ -272,6 +272,14 @@ export function scoresCsv(items: readonly ResultItem[], rows: readonly ScoreRow[
   if (items.some((it) => it.key in seconds)) {
     const cells = ['Median s', '', '', '', '', ...items.map((it) => (it.key in seconds ? String(seconds[it.key]) : ''))]
     lines.push(line(byNumber ? [...cells, ''] : cells))
+  }
+  // and how long each question was on the screen (opening to Reveal) with the mean in the second cell of its own row
+  if (items.some((it) => it.key in onScreen)) {
+    const vals = items.flatMap((it) => (it.key in onScreen ? [onScreen[it.key]] : []))
+    const cells = ['Question s', '', '', '', '', ...items.map((it) => (it.key in onScreen ? String(onScreen[it.key]) : ''))]
+    lines.push(line(byNumber ? [...cells, ''] : cells))
+    const mean = ['Average question s', String(Math.round(vals.reduce((a, b) => a + b, 0) / vals.length)), '', '', '', ...items.map(() => '')]
+    lines.push(line(byNumber ? [...mean, ''] : mean))
   }
   return '﻿' + lines.join('\r\n') + '\r\n'
 }
