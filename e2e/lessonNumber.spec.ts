@@ -164,7 +164,13 @@ test.describe('nicknames', () => {
     const csv = await (await dl.createReadStream()).toArray().then((b) => Buffer.concat(b).toString('utf8'))
     const lines = csv.replace(/^\uFEFF/, '').trim().split('\r\n')
     expect(lines[0].replace(/;"\d+ questions? in [^"]*"$/, '')).toBe('"Nickname";"Correct";"Answered";"Seen";"Percent";"Step 1 (d7)";"Step 2 (d8)"')
-    expect(lines.slice(1)).toEqual(['"Ana";"0";"1";"1";"0";"0";""', '"Ana (2)";"1";"1";"1";"100";"1";""'])
+    // then the time rows: "Median s" only when a poll saw a vote arrive; time on screen for the revealed step, blank for the other
+    expect(lines.slice(1).filter((l) => !l.startsWith('"Median s"'))).toEqual([
+      '"Ana";"0";"1";"1";"0";"0";""',
+      '"Ana (2)";"1";"1";"1";"100";"1";""',
+      expect.stringMatching(/^"Question s";"";"";"";"";"\d+";""$/),
+      expect.stringMatching(/^"Average question s";"\d+";"";"";"";"";""$/),
+    ])
   })
 
   test('top 3 with nobody, then with nobody right: a calm line, no podium', async ({ context, page }) => {

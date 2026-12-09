@@ -376,9 +376,11 @@
 .lesson-used-pack { width: auto; }
 /* Each table under a question has its caption "table <name>" and an accent rule down its left edge, so where one table ends and the
    next begins is plain on a projector (class of 2026-12-09: two or three tables side by side read as one). The rule and its padding
-   take the place of the old gap, so the slide is no taller and no wider than before (a boxed card cost ~15 px a table, measured). */
-.pack-samples { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 4px; align-items: flex-start; }
-.pack-sample { min-width: 0; max-width: 100%; overflow-x: auto; display: grid; gap: 1px; border-left: 3px solid var(--accent); padding-left: 6px; }
+   (8 px) take the place of the old gap, so a row of tables is no wider than before: a few px more wraps a table onto its own line and
+   the slide's fit then folds all of them (three tables at 125% and 150%, e2e/lessonStemTables.spec.ts). A boxed card cost ~15 px a
+   table, measured. */
+.pack-samples { display: flex; flex-wrap: wrap; gap: 6px 0; margin-top: 4px; align-items: flex-start; }
+.pack-sample { min-width: 0; max-width: 100%; overflow-x: auto; display: grid; gap: 1px; border-left: 3px solid var(--accent); padding-left: 5px; }
 .pack-sample > b { font-size: calc(12.5px * var(--fit, 1)); color: var(--accent); }
 .pack-sample > b::before { content: 'table '; font-family: var(--q-font-sans); font-weight: 500; color: var(--muted); }
 .pack-sample table { border-collapse: collapse; font-size: calc(12.5px * var(--fit, 1)); line-height: 1.3; }

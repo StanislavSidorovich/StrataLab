@@ -240,6 +240,20 @@ describe('nicknames in the scores', () => {
     expect(lines[1]).toBe('"\'=1+1";"1";"1";"3";"33";"1";"0";"0"')
   })
 
+  it('the CSV with nobody is its heading; a non-ASCII name stays as typed; a question closed without votes still has its time', () => {
+    expect(scoresCsv(ITEMS, [])).toBe('\uFEFF"Nickname";"Correct";"Answered";"Seen";"Percent";"Step 2 (d7)";"Step 3 (d8)";"Step 4 (f3)"\r\n')
+    const rows = computeScores(ITEMS, data(dev(1, 'João Ñ 🚀', 0, [['d7', 'B', 5]])))
+    // d8 was revealed with no vote: no median for it, 0 for who saw it, its time on screen kept
+    const lines = scoresCsv(ITEMS, rows, 'nickname', { d7: 12 }, null, { d7: 30, d8: 41 }).slice(1).split('\r\n')
+    expect(lines.slice(1)).toEqual([
+      '"João Ñ 🚀";"1";"1";"3";"33";"1";"0";"0"',
+      '"Median s";"";"";"";"";"12";"";""',
+      '"Question s";"";"";"";"";"30";"41";""',
+      '"Average question s";"36";"";"";"";"";"";""',
+      '',
+    ])
+  })
+
   const top = (...devices: ScoresData['devices']) => topThree(computeScores(ITEMS, data(...devices))).map((p) => [p.place, p.names.join('+'), p.correct])
 
   it('top 3: nobody, or nobody with a right answer, is an empty list', () => {

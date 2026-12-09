@@ -169,7 +169,7 @@ for (const scale of [1.25, 1.5]) {
     // right: q1 3/3, q2 1/3, q3 3/4, q4 3/4
     await expect.poll(keys).toEqual([2, 3, 4, 1].map((n) => `result-${K(n)}`))
     await expect(page.getByTestId(`result-${K(2)}`)).toContainText('33% right')
-    await expect(page.getByTestId(`result-votes-${K(3)}`)).toHaveText('4 phones')
+    await expect(page.getByTestId(`result-votes-${K(3)}`)).toHaveText(/^4 phones( · \d+ s)? · \d+ s on screen$/)
     await page.getByTestId('top-toggle').click()
     const places = page.getByTestId('top-place')
     await expect(places).toHaveCount(3)
@@ -188,7 +188,7 @@ for (const scale of [1.25, 1.5]) {
     }
     const lines = await csvNow()
     expect(lines[0].replace(/;"\d+ questions? in [^"]*"$/, '')).toBe(`"Nickname";"Correct";"Answered";"Seen";"Percent";${[1, 2, 3, 4].map((n) => `"Step ${n} (${K(n)})"`).join(';')}`)
-    expect(lines.slice(1).filter((l) => !l.startsWith('"Median s"'))).toEqual(['"Ana";"4";"4";"4";"100";"1";"1";"1";"1"', '"Bartholomew-the-long";"3";"4";"4";"75";"1";"0";"1";"1"', '"Cy";"1";"4";"4";"25";"1";"0";"0";"0"', '"Dee";"2";"2";"2";"100";"";"";"1";"1"'])
+    expect(lines.slice(1).filter((l) => !l.startsWith('"Median s"'))).toEqual(['"Ana";"4";"4";"4";"100";"1";"1";"1";"1"', '"Bartholomew-the-long";"3";"4";"4";"75";"1";"0";"1";"1"', '"Cy";"1";"4";"4";"25";"1";"0";"0";"0"', '"Dee";"2";"2";"2";"100";"";"";"1";"1"', expect.stringMatching(/^"Question s";"";"";"";""(;"\d+"){4}$/), expect.stringMatching(/^"Average question s";"\d+"(;""){7}$/)])
 
     // a reload keeps the result
     await page.reload()

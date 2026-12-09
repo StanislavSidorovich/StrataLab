@@ -152,7 +152,7 @@ for (const scale of [1.25, 1.5]) {
     await page.evaluate((p) => (location.hash = `#lesson=sql&plan=${p},r&i=9`), PLAN)
     await expect(page.getByTestId(`result-time-${K(1)}`)).toHaveText(/· \d+ s$/)
     await expect(page.getByTestId(`result-time-${K(2)}`)).toHaveCount(0) // nobody voted: no time
-    const whole = /^8 questions in (\d+ min )?\d+ s · median \d+ s per answer$/
+    const whole = /^8 questions in (\d+ min )?\d+ s · median \d+ s per answer · average \d+ s per question on screen$/
     await expect(page.getByTestId('results-time')).toHaveText(whole)
     await page.reload()
     await expect(page.getByTestId('results-time')).toHaveText(whole)

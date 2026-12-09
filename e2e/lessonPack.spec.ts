@@ -156,7 +156,12 @@ test.describe('lesson question pack', () => {
     const csv = await (await dl.createReadStream()).toArray().then((b) => Buffer.concat(b).toString('utf8'))
     const lines = csv.replace(/^﻿/, '').trim().split('\r\n')
     expect(lines[0].replace(/;"\d+ questions? in [^"]*"$/, '')).toBe(`"Nickname";"Correct";"Answered";"Seen";"Percent";"Step 1 (${K(1)})";"Step 2 (${K(4)})"`)
-    expect(lines.slice(1)).toEqual(['"Ana";"1";"2";"2";"50";"1";"0"'])
+    // then the time rows ("Median s" only when a poll saw a vote arrive): both questions were revealed
+    expect(lines.slice(1).filter((l) => !l.startsWith('"Median s"'))).toEqual([
+      '"Ana";"1";"2";"2";"50";"1";"0"',
+      expect.stringMatching(/^"Question s";"";"";"";"";"\d+";"\d+"$/),
+      expect.stringMatching(/^"Average question s";"\d+";"";"";"";"";""$/),
+    ])
     expect(f.keys.every((k) => k === null || k.length <= 40)).toBe(true)
     await page.screenshot({ path: info.outputPath('results-1366.png') })
 
@@ -257,7 +262,13 @@ test.describe('lesson question pack', () => {
     const csv = await (await dl.createReadStream()).toArray().then((b) => Buffer.concat(b).toString('utf8'))
     const lines = csv.replace(/^﻿/, '').trim().split('\r\n')
     expect(lines[0].replace(/;"\d+ questions? in [^"]*"$/, '')).toBe(`"Nickname";"Correct";"Answered";"Seen";"Percent";"Step 1 (${K(1)})";"Step 2 (${K(3)})";"Step 3 (${K(6)})"`)
-    expect(lines.slice(1)).toEqual(['"Ana";"2";"3";"3";"67";"0";"1";"1"', '"Ben";"0";"0";"2";"0";"";"0";"0"'])
+    // then the time rows: step 1 was left without Reveal, so it has no time on screen
+    expect(lines.slice(1).filter((l) => !l.startsWith('"Median s"'))).toEqual([
+      '"Ana";"2";"3";"3";"67";"0";"1";"1"',
+      '"Ben";"0";"0";"2";"0";"";"0";"0"',
+      expect.stringMatching(/^"Question s";"";"";"";"";"";"\d+";"\d+"$/),
+      expect.stringMatching(/^"Average question s";"\d+";"";"";"";"";"";""$/),
+    ])
     await page.screenshot({ path: info.outputPath('results-options-1366.png') })
     expect(errors).toEqual([])
     expect(phoneErrors).toEqual([])
