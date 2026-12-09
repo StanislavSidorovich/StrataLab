@@ -27,7 +27,7 @@ import { DataGrid } from './DataGrid'
 import { Menu, useLongPress, type MenuItem } from './Menu'
 import { completionSchema, darkBackground, lightTheme } from './SqlEditor'
 import { OutputView } from './PythonOutput'
-import { addTab, chooseSqlPractice, openAndRun, openPracticeBook, restartPython, runPracticePython, runPracticeQuery, startPython, useLab } from './store'
+import { addTab, chooseSqlPractice, clearPracticeReturn, leavePracticeForCanvas, openAndRun, openPracticeBook, restartPython, runPracticePython, runPracticeQuery, startPython, useLab } from './store'
 import { followQuaeraLink } from '../core/quaeraLink'
 import './practiceNote.css'
 import { Prose, TermChips } from './Prose'
@@ -584,7 +584,7 @@ function TableItem({ table: t, first }: { table: BookTable; first: boolean }) {
   const tableItems = (): MenuItem[] => [
     [`Copy ${book.tableRef(t)}`, () => copy(book.tableRef(t))],
     [book.kind === 'python' ? 'Copy a look at the rows' : 'Copy SELECT TOP 100', () => copy(book.peek(t))],
-    ['Open a look at the rows in Lab', () => (openPracticeBook(null), book.openInLab(book.peek(t), t.name))],
+    ['Open a look at the rows in Lab', () => (leavePracticeForCanvas(), book.openInLab(book.peek(t), t.name))],
   ]
   // Over a column name the menu is about the column first, then about its table.
   const columnItems = (c: string): MenuItem[] => [
@@ -656,7 +656,7 @@ function OpenInLab({ code, title }: { code: string; title: string }) {
       disabled={!code.trim()}
       title={book.openTitle}
       onClick={() => {
-        openPracticeBook(null)
+        leavePracticeForCanvas()
         book.openInLab(code, title)
       }}
     >
@@ -696,7 +696,7 @@ function ExampleBlock({ block, marks }: { block: PracticeExampleCell; marks?: st
     run.status === 'running' ? ['Stop', stop] : ['Run', go, { disabled: !ready, keys: 'Ctrl+Enter' }],
     'separator',
     ['Copy code', () => copy(text)],
-    ['Open in Lab', () => (openPracticeBook(null), book.openInLab(text, block.title)), { disabled: !text.trim() }],
+    ['Open in Lab', () => (leavePracticeForCanvas(), book.openInLab(text, block.title)), { disabled: !text.trim() }],
   ])
   return (
     <div id={exampleAnchor(block.id)} className="space-y-2" style={{ scrollMarginTop: 72 }} {...menu}>
@@ -906,7 +906,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
     ['Show the solution', showSolution],
     'separator',
     ['Copy my answer', () => copy(text.current), { disabled: !text.current.trim() }],
-    ['Open in Lab', () => (openPracticeBook(null), book.openInLab(text.current, `Task ${number}`)), { disabled: !text.current.trim() }],
+    ['Open in Lab', () => (leavePracticeForCanvas(), book.openInLab(text.current, `Task ${number}`)), { disabled: !text.current.trim() }],
     block.start != null ? ['Reset to the starting query', resetToStart, { disabled: !edited }] : ['Clear my answer', clear],
     ...(book.kind === 'exam' ? ([['Copy link to this task', () => copy(`${location.origin}${location.pathname}#practice=exam&task=${block.id}`)]] as MenuItem[]) : []),
   ])
@@ -1458,6 +1458,23 @@ function Page() {
     return () => window.removeEventListener('hashchange', follow)
   }, [])
 
+  // Back from the canvas ("Back to ... practice", or the browser's Back): the scroll position is put back. Editors above come near and change
+  // the page's height, so it is set a few times, until the learner scrolls, taps or types.
+  useEffect(() => {
+    const r = useLab.getState().practiceReturn
+    if (!r || r.kind !== book.kind) return
+    clearPracticeReturn()
+    let touched = false
+    const touch = () => (touched = true)
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+    for (const e of events) window.addEventListener(e, touch, { passive: true })
+    const timers = [0, 100, 300, 700, 1300, 2200].map((ms) => setTimeout(() => void (touched || !main.current || (main.current.scrollTop = r.scroll)), ms))
+    return () => {
+      timers.forEach(clearTimeout)
+      for (const e of events) window.removeEventListener(e, touch)
+    }
+  }, [])
+
   // The section being read: marked in the list and kept in the address.
   useEffect(() => {
     const seen = new IntersectionObserver(
@@ -1533,7 +1550,7 @@ function Page() {
         </label>
         <RecallSearch id="rail" up />
       </PracticeNav>
-      <div ref={main} className="work-centre flex-1 min-w-0 overflow-y-auto">
+      <div ref={main} data-practice-scroll className="work-centre flex-1 min-w-0 overflow-y-auto">
         <header className="sticky top-0 z-20 px-4 py-2 flex items-center gap-2 flex-wrap" style={{ background: 'var(--panel)', borderBottom: '1px solid var(--line)' }}>
           <div className="flex-1 min-w-[10rem]">
             <div className="font-semibold">{book.title}</div>

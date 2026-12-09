@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Check, ChevronDown, Database, FileText, GraduationCap, SquareTerminal, HardDrive, HelpCircle, Loader2, Plus, RefreshCw, Share2, Table2, Upload, X, Zap } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Check, ChevronDown, Database, FileText, GraduationCap, SquareTerminal, HardDrive, HelpCircle, Loader2, Plus, RefreshCw, Share2, Table2, Upload, X, Zap } from 'lucide-react'
 import { InsertMode, Sidebar, pickBackup, pickFilesFor } from './Sidebar'
 import { SqlEditor, runActive, runActiveAll, setActiveText } from './SqlEditor'
 import { downloadNotebook, forgetFile, openSqlFile, openSqlFiles, saveSqlFile } from './sqlFiles'
@@ -35,7 +35,7 @@ import { checkForUpdates, updateCheckMessage, useUpdateReady } from '../pwa/regi
 import { memoryNote } from '../core/dbLock'
 import { takeDatabaseHere } from '../db/engine'
 import { engineLoadingLabel, engineLoadingShort } from './EngineLoading'
-import { addTab, closeTabs, currentPythonStarter, newPythonTab, openAiSettings, openPipeline, openPractice, openPracticeBook, chooseSqlPractice, switchTabDialect, syncPythonPanelsForViewport, tabDialect, downloadBackup, duplicateTab, enqueueFiles, openAbout, openCatalog, openShare, openTables, openWelcome, pasteTable, pasteTableFromClipboard, renameTab, reopenClosedTab, updateNow, useLab } from './store'
+import { addTab, closeTabs, currentPythonStarter, newPythonTab, openAiSettings, openPipeline, openPractice, openPracticeBook, returnToPractice, chooseSqlPractice, switchTabDialect, syncPythonPanelsForViewport, tabDialect, downloadBackup, duplicateTab, enqueueFiles, openAbout, openCatalog, openShare, openTables, openWelcome, pasteTable, pasteTableFromClipboard, renameTab, reopenClosedTab, updateNow, useLab } from './store'
 import { AppearanceButton } from './Appearance'
 import { Menu, useLongPress, type MenuItem } from './Menu'
 import { tabsToClose } from '../core/tabs'
@@ -198,6 +198,7 @@ export function App() {
           />
         </div>
         <div className="work-centre flex-1 min-w-0 flex flex-col">
+          <PracticeReturnBar />
           <Tabs />
           <DialectBar />
           <DmCyclePanel />
@@ -533,6 +534,21 @@ function MovedScreen() {
 function close(ids: string[]) {
   closeTabs(ids)
   ids.forEach(forgetFile)
+}
+
+/** Shown on the canvas after "Open in Lab" from a practice page: one click back to the same section and scroll position. */
+function PracticeReturnBar() {
+  const r = useLab((s) => s.practiceReturn)
+  const open = useLab((s) => s.practiceBook)
+  if (!r || open) return null
+  const name = r.kind === 'python' ? 'Python' : r.kind === 'powerbi' ? 'Power BI' : r.kind === 'exam' ? 'T-SQL' : 'SQL'
+  return (
+    <div className="shrink-0 px-2 py-1 flex items-center" style={{ borderBottom: '1px solid var(--line)', background: 'var(--panel)' }}>
+      <button className="btn btn-ghost" data-testid="back-to-practice" onClick={returnToPractice} title="Back to where you were in the practice">
+        <ArrowLeft size={14} /> Back to {r.label ? `${r.label} · ` : ''}{name} practice
+      </button>
+    </div>
+  )
 }
 
 function Tabs() {

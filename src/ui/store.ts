@@ -251,6 +251,8 @@ interface State {
   welcomeOpen: boolean
   /** the practice page on Kaiyo that is open (`#practice=sql`, `#practice=python`, src/ui/PracticeBook.tsx) */
   practiceBook: PracticeKind | null
+  /** where a practice cell's "Open in Lab" came from, while the canvas shows what it opened: the button back to that section and scroll position */
+  practiceReturn: { kind: PracticeKind; at: string | null; scroll: number; label: string } | null
   /** the data pipeline page that is open (`#pipeline=kaiyo-sellout`, src/ui/PipelinePage.tsx) */
   pipeline: string | null
   /** the build page that is open (`#build=kaiyo-sales`, src/ui/build/BuildPage.tsx) */
@@ -504,6 +506,7 @@ export const useLab = create<State>(() => ({
   generate: null,
   welcomeOpen: !lessonFromHash(location.hash) && !isHomeHash(location.hash) && !practiceFromHash(location.hash) && !pipelineFromHash(location.hash) && !buildFromHash(location.hash) && firstVisit(),
   practiceBook: practiceFromHash(location.hash)?.kind ?? null,
+  practiceReturn: null,
   pipeline: practiceFromHash(location.hash) ? null : pipelineFromHash(location.hash),
   build: practiceFromHash(location.hash) || pipelineFromHash(location.hash) ? null : buildFromHash(location.hash),
   compareOpen: false,
@@ -664,8 +667,9 @@ export async function initEngine() {
     const fromTask = await openTaskFromHash()
     const fromShare = await openShareFromHash()
     window.addEventListener('hashchange', () => {
-      if (lessonFromHash(location.hash) || isHomeHash(location.hash)) set({ practiceBook: null, pipeline: null, build: null, ...(isHomeHash(location.hash) ? { welcomeOpen: false } : {}) })
+      if (lessonFromHash(location.hash) || isHomeHash(location.hash)) set({ practiceBook: null, pipeline: null, build: null, practiceReturn: null, ...(isHomeHash(location.hash) ? { welcomeOpen: false } : {}) })
       else if (practiceFromHash(location.hash)) set({ practiceBook: practiceFromHash(location.hash)!.kind, pipeline: null, build: null })
+      else if (get().practiceReturn) set({ practiceReturn: null }) // the user went somewhere else by address: no way back to offer
       else if (pipelineFromHash(location.hash)) set({ pipeline: pipelineFromHash(location.hash), practiceBook: null, build: null })
       else if (buildFromHash(location.hash)) set({ build: buildFromHash(location.hash), practiceBook: null, pipeline: null })
       void openDdlFromHash()
@@ -2748,6 +2752,42 @@ export function openPracticeBook(kind: PracticeKind | null, at: string | null = 
 }
 
 /**
+ * "Open in Lab" from a practice page: closes the page like openPracticeBook(null), but remembers the section and the scroll position
+ * for the "Back to ... practice" button, and pushes the canvas as its own history entry so the browser's Back returns to the page too.
+ */
+export function leavePracticeForCanvas() {
+  const kind = get().practiceBook
+  if (!kind) return
+  const scroller = document.querySelector('[data-practice-scroll]')
+  const scroll = scroller instanceof HTMLElement ? scroller.scrollTop : 0
+  // the section being read: the last one whose top has passed the page's top (the address has it too once the list follows the scroll)
+  let section: Element | null = null
+  if (scroller) {
+    const top = scroller.getBoundingClientRect().top + 80
+    for (const el of scroller.querySelectorAll('[data-section]')) if (el.getBoundingClientRect().top <= top) section = el
+  }
+  const at = section?.getAttribute('data-section') ?? practiceFromHash(location.hash)?.at ?? null
+  const label = section?.querySelector('h2')?.textContent?.trim() ?? ''
+  const base = hashWithoutBuild(hashWithoutPipeline(hashWithoutPractice(location.hash)))
+  history.pushState(null, '', location.pathname + location.search + base)
+  set({ practiceBook: null, practiceReturn: { kind, at, scroll, label } })
+}
+
+/** The "Back to ... practice" button: the same book and section; the page puts the scroll position back when it opens. */
+export function returnToPractice() {
+  const r = get().practiceReturn
+  if (!r) return
+  const base = hashWithoutBuild(hashWithoutPipeline(location.hash))
+  history.pushState(null, '', location.pathname + location.search + hashWithPractice(base, r.at, r.kind))
+  set({ practiceBook: r.kind, pipeline: null, build: null })
+}
+
+/** The page has put the scroll position back (or the learner opened another page): the button is not offered again. */
+export function clearPracticeReturn() {
+  if (get().practiceReturn) set({ practiceReturn: null })
+}
+
+/**
  * The switch at the top of the two SQL books, and the T-SQL entries: opens that book as a new history entry, so Back returns to
  * where the learner came from. Every entry names its own book; nothing is remembered.
  */
@@ -2764,7 +2804,7 @@ export function openPipeline(id: string | null) {
   const base = hashWithoutBuild(hashWithoutPractice(location.hash))
   const hash = id ? hashWithPipeline(base, id) : hashWithoutPipeline(base)
   history.replaceState(null, '', location.pathname + location.search + hash)
-  set({ pipeline: id, ...(id ? { practiceBook: null, build: null } : {}) })
+  set({ pipeline: id, ...(id ? { practiceBook: null, build: null, practiceReturn: null } : {}) })
 }
 
 // ------------------------------------------------------------------ build by hand on Kaiyo sales
@@ -2773,7 +2813,7 @@ export function openBuild(id: string | null) {
   const base = hashWithoutPipeline(hashWithoutPractice(location.hash))
   const hash = id ? hashWithBuild(base, id) : hashWithoutBuild(base)
   history.replaceState(null, '', location.pathname + location.search + hash)
-  set({ build: id, ...(id ? { practiceBook: null, pipeline: null } : {}) })
+  set({ build: id, ...(id ? { practiceBook: null, pipeline: null, practiceReturn: null } : {}) })
 }
 
 /** The dataset the page's queries read; loaded with the usual progress card the first time. */
