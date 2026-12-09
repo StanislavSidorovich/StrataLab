@@ -4,7 +4,7 @@ import { Moon, Sun } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { applyBorders, readBorders, type Borders } from '../core/borders'
 import { chooseContrast, CONTRAST_LEVELS, contrastLabel, readContrast, showContrast } from '../core/contrast'
-import { DEFAULT_ZOOM, fitZoom, savedZoom, ZOOM_KEY, ZOOM_STEPS, zoomLabel } from '../core/practiceZoom'
+import { DEFAULT_ZOOM, fitZoom, loadZoom, ZOOM_KEY, ZOOM_STEPS, zoomLabel } from '../core/practiceZoom'
 import { lookColor, lookVars, NO_LOOK, parseLook, setLookColor, SWATCHES, type Look, type LookPart } from '../core/look'
 import { clampTint, hslToHex, lightnessRange, NO_TINT, parseTint, SAT_MAX_OF, TINT_KEY, tintColor, tintVars, type Hsl, type Tint, type TintPart } from '../core/tint'
 import { toggleTheme, useLab } from './store'
@@ -30,7 +30,7 @@ export function AppearanceButton({ className = '' }: { className?: string }) {
   // the size the user chose (null: never chose, the default 120% shows and nothing is stored, so a later default can change)
   const [chosenZoom, setZoom] = useState<number | null>(() => {
     try {
-      return savedZoom(localStorage.getItem(ZOOM_KEY))
+      return loadZoom(localStorage)
     } catch {
       return null
     }
@@ -221,8 +221,8 @@ export function AppearanceButton({ className = '' }: { className?: string }) {
           </div>
           <div>
             <div className="mb-1.5" style={{ color: 'var(--muted)' }}>Text size</div>
-            {/* six steps do not fit the panel's width in one row: two rows of three */}
-            <div className="inline-grid grid-cols-3 rounded-md overflow-hidden" role="radiogroup" aria-label="Text size" style={{ border: '1px solid var(--line)' }}>
+            {/* seven steps do not fit the panel's width in one row: two rows of four */}
+            <div className="inline-grid grid-cols-4 rounded-md overflow-hidden" role="radiogroup" aria-label="Text size" style={{ border: '1px solid var(--line)' }}>
               {ZOOM_STEPS.map((z) => (
                 <button
                   key={z}

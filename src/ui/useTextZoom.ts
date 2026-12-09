@@ -2,7 +2,7 @@
 // by it, and code that turns pointer or window coordinates into layout pixels divides by it. Appearance.tsx fires TEXT_ZOOM_EVENT on a
 // change. Before Appearance has set the variable (the first render) the stored choice, else the default, is read.
 import { useEffect, useState } from 'react'
-import { fitZoom, parseZoom, sensibleZoom, ZOOM_KEY } from '../core/practiceZoom'
+import { DEFAULT_ZOOM, fitZoom, loadZoom, sensibleZoom } from '../core/practiceZoom'
 
 export const TEXT_ZOOM_EVENT = 'stratalab-text-zoom'
 
@@ -10,9 +10,9 @@ function readZoom(): number {
   const css = getComputedStyle(document.documentElement).getPropertyValue('--practice-zoom').trim()
   if (css) return sensibleZoom(parseFloat(css))
   try {
-    return parseZoom(localStorage.getItem(ZOOM_KEY))
+    return loadZoom(localStorage) ?? DEFAULT_ZOOM
   } catch {
-    return parseZoom(null)
+    return DEFAULT_ZOOM
   }
 }
 

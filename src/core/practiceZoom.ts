@@ -1,13 +1,17 @@
 // "Text size" under Aa: the size of the whole workbench (header, menus, tabs, buttons, dialogs, panels, editor, grid, practice pages),
-// as one CSS zoom on the app's root (App.tsx). 120% when nothing is chosen; 140% and 160% for a projector or a far screen.
+// as one CSS zoom on the app's root (App.tsx). 100% (real 1.2) when nothing is chosen; up to 200% for a projector.
 // The lesson slide is left out (its own zoom; App.tsx sets the root to 100% there). Kept in this browser only.
 
-export const ZOOM_STEPS = [1, 1.05, 1.1, 1.2, 1.4, 1.6] as const
+// Since v0.107.0 the labels are relative to the old 120%: "100%" is the size that used to be called 120% (owner, 2026-12-09, for a projector).
+// The CSS zoom stays the real number, label x 1.2; the label is only what the button says.
+export const ZOOM_STEPS = [1.2, 1.32, 1.5, 1.68, 1.92, 2.16, 2.4] as const
 
-/** the size for a browser that never chose one: 100-110% read as too small on a laptop (owner, 2026-12-03) */
+/** the size for a browser that never chose one: the real 1.2, labelled 100% */
 export const DEFAULT_ZOOM = 1.2
 
-export const ZOOM_KEY = 'stratalab.practiceZoom'
+/** v2 key: the real zoom of one of ZOOM_STEPS. The old key (labels were the real zoom: 1, 1.05 ... 1.6) is moved over once. */
+export const ZOOM_KEY = 'stratalab.practiceZoom.v2'
+export const OLD_ZOOM_KEY = 'stratalab.practiceZoom'
 
 /** A stored value back to one of the steps, or null when nothing (or nothing sensible) is stored. */
 export function savedZoom(raw: string | null): number | null {
@@ -16,14 +20,40 @@ export function savedZoom(raw: string | null): number | null {
   return ZOOM_STEPS.find((z) => z === n) ?? null
 }
 
-/** The size to show: the stored step, else the default (120%). */
+/** An old-format value (the real zoom 1 ... 1.6) to the nearest new step, so nobody's text jumps; null for nothing sensible. */
+export function migrateOldZoom(raw: string | null): number | null {
+  if (raw === null || raw.trim() === '') return null
+  const n = Number(raw)
+  if (!Number.isFinite(n) || n < 1 || n > 2) return null
+  return ZOOM_STEPS.reduce((best, z) => (Math.abs(z - n) < Math.abs(best - n) ? z : best))
+}
+
+type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+/** The chosen step from storage (moving an old-format value over once), null when none; throws when storage is unavailable. */
+export function loadZoom(store: Store): number | null {
+  const v2 = store.getItem(ZOOM_KEY)
+  if (v2 !== null) return savedZoom(v2)
+  const old = store.getItem(OLD_ZOOM_KEY)
+  if (old === null) return null
+  const moved = migrateOldZoom(old)
+  try {
+    if (moved !== null) store.setItem(ZOOM_KEY, String(moved))
+    store.removeItem(OLD_ZOOM_KEY)
+  } catch {
+    /* read-only storage: the migration repeats next time */
+  }
+  return moved
+}
+
+/** The size to show: the stored step, else the default. */
 export function parseZoom(raw: string | null): number {
   return savedZoom(raw) ?? DEFAULT_ZOOM
 }
 
-/** Clamp a size read back from CSS (or anything else) to a sensible zoom; outside 1..2 is 1. */
+/** Clamp a size read back from CSS (or anything else) to a sensible zoom; outside 1..2.5 is 1. */
 export function sensibleZoom(n: number): number {
-  return Number.isFinite(n) && n >= 1 && n <= 2 ? n : 1
+  return Number.isFinite(n) && n >= 1 && n <= 2.5 ? n : 1
 }
 
 /** the narrowest page each layout was made for: the phone layout (under 768 px) and the desktop one (sidebar, editor, panel) */
@@ -41,4 +71,5 @@ export function fitZoom(chosen: number, viewport: number): number {
   return Math.max(1, Math.min(chosen, Math.floor((viewport / min) * 100) / 100))
 }
 
-export const zoomLabel = (z: number) => `${Math.round(z * 100)}%`
+/** the button label: relative to the default step (real 1.2 = 100%) */
+export const zoomLabel = (z: number) => `${Math.round((z / 1.2) * 100)}%`
