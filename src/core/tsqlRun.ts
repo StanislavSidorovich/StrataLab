@@ -477,7 +477,9 @@ export class TsqlRunner {
   }
 
   private async translateFull(text: string, frame: Frame, rows = false): Promise<TranslatedStatement[]> {
-    text = identityCalls(await this.calls(text, frame, rows), frame.identityTable, this.identityTable)
+    // A PowerDesigner drop guard (`if exists (select 1 from sysobjects … object_id('T') …) drop …`, see the parser)
+    // goes to the translator whole: its OBJECT_ID is part of the shape the translator knows, not a call to run.
+    if (!/^\s*if\s+exists\b/i.test(text)) text = identityCalls(await this.calls(text, frame, rows), frame.identityTable, this.identityTable)
     const vars = this.scope(frame)
     const key = `${text}\u0000${JSON.stringify(vars)}`
     let st = this.cache.get(key)

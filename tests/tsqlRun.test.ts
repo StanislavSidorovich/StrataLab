@@ -384,3 +384,25 @@ SELECT MUSICIANS FROM ARTISTS WHERE IDARTIST = 1`)
     duck.query('ROLLBACK')
   })
 })
+
+// PowerDesigner's guarded drops (`if exists (select 1 from sysobjects | sysindexes | sys.sysreferences …) drop …`)
+// sent a whole course script to the interpreter, which asked DuckDB for SQL Server's catalog: one error per guard
+// (owner, 2026-12-09). Now the translator's PowerDesigner rules take them, on a fresh database and on a second Run.
+describe('PowerDesigner script in the interpreter', () => {
+  const PD = readFileSync('tests/fixtures/powerdesigner-sqlserver.sql', 'utf8').replace(/\r\n/g, '\n')
+  const clean = () => {
+    for (const t of ['ORDER_LINE', 'ORDERS', 'PRODUCT', 'CUSTOMER']) duck.query(`DROP TABLE IF EXISTS ${t}`)
+  }
+  it('runs on a fresh database and again over its own tables, with no catalog errors', async () => {
+    clean()
+    const first = await run(PD)
+    expect(texts(first).filter((t) => /sys|does not exist/i.test(t)), texts(first).join('\n')).toEqual([])
+    expect(first.errors, texts(first).join('\n')).toBe(0)
+    expect(values("SELECT count(*) FROM duckdb_tables() WHERE table_name IN ('CUSTOMER', 'ORDERS', 'ORDER_LINE', 'PRODUCT')")).toEqual([[4]])
+    duck.query("INSERT INTO CUSTOMER (FULL_NAME, JOINED_ON) VALUES ('x', DATE '2026-01-01')")
+    const second = await run(PD)
+    expect(second.errors, texts(second).join('\n')).toBe(0)
+    expect(values('SELECT count(*) FROM CUSTOMER')).toEqual([[0]])
+    clean()
+  })
+})

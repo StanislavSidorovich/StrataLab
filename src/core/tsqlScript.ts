@@ -242,6 +242,8 @@ function cursorNames(tokens: Token[]): Set<string> {
   return out
 }
 
+/** `exists (select 1 from sysobjects | sysindexes | sys.sysreferences …)`: a PowerDesigner drop guard's condition. */
+const CATALOG_GUARD = /^\s*exists\s*\(\s*select\s+1\s+from\s+(?:sys\.)?sys(?:objects|indexes|references)\b/i
 const FETCH_DIRECTIONS = new Set(['NEXT', 'PRIOR', 'FIRST', 'LAST', 'ABSOLUTE', 'RELATIVE'])
 
 /** The body of a stored routine (its full CREATE text): parameters, return type and statements. */
@@ -363,6 +365,9 @@ class Parser {
         this.i++
         return { k: 'if', line, cond, then, else: this.statement() }
       }
+      // PowerDesigner's guarded drops ask SQL Server's catalog (sysobjects, sysindexes, sys.sysreferences), which
+      // DuckDB has not: the whole IF goes to the translator, whose PowerDesigner rules make it DROP … IF EXISTS.
+      if (then.k === 'sql' && CATALOG_GUARD.test(cond)) return { k: 'sql', line, text: `if ${cond}\n${then.text}` }
       return { k: 'if', line, cond, then }
     }
     if (w === 'WHILE') {
@@ -387,6 +392,22 @@ class Parser {
       const expr = this.until(this.i)
       if (!expr) this.fail("Incorrect syntax near 'PRINT': there is nothing to print.", tok)
       return { k: 'print', line, expr }
+    }
+    if (w === 'DECLARE' && this.peek(1)?.up === '@CURRENTUSER' && this.peek(2)?.up === 'SYSNAME') {
+      // PowerDesigner's description: DECLARE @CurrentUser sysname, SELECT @CurrentUser = user_name(), EXEC
+      // sp_addextendedproperty …: one piece for the translator, which makes it COMMENT ON.
+      const start = this.i
+      this.declare()
+      this.semi()
+      if (this.is('SELECT') && this.peek(1)?.up === '@CURRENTUSER') {
+        this.statement()
+        this.semi()
+        if ((this.is('EXEC') || this.is('EXECUTE')) && this.peek(1)?.up === 'SP_ADDEXTENDEDPROPERTY') {
+          this.exec()
+          return { k: 'sql', line, text: this.src.slice(this.t[start].start, this.t[this.i - 1].end) }
+        }
+      }
+      this.i = start
     }
     if (w === 'DECLARE') return this.declare()
     if (w === 'SET' && this.peek(1)?.up.startsWith('@') && !this.peek(1)?.up.startsWith('@@')) return this.set()
