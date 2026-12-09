@@ -2190,7 +2190,7 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
       </div>
       {note && <p className="lesson-plannote" data-testid="plan-builder-note">{note}</p>}
       {/* the pack path first and wide, the ready lessons beside it (below it on a narrow screen): lesson.css */}
-      <div className="lesson-start">
+      <div className={`lesson-start${pack ? '' : ' lesson-start-empty'}`}>
       <div className="lesson-startmain">
       <section className="lesson-path lesson-packpath" data-testid="path-pack">
         <h3>Your own questions from a pack file</h3>
