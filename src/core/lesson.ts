@@ -280,6 +280,10 @@ export const PICK_ROWS = 6
  * the result's rows show; the rest is one "+N more rows" line. Never under 0.78 of the board size, so it still reads from the back.
  */
 export const ANSWER_FIT_STEPS: readonly { scale: number; rows: number }[] = [
+  // larger text first (v0.110.0, after the class of 2026-12-09), while every row still shows
+  { scale: 1.25, rows: 5 },
+  { scale: 1.15, rows: 5 },
+  { scale: 1.08, rows: 5 },
   { scale: 1, rows: 5 },
   { scale: 1, rows: 4 },
   { scale: 0.92, rows: 3 },

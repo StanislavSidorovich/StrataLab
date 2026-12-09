@@ -187,6 +187,8 @@ test.describe('lesson question pack', () => {
     await page.getByTestId('room-start').click()
     await expect.poll(() => f.q.key).toBe(K(1))
     expect(f.q.label).toBe('Step 1 of 4') // four options: the label as before
+    // what the stand-in server last took for a step (the phone itself no longer shows its letter)
+    const sent = (key: string) => [...f.votes.values()].flat().filter((v) => v.q === key).at(-1)?.a
 
     const phone = await context.newPage()
     const phoneErrors = errorsOf(phone)
@@ -197,7 +199,10 @@ test.describe('lesson question pack', () => {
     const letters = phone.locator('.vote-letters button')
     await expect(letters).toHaveText(['A', 'B', 'C', 'D'])
     await phone.getByTestId('vote-D').click() // wrong (q1: A)
-    await expect(phone.getByTestId('vote-received')).toContainText('D')
+    await expect(phone.getByTestId('vote-received')).toContainText('Vote received ✓')
+    await expect(phone.getByTestId('vote-received')).not.toContainText('D') // no peeking: the phone never shows its letter before Reveal
+    await expect(phone.locator('.vote-letter.on, .vote-letter[aria-pressed="true"]')).toHaveCount(0)
+    await expect.poll(() => sent(K(1))).toBe('D')
 
     // a 4-option step to a 3-option one while the phone is open: no D left, nothing chosen yet, the label without the count
     await page.getByRole('button', { name: 'Next' }).first().click()
@@ -210,7 +215,8 @@ test.describe('lesson question pack', () => {
     await expect(phone.locator('.vote-q')).toHaveText('Step 2 of 4')
     await expect(phone.getByTestId('vote-state')).toContainText('Tap A, B or C.')
     await phone.getByTestId('vote-B').click() // right (q3: B)
-    await expect(phone.getByTestId('vote-received')).toContainText('B')
+    await expect(phone.getByTestId('vote-received')).toContainText('Vote received ✓')
+    await expect.poll(() => sent(K(3))).toBe('B')
     // another phone sends D to this 3-option step by hand (a crafted request; the stand-in server takes it, as the real one does)
     f.numbers.set('crafted', { number: 'Ben', joined: new Date().toISOString() })
     f.votes.set('crafted', [{ q: K(3), a: 'D', at: new Date().toISOString() }])
@@ -224,14 +230,16 @@ test.describe('lesson question pack', () => {
     await expect(letters).toHaveText(['A', 'B'])
     await expect(phone.getByTestId('vote-state')).toContainText('Tap A or B.')
     await phone.getByTestId('vote-A').dblclick()
-    await expect(phone.getByTestId('vote-received')).toContainText('A')
+    await expect.poll(() => sent(K(6))).toBe('A')
+    await expect(phone.getByTestId('vote-received')).toContainText('Vote received ✓')
     await phone.getByTestId('vote-B').click() // right (q6: B)
-    await expect(phone.getByTestId('vote-received')).toContainText('B')
+    await expect.poll(() => sent(K(6))).toBe('B')
+    await expect(phone.getByTestId('vote-received')).toContainText('Vote received ✓')
     await phone.screenshot({ path: info.outputPath('phone-2-options-375.png') })
     await phone.reload()
     await expect(letters).toHaveText(['A', 'B'])
-    await expect(phone.getByTestId('vote-received')).toContainText('B')
-    await expect(phone.locator('.vote-letter.on')).toHaveText('B')
+    await expect(phone.getByTestId('vote-received')).toContainText('Vote received ✓')
+    await expect(phone.locator('.vote-letter.on')).toHaveCount(0)
     expect([...f.votes.values()].flat().filter((v) => v.q === K(6))).toHaveLength(1)
     await page.getByRole('button', { name: 'Reveal', exact: true }).click()
     await expect(page.getByTestId('lesson-answer-page')).toContainText('B is right.')

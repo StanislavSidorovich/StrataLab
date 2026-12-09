@@ -63,8 +63,10 @@ test('choose: a tap fills the first empty gap, a tap on a gap takes the word out
   await expect(page.getByTestId('fill-received')).toBeVisible()
   expect(casts).toHaveLength(1)
   expect(casts[0]).toMatchObject({ p_code: CODE, p_q_key: 'f1', p_answers: ['WHERE', 'HAVING', 'GROUP BY'] })
-  await page.getByTestId('fill-gap-3').tap()
-  await page.getByTestId(`fill-chip-${CHIP.on}`).tap()
+  // no peeking: once taken, the pad is empty again; to change, fill every gap again
+  expect(await gaps(page)).toEqual(['', '', ''])
+  await expect(page.getByTestId('fill-received')).not.toContainText('WHERE')
+  for (const c of [CHIP.where, CHIP.having, CHIP.on]) await page.getByTestId(`fill-chip-${c}`).tap()
   await expect(send).toContainText('Send again')
   await send.click()
   await expect.poll(() => casts.length).toBe(2)

@@ -2,9 +2,9 @@
 // (choose: tap a word, or drag it into any gap) or an input per gap (type). Loaded with the phone page, so it stays small: no engine,
 // no answers (the phone bundle never imports src/data/lessonFillAnswers.ts). Drag uses Pointer Events: HTML5 drag-and-drop does not
 // work on touch screens.
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FILL_MAX_LEN, answerValid, answersToSend, gapCount, splitTemplate, type FillQuestion } from '../core/lessonFill'
-import { dragGap, dragOut, dropChip, emptySlots, isComplete, slotsFromWords, tapChip, tapGap, usedChips, wordsOf, type Slots } from '../core/fillPad'
+import { dragGap, dragOut, dropChip, emptySlots, isComplete, tapChip, tapGap, usedChips, wordsOf, type Slots } from '../core/fillPad'
 import { PROBLEM_TEXT, type SendProblem } from '../core/voting'
 
 /** Pixels the pointer must travel before a press is a drag and not a tap. */
@@ -26,15 +26,22 @@ export function FillPad({ q, saved, busy, problem, onSend }: Props) {
   const gaps = gapCount(q.template)
   const bank = q.bank ?? []
   const choose = q.mode === 'choose' && bank.length > 0
-  const [slots, setSlots] = useState<Slots>(() => (choose && saved ? slotsFromWords(saved, bank) : null) ?? emptySlots(gaps))
-  const [texts, setTexts] = useState<string[]>(() => (!choose && saved && saved.length === gaps ? saved : Array.from({ length: gaps }, () => '')))
+  // No peeking (class of 2026-12-09): the pad never shows what this phone sent. It starts empty, and empties again once an answer is taken;
+  // a failed send keeps the words, so a second tap sends them. To change the answer, fill the gaps again and send (the last one counts).
+  const [slots, setSlots] = useState<Slots>(() => emptySlots(gaps))
+  const [texts, setTexts] = useState<string[]>(() => Array.from({ length: gaps }, () => ''))
+  const firstSaved = useRef(saved)
+  useEffect(() => {
+    if (saved === firstSaved.current) return
+    setSlots(emptySlots(gaps))
+    setTexts(Array.from({ length: gaps }, () => ''))
+  }, [saved, gaps])
   const [ghost, setGhost] = useState<{ text: string; x: number; y: number } | null>(null)
   const [over, setOver] = useState<number | null>(null)
   const press = useRef<Press | null>(null)
 
   const words = choose ? wordsOf(slots, bank) : answersToSend(texts)
   const complete = choose ? isComplete(slots) : texts.every(answerValid)
-  const same = !!words && !!saved && words.length === saved.length && words.every((w, i) => w === saved[i])
   const used = usedChips(slots)
 
   const gapAt = (e: { clientX: number; clientY: number }): number | null => {
@@ -155,12 +162,12 @@ export function FillPad({ q, saved, busy, problem, onSend }: Props) {
           {PROBLEM_TEXT[problem]}
         </p>
       )}
-      {!problem && saved && same && (
+      {!problem && saved && !complete && (
         <p className="vote-mine" data-testid="fill-received">
-          Answer received: <b className="mono">{saved.join(' · ')}</b>. You can change it until the teacher reveals.
+          Answer received ✓. You can change it until the teacher reveals: fill the gaps again and tap Send again.
         </p>
       )}
-      {!problem && saved && !same && complete && <p className="vote-msg">Changed: tap Send again.</p>}
+      {!problem && saved && complete && <p className="vote-msg">Tap Send again to replace your answer.</p>}
       {!problem && !saved && <p className="vote-msg">{choose ? 'Fill every gap, then tap Send.' : 'Type every gap, then tap Send.'}</p>}
       {ghost && (
         <div className="fill-ghost mono" style={{ left: ghost.x, top: ghost.y }} aria-hidden="true">

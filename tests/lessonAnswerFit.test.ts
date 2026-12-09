@@ -4,7 +4,8 @@ import { ANSWER_FIT_STEPS, PICK_ROWS, moreRowsText, queryDiff } from '../src/cor
 
 describe('lesson answer page: one screen after Reveal', () => {
   it('steps first cut rows, then text, never below 0.78 or under 2 rows, never above what a pick fetches', () => {
-    expect(ANSWER_FIT_STEPS[0]).toEqual({ scale: 1, rows: 5 })
+    expect(ANSWER_FIT_STEPS[0]).toEqual({ scale: 1.25, rows: 5 })
+    expect(ANSWER_FIT_STEPS.find((s) => s.scale === 1)).toEqual({ scale: 1, rows: 5 }) // the old first step is still on the way down
     for (const [i, s] of ANSWER_FIT_STEPS.entries()) {
       expect(s.scale).toBeGreaterThanOrEqual(0.78)
       expect(s.rows).toBeGreaterThanOrEqual(2)

@@ -5,7 +5,7 @@
 // it records no progress and counts nothing in Quaera.
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Table } from 'apache-arrow'
-import { ArrowLeft, ArrowRight, CheckCircle2, Copy, Eye, FolderOpen, ListChecks, Loader2, Play, RefreshCw, Square, X, XCircle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Copy, Eye, FolderOpen, ListChecks, Loader2, Moon, Play, RefreshCw, Square, Sun, X, XCircle } from 'lucide-react'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
 import {
   ANSWER_FIT_STEPS, LETTERS, LEVELS, PICK_ROWS, PLAN_MAX, WARMUP_SET, clampIndex, stepLabel, describeRun, errorLine, handShares, hashWithoutLesson, isRoomItem, lastTask, lessonFromHash, lessonHash, lessonSections, lessonTables, moreRowsText, planFromHash, queryDiff, planHash, planKey, sqlAround, stemParts, voteOptions, warmOptions,
@@ -83,6 +83,53 @@ function useBoardZoom(on: boolean): number {
   return z
 }
 
+/**
+ * The lesson screen's own light or dark (class of 2026-12-09: a dark slide reads better on a projector). Kept in this browser apart from
+ * Lab's theme, so the workbench keeps its own; none saved = the lesson follows Lab's theme. Without localStorage it lasts for this page load.
+ */
+const LESSON_THEME_KEY = 'stratalab.lesson.theme'
+type LessonTheme = 'light' | 'dark'
+let lessonThemeMemory: LessonTheme | null = null
+function loadLessonTheme(): LessonTheme | null {
+  try {
+    const v = localStorage.getItem(LESSON_THEME_KEY)
+    return v === 'dark' || v === 'light' ? v : lessonThemeMemory
+  } catch {
+    return lessonThemeMemory
+  }
+}
+function saveLessonTheme(t: LessonTheme) {
+  lessonThemeMemory = t
+  try {
+    localStorage.setItem(LESSON_THEME_KEY, t)
+  } catch {
+    /* private mode, storage full: kept in memory */
+  }
+}
+
+/** While a lesson is on the screen its own theme is on <html> (Lab's dark theme is `.dark` there); leaving the lesson gives Lab's back. */
+function useLessonTheme(inLesson: boolean) {
+  const appTheme = useLab((s) => s.theme)
+  const [own, setOwn] = useState<LessonTheme | null>(loadLessonTheme)
+  const theme: LessonTheme = own ?? appTheme
+  useEffect(() => {
+    if (!inLesson) return
+    // after this commit's other effects: App's own (a parent's effects run after a child's) sets Lab's theme on load and on a change
+    let off = false
+    queueMicrotask(() => !off && document.documentElement.classList.toggle('dark', theme === 'dark'))
+    return () => {
+      off = true
+      document.documentElement.classList.toggle('dark', useLab.getState().theme === 'dark')
+    }
+  }, [inLesson, theme, appTheme])
+  const toggle = useCallback(() => {
+    const next: LessonTheme = theme === 'dark' ? 'light' : 'dark'
+    saveLessonTheme(next)
+    setOwn(next)
+  }, [theme])
+  return { theme, toggle }
+}
+
 export function LessonPage() {
   const [hash, setHash] = useState(location.hash)
   const [board, setBoard] = useState(false)
@@ -100,6 +147,7 @@ export function LessonPage() {
   useEffect(() => {
     if (inLesson) useLab.setState({ welcomeOpen: false })
   }, [inLesson])
+  const lessonTheme = useLessonTheme(inLesson)
   const kind: LessonKind = route?.kind ?? 'sql'
   // the question pack open on this device joins the catalog: its items `p:<id>:<n>` exist only while it is open
   const pack = usePack((s) => s.pack)
@@ -317,6 +365,16 @@ export function LessonPage() {
           <label title="Larger text, Lab's own frame hidden">
             <input type="checkbox" checked={board} onChange={(e) => setBoard(e.target.checked)} /> Board mode
           </label>
+          <button
+            type="button"
+            className="btn btn-ghost lesson-theme"
+            onClick={lessonTheme.toggle}
+            aria-pressed={lessonTheme.theme === 'dark'}
+            title={lessonTheme.theme === 'dark' ? 'Light lesson screen' : 'Dark lesson screen (easier to read on a projector)'}
+            data-testid="lesson-theme"
+          >
+            {lessonTheme.theme === 'dark' ? <Sun size={13} /> : <Moon size={13} />} {lessonTheme.theme === 'dark' ? 'Light' : 'Dark'}
+          </button>
           <RoomProvider value={pageRoom}>
             <RoomChip />
           </RoomProvider>
@@ -750,9 +808,11 @@ interface QuizProps {
  * end of the options against the bottom of the lesson's scroll box, again when the window or the slide's size changes (rows of the
  * tables arriving). A teacher who opens the tables by hand keeps them; the text shrinks instead. Phones (≤ 760 px) are left alone.
  */
-const FIT_STEPS = [1, 0.92, 0.85, 0.78, 0.85, 0.78, 0.72]
-const FIT_STEPS_KEPT = [1, 0.92, 0.85, 0.78, 0.72]
-const FIT_FOLD_AT = 4
+// Larger than 1 first (class of 2026-12-09: the text was small on the wall): a short question keeps the large text, a long one steps
+// down to where it fits, as before.
+const FIT_STEPS = [1.3, 1.2, 1.1, 1, 0.92, 0.85, 0.78, 0.85, 0.78, 0.72]
+const FIT_STEPS_KEPT = [1.3, 1.2, 1.1, 1, 0.92, 0.85, 0.78, 0.72]
+const FIT_FOLD_AT = 7
 /** the padding under the options (the body's and the page's): without room for it the page scrolls by a few pixels */
 const FIT_BOTTOM_PX = 20
 interface FitApi {

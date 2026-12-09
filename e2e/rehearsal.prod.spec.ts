@@ -92,7 +92,7 @@ async function giveNumber(p: Page, n: string) {
 async function voteAndTime(p: Page, teacher: Page, letter: string, expectTotal: number, what: string) {
   const t0 = Date.now()
   await p.getByTestId(`vote-${letter}`).click()
-  await expect(p.getByTestId('vote-received')).toContainText(`Vote received: ${letter}`)
+  await expect(p.getByTestId('vote-received')).toContainText('Vote received ✓')
   await expect(teacher.getByTestId('phone-total')).toHaveText(new RegExp(`^Voted: ${expectTotal}( of \d+)?$`), { timeout: 15_000 })
   const ms = Date.now() - t0
   report.latency.push({ what, ms })
@@ -219,7 +219,7 @@ test('class lesson rehearsal on the live site', async ({ browser, baseURL }) => 
     await step('6. d7: phone 2 double-clicks B: one vote on the projector', all, async () => {
       const t0 = Date.now()
       await p2.getByTestId('vote-B').dblclick()
-      await expect(p2.getByTestId('vote-received')).toContainText('Vote received: B')
+      await expect(p2.getByTestId('vote-received')).toContainText('Vote received ✓')
       await expect(teacher.getByTestId('phone-total')).toHaveText(/^Voted: 2( of \d+)?$/, { timeout: 15_000 })
       report.latency.push({ what: 'd7 phone 2 B (double click)', ms: Date.now() - t0 })
       // two more polls: the count must stay 2

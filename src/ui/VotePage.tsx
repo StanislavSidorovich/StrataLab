@@ -440,9 +440,10 @@ function Room({ code }: { code: string }) {
         <div data-testid="vote-state" data-state={status}>
           <h1 className="vote-q">{qLabel}</h1>
           <div className="vote-letters" role="group" aria-label="Your answer">
+            {/* no peeking: neither the button nor the text says which letter this phone chose (class of 2026-12-09); the phone keeps it for after Reveal */}
             {letters.map((l) => (
-              <button key={l} className={`vote-letter${mine === l ? ' on' : ''}`} disabled={!!s.sending} aria-pressed={mine === l} data-testid={`vote-${l}`} onClick={() => void vote(l)}>
-                {s.sending === l ? '…' : l}
+              <button key={l} className="vote-letter" disabled={!!s.sending} data-testid={`vote-${l}`} onClick={() => void vote(l)}>
+                {l}
               </button>
             ))}
           </div>
@@ -451,12 +452,17 @@ function Room({ code }: { code: string }) {
               {PROBLEM_TEXT[s.problem]}
             </p>
           )}
-          {!s.problem && mine && (
-            <p className="vote-mine" data-testid="vote-received">
-              Vote received: <b>{mine}</b>. You can change it until the teacher reveals.
+          {!s.problem && s.sending && (
+            <p className="vote-msg" data-testid="vote-sending">
+              Sending…
             </p>
           )}
-          {!s.problem && !mine && <p className="vote-msg">Tap {letters.slice(0, -1).join(', ')} or {letters[letters.length - 1]}.</p>}
+          {!s.problem && !s.sending && mine && (
+            <p className="vote-mine" data-testid="vote-received">
+              Vote received ✓. You can change it until the teacher reveals: tap another letter.
+            </p>
+          )}
+          {!s.problem && !s.sending && !mine && <p className="vote-msg">Tap {letters.slice(0, -1).join(', ')} or {letters[letters.length - 1]}.</p>}
         </div>
       )}
       {status !== 'loading' && status !== 'offline' && status !== 'ended' && !packLesson.current && <TablesFold key={shopLesson.current ? 'shop' : 'kaiyo'} shop={shopLesson.current} />}
