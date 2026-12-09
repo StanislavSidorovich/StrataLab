@@ -7,6 +7,7 @@ import { ExternalLink, Info, X } from 'lucide-react'
 import { openAbout, useLab, type AboutTab } from './store'
 import { DATASETS } from '../data/datasets'
 import { AuthorLinks } from './AuthorLinks'
+import { openTsqlSupport } from './TsqlSupport'
 
 /** package.json's version (vite.config.ts). */
 declare const __APP_VERSION__: string
@@ -113,6 +114,13 @@ function About() {
         <dt style={{ color: 'var(--muted)' }}>Source code</dt>
         <dd>
           <A href={SOURCE}>github.com/StanislavSidorovich/StrataLab</A>, Apache License 2.0
+        </dd>
+        <dt style={{ color: 'var(--muted)' }}>T-SQL</dt>
+        <dd>
+          Runs on DuckDB, not on SQL Server:{' '}
+          <button type="button" className="underline" style={{ color: 'var(--accent)' }} onClick={() => openTsqlSupport()}>
+            what works and what doesn't yet
+          </button>
         </dd>
         <dt style={{ color: 'var(--muted)' }}>Questions, bugs</dt>
         <dd>

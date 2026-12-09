@@ -10,6 +10,7 @@ import { guideFromHash, guideUrl, hasGuidePart, hashWithoutGuide } from '../core
 import { addTab, openPracticeBook } from './store'
 import { COURSE_SCRIPT, COURSE_SCRIPT_NAME } from '../data/courseScript'
 import { SQL_SERVER_SHORT } from './SqlServerNote'
+import { openTsqlSupport } from './TsqlSupport'
 
 const useOpen = create<{ open: boolean }>(() => ({ open: false }))
 export const openCourseScript = (open = true) => useOpen.setState({ open })
@@ -20,6 +21,7 @@ export function openGuideFromHash(): boolean {
   const id = guideFromHash(location.hash)
   history.replaceState(null, '', location.pathname + location.search + hashWithoutGuide(location.hash))
   if (id === 'course-script') openCourseScript()
+  if (id === 'tsql') openTsqlSupport()
   return id !== null
 }
 

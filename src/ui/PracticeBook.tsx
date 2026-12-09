@@ -42,7 +42,7 @@ import { CHANGES_DATA, comparePrints, compareStates, describePrints, describeSta
 import type { TsqlMessage } from '../core/tsqlRun'
 import { checkExamWrite, restoreExam, runExam, useExamTables } from './examRun'
 import { openCourseScript } from './CourseScriptDialog'
-import { SqlServerCloseness } from './SqlServerNote'
+import { TsqlSupportPanel, UnsupportedLink } from './TsqlSupport'
 
 const LINE = 20
 
@@ -238,7 +238,6 @@ const EXAM_ENGINE: BookEngine = {
         how to load one
       </button>
       .
-      <SqlServerCloseness />
     </>
   ),
   run: async (code, tag, isStopped, onProgress) => {
@@ -464,7 +463,10 @@ export function RunResult({ run }: { run: Run }) {
     return (
       <div className="rounded-md px-2.5 py-1.5 flex gap-2 whitespace-pre-wrap" role="status" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>
         <XCircle size={15} className="shrink-0 mt-0.5" />
-        <span className="min-w-0 break-words">{run.message}</span>
+        <span className="min-w-0 break-words">
+          {run.message}
+          {book.kind !== 'python' && <span className="block"><UnsupportedLink texts={[run.message]} /></span>}
+        </span>
       </div>
     )
   const { result } = run
@@ -489,6 +491,7 @@ export function RunResult({ run }: { run: Run }) {
               {l.text || ' '}
             </div>
           ))}
+          <UnsupportedLink texts={result.output.filter((l) => l.kind === 'error').map((l) => l.text)} />
         </div>
       )}
       <div style={{ color: 'var(--muted)', fontSize: 12 }}>
@@ -509,7 +512,12 @@ export function RunResult({ run }: { run: Run }) {
       {!!result.messages?.length && (
         <div className="rounded-md px-2.5 py-1.5 flex gap-2 whitespace-pre-wrap" role="status" data-testid="run-messages" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>
           <XCircle size={15} className="shrink-0 mt-0.5" />
-          <span className="min-w-0 break-words">{result.messages.join('\n')}</span>
+          <span className="min-w-0 break-words">
+            {result.messages.join('\n')}
+            <span className="block">
+              <UnsupportedLink texts={result.messages} />
+            </span>
+          </span>
         </div>
       )}
       {!!result.translation?.length && (
@@ -1588,6 +1596,11 @@ function Page() {
           <p className={`m-0 ${READABLE}`} style={{ color: 'var(--muted)' }}>
             {book.intro}
           </p>
+          {(book.kind === 'sql' || book.kind === 'exam') && (
+            <div className={READABLE}>
+              <TsqlSupportPanel where={book.kind === 'sql'} />
+            </div>
+          )}
           {sectionsDone.reached && practiceReturnUrl(book.kind) && (
             <div className="rounded-lg px-4 py-3 flex flex-wrap items-center gap-3" style={{ background: 'var(--panel)', border: '1px solid var(--accent)' }} data-testid="practice-count">
               <CheckCircle2 size={16} style={{ color: 'var(--accent)' }} />

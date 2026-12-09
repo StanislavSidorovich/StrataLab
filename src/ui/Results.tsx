@@ -9,6 +9,7 @@ import { Menu, type MenuItem } from './Menu'
 import { STOPPED, aiIsReady, askAiFromError, clearHistory, setNextRowLimit, openFromHistory, ownTables, runSql, saveResultAsTable, setResultView, setTabDialect, tabDialect, useLab } from './store'
 import { historyDay, searchHistory } from '../core/history'
 import { TranslationView } from './TranslationView'
+import { UnsupportedLink } from './TsqlSupport'
 import { sideBySide } from '../core/diff'
 import { splitError } from '../core/dialect'
 import { tableNameFrom } from '../core/sql'
@@ -264,6 +265,7 @@ function ScriptOutput({ lines, full }: { lines: { kind: 'info' | 'error'; text: 
           {l.text || ' '}
         </div>
       ))}
+      <UnsupportedLink texts={lines.filter((l) => l.kind === 'error').map((l) => l.text)} />
     </div>
   )
 }
@@ -282,6 +284,7 @@ function ScriptErrors({ lines }: { lines: string[] }) {
           {l}
         </div>
       ))}
+      <UnsupportedLink texts={lines} />
     </div>
   )
 }
@@ -375,6 +378,7 @@ function ErrorBox({ error, hints }: { error: string; hints: { id: string; found:
         <div>
           <div className="font-semibold mb-1">{kind}</div>
           <pre className="mono whitespace-pre-wrap" style={{ fontSize: 12.5 }}>{text}</pre>
+          {tabDialect(tab) === 'tsql' && <UnsupportedLink texts={[error]} />}
           {aiReady && error !== STOPPED && (
             <button
               type="button"

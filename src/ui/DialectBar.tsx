@@ -2,12 +2,13 @@
 // to DuckDB first (sqlglot) and the translation can be seen side by side; PostgreSQL runs on a
 // real PostgreSQL (PGlite), a separate database that tables are copied into.
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { ArrowLeftRight, BookOpen, ChevronDown, ClipboardCopy, Copy, ListTree, Loader2, Play, Plus, Redo2, RotateCcw, Search, Sparkles, Square, SquareSlash, Undo2, WandSparkles, X } from 'lucide-react'
+import { ArrowLeftRight, BookOpen, Info, ChevronDown, ClipboardCopy, Copy, ListTree, Loader2, Play, Plus, Redo2, RotateCcw, Search, Sparkles, Square, SquareSlash, Undo2, WandSparkles, X } from 'lucide-react'
 import { copyContextForAi, copySchemaToPostgres, explainSql, ownTables, openCompare, openWelcome, restartPython, retryPython, setTabDialect, showTranslation, startPython, stopQuery, tabDialect, toggleAiPanel, toggleDmCycle, useLab } from './store'
 import { activeCursorPos, activeSql, addCell, editorCommand, formatActiveTab, getSelectionLines, runActive, runActiveAll, runActiveCell, subscribeSelection } from './SqlEditor'
 import { selectionNote } from '../core/selectionNote'
 import { Menu, type MenuItem } from './Menu'
 import { openCourseScript } from './CourseScriptDialog'
+import { openTsqlSupport } from './TsqlSupport'
 import { SQL_DIALECTS, dismissNote, needsNote, noteDismissed, sqlLabel, type SqlDialect } from '../core/dialectNote'
 import { pythonProgressLabel, pythonProgressShare } from '../core/progress'
 
@@ -45,6 +46,9 @@ export function DialectBar() {
           </span>
           <button className="btn btn-ghost shrink-0" onClick={() => void showTranslation(tab.id, activeSql())} title="Translate without running and show T-SQL and DuckDB side by side">
             {translation?.status === 'loading' ? <Loader2 size={13} className="animate-spin" /> : <ArrowLeftRight size={13} />} Show translation
+          </button>
+          <button className="btn btn-ghost shrink-0" onClick={() => openTsqlSupport()} title="What runs here as in SQL Server, what runs with a difference, and what is not in Lab yet" data-testid="tsql-support-open">
+            <Info size={13} /> What works
           </button>
         </>
       )}

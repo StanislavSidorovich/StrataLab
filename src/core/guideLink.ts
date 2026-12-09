@@ -2,7 +2,7 @@
 // (the owner sends it to classmates with the course scripts). Only known guides open; any other `guide=` is
 // dropped from the address without a word. The part is removed once read, so a reload does not reopen it.
 
-export const GUIDES = ['course-script'] as const
+export const GUIDES = ['course-script', 'tsql'] as const
 export type GuideId = (typeof GUIDES)[number]
 
 const PARAM = /^guide=/i

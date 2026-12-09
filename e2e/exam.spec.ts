@@ -25,7 +25,7 @@ async function write(page: Page, task: Locator, code: string) {
 async function open(page: Page) {
   await page.goto('/#practice=exam')
   await expect(page.getByTestId('sql-practice')).toBeVisible()
-  await expect(page.getByTestId('sqlserver-closeness')).toContainText('How close is this to SQL Server?')
+  await expect(page.getByTestId('tsql-support')).toContainText("What works in Lab's T-SQL")
 }
 
 // Visible since v0.98.0 (owner 2026-12-06): Practice and Help list it, a switch at the top of both SQL books moves between them.

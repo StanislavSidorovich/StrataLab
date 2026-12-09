@@ -7,6 +7,7 @@ describe('#guide= links', () => {
     expect(guideFromHash('#GUIDE=Course-Script')).toBe('course-script')
     expect(guideFromHash('#ds=northwind&guide=course-script')).toBe('course-script')
     expect(guideFromHash('#guide=course%2Dscript')).toBe('course-script')
+    expect(guideFromHash('#guide=tsql')).toBe('tsql')
   })
 
   it('ignores an unknown, empty or broken guide and other hashes', () => {

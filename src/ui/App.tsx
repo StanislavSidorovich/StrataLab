@@ -17,6 +17,7 @@ import { GenerateDialog } from './GenerateDialog'
 import { CatalogDialog, DatasetProgressCard } from './CatalogDialog'
 import { WelcomeDialog } from './WelcomeDialog'
 import { CourseScriptDialog, openCourseScript } from './CourseScriptDialog'
+import { TsqlSupportDialog, openTsqlSupport } from './TsqlSupport'
 import { AboutDialog } from './AboutDialog'
 import { ShareDialog } from './ShareDialog'
 import { PracticeDialog, TaskBar } from './Practice'
@@ -254,6 +255,7 @@ export function App() {
       <TablesSheet />
       <WelcomeDialog />
       <CourseScriptDialog />
+      <TsqlSupportDialog />
       <AboutDialog />
       <ShareDialog />
       <PracticeDialog />
@@ -432,6 +434,7 @@ function HelpMenu() {
     ['T-SQL practice for SQL Server learners', () => chooseSqlPractice('exam')],
     ['Python practice on Kaiyo Trading', () => openPracticeBook('python')],
     ['Load your course script (T-SQL)…', () => openCourseScript()],
+    ["What works in Lab's T-SQL", () => openTsqlSupport()],
     ['Power BI practice on Kaiyo Trading', () => openPracticeBook('powerbi')],
     ['Data pipeline on Kaiyo Trading', () => openPipeline('kaiyo-sellout')],
     'separator',
