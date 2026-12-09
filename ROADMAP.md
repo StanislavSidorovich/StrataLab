@@ -731,6 +731,7 @@ The MVP works locally (dev and production build checked in the browser): DuckDB 
 - Name **StrataLab**, subdomain **lab.quaera.app** (owner, 2026-10-17), in line with StrataSQL and StrataFlow.
 
 ## Next steps (by priority)
+0. 🟡 **Unreveal (after the lesson of 2026-12-09, not built).** A button after Reveal that returns the question to voting (Fix the query hides the answer again; Live quiz returns to voting and the phones show the question). Needs a Supabase migration `0009` with an RPC that reopens a question (delete from `lesson_closed`, `q_open = true`; votes stay, a re-vote replaces the phone's row by key), client `unrevealQuestion`, `timingUnreveal`, a `quizUnrevealed` inverse, and a guard against double clicks. Design: `side-session-notes/local_b257e297-479c-4076-9dc0-bef196bfba79/unreveal-design-2026-12-09.md` (in the Claude app's side-session notes folder).
 
 0. 🔴 **v0.102.0 before 12-09 (merged and deployed 2026-12-08):** on the live site with 2 real phones (one iPhone if there is one): `#lesson=sql&plan=x1,x2`, Ask for nickname, solve on both, watch the counter. Fallback: the library task `#practice=exam&task=ex2-fix-left-join`.
 0. 🔴 **v0.101.0 before 12-09:** merge `claude/quiz-end`, then on the live site with 2-3 real phones: the timer, "End quiz" after two revealed questions, "Show top 3", Download scores.
