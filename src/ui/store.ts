@@ -2769,7 +2769,9 @@ export function leavePracticeForCanvas() {
   }
   // Back opens the same view: the one topic shown (the Power BI page: the section being read), or all of them
   const at = kind === 'powerbi' ? (section?.getAttribute('data-section') ?? practiceFromHash(location.hash)?.at ?? null) : (practiceFromHash(location.hash)?.at ?? null)
-  const label = section?.querySelector('h2')?.textContent?.trim() ?? ''
+  // with one topic shown the button names it, scrolled to its heading or not
+  const named = kind !== 'powerbi' && at ? (scroller?.querySelector(`[data-section="${at}"]`) ?? section) : section
+  const label = named?.querySelector('h2')?.textContent?.trim() ?? ''
   const base = hashWithoutBuild(hashWithoutPipeline(hashWithoutPractice(location.hash)))
   history.pushState(null, '', location.pathname + location.search + base)
   set({ practiceBook: null, practiceReturn: { kind, at, scroll, label } })
