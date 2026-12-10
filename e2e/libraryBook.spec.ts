@@ -27,6 +27,8 @@ const right = (task: Locator) => task.getByRole('status').filter({ hasText: 'Cor
 test('a link to a Fix the query task: start, expected, fix, reload, reset', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.setViewportSize({ width: 1366, height: 768 })
+  // the text size 100%: at the practice page's 125% this task is taller than the window
+  await page.addInitScript(() => localStorage.setItem('stratalab.practiceZoom.v2', '1.2'))
   await page.goto('/#practice=exam&task=ex1-fix-distinct')
   const task = page.locator('#task-ex1-fix-distinct')
   await expect(task).toBeInViewport({ ratio: 0.9 })

@@ -2,7 +2,9 @@
 // file the user picked (Chrome, Edge: File System Access API), Save writes back to the same
 // file; elsewhere Open reads a copy and Save downloads the tab as a .sql file. Python tabs
 // (stage 7) open from and save to .py (cells as `# %%`) and Jupyter notebooks (.ipynb).
-import { addTab, leavePracticeForCanvas, renameTab, setTabDecisions,tabDialect, useLab, type QueryTab } from './store'
+import { addTab, leavePracticeForCanvas, renameTab, setTabDecisions, setTabDialect, tabDialect, useLab, type QueryTab } from './store'
+import { looksLikeTsql } from '../core/sqlDetect'
+import { noteAutoTsql } from './autoDialect'
 import { pythonFileKind, tabFileName, tabTitleFromFile } from '../core/editorFiles'
 import { datasetsUsed, fromNotebook, toNotebook } from '../core/ipynb'
 import { splitCells } from '../core/pyCells'
@@ -42,11 +44,11 @@ const kinds = new Map<string, 'py' | 'ipynb'>()
 
 const aborted = (e: unknown) => e instanceof DOMException && e.name === 'AbortError'
 
-/** Opens .sql files, each in a new tab named after it. */
-export async function openSqlFile() {
+/** Opens .sql files, each in a new tab named after it. `tsql`: asked for from the course-script guide, a SQL Server script. */
+export async function openSqlFile({ tsql = false } = {}) {
   if (window.showOpenFilePicker) {
     try {
-      for (const h of await window.showOpenFilePicker({ types: OPEN_TYPES, multiple: true })) openSqlText(h.name, await readFileText(await h.getFile()), h)
+      for (const h of await window.showOpenFilePicker({ types: OPEN_TYPES, multiple: true })) openSqlText(h.name, await readFileText(await h.getFile()), tsql, h)
     } catch (e) {
       if (!aborted(e)) useLab.setState({ importError: `Could not open the file: ${String(e instanceof Error ? e.message : e)}` })
     }
@@ -56,16 +58,19 @@ export async function openSqlFile() {
   input.type = 'file'
   input.accept = '.sql,.txt,.py,.ipynb'
   input.multiple = true
-  input.onchange = () => void openSqlFiles([...(input.files ?? [])])
+  input.onchange = () => void openSqlFiles([...(input.files ?? [])], { tsql })
   input.click()
 }
 
 /** .sql files picked or dropped: each in a new tab. */
-export async function openSqlFiles(files: File[]) {
-  for (const f of files) openSqlText(f.name, await readFileText(f))
+export async function openSqlFiles(files: File[], { tsql = false } = {}) {
+  for (const f of files) openSqlText(f.name, await readFileText(f), tsql)
 }
 
-function openSqlText(fileName: string, text: string, handle?: SqlFileHandle) {
+function openSqlText(fileName: string, text: string, tsql: boolean, handle?: SqlFileHandle) {
+  // On the T-SQL exam practice, or on the canvas after leaving it: their script is a SQL Server one.
+  const { practiceBook, practiceReturn } = useLab.getState()
+  const fromExam = practiceBook === 'exam' || (!practiceBook && practiceReturn?.kind === 'exam')
   // Dropped or picked over a practice page, its tab would open unseen behind it ("Back to ... practice" returns).
   leavePracticeForCanvas()
   const kind = pythonFileKind(fileName)
@@ -81,7 +86,14 @@ function openSqlText(fileName: string, text: string, handle?: SqlFileHandle) {
     id = addTab(nb.text, tabTitleFromFile(fileName), 'python')
     if (nb.decisions) setTabDecisions(id, nb.decisions)
     useLab.setState({ notice: [`${fileName}: ${nb.cells} cell${nb.cells === 1 ? '' : 's'} opened as a Python tab.`, ...nb.notes].join(' ') })
-  } else id = addTab(text, tabTitleFromFile(fileName), kind === 'py' ? 'python' : undefined)
+  } else {
+    id = addTab(text, tabTitleFromFile(fileName), kind === 'py' ? 'python' : undefined)
+    if (kind !== 'py' && (tsql || fromExam || looksLikeTsql(text))) {
+      // switched rather than made as T-SQL: the tab starts in the database last used
+      setTabDialect(id, 'tsql')
+      noteAutoTsql(id)
+    }
+  }
   if (handle) handles.set(id, handle)
 }
 

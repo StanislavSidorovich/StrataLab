@@ -40,13 +40,13 @@ export function CourseScriptStrip() {
     }
   }
   return (
-    <div className="mx-4 mt-2 flex items-center gap-1 rounded-lg pl-3 pr-1" style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent)' }} data-testid="course-script-strip">
-      <FileCode2 size={15} className="shrink-0" style={{ color: 'var(--accent)' }} />
-      <button className="flex-1 min-w-0 text-left px-1 py-1.5" style={{ lineHeight: 1.35 }} onClick={() => openCourseScript()}>
-        Have a course script (e.g. Music Festivals from Moodle)? <b style={{ color: 'var(--accent)' }}>Run it here in 3 steps →</b>
+    <div className="mx-4 mt-2 flex items-center gap-1 rounded-lg pl-3 pr-1 shadow-sm" style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }} data-testid="course-script-strip">
+      <FileCode2 size={18} className="shrink-0" />
+      <button className="flex-1 min-w-0 text-left px-1 py-2" style={{ lineHeight: 1.35 }} onClick={() => openCourseScript()}>
+        Have your own course script (.sql)? <b className="underline underline-offset-2">Run it here in 3 steps →</b>
       </button>
-      <button className="btn btn-ghost shrink-0" onClick={dismiss} aria-label="Hide the course script tip" title="Hide (the guide stays in Help)">
-        <X size={14} />
+      <button className="shrink-0 p-1.5 rounded hover:bg-black/10" onClick={dismiss} aria-label="Hide the course script tip" title="Hide (the guide stays in Help)">
+        <X size={15} />
       </button>
     </div>
   )
@@ -111,8 +111,8 @@ const STEPS: Step[] = [
     alt: 'The File menu open, with Open a file highlighted',
   },
   {
-    title: 'Set the tab to T-SQL and press F5',
-    text: 'Press SQL · DuckDB above the editor, pick T-SQL (SQL Server), then press F5. The whole script runs and makes its tables.',
+    title: 'Press F5 in the T-SQL tab',
+    text: 'A SQL Server script opens as T-SQL. If the button above the editor says SQL · DuckDB, press it and pick T-SQL (SQL Server). F5 runs the whole script and makes its tables.',
     shot: 'course-script-2',
     alt: 'The dialect menu above the editor with T-SQL (SQL Server) chosen',
   },
@@ -164,7 +164,7 @@ export function CourseScriptDialog() {
   }
   const openOwn = () => {
     close()
-    void openSqlFile()
+    void openSqlFile({ tsql: true })
   }
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4" style={{ background: 'rgba(10,14,20,0.55)' }} onMouseDown={(e) => e.target === e.currentTarget && close()}>
@@ -179,10 +179,10 @@ export function CourseScriptDialog() {
             <X size={16} />
           </button>
         </div>
-        <div className="overflow-y-auto px-4 sm:px-5 py-3 space-y-3">
-          <ol className="m-0 p-0 list-none space-y-3" data-testid="course-script-steps">
+        <div className="overflow-y-auto px-4 sm:px-5 py-2 space-y-2">
+          <ol className="m-0 p-0 list-none space-y-2" data-testid="course-script-steps">
             {STEPS.map((s, i) => (
-              <li key={s.shot} className="grid gap-2 sm:gap-4 sm:grid-cols-[minmax(0,1fr)_15rem] items-start">
+              <li key={s.shot} className="grid gap-2 sm:gap-4 sm:grid-cols-[minmax(0,1fr)_11rem] items-start">
                 <div className="flex gap-2.5">
                   <span className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
                     {i + 1}
@@ -198,7 +198,7 @@ export function CourseScriptDialog() {
               </li>
             ))}
           </ol>
-          <details data-testid="course-script-more" className="pt-2" style={{ borderTop: '1px solid var(--line)' }}>
+          <details data-testid="course-script-more" className="pt-1" style={{ borderTop: '1px solid var(--line)' }}>
             <summary className="cursor-pointer font-semibold py-1">More details</summary>
             <div className="space-y-5 pt-3">
               <p className="m-0" style={{ color: 'var(--muted)' }}>

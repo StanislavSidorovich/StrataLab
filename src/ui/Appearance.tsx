@@ -4,11 +4,12 @@ import { Moon, Sun } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { applyBorders, readBorders, type Borders } from '../core/borders'
 import { chooseContrast, CONTRAST_LEVELS, contrastLabel, readContrast, showContrast } from '../core/contrast'
-import { DEFAULT_ZOOM, fitZoom, loadZoom, ZOOM_KEY, ZOOM_STEPS, zoomLabel } from '../core/practiceZoom'
+import { defaultZoom, fitZoom, loadZoom, ZOOM_KEY, ZOOM_STEPS, zoomLabel } from '../core/practiceZoom'
 import { lookColor, lookVars, NO_LOOK, parseLook, setLookColor, SWATCHES, type Look, type LookPart } from '../core/look'
 import { clampTint, hslToHex, lightnessRange, NO_TINT, parseTint, SAT_MAX_OF, TINT_KEY, tintColor, tintVars, type Hsl, type Tint, type TintPart } from '../core/tint'
 import { toggleTheme, useLab } from './store'
 import { TEXT_ZOOM_EVENT, useViewportWidth } from './useTextZoom'
+import { hintSeen, markHintSeen } from '../core/onceHint'
 import './appearanceTint.css'
 import './panelColours.css'
 import './contrast.css'
@@ -27,7 +28,8 @@ export function AppearanceButton({ className = '' }: { className?: string }) {
   const theme = useLab((s) => s.theme)
   const [look, setLook] = useState(readLook)
   const [borders, setBorders] = useState<Borders>(readBorders)
-  // the size the user chose (null: never chose, the default 120% shows and nothing is stored, so a later default can change)
+  const practice = useLab((s) => s.practiceBook !== null)
+  // the size the user chose (null: never chose, the default shows and nothing is stored, so a later default can change)
   const [chosenZoom, setZoom] = useState<number | null>(() => {
     try {
       return loadZoom(localStorage)
@@ -35,7 +37,7 @@ export function AppearanceButton({ className = '' }: { className?: string }) {
       return null
     }
   })
-  const zoom = chosenZoom ?? DEFAULT_ZOOM
+  const zoom = chosenZoom ?? defaultZoom(practice)
   const shown = fitZoom(zoom, useViewportWidth())
   const [contrast, setContrast] = useState(readContrast)
   const [tint, setTint] = useState<Tint>(() => {
@@ -47,6 +49,14 @@ export function AppearanceButton({ className = '' }: { className?: string }) {
   })
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
+  // Once, on the first practice page: the button says what it is for, until pressed or the page is left.
+  const [hint, setHint] = useState(false)
+  useEffect(() => {
+    if (!practice) return setHint(false)
+    if (hintSeen('text-size')) return
+    markHintSeen('text-size')
+    setHint(true)
+  }, [practice])
 
   useEffect(() => {
     const style = document.documentElement.style
@@ -172,7 +182,23 @@ export function AppearanceButton({ className = '' }: { className?: string }) {
 
   return (
     <div className={`relative ${className}`} ref={root}>
-      <button className="btn btn-ghost font-semibold" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)} aria-label="Appearance" title="Appearance: light or dark theme, editor and panel colours">
+      <button
+        className="btn btn-ghost font-semibold whitespace-nowrap"
+        style={hint ? { background: 'var(--accent-soft)', color: 'var(--accent)', boxShadow: 'inset 0 0 0 2px var(--accent)' } : undefined}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => {
+          setHint(false)
+          setOpen((o) => !o)
+        }}
+        aria-label="Appearance"
+        title="Appearance: text size, light or dark theme, editor and panel colours"
+      >
+        {hint && (
+          <span className="hidden sm:inline" data-testid="text-size-hint">
+            Text size:{' '}
+          </span>
+        )}
         Aa
       </button>
       {open && (

@@ -50,6 +50,8 @@ for (const [kind, at, term] of [['sql', 'group-by', 'max'], ['python', 'groupby'
 for (const kind of ['exam', 'sql', 'python'] as const) {
   test(`${kind} practice: the section list can be widened and the width is kept`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
+    // the text size 100%: at the practice page's 125% the window has no room for the widest list (448)
+    await page.addInitScript(() => localStorage.setItem('stratalab.practiceZoom.v2', '1.2'))
     await page.goto(`/#practice=${kind}`)
     const nav = page.getByRole('navigation', { name: 'Sections' })
     const handle = page.getByTestId('practice-nav-handle')

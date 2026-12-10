@@ -1,6 +1,6 @@
 // A classmate's first visit by the one link, #practice=exam: the strip about course scripts, the three-step guide behind
 // it, and a new tab that starts in the database the script made. A made-up script, never a course's.
-// STRIP_SHOT=path / GUIDE_SHOT3=path save screenshots at 1280×720.
+// STRIP_SHOT, GUIDE_SHOT3, NOTE_SHOT, PRACTICE_SHOT, DARK_SHOT, PHONE_SHOT, START_OVER_SHOT=path save screenshots.
 import { expect, test, type Page } from '@playwright/test'
 
 test.use({ viewport: { width: 1280, height: 720 } })
@@ -59,8 +59,9 @@ test('the strip opens the three-step guide, and stays closed once closed', async
   const noErrors = watchErrors(page)
   await page.goto('/#practice=exam')
   const strip = page.getByTestId(STRIP)
-  await expect(strip).toContainText('Have a course script (e.g. Music Festivals from Moodle)? Run it here in 3 steps →')
-  expect((await strip.boundingBox())!.height, 'one line').toBeLessThan(40)
+  await expect(strip).toContainText('Have your own course script (.sql)? Run it here in 3 steps →')
+  // one line at the practice page's 125% text (two would be about 80)
+  expect((await strip.boundingBox())!.height, 'one line').toBeLessThan(65)
   await ready(page)
   if (process.env.STRIP_SHOT) await page.screenshot({ path: process.env.STRIP_SHOT })
 
@@ -106,7 +107,8 @@ test('"Open your .sql file" from the practice page lands in the workbench on the
   await (await chooser).setFiles({ name: 'fest.sql', mimeType: 'text/plain', buffer: Buffer.from(SCRIPT) })
   await expect(page.getByTestId('sql-practice')).toHaveCount(0)
   await expect(page.locator('.cm-content').first()).toContainText('create database fest')
-  await toTsql(page)
+  // opened from the guide: T-SQL already
+  await expect(page.getByRole('button', { name: /SQL · T-SQL/ })).toBeVisible()
   await page.locator('.cm-content').first().click()
   await page.keyboard.press('F5')
   await expect(chip(page)).toContainText('fest')
@@ -228,5 +230,172 @@ test('without localStorage the strip closes and new tabs still follow the databa
   await expect(chip(page)).toContainText('fest')
   await newQuery(page)
   await expect(chip(page)).toContainText('fest')
+  noErrors()
+})
+
+/** Drops a file on the window, as from the desktop. */
+async function drop(page: Page, name: string, text: string) {
+  await page.evaluate(
+    ([name, text]) => {
+      const data = new DataTransfer()
+      data.items.add(new File([text], name, { type: 'text/plain' }))
+      document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }))
+    },
+    [name, text],
+  )
+}
+
+const note = (page: Page) => page.getByTestId('auto-tsql-note')
+const dialectButton = (page: Page, name: 'DuckDB' | 'T-SQL') => page.getByRole('button', { name: new RegExp(`SQL · ${name}`) })
+
+test('a dropped SQL Server script opens as T-SQL, says so once; a plain script stays DuckDB', async ({ page }) => {
+  const noErrors = watchErrors(page)
+  await page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1'))
+  await page.goto('/')
+  await ready(page)
+
+  await drop(page, 'plain.sql', 'SELECT 1 AS one;')
+  await expect(page.locator('.cm-content').first()).toContainText('SELECT 1 AS one')
+  await expect(dialectButton(page, 'DuckDB')).toBeVisible()
+  await expect(note(page)).toHaveCount(0)
+
+  await drop(page, 'fest.sql', SCRIPT)
+  await expect(dialectButton(page, 'T-SQL')).toBeVisible()
+  await expect(note(page)).toContainText('Opened as T-SQL (SQL Server). Switch here for DuckDB or PostgreSQL.')
+  if (process.env.NOTE_SHOT) await page.screenshot({ path: process.env.NOTE_SHOT })
+  await page.locator('.cm-content').first().click()
+  await page.keyboard.press('F5')
+  await expect(chip(page)).toContainText('fest')
+
+  // using the switch closes the note for good; a script without USE starts in the database last used
+  await dialectButton(page, 'T-SQL').click()
+  await page.getByRole('menuitem', { name: /T-SQL \(SQL Server\)/ }).click()
+  await expect(note(page)).toHaveCount(0)
+  await drop(page, 'again.sql', 'SELECT NAME FROM ARTISTS\nGO\n')
+  await expect(dialectButton(page, 'T-SQL')).toBeVisible()
+  await expect(chip(page)).toContainText('fest')
+  await expect(note(page)).toHaveCount(0)
+
+  // a Python file is a Python tab, whatever it says
+  await drop(page, 'a.py', 'q = """\nGO\n"""')
+  await expect(page.getByRole('button', { name: 'Run all' })).toBeVisible()
+  noErrors()
+})
+
+test('a script dropped over the exam practice opens as T-SQL, marks or not', async ({ page }) => {
+  const noErrors = watchErrors(page)
+  await page.goto('/#practice=exam')
+  await ready(page)
+  await drop(page, 'queries.sql', 'SELECT 1 AS one;')
+  await expect(page.getByTestId('sql-practice')).toHaveCount(0)
+  await expect(dialectButton(page, 'T-SQL')).toBeVisible()
+  await expect(note(page)).toBeVisible()
+  await note(page).getByRole('button', { name: 'Close this note' }).click()
+  await expect(note(page)).toHaveCount(0)
+  noErrors()
+})
+
+test('the first practice visit: bigger text, and two hints shown once', async ({ page }) => {
+  const noErrors = watchErrors(page)
+  await page.goto('/#practice=exam')
+  const zoom = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--practice-zoom').trim())
+  await expect.poll(zoom).toBe('1.5')
+  await expect(page.getByTestId('text-size-hint')).toBeVisible()
+  await expect(page.getByTestId('tables-hint')).toContainText('stay open on the right while you solve')
+  // title and one row of buttons, with the hint under them: not more than a third of the screen
+  expect((await page.getByTestId('sql-practice').locator('header').boundingBox())!.height).toBeLessThan(230)
+  await ready(page)
+  if (process.env.PRACTICE_SHOT) await page.screenshot({ path: process.env.PRACTICE_SHOT })
+  // the workbench keeps 100%
+  await page.getByRole('button', { name: 'Close the practice' }).click()
+  await expect.poll(zoom).toBe('1.2')
+
+  await page.goto('/#practice=exam')
+  await page.reload()
+  await expect(page.getByTestId('sql-practice')).toBeVisible()
+  await expect(page.getByTestId('text-size-hint')).toHaveCount(0)
+  await expect(page.getByTestId('tables-hint')).toHaveCount(0)
+  // a size the learner chose wins
+  await page.getByRole('button', { name: 'Appearance' }).click()
+  await page.getByRole('radio', { name: '100%' }).click()
+  await page.reload()
+  await expect(page.getByTestId('sql-practice')).toBeVisible()
+  await expect.poll(zoom).toBe('1.2')
+
+  // dark theme, for the screenshot
+  if (process.env.DARK_SHOT) {
+    await page.evaluate(() => localStorage.clear())
+    await page.reload()
+    await page.getByRole('button', { name: 'Appearance' }).click()
+    await page.getByRole('radio', { name: 'Dark', exact: true }).click()
+    await page.keyboard.press('Escape')
+    await ready(page)
+    await page.screenshot({ path: process.env.DARK_SHOT })
+  }
+  noErrors()
+})
+
+test('the practice page on a phone: the hints stay inside the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 })
+  await page.goto('/#practice=exam')
+  await expect(page.getByTestId('tables-hint')).toBeVisible()
+  if (process.env.PHONE_SHOT) await page.screenshot({ path: process.env.PHONE_SHOT })
+  const box = (await page.getByTestId('tables-hint').boundingBox())!
+  expect(box.x + box.width).toBeLessThanOrEqual(390)
+  const strip = (await page.getByTestId(STRIP).boundingBox())!
+  expect(strip.height).toBeLessThan(65)
+  // the page under the app's top bar does not scroll sideways
+  expect(await page.locator('[data-practice-scroll]').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
+  if (process.env.PHONE_SHOT) await page.screenshot({ path: process.env.PHONE_SHOT })
+})
+
+test('Start over clears one topic or all of them, after asking', async ({ page }) => {
+  const noErrors = watchErrors(page)
+  await page.goto('/#practice=exam')
+  await ready(page)
+  const dialog = page.getByRole('dialog', { name: 'Start over' })
+  const startOver = () => page.getByTestId('sql-practice').locator('header').getByRole('button', { name: 'Start over' }).click()
+
+  // nothing typed yet
+  await startOver()
+  await expect(dialog).toContainText('Nothing to clear yet')
+  await expect(dialog.getByTestId('start-over-all')).toBeDisabled()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  // two topics marked as known
+  const known = (n: number) => page.locator('[data-section]').nth(n).getByRole('button', { name: /I know this|Known/ })
+  const counter = page.getByTestId('practice-counter')
+  await expect(counter).toContainText(' 0 known')
+  await known(1).click()
+  await known(2).click()
+  await expect(counter).not.toContainText(' 0 known')
+  const both = await counter.textContent()
+
+  // one topic only
+  const second = await page.locator('[data-section]').nth(1).getAttribute('data-section')
+  await page.goto(`/#practice=exam&at=${second}`)
+  await startOver()
+  if (process.env.START_OVER_SHOT) await page.screenshot({ path: process.env.START_OVER_SHOT })
+  await dialog.getByTestId('start-over-topic').click()
+  await expect(counter).not.toContainText(' 0 known')
+  expect(await counter.textContent()).not.toBe(both)
+  await expect(known(1)).toHaveAttribute('aria-pressed', 'false')
+
+  // a typed answer, then everything
+  await page.locator('[data-testid="all-topics"]').click()
+  // a task with an editor (the editor is made once the task is on screen)
+  const cell = page.locator('[data-section]').nth(1).locator('[id^="task-"]:not([data-testid="choice-task"])').first()
+  await cell.scrollIntoViewIfNeeded()
+  await cell.locator('.cm-content').click()
+  await page.keyboard.insertText('SELECT 12345')
+  await expect(cell.locator('.cm-content')).toContainText('SELECT 12345')
+  await startOver()
+  await dialog.getByTestId('start-over-all').click()
+  await expect(counter).toContainText(' 0 known')
+  await expect(page.getByText('SELECT 12345')).toHaveCount(0)
+  await page.reload()
+  await expect(counter).toContainText(' 0 known')
+  await expect(page.getByText('SELECT 12345')).toHaveCount(0)
   noErrors()
 })

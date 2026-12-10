@@ -9,6 +9,11 @@ export const ZOOM_STEPS = [1.2, 1.32, 1.5, 1.68, 1.92, 2.16, 2.4] as const
 /** the size for a browser that never chose one: the real 1.2, labelled 100% */
 export const DEFAULT_ZOOM = 1.2
 
+/** on a practice page (long text to read) a browser that never chose one gets 125% */
+export const PRACTICE_ZOOM = 1.5
+
+export const defaultZoom = (practice: boolean) => (practice ? PRACTICE_ZOOM : DEFAULT_ZOOM)
+
 /** v2 key: the real zoom of one of ZOOM_STEPS. The old key (labels were the real zoom: 1, 1.05 ... 1.6) is moved over once. */
 export const ZOOM_KEY = 'stratalab.practiceZoom.v2'
 export const OLD_ZOOM_KEY = 'stratalab.practiceZoom'

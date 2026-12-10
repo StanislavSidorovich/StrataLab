@@ -15,6 +15,8 @@ function watchErrors(page: Page) {
 
 /** Replaces what is in a task's editor. */
 async function write(page: Page, task: Locator, code: string) {
+  // an editor exists only while it is on screen: results under a task can push it off, so go to the task's top first
+  await task.evaluate((e) => e.scrollIntoView())
   const editor = task.locator('.cm-content')
   await editor.click()
   await page.keyboard.press('ControlOrMeta+a')

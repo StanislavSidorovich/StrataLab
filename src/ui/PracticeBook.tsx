@@ -42,6 +42,8 @@ import { CHANGES_DATA, comparePrints, compareStates, describePrints, describeSta
 import type { TsqlMessage } from '../core/tsqlRun'
 import { checkExamWrite, restoreExam, runExam, useExamTables } from './examRun'
 import { CourseScriptStrip, openCourseScript } from './CourseScriptDialog'
+import { StartOver } from './StartOver'
+import { hintSeen, markHintSeen } from '../core/onceHint'
 import { TsqlSupportPanel, UnsupportedLink } from './TsqlSupport'
 
 const LINE = 20
@@ -1411,10 +1413,27 @@ function Page() {
   const next = nextTask(SECTION_TASKS, progress)
   const sectionsDone = practiceSections(SECTION_TASKS, progress)
   const main = useRef<HTMLDivElement>(null)
+  // The sticky header is two rows at the bigger text: a task or note scrolled to must stop under it, not behind it.
+  const head = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = head.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const fit = () => main.current && (main.current.style.scrollPaddingTop = `${Math.max(0, el.offsetHeight - 60)}px`)
+    const watch = new ResizeObserver(fit)
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [])
   // One topic or all of them, from the address (`&at=joins`, `&task=<id>`). `moved`: the learner was brought here, so scroll.
   const [view, setView] = useState<PracticeView & { anchor?: string; moved?: boolean }>(() => practiceView(location.hash, SECTION_TASKS))
   const topic = view.topic
   const [tablesOpen, setTablesOpen] = useState(false)
+  // Once, on the first visit to the exam page: what the Tables button gives. In the header's own row, so it covers nothing.
+  const [tablesHint, setTablesHint] = useState(() => book.kind === 'exam' && !hintSeen('exam-tables'))
+  useEffect(() => {
+    if (tablesHint) markHintSeen('exam-tables')
+  }, [tablesHint])
+  // after Start over the cells are made again, from the cleared progress
+  const [epoch, setEpoch] = useState(0)
   const tablesBlock = useMemo(() => SECTIONS.flatMap((s) => s.blocks).find((b): b is PracticeTables => b.kind === 'tables'), [SECTIONS])
   const sectionWith = (id: string) => SECTIONS.find((s) => tasksOf(s).some((t) => t.id === id))?.id ?? null
   const shown = useMemo(() => SECTIONS.filter((s) => !progress.hideKnown || !progress.known.includes(s.id) || s.id === topic), [SECTIONS, progress.hideKnown, progress.known, topic])
@@ -1581,7 +1600,7 @@ function Page() {
         <RecallSearch id="rail" up />
       </PracticeNav>
       <div ref={main} data-practice-scroll className="work-centre flex-1 min-w-0 overflow-y-auto">
-        <header className="sticky top-0 z-20 px-4 py-2 flex items-center gap-2 flex-wrap" style={{ background: 'var(--panel)', borderBottom: '1px solid var(--line)' }}>
+        <header ref={head} className="sticky top-0 z-20 px-4 py-2 flex items-center gap-2 flex-wrap" style={{ background: 'var(--panel)', borderBottom: '1px solid var(--line)' }}>
           <div className="flex-1 min-w-[10rem]">
             <div className="font-semibold">{book.title}</div>
             <div style={{ color: 'var(--muted)', fontSize: 12 }} data-testid="practice-counter">
@@ -1589,9 +1608,29 @@ function Page() {
               All topics {counts.solved} / {total} solved · {counts.known} known · {counts.left} left
             </div>
           </div>
+          {/* one group: when the title leaves no room, the buttons move under it together */}
+          <div className="flex items-center gap-2 flex-wrap ml-auto">
           {book.kind === 'exam' && <RestoreButton header />}
+          <StartOver
+            sections={SECTION_TASKS}
+            titles={SECTIONS}
+            topic={topic}
+            scroller={main}
+            useProgress={useProgress}
+            restore={book.kind === 'exam' ? restoreExam : undefined}
+            onDone={() => setEpoch((n) => n + 1)}
+          />
           {tablesBlock && (
-            <button className="btn" aria-expanded={tablesOpen} onClick={() => setTablesOpen(!tablesOpen)} title="Tables and their columns, without leaving your place">
+            <button
+              className="btn"
+              style={tablesHint ? { boxShadow: '0 0 0 2px var(--accent)' } : undefined}
+              aria-expanded={tablesOpen}
+              onClick={() => {
+                setTablesHint(false)
+                setTablesOpen(!tablesOpen)
+              }}
+              title="Tables and their columns, without leaving your place"
+            >
               <Table2 size={14} /> Tables
             </button>
           )}
@@ -1603,6 +1642,19 @@ function Page() {
           <button className="btn btn-ghost" onClick={() => openPracticeBook(null)} aria-label="Close the practice" title="Back to the workbench">
             <X size={16} />
           </button>
+          </div>
+          {tablesHint && tablesBlock && (
+            <div className="basis-full flex justify-end" role="note" data-testid="tables-hint">
+              <span className="flex items-center gap-1.5 rounded-md pl-2.5 pr-1 py-0.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--accent)', fontSize: 12.5 }}>
+                <span>
+                  <b>Tables ↑</b> stay open on the right while you solve
+                </span>
+                <button className="p-1 shrink-0" onClick={() => setTablesHint(false)} aria-label="Close this hint">
+                  <X size={13} />
+                </button>
+              </span>
+            </div>
+          )}
         </header>
         {book.kind === 'exam' && <CourseScriptStrip />}
         {(book.kind === 'sql' || book.kind === 'exam') && <SqlSwitch current={book.kind} />}
@@ -1641,7 +1693,7 @@ function Page() {
           )}
           {shown.map((s) => (
             // The other topics are hidden, not removed: what was run in them is still there on the way back.
-            <div key={s.id} className="space-y-4" hidden={topic !== null && s.id !== topic}>
+            <div key={`${s.id}-${epoch}`} className="space-y-4" hidden={topic !== null && s.id !== topic}>
               {s.part && <div className="pt-2 text-xl font-semibold">{s.part}</div>}
               <SectionView section={s} onNext={toTask} chosen={topic === s.id ? view : null} />
             </div>
@@ -1668,17 +1720,6 @@ function Page() {
               {book.outro}
             </p>
           )}
-          <div className="flex justify-end">
-            <button
-              className="btn btn-ghost"
-              style={{ fontSize: 12 }}
-              onClick={() => {
-                if (confirm('Forget what you solved, marked and wrote on this page?')) useProgress.setState(readProgress(null))
-              }}
-            >
-              Reset progress
-            </button>
-          </div>
         </div>
       </div>
       {tablesOpen && tablesBlock && (

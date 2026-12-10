@@ -56,6 +56,29 @@ export function readProgress(raw: string | null): PracticeProgress {
   }
 }
 
+/** "Start over" for some topics: is there anything of the learner's to clear in them. */
+export function hasWork(sections: readonly SectionTasks[], p: PracticeProgress): boolean {
+  return sections.some((s) => p.known.includes(s.id) || s.taskIds.some((t) => p.drafts[t] !== undefined || p.solved.includes(t) || p.peeked.includes(t) || !!p.hints[t] || p.failedAt[t] !== undefined))
+}
+
+/** The progress with these topics as never visited: answers, hints, solved and known marks gone. How the page looks (hidden, folded) stays. */
+export function startOver(p: PracticeProgress, sections: readonly SectionTasks[]): PracticeProgress {
+  const topics = new Set(sections.map((s) => s.id))
+  const tasks = new Set(sections.flatMap((s) => s.taskIds))
+  const without = <T,>(o: Record<string, T>, gone: Set<string>) => Object.fromEntries(Object.entries(o).filter(([k]) => !gone.has(k)))
+  return {
+    ...p,
+    solved: p.solved.filter((t) => !tasks.has(t)),
+    known: p.known.filter((s) => !topics.has(s)),
+    peeked: p.peeked.filter((t) => !tasks.has(t)),
+    hints: without(p.hints, tasks),
+    drafts: without(p.drafts, tasks),
+    solvedAt: without(p.solvedAt, tasks),
+    failedAt: without(p.failedAt, tasks),
+    warm: without(p.warm, topics),
+  }
+}
+
 export type BookKind = 'sql' | 'python' | 'exam'
 /** The practice pages: the code books (SQL, Python, the exam prep page in T-SQL) and the Power BI page (src/ui/PowerBiPractice.tsx), which has no code cells. */
 export type PracticeKind = BookKind | 'powerbi'

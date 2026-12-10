@@ -11,6 +11,7 @@ import { openCourseScript } from './CourseScriptDialog'
 import { openTsqlSupport } from './TsqlSupport'
 import { SQL_DIALECTS, dismissNote, needsNote, noteDismissed, sqlLabel, type SqlDialect } from '../core/dialectNote'
 import { pythonProgressLabel, pythonProgressShare } from '../core/progress'
+import { dismissAutoTsql, useAutoTsql } from './autoDialect'
 
 export function DialectBar() {
   const tab = useLab((s) => s.tabs.find((t) => t.id === s.activeTab))
@@ -23,6 +24,8 @@ export function DialectBar() {
   const dmCycleOpen = useLab((s) => s.dmCycleOpen)
   const dialect = tabDialect(tab)
   const shown = useSlowLoading(python.status === 'loading')
+  // Lab picked T-SQL for this tab (an opened file): said once, beside the switch.
+  const autoNote = useAutoTsql((s) => s.tabId === tab?.id) && dialect === 'tsql'
   // A Python tab starts Python (a download the first time) as soon as it is shown.
   const pythonOff = python.status === 'off'
   useEffect(() => {
@@ -37,7 +40,7 @@ export function DialectBar() {
       <RunButton />
       {dialect !== 'python' && <SelectionHint />}
       {dialect !== 'python' && <ExplainButton />}
-      {dialect !== 'python' && <SqlDialectMenu tabId={tab.id} dialect={dialect} />}
+      {dialect !== 'python' && <SqlDialectMenu tabId={tab.id} dialect={dialect} marked={autoNote} />}
 
       {dialect === 'tsql' && (
         <>
@@ -140,15 +143,19 @@ export function DialectBar() {
       )}
     </div>
     {dialect === 'python' && python.status === 'loading' && shown && <PythonBar bytes={python.bytes} />}
-    {needsNote(dialect) && <DialectNote dialect={dialect} />}
+    {autoNote ? <AutoTsqlNote /> : needsNote(dialect) && <DialectNote dialect={dialect} />}
     </div>
   )
 }
 
 /** One button for the SQL tab: "SQL · DuckDB ▾". DuckDB is the default; T-SQL and PostgreSQL are ways to write it. */
-function SqlDialectMenu({ tabId, dialect }: { tabId: string; dialect: SqlDialect }) {
+function SqlDialectMenu({ tabId, dialect, marked }: { tabId: string; dialect: SqlDialect; marked: boolean }) {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null)
-  const pick = (d: SqlDialect) => setTabDialect(tabId, d)
+  const pick = (d: SqlDialect) => {
+    // they have found the switch
+    if (marked) dismissAutoTsql()
+    setTabDialect(tabId, d)
+  }
   const [duck, ...others] = SQL_DIALECTS
   const items: MenuItem[] = [
     [duck.label, () => pick(duck.id), { hint: duck.hint, note: duck.usedIn, checked: dialect === duck.id }],
@@ -162,7 +169,7 @@ function SqlDialectMenu({ tabId, dialect }: { tabId: string; dialect: SqlDialect
     <div className="relative shrink-0">
       <button
         className="btn btn-ghost whitespace-nowrap"
-        style={{ fontWeight: 600 }}
+        style={{ fontWeight: 600, ...(marked ? { boxShadow: 'inset 0 0 0 2px var(--accent)', color: 'var(--accent)' } : {}) }}
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect()
           setAt(at ? null : { x: r.left, y: r.bottom + 2 })
@@ -174,6 +181,23 @@ function SqlDialectMenu({ tabId, dialect }: { tabId: string; dialect: SqlDialect
         {sqlLabel(dialect)} <ChevronDown size={13} />
       </button>
       {at && <Menu items={items} close={() => setAt(null)} at={at} label="SQL dialect" />}
+    </div>
+  )
+}
+
+/** Once: Lab chose T-SQL by itself, and the switch (ringed above) changes it. */
+function AutoTsqlNote() {
+  return (
+    <div className="flex items-start gap-2 px-3 py-1.5" role="note" data-testid="auto-tsql-note" style={{ background: 'var(--accent-soft)', borderBottom: '1px solid var(--accent)', fontSize: 12 }}>
+      <span aria-hidden style={{ color: 'var(--accent)', fontWeight: 700 }}>
+        ↑
+      </span>
+      <span className="flex-1">
+        <b>Opened as T-SQL (SQL Server).</b> Switch here for DuckDB or PostgreSQL.
+      </span>
+      <button className="p-0.5 shrink-0" aria-label="Close this note" onClick={dismissAutoTsql}>
+        <X size={13} />
+      </button>
     </div>
   )
 }
