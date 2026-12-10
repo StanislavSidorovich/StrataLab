@@ -60,7 +60,7 @@ export type BookKind = 'sql' | 'python' | 'exam'
 /** The practice pages: the code books (SQL, Python, the exam prep page in T-SQL) and the Power BI page (src/ui/PowerBiPractice.tsx), which has no code cells. */
 export type PracticeKind = BookKind | 'powerbi'
 
-/** The address of the page: whether it is asked for, which one, and which section. */
+/** The address of the page: whether it is asked for, which one, and which section (`at=`: on a code book, the one topic shown). */
 export function practiceFromHash(hash: string): { kind: PracticeKind; at: string | null } | null {
   const kind = /(?:^#|&)practice=(sql|python|exam|powerbi)(?:&|$)/i.exec(hash)?.[1].toLowerCase() as PracticeKind | undefined
   if (!kind) return null
@@ -94,6 +94,35 @@ export function hashWithPractice(hash: string, at: string | null, kind: Practice
 export interface SectionTasks {
   id: string
   taskIds: string[]
+}
+
+/** What a code book shows: one topic (a section) or, with `topic` null, the whole page; `task` is the one to go to. */
+export interface PracticeView {
+  topic: string | null
+  task: string | null
+}
+
+/** The view an address asks for. A task opens its own topic, whatever `at=` says; ids the page does not have are ignored, so a stale link shows all topics. */
+export function practiceView(hash: string, sections: readonly SectionTasks[]): PracticeView {
+  const task = linkedTaskFromHash(hash)
+  const home = task ? sections.find((s) => s.taskIds.includes(task)) : undefined
+  if (home) return { topic: home.id, task }
+  const at = practiceFromHash(hash)?.at
+  return { topic: sections.find((s) => s.id === at)?.id ?? null, task: null }
+}
+
+/** The address of a view; what else the hash carries stays. */
+export function hashWithView(hash: string, view: PracticeView, kind: PracticeKind): string {
+  const [first, ...rest] = hashWithPractice(hash, view.topic, kind).split('&')
+  if (!view.task) return [first, ...rest].join('&')
+  const at = view.topic ? rest.splice(0, 1) : []
+  return [first, ...at, `task=${view.task}`, ...rest].join('&')
+}
+
+/** The topics before and after one, in page order; null at either end, and for a topic that is not listed. */
+export function topicNeighbours(ids: readonly string[], topic: string): { prev: string | null; next: string | null } {
+  const i = ids.indexOf(topic)
+  return { prev: i > 0 ? ids[i - 1] : null, next: i >= 0 ? (ids[i + 1] ?? null) : null }
 }
 
 /** Where Continue goes: the first task not solved, outside the sections marked as known. */

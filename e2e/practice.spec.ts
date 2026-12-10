@@ -35,6 +35,9 @@ for (const [kind, at, term] of [['sql', 'group-by', 'max'], ['python', 'groupby'
     await page.locator('#recall-rail').press('ArrowDown')
     await page.keyboard.press('Enter')
     await expect(page.locator('#recall-rail')).toHaveValue('')
+    // the note may be in another topic, which the page then shows instead; back to this one
+    await page.evaluate((hash) => (location.hash = hash), `#practice=${kind}&at=${at}`)
+    await expect(section).toBeVisible()
 
     // a hint names a term of an earlier section as a link
     const hints = section.locator('button:has-text("Hint")')

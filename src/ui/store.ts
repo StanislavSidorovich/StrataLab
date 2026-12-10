@@ -2760,13 +2760,15 @@ export function leavePracticeForCanvas() {
   if (!kind) return
   const scroller = document.querySelector('[data-practice-scroll]')
   const scroll = scroller instanceof HTMLElement ? scroller.scrollTop : 0
-  // the section being read: the last one whose top has passed the page's top (the address has it too once the list follows the scroll)
+  // the section being read, for the button's label: the last shown one whose top has passed the page's top
   let section: Element | null = null
   if (scroller) {
     const top = scroller.getBoundingClientRect().top + 80
-    for (const el of scroller.querySelectorAll('[data-section]')) if (el.getBoundingClientRect().top <= top) section = el
+    // a section outside the chosen topic is hidden and has no box
+    for (const el of scroller.querySelectorAll('[data-section]')) if (el.getClientRects().length && el.getBoundingClientRect().top <= top) section = el
   }
-  const at = section?.getAttribute('data-section') ?? practiceFromHash(location.hash)?.at ?? null
+  // Back opens the same view: the one topic shown (the Power BI page: the section being read), or all of them
+  const at = kind === 'powerbi' ? (section?.getAttribute('data-section') ?? practiceFromHash(location.hash)?.at ?? null) : (practiceFromHash(location.hash)?.at ?? null)
   const label = section?.querySelector('h2')?.textContent?.trim() ?? ''
   const base = hashWithoutBuild(hashWithoutPipeline(hashWithoutPractice(location.hash)))
   history.pushState(null, '', location.pathname + location.search + base)

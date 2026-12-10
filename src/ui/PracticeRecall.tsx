@@ -9,6 +9,9 @@ export function jumpTo(intro: TermIntro) {
   el?.scrollIntoView({ block: 'start' })
 }
 
+/** How a page goes there: one that shows a single topic at a time switches to it first. */
+export const JumpContext = createContext<(intro: TermIntro) => void>(jumpTo)
+
 export const IndexContext = createContext<PracticeIndex | null>(null)
 export const useIndex = () => useContext(IndexContext)!
 
@@ -17,6 +20,7 @@ const label = (i: TermIntro) => `${i.term}, taught in section ${i.n}, ${i.title}
 /** A hint, with the terms of earlier sections as links to where they were taught. Same-section terms stay plain. */
 export function Hint({ text, sectionN }: { text: string; sectionN: number }) {
   const index = useIndex()
+  const jump = useContext(JumpContext)
   const parts = useMemo(() => hintParts(index.kind, index, text, sectionN), [index, text, sectionN])
   return (
     <span>
@@ -24,7 +28,7 @@ export function Hint({ text, sectionN }: { text: string; sectionN: number }) {
         typeof p === 'string' ? (
           p
         ) : (
-          <button key={i} type="button" className="recall-link" aria-label={label(p.intro)} title={`Taught in section ${p.intro.n}, ${p.intro.title}`} onClick={() => jumpTo(p.intro)}>
+          <button key={i} type="button" className="recall-link" aria-label={label(p.intro)} title={`Taught in section ${p.intro.n}, ${p.intro.title}`} onClick={() => jump(p.intro)}>
             {p.term}
             {p.bare ? ` (section ${p.intro.n})` : ''}
           </button>
@@ -38,11 +42,12 @@ export function Hint({ text, sectionN }: { text: string; sectionN: number }) {
 /** `up`: the list opens above the box, for a box at the bottom of the section rail. */
 export function RecallSearch({ id, up = false }: { id: string; up?: boolean }) {
   const index = useIndex()
+  const jump = useContext(JumpContext)
   const [q, setQ] = useState('')
   const list = useRef<HTMLUListElement>(null)
   const hits = useMemo(() => index.search(q).slice(0, 30), [index, q])
   const go = (i: TermIntro) => {
-    jumpTo(i)
+    jump(i)
     setQ('')
   }
   const focusItem = (at: number) => (list.current?.querySelectorAll('button')[at] as HTMLButtonElement | undefined)?.focus()

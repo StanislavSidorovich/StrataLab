@@ -9,14 +9,14 @@ import { MSSQL, sql as sqlLang } from '@codemirror/lang-sql'
 import { python } from '@codemirror/lang-python'
 import { oneDark } from '@codemirror/theme-one-dark'
 import type { Table } from 'apache-arrow'
-import { ArrowDown, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
 import { create } from 'zustand'
 import { PracticeNav } from './PracticeNav'
 import { ExpectedRows, ResultCompare } from './ResultCompare'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
 import type { Output } from '../core/ipynb'
 import './practiceTableKeys.css'
-import { fabricNotes, hashWithPractice, linkedTaskFromHash, sameQuery, nextTask, offersKnown, practiceCounts, practiceFromHash, practiceSections, practiceReturnUrl, readProgress, type BookKind, type FabricNote, type PracticeProgress, type SectionTasks } from '../core/sqlPractice'
+import { fabricNotes, hashWithView, sameQuery, nextTask, offersKnown, practiceCounts, practiceFromHash, practiceView, topicNeighbours, practiceSections, practiceReturnUrl, readProgress, type BookKind, type FabricNote, type PracticeProgress, type PracticeView, type SectionTasks } from '../core/sqlPractice'
 import { cancelQuery } from '../db/engine'
 import { resultRows } from '../db/export'
 import { SECTIONS as SQL_SECTIONS, SECTION_TASKS as SQL_TASKS } from '../data/sqlPractice'
@@ -32,9 +32,9 @@ import { followQuaeraLink } from '../core/quaeraLink'
 import './practiceNote.css'
 import { Prose, TermChips } from './Prose'
 import { newTermsOf, termRanges } from '../core/terms'
-import { buildIndex, exampleAnchor, noteAnchor, type PracticeIndex } from '../core/practiceIndex'
+import { buildIndex, exampleAnchor, noteAnchor, type PracticeIndex, type TermIntro } from '../core/practiceIndex'
 import { dayOf, pickWarmUp } from '../core/practiceRecall'
-import { Hint, IndexContext, RecallSearch } from './PracticeRecall'
+import { Hint, IndexContext, JumpContext, RecallSearch, jumpTo } from './PracticeRecall'
 import { PowerBiPracticePage } from './PowerBiPractice'
 import { SECTIONS as EXAM_SECTIONS, SECTION_TASKS as EXAM_TASKS } from '../data/examPrep'
 import { EXAM_SCHEMA } from '../data/examPrep/schema'
@@ -1298,13 +1298,17 @@ function WarmUp({ section, onNext }: { section: PracticeSection; onNext: (id: st
   )
 }
 
-function SectionView({ section, onNext, linked = false }: { section: PracticeSection; onNext: (id: string) => void; /** the address points at a task of this section */ linked?: boolean }) {
+function SectionView({ section, onNext, chosen }: { section: PracticeSection; onNext: (id: string) => void; /** set while this is the one topic shown; a new object each time the learner is brought here */ chosen: object | null }) {
   const book = useBook()
   const useProgress = book.useProgress
   const known = useProgress((p) => p.known.includes(section.id))
-  const [opened, setOpened] = useState(false)
+  const [opened, setOpened] = useState(chosen !== null)
+  // Asked for by name (the list, a link): shown unfolded, even when marked as known.
+  useEffect(() => {
+    if (chosen) setOpened(true)
+  }, [chosen])
   const tasks = tasksOf(section)
-  const open = !known || opened || linked
+  const open = !known || opened
   return (
     <section id={`section-${section.id}`} data-section={section.id} className="space-y-4" style={{ scrollMarginTop: 64 }}>
       <div className="flex items-center gap-2 flex-wrap pb-2" style={{ borderBottom: '1px solid var(--line)' }}>
@@ -1407,64 +1411,75 @@ function Page() {
   const next = nextTask(SECTION_TASKS, progress)
   const sectionsDone = practiceSections(SECTION_TASKS, progress)
   const main = useRef<HTMLDivElement>(null)
-  const [active, setActive] = useState(() => practiceFromHash(location.hash)?.at ?? SECTIONS[0].id)
+  // One topic or all of them, from the address (`&at=joins`, `&task=<id>`). `moved`: the learner was brought here, so scroll.
+  const [view, setView] = useState<PracticeView & { anchor?: string; moved?: boolean }>(() => practiceView(location.hash, SECTION_TASKS))
+  const topic = view.topic
   const [tablesOpen, setTablesOpen] = useState(false)
   const tablesBlock = useMemo(() => SECTIONS.flatMap((s) => s.blocks).find((b): b is PracticeTables => b.kind === 'tables'), [SECTIONS])
-  // `&task=<id>`: one task of this page, linked from a slide or a QR code. An id the page does not have is ignored.
-  const sectionWith = (id: string | null) => (id ? (SECTIONS.find((s) => tasksOf(s).some((t) => t.id === id))?.id ?? null) : null)
-  const [linked, setLinked] = useState(() => {
-    const task = linkedTaskFromHash(location.hash)
-    return sectionWith(task) ? { task: task!, section: sectionWith(task)! } : null
-  })
-  const shown = useMemo(() => SECTIONS.filter((s) => !progress.hideKnown || !progress.known.includes(s.id) || s.id === linked?.section), [progress.hideKnown, progress.known, linked])
+  const sectionWith = (id: string) => SECTIONS.find((s) => tasksOf(s).some((t) => t.id === id))?.id ?? null
+  const shown = useMemo(() => SECTIONS.filter((s) => !progress.hideKnown || !progress.known.includes(s.id) || s.id === topic), [SECTIONS, progress.hideKnown, progress.known, topic])
 
   // Python takes a few seconds to start: have it ready before the first Run.
   useEffect(() => {
     if (book.kind === 'python') startPython()
   }, [book.kind])
 
-  const toSection = (id: string) => document.getElementById(`section-${id}`)?.scrollIntoView()
-  const toTask = (id: string) => document.getElementById(`task-${id}`)?.scrollIntoView()
+  /** Shows one topic, or all (null), as a new history entry, so Back returns to what was shown before. */
+  const go = (to: { topic: string | null; task?: string; anchor?: string }) => {
+    const next = { topic: to.topic, task: to.task ?? null }
+    const url = location.pathname + location.search + hashWithView(location.hash, next, book.kind)
+    // the same topic again (a double click) adds nothing to the history
+    if (to.topic === topic) history.replaceState(null, '', url)
+    else history.pushState(null, '', url)
+    setView({ ...next, anchor: to.anchor, moved: true })
+  }
+  const toTask = (id: string) => {
+    const home = sectionWith(id)
+    if (topic && home && home !== topic) go({ topic: home, task: id })
+    else document.getElementById(`task-${id}`)?.scrollIntoView()
+  }
+  /** "Where was it" and hint links: the note may be in a topic that is not shown. */
+  const jump = (intro: TermIntro) => {
+    if (topic && intro.sectionId !== topic) go({ topic: intro.sectionId, anchor: intro.anchor })
+    else jumpTo(intro)
+  }
 
-  // Opened on a section's address: go there once, before the list starts following the scroll
-  // (the top section is in view at first, and would take over the address).
-  const settled = useRef(false)
+  // The address says what is shown: an id the page does not have is dropped, a task's link gains its topic.
   useEffect(() => {
-    const at = practiceFromHash(location.hash)?.at
-    if (at && !linked) toSection(at)
-    if (linked) return
-    const done = setTimeout(() => (settled.current = true), 300)
-    return () => clearTimeout(done)
-  }, [])
+    if (practiceFromHash(location.hash)?.kind !== book.kind) return
+    history.replaceState(null, '', location.pathname + location.search + hashWithView(location.hash, view, book.kind))
+  }, [view])
 
-  // Go to the linked task. Editors above it are made as they come near and change the page's height, so it is
-  // brought back a few times, until the learner scrolls, taps or types.
-  useEffect(() => {
-    if (!linked) return
-    settled.current = false
-    setActive(linked.section)
-    let touched = false
-    const touch = () => (touched = true)
-    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
-    for (const e of events) window.addEventListener(e, touch, { passive: true })
-    const timers = [0, 150, 500, 1200].map((ms) => setTimeout(() => void (touched || toTask(linked.task)), ms))
-    timers.push(setTimeout(() => (settled.current = true), 1500))
-    return () => {
-      timers.forEach(clearTimeout)
-      for (const e of events) window.removeEventListener(e, touch)
-    }
-  }, [linked])
-
-  // A second link opened in the same tab.
+  // Back, Forward, or a second link opened in the same tab.
   useEffect(() => {
     const follow = () => {
-      const task = linkedTaskFromHash(location.hash)
-      const section = sectionWith(task)
-      if (task && section) setLinked({ task, section })
+      if (practiceFromHash(location.hash)?.kind !== book.kind) return
+      const next = practiceView(location.hash, SECTION_TASKS)
+      setView((v) => (v.topic === next.topic && v.task === next.task ? v : { ...next, moved: true }))
     }
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
   }, [])
+
+  // Go to the linked task or note; without one, a new view starts at its top. Editors above the target are made as they
+  // come near and change the page's height, so it is brought back a few times, until the learner scrolls, taps or types.
+  useEffect(() => {
+    const target = view.task ? `task-${view.task}` : view.anchor
+    if (!target) {
+      if (view.moved && main.current) main.current.scrollTop = 0
+      return
+    }
+    const bring = () => (document.getElementById(target) ?? document.getElementById(`section-${view.topic}`))?.scrollIntoView()
+    let touched = false
+    const touch = () => (touched = true)
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+    for (const e of events) window.addEventListener(e, touch, { passive: true })
+    const timers = [0, 150, 500, 1200].map((ms) => setTimeout(() => void (touched || bring()), ms))
+    return () => {
+      timers.forEach(clearTimeout)
+      for (const e of events) window.removeEventListener(e, touch)
+    }
+  }, [view])
 
   // Back from the canvas ("Back to ... practice", or the browser's Back): the scroll position is put back. Editors above come near and change
   // the page's height, so it is set a few times, until the learner scrolls, taps or types.
@@ -1483,21 +1498,6 @@ function Page() {
     }
   }, [])
 
-  // The section being read: marked in the list and kept in the address.
-  useEffect(() => {
-    const seen = new IntersectionObserver(
-      (entries) => {
-        const hit = entries.find((e) => e.isIntersecting)?.target.getAttribute('data-section')
-        if (!hit || !settled.current) return
-        setActive(hit)
-        history.replaceState(null, '', location.pathname + location.search + hashWithPractice(location.hash, hit, book.kind))
-      },
-      { root: main.current, rootMargin: '-15% 0px -80% 0px' },
-    )
-    main.current?.querySelectorAll('[data-section]').forEach((el) => seen.observe(el))
-    return () => seen.disconnect()
-  }, [shown])
-
   const statusOf = (s: PracticeSection) => {
     const ids = tasksOf(s).map((t) => t.id)
     return { known: progress.known.includes(s.id), done: ids.filter((t) => progress.solved.includes(t)).length, total: ids.length }
@@ -1507,7 +1507,7 @@ function Page() {
   const [menu, setMenu] = useState<{ at: { x: number; y: number }; items: MenuItem[] } | null>(null)
   const openMenu = (at: { x: number; y: number }, items: MenuItem[]) => setMenu({ at, items })
   const sectionItems = (s: PracticeSection, known: boolean): MenuItem[] => [
-    ['Go to this section', () => toSection(s.id)],
+    ['Show only this topic', () => go({ topic: s.id })],
     ...(tasksOf(s).length ? ([[known ? 'Back to not known' : 'Mark as known', () => useProgress.setState((p) => ({ known: toggled(p.known, s.id) }))]] as MenuItem[]) : []),
   ]
   const sectionMenu = (s: PracticeSection, known: boolean) => ({
@@ -1517,12 +1517,34 @@ function Page() {
     },
   })
 
+  const total = counts.solved + counts.known + counts.left
+  const inTopic = SECTION_TASKS.find((s) => s.id === topic)
+  const around = topic ? topicNeighbours(shown.map((s) => s.id), topic) : null
+  const prevTopic = SECTIONS.find((s) => s.id === around?.prev)
+  const nextTopic = SECTIONS.find((s) => s.id === around?.next)
+
   return (
     <MenuContext.Provider value={openMenu}>
+    <JumpContext.Provider value={jump}>
     <div className="absolute inset-0 z-30 flex min-w-0" style={{ background: 'var(--bg)' }} data-testid="sql-practice">
       {/* 320: the Tables panel (md:w-80), when it is open beside the text */}
       <PracticeNav reserved={tablesOpen && tablesBlock ? 320 : 0}>
         <ul className="m-0 p-0 list-none flex-1">
+          <li>
+            <button
+              className="w-full text-left flex items-baseline gap-1.5 px-2 py-1.5 rounded-md"
+              style={topic === null ? { background: 'var(--accent-soft)', fontWeight: 600 } : undefined}
+              aria-current={topic === null ? 'true' : undefined}
+              onClick={() => go({ topic: null })}
+              data-testid="all-topics"
+            >
+              <span className="w-5 shrink-0" />
+              <span className="flex-1 min-w-0 break-words">All topics</span>
+              <span className="shrink-0 tabular-nums" style={{ color: 'var(--muted)', fontSize: 12 }}>
+                {counts.solved}/{total}
+              </span>
+            </button>
+          </li>
           {SECTIONS.map((s) => {
             const st = statusOf(s)
             return (
@@ -1535,9 +1557,9 @@ function Page() {
                 <button
                   {...sectionMenu(s, st.known)}
                   className="w-full text-left flex items-baseline gap-1.5 px-2 py-1.5 rounded-md"
-                  style={s.id === active ? { background: 'var(--accent-soft)', fontWeight: 600 } : { color: st.known ? 'var(--muted)' : undefined }}
-                  aria-current={s.id === active ? 'true' : undefined}
-                  onClick={() => toSection(s.id)}
+                  style={s.id === topic ? { background: 'var(--accent-soft)', fontWeight: 600 } : { color: st.known ? 'var(--muted)' : undefined }}
+                  aria-current={s.id === topic ? 'true' : undefined}
+                  onClick={() => go({ topic: s.id })}
                 >
                   <span className="w-5 shrink-0 tabular-nums" style={{ color: 'var(--muted)' }}>
                     {s.n}
@@ -1562,8 +1584,9 @@ function Page() {
         <header className="sticky top-0 z-20 px-4 py-2 flex items-center gap-2 flex-wrap" style={{ background: 'var(--panel)', borderBottom: '1px solid var(--line)' }}>
           <div className="flex-1 min-w-[10rem]">
             <div className="font-semibold">{book.title}</div>
-            <div style={{ color: 'var(--muted)', fontSize: 12 }}>
-              {counts.solved} solved · {counts.known} known · {counts.left} left
+            <div style={{ color: 'var(--muted)', fontSize: 12 }} data-testid="practice-counter">
+              {inTopic && (inTopic.taskIds.length ? `This topic ${practiceCounts([inTopic], progress).solved} / ${inTopic.taskIds.length} solved · ` : 'This topic has no tasks · ')}
+              All topics {counts.solved} / {total} solved · {counts.known} known · {counts.left} left
             </div>
           </div>
           {book.kind === 'exam' && <RestoreButton header />}
@@ -1583,7 +1606,8 @@ function Page() {
         </header>
         {(book.kind === 'sql' || book.kind === 'exam') && <SqlSwitch current={book.kind} />}
         <div className="md:hidden px-4 pt-3">
-          <select className="field w-full" aria-label="Go to section" value={active} onChange={(e) => toSection(e.target.value)}>
+          <select className="field w-full" aria-label="Go to section" value={topic ?? ''} onChange={(e) => go({ topic: e.target.value || null })}>
+            <option value="">All topics</option>
             {SECTIONS.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.n} {s.title}
@@ -1593,10 +1617,12 @@ function Page() {
           <RecallSearch id="narrow" />
         </div>
         <div className="max-w-5xl mx-auto px-4 py-4 space-y-8">
-          <p className={`m-0 ${READABLE}`} style={{ color: 'var(--muted)' }}>
-            {book.intro}
-          </p>
-          {(book.kind === 'sql' || book.kind === 'exam') && (
+          {!topic && (
+            <p className={`m-0 ${READABLE}`} style={{ color: 'var(--muted)' }}>
+              {book.intro}
+            </p>
+          )}
+          {!topic && (book.kind === 'sql' || book.kind === 'exam') && (
             <div className={READABLE}>
               <TsqlSupportPanel where={book.kind === 'sql'} />
             </div>
@@ -1613,12 +1639,30 @@ function Page() {
             </div>
           )}
           {shown.map((s) => (
-            <div key={s.id} className="space-y-4">
+            // The other topics are hidden, not removed: what was run in them is still there on the way back.
+            <div key={s.id} className="space-y-4" hidden={topic !== null && s.id !== topic}>
               {s.part && <div className="pt-2 text-xl font-semibold">{s.part}</div>}
-              <SectionView section={s} onNext={toTask} linked={linked?.section === s.id} />
+              <SectionView section={s} onNext={toTask} chosen={topic === s.id ? view : null} />
             </div>
           ))}
-          {book.outro && (
+          {topic && (
+            <nav aria-label="Other topics" className="flex flex-wrap items-center gap-2 pt-3" style={{ borderTop: '1px solid var(--line)' }} data-testid="topic-pager">
+              {prevTopic && (
+                <button className="btn max-w-full" onClick={() => go({ topic: prevTopic.id })} data-testid="prev-topic">
+                  <ArrowLeft size={14} className="shrink-0" /> <span className="truncate">Previous: {prevTopic.title}</span>
+                </button>
+              )}
+              <button className="btn btn-ghost" onClick={() => go({ topic: null })}>
+                All topics
+              </button>
+              {nextTopic && (
+                <button className="btn btn-primary max-w-full ml-auto" onClick={() => go({ topic: nextTopic.id })} data-testid="next-topic">
+                  <span className="truncate">Next: {nextTopic.title}</span> <ArrowRight size={14} className="shrink-0" />
+                </button>
+              )}
+            </nav>
+          )}
+          {book.outro && !nextTopic && (
             <p className={`m-0 ${READABLE}`} style={{ color: 'var(--muted)' }}>
               {book.outro}
             </p>
@@ -1651,6 +1695,7 @@ function Page() {
       )}
       {menu && <Menu items={menu.items} at={menu.at} close={() => setMenu(null)} />}
     </div>
+    </JumpContext.Provider>
     </MenuContext.Provider>
   )
 }
