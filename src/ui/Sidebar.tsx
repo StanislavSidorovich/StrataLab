@@ -5,7 +5,7 @@
 import { insertAtCursor } from './SqlEditor'
 import { createContext, useContext, useRef, useState } from 'react'
 import { CheckSquare, CornerDownLeft, ChevronDown, ChevronRight, ClipboardPaste, Database, DatabaseZap, Eye, Folder, FolderPlus, Library, Loader2, MoreHorizontal, Network, RefreshCw, Search, Sparkles, Store, Table2, Upload, X } from 'lucide-react'
-import { RESERVED_IDS, addTab, copySchemaToPostgres, newPythonNotebookForTable, newPythonNotebookOn, downloadBackup, dropPgObject, dependentsOf, exportDatasetCsv, dropDataset, dropObjects, enqueueFiles, hasDemoTables, hideDemo, loadDemo, newDataset, openAndRun, openAsModel, openCatalog, openDataset, openGenerate, openGuide, openMove, openPractice, openTables, ownTables, pasteTableFromClipboard, refreshTree, renameDataset, renameObject, restoreBackup, useLab } from './store'
+import { RESERVED_IDS, addTab, copySchemaToPostgres, newPythonNotebookForTable, newPythonNotebookOn, downloadBackup, dropPgObject, dependentsOf, exportDatasetCsv, dropDataset, dropObjects, enqueueFiles, hasDemoTables, hideDemo, loadDemo, newDataset, openAndRun, openAsModel, openCatalog, openDataset, openGenerate, openGuide, openMove, newDatabaseQuery, openPractice, openTables, ownTables, pasteTableFromClipboard, refreshTree, renameDataset, renameObject, restoreBackup, useLab } from './store'
 import { isOwnSchema } from '../core/ownDatasets'
 import { qualifiedName } from '../core/sql'
 import { isServiceTable, treeMatch, type TreeMatch } from '../core/tree'
@@ -73,6 +73,7 @@ export function Sidebar() {
   const demoTables = all.filter((t) => t.schema === DEMO_SCHEMA)
   const hasDemo = demoHere && !demoHidden
   const schemas = useLab((s) => s.schemas)
+  const databases = useLab((s) => s.databases)
   const empty = tables.filter((t) => t.kind === 'table' && t.rows === 0)
   const backup = useLab((s) => s.backup)
   const [search, setSearch] = useState('')
@@ -122,7 +123,10 @@ export function Sidebar() {
   const shownDemo = matching(demoTables, search)
   // While searching, only folders with a match; otherwise every one, empty ones too (yours, waiting for tables).
   const inTree = all.filter((t) => !isServiceTable(t.schema, t.name))
-  const shownSchemas = schemas.map((s) => [s, matching(inTree.filter((t) => t.schema === s), search)] as const).filter(([, list]) => !searching || list.length > 0)
+  const folders = schemas.map((s) => [s, matching(inTree.filter((t) => t.schema === s), search)] as const).filter(([, list]) => !searching || list.length > 0)
+  // A database (CREATE DATABASE in a T-SQL tab) is a folder like a dataset, under its own heading.
+  const shownDatabases = folders.filter(([s]) => databases.includes(s))
+  const shownSchemas = folders.filter(([s]) => !databases.includes(s))
 
   return (
     <aside className="h-full flex flex-col" style={{ background: 'var(--panel)', borderRight: '1px solid var(--line)' }}>
@@ -214,7 +218,7 @@ export function Sidebar() {
             {demoHidden && demoHere && ' The demo shop is hidden: Sample datasets shows it again.'}
           </p>
         )}
-        {searching && shown.length === 0 && shownSchemas.length === 0 && (
+        {searching && shown.length === 0 && folders.length === 0 && (
           <p className="px-3 py-2" style={{ color: 'var(--muted)' }}>
             Nothing called “{search.trim()}”, and no column by that name.
           </p>
@@ -228,6 +232,17 @@ export function Sidebar() {
         {shown.map(([t, m]) => (
           <TableNode key={t.name} t={t} match={searching ? m : undefined} />
         ))}
+        {shownDatabases.length > 0 && (
+          <>
+            <div className="px-3 pt-4 pb-1 flex items-center gap-2 font-semibold" style={{ color: 'var(--muted)', fontSize: 11, letterSpacing: 0.4 }} title="Made with CREATE DATABASE in a T-SQL tab">
+              <Database size={13} className="shrink-0" />
+              <span className="whitespace-nowrap">DATABASES ({shownDatabases.length})</span>
+            </div>
+            {shownDatabases.map(([s, list]) => (
+              <SchemaNode key={s} schema={s} database tables={inTree.filter((t) => t.schema === s)} shown={searching ? list : undefined} />
+            ))}
+          </>
+        )}
         {(!searching || shownSchemas.length > 0) && engine.status === 'ready' && (
           <div className="px-3 pt-4 pb-1 flex items-center gap-2 font-semibold" style={{ color: 'var(--muted)', fontSize: 11, letterSpacing: 0.4 }}>
             <Library size={13} className="shrink-0" />
@@ -328,8 +343,8 @@ function DemoGroup({ tables, total, searching }: { tables: [TableInfo, TreeMatch
  * A dataset: a folder with its tables. A catalog one's menu opens its starter query, reloads or
  * removes it; one of the user's takes files (from the menu, or dropped on it), is renamed, removed.
  */
-function SchemaNode({ schema, tables, shown }: { schema: string; tables: TableInfo[]; shown?: [TableInfo, TreeMatch][] }) {
-  const own = isOwnSchema(schema, RESERVED_IDS)
+function SchemaNode({ schema, tables, shown, database }: { schema: string; tables: TableInfo[]; shown?: [TableInfo, TreeMatch][]; database?: boolean }) {
+  const own = database || isOwnSchema(schema, RESERVED_IDS)
   const [userOpen, setOpen] = useState(own && tables.length === 0)
   // While searching, a folder with matches is open and shows only them.
   const open = userOpen || !!shown
@@ -349,9 +364,10 @@ function SchemaNode({ schema, tables, shown }: { schema: string; tables: TableIn
           ['Reload (undo my changes)…', () => confirm(`Load ${d.title} again? Changes made to its tables are lost.`) && void openDataset(d, true)],
         ] as MenuItem[])
       : ([
+          ...(database ? [['New T-SQL query', () => newDatabaseQuery(schema)]] : []),
           ['Add CSV / Excel…', () => pickFilesFor(undefined, schema)],
           ...(empty.length ? [['Generate sample rows…', () => void openGenerate(undefined, schema)]] : []),
-          ['Rename…', () => void renameDataset(schema)],
+          ...(database ? [] : [['Rename…', () => void renameDataset(schema)]]),
         ] as [string, () => void][])),
     ...(hasTables
       ? ([
@@ -364,8 +380,15 @@ function SchemaNode({ schema, tables, shown }: { schema: string; tables: TableIn
         ] as MenuItem[])
       : []),
     [
-      'Remove from this browser…',
-      () => confirm(tables.length ? `Remove ${d?.title ?? schema} and its ${tables.length} tables from this browser?` : `Remove the empty dataset ${schema}?`) && void dropDataset(schema),
+      database ? 'Drop database…' : 'Remove from this browser…',
+      () =>
+        confirm(
+          database
+            ? `Drop the database ${schema} with its ${tables.length} tables, procedures and triggers?`
+            : tables.length
+              ? `Remove ${d?.title ?? schema} and its ${tables.length} tables from this browser?`
+              : `Remove the empty dataset ${schema}?`,
+        ) && void dropDataset(schema),
     ],
   ]
   return (
@@ -391,15 +414,15 @@ function SchemaNode({ schema, tables, shown }: { schema: string; tables: TableIn
         <button className="p-0.5" onClick={() => setOpen(!open)} aria-label={open ? 'Collapse' : 'Expand'}>
           {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         </button>
-        <Folder size={14} style={{ color: 'var(--accent)' }} className="shrink-0" />
+        {database ? <Database size={14} style={{ color: 'var(--accent)' }} className="shrink-0" /> : <Folder size={14} style={{ color: 'var(--accent)' }} className="shrink-0" />}
         <button
           className="truncate text-left flex-1"
           onClick={() => setOpen(!open)}
-          title={own ? `Your dataset ${schema}: its tables are ${schema}.table_name; drop files here to add tables` : `${d?.title ?? schema}: tables are in the schema ${schema} (${schema}.table_name)`}
+          title={database ? `Database ${schema}: in a T-SQL tab, USE ${schema}; elsewhere its tables are ${schema}.table_name` : own ? `Your dataset ${schema}: its tables are ${schema}.table_name; drop files here to add tables` : `${d?.title ?? schema}: tables are in the schema ${schema} (${schema}.table_name)`}
         >
           {schema}
         </button>
-        {own && (
+        {own && !database && (
           <span className="shrink-0 px-1 rounded" style={{ background: 'var(--panel-2)', color: 'var(--muted)', fontSize: 10 }} title="Your own dataset (not a sample one)">
             my
           </span>

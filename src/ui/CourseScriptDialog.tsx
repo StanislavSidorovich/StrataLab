@@ -93,13 +93,13 @@ export const STEPS: Step[] = [
   },
   {
     title: 'Notes: where Lab differs',
-    text: 'The T-SQL → DuckDB view (next to Result, or Show translation above the editor) shows each statement as DuckDB runs it, with a note wherever Lab does something SQL Server would do differently: CREATE DATABASE and USE are left out, IDENTITY becomes a sequence. Read the notes before you trust a surprise.',
+    text: 'The T-SQL → DuckDB view (next to Result, or Show translation above the editor) shows each statement as DuckDB runs it, with a note wherever Lab does something SQL Server would do differently: a database becomes a schema of its own, IDENTITY becomes a sequence. Read the notes before you trust a surprise.',
     shot: 'course-script-5',
     alt: 'The T-SQL → DuckDB view with both sides and the note on CREATE DATABASE',
   },
   {
     title: 'Start over',
-    text: "A script's tables stay in this browser, so running a CREATE TABLE script twice says the table is already there. Begin the script with DROP TABLE IF EXISTS (children first), or remove the tables from the tree on the left (Drop table… in a table's ⋯ menu, or the dataset's ⋯ menu when the script made one). Procedures and triggers go with DROP PROCEDURE and DROP TRIGGER.",
+    text: "A script's tables stay in this browser. A script that begins by dropping and making its database (DROP DATABASE, CREATE DATABASE, USE) starts from a clean slate every time. Without that, running it twice says the table is already there: drop the database or the tables from the tree on the left (their ⋯ menus), or begin the script with DROP TABLE IF EXISTS, children first.",
     shot: 'course-script-6',
     alt: "A table's ⋯ menu in the tree, with Drop table",
   },

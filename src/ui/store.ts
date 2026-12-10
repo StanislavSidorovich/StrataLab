@@ -8,7 +8,8 @@ import { loadCatalog, type TableInfo } from '../db/catalog'
 import { closeSource, createTable, openSource, type ImportSource } from '../db/importer'
 import { constraintHint, dialectHints, sqlNameHint, sqlServerError, type DialectHint } from '../core/dialect'
 import { fkCommentSql } from '../core/fkActions'
-import { qualifiedName, quoteIdent, sqlName, uniqueName } from '../core/sql'
+import { qualifiedName, quoteIdent, quoteString, sqlName, uniqueName } from '../core/sql'
+import { DatabaseError, listDatabases, parseDatabaseOp, runDatabaseOp, searchPathSql, type DatabaseEngine, type DbSession } from '../core/databases'
 import { looksLikeTable } from '../core/editorFiles'
 import { DEMO_SCHEMA, DEMO_SQL, DEMO_TABLES, SEARCH_PATH_SQL, WELCOME_SQL } from '../data/demo'
 import { prepareDemoSchema } from '../db/demo'
@@ -122,6 +123,8 @@ export interface QueryTab {
   dialect?: Dialect
   /** a practice task's tab: the task's id (src/data/practice.ts) */
   task?: string
+  /** a T-SQL tab: the database its last USE chose (src/core/databases.ts); missing: master */
+  database?: string
   /** a Python tab: the learner's "Decisions so far" note for the AI helper (kept with the tab, sent with each request, written into the notebook) */
   decisions?: string
 }
@@ -231,6 +234,8 @@ interface State {
   tables: TableInfo[]
   /** every schema but main, empty ones too: the catalog datasets and the user's own */
   schemas: string[]
+  /** the schemas that are databases (CREATE DATABASE in a T-SQL tab) */
+  databases: string[]
   move: MoveState | null
   scriptDataset: ScriptDatasetAsk | null
   tabs: QueryTab[]
@@ -491,6 +496,7 @@ export const useLab = create<State>(() => ({
   },
   tables: [],
   schemas: [],
+  databases: [],
   move: null,
   scriptDataset: null,
   ...loadTabs(),
@@ -694,9 +700,9 @@ export async function initEngine() {
 }
 
 export async function refreshCatalog() {
-  const [tables, schemas] = await Promise.all([loadCatalog(), listSchemas()])
+  const [tables, schemas, databases] = await Promise.all([loadCatalog(), listSchemas(), listDatabases(databaseEngine)])
   // The demo shop has its own group in the tree, not a place among the datasets.
-  set({ tables, schemas: schemas.filter((x) => x !== DEMO_SCHEMA) })
+  set({ tables, schemas: schemas.filter((x) => x !== DEMO_SCHEMA), databases: databases.map((d) => d.name) })
 }
 
 /** The tree's Refresh: reads both databases again (changes made from another tab, say). */
@@ -740,6 +746,8 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
   let syncIdentity: string[] = []
   let keepFkActions: string[] = []
   if (dialect === 'tsql' && (needsInterpreter(sql) || (TRIGGER_WORDS.test(sql) && (await hasTriggers())))) return runInterpreted(tabId, sql, limit)
+  // A T-SQL tab runs in the database its last USE chose; every other tab in Lab's usual schemas.
+  const session = dialect === 'tsql' ? await tabSession(tabId) : { current: null }
   if (dialect === 'tsql') {
     const translated = await translate(tabId, sql)
     if (!translated) return
@@ -770,7 +778,9 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
     }
   }
   // Many new tables: into a dataset of their own rather than My tables (asked once per script and tab).
-  const made = tablesCreated(toRun)
+  // Not when they go into a database (the script's own CREATE DATABASE / USE, or the one the tab is in).
+  const usesDatabases = statements.some((st) => parseDatabaseOp(st))
+  const made = session.current || usesDatabases ? [] : tablesCreated(toRun)
   let into: string | null = null
   if (made.length >= DATASET_AT) {
     const answer = await chooseDataset(tabId, made, database)
@@ -796,7 +806,7 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
       // Tables made without a schema go to the first of the path (DuckDB keeps main on it too, which is why
       // the script's DROPs are given the dataset's name above).
       await query(`SET search_path = '${into}'`)
-    }
+    } else if (session.current) await query(searchPathSql(session.current))
     let table: Table | undefined
     let more = false
     // T-SQL tab: as in SSMS, a statement that fails does not stop the script; its error goes to `messages` and the next
@@ -805,11 +815,20 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
     let lastError: unknown = null
     for (const [i, st] of statements.entries()) {
       failedAt = statements.length > 1 ? i + 1 : 'unknown'
+      const database = dialect === 'tsql' ? parseDatabaseOp(st) : null
       try {
+        if (database) {
+          const note = await runDatabaseOp(database, session, databaseEngine).catch((e) => {
+            throw e instanceof DatabaseError ? new Error(`Msg ${e.number}: ${e.message}`) : e
+          })
+          if (note) addLog({ sql: st, ok: true, text: note })
+          continue
+        }
         const next = await queryLimited(st, tabId, isStopped, limit)
         if (!table || next.table.numCols > 0) ({ table, more } = next)
       } catch (e) {
-        if (dialect !== 'tsql' || statements.length === 1 || isCancelled(e) || (await inTransaction().catch(() => true))) throw e
+        // A USE that fails ends the script: what follows was meant for that database.
+        if (dialect !== 'tsql' || statements.length === 1 || database?.op === 'use' || isCancelled(e) || (await inTransaction().catch(() => true))) throw e
         const raw = String(e instanceof Error ? e.message : e)
         const server = sqlServerError(raw, st)
         messages.push(`Statement ${i + 1}: ${server ? `${server}\nDuckDB: ${raw.split('\n')[0]}` : raw.split('\n')[0]}`)
@@ -818,6 +837,7 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
       }
     }
     failedAt = null
+    if (!table && usesDatabases && !lastError) table = await query("SELECT 'Commands completed successfully.' AS Messages")
     if (!table) throw lastError ?? new Error('Nothing ran.')
     // IDENTITY columns loaded with their own ids: the next INSERT without an id goes on after the highest one.
     for (const st of syncIdentity) {
@@ -881,7 +901,50 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
       }
       await refreshCatalog()
     }
+    if (dialect === 'tsql') await leaveSession(tabId, session)
+    if (usesDatabases) await refreshCatalog()
   }
+}
+
+/** DuckDB as src/core/databases.ts asks it. */
+const databaseEngine: DatabaseEngine = {
+  rows: async (sql) => (await query(sql)).toArray().map((r) => Object.values(r.toJSON() as object)),
+  inTransaction: () => inTransaction(),
+}
+
+/** The database a T-SQL tab is in. One that was dropped since (another tab, the tree) puts the tab back in master. */
+async function tabSession(tabId: string): Promise<DbSession> {
+  const name = get().tabs.find((t) => t.id === tabId)?.database
+  if (!name) return { current: null }
+  const there = await query(`SELECT 1 FROM duckdb_schemas() WHERE database_name = current_database() AND lower(schema_name) = ${quoteString(name.toLowerCase())}`).catch(() => null)
+  if (there && !there.numRows) {
+    setTabDatabase(tabId, null)
+    addLog({ sql: `-- database ${name}`, ok: true, text: `The database ${name} is no longer there, so this tab is back in master.` })
+    return { current: null }
+  }
+  return { current: name }
+}
+
+/** After a Run: the tab keeps its database, and everything else goes on looking where it always does. */
+async function leaveSession(tabId: string, session: DbSession) {
+  setTabDatabase(tabId, session.current)
+  await query(SEARCH_PATH_SQL).catch(() => undefined)
+}
+
+export function setTabDatabase(tabId: string, database: string | null) {
+  set((s) => ({
+    tabs: s.tabs.map((t) => {
+      if (t.id !== tabId || (t.database ?? null) === database) return t
+      const { database: _old, ...rest } = t
+      return database ? { ...rest, database } : rest
+    }),
+  }))
+}
+
+/** The tree's “New T-SQL query” on a database. */
+export function newDatabaseQuery(name: string) {
+  addTab(`USE ${/^[A-Za-z_]\w*$/.test(name) ? name : `[${name}]`}\nGO\n\n`, name, 'tsql')
+  setTabDatabase(get().activeTab, name)
 }
 
 /**
@@ -899,10 +962,11 @@ async function runInterpreted(tabId: string, sql: string, limit: number) {
   let context: object | undefined
   const more = new WeakMap<object, boolean>()
   let wrote = false
+  const session = await tabSession(tabId)
   try {
     const r = await runTsqlScript(sql, {
       async translate(text, vars) {
-        context ??= (await tsqlContext({ sqlServerInts: true, referentialActions: true, inTransaction: transactionLeftOpen })) ?? {}
+        context ??= (await tsqlContext({ sqlServerInts: true, referentialActions: true, inTransaction: transactionLeftOpen, database: session })) ?? {}
         const out = await translateWith(text, { ...context, vars }, (progress) => putTranslation({ status: 'loading', progress }))
         for (const st of out)
           if (!known.has(st.source)) {
@@ -931,6 +995,7 @@ async function runInterpreted(tabId: string, sql: string, limit: number) {
       schemaChanged: () => {
         context = undefined
       },
+      database: session,
     })
     putTranslation({ status: 'done', statements: seen, ms: 0 })
     const ms = performance.now() - t0
@@ -951,6 +1016,7 @@ async function runInterpreted(tabId: string, sql: string, limit: number) {
     logRun(tabId, { sql, ok: false, text: error.split('\n')[0] })
   }
   const settled = await settleRun(sql, null)
+  await leaveSession(tabId, session)
   await checkpoint()
   if (wrote) await refreshCatalog()
   if (settled.note) addLog({ sql: '-- transaction', ok: true, text: settled.note })
@@ -1055,7 +1121,7 @@ export async function explainSql(tabId: string, sql: string) {
       if (!translated) throw new Error('the T-SQL could not be translated to DuckDB (see T-SQL → DuckDB)')
       const bad = translated.findIndex((st) => st.error)
       if (bad >= 0) throw new Error(`statement ${bad + 1}${translated[bad].refused ? '' : ' could not be read as T-SQL'}: ${translated[bad].error}`)
-      script = translated.map((st) => st.target).join(';\n')
+      script = translated.map((st) => st.target).filter((t) => !parseDatabaseOp(t ?? '')).join(';\n')
       notes.push('This is the plan of the DuckDB translation, which is what runs here. SQL Server makes its own plan for the T-SQL (in SSMS: Include Actual Execution Plan, Ctrl+M).')
     }
     const { statement, count } = lastStatement(script)
@@ -1069,7 +1135,9 @@ export async function explainSql(tabId: string, sql: string) {
       await startPostgres()
       plan = parsePgPlan(await explainPostgres(explain), analyze)
     } else {
-      const table = await queryCancellable(explain, tabId, () => stopped.has(tabId))
+      const session = dialect === 'tsql' ? await tabSession(tabId) : { current: null }
+      if (session.current) await query(searchPathSql(session.current))
+      const table = await queryCancellable(explain, tabId, () => stopped.has(tabId)).finally(() => (session.current ? query(SEARCH_PATH_SQL).catch(() => undefined) : undefined))
       // DuckDB: one row, the plan's JSON in the last column (explain_value / analyzed_plan).
       plan = parseDuckPlan(String(table.getChildAt(table.numCols - 1)?.get(0) ?? ''), analyze)
     }
@@ -1087,7 +1155,8 @@ export async function translate(tabId: string, sql: string): Promise<TranslatedS
   put({ status: 'loading', progress: 'download' })
   try {
     // The T-SQL tab computes with integers as SQL Server does (7 / 2 = 3); practice, lessons and homework don't.
-    const statements = await translateTsql(sql, (progress) => put({ status: 'loading', progress }), { sqlServerInts: true, referentialActions: true, inTransaction: transactionLeftOpen })
+    const database = { current: get().tabs.find((t) => t.id === tabId)?.database ?? null }
+    const statements = await translateTsql(sql, (progress) => put({ status: 'loading', progress }), { sqlServerInts: true, referentialActions: true, inTransaction: transactionLeftOpen, database })
     put({ status: 'done', statements, ms: performance.now() - t0 })
     return statements
   } catch (e) {
@@ -1818,9 +1887,18 @@ export function closeDatasetError() {
 }
 
 export async function dropDataset(id: string) {
-  await removeDataset(id)
+  // A database made with CREATE DATABASE goes with its procedures and triggers.
+  const database = get().databases.includes(id)
+  if (database) {
+    try {
+      await runDatabaseOp({ op: 'drop', name: id, ifExists: true }, { current: null }, databaseEngine)
+      await checkpoint()
+    } catch (e) {
+      set({ notice: `${id} was not removed: ${String(e instanceof Error ? e.message : e)}` })
+    }
+  } else await removeDataset(id)
   await refreshCatalog()
-  addLog({ sql: `DROP SCHEMA ${id} CASCADE`, ok: true, text: `${datasetById(id)?.title ?? id} removed` })
+  addLog({ sql: database ? `DROP DATABASE ${id}` : `DROP SCHEMA ${id} CASCADE`, ok: true, text: `${datasetById(id)?.title ?? id} removed` })
 }
 
 // ------------------------------------------------------------------ the user's own datasets

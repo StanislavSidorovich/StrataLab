@@ -5,6 +5,10 @@
 export const COURSE_SCRIPT_NAME = 'bike-shop.sql'
 
 export const COURSE_SCRIPT = `-- Bike shop: a made-up example of a course script (Quaera Lab guide)
+USE master;
+GO
+DROP DATABASE IF EXISTS bike_shop;  -- so the script can be run again
+GO
 CREATE DATABASE bike_shop;
 GO
 USE bike_shop;

@@ -1,7 +1,8 @@
 // What Lab's T-SQL runs, what runs with a difference from SQL Server, and what is not in Lab yet: one list for every
 // place a learner meets it (the T-SQL practice pages, the T-SQL tab's "What works" dialog, About, the link under an
 // unsupported statement's error). Checked 2026-12-09 (v0.110.0) by running each item through the real translator and
-// interpreter (Pyodide + DuckDB-WASM, as the tests do); the differences were also run on SQL Server 2025.
+// interpreter (Pyodide + DuckDB-WASM, as the tests do); the differences were also run on SQL Server 2025. Databases
+// added 2026-12-10 (v0.113.0, tests/tsqlDatabases.test.ts).
 // Keep an item here only when it is true today: when a gap closes, move it up and say so in ROADMAP.
 
 export type SupportGroup = { id: 'works' | 'differs' | 'not-yet'; title: string; items: string[] }
@@ -20,6 +21,7 @@ export const TSQL_SUPPORT: SupportGroup[] = [
       'INSERT, UPDATE, DELETE (also with a JOIN), TRUNCATE',
       'INSERT without a column list into a table with an IDENTITY column, DBCC CHECKIDENT (also RESEED)',
       'BEGIN TRAN, COMMIT, ROLLBACK',
+      'CREATE DATABASE, USE, DROP DATABASE, DB_ID and Database.dbo.Table: a script that drops and makes its database starts from a clean slate every time',
       "PowerDesigner's SQL Server scripts, with their if exists (… sysobjects …) drop guards and column descriptions",
       'Variables, IF / ELSE, WHILE, BREAK, CONTINUE, PRINT, @@ROWCOUNT',
       'Stored procedures (parameters, defaults, OUTPUT, RETURN) and functions (scalar and inline table)',
@@ -42,6 +44,8 @@ export const TSQL_SUPPORT: SupportGroup[] = [
       'Error numbers and wording follow SQL Server, without constraint and database names',
       'Integer division (7 / 2 = 3) follows SQL Server, except on columns of inserted and deleted inside a trigger',
       'MERGE runs but fires no triggers',
+      'A database is a schema of the one database in your browser: DROP DATABASE of the one in use works (SQL Server refuses it), and a name it does not have can still find a table made outside any database',
+      'A FOREIGN KEY or CHECK added with ALTER TABLE after the CREATE TABLE is not checked in a script with IF, variables or triggers (PowerDesigner scripts add their keys this way)',
       'SET IDENTITY_INSERT is not enforced: your own value for an IDENTITY column is kept even when it is OFF (SQL Server: Msg 544)',
       'A function with more than one statement runs on its own (SET @v = dbo.f(1)), not once per row inside a SELECT',
       'SELECT @s = @s + col FROM t keeps only the last row',
@@ -60,7 +64,6 @@ export const TSQL_SUPPORT: SupportGroup[] = [
       'Recursive CTEs (a WITH that refers to itself)',
       'The OUTPUT clause (OUTPUT inserted.id)',
       'ON UPDATE CASCADE',
-      'Names with a database: OtherDb.dbo.Table (Lab has one database; CREATE DATABASE and USE are skipped)',
       'System procedures and views: sp_help, sp_rename, sys.tables (INFORMATION_SCHEMA works)',
       'UPDATE, INSERT or DELETE through a view, and triggers on views',
       'DDL triggers, COLUMNS_UPDATED(), TRIGGER_NESTLEVEL()',

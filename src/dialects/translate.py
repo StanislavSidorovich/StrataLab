@@ -107,6 +107,9 @@ _DATABASE_LINE = re.compile(
     r"\A((?:\s|--[^\n]*(?=\n|\Z)|/\*.*?\*/)*?)(create\s+database|drop\s+database(?:\s+if\s+exists)?|use)\s+" + _DB_NAME + r"([ \t]+[^\n;]*)?[ \t]*;?[ \t]*(?:\r?\n|\Z)",
     _FLAGS,
 )
+# The T-SQL tab (context "databases") runs them instead: a database is a schema (src/core/databases.ts).
+_MORE_NAMES = re.compile(r"\s*,\s*" + _DB_NAME)
+_ONLY_COMMENT = re.compile(r"\s*(?:--.*|/\*.*?\*/\s*)?$", re.DOTALL)
 _CLUSTERED = re.compile(r"\b(?:non)?clustered\b[ \t]*", re.IGNORECASE)
 _COMMENTS = re.compile(r"--[^\n]*|/\*.*?\*/", re.DOTALL)
 
@@ -297,8 +300,10 @@ def _remember_fk(child, ref, actions):
 
 
 def _plain(table):
-    """A table's DuckDB name without alias, dbo left out."""
+    """A table's DuckDB name without alias, dbo left out; a table of the current database is named with it."""
     t = exp.Table(this=table.this.copy(), db=table.args["db"].copy() if table.args.get("db") and table.db.lower() != "dbo" else None)
+    if t.args.get("db") is None and _STATE["database"]:
+        t.set("db", _current_identifier())
     return t.sql(dialect="duckdb")
 
 
@@ -321,7 +326,7 @@ def _parent_key(table):
     if table.args.get("db"):
         return key
     known = {fk["parent"] for fk in _STATE["fks"] + _STATE["db_fks"]} | set(_STATE["pks"])
-    for schema in ("main", "demo"):
+    for schema in _default_schemas():
         k = f"{schema}.{table.name.lower()}"
         if k in known:
             return k
@@ -573,6 +578,8 @@ def _sequences(tree, notes, identity):
             # SCOPE_IDENTITY() / IDENT_CURRENT() find it in the table's schema. dbo. means the default schema here.
             owner = tree.this.this.args.get("db")
             prefix = f"{owner.sql(dialect='duckdb')}." if owner is not None and owner.name.lower() != "dbo" and not tree.this.this.args.get("catalog") else ""
+            if not prefix and _STATE["database"]:
+                prefix = f"{_current_identifier().sql(dialect='duckdb')}."
             seq = f"{prefix}{table}_{col.name}_seq"
             _STATE["seqs"][key] = (seq, col.name.lower())
             generated = isinstance(kind, exp.GeneratedAsIdentityColumnConstraint)
@@ -583,6 +590,8 @@ def _sequences(tree, notes, identity):
                 name = tree.this.this.copy()
                 if name.args.get("db") and name.db.lower() == "dbo" and not name.args.get("catalog"):
                     name.set("db", None)
+                if not name.args.get("db") and _STATE["database"]:
+                    name.set("db", _current_identifier())
                 identity.append({"sequence": seq, "table": name.sql(dialect="duckdb"), "column": col.this.sql(dialect="duckdb")})
             out.append(f"CREATE OR REPLACE SEQUENCE {seq} START {start.name if start is not None else 1} INCREMENT {step.name if step is not None else 1}")
             c.replace(exp.ColumnConstraint(kind=exp.DefaultColumnConstraint(this=exp.func("nextval", exp.Literal.string(seq)))))
@@ -602,10 +611,11 @@ def _fix(tree, notes):
     for node in reversed(adds):
         if _is_text(node.this) or _is_text(node.expression):
             node.replace(exp.DPipe(this=node.this, expression=node.expression, safe=True))
-    # dbo.orders: the user's tables live in DuckDB's main schema.
+    # dbo.orders: the user's tables live in DuckDB's main schema (or the current database's, on the search path).
     for t in tree.find_all(exp.Table):
         if t.args.get("db") and t.db.lower() == "dbo" and not t.args.get("catalog"):
             t.set("db", None)
+    _drops_stay_home(tree)
     # CONVERT(varchar(10), d, 120), CAST(x AS NVARCHAR(5)): SQL Server cuts the text to that
     # length (the usual way to get 'yyyy-mm-dd'); DuckDB's VARCHAR has no length, so left(…, n).
     for node in reversed(list(tree.find_all(exp.Cast, exp.TryCast, exp.Convert))):
@@ -704,14 +714,91 @@ def _note(text):
 
 
 def _peel_databases(text):
-    """(text without leading CREATE DATABASE / USE lines, names of the databases they named)."""
+    """(text without leading CREATE DATABASE / USE lines, [(keywords, name, the rest of the line)] of those)."""
     names = []
     while True:
         m = _DATABASE_LINE.match(text)
-        if not m or (m.group(2).lower() == "use" and m.group(4)):
+        if not m or (m.group(2).lower() == "use" and not _ONLY_COMMENT.match(m.group(4) or "")):
             return text, names
-        names.append((m.group(2), m.group(3).strip("[]\"")))
+        names.append((m.group(2), m.group(3).strip("[]\""), m.group(4) or ""))
         text = m.group(1) + text[m.end():]
+
+
+def _database_entries(dbs, at):
+    """The T-SQL tab: one entry per CREATE DATABASE / DROP DATABASE / USE, which Lab runs itself, and what the
+    rest of the script is translated with (the current database, the databases there are)."""
+    out = []
+    for kw, name, rest in dbs:
+        words = kw.lower().split()
+        op = words[0]
+        names = [name]
+        if op == "drop":
+            while True:
+                more = _MORE_NAMES.match(rest)
+                if not more:
+                    break
+                names.append(more.group(1).strip("[]\""))
+                rest = rest[more.end():]
+        for n in names:
+            key = n.lower()
+            if op == "create":
+                _STATE["databases"].setdefault(key, n)
+                note = f"CREATE DATABASE {n}: in Lab a database is a schema of its own, so its tables, procedures and triggers are apart from every other database's."
+            elif op == "drop":
+                _STATE["databases"].pop(key, None)
+                if (_STATE["database"] or "").lower() == key:
+                    _STATE["database"] = None
+                note = f"DROP DATABASE {n}: Lab drops the database's schema with everything in it."
+            else:
+                _STATE["database"] = None if key in _SYSTEM_DATABASES else _STATE["databases"].get(key, n)
+                note = f"USE {n}: names without a database are looked up in {n} from here on, in this tab." if _STATE["database"] else f"USE {n}: back to the default database (Lab's own tables)."
+            shown = n.replace("'", "''")
+            guard = ", 'if exists'" if len(words) > 2 else ""
+            entry = {"source": f"{kw} {n}", "at": at, "target": f"LAB_DATABASE('{op}', '{shown}'{guard})", "notes": [note], "error": None}
+            if op != "drop":
+                entry["database"] = n
+            out.append(entry)
+    return out
+
+
+_SYSTEM_DATABASES = ("master", "tempdb", "model", "msdb", "main")
+
+
+def _three_part(tree):
+    """db.dbo.table in the T-SQL tab: the table of that database's schema. Returns the SQL that raises SQL Server's
+    error when there is no such database."""
+    if not _STATE["databases_on"]:
+        return None
+    for t in tree.find_all(exp.Table):
+        cat = t.args.get("catalog")
+        if not cat:
+            continue
+        found = _STATE["databases"].get(cat.name.lower())
+        if found is None or t.db.lower() not in ("", "dbo"):
+            shown = ".".join(x for x in (cat.name, t.db, t.name) if x).replace("'", "''")
+            return f"SELECT error('Msg 208: Invalid object name ''{shown}''.')"
+        t.set("db", exp.to_identifier(found, quoted=not found.isidentifier()))
+        t.set("catalog", None)
+    return None
+
+
+def _drops_stay_home(tree):
+    """DROP TABLE t inside a database: DuckDB would go on to main's t when the database has none."""
+    if not _STATE["database"] or not isinstance(tree, exp.Drop) or str(tree.args.get("kind") or "").upper() not in ("TABLE", "VIEW", "SEQUENCE", "INDEX"):
+        return
+    for t in tree.find_all(exp.Table):
+        ident = t.this
+        temporary = isinstance(ident, exp.Identifier) and (ident.args.get("temporary") or ident.args.get("global_") or ident.name.startswith("#"))
+        if not t.args.get("db") and not temporary and not t.name.startswith("__lab_") and ident is not None:
+            t.set("db", _current_identifier())
+
+
+def _current_identifier():
+    name = _STATE["database"]
+    return exp.to_identifier(name, quoted=not name.isidentifier())
+
+
+_PLAIN_DROP = re.compile(r"^(DROP (?:TABLE|VIEW|INDEX) IF EXISTS )(\[[^\]]+\]|\"[^\"]+\"|[\w$]+)$")
 
 
 _TRAN = re.compile(r"(?:\s|--[^\n]*|/\*.*?\*/)*(begin\s+(?:tran|transaction)\b|commit\b|rollback\b)", re.IGNORECASE | re.DOTALL)
@@ -740,8 +827,12 @@ def translate(script, pretty_multiline=True, context=None):
         front = ([_IDENTITY_NOTE] if identity_lines else []) + skipped
         first = len(result)
         note = None
+        if dbs and _STATE["databases_on"]:
+            result.extend(_database_entries(dbs, at + max(0, source.find(whole))))
+            first = len(result)
+            dbs = []
         if dbs:
-            kw, name = dbs[-1]
+            kw, name = dbs[-1][:2]
             note = f"Lab has one database, so {kw.upper()} {name} is left out. Its nearest thing is a dataset: when a script makes tables, Lab offers {name} as the dataset's name."
             if kw.lower().startswith("drop"):
                 note = f"Lab has one database, so {kw.upper()} {name} is left out. Running the script again replaces its tables: the script's own DROP TABLE lines do that."
@@ -771,7 +862,11 @@ def _translate_one(text, at, pretty_multiline):
         _handler.items = []
         special = _powerdesigner(text) or _create_type(text)
         if special:
-            result.append({"source": text, "at": at, "target": special[0], "notes": special[1], "error": None})
+            target = special[0]
+            drop = _PLAIN_DROP.match(target)
+            if drop and _STATE["database"]:
+                target = f"{drop.group(1)}{_current_identifier().sql(dialect='duckdb')}.{drop.group(2)}"
+            result.append({"source": text, "at": at, "target": target, "notes": special[1], "error": None})
             continue
         readable, clustered_notes = _without_clustered(text)
         readable = _DELETE_FROM_FROM.sub(r"\1", readable)
@@ -832,6 +927,9 @@ def _duckdb_sql(tree, notes, pretty):
     drop = _drop_constraints(tree, notes)
     if drop is not None:
         return drop
+    missing = _three_part(tree)
+    if missing:
+        return missing
     _identity_functions(tree, notes)
     _database_id(tree, notes)
     tree = _variables(tree)
@@ -881,7 +979,8 @@ def _drop_constraints(tree, notes):
 
 # ---- What the translation remembers across the statements of one script (reset by translate()) ----
 _STATE = {"ints": False, "columns": {}, "tables": {}, "seqs": {}, "batch": 0, "last_insert": None, "params": {}, "table_macros": set(),
-          "cascade": False, "fks": [], "db_fks": [], "pks": {}, "db_pks": {}, "snap": 0, "tran": False, "vars": None, "identity": {}}
+          "cascade": False, "fks": [], "db_fks": [], "pks": {}, "db_pks": {}, "snap": 0, "tran": False, "vars": None, "identity": {},
+          "databases_on": False, "databases": {}, "database": None}
 
 
 def _reset(context):
@@ -904,6 +1003,9 @@ def _reset(context):
         tran=bool(context.get("inTransaction")),
         vars=context.get("vars"),
         identity={k.lower(): v for k, v in (context.get("identity") or {}).items()},
+        databases_on="databases" in context,
+        databases={n.lower(): n for n in context.get("databases") or []},
+        database=context.get("database"),
     )
 
 
@@ -919,9 +1021,16 @@ def _db_fk(fk):
 
 
 def _key(table):
-    """'main.concerts' for a Table node (dbo is DuckDB's main schema here)."""
-    db = (table.db or "main").lower() if isinstance(table, exp.Table) else "main"
-    return f"{'main' if db == 'dbo' else db}.{table.name.lower()}"
+    """'main.concerts' for a Table node (dbo, or no schema, is the current database: main unless USE chose one)."""
+    db = table.db.lower() if isinstance(table, exp.Table) else ""
+    if db in ("", "dbo"):
+        db = (_STATE["database"] or "main").lower()
+    return f"{db}.{table.name.lower()}"
+
+
+def _default_schemas():
+    """Where DuckDB looks for a name without a schema."""
+    return (_STATE["database"].lower(),) if _STATE["database"] else ("main", "demo")
 
 
 INT_KINDS = ("INTEGER", "BIGINT")
@@ -1291,6 +1400,8 @@ def _identity_of(table):
         return _STATE["identity"][key]
     if table.args.get("db") or key in _STATE["columns"]:
         return None
+    if _STATE["database"]:
+        return None
     return _STATE["identity"].get(f"demo.{table.name.lower()}")  # where DuckDB looks after main
 
 
@@ -1345,12 +1456,13 @@ def _identity_insert(tree, notes):
 
 # ---- DB_ID ----
 def _database_id(tree, notes):
-    """DB_ID('name'): Lab has no databases, so it is NULL and a script's IF DB_ID(…) IS NOT NULL DROP DATABASE … is skipped."""
+    """DB_ID('name') where no database is looked up (practice pages, the translation view): NULL. In a T-SQL tab's
+    Run the interpreter answers it before the statement gets here (src/core/tsqlRun.ts)."""
     for node in list(tree.find_all(exp.Anonymous)):
         if node.name.upper() != "DB_ID":
             continue
         node.replace(exp.Cast(this=exp.Null(), to=exp.DataType.build("INT")))
-        notes.append("DB_ID(…) is NULL here: Lab has one database, so no database of that name is found and what a script does only when it exists is skipped.")
+        notes.append("DB_ID(…) is NULL in this translation: a T-SQL tab's Run looks the database up, and practice pages have none.")
 
 
 # ---- TOP n WITH TIES / TOP n PERCENT ----
@@ -1568,7 +1680,7 @@ def _source_column(src, name):
             key = _key(src)
             cols = _STATE["tables"][key] if key in _STATE["tables"] else _STATE["columns"].get(key)
             if cols is None and not src.args.get("db"):
-                cols = _STATE["columns"].get(f"demo.{src.name.lower()}")  # DuckDB's search path: main, then demo
+                cols = None if _STATE["database"] else _STATE["columns"].get(f"demo.{src.name.lower()}")  # DuckDB's search path: main, then demo
             if cols is None:
                 return None
             return cols.get(name, _MISSING)

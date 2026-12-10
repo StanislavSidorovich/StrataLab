@@ -328,6 +328,8 @@ export function SqlEditor() {
   const tables = useLab((s) => s.tables)
   const pgTables = useLab((s) => s.pgTables)
   const dialect = useLab((s) => tabDialect(s.tabs.find((t) => t.id === s.activeTab)))
+  // A T-SQL tab in a database completes its tables by their own names.
+  const database = useLab((s) => (dialect === 'tsql' ? s.tabs.find((t) => t.id === s.activeTab)?.database : undefined))
   const dark = useLab((s) => s.theme === 'dark')
 
   // A PostgreSQL tab completes PostgreSQL's tables; T-SQL highlights as SQL Server.
@@ -336,7 +338,7 @@ export function SqlEditor() {
       ? python()
       : dialect === 'postgres'
       ? sql({ dialect: PostgreSQL, schema: completionSchema(pgTables, 'public'), upperCaseKeywords: false })
-      : sql({ dialect: dialect === 'tsql' ? MSSQL : PostgreSQL, schema: completionSchema(tables, 'main'), upperCaseKeywords: false })
+      : sql({ dialect: dialect === 'tsql' ? MSSQL : PostgreSQL, schema: completionSchema(tables, database ?? 'main'), upperCaseKeywords: false })
   const barsExt = (id: string) => (dialect === 'python' ? pyCellBars(id) : [])
   const themeExt = () => (dark ? [Prec.high(darkBackground), oneDark] : lightTheme)
 
@@ -432,7 +434,7 @@ export function SqlEditor() {
   useEffect(() => {
     view.current?.dispatch({ effects: [language.reconfigure(langExt()), cellBars.reconfigure(barsExt(activeTab))] })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tables, pgTables, dialect])
+  }, [tables, pgTables, dialect, database])
 
   useEffect(() => {
     view.current?.dispatch({ effects: theme.reconfigure(themeExt()) })

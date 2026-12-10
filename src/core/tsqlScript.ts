@@ -267,13 +267,19 @@ export function parseRoutine(text: string): Routine {
   return p.routineHeader()
 }
 
-/** 'dbo.[My Proc]' → 'my proc'; another schema stays: 'sales.x'. */
-export function routineKey(name: string): string {
+/**
+ * 'dbo.[My Proc]' → 'my proc'; another schema stays: 'sales.x'. In a database (`database`, after USE) a name without a
+ * schema, or with dbo, is that database's: 'shop.my proc'. 'Shop.dbo.p' names the database itself.
+ */
+export function routineKey(name: string, database?: string | null): string {
   const parts = lex(name)
     .filter((t) => t.text !== '.')
     .map((t) => unquote(t.text).toLowerCase())
-  if (parts.length > 1 && parts[parts.length - 2] !== 'dbo') return parts.slice(-2).join('.')
-  return parts[parts.length - 1] ?? ''
+  const own = parts[parts.length - 1] ?? ''
+  const schema = parts.length > 1 ? parts[parts.length - 2] : ''
+  if (schema && schema !== 'dbo') return `${schema}.${own}`
+  const named = parts.length > 2 ? parts[parts.length - 3] : (database?.toLowerCase() ?? '')
+  return named && named !== 'master' ? `${named}.${own}` : own
 }
 
 export function unquote(name: string): string {
@@ -998,6 +1004,7 @@ export function needsInterpreter(src: string): boolean {
       if (t.up === '@@IDENTITY') continue
       return true
     }
+    if ((t.up === 'DB_ID' || t.up === 'DB_NAME') && tokens[i + 1]?.text === '(') return true
     const startOfStatement = !prev || prev.text === ';' || prev.line < t.line
     if (!startOfStatement) continue
     if (['DECLARE', 'IF', 'WHILE', 'PRINT', 'EXEC', 'EXECUTE', 'THROW', 'RAISERROR', 'BREAK', 'CONTINUE', 'RETURN', 'DBCC'].includes(t.up)) return true

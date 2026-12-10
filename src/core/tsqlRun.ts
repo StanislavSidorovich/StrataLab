@@ -4,6 +4,7 @@
 // turns into DuckDB SQL with the variables in scope (src/dialects/translate.py, context.vars). Pure: the
 // translator and DuckDB come in through TsqlEngine (src/ui/store.ts in the app, the tests' own in tests/).
 import type { TranslatedStatement } from '../dialects/tsql'
+import { databaseId, DatabaseError, listDatabases, parseDatabaseOp, runDatabaseOp, searchPathSql, type DatabaseEngine, type DatabaseOp, type DbSession } from './databases'
 import { sqlServerError } from './dialect'
 import { fkCommentSql } from './fkActions'
 import { identitySequence } from './identityColumns'
@@ -21,8 +22,10 @@ export interface TsqlEngine {
   stopped(): boolean
   /** A transaction is open (BEGIN TRAN without COMMIT / ROLLBACK yet) */
   inTransaction(): Promise<boolean>
-  /** A statement changed the tables (CREATE / ALTER / DROP): the translator's column types are out of date */
+  /** A statement changed the tables (CREATE / ALTER / DROP) or the database in use: what the translator was told is out of date */
   schemaChanged?(): void
+  /** The database the tab is in; USE changes it, and the translator reads it (src/core/databases.ts) */
+  database?: DbSession
 }
 
 export interface QueryResult {
@@ -229,11 +232,86 @@ export class TsqlRunner {
   private identityTable: string | undefined
   /** IDENTITY sequences to move past ids a script gave itself, run at the end (as runSql does after a script) */
   private identitySync: string[] = []
+  // ---- databases ----
+  private session: DbSession
+  /** lower case → name, of the databases there are */
+  private databases: Map<string, string> | null = null
 
-  constructor(private engine: TsqlEngine) {}
+  constructor(private engine: TsqlEngine) {
+    this.session = engine.database ?? { current: null }
+  }
+
+  /** A name as lab_sys.routines keys it, in the database in use. */
+  private routineKey(name: string): string {
+    return routineKey(name, this.session.current)
+  }
+
+  private tableKey(name: string): string {
+    return tableKey(name, this.session.current)
+  }
+
+  private databaseEngine(): DatabaseEngine {
+    return {
+      rows: async (sql) => {
+        const r = await this.engine.query(sql)
+        return Array.from({ length: r.rowCount }, (_, i) => r.columns.map((_, c) => r.get(i, c)))
+      },
+      inTransaction: () => this.tran(),
+    }
+  }
+
+  private async databaseNames(): Promise<Map<string, string>> {
+    this.databases ??= new Map((await listDatabases(this.databaseEngine())).map((d) => [d.name.toLowerCase(), d.name]))
+    return this.databases
+  }
+
+  /** What was read in one database means nothing in another. */
+  private databaseMoved() {
+    this.cache.clear()
+    this.columnsCache.clear()
+    this.functions = null
+    this.trigs = null
+    this.databases = null
+    this.engine.schemaChanged?.()
+  }
+
+  /** CREATE DATABASE / DROP DATABASE / USE. */
+  private async databaseStatement(op: DatabaseOp) {
+    try {
+      const note = await runDatabaseOp(op, this.session, this.databaseEngine())
+      if (note) this.print(note)
+    } catch (e) {
+      // USE of a database that is not there ends the batch, as in SQL Server: what follows was meant for it.
+      if (e instanceof DatabaseError) throw new TsqlError(e.message, e.number, e.level, e.state, 0, null, op.op === 'use')
+      throw toTsqlError(e, '')
+    } finally {
+      this.databaseMoved()
+    }
+  }
+
+  private async enter(database: string | null) {
+    this.session.current = database
+    await this.engine.query(searchPathSql(database))
+    this.databaseMoved()
+  }
+
+  /** Runs a procedure, function or trigger in the database it was made in: its names are that database's. */
+  private async inDatabaseOf<T>(key: string, run: () => Promise<T>): Promise<T> {
+    const before = this.session.current
+    const dot = key.indexOf('.')
+    const home = dot < 0 ? null : ((await this.databaseNames()).get(key.slice(0, dot)) ?? before)
+    if ((home?.toLowerCase() ?? null) === (before?.toLowerCase() ?? null)) return run()
+    await this.enter(home)
+    try {
+      return await run()
+    } finally {
+      await this.enter(before).catch(() => undefined)
+    }
+  }
 
   async run(script: string): Promise<TsqlRunResult> {
     try {
+      if (this.session.current) await this.engine.query(searchPathSql(this.session.current))
       return await this.runBatches(script)
     } finally {
       // Cursors end with the Run (SSMS keeps a GLOBAL one open in the session; Lab has no session between Runs).
@@ -621,11 +699,17 @@ export class TsqlRunner {
         value = t.verb === 'INSERT' || (t.verb === 'UPDATE' && !!t.cols?.has(col)) ? '(1 = 1)' : '(1 = 0)'
       } else if (i === j && /^(ERROR_(MESSAGE|NUMBER|SEVERITY|STATE|LINE|PROCEDURE)|XACT_STATE)$/.test(tokens[i].up) && !inner.trim()) {
         value = await this.errorFunction(tokens[i].up)
+      } else if (i === j && tokens[i].up === 'DB_ID') {
+        const wanted = inner.trim() ? String((await this.scalar(inner, frame)) ?? '') : null
+        const id = await databaseId(this.databaseEngine(), wanted, this.session)
+        value = id == null ? 'CAST(NULL AS int)' : String(id)
+      } else if (i === j && tokens[i].up === 'DB_NAME' && !inner.trim()) {
+        value = `N${sqlString(this.session.current ?? 'master')}`
       } else if (tokens[i].up === 'OBJECT_ID' && i === j) {
         const m = /^\s*N?'([^']*)'/.exec(inner)
         if (m) value = (await this.objectExists(m[1])) ? '1' : 'NULL'
       } else if (i < j || !/^(CAST|CONVERT|COUNT|SUM|AVG|MIN|MAX|COALESCE|ISNULL|LEFT|RIGHT|LEN|ROUND|ABS|UPPER|LOWER|SUBSTRING|DATEADD|DATEDIFF|GETDATE|YEAR|MONTH|DAY|EXISTS|IIF|NULLIF|CHARINDEX|REPLACE|LTRIM|RTRIM|TRIM|CONCAT|FORMAT|STR|ROW_NUMBER|RANK|DENSE_RANK|OVER|IN|VALUES|EXP|POWER|SQRT|FLOOR|CEILING|SIGN|DATEPART|DATENAME|EOMONTH|SCOPE_IDENTITY|IDENT_CURRENT|NEWID|RAND|CHOOSE|TRY_CAST|TRY_CONVERT|STRING_AGG|ERROR_MESSAGE|ERROR_NUMBER|ERROR_LINE|ERROR_SEVERITY|ERROR_STATE|ERROR_PROCEDURE|XACT_STATE)$/.test(tokens[i].up)) {
-        const key = routineKey(name)
+        const key = this.routineKey(name)
         const fns = await this.functionKeys()
         if (fns.has(key) && !fns.get(key)) {
           if (rows) throw new TsqlError(`${name} is a function Lab runs step by step (its body is more than one SELECT), so it can't be called once per row inside a query here. Call it on its own (SET @v = ${name}(…)), or write its body as one RETURN expression: Lab makes that a DuckDB MACRO that works per row.`, 50000, 16, 1, 0, null, true)
@@ -643,10 +727,14 @@ export class TsqlRunner {
 
   /** OBJECT_ID('x'): a table, view, procedure or function of that name exists. */
   private async objectExists(name: string): Promise<boolean> {
-    const key = routineKey(name)
+    const key = this.routineKey(name)
     if (await this.stored(key)) return true
     const short = key.split('.').pop()!
-    const r = await this.engine.query(`SELECT count(*) FROM duckdb_tables() WHERE lower(table_name) = ${sqlString(short)} UNION ALL SELECT count(*) FROM duckdb_views() WHERE NOT internal AND lower(view_name) = ${sqlString(short)}`)
+    // In a database only its own objects count; outside one, none of any database's.
+    const databases = await this.databaseNames()
+    const prefix = key.includes('.') ? key.split('.')[0] : ''
+    const where = databases.has(prefix) ? ` AND lower(schema_name) = ${sqlString(prefix)}` : databases.size ? ` AND lower(schema_name) NOT IN (${[...databases.keys()].map(sqlString).join(', ')})` : ''
+    const r = await this.engine.query(`SELECT count(*) FROM duckdb_tables() WHERE lower(table_name) = ${sqlString(short)}${where} UNION ALL SELECT count(*) FROM duckdb_views() WHERE NOT internal AND lower(view_name) = ${sqlString(short)}${where}`)
     return Number(r.get(0, 0)) + Number(r.rowCount > 1 ? r.get(1, 0) : 0) > 0
   }
 
@@ -700,7 +788,7 @@ export class TsqlRunner {
   private async create(node: Extract<Node, { k: 'routine' }>) {
     if (node.kind === 'trigger') return this.createTrigger(node)
     const r = this.routine(node.text)
-    const key = routineKey(node.name)
+    const key = this.routineKey(node.name)
     const shown = node.name
     await this.ensureStore()
     const old = await this.stored(key)
@@ -738,14 +826,17 @@ export class TsqlRunner {
       } catch {
         continue
       }
-      return `DROP MACRO ${/\bAS\s+TABLE\b/i.test(target) ? 'TABLE ' : ''}IF EXISTS ${m[1].trim()}`
+      // Named with its database: the DROP may run from another, where the same name is another function's.
+      const made = m[1].trim()
+      const home = this.session.current && !made.includes('.') ? `"${this.session.current.replace(/"/g, '""')}".` : ''
+      return `DROP MACRO ${/\bAS\s+TABLE\b/i.test(target) ? 'TABLE ' : ''}IF EXISTS ${home}${made}`
     }
     return ''
   }
 
   private async drop(node: Extract<Node, { k: 'drop' }>) {
     for (const name of node.names) {
-      const key = routineKey(name)
+      const key = this.routineKey(name)
       const old = await this.stored(key)
       if (!old || old.kind !== node.kind) {
         if (node.ifExists) continue
@@ -810,15 +901,16 @@ export class TsqlRunner {
 
   /** EXEC [@rc =] proc args: positional or named, OUTPUT back into the caller's variables. */
   private async execProc(node: Extract<Node, { k: 'exec' }>, caller: Frame) {
-    const key = routineKey(node.name)
-    if (key === 'sp_settriggerorder') {
+    const key = this.routineKey(node.name)
+    const bare = routineKey(node.name)
+    if (bare === 'sp_settriggerorder') {
       this.print("Note: Lab fires a table's triggers in the order they were made (CREATE OR ALTER makes one the last); sp_settriggerorder changes nothing here.")
       return
     }
     const s = await this.stored(key)
     if (!s || s.kind !== 'procedure') {
       if (s?.kind === 'function') throw new TsqlError(`${node.name} is a function: call it in an expression (SELECT ${node.name}(…)), not with EXEC.`, 2812, 16, 62)
-      const system = /^(sp_|xp_)/i.test(key)
+      const system = /^(sp_|xp_)/i.test(bare)
       throw new TsqlError(`Could not find stored procedure '${node.name}'.${system ? " Lab has no SQL Server system procedures (sp_help, sp_rename, …): the tree on the left shows tables and columns, and Lab's own procedures are the ones a script made." : ''}`, 2812, 16, 62)
     }
     const r = this.routine(s.definition)
@@ -827,7 +919,7 @@ export class TsqlRunner {
     frame.returnVar = ret
     frame.vars.set('@__lab_return', ret)
     await this.engine.query(`SET VARIABLE ${ret.v} = 0`)
-    await this.call(r, frame)
+    await this.inDatabaseOf(key, () => this.call(r, frame))
     for (const [i, a] of node.args.entries()) {
       if (!a.output) continue
       const p = a.name ? r.params.find((x) => x.name.toLowerCase() === a.name!.toLowerCase()) : r.params[i]
@@ -848,7 +940,7 @@ export class TsqlRunner {
     const ret: VarRef = { v: `__lab_v${frame.depth}___return`, t: r.returns }
     frame.returnVar = ret
     await this.engine.query(`SET VARIABLE ${ret.v} = NULL`)
-    await this.call(r, frame)
+    await this.inDatabaseOf(key, () => this.call(r, frame))
     const slot = `@__lab_f${k}`
     const out: VarRef = { v: `__lab_v${caller.depth}___f${k}`, t: r.returns }
     caller.vars.set(slot, out)
@@ -910,7 +1002,7 @@ export class TsqlRunner {
     // interpreter keeps the INSERT's table, for its scope (SCOPE_IDENTITY) and for any (@@IDENTITY, set before the
     // statement runs, so that an INSERT its trigger makes comes after it). A failed INSERT counts too: SQL Server would
     // keep the earlier value, a corner Lab skips.
-    const target = /^\s*INSERT\b/i.test(text) ? dmlShape((await this.translate(text, frame, true).catch(() => [] as string[]))[0] ?? '') : null
+    const target = /^\s*INSERT\b/i.test(text) ? dmlShape((await this.translate(text, frame, true).catch(() => [] as string[]))[0] ?? '', this.session.current) : null
     if (target?.verb === 'INSERT') this.identityTable = target.target
     try {
       await this.statementOnly(text, frame)
@@ -928,7 +1020,7 @@ export class TsqlRunner {
     const acc: Acc = { last: null, count: null }
     const trigs = /^(INSERT|UPDATE|DELETE)$/.test(verb) ? (await this.triggerList()).filter((t) => !t.disabled) : []
     const fires = trigs.length > 0 && pieces.some((p) => {
-      const s = dmlShape(p)
+      const s = dmlShape(p, this.session.current)
       return !!s && trigs.some((t) => t.table === s.key && t.events.includes(s.verb))
     })
     if (fires) await this.withTriggers(verb, pieces, text, frame, acc, trigs)
@@ -956,6 +1048,8 @@ export class TsqlRunner {
 
   /** One DuckDB statement of a T-SQL one; the row count and the result set it gives are kept in `acc`. */
   private async runPiece(piece: string, text: string, verb: string, acc: Acc) {
+    const database = parseDatabaseOp(piece)
+    if (database) return this.databaseStatement(database)
     const r = await this.query(piece, text)
     const pieceVerb = lex(piece)[0]?.up ?? ''
     if (r.columns.length === 1 && r.columns[0] === 'Count' && /^(INSERT|UPDATE|DELETE|MERGE)$/.test(pieceVerb)) {
@@ -996,7 +1090,7 @@ export class TsqlRunner {
 
   /** The IDENTITY column of a table named as T-SQL writes it; SQL Server's errors for no such table or no IDENTITY. */
   private async identityColumn(name: string) {
-    const key = tableKey(name)
+    const key = this.tableKey(name)
     const [schema, table] = key.includes('.') ? key.split('.') : ['', key]
     const r = await this.engine.query(
       `SELECT schema_name, table_name, column_name, column_default FROM duckdb_columns() WHERE database_name = current_database() AND lower(table_name) = ${sqlString(table)}` +
@@ -1031,7 +1125,7 @@ export class TsqlRunner {
     let seq = ''
     do seq = `${word(t.tableName)}_r${k++}_${word(t.columnName)}_seq`
     while (names.has(seq.toLowerCase()))
-    const prefix = t.schema === 'main' ? '' : `${t.schema}.`
+    const prefix = t.schema === 'main' ? '' : /^[A-Za-z_]\w*$/.test(t.schema) ? `${t.schema}.` : `"${t.schema.replace(/"/g, '""')}".`
     await this.query(`CREATE SEQUENCE ${prefix}${seq} INCREMENT 1 MINVALUE ${Math.min(n, 1)} START ${n}`, text)
     if (used) await this.query(`SELECT nextval(${sqlString(prefix + seq)})`, text)
     await this.query(`ALTER TABLE ${t.table} ALTER COLUMN ${t.column} SET DEFAULT nextval(${sqlString(prefix + seq)})`, text)
@@ -1048,7 +1142,7 @@ export class TsqlRunner {
     if (this.trigs) return this.trigs
     const out: Trig[] = []
     try {
-      const r = await this.engine.query(`SELECT key, name, definition, coalesce(disabled, false) FROM ${ROUTINES_TABLE} WHERE kind = 'trigger' ORDER BY rowid`)
+      const r = await this.engine.query(`SELECT key, name, definition, coalesce(disabled, false), parent FROM ${ROUTINES_TABLE} WHERE kind = 'trigger' ORDER BY rowid`)
       for (let i = 0; i < r.rowCount; i++) {
         let routine: Routine
         try {
@@ -1058,7 +1152,7 @@ export class TsqlRunner {
         }
         if (!routine.trigger) continue
         const h = routine.trigger
-        out.push({ key: String(r.get(i, 0)), name: String(r.get(i, 1)), table: tableKey(h.table), timing: h.timing, events: h.events, disabled: !!r.get(i, 3), routine })
+        out.push({ key: String(r.get(i, 0)), name: String(r.get(i, 1)), table: r.get(i, 4) ? String(r.get(i, 4)) : tableKey(h.table), timing: h.timing, events: h.events, disabled: !!r.get(i, 3), routine })
       }
     } catch {
       /* no table yet, or one without the trigger columns: no triggers */
@@ -1081,7 +1175,7 @@ export class TsqlRunner {
     while (words[i] && (words[i].type === 'word' || words[i].type === 'name')) {
       let e = i + 1
       while (words[e]?.text === '.' && words[e + 1]) e += 2
-      names.push(tableKey(words.slice(i, e).map((t) => t.text).join('')))
+      names.push(this.tableKey(words.slice(i, e).map((t) => t.text).join('')))
       if (verb !== 'DROP' || words[e]?.text !== ',') break
       i = e + 1
     }
@@ -1100,9 +1194,9 @@ export class TsqlRunner {
   private async createTrigger(node: Extract<Node, { k: 'routine' }>) {
     const r = this.routine(node.text)
     const h = r.trigger!
-    const key = routineKey(node.name)
+    const key = this.routineKey(node.name)
     const shown = node.name
-    const parent = tableKey(h.table)
+    const parent = this.tableKey(h.table)
     await this.ensureStore()
     const old = await this.stored(key)
     if (old && !node.alter && !node.orAlter) throw new TsqlError(`There is already an object named '${bareName(shown)}' in the database.`, 2714, 16, 3, 0, null, true)
@@ -1134,7 +1228,7 @@ export class TsqlRunner {
 
   /** ENABLE / DISABLE TRIGGER {name, … | ALL} ON t, and ALTER TABLE t ENABLE / DISABLE TRIGGER … */
   private async triggerState(node: Extract<Node, { k: 'triggerState' }>) {
-    const parent = node.table ? tableKey(node.table) : null
+    const parent = node.table ? this.tableKey(node.table) : null
     let rows: { key: string; parent: string }[] = []
     try {
       const r = await this.engine.query(`SELECT key, parent FROM ${ROUTINES_TABLE} WHERE kind = 'trigger'`)
@@ -1147,7 +1241,7 @@ export class TsqlRunner {
     else {
       keys = []
       for (const name of node.names) {
-        const key = routineKey(name)
+        const key = this.routineKey(name)
         const row = rows.find((x) => x.key === key && (!parent || x.parent === parent))
         if (!row) throw new TsqlError(`Cannot find the object "${name}" because it does not exist or you do not have permissions.`, 1088, 16, 120)
         keys.push(key)
@@ -1268,7 +1362,7 @@ export class TsqlRunner {
   }
 
   private async fireAround(wrap: boolean, verb: string, pieces: string[], text: string, frame: Frame, acc: Acc, trigs: Trig[]) {
-    const shapes = pieces.map((p) => dmlShape(p))
+    const shapes = pieces.map((p) => dmlShape(p, this.session.current))
     let mainAt = -1
     shapes.forEach((s, i) => {
       if (s && s.verb === verb) mainAt = i
@@ -1344,7 +1438,7 @@ export class TsqlRunner {
     let rolled = false
     try {
       await this.showCapture(cap)
-      await this.call(trig.routine, tframe)
+      await this.inDatabaseOf(trig.table, () => this.call(trig.routine, tframe))
     } catch (e) {
       if (e instanceof TsqlError) {
         e.abortsBatch = true

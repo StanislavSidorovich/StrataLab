@@ -2,6 +2,7 @@
 import { foldKeys, runOrder } from '../core/pdScript'
 import { IDENTITY_COLUMNS_SQL, identityTables, type ColumnRow, type IdentityTable } from '../core/identityColumns'
 import type { TranslateRequest } from './sqlglotWorker'
+import { listDatabases, type DbSession } from '../core/databases'
 import { FK_COMMENTS_SQL, FK_CONSTRAINTS_SQL, fkContext, type CommentRow, type ConstraintRow, type DbFk, type FkAction } from '../core/fkActions'
 
 export interface TranslatedStatement {
@@ -17,7 +18,7 @@ export interface TranslatedStatement {
   refused?: boolean
   /** Where it runs when that is not its place in the script (PowerDesigner scripts: see core/pdScript.ts) */
   rank?: number
-  /** The database a CREATE DATABASE / USE in front of it named (Lab has one database: offered as the dataset's name) */
+  /** The database a CREATE DATABASE / USE in front of it named (offered as the dataset's name where Lab leaves it out) */
   database?: string
   /** IDENTITY columns (start 1, step 1) this CREATE TABLE turned into sequences: see core/identitySync.ts */
   identity?: { sequence: string; table: string; column: string }[]
@@ -70,6 +71,10 @@ export interface TranslateContext {
   inTransaction?: boolean
   /** Tables with an IDENTITY column, 'schema.table': an INSERT without a column list fills the others */
   identity?: Record<string, IdentityTable>
+  /** The T-SQL tab: the databases there are (with this the translator hands CREATE DATABASE / DROP DATABASE / USE to Lab) */
+  databases?: string[]
+  /** The database the tab is in (none: master) */
+  database?: string
   /** The interpreter's variables in scope: '@name' → DuckDB variable and T-SQL type (src/core/tsqlRun.ts) */
   vars?: Record<string, { v: string; t: string }>
 }
@@ -79,8 +84,21 @@ export interface TranslateOptions {
   sqlServerInts?: boolean
   /** Carry out the referential actions DuckDB lacks (the T-SQL tab): the keys of the database go to the translator */
   referentialActions?: boolean
-  /** An earlier Run left a transaction open (a note on what DuckDB does with a cascade inside one) */
+  /** An earlier Run left a transaction open */
   inTransaction?: boolean
+  /** The T-SQL tab: the database it is in. Without it (practice, lessons, homework) databases are left out */
+  database?: DbSession
+}
+
+/** The names of the databases made with CREATE DATABASE; none when the database can't be asked. */
+async function databaseNames(): Promise<string[]> {
+  try {
+    const { query } = await import('../db/engine')
+    const rows = async (sql: string) => (await query(sql)).toArray().map((r) => Object.values(r.toJSON() as object))
+    return (await listDatabases({ rows })).map((d) => d.name)
+  } catch {
+    return []
+  }
 }
 
 /** The columns of every table loaded now, for TranslateContext (their types, the IDENTITY ones); empty when the database can't be asked. */
@@ -115,6 +133,7 @@ async function foreignKeys(): Promise<{ fks: DbFk[]; pks: Record<string, string[
 export async function tsqlContext(options: TranslateOptions = {}): Promise<TranslateContext | undefined> {
   let context: TranslateContext | undefined = options.sqlServerInts ? { ints: true, ...(await tableColumns()) } : undefined
   if (options.referentialActions) context = { ints: false, columns: {}, ...context, ...(await foreignKeys()), inTransaction: !!options.inTransaction }
+  if (options.database) context = { ints: false, columns: {}, ...context, databases: await databaseNames(), ...(options.database.current ? { database: options.database.current } : {}) }
   return context
 }
 

@@ -33,18 +33,22 @@ export interface DmlShape {
 
 const isName = (t: Token | undefined) => !!t && (t.type === 'word' || t.type === 'name')
 
-/** 'main.ORDERS' → 'orders'; 'music.EDITIONS' → 'music.editions'; '"Order Lines"' → 'order lines'. */
-export function tableKey(name: string): string {
+/**
+ * 'main.ORDERS' → 'orders'; 'music.EDITIONS' → 'music.editions'; '"Order Lines"' → 'order lines'. In a database
+ * (`database`, after USE) a name without a schema, or with dbo, is that database's.
+ */
+export function tableKey(name: string, database?: string | null): string {
   const parts = lex(name)
     .filter((t) => t.text !== '.')
     .map((t) => unquote(t.text).toLowerCase())
   const table = parts[parts.length - 1] ?? ''
-  const schema = parts.length > 1 ? parts[parts.length - 2] : ''
-  return schema && !['main', 'dbo', 'temp'].includes(schema) ? `${schema}.${table}` : table
+  let schema = parts.length > 1 ? parts[parts.length - 2] : ''
+  if (schema === 'dbo' || !schema) schema = parts.length > 2 ? parts[parts.length - 3] : (database?.toLowerCase() ?? '')
+  return schema && !['main', 'master', 'temp'].includes(schema) ? `${schema}.${table}` : table
 }
 
 /** The shape of a DuckDB INSERT / UPDATE / DELETE, or null for anything else (a CTE before it, MERGE, …). */
-export function dmlShape(sql: string): DmlShape | null {
+export function dmlShape(sql: string, database?: string | null): DmlShape | null {
   const t = lex(sql)
   const verb = t[0]?.up
   let i = 1
@@ -61,7 +65,7 @@ export function dmlShape(sql: string): DmlShape | null {
   i++
   while (t[i]?.text === '.' && isName(t[i + 1])) i += 2
   const target = sql.slice(t[s].start, t[i - 1].end)
-  const shape: DmlShape = { verb: verb as DmlVerb, target, targetStart: t[s].start, targetEnd: t[i - 1].end, key: tableKey(target), alias: null, sets: [], from: '', where: '' }
+  const shape: DmlShape = { verb: verb as DmlVerb, target, targetStart: t[s].start, targetEnd: t[i - 1].end, key: tableKey(target, database), alias: null, sets: [], from: '', where: '' }
   if (verb === 'INSERT') return shape
   if (t[i]?.up === 'AS' && isName(t[i + 1])) {
     shape.alias = t[i + 1].text
