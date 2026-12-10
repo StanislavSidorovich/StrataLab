@@ -36,7 +36,7 @@ import { checkForUpdates, updateCheckMessage, useUpdateReady } from '../pwa/regi
 import { memoryNote } from '../core/dbLock'
 import { takeDatabaseHere } from '../db/engine'
 import { engineLoadingLabel, engineLoadingShort } from './EngineLoading'
-import { addTab, closeTabs, currentPythonStarter, newPythonTab, openAiSettings, openPipeline, openPractice, openPracticeBook, returnToPractice, chooseSqlPractice, switchTabDialect, syncPythonPanelsForViewport, tabDialect, downloadBackup, duplicateTab, enqueueFiles, openAbout, openCatalog, openShare, openTables, openWelcome, pasteTable, pasteTableFromClipboard, renameTab, reopenClosedTab, updateNow, useLab } from './store'
+import { closeTabs, currentPythonStarter, newPythonTab, newSqlQuery, openAiSettings, openPipeline, openPractice, openPracticeBook, returnToPractice, chooseSqlPractice, switchTabDialect, syncPythonPanelsForViewport, tabDialect, downloadBackup, duplicateTab, enqueueFiles, openAbout, openCatalog, openShare, openTables, openWelcome, pasteTable, pasteTableFromClipboard, renameTab, reopenClosedTab, updateNow, useLab } from './store'
 import { AppearanceButton } from './Appearance'
 import { Menu, useLongPress, type MenuItem } from './Menu'
 import { tabsToClose } from '../core/tabs'
@@ -393,7 +393,7 @@ function FileMenu() {
     if (await saveSqlFile(saveAs)) (setSaved(true), setTimeout(() => setSaved(false), 1500))
   }
   const items: MenuItem[] = [
-    ['New SQL query', () => addTab()],
+    ['New SQL query', () => newSqlQuery()],
     ['New Python notebook', () => newPythonTab()],
     ['Open a file (.sql, .py, .ipynb)…', () => void openSqlFile(), { keys: `${mod}O` }],
     ['Save', () => void save(false), { keys: `${mod}S` }],
@@ -630,7 +630,7 @@ function Tabs() {
       {plus && (
         <Menu
           items={[
-            ['New SQL query', () => addTab(), { hint: 'DuckDB, T-SQL or PostgreSQL' }],
+            ['New SQL query', () => newSqlQuery(), { hint: 'DuckDB, T-SQL or PostgreSQL' }],
             ['New Python notebook', () => newPythonTab(), { hint: 'pandas, matplotlib and seaborn over the same tables' }],
           ]}
           close={() => setPlus(null)}

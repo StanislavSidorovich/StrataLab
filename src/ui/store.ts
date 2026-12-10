@@ -9,7 +9,7 @@ import { closeSource, createTable, openSource, type ImportSource } from '../db/i
 import { constraintHint, dialectHints, sqlNameHint, sqlServerError, type DialectHint } from '../core/dialect'
 import { fkCommentSql } from '../core/fkActions'
 import { qualifiedName, quoteIdent, quoteString, sqlName, uniqueName } from '../core/sql'
-import { DatabaseError, listDatabases, parseDatabaseOp, runDatabaseOp, searchPathSql, type DatabaseEngine, type DbSession } from '../core/databases'
+import { DatabaseError, lastDatabaseAfter, listDatabases, newTabDatabase, parseDatabaseOp, runDatabaseOp, searchPathSql, type DatabaseEngine, type DbSession } from '../core/databases'
 import { looksLikeTable } from '../core/editorFiles'
 import { DEMO_SCHEMA, DEMO_SQL, DEMO_TABLES, SEARCH_PATH_SQL, WELCOME_SQL } from '../data/demo'
 import { prepareDemoSchema } from '../db/demo'
@@ -928,6 +928,7 @@ async function tabSession(tabId: string): Promise<DbSession> {
 /** After a Run: the tab keeps its database, and everything else goes on looking where it always does. */
 async function leaveSession(tabId: string, session: DbSession) {
   setTabDatabase(tabId, session.current)
+  rememberDatabase(lastDatabaseAfter(lastDatabase, session))
   await query(SEARCH_PATH_SQL).catch(() => undefined)
 }
 
@@ -939,6 +940,50 @@ export function setTabDatabase(tabId: string, database: string | null) {
       return database ? { ...rest, database } : rest
     }),
   }))
+}
+
+const LAST_DB_KEY = 'stratalab.last-database'
+
+/** The database last used in a T-SQL tab (a USE, a script, a run inside it): new tabs start there. Kept across reloads. */
+let lastDatabase: string | null = (() => {
+  try {
+    return localStorage.getItem(LAST_DB_KEY) || null
+  } catch {
+    return null
+  }
+})()
+
+function rememberDatabase(name: string | null) {
+  lastDatabase = name
+  try {
+    if (name) localStorage.setItem(LAST_DB_KEY, name)
+    else localStorage.removeItem(LAST_DB_KEY)
+  } catch {
+    /* no storage: remembered until the page is closed */
+  }
+}
+
+/** The database a new T-SQL tab would start in; null: none was used, or the last one was dropped. */
+function inheritedDatabase(): string | null {
+  const s = get()
+  return newTabDatabase(lastDatabase, s.engine.status === 'ready' ? s.databases : null)
+}
+
+/** The × on a tab's database: the same as running USE master there. */
+export function backToMaster(tabId: string) {
+  setTabDatabase(tabId, null)
+  rememberDatabase(null)
+}
+
+/**
+ * “New SQL query”. Next to a T-SQL tab, with a database in use, it is a T-SQL tab in the database last used (as a new
+ * query window of SSMS keeps the database); otherwise a DuckDB tab, as always.
+ */
+export function newSqlQuery() {
+  const active = get().tabs.find((t) => t.id === get().activeTab)
+  const database = tabDialect(active) === 'tsql' ? inheritedDatabase() : null
+  if (database) setTabDatabase(addTab('', undefined, 'tsql'), database)
+  else addTab()
 }
 
 /** The tree's “New T-SQL query” on a database. */
@@ -1018,7 +1063,8 @@ async function runInterpreted(tabId: string, sql: string, limit: number) {
   const settled = await settleRun(sql, null)
   await leaveSession(tabId, session)
   await checkpoint()
-  if (wrote) await refreshCatalog()
+  // CREATE / DROP DATABASE don't go through query(), and a new tab asks the catalog which databases are there.
+  if (wrote || /\bdatabase\b/i.test(sql)) await refreshCatalog()
   if (settled.note) addLog({ sql: '-- transaction', ok: true, text: settled.note })
 }
 
@@ -1181,6 +1227,8 @@ export function setTabDialect(id: string, dialect: Dialect) {
   const view = (v: State['resultView']) => (v === 'translation' && dialect !== 'tsql') || (v === 'plan' && dialect === 'python') || (v === 'table' && dialect !== 'python') ? 'result' : v
   const before = tabDialect(get().tabs.find((t) => t.id === id))
   set((s) => ({ tabs: s.tabs.map((t) => (t.id === id ? { ...t, dialect } : t)), resultView: view(s.resultView) }))
+  // A tab that becomes T-SQL and has no database of its own starts in the one last used.
+  if (dialect === 'tsql' && before !== 'tsql' && !get().tabs.find((t) => t.id === id)?.database) setTabDatabase(id, inheritedDatabase())
   // A conversation that goes on across a dialect change says so in its feed (every request also names the dialect).
   if (before !== dialect && before !== 'python' && dialect !== 'python') {
     const chat = getAiChat(id)
@@ -1198,8 +1246,9 @@ export function setTabDialect(id: string, dialect: Dialect) {
 export function switchTabDialect(id: string, dialect: Dialect) {
   const tab = get().tabs.find((t) => t.id === id)
   if (!tab || dialectSwitch(tabDialect(tab), dialect, tab.sql) === 'in-place') return setTabDialect(id, dialect)
-  if (dialect === 'python') newPythonTab()
-  else addTab('', undefined, dialect)
+  if (dialect === 'python') return void newPythonTab()
+  const added = addTab('', undefined, dialect)
+  if (dialect === 'tsql') setTabDatabase(added, inheritedDatabase())
 }
 
 /** A new Python tab with an example that reads a table which is really loaded. */

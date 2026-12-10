@@ -41,7 +41,7 @@ import { EXAM_SCHEMA } from '../data/examPrep/schema'
 import { CHANGES_DATA, comparePrints, compareStates, describePrints, describeState, optionLetter, withThen, type PrintVerdict, type StateVerdict } from '../core/examPrep'
 import type { TsqlMessage } from '../core/tsqlRun'
 import { checkExamWrite, restoreExam, runExam, useExamTables } from './examRun'
-import { openCourseScript } from './CourseScriptDialog'
+import { CourseScriptStrip, openCourseScript } from './CourseScriptDialog'
 import { TsqlSupportPanel, UnsupportedLink } from './TsqlSupport'
 
 const LINE = 20
@@ -1604,6 +1604,7 @@ function Page() {
             <X size={16} />
           </button>
         </header>
+        {book.kind === 'exam' && <CourseScriptStrip />}
         {(book.kind === 'sql' || book.kind === 'exam') && <SqlSwitch current={book.kind} />}
         <div className="md:hidden px-4 pt-3">
           <select className="field w-full" aria-label="Go to section" value={topic ?? ''} onChange={(e) => go({ topic: e.target.value || null })}>

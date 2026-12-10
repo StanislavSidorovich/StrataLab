@@ -2,7 +2,7 @@
 // file the user picked (Chrome, Edge: File System Access API), Save writes back to the same
 // file; elsewhere Open reads a copy and Save downloads the tab as a .sql file. Python tabs
 // (stage 7) open from and save to .py (cells as `# %%`) and Jupyter notebooks (.ipynb).
-import { addTab, renameTab, setTabDecisions, tabDialect, useLab, type QueryTab } from './store'
+import { addTab, leavePracticeForCanvas, renameTab, setTabDecisions,tabDialect, useLab, type QueryTab } from './store'
 import { pythonFileKind, tabFileName, tabTitleFromFile } from '../core/editorFiles'
 import { datasetsUsed, fromNotebook, toNotebook } from '../core/ipynb'
 import { splitCells } from '../core/pyCells'
@@ -66,6 +66,8 @@ export async function openSqlFiles(files: File[]) {
 }
 
 function openSqlText(fileName: string, text: string, handle?: SqlFileHandle) {
+  // Dropped or picked over a practice page, its tab would open unseen behind it ("Back to ... practice" returns).
+  leavePracticeForCanvas()
   const kind = pythonFileKind(fileName)
   let id: string
   if (kind === 'ipynb') {

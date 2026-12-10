@@ -19,32 +19,34 @@ test('course script guide: six screenshots', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('banner').getByText(/DuckDB [\d.]+ · saved in this browser/)).toBeVisible({ timeout: 60_000 })
 
-  // 1. File → Open a file
+  // 1. File → Open a file (cut to the menu: the guide shows steps 1–3 small, beside their text)
   await page.getByRole('button', { name: /^File/ }).click()
   const openItem = page.getByRole('menuitem', { name: /Open a file/ })
   await openItem.hover()
-  await shot(page, 1)
+  await shot(page, 1, { x: 184, y: 6, width: 400, height: 188 })
   const chooser = page.waitForEvent('filechooser')
   await openItem.click()
   await (await chooser).setFiles({ name: COURSE_SCRIPT_NAME, mimeType: 'text/plain', buffer: Buffer.from(COURSE_SCRIPT) })
   await expect(page.locator('.cm-content').first()).toContainText('Bike shop')
 
   // 2. the dialect menu, T-SQL picked
-  await page.getByRole('button', { name: /SQL · DuckDB/ }).click()
-  await page.getByRole('menuitem', { name: /T-SQL \(SQL Server\)/ }).hover()
-  await shot(page, 2)
-  await page.getByRole('menuitem', { name: /T-SQL \(SQL Server\)/ }).click()
+  const dialect = page.getByRole('button', { name: /SQL · DuckDB/ })
+  await dialect.click()
+  const tsql = page.getByRole('menuitem', { name: /T-SQL \(SQL Server\)/ })
+  await tsql.hover()
+  const item = (await tsql.boundingBox())!
+  await shot(page, 2, { x: item.x - 2, y: item.y - 38, width: item.width + 4, height: item.height + 42 })
+  await tsql.click()
   await expect(page.getByRole('button', { name: /SQL · T-SQL/ })).toBeVisible()
 
-  // 3. F5: the whole script, the last query's grid
+  // F5: the whole script
   await page.locator('.cm-content').first().click()
   await page.keyboard.press('F5')
   await expect(page.getByText('Swift R').first()).toBeVisible({ timeout: 120_000 })
-  await expect(page.getByRole('log', { name: 'Messages of the script' })).toContainText('Rental 5')
-  await shot(page, 3)
+  const log = page.getByRole('log', { name: 'Messages of the script' })
+  await expect(log).toContainText('Rental 5')
 
   // 4. Messages, close up
-  const log = page.getByRole('log', { name: 'Messages of the script' })
   const box = (await log.boundingBox())!
   await shot(page, 4, { x: Math.max(0, box.x - 8), y: Math.max(0, box.y - 40), width: Math.min(900, box.width + 16), height: Math.min(360, box.height + 220) })
 
@@ -53,11 +55,24 @@ test('course script guide: six screenshots', async ({ page }) => {
   await expect(page.getByText(/IDENTITY becomes the sequence/).first()).toBeVisible()
   await shot(page, 5)
 
-  // 6. a table's ⋯ menu in the tree
-  await page.getByRole('button', { name: 'bikes', exact: true }).first().hover()
-  await page.getByRole('button', { name: 'Actions for bikes', exact: true }).first().click()
-  const drop = page.getByRole('menuitem', { name: /Drop table/ }).first()
-  await drop.scrollIntoViewIfNeeded()
+  // 6. the database's ⋯ menu in the tree
+  await page.getByRole('button', { name: 'bike_shop', exact: true }).first().hover()
+  await page.getByRole('button', { name: 'Actions for bike_shop', exact: true }).first().click()
+  const drop = page.getByRole('menuitem', { name: /Drop database/ }).first()
   await drop.hover()
   await shot(page, 6)
+  await page.keyboard.press('Escape')
+
+  // 3. a query typed below the script, selected, and run on its own
+  await page.getByRole('button', { name: 'Result', exact: true }).click()
+  await page.locator('.cm-content').first().click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.press('Enter')
+  await page.keyboard.insertText('SELECT model, price FROM bikes;')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Shift+Home')
+  await page.keyboard.press('ControlOrMeta+Enter')
+  await expect(page.locator('[data-cell][title="640.00"]')).toBeVisible()
+  const line = (await page.locator('.cm-line', { hasText: 'SELECT model, price' }).boundingBox())!
+  await shot(page, 3, { x: line.x - 52, y: line.y - 40, width: 420, height: 192 })
 })

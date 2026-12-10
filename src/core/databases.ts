@@ -39,6 +39,25 @@ export function parseDatabaseOp(sql: string): DatabaseOp | null {
 /** The database a tab is in; null is master (DuckDB's main). */
 export interface DbSession {
   current: string | null
+  /** a run chose where it is: a USE, or the DROP of the database it was in */
+  chosen?: boolean
+}
+
+/**
+ * The database last used, which a new T-SQL tab starts in, after a run that began with `previous`: where the run ended,
+ * if in a database; master only when the run chose it (USE master), so a run in a tab that never left master forgets nothing.
+ */
+export function lastDatabaseAfter(previous: string | null, session: DbSession): string | null {
+  return session.current ?? (session.chosen ? null : previous)
+}
+
+/**
+ * The database for a new T-SQL tab: the last one used, if it is still there (spelled as it is now); null is master.
+ * `there` is null while the list is not known yet: the tab's first run checks again.
+ */
+export function newTabDatabase(last: string | null, there: readonly string[] | null): string | null {
+  if (!last || !there) return last
+  return there.find((d) => d.toLowerCase() === last.toLowerCase()) ?? null
 }
 
 export interface DatabaseInfo {
@@ -113,6 +132,7 @@ export async function runDatabaseOp({ op, name, ifExists }: DatabaseOp, session:
   if (op === 'use') {
     if (SYSTEM[key] || key === 'main') {
       session.current = null
+      session.chosen = true
       await engine.rows(searchPathSql(null))
       return null
     }
@@ -120,6 +140,7 @@ export async function runDatabaseOp({ op, name, ifExists }: DatabaseOp, session:
     if (!schema)
       throw new DatabaseError(`Database '${name}' does not exist. Make sure that the name is entered correctly. (In Lab, run the script that makes it, with CREATE DATABASE ${name}, first.)`, 911)
     session.current = schema
+    session.chosen = true
     await engine.rows(searchPathSql(schema))
     return null
   }
@@ -147,6 +168,7 @@ export async function runDatabaseOp({ op, name, ifExists }: DatabaseOp, session:
   const wasCurrent = session.current?.toLowerCase() === key
   if (wasCurrent) {
     session.current = null
+    session.chosen = true
     await engine.rows(searchPathSql(null))
   }
   await engine.rows(`DROP SCHEMA ${quoteIdent(database.name)} CASCADE`)

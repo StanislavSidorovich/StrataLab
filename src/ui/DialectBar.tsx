@@ -3,7 +3,7 @@
 // real PostgreSQL (PGlite), a separate database that tables are copied into.
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { ArrowLeftRight, BookOpen, Info, ChevronDown, ClipboardCopy, Copy, Database, ListTree, Loader2, Play, Plus, Redo2, RotateCcw, Search, Sparkles, Square, SquareSlash, Undo2, WandSparkles, X } from 'lucide-react'
-import { copyContextForAi, copySchemaToPostgres, explainSql, ownTables, openCompare, openWelcome, restartPython, retryPython, setTabDatabase, setTabDialect, showTranslation, startPython, stopQuery, tabDialect, toggleAiPanel, toggleDmCycle, useLab } from './store'
+import { backToMaster, copyContextForAi, copySchemaToPostgres, explainSql, ownTables, openCompare, openWelcome, restartPython, retryPython, setTabDialect, showTranslation, startPython, stopQuery, tabDialect, toggleAiPanel, toggleDmCycle, useLab } from './store'
 import { activeCursorPos, activeSql, addCell, editorCommand, formatActiveTab, getSelectionLines, runActive, runActiveAll, runActiveCell, subscribeSelection } from './SqlEditor'
 import { selectionNote } from '../core/selectionNote'
 import { Menu, type MenuItem } from './Menu'
@@ -112,7 +112,7 @@ export function DialectBar() {
           data-testid="tab-database"
         >
           <Database size={12} style={{ color: 'var(--accent)' }} /> {tab.database}
-          <button className="p-0.5 rounded hover:bg-[var(--panel)]" onClick={() => setTabDatabase(tab.id, null)} aria-label="Back to master (USE master)" title="Back to master (USE master)">
+          <button className="p-0.5 rounded hover:bg-[var(--panel)]" onClick={() => backToMaster(tab.id)} aria-label="Back to master (USE master)" title="Back to master (USE master)">
             <X size={12} />
           </button>
         </span>
