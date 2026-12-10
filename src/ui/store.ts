@@ -703,7 +703,11 @@ export async function refreshCatalog() {
   const [tables, schemas, databases] = await Promise.all([loadCatalog(), listSchemas(), listDatabases(databaseEngine)])
   // The demo shop has its own group in the tree, not a place among the datasets.
   set({ tables, schemas: schemas.filter((x) => x !== DEMO_SCHEMA), databases: databases.map((d) => d.name) })
+  catalogRead = true
 }
+
+/** Whether `databases` has been read at least once: the engine is ready a moment before, with the list still empty. */
+let catalogRead = false
 
 /** The tree's Refresh: reads both databases again (changes made from another tab, say). */
 export async function refreshTree() {
@@ -965,8 +969,7 @@ function rememberDatabase(name: string | null) {
 
 /** The database a new T-SQL tab would start in; null: none was used, or the last one was dropped. */
 function inheritedDatabase(): string | null {
-  const s = get()
-  return newTabDatabase(lastDatabase, s.engine.status === 'ready' ? s.databases : null)
+  return newTabDatabase(lastDatabase, catalogRead ? get().databases : null)
 }
 
 /** The × on a tab's database: the same as running USE master there. */

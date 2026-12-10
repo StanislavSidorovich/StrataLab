@@ -168,7 +168,7 @@ test('a new tab starts in the database last used', async ({ page }) => {
   await newQuery(page)
   await expect(chip(page)).toContainText('fest')
 
-  // a reload remembers it
+  // a reload remembers it, also for a tab opened the moment the engine is ready (the list of databases may not be read yet)
   const saved = (await page.getByText('in memory, not saved').count()) === 0
   if (saved) {
     await page.reload()
@@ -200,6 +200,8 @@ test('a new tab starts in the database last used', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('stratalab.last-database', 'fest'))
   await page.reload()
   await ready(page)
+  // once the tree is there, the list of databases has been read
+  await expect(page.locator('aside').first().getByText('customers', { exact: true })).toBeVisible()
   await newQuery(page)
   await expect(chip(page)).toHaveCount(0)
   noErrors()
