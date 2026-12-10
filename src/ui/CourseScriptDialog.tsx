@@ -201,6 +201,9 @@ export function CourseScriptDialog() {
           <details data-testid="course-script-more" className="pt-2" style={{ borderTop: '1px solid var(--line)' }}>
             <summary className="cursor-pointer font-semibold py-1">More details</summary>
             <div className="space-y-5 pt-3">
+              <p className="m-0" style={{ color: 'var(--muted)' }}>
+                Table names work as in SQL Server: ARTISTS, dbo.ARTISTS or music_festivals.dbo.ARTISTS.
+              </p>
               {DETAILS.map((s) => (
                 <section key={s.shot} className="space-y-2">
                   <div className="font-semibold">{s.title}</div>

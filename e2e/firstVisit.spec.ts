@@ -75,6 +75,7 @@ test('the strip opens the three-step guide, and stays closed once closed', async
   if (process.env.GUIDE_SHOT3) await page.screenshot({ path: process.env.GUIDE_SHOT3 })
   await more.locator('summary').click()
   await expect(more.getByText('Start over')).toBeVisible()
+  await expect(more.getByText('Table names work as in SQL Server: ARTISTS, dbo.ARTISTS or music_festivals.dbo.ARTISTS.')).toBeVisible()
   await more.getByRole('button', { name: "What works in Lab's T-SQL" }).click()
   await expect(page.getByRole('dialog', { name: /What works/ })).toBeVisible()
   await page.reload()
