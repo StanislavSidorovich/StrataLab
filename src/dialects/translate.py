@@ -557,6 +557,13 @@ def _sequences(tree, notes, identity):
     key = _key(tree.this.this)
     _STATE["seqs"][key] = None
     _STATE["tables"][key] = {c.name.lower(): _dt_kind(c.args.get("kind")) for c in tree.this.expressions if isinstance(c, exp.ColumnDef)}
+    # The table is made anew: what the database knew about its IDENTITY is out of date.
+    _STATE["identity"][key] = None
+    columns = [c for c in tree.this.expressions if isinstance(c, exp.ColumnDef)]
+    for col in columns:
+        if any(isinstance(c.args.get("kind"), IDENTITY) for c in col.args.get("constraints") or []):
+            others = [c.name for c in columns if c is not col and not any(isinstance(k.args.get("kind"), exp.ComputedColumnConstraint) for k in c.args.get("constraints") or [])]
+            _STATE["identity"][key] = {"column": col.name, "others": others}
     for col in tree.find_all(exp.ColumnDef):
         for c in list(col.args.get("constraints") or []):
             kind = c.args.get("kind")
@@ -826,9 +833,14 @@ def _duckdb_sql(tree, notes, pretty):
     if drop is not None:
         return drop
     _identity_functions(tree, notes)
+    _database_id(tree, notes)
     tree = _variables(tree)
     _refuse_variables(tree)
     tree = _fix(tree, notes)
+    _altered_columns(tree)
+    wrong = _identity_insert(tree, notes)
+    if wrong:
+        return wrong
     _top(tree, notes)
     _ints(tree, notes)
     _divide_by_zero(tree)
@@ -869,7 +881,7 @@ def _drop_constraints(tree, notes):
 
 # ---- What the translation remembers across the statements of one script (reset by translate()) ----
 _STATE = {"ints": False, "columns": {}, "tables": {}, "seqs": {}, "batch": 0, "last_insert": None, "params": {}, "table_macros": set(),
-          "cascade": False, "fks": [], "db_fks": [], "pks": {}, "db_pks": {}, "snap": 0, "tran": False, "vars": None}
+          "cascade": False, "fks": [], "db_fks": [], "pks": {}, "db_pks": {}, "snap": 0, "tran": False, "vars": None, "identity": {}}
 
 
 def _reset(context):
@@ -891,6 +903,7 @@ def _reset(context):
         snap=0,
         tran=bool(context.get("inTransaction")),
         vars=context.get("vars"),
+        identity={k.lower(): v for k, v in (context.get("identity") or {}).items()},
     )
 
 
@@ -1268,6 +1281,76 @@ def _identity_functions(tree, notes):
             else:
                 node.replace(null())
                 notes.append("@@IDENTITY is NULL here: Lab follows only the INSERTs of the same script, and none came before it. Run the INSERT and the SELECT together.")
+
+
+# ---- INSERT without a column list into a table with an IDENTITY column ----
+def _identity_of(table):
+    """{"column", "others"} of a table's IDENTITY, from this script or the database; None when it has none."""
+    key = _key(table)
+    if key in _STATE["identity"]:
+        return _STATE["identity"][key]
+    if table.args.get("db") or key in _STATE["columns"]:
+        return None
+    return _STATE["identity"].get(f"demo.{table.name.lower()}")  # where DuckDB looks after main
+
+
+def _altered_columns(tree):
+    """ALTER TABLE … ADD / DROP COLUMN, DROP TABLE: a later INSERT of this script sees the table as it is then."""
+    if isinstance(tree, exp.Drop) and str(tree.args.get("kind") or "").upper() == "TABLE" and isinstance(tree.this, exp.Table):
+        _STATE["identity"][_key(tree.this)] = None
+    if not isinstance(tree, exp.Alter) or not isinstance(tree.this, exp.Table):
+        return
+    info = _identity_of(tree.this)
+    if not info:
+        return
+    others = list(info["others"])
+    for action in tree.args.get("actions") or []:
+        if isinstance(action, exp.ColumnDef):
+            others.append(action.name)
+        elif isinstance(action, exp.Drop) and str(action.args.get("kind") or "").upper() == "COLUMN" and action.this is not None:
+            others = [c for c in others if c.lower() != action.this.name.lower()]
+    _STATE["identity"][_key(tree.this)] = {"column": info["column"], "others": others}
+
+
+def _row_width(source):
+    """How many values each row of an INSERT's source has; None when only the engine knows (SELECT *)."""
+    if isinstance(source, exp.Values):
+        first = source.expressions[0] if source.expressions else None
+        return len(first.expressions) if isinstance(first, exp.Tuple) else None
+    while isinstance(source, (exp.SetOperation, exp.Subquery)):
+        source = source.this
+    if not isinstance(source, exp.Select) or any(isinstance(e, exp.Star) or (isinstance(e, exp.Column) and isinstance(e.this, exp.Star)) for e in source.expressions):
+        return None
+    return len(source.expressions)
+
+
+def _identity_insert(tree, notes):
+    """INSERT INTO t VALUES (…) / SELECT …: SQL Server fills every column but the IDENTITY one, DuckDB wants them all,
+    so the other columns are named. Returns the SQL that raises SQL Server's error when the values don't fit."""
+    if not isinstance(tree, exp.Insert) or not isinstance(tree.this, exp.Table) or tree.expression is None:
+        return None
+    info = _identity_of(tree.this)
+    if not info or not info["others"]:
+        return None
+    width, want = _row_width(tree.expression), len(info["others"])
+    name = tree.this.name.replace("'", "''")
+    if width == want + 1:
+        return f"SELECT error('Msg 8101: An explicit value for the identity column in table ''{name}'' can only be specified when a column list is used and IDENTITY_INSERT is ON.')"
+    if width is not None and width != want:
+        return "SELECT error('Msg 213: Column name or number of supplied values does not match table definition.')"
+    tree.set("this", exp.Schema(this=tree.this, expressions=[exp.to_identifier(c, quoted=True) for c in info["others"]]))
+    notes.append(f"{tree.this.this.name}: without a column list SQL Server fills every column but the IDENTITY one ({info['column']}), so Lab names the others.")
+    return None
+
+
+# ---- DB_ID ----
+def _database_id(tree, notes):
+    """DB_ID('name'): Lab has no databases, so it is NULL and a script's IF DB_ID(…) IS NOT NULL DROP DATABASE … is skipped."""
+    for node in list(tree.find_all(exp.Anonymous)):
+        if node.name.upper() != "DB_ID":
+            continue
+        node.replace(exp.Cast(this=exp.Null(), to=exp.DataType.build("INT")))
+        notes.append("DB_ID(…) is NULL here: Lab has one database, so no database of that name is found and what a script does only when it exists is skipped.")
 
 
 # ---- TOP n WITH TIES / TOP n PERCENT ----

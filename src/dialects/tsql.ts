@@ -1,5 +1,6 @@
 // T-SQL → DuckDB (stage 4): asks the sqlglot worker to translate a script, statement by statement.
 import { foldKeys, runOrder } from '../core/pdScript'
+import { IDENTITY_COLUMNS_SQL, identityTables, type ColumnRow, type IdentityTable } from '../core/identityColumns'
 import type { TranslateRequest } from './sqlglotWorker'
 import { FK_COMMENTS_SQL, FK_CONSTRAINTS_SQL, fkContext, type CommentRow, type ConstraintRow, type DbFk, type FkAction } from '../core/fkActions'
 
@@ -67,6 +68,8 @@ export interface TranslateContext {
   pks?: Record<string, string[]>
   /** An earlier Run left a transaction open */
   inTransaction?: boolean
+  /** Tables with an IDENTITY column, 'schema.table': an INSERT without a column list fills the others */
+  identity?: Record<string, IdentityTable>
   /** The interpreter's variables in scope: '@name' → DuckDB variable and T-SQL type (src/core/tsqlRun.ts) */
   vars?: Record<string, { v: string; t: string }>
 }
@@ -80,21 +83,21 @@ export interface TranslateOptions {
   inTransaction?: boolean
 }
 
-/** Column types of every table loaded now, for TranslateContext; {} when the database can't be asked. */
-async function columnTypes(): Promise<Record<string, Record<string, string>>> {
-  const out: Record<string, Record<string, string>> = {}
+/** The columns of every table loaded now, for TranslateContext (their types, the IDENTITY ones); empty when the database can't be asked. */
+async function tableColumns(): Promise<{ columns: Record<string, Record<string, string>>; identity: Record<string, IdentityTable> }> {
+  const columns: Record<string, Record<string, string>> = {}
   try {
     const { query } = await import('../db/engine')
-    const table = await query('SELECT schema_name, table_name, column_name, data_type FROM duckdb_columns() WHERE NOT internal')
-    for (const row of table.toArray()) {
-      const r = row.toJSON() as Record<string, string>
+    const rows = (await query(IDENTITY_COLUMNS_SQL)).toArray().map((row) => row.toJSON() as ColumnRow & { data_type: string })
+    for (const r of rows) {
       const key = `${r.schema_name}.${r.table_name}`.toLowerCase()
-      ;(out[key] ??= {})[String(r.column_name).toLowerCase()] = String(r.data_type)
+      ;(columns[key] ??= {})[String(r.column_name).toLowerCase()] = String(r.data_type)
     }
+    return { columns, identity: identityTables(rows) }
   } catch {
     /* no database yet: the script's own CREATE TABLEs still give types */
+    return { columns, identity: {} }
   }
-  return out
 }
 
 /** The keys of the database and the actions Lab kept for them; none when the database can't be asked. */
@@ -110,7 +113,7 @@ async function foreignKeys(): Promise<{ fks: DbFk[]; pks: Record<string, string[
 
 /** The translator's context for the T-SQL tab: column types (SQL Server's integers) and keys (referential actions). */
 export async function tsqlContext(options: TranslateOptions = {}): Promise<TranslateContext | undefined> {
-  let context: TranslateContext | undefined = options.sqlServerInts ? { ints: true, columns: await columnTypes() } : undefined
+  let context: TranslateContext | undefined = options.sqlServerInts ? { ints: true, ...(await tableColumns()) } : undefined
   if (options.referentialActions) context = { ints: false, columns: {}, ...context, ...(await foreignKeys()), inTransaction: !!options.inTransaction }
   return context
 }

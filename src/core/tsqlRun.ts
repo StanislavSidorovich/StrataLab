@@ -6,6 +6,7 @@
 import type { TranslatedStatement } from '../dialects/tsql'
 import { sqlServerError } from './dialect'
 import { fkCommentSql } from './fkActions'
+import { identitySequence } from './identityColumns'
 import { identitySyncSql } from './identitySync'
 import { lex, parseRoutine, parseScript, routineKey, TsqlSyntaxError, unquote, type Node, type Routine, type TriggerHeader } from './tsqlScript'
 import { dmlShape, insertInto, rowsAfterUpdate, rowsBefore, tableKey, type DmlShape, type DmlVerb } from './tsqlTriggers'
@@ -440,6 +441,8 @@ export class TsqlRunner {
         throw new TsqlError(REFUSED[node.reason] ?? `Lab cannot run this: ${node.text.split('\n')[0]}`, 50000, 16, 1, 0, null, true)
       case 'triggerState':
         return this.triggerState(node)
+      case 'dbcc':
+        return this.dbcc(node.text, frame)
       case 'cursor':
         return this.declareCursor(node, frame)
       case 'cursorOp':
@@ -937,6 +940,8 @@ export class TsqlRunner {
     }
     if (/^(CREATE|ALTER|DROP)$/.test(verb)) {
       this.engine.schemaChanged?.()
+      // An INSERT translated before may name other columns now.
+      this.cache.clear()
       this.columnsCache.clear()
       if (words[1]?.up === 'TABLE' && verb !== 'ALTER') await this.forgetTriggersOf(words, verb)
     }
@@ -956,6 +961,84 @@ export class TsqlRunner {
     if (r.columns.length === 1 && r.columns[0] === 'Count' && /^(INSERT|UPDATE|DELETE|MERGE)$/.test(pieceVerb)) {
       if (!verb || pieceVerb === verb || verb === 'MERGE') acc.count = Number(r.get(0, 0))
     } else if (r.columns.length && /^(SELECT|WITH|VALUES|FROM|TABLE|SHOW|DESCRIBE|PRAGMA|EXPLAIN|SUMMARIZE)$/.test(pieceVerb)) acc.last = r
+  }
+
+  // ---- DBCC CHECKIDENT ----
+
+  /**
+   * DBCC CHECKIDENT ('t' [, NORESEED | RESEED [, n]]) [WITH NO_INFOMSGS], with SQL Server's messages. RESEED n: the next
+   * row gets n + 1, or n in a table that never had a row. DuckDB cannot restart a sequence, so the column gets a new one.
+   */
+  private async dbcc(text: string, frame: Frame) {
+    const command = readCheckident(text)
+    const t = await this.identityColumn(command.table)
+    const q = (sql: string) => this.query(sql, text)
+    const last = (await q(`SELECT last_value FROM duckdb_sequences() WHERE lower(schema_name) = ${sqlString(t.schema.toLowerCase())} AND lower(sequence_name) = ${sqlString(t.sequence.toLowerCase())}`))
+    const given = last.rowCount && last.get(0, 0) != null ? Number(last.get(0, 0)) : null
+    const stats = await q(`SELECT CAST(max(${t.column}) AS BIGINT), count(*) FROM ${t.table}`)
+    const top = stats.get(0, 0) == null ? null : Number(stats.get(0, 0))
+    // An id written into the column by hand moves SQL Server's current identity too.
+    const current = top != null && (given == null || top > given) ? top : given
+    const shown = (v: number | null) => `'${v ?? 'NULL'}'`
+    if (command.value != null) {
+      const n = Number(await this.scalar(command.value, frame))
+      if (!Number.isSafeInteger(n)) throw new TsqlError(`DBCC CHECKIDENT: the new identity value must be a whole number, not ${command.value}.`)
+      await this.reseed(t, n, given != null || Number(stats.get(0, 1)) > 0, text)
+      if (!command.quiet) this.print(`Checking identity information: current identity value ${shown(current)}.`)
+    } else {
+      if (command.reseed && top != null && (given == null || top > given)) await this.reseed(t, top, true, text)
+      if (!command.quiet) this.print(`Checking identity information: current identity value ${shown(current)}, current column value ${shown(top)}.`)
+    }
+    if (!command.quiet) this.print('DBCC execution completed. If DBCC printed error messages, contact your system administrator.')
+    this.rowcount = 0
+    this.lastError = 0
+  }
+
+  /** The IDENTITY column of a table named as T-SQL writes it; SQL Server's errors for no such table or no IDENTITY. */
+  private async identityColumn(name: string) {
+    const key = tableKey(name)
+    const [schema, table] = key.includes('.') ? key.split('.') : ['', key]
+    const r = await this.engine.query(
+      `SELECT schema_name, table_name, column_name, column_default FROM duckdb_columns() WHERE database_name = current_database() AND lower(table_name) = ${sqlString(table)}` +
+        `${schema ? ` AND lower(schema_name) = ${sqlString(schema)}` : " AND schema_name IN ('main', 'demo')"} ORDER BY schema_name <> 'main', column_index`,
+    )
+    if (!r.rowCount) throw new TsqlError(`Cannot find a table or object with the name "${name}". Check the system catalog.`, 2501, 16, 45)
+    const found = String(r.get(0, 0))
+    for (let i = 0; i < r.rowCount && String(r.get(i, 0)) === found; i++) {
+      const column = String(r.get(i, 2))
+      const sequence = identitySequence(column, r.get(i, 3))
+      if (!sequence) continue
+      const parts = lex(sequence).filter((x) => x.text !== '.').map((x) => unquote(x.text))
+      const quoted = (s: string) => `"${s.replace(/"/g, '""')}"`
+      return {
+        schema: parts.length > 1 ? parts[parts.length - 2] : found,
+        sequence: parts[parts.length - 1],
+        table: `${quoted(found)}.${quoted(String(r.get(i, 1)))}`,
+        tableName: String(r.get(i, 1)),
+        column: quoted(column),
+        columnName: column,
+      }
+    }
+    throw new TsqlError(`'${name}' does not contain an identity column.`, 7997, 16, 1)
+  }
+
+  /** A new sequence behind the IDENTITY column: `used` as if `n` had just been given (next n + 1), else it gives `n` first. */
+  private async reseed(t: Awaited<ReturnType<TsqlRunner['identityColumn']>>, n: number, used: boolean, text: string) {
+    const taken = await this.query('SELECT lower(sequence_name) FROM duckdb_sequences()', text)
+    const names = new Set(Array.from({ length: taken.rowCount }, (_, i) => String(taken.get(i, 0))))
+    const word = (s: string) => s.replace(/[^\p{L}\p{N}_]/gu, '_')
+    let k = 1
+    let seq = ''
+    do seq = `${word(t.tableName)}_r${k++}_${word(t.columnName)}_seq`
+    while (names.has(seq.toLowerCase()))
+    const prefix = t.schema === 'main' ? '' : `${t.schema}.`
+    await this.query(`CREATE SEQUENCE ${prefix}${seq} INCREMENT 1 MINVALUE ${Math.min(n, 1)} START ${n}`, text)
+    if (used) await this.query(`SELECT nextval(${sqlString(prefix + seq)})`, text)
+    await this.query(`ALTER TABLE ${t.table} ALTER COLUMN ${t.column} SET DEFAULT nextval(${sqlString(prefix + seq)})`, text)
+    // The old one is nobody's default now; a table of the same name made again gets its own anew.
+    await this.engine.query(`DROP SEQUENCE IF EXISTS "${t.schema}"."${t.sequence}"`).catch(() => undefined)
+    this.engine.schemaChanged?.()
+    this.cache.clear()
   }
 
   // ---- Triggers (stage C) ----
@@ -1400,6 +1483,21 @@ export class TsqlRunner {
       await this.engine.query('DROP TABLE IF EXISTS __lab_select').catch(() => undefined)
     }
   }
+}
+
+/** DBCC CHECKIDENT's arguments; any other DBCC is refused. */
+export function readCheckident(text: string): { table: string; reseed: boolean; value: string | null; quiet: boolean } {
+  const tokens = lex(text)
+  const command = tokens[1]?.up ?? ''
+  if (command !== 'CHECKIDENT') throw new TsqlError(`DBCC ${command || '…'} is not in Lab: it works on SQL Server's own storage and settings. Of the DBCC commands Lab runs DBCC CHECKIDENT.`)
+  const open = tokens[2]
+  const close = tokens.map((t) => t.text).lastIndexOf(')')
+  if (open?.text !== '(' || close < 0) throw new TsqlError("Incorrect syntax near 'CHECKIDENT': write DBCC CHECKIDENT ('table') or DBCC CHECKIDENT ('table', RESEED, 0).", 102, 15)
+  const [first = '', mode = '', value] = splitTopArgs(text.slice(open.end, tokens[close].start))
+  const table = /^N?'/i.test(first) ? first.replace(/^N?'|'$/gi, '').replace(/''/g, "'") : first
+  const word = mode.toUpperCase()
+  if (!table || (mode && word !== 'RESEED' && word !== 'NORESEED')) throw new TsqlError("Incorrect syntax near 'CHECKIDENT': write DBCC CHECKIDENT ('table') or DBCC CHECKIDENT ('table', RESEED, 0).", 102, 15)
+  return { table, reseed: word !== 'NORESEED', value: word === 'RESEED' && value ? value : null, quiet: /\bNO_INFOMSGS\b/i.test(text.slice(tokens[close].end)) }
 }
 
 /** RAISERROR's message with its arguments: %d %i %u %s (a width or flags are read and left out), %% is %. */

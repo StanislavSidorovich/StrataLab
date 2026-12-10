@@ -159,6 +159,7 @@ export type Node = { line: number } & (
   | { k: 'cursorOp'; op: 'open' | 'close' | 'deallocate'; name: string }
   | { k: 'fetch'; direction: string; name: string; into: string[] }
   | { k: 'triggerState'; enable: boolean; names: string[]; all: boolean; table: string | null }
+  | { k: 'dbcc'; text: string }
 )
 
 /** A DML trigger's header: CREATE TRIGGER name ON table {AFTER | FOR | INSTEAD OF} INSERT, UPDATE, DELETE AS … */
@@ -189,7 +190,7 @@ export class TsqlSyntaxError extends Error {
 // Words that start a statement (at depth 0, outside CASE) unless the statement being read takes them.
 const STARTERS = new Set([
   'SELECT', 'INSERT', 'UPDATE', 'DELETE', 'MERGE', 'DECLARE', 'SET', 'IF', 'WHILE', 'BEGIN', 'END', 'ELSE', 'PRINT', 'EXEC', 'EXECUTE',
-  'RETURN', 'BREAK', 'CONTINUE', 'THROW', 'RAISERROR', 'CREATE', 'ALTER', 'DROP', 'TRUNCATE', 'COMMIT', 'ROLLBACK', 'SAVE', 'USE', 'WITH', 'GOTO', 'WAITFOR',
+  'RETURN', 'BREAK', 'CONTINUE', 'THROW', 'RAISERROR', 'CREATE', 'ALTER', 'DROP', 'TRUNCATE', 'COMMIT', 'ROLLBACK', 'SAVE', 'USE', 'WITH', 'GOTO', 'WAITFOR', 'DBCC',
 ])
 const OBJECT_WORDS = new Set(['TABLE', 'VIEW', 'INDEX', 'PROCEDURE', 'PROC', 'FUNCTION', 'TRIGGER', 'SCHEMA', 'SEQUENCE', 'TYPE', 'DATABASE', 'CONSTRAINT', 'COLUMN', 'MACRO'])
 
@@ -486,6 +487,7 @@ class Parser {
       const text = this.until(this.i)
       return { k: 'refused', line, text, reason: 'goto' }
     }
+    if (w === 'DBCC') return { k: 'dbcc', line, text: this.until(this.i) }
     if (w === 'WAITFOR') {
       const text = this.until(this.i)
       return { k: 'refused', line, text, reason: 'waitfor' }
@@ -998,7 +1000,7 @@ export function needsInterpreter(src: string): boolean {
     }
     const startOfStatement = !prev || prev.text === ';' || prev.line < t.line
     if (!startOfStatement) continue
-    if (['DECLARE', 'IF', 'WHILE', 'PRINT', 'EXEC', 'EXECUTE', 'THROW', 'RAISERROR', 'BREAK', 'CONTINUE', 'RETURN'].includes(t.up)) return true
+    if (['DECLARE', 'IF', 'WHILE', 'PRINT', 'EXEC', 'EXECUTE', 'THROW', 'RAISERROR', 'BREAK', 'CONTINUE', 'RETURN', 'DBCC'].includes(t.up)) return true
     if (t.up === 'BEGIN' && tokens[i + 1]?.up === 'TRY') return true
     if ((t.up === 'CREATE' || t.up === 'ALTER' || t.up === 'DROP') && ['PROC', 'PROCEDURE', 'FUNCTION', 'TRIGGER'].includes(tokens[i + (tokens[i + 1]?.up === 'OR' ? 3 : 1)]?.up ?? '')) return true
   }
