@@ -9,6 +9,7 @@ import { closeSource, createTable, openSource, type ImportSource } from '../db/i
 import { constraintHint, dialectHints, sqlNameHint, sqlServerError, type DialectHint } from '../core/dialect'
 import { fkCommentSql } from '../core/fkActions'
 import { qualifiedName, quoteIdent, quoteString, sqlName, uniqueName } from '../core/sql'
+import { noteCatalogChange, noteRun, renameSchemaInPrefs, renameTableInPrefs, used } from './sidebarPrefs'
 import { DatabaseError, lastDatabaseAfter, listDatabases, newTabDatabase, parseDatabaseOp, runDatabaseOp, searchPathSql, type DatabaseEngine, type DbSession } from '../core/databases'
 import { looksLikeTable } from '../core/editorFiles'
 import { DEMO_SCHEMA, DEMO_SQL, DEMO_TABLES, SEARCH_PATH_SQL, WELCOME_SQL } from '../data/demo'
@@ -702,7 +703,10 @@ export async function initEngine() {
 export async function refreshCatalog() {
   const [tables, schemas, databases] = await Promise.all([loadCatalog(), listSchemas(), listDatabases(databaseEngine)])
   // The demo shop has its own group in the tree, not a place among the datasets.
-  set({ tables, schemas: schemas.filter((x) => x !== DEMO_SCHEMA), databases: databases.map((d) => d.name) })
+  const next = { tables, schemas: schemas.filter((x) => x !== DEMO_SCHEMA), databases: databases.map((d) => d.name) }
+  // The first reading is not a change: nothing was made or removed.
+  if (catalogRead) noteCatalogChange(get(), next)
+  set(next)
   catalogRead = true
 }
 
@@ -726,6 +730,13 @@ const rowsText = (rows: number, more: boolean) => (more ? `${rows.toLocaleString
 const nextRowLimit = new Map<string, number>()
 export const setNextRowLimit = (tabId: string, limit: number) => nextRowLimit.set(tabId, limit)
 
+/** What a Run names moves to the top of the tree's lists (src/core/sidebarLists.ts). */
+function noteTreeUse(tabId: string, sql: string, dialect: Dialect) {
+  const s = get()
+  if (dialect === 'postgres') return noteRun(sql, { tables: s.pgTables, schemas: [], databases: [] }, undefined, true)
+  noteRun(sql, s, dialect === 'tsql' ? s.tabs.find((t) => t.id === tabId)?.database : undefined)
+}
+
 /** Runs a tab's SQL (or its selection). At most `limit` rows of the result come into the page. */
 /** The share link's "Nothing has run yet" note is out of date once something runs. */
 const NOT_RUN_YET = 'Nothing has run yet: read the query, then press Run.'
@@ -740,6 +751,7 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
   nextRowLimit.delete(tabId)
   const dialect = tabDialect(get().tabs.find((t) => t.id === tabId))
   if (dialect === 'python') return runPython(tabId, [{ code: sql, line: 1, index: -1 }])
+  noteTreeUse(tabId, sql, dialect)
   stopped.delete(tabId)
   const before = get().results[tabId]
   set((s) => ({ results: { ...s.results, [tabId]: { ...s.results[tabId], status: 'running' } } }))
@@ -991,6 +1003,7 @@ export function newSqlQuery() {
 
 /** The tree's “New T-SQL query” on a database. */
 export function newDatabaseQuery(name: string) {
+  used('databases', [name])
   addTab(`USE ${/^[A-Za-z_]\w*$/.test(name) ? name : `[${name}]`}\nGO\n\n`, name, 'tsql')
   setTabDatabase(get().activeTab, name)
 }
@@ -1665,6 +1678,7 @@ export async function dropObjects(list: TableInfo[]) {
 
 export async function renameObject(t: TableInfo, to: string) {
   await query(`ALTER ${t.kind === 'view' ? 'VIEW' : 'TABLE'} ${qualifiedName(t.schema, t.name)} RENAME TO ${quoteIdent(to)}`)
+  renameTableInPrefs(t.schema, t.name, to)
   await checkpoint()
   await refreshCatalog()
 }
@@ -1896,6 +1910,7 @@ export async function openDataset(d: Dataset, reload = false, lang: 'sql' | 'pyt
   set({ catalogOpen: false, guide: null })
   const { state, extra } = catalogState(d)
   if (!reload && state === 'loaded') {
+    used('datasets', [d.id])
     if (lang === 'python') newPythonNotebookOn(`${d.id}.${d.main}`, d.title)
     else addOrFocusTab(d.starter, d.title)
     return
@@ -2031,6 +2046,7 @@ export async function renameDataset(from: string): Promise<string | null> {
     set({ backup: 'saving' })
     try {
       const out = await renameSchema(from, r.name)
+      renameSchemaInPrefs(from, r.name, out.tables)
       addLog({ sql: `-- rename dataset ${from} to ${r.name}`, ok: true, text: `Dataset ${from} is now ${r.name} (${out.tables.length} tables)` + (out.notes.length ? `\n${out.notes.join('\n')}` : '') })
       return r.name
     } catch (e) {

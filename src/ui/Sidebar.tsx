@@ -3,8 +3,8 @@
 // and the loaded catalog datasets; and what you can do with each one (the SSMS right-click
 // menu, as a small menu button).
 import { insertAtCursor } from './SqlEditor'
-import { createContext, useContext, useRef, useState } from 'react'
-import { CheckSquare, CornerDownLeft, ChevronDown, ChevronRight, ClipboardPaste, Database, DatabaseZap, Eye, Folder, FolderPlus, Library, Loader2, MoreHorizontal, Network, RefreshCw, Search, Sparkles, Store, Table2, Upload, X } from 'lucide-react'
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
+import { CheckSquare, CornerDownLeft, ChevronDown, ChevronRight, ClipboardPaste, Database, DatabaseZap, Eye, Folder, FolderPlus, Library, Loader2, MoreHorizontal, Network, RefreshCw, Search, Sparkles, Star, Store, Table2, Upload, X } from 'lucide-react'
 import { RESERVED_IDS, addTab, copySchemaToPostgres, newPythonNotebookForTable, newPythonNotebookOn, downloadBackup, dropPgObject, dependentsOf, exportDatasetCsv, dropDataset, dropObjects, enqueueFiles, hasDemoTables, hideDemo, loadDemo, newDataset, openAndRun, openAsModel, openCatalog, openDataset, openGenerate, openGuide, openMove, newDatabaseQuery, openPractice, openTables, ownTables, pasteTableFromClipboard, refreshTree, renameDataset, renameObject, restoreBackup, useLab } from './store'
 import { isOwnSchema } from '../core/ownDatasets'
 import { qualifiedName } from '../core/sql'
@@ -17,6 +17,8 @@ import { DEMO_SCHEMA, WELCOME_SQL } from '../data/demo'
 import { labName } from '../core/pyStarter'
 import { AuthorLinks } from './AuthorLinks'
 import { datasetById } from '../data/datasets'
+import { LIST_LIMITS, arrangeList, type ListKind } from '../core/sidebarLists'
+import { selectTable, showAll, star, tableId, used, useSidebarPrefs } from './sidebarPrefs'
 
 export const ACCEPT = '.csv,.tsv,.txt,.xlsx,.xlsm,.xls,.ods,.parquet,.json,.jsonl,.ndjson'
 
@@ -229,18 +231,14 @@ export function Sidebar() {
           </button>
         )}
         {hasDemo && (!searching || shownDemo.length > 0) && <DemoGroup tables={shownDemo} total={demoTables.length} searching={searching} />}
-        {shown.map(([t, m]) => (
-          <TableNode key={t.name} t={t} match={searching ? m : undefined} />
-        ))}
+        <TableList list="main" label="tables" items={shown} searching={searching} />
         {shownDatabases.length > 0 && (
           <>
             <div className="px-3 pt-4 pb-1 flex items-center gap-2 font-semibold" style={{ color: 'var(--muted)', fontSize: 11, letterSpacing: 0.4 }} title="Made with CREATE DATABASE in a T-SQL tab">
               <Database size={13} className="shrink-0" />
               <span className="whitespace-nowrap">DATABASES ({shownDatabases.length})</span>
             </div>
-            {shownDatabases.map(([s, list]) => (
-              <SchemaNode key={s} schema={s} database tables={inTree.filter((t) => t.schema === s)} shown={searching ? list : undefined} />
-            ))}
+            <SchemaList kind="databases" folders={shownDatabases} tables={inTree} searching={searching} />
           </>
         )}
         {(!searching || shownSchemas.length > 0) && engine.status === 'ready' && (
@@ -262,9 +260,7 @@ export function Sidebar() {
             Group tables into a dataset of your own, or load a sample one.
           </p>
         )}
-        {shownSchemas.map(([s, list]) => (
-          <SchemaNode key={s} schema={s} tables={inTree.filter((t) => t.schema === s)} shown={searching ? list : undefined} />
-        ))}
+        <SchemaList kind="datasets" folders={shownSchemas} tables={inTree} searching={searching} />
         <PostgresSection search={search} />
       </div>
       </PickTables.Provider>
@@ -330,9 +326,7 @@ function DemoGroup({ tables, total, searching }: { tables: [TableInfo, TreeMatch
       </div>
       {open && (
         <div className="pl-4">
-          {tables.map(([t, m]) => (
-            <TableNode key={t.name} t={t} match={searching ? m : undefined} />
-          ))}
+          <TableList list={DEMO_SCHEMA} label="demo shop tables" items={tables} searching={searching} />
         </div>
       )}
     </div>
@@ -427,6 +421,7 @@ function SchemaNode({ schema, tables, shown, database }: { schema: string; table
             my
           </span>
         )}
+        <FavouriteStar kind={database ? 'databases' : 'datasets'} id={schema} label={schema} />
         {exportingHere ? (
           <span className="shrink-0 flex items-center gap-1" style={{ color: 'var(--muted)', fontSize: 11 }} title={`Exporting ${exportingHere.table} as CSV`}>
             <Loader2 size={11} className="animate-spin" /> CSV {exportingHere.done + 1}/{exportingHere.total}
@@ -445,9 +440,7 @@ function SchemaNode({ schema, tables, shown, database }: { schema: string; table
       </div>
       {open && (
         <div className="pl-4">
-          {(shown ?? tables.map((t) => [t, undefined] as const)).map(([t, m]) => (
-            <TableNode key={t.name} t={t} match={m} />
-          ))}
+          <TableList list={schema} label={`tables in ${schema}`} items={shown ?? tables.map((t) => [t, undefined] as const)} searching={!!shown} />
           {!shown && tables.length === 0 && (
             <p className="pl-6 pr-2 py-1" style={{ color: 'var(--muted)', fontSize: 12 }}>
               Empty. Drop CSV or Excel files on the folder, or{' '}
@@ -460,6 +453,108 @@ function SchemaNode({ schema, tables, shown, database }: { schema: string; table
         </div>
       )}
     </div>
+  )
+}
+
+/**
+ * One of the tree's lists kept short (src/core/sidebarLists.ts): favourites and recently used first,
+ * "Show all" under it, a filter field over a long one. `list` names it for "Show all".
+ */
+function ShortList<T>({ kind, list, label, items, id, name, pinned, everything, children }: {
+  kind: ListKind
+  list: string
+  label: string
+  items: T[]
+  id: (t: T) => string
+  name: (t: T) => string
+  pinned?: (string | null | undefined)[]
+  everything: boolean
+  children: (t: T) => ReactNode
+}) {
+  const prefs = useSidebarPrefs((s) => s[kind])
+  const selected = useSidebarPrefs((s) => s.selected)
+  const picking = useContext(PickTables).on
+  const [filter, setFilter] = useState('')
+  const a = arrangeList(items, {
+    id,
+    name,
+    prefs,
+    limit: LIST_LIMITS[kind],
+    expanded: prefs.expanded.includes(list),
+    filter,
+    pinned: [selected, ...(pinned ?? [])].filter((x): x is string => !!x),
+    everything: everything || picking,
+  })
+  return (
+    <>
+      {a.filterable && (
+        <div className="px-3 py-1">
+          <input
+            type="search"
+            className="field w-full"
+            style={{ padding: '2px 8px', fontSize: 12 }}
+            placeholder={`Filter ${label}`}
+            aria-label={`Filter ${label}`}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setFilter('')}
+          />
+        </div>
+      )}
+      {a.shown.map(children)}
+      {a.noMatches && (
+        <p className="px-3 py-1" style={{ color: 'var(--muted)', fontSize: 12 }}>
+          No matches
+        </p>
+      )}
+      {a.toggle && (
+        <button className="block pl-8 pr-2 py-1 hover:underline text-left" style={{ color: 'var(--accent)', fontSize: 12 }} onClick={() => showAll(kind, list)} aria-expanded={a.toggle === 'less'}>
+          {a.toggle === 'all' ? `Show all (${items.length})` : 'Show less'}
+        </button>
+      )}
+    </>
+  )
+}
+
+function TableList({ list, label, items, searching }: { list: string; label: string; items: (readonly [TableInfo, TreeMatch | undefined])[]; searching: boolean }) {
+  return (
+    <ShortList kind="tables" list={list} label={label} items={items} id={([t]) => tableId(t)} name={([t]) => t.name} everything={searching}>
+      {([t, m]) => <TableNode key={t.name} t={t} match={searching ? m : undefined} />}
+    </ShortList>
+  )
+}
+
+/** The datasets, or the databases: the one the open T-SQL tab is in stays in sight. */
+function SchemaList({ kind, folders, tables, searching }: { kind: 'datasets' | 'databases'; folders: (readonly [string, [TableInfo, TreeMatch][]])[]; tables: TableInfo[]; searching: boolean }) {
+  const inUse = useLab((s) => {
+    const tab = s.tabs.find((t) => t.id === s.activeTab)
+    return tab?.dialect === 'tsql' ? tab.database : undefined
+  })
+  const selected = useSidebarPrefs((s) => s.selected)
+  const selectedIn = tables.find((t) => tableId(t) === selected)?.schema
+  return (
+    <ShortList kind={kind} list={kind} label={kind} items={folders} id={([s]) => s} name={([s]) => s} pinned={[inUse, selectedIn]} everything={searching}>
+      {([s, list]) => <SchemaNode key={s} schema={s} database={kind === 'databases'} tables={tables.filter((t) => t.schema === s)} shown={searching ? list : undefined} />}
+    </ShortList>
+  )
+}
+
+/** The star of a row: seen on hover, always once it is on (and always in the phone's sheet, which has no hover). */
+function FavouriteStar({ kind, id, label }: { kind: ListKind; id: string; label: string }) {
+  const on = useSidebarPrefs((s) => s[kind].favourites.includes(id))
+  const touch = useContext(InsertMode)
+  const text = on ? `Remove ${label} from favourites` : `Add ${label} to favourites`
+  return (
+    <button
+      className={`shrink-0 rounded overflow-hidden ${on || touch ? 'p-1' : 'w-0 opacity-0 group-hover:w-auto group-hover:p-1 group-hover:opacity-100 focus:w-auto focus:p-1 focus:opacity-100'}`}
+      style={{ color: on ? 'var(--accent)' : 'var(--muted)' }}
+      onClick={() => star(kind, id)}
+      onDoubleClick={(e) => e.stopPropagation()}
+      aria-label={text}
+      title={on ? text : `${text}: it stays at the top of the list`}
+    >
+      <Star size={13} fill={on ? 'currentColor' : 'none'} />
+    </button>
   )
 }
 
@@ -478,6 +573,11 @@ function TableNode({ t, match }: { t: TableInfo; match?: TreeMatch }) {
   const name = qualifiedName(t.schema, t.name)
   const fillable = (isOwnSchema(t.schema, RESERVED_IDS) || t.schema === DEMO_SCHEMA) && t.kind === 'table'
   const Icon = t.kind === 'view' ? Eye : Table2
+  const id = tableId(t)
+  const toggle = () => {
+    selectTable(id)
+    setOpen(!open)
+  }
 
   return (
     <div>
@@ -499,7 +599,7 @@ function TableNode({ t, match }: { t: TableInfo; match?: TreeMatch }) {
         onDoubleClick={() => openAndRun(`SELECT * FROM ${name} LIMIT 100;`, t.name)}
       >
         {pick.on && <input type="checkbox" className="shrink-0" data-pick={name} checked={pick.picked.has(name)} onChange={() => {}} onClick={(e) => pick.toggle(name, e)} aria-label={`Select ${name}`} />}
-        <button className="p-0.5" onClick={() => setOpen(!open)} aria-label={open ? 'Collapse' : 'Expand'}>
+        <button className="p-0.5" onClick={toggle} aria-label={open ? 'Collapse' : 'Expand'}>
           {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         </button>
         <Icon size={14} style={{ color: 'var(--accent)' }} className="shrink-0" />
@@ -507,7 +607,7 @@ function TableNode({ t, match }: { t: TableInfo; match?: TreeMatch }) {
           // Ctrl / Shift + click on a name starts picking, like in a file list.
           if (!pick.on && (e.ctrlKey || e.metaKey || e.shiftKey)) pick.start(name)
           else if (pick.on) pick.toggle(name, e)
-          else setOpen(!open)
+          else toggle()
         }} title={`${name} — double-click to see the first 100 rows${fillable ? '; drop a file here to add rows' : ''}`}>
           <Highlight text={t.name} match={match?.byName ? match : undefined} />
         </button>
@@ -516,13 +616,16 @@ function TableNode({ t, match }: { t: TableInfo; match?: TreeMatch }) {
             className="btn shrink-0"
             style={{ padding: '2px 8px' }}
             onClick={() => {
-              if (insertAtCursor(name)) openTables(false)
+              if (!insertAtCursor(name)) return
+              used('tables', [id])
+              openTables(false)
             }}
             aria-label={`Insert ${name} into the editor`}
           >
             <CornerDownLeft size={13} /> Insert
           </button>
         )}
+        <FavouriteStar kind="tables" id={id} label={t.name} />
         {t.rows != null && (
           <span className="shrink-0" style={{ color: 'var(--muted)', fontSize: 11 }}>
             {t.rows.toLocaleString()}
@@ -555,8 +658,8 @@ function TableMenu({ t, name, close, pick }: { t: TableInfo; name: string; close
   const cols = t.columns.map((c) => c.name).join(', ')
   const fillable = (isOwnSchema(t.schema, RESERVED_IDS) || t.schema === DEMO_SCHEMA) && t.kind === 'table'
   const items: MenuItem[] = [
-    ['New SQL query', () => addTab(`SELECT *\nFROM ${name}\nLIMIT 100;\n`, t.name)],
-    ['New Python notebook for this table', () => newPythonNotebookForTable(t), { hint: `lab.table(${JSON.stringify(labName(t))})` }],
+    ['New SQL query', () => (used('tables', [tableId(t)]), addTab(`SELECT *\nFROM ${name}\nLIMIT 100;\n`, t.name))],
+    ['New Python notebook for this table', () => (used('tables', [tableId(t)]), newPythonNotebookForTable(t)), { hint: `lab.table(${JSON.stringify(labName(t))})` }],
     'separator',
     ['Select first 100 rows', () => openAndRun(`SELECT * FROM ${name} LIMIT 100;`, t.name)],
     ['Count rows', () => openAndRun(`SELECT count(*) AS rows FROM ${name};`, `count ${t.name}`)],
@@ -627,9 +730,9 @@ function PostgresSection({ search }: { search: string }) {
           PostgreSQL failed to start: {pg.error}
         </p>
       )}
-      {tables.map((t) => (
-        <PgTableNode key={`${t.schema}.${t.name}`} t={t} />
-      ))}
+      <ShortList kind="tables" list="pg:" label="PostgreSQL tables" items={tables} id={(t) => tableId(t, true)} name={(t) => t.name} everything={search.trim() !== ''}>
+        {(t) => <PgTableNode key={`${t.schema}.${t.name}`} t={t} />}
+      </ShortList>
     </>
   )
 }
@@ -657,9 +760,10 @@ function PgTableNode({ t }: { t: TableInfo }) {
           {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         </button>
         {t.kind === 'view' ? <Eye size={14} className="shrink-0" style={{ color: '#336791' }} /> : <Table2 size={14} className="shrink-0" style={{ color: '#336791' }} />}
-        <button className="truncate text-left flex-1" onClick={() => setOpen(!open)} title={`${name} in PostgreSQL — double-click to see the first 100 rows`}>
+        <button className="truncate text-left flex-1" onClick={() => (selectTable(tableId(t, true)), setOpen(!open))} title={`${name} in PostgreSQL — double-click to see the first 100 rows`}>
           {label}
         </button>
+        <FavouriteStar kind="tables" id={tableId(t, true)} label={`${label} in PostgreSQL`} />
         {t.rows != null && (
           <span className="shrink-0" style={{ color: 'var(--muted)', fontSize: 11 }}>
             {t.rows.toLocaleString()}
