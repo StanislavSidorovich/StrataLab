@@ -158,7 +158,7 @@ test('every example of the book runs', async ({ page }) => {
   await expect(page.getByTestId('sql-practice')).toBeVisible()
   const examples = page.locator('[id^="example-"]')
   const count = await examples.count()
-  expect(count).toBe(27)
+  expect(count).toBe(34)
   for (let i = 0; i < count; i++) {
     const example = examples.nth(i)
     const id = (await example.getAttribute('id'))!.replace('example-', '')
