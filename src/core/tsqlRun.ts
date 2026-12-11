@@ -59,7 +59,7 @@ export interface TsqlRunResult {
 }
 
 /** A WHILE loop stops after this many rounds (Lab's limit, so a loop that never ends can't hang the page). */
-export const WHILE_LIMIT = 10_000
+export const WHILE_LIMIT = 5000
 /** SQL Server's nesting limit for procedures, functions and triggers. */
 export const NEST_LIMIT = 32
 

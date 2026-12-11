@@ -147,7 +147,7 @@ The same numbers per section of the page are in the data (`coverage` on each sec
 
 ## Lab against SQL Server for lesson 13
 
-Fixed on 2026-12-11: `DATEADD(…, GETDATE())` and `CAST(CAST(GETDATE() AS DATE) AS DATETIME)`; `EXEC proc` without `;` before a SELECT; `DISABLE / ENABLE TRIGGER` on its own, and a later CREATE no longer switches disabled triggers back on; `ALTER VIEW`; WHILE limit raised from 1,000 to 10,000 rounds.
+Fixed on 2026-12-11: `DATEADD(…, GETDATE())` and `CAST(CAST(GETDATE() AS DATE) AS DATETIME)`; `EXEC proc` without `;` before a SELECT; `DISABLE / ENABLE TRIGGER` on its own, and a later CREATE no longer switches disabled triggers back on; `ALTER VIEW`; WHILE limit raised from 1,000 to 5,000 rounds.
 
 Still different: INSTEAD OF triggers on views; changing data through a view; recursive triggers; text compares are case-sensitive (E3 with `'CAPICUA'`); a trigger cascade inside an explicit transaction; table variables; `GETDATE() + 1`.
 

@@ -182,7 +182,7 @@ PRINT 'after'`)
   })
   it(`WHILE stops after ${WHILE_LIMIT} rounds with a clear message`, async () => {
     const r = await run(`DECLARE @i int = 0\nWHILE 1 = 1 SET @i += 1\nPRINT 'never'`)
-    expect(r.stoppedBy).toMatch(/WHILE loop of line 2 after 10,000 rounds/)
+    expect(r.stoppedBy).toMatch(/WHILE loop of line 2 after 5,000 rounds/)
     expect(texts(r)).not.toContain('never')
   }, 60_000)
   it('Stop between statements', async () => {
