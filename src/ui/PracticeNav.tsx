@@ -11,8 +11,8 @@ function readSaved(): number | null {
   }
 }
 
-/** The list with its handle. `reserved`: pixels the Tables panel takes beside the text. Hidden under 768 px. */
-export function PracticeNav({ reserved, children }: { reserved: number; children: ReactNode }) {
+/** The list with its handle. `reserved`: pixels the Tables panel takes beside the text. `fallback`: its width until the learner drags it. Hidden under 768 px. */
+export function PracticeNav({ reserved, fallback = NAV_DEFAULT, children }: { reserved: number; fallback?: number; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   const [saved, setSaved] = useState<number | null>(readSaved)
   const [row, setRow] = useState(0)
@@ -30,7 +30,7 @@ export function PracticeNav({ reserved, children }: { reserved: number; children
 
   const room = row ? Math.max(1, row - reserved) : 0
   // a narrow window pulls the list in; the saved width stays, so a wider one gives it back
-  const width = clampNavWidth(saved ?? NAV_DEFAULT, room)
+  const width = clampNavWidth(saved ?? fallback, room)
 
   const save = (w: number | null) => {
     setSaved(w)

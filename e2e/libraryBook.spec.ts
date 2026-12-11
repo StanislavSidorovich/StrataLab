@@ -20,6 +20,16 @@ async function write(page: Page, task: Locator, code: string) {
   if (code) await page.keyboard.insertText(code)
 }
 
+// These walks are of a section as a list; "One by one", the default on this page, is e2e/stepMode.spec.ts.
+test.beforeEach(({ page }) => page.addInitScript(() => {
+  try {
+    localStorage.setItem('stratalab.practice-view.exam', 'list')
+    localStorage.setItem('stratalab.hint.practice-gate', '1')
+  } catch {
+    /* the walk without storage */
+  }
+}))
+
 const check = (task: Locator) => task.getByRole('button', { name: 'Check', exact: true }).click()
 const editorText = (task: Locator) => task.locator('.cm-content').innerText()
 const right = (task: Locator) => task.getByRole('status').filter({ hasText: 'Correct!' })

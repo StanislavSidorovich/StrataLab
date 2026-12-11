@@ -1,0 +1,64 @@
+/* "One by one" on the practice pages (src/ui/PracticeSteps.tsx): two columns that fill the window, the topic's card on
+   the left and the task on the right, each scrolling inside itself, so the page does not. Where the space between the
+   section list and the edge is narrow (a window under about 1000 px, or Tables open) they stack and the page scrolls. */
+.ps-fill { container-type: inline-size; width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ps-section { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ps-grid { display: flex; flex-direction: column; gap: 8px; }
+.ps-card { min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.ps-card > * + * { margin-top: 10px; }
+.ps-card-title { margin: 0; font-size: 15px; font-weight: 700; }
+.ps-card .pn-new { padding: 8px 10px; }
+.ps-task { min-width: 0; }
+.ps-example-button { align-self: flex-start; }
+.ps-grid > .ps-card:not([data-open]) { display: none; }
+
+@container (min-width: 35rem) {
+  .ps-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 12px; }
+  .ps-grid > .ps-card, .ps-grid > .ps-card:not([data-open]) { display: block; grid-column: 1; grid-row: 1 / 4; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .ps-grid > .ps-head { grid-column: 2; grid-row: 1; }
+  .ps-grid > .ps-task, .ps-grid > .ps-finish { grid-column: 2; grid-row: 2; align-self: start; max-height: 100%; min-height: 0; overflow-y: auto; }
+  .ps-grid > .ps-foot { grid-column: 2; grid-row: 3; }
+  .ps-grid > .ps-example-button { display: none; }
+}
+
+.ps-head { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ps-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.ps-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.ps-chip { display: inline-flex; align-items: center; justify-content: center; gap: 1px; min-width: 26px; height: 24px; padding: 0 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ps-chip[data-solved] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.ps-chip[aria-current='step'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.ps-progress { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 9rem; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.ps-bar { flex: 1; min-width: 2rem; max-width: 16rem; height: 7px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.ps-bar > div { height: 100%; background: var(--accent); transition: width 0.2s; }
+.ps-foot { display: flex; gap: 8px; min-width: 0; }
+
+/* tighter task card, so its buttons keep to one row and more of it shows at once */
+.ps-grid .ps-task > div { padding: 8px 10px; }
+.ps-grid .ps-task .btn { padding: 3px 6px; gap: 4px; }
+/* Check stays in sight while a long task scrolls under it */
+.ps-grid .ps-task .task-actions { position: sticky; bottom: 0; z-index: 5; padding: 4px 0; background: var(--panel); }
+
+/* the task's column is narrow: the expected rows go under the editor, and a long list of them scrolls in its own box */
+.ps-grid .task-with-expected { grid-template-columns: minmax(0, 1fr); }
+.ps-grid .rc-expected .rc-scroll { max-height: 8.5rem; overflow: auto; }
+.ps-grid .rc-expected th { position: sticky; top: 0; }
+.ps-grid [data-testid='task-then'] pre { max-height: 5.5rem; overflow: auto; }
+
+.ps-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; font-size: 12.5px; }
+.ps-switch button { padding: 4px 10px; color: var(--muted); }
+.ps-switch button + button { border-left: 1px solid var(--line); }
+.ps-switch button[aria-pressed='true'] { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+
+.ps-coverage { position: relative; }
+.ps-pop { text-align: left; font-weight: 400; font-size: 14px; }
+.ps-pop { position: absolute; right: 0; top: calc(100% + 4px); z-index: 25; width: min(20rem, 80vw); padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); line-height: 1.45; }
+/* in the one-by-one header the button sits on the left, by the title: the box opens to the right */
+.ps-head .ps-pop { right: auto; left: 0; }
+
+.ps-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 4px 6px 4px 10px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent-soft); font-size: 12.5px; }
+.ps-notice .btn { padding: 2px 8px; }
+
+@media (max-width: 767px) {
+  /* wherever the button wrapped to, the box spans the screen */
+  .ps-coverage .ps-pop { position: fixed; top: auto; left: 12px; right: 12px; width: auto; margin-top: 4px; }
+}

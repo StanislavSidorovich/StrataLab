@@ -11,8 +11,8 @@ import { WALKTHROUGHS } from '../data/walkthroughs'
 // The T-SQL practice (`#practice=exam`) is listed beside the SQL practice, each entry opens its own book; the switch at the top of
 // both pages moves between them.
 const BOOKS = [
-  { kind: 'sql', title: 'SQL practice on Kaiyo Trading: one long page in T-SQL', text: 'To get SQL back fast: a short note, an example to run, a task to solve, from SELECT to window functions. Skip what you remember.' },
-  { kind: 'exam', title: 'T-SQL practice for SQL Server learners: a small library', text: 'Selection and NULL, joins, subqueries, grouping, changing data, constraints, procedures and triggers, in T-SQL on a made-up library. Examples to run, queries to fix, pick-one questions and tasks that change data.' },
+  { kind: 'sql', title: 'SQL for Analysis', text: 'Read data and answer business questions: SELECT, JOIN, GROUP BY, window functions.' },
+  { kind: 'exam', title: 'Database Development (T-SQL)', text: 'Build tables and make the database enforce its own rules: constraints, procedures, triggers, views. Prep for the DBMS exam.' },
   { kind: 'python', title: 'Python practice on Kaiyo Trading: one long page in pandas', text: 'From a first look at the data through cleaning and merging to a business answer. Nothing to install; Python starts once, in about ten seconds.' },
   { kind: 'powerbi', title: 'Power BI practice on Kaiyo Trading: short drills with a zip for Power BI Desktop', text: 'Tasks you answer here, then a drill in the free Power BI Desktop (Windows): download the files and steps, build it, type the numbers back. Model, links, measures.' },
 ] as const

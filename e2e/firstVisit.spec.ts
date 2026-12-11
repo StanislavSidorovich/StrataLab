@@ -303,7 +303,7 @@ test('the first practice visit: bigger text, and two hints shown once', async ({
   await expect(page.getByTestId('text-size-hint')).toBeVisible()
   await expect(page.getByTestId('tables-hint')).toContainText('stay open on the right while you solve')
   // title and one row of buttons, with the hint under them: not more than a third of the screen
-  expect((await page.getByTestId('sql-practice').locator('header').boundingBox())!.height).toBeLessThan(230)
+  expect((await page.getByTestId('sql-practice').locator('header').boundingBox())!.height).toBeLessThan(260)
   await ready(page)
   if (process.env.PRACTICE_SHOT) await page.screenshot({ path: process.env.PRACTICE_SHOT })
   // the workbench keeps 100%
@@ -351,6 +351,8 @@ test('the practice page on a phone: the hints stay inside the screen', async ({ 
 
 test('Start over clears one topic or all of them, after asking', async ({ page }) => {
   const noErrors = watchErrors(page)
+  // the counter and "I know this" are on the list view of a topic, not on "One by one"
+  await page.addInitScript(() => localStorage.setItem('stratalab.practice-view.exam', 'list'))
   await page.goto('/#practice=exam')
   await ready(page)
   const dialog = page.getByRole('dialog', { name: 'Start over' })

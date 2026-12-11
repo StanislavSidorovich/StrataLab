@@ -83,7 +83,7 @@ export const TSQL_REFERENCE = 'For the exam, SQL Server is the reference. If Lab
 export const TSQL_FEEDBACK_URL = 'https://github.com/StanislavSidorovich/StrataLab/issues'
 export const TSQL_FEEDBACK_LABEL = 'GitHub issues'
 /** Where the practice pages run what: the plain translator in practice cells, the interpreter in a T-SQL tab. */
-export const TSQL_WHERE_NOTE = 'Procedures, triggers, cursors and variables run in a T-SQL tab of the workbench and on the T-SQL practice page.'
+export const TSQL_WHERE_NOTE = 'Procedures, triggers, cursors and variables run in a T-SQL tab of the workbench and on the Database Development (T-SQL) practice page.'
 
 /** The words of the link under an error Lab gave because it does not run that statement. */
 export const UNSUPPORTED_LINK = 'Not supported in Lab yet: see what works'

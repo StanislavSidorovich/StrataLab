@@ -430,8 +430,8 @@ function HelpMenu() {
   const items: MenuItem[] = [
     ['How to use Quaera Lab', openWelcome],
     ['Practice on the demo shop…', () => openPractice()],
-    ['SQL practice on Kaiyo Trading', () => openPracticeBook('sql')],
-    ['T-SQL practice for SQL Server learners', () => chooseSqlPractice('exam')],
+    ['SQL for Analysis', () => openPracticeBook('sql')],
+    ['Database Development (T-SQL)', () => chooseSqlPractice('exam')],
     ['Python practice on Kaiyo Trading', () => openPracticeBook('python')],
     ['Load your course script (T-SQL)…', () => openCourseScript()],
     ["What works in Lab's T-SQL", () => openTsqlSupport()],

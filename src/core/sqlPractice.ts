@@ -87,7 +87,17 @@ export type PracticeKind = BookKind | 'powerbi'
 export function practiceFromHash(hash: string): { kind: PracticeKind; at: string | null } | null {
   const kind = /(?:^#|&)practice=(sql|python|exam|powerbi)(?:&|$)/i.exec(hash)?.[1].toLowerCase() as PracticeKind | undefined
   if (!kind) return null
-  return { kind, at: /(?:^#|&)at=([a-z0-9-]+)/i.exec(hash)?.[1].toLowerCase() ?? null }
+  // `section=` is `at=` shown one task per screen (not `s=`: that is a share link)
+  return { kind, at: /(?:^#|&)(?:at|section)=([a-z0-9-]+)/i.exec(hash)?.[1].toLowerCase() ?? null }
+}
+
+/** `&section=joins&t=3`: the third task of a section, one task per screen. `t` is null when missing or not a number. */
+export function stepFromHash(hash: string): { s: string; t: number | null } | null {
+  if (!practiceFromHash(hash)) return null
+  const s = /(?:^#|&)section=([a-z0-9-]+)(?:&|$)/i.exec(hash)?.[1].toLowerCase()
+  if (!s) return null
+  const t = /(?:^#|&)t=(\d+)(?:&|$)/.exec(hash)?.[1]
+  return { s, t: t ? Number(t) : null }
 }
 
 /** The task a practice address points at (`#practice=exam&task=<id>`); null without one, and outside a practice address (`#task=` alone is a demo-shop task). */
@@ -104,7 +114,7 @@ export function sameQuery(a: string, b: string): boolean {
 
 export function hashWithoutPractice(hash: string): string {
   // `task=` goes only with a practice address: alone it names a demo-shop task, and in a lesson address its own number.
-  const own = practiceFromHash(hash) ? /^(practice|at|task)=/i : /^(practice|at)=/i
+  const own = practiceFromHash(hash) ? /^(practice|at|task|section|t)=/i : /^(practice|at)=/i
   const rest = hash.replace(/^#/, '').split('&').filter((p) => p && !own.test(p))
   return rest.length ? '#' + rest.join('&') : ''
 }
@@ -123,6 +133,8 @@ export interface SectionTasks {
 export interface PracticeView {
   topic: string | null
   task: string | null
+  /** the address asks for one task per screen (`&section=`) */
+  step?: true
 }
 
 /** The view an address asks for. A task opens its own topic, whatever `at=` says; ids the page does not have are ignored, so a stale link shows all topics. */
@@ -130,6 +142,10 @@ export function practiceView(hash: string, sections: readonly SectionTasks[]): P
   const task = linkedTaskFromHash(hash)
   const home = task ? sections.find((s) => s.taskIds.includes(task)) : undefined
   if (home) return { topic: home.id, task }
+  const step = stepFromHash(hash)
+  const section = step && sections.find((s) => s.id === step.s)
+  // a number past either end goes to the nearest task
+  if (section && section.taskIds.length) return { topic: section.id, task: step.t === null ? null : section.taskIds[Math.min(Math.max(step.t, 1), section.taskIds.length) - 1], step: true }
   const at = practiceFromHash(hash)?.at
   return { topic: sections.find((s) => s.id === at)?.id ?? null, task: null }
 }
@@ -140,6 +156,12 @@ export function hashWithView(hash: string, view: PracticeView, kind: PracticeKin
   if (!view.task) return [first, ...rest].join('&')
   const at = view.topic ? rest.splice(0, 1) : []
   return [first, ...at, `task=${view.task}`, ...rest].join('&')
+}
+
+/** The address of one task per screen: the section and the task's number in it, from 1. */
+export function hashWithStep(hash: string, topic: string, n: number, kind: PracticeKind): string {
+  const rest = hashWithoutPractice(hash).replace(/^#/, '')
+  return `#practice=${kind}&section=${topic}&t=${n}${rest ? `&${rest}` : ''}`
 }
 
 /** The topics before and after one, in page order; null at either end, and for a topic that is not listed. */

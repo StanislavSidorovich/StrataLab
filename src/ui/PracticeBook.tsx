@@ -12,11 +12,13 @@ import type { Table } from 'apache-arrow'
 import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
 import { create } from 'zustand'
 import { PracticeNav } from './PracticeNav'
+import { CoverageButton, ExampleButton, FinishCard, StayNotice, StepArrows, StepHeader, ViewSwitch, type StepNav } from './PracticeSteps'
+import { readMode, saveMode, solvedIn, startTask, stepsOf, suggestsStaying, type PracticeMode } from '../core/practiceSteps'
 import { ExpectedRows, ResultCompare } from './ResultCompare'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
 import type { Output } from '../core/ipynb'
 import './practiceTableKeys.css'
-import { fabricNotes, hashWithView, sameQuery, nextTask, offersKnown, practiceCounts, practiceFromHash, practiceView, topicNeighbours, practiceSections, practiceReturnUrl, readProgress, type BookKind, type FabricNote, type PracticeProgress, type PracticeView, type SectionTasks } from '../core/sqlPractice'
+import { fabricNotes, hashWithStep, hashWithView, sameQuery, nextTask, offersKnown, practiceCounts, practiceFromHash, practiceView, topicNeighbours, practiceSections, practiceReturnUrl, readProgress, type BookKind, type FabricNote, type PracticeProgress, type PracticeView, type SectionTasks } from '../core/sqlPractice'
 import { cancelQuery } from '../db/engine'
 import { resultRows } from '../db/export'
 import { SECTIONS as SQL_SECTIONS, SECTION_TASKS as SQL_TASKS } from '../data/sqlPractice'
@@ -89,6 +91,8 @@ interface BookRun {
 interface BookEngine {
   kind: BookKind
   title: string
+  /** one line under the title: what the book is for */
+  subtitle?: string
   sections: PracticeSection[]
   tasks: SectionTasks[]
   useProgress: ReturnType<typeof progressStore>
@@ -121,7 +125,8 @@ const linkStyle = { color: 'var(--accent)' }
 
 export const SQL_ENGINE: BookEngine = {
   kind: 'sql',
-  title: 'SQL practice · Kaiyo Trading',
+  title: 'SQL for Analysis',
+  subtitle: 'Read data and answer business questions: SELECT, JOIN, GROUP BY, window functions.',
   sections: SQL_SECTIONS,
   tasks: SQL_TASKS,
   useProgress: progressStore('stratalab.sql-practice.v1'),
@@ -222,7 +227,8 @@ const tsqlProgress = (p: string) => (p === 'download' ? 'Getting the T-SQL trans
 
 const EXAM_ENGINE: BookEngine = {
   kind: 'exam',
-  title: 'T-SQL practice for SQL Server · a small library',
+  title: 'Database Development (T-SQL)',
+  subtitle: 'Build tables and make the database enforce its own rules: constraints, procedures, triggers, views. Prep for the DBMS exam.',
   sections: EXAM_SECTIONS,
   tasks: EXAM_TASKS,
   useProgress: progressStore('stratalab.exam-practice.v1'),
@@ -262,6 +268,8 @@ const EXAM_ENGINE: BookEngine = {
 const ENGINES: Record<BookKind, BookEngine> = { sql: SQL_ENGINE, python: PY_ENGINE, exam: EXAM_ENGINE }
 
 const BookContext = createContext<BookEngine>(SQL_ENGINE)
+/** One task per screen: its cell starts a line shorter, so more tasks fit without scrolling. */
+const OneByOne = createContext(false)
 const useBook = () => useContext(BookContext)
 
 /** The page's one right-click menu: any block asks for it to open at a point, with its own items. */
@@ -778,6 +786,7 @@ type CheckState = { verdict: Verdict; trap: string | null; got: ResultData; expe
 function TaskBlock({ section, block, onNext, warm = false }: { section: PracticeSection; block: PracticeTaskCell; onNext: (id: string) => void; warm?: boolean }) {
   const key = (warm ? 'warm-' : '') + block.id
   const book = useBook()
+  const oneByOne = useContext(OneByOne)
   const useProgress = book.useProgress
   const number = taskNumber(section, block)
   // A "Fix the query" cell opens with its broken query until the learner changes it; their own text, empty included, stays.
@@ -795,6 +804,13 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
   const [state, setState] = useState<StateVerdict | null>(null)
   const [prints, setPrints] = useState<PrintVerdict | null>(null)
   const ready = useLab((s) => s.engine.status === 'ready')
+  // one by one, the task scrolls in its own column: what Check says is brought into sight
+  const card = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!oneByOne || !(check || state || prints)) return
+    const said = card.current?.querySelectorAll('[role="status"]')
+    said?.[said.length - 1]?.scrollIntoView({ block: 'nearest' })
+  }, [check, state, prints])
 
   const change = (v: string) => {
     text.current = v
@@ -920,10 +936,10 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
     block.start != null ? ['Reset to the starting query', resetToStart, { disabled: !edited }] : ['Clear my answer', clear],
     ...(book.kind === 'exam' ? ([['Copy link to this task', () => copy(`${location.origin}${location.pathname}#practice=exam&task=${block.id}`)]] as MenuItem[]) : []),
   ])
-  const editor = <CellEditor key={editorKey} value={initial} onChange={change} onRun={go} onCheck={() => void doCheck()} minLines={4} hint={book.writeHint} label={`Task ${number}: your answer`} />
+  const editor = <CellEditor key={editorKey} value={initial} onChange={change} onRun={go} onCheck={() => void doCheck()} minLines={oneByOne ? 3 : 4} hint={book.writeHint} label={`Task ${number}: your answer`} />
 
   return (
-    <div id={`${warm ? 'warm-' : ''}task-${block.id}`} className="rounded-lg p-3 space-y-2" {...menu} style={{ background: 'var(--panel)', border: `1px solid ${solved ? 'var(--accent)' : 'var(--line)'}`, scrollMarginTop: 72 }}>
+    <div ref={card} id={`${warm ? 'warm-' : ''}task-${block.id}`} className="rounded-lg p-3 space-y-2" {...menu} style={{ background: 'var(--panel)', border: `1px solid ${solved ? 'var(--accent)' : 'var(--line)'}`, scrollMarginTop: 72 }}>
       <div className="font-semibold flex items-center gap-2">
         {solved ? <CheckCircle2 size={16} style={{ color: 'var(--accent)' }} aria-label="Solved" /> : block.start != null ? <Wrench size={16} style={{ color: 'var(--warn-text)' }} /> : <GraduationCap size={16} style={{ color: 'var(--muted)' }} />}
         Task {number} · {block.title}
@@ -938,14 +954,14 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
         </div>
       )}
       {block.expected ? (
-        <div className="grid gap-2 items-start grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(12rem,18rem)]">
+        <div className="task-with-expected grid gap-2 items-start grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(12rem,18rem)]">
           <div className="min-w-0">{editor}</div>
           <ExpectedRows data={block.expected} />
         </div>
       ) : (
         editor
       )}
-      <div className="flex items-center gap-1.5 flex-wrap">
+      <div className="task-actions flex items-center gap-1.5 flex-wrap">
         <RunButton run={run} exec={go} stop={stop} />
         <button className="btn btn-primary" disabled={!ready || checking} onClick={() => void doCheck()} title="Run your cell and compare its result with the answer (Ctrl+Shift+Enter)">
           {checking ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Check
@@ -1207,7 +1223,7 @@ function ChoiceTask({ section, block, onNext }: { section: PracticeSection; bloc
           )
         })}
       </div>
-      <div className="flex items-center gap-1.5 flex-wrap">
+      <div className="task-actions flex items-center gap-1.5 flex-wrap">
         <button className="btn btn-primary" disabled={picked == null} onClick={check}>
           <Check size={14} /> Check
         </button>
@@ -1300,7 +1316,15 @@ function WarmUp({ section, onNext }: { section: PracticeSection; onNext: (id: st
   )
 }
 
-function SectionView({ section, onNext, chosen }: { section: PracticeSection; onNext: (id: string) => void; /** set while this is the one topic shown; a new object each time the learner is brought here */ chosen: object | null }) {
+/** What a section needs to show one task per screen. */
+interface StepView extends StepNav {
+  /** a new object each time the learner is brought to a note: in a narrow window its card is opened for it */
+  reveal: object | null
+  onUnsolved: () => void
+  onAll: () => void
+}
+
+function SectionView({ section, onNext, chosen, step, views }: { section: PracticeSection; onNext: (id: string) => void; /** set while this is the one topic shown; a new object each time the learner is brought here */ chosen: object | null; /** one task per screen */ step?: StepView; /** the switch between the two views, on the one topic shown */ views?: ReactNode }) {
   const book = useBook()
   const useProgress = book.useProgress
   const known = useProgress((p) => p.known.includes(section.id))
@@ -1310,9 +1334,37 @@ function SectionView({ section, onNext, chosen }: { section: PracticeSection; on
     if (chosen) setOpened(true)
   }, [chosen])
   const tasks = tasksOf(section)
-  const open = !known || opened
+  const open = !!step || !known || opened
+  const steps = useMemo(() => stepsOf(section.blocks), [section])
+  const solvedIds = useProgress((p) => p.solved)
+  const solved = solvedIn(tasks.map((t) => t.id), solvedIds)
+  const current = step ? steps[step.index] : undefined
+  // a narrow window: the topic's card is behind "Show example"
+  const [exampleOpen, setExampleOpen] = useState(false)
+  useEffect(() => {
+    if (step?.reveal) setExampleOpen(true)
+  }, [step?.reveal])
+  /** the blocks as they come: a task alone, the notes and examples between two tasks together (one card, one by one) */
+  const chunks = useMemo(
+    () =>
+      section.blocks.reduce<{ task: boolean; items: number[] }[]>((all, b, i) => {
+        const last = all[all.length - 1]
+        if (b.kind !== 'task' && last && !last.task) last.items.push(i)
+        else all.push({ task: b.kind === 'task', items: [i] })
+        return all
+      }, []),
+    [section],
+  )
+  const coverage = section.coverage && <CoverageButton coverage={section.coverage} />
+  /** one task per screen: Next in a task's own result goes one step on, not to the first unsolved task of the page */
+  const onward = step ? () => step.forward() : onNext
   return (
-    <section id={`section-${section.id}`} data-section={section.id} className="space-y-4" style={{ scrollMarginTop: 64 }}>
+    <section id={`section-${section.id}`} data-section={section.id} className={step ? 'ps-grid' : 'space-y-4'} style={{ scrollMarginTop: 64 }}>
+      {step ? (
+        <StepHeader title={section.title} index={step.index} solved={tasks.map((t) => solvedIds.includes(t.id))} onTask={step.to}>
+          {coverage}
+        </StepHeader>
+      ) : (
       <div className="flex items-center gap-2 flex-wrap pb-2" style={{ borderBottom: '1px solid var(--line)' }}>
         <h2 className="m-0 flex-1 min-w-[12rem] text-lg font-semibold">
           {known && (
@@ -1322,6 +1374,8 @@ function SectionView({ section, onNext, chosen }: { section: PracticeSection; on
           )}
           <span style={{ color: 'var(--muted)' }}>{section.n}</span> {section.title}
         </h2>
+        {coverage}
+        {views}
         {tasks.length > 0 && !known && (
           <button className="btn btn-ghost" onClick={() => onNext(tasks[tasks.length - 1].id)} title="Jump to this section's hardest task. Solve it to skip the rest.">
             <Target size={14} /> Test me
@@ -1341,24 +1395,61 @@ function SectionView({ section, onNext, chosen }: { section: PracticeSection; on
           </button>
         )}
       </div>
-      {open && tasks.length > 0 && section.n >= WARM_FROM && book.warmUp !== false && <WarmUp section={section} onNext={onNext} />}
+      )}
+      {open && tasks.length > 0 && section.n >= WARM_FROM && book.warmUp !== false && (
+        <div hidden={!!step}>
+          <WarmUp section={section} onNext={onNext} />
+        </div>
+      )}
+      {current && current.theory.length > 0 && <ExampleButton open={exampleOpen} onToggle={() => setExampleOpen(!exampleOpen)} />}
       {open &&
-        section.blocks.map((b, i) => {
-          const prev = section.blocks[i - 1]
-          // the example of a "New:" note is the walk-through of that note: it sits inside the callout, not after it
-          if (b.kind === 'example' && prev?.kind === 'note' && prev.topic) return null
-          const after = section.blocks[i + 1]
-          if (b.kind === 'note' && b.topic && after?.kind === 'example') {
+        chunks.map((chunk) => {
+          const blocks = chunk.items.map((i) => {
+            const b = section.blocks[i]
+            const prev = section.blocks[i - 1]
+            // the example of a "New:" note is the walk-through of that note: it sits inside the callout, not after it
+            if (b.kind === 'example' && prev?.kind === 'note' && prev.topic) return null
+            const after = section.blocks[i + 1]
+            const afterWork = !step && i > 0 && prev.kind === 'task'
+            if (b.kind === 'note' && b.topic && after?.kind === 'example') {
+              return (
+                <NoteBlock key={i} block={b} afterWork={afterWork} anchor={noteAnchor(section.id, i)}>
+                  <ExampleBlock block={after} marks={newTermsOf(b.text).map((t) => t.needle)} />
+                </NoteBlock>
+              )
+            }
+            return <Block key={i} section={section} block={b} index={i} afterWork={afterWork} onNext={onward} />
+          })
+          const first = chunk.items[0]
+          // One by one: hidden, not removed, so that a result or an answer is still there after Prev, Next, or the other view.
+          if (chunk.task)
             return (
-              <NoteBlock key={i} block={b} afterWork={i > 0 && prev.kind === 'task'} anchor={noteAnchor(section.id, i)}>
-                <ExampleBlock block={after} marks={newTermsOf(b.text).map((t) => t.needle)} />
-              </NoteBlock>
+              <div key={first} className={step ? 'ps-task' : undefined} hidden={!!step && first !== current?.task}>
+                <OneByOne.Provider value={!!step}>{blocks}</OneByOne.Provider>
+              </div>
             )
-          }
-          return <Block key={i} section={section} block={b} index={i} afterWork={i > 0 && prev.kind === 'task'} onNext={onNext} />
+          const here = !!current && chunk.items.includes(current.theory[0])
+          return (
+            <div key={first} className={step ? 'ps-card' : 'space-y-4'} hidden={!!step && !here} data-open={(step && exampleOpen) || undefined} data-testid={step && here ? 'topic-card' : undefined}>
+              {step && <h3 className="ps-card-title">{section.title}</h3>}
+              {blocks}
+            </div>
+          )
         })}
+      {step && step.index >= steps.length && <FinishCard solved={solved} total={steps.length} nextSection={step.nextSection} onUnsolved={step.onUnsolved} onAll={step.onAll} />}
+      {step && <StepArrows nav={step} total={steps.length} />}
     </section>
   )
+}
+
+/** The task each section was left on, for this visit: coming back (from another topic, or from the workbench) opens it. */
+const leftAt = new Map<string, string>()
+
+interface View extends PracticeView {
+  anchor?: string
+  moved?: boolean
+  /** one task per screen: the card after the section's last task */
+  done?: boolean
 }
 
 export function PracticeBookPage() {
@@ -1375,8 +1466,8 @@ export function PracticeBookPage() {
 }
 
 const SQL_BOOKS = [
-  { kind: 'sql', title: 'SQL on Kaiyo Trading', who: 'For MySQL and PostgreSQL learners, or anyone getting SQL back: 43 tasks on a trading company, SELECT to window functions; the queries are T-SQL and many solutions also show the PostgreSQL form.' },
-  { kind: 'exam', title: 'Microsoft SQL Server (T-SQL)', who: 'For SQL Server learners: a small library, from SELECT to procedures and triggers: examples to run, queries to fix, pick-one questions and tasks that change data.' },
+  { kind: 'sql', title: SQL_ENGINE.title, who: SQL_ENGINE.subtitle },
+  { kind: 'exam', title: EXAM_ENGINE.title, who: EXAM_ENGINE.subtitle },
 ] as const
 
 /** Two SQL books, one switch: where the learner is shows pressed. Every entry and link opens its own book; nothing is remembered. */
@@ -1395,9 +1486,12 @@ function SqlSwitch({ current }: { current: 'sql' | 'exam' }) {
             onClick={() => chooseSqlPractice(b.kind)}
           >
             <span className="block font-semibold">{b.title}</span>
-            <span className="block" style={{ color: 'var(--muted)', fontSize: 12 }}>
-              {b.who}
-            </span>
+            {/* the book on screen says this under the page's title */}
+            {!on && (
+              <span className="block" style={{ color: 'var(--muted)', fontSize: 12 }}>
+                {b.who}
+              </span>
+            )}
           </button>
         )
       })}
@@ -1424,8 +1518,27 @@ function Page() {
     return () => watch.disconnect()
   }, [])
   // One topic or all of them, from the address (`&at=joins`, `&task=<id>`). `moved`: the learner was brought here, so scroll.
-  const [view, setView] = useState<PracticeView & { anchor?: string; moved?: boolean }>(() => practiceView(location.hash, SECTION_TASKS))
+  const [first] = useState(() => practiceView(location.hash, SECTION_TASKS))
+  // One task per screen, or the section as a list. An address with `&section=` asks for the first, whatever was chosen before.
+  const [mode, setMode] = useState<PracticeMode>(() => (first.step ? 'step' : readMode(book.kind)))
+  const modeNow = useRef(mode)
+  modeNow.current = mode
+  const idsOf = (id: string | null) => SECTION_TASKS.find((s) => s.id === id)?.taskIds ?? []
+  /** One task per screen needs to know which: the one asked for, the one with the note asked for, or where the section opens. */
+  const resolve = (v: View, m: PracticeMode): View => {
+    const ids = idsOf(v.topic)
+    if (m !== 'step' || !ids.length || v.task || v.done) return v
+    const section = SECTIONS.find((s) => s.id === v.topic)!
+    const noted = v.anchor ? stepsOf(section.blocks).findIndex((s) => s.theory.some((i) => v.anchor === noteAnchor(section.id, i) || v.anchor === exampleAnchor((section.blocks[i] as PracticeExampleCell).id))) : -1
+    return { ...v, task: ids[noted] ?? startTask(ids, useProgress.getState().solved, leftAt.get(`${book.kind}:${v.topic}`)) }
+  }
+  const [view, setView] = useState<View>(() => resolve(first, mode))
   const topic = view.topic
+  const topicIds = idsOf(topic)
+  const stepping = mode === 'step' && topicIds.length > 0
+  const stepIndex = view.done ? topicIds.length : Math.max(0, topicIds.indexOf(view.task ?? ''))
+  /** leaving a section with little solved: where the learner was going */
+  const [staying, setStaying] = useState<string | null>(null)
   const [tablesOpen, setTablesOpen] = useState(false)
   // Once, on the first visit to the exam page: what the Tables button gives. In the header's own row, so it covers nothing.
   const [tablesHint, setTablesHint] = useState(() => book.kind === 'exam' && !hintSeen('exam-tables'))
@@ -1444,37 +1557,64 @@ function Page() {
   }, [book.kind])
 
   /** Shows one topic, or all (null), as a new history entry, so Back returns to what was shown before. */
-  const go = (to: { topic: string | null; task?: string; anchor?: string }) => {
-    const next = { topic: to.topic, task: to.task ?? null }
-    const url = location.pathname + location.search + hashWithView(location.hash, next, book.kind)
-    // the same topic again (a double click) adds nothing to the history
+  const addressOf = (v: View, m: PracticeMode) => {
+    const ids = idsOf(v.topic)
+    if (m === 'step' && ids.length) return hashWithStep(location.hash, v.topic!, v.done ? ids.length : Math.max(0, ids.indexOf(v.task ?? '')) + 1, book.kind)
+    return hashWithView(location.hash, v, book.kind)
+  }
+  const go = (to: { topic: string | null; task?: string; anchor?: string; done?: boolean }) => {
+    const next = resolve({ topic: to.topic, task: to.task ?? null, anchor: to.anchor, done: to.done, moved: true }, mode)
+    const url = location.pathname + location.search + addressOf(next, mode)
+    // the same topic again (a double click, Prev and Next) adds nothing to the history
     if (to.topic === topic) history.replaceState(null, '', url)
     else history.pushState(null, '', url)
-    setView({ ...next, anchor: to.anchor, moved: true })
+    setStaying(null)
+    setView(next)
   }
+  /** To another topic by the list or the arrows. With little solved in this one, a note says so first; it never blocks. */
+  const goTopic = (id: string | null) => {
+    const from = SECTION_TASKS.find((s) => s.id === topic)
+    const to = SECTION_TASKS.find((s) => s.id === id)
+    // asked twice is an answer; a phone has no room for the note
+    if (from && to && staying === null && !hintSeen('practice-gate') && !window.matchMedia('(max-width: 767px)').matches && suggestsStaying(from, to, useProgress.getState())) return setStaying(to.id)
+    go({ topic: id })
+  }
+  const switchMode = (m: PracticeMode) => {
+    saveMode(book.kind, m)
+    setMode(m)
+    setView((v) => resolve({ ...v, anchor: undefined, done: false, moved: true }, m))
+  }
+  const toStep = (i: number) => go(i >= topicIds.length ? { topic, done: true } : { topic, task: topicIds[Math.max(0, i)] })
   const toTask = (id: string) => {
     const home = sectionWith(id)
-    if (topic && home && home !== topic) go({ topic: home, task: id })
+    if (home && (stepping || (topic && home !== topic))) go({ topic: home, task: id })
     else document.getElementById(`task-${id}`)?.scrollIntoView()
   }
   /** "Where was it" and hint links: the note may be in a topic that is not shown. */
   const jump = (intro: TermIntro) => {
-    if (topic && intro.sectionId !== topic) go({ topic: intro.sectionId, anchor: intro.anchor })
+    if (stepping || (topic && intro.sectionId !== topic)) go({ topic: intro.sectionId, anchor: intro.anchor })
     else jumpTo(intro)
   }
 
   // The address says what is shown: an id the page does not have is dropped, a task's link gains its topic.
   useEffect(() => {
     if (practiceFromHash(location.hash)?.kind !== book.kind) return
-    history.replaceState(null, '', location.pathname + location.search + hashWithView(location.hash, view, book.kind))
-  }, [view])
+    history.replaceState(null, '', location.pathname + location.search + addressOf(view, mode))
+    if (stepping && view.task) leftAt.set(`${book.kind}:${view.topic}`, view.task)
+  }, [view, mode])
 
   // Back, Forward, or a second link opened in the same tab.
   useEffect(() => {
     const follow = () => {
       if (practiceFromHash(location.hash)?.kind !== book.kind) return
-      const next = practiceView(location.hash, SECTION_TASKS)
-      setView((v) => (v.topic === next.topic && v.task === next.task ? v : { ...next, moved: true }))
+      const asked = practiceView(location.hash, SECTION_TASKS)
+      const m = asked.step ? 'step' : modeNow.current
+      const next = resolve({ ...asked, moved: true }, m)
+      setMode(m)
+      setStaying(null)
+      // an old link to the task on screen changes nothing to see, but the address still takes this view's form
+      history.replaceState(null, '', location.pathname + location.search + addressOf(next, m))
+      setView((v) => (v.topic === next.topic && v.task === next.task ? v : next))
     }
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
@@ -1483,7 +1623,8 @@ function Page() {
   // Go to the linked task or note; without one, a new view starts at its top. Editors above the target are made as they
   // come near and change the page's height, so it is brought back a few times, until the learner scrolls, taps or types.
   useEffect(() => {
-    const target = view.task ? `task-${view.task}` : view.anchor
+    // one task per screen starts at its top; only a note asked for is scrolled to
+    const target = stepping ? view.anchor : view.task ? `task-${view.task}` : view.anchor
     if (!target) {
       if (view.moved && main.current) main.current.scrollTop = 0
       return
@@ -1526,7 +1667,7 @@ function Page() {
   const [menu, setMenu] = useState<{ at: { x: number; y: number }; items: MenuItem[] } | null>(null)
   const openMenu = (at: { x: number; y: number }, items: MenuItem[]) => setMenu({ at, items })
   const sectionItems = (s: PracticeSection, known: boolean): MenuItem[] => [
-    ['Show only this topic', () => go({ topic: s.id })],
+    ['Show only this topic', () => goTopic(s.id)],
     ...(tasksOf(s).length ? ([[known ? 'Back to not known' : 'Mark as known', () => useProgress.setState((p) => ({ known: toggled(p.known, s.id) }))]] as MenuItem[]) : []),
   ]
   const sectionMenu = (s: PracticeSection, known: boolean) => ({
@@ -1542,12 +1683,45 @@ function Page() {
   const prevTopic = SECTIONS.find((s) => s.id === around?.prev)
   const nextTopic = SECTIONS.find((s) => s.id === around?.next)
 
+  // Alt+← and Alt+→ walk the tasks, from the editor too (plain arrows are the editor's). Taken before the browser's Back.
+  const walk = useRef<(by: number) => void>(() => {})
+  walk.current = (by) => {
+    if (by < 0) return void (stepIndex > 0 && toStep(stepIndex - 1))
+    if (topicIds.length === 1) return void (nextTopic && goTopic(nextTopic.id))
+    if (stepIndex < topicIds.length) toStep(stepIndex + 1)
+  }
+  useEffect(() => {
+    if (!stepping) return
+    const key = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+      if (document.querySelector('[aria-modal="true"]')) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (!e.repeat) walk.current(e.key === 'ArrowLeft' ? -1 : 1)
+    }
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
+  }, [stepping])
+
+  const stepView: StepView = {
+    index: stepIndex,
+    back: () => walk.current(-1),
+    forward: () => walk.current(1),
+    nextSection: nextTopic ? { title: nextTopic.title, go: () => goTopic(nextTopic.id) } : null,
+    reveal: view.anchor ? view : null,
+    to: toStep,
+    onUnsolved: () => go({ topic, task: startTask(topicIds, useProgress.getState().solved) ?? undefined }),
+    onAll: () => go({ topic: null }),
+  }
+  const staySection = staying && inTopic && SECTIONS.find((s) => s.id === inTopic.id)
+
   return (
     <MenuContext.Provider value={openMenu}>
     <JumpContext.Provider value={jump}>
     <div className="absolute inset-0 z-30 flex min-w-0" style={{ background: 'var(--bg)' }} data-testid="sql-practice">
       {/* 320: the Tables panel (md:w-80), when it is open beside the text */}
-      <PracticeNav reserved={tablesOpen && tablesBlock ? 320 : 0}>
+      {/* one by one has two columns of its own: the list starts narrower */}
+      <PracticeNav reserved={tablesOpen && tablesBlock ? 320 : 0} fallback={stepping ? 200 : undefined}>
         <ul className="m-0 p-0 list-none flex-1">
           <li>
             <button
@@ -1578,7 +1752,7 @@ function Page() {
                   className="w-full text-left flex items-baseline gap-1.5 px-2 py-1.5 rounded-md"
                   style={s.id === topic ? { background: 'var(--accent-soft)', fontWeight: 600 } : { color: st.known ? 'var(--muted)' : undefined }}
                   aria-current={s.id === topic ? 'true' : undefined}
-                  onClick={() => go({ topic: s.id })}
+                  onClick={() => goTopic(s.id)}
                 >
                   <span className="w-5 shrink-0 tabular-nums" style={{ color: 'var(--muted)' }}>
                     {s.n}
@@ -1599,15 +1773,25 @@ function Page() {
         </label>
         <RecallSearch id="rail" up />
       </PracticeNav>
-      <div ref={main} data-practice-scroll className="work-centre flex-1 min-w-0 overflow-y-auto">
+      <div ref={main} data-practice-scroll className={`work-centre flex-1 min-w-0 overflow-y-auto${stepping ? ' flex flex-col' : ''}`}>
         <header ref={head} className="sticky top-0 z-20 px-4 py-2 flex items-center gap-2 flex-wrap" style={{ background: 'var(--panel)', borderBottom: '1px solid var(--line)' }}>
-          <div className="flex-1 min-w-[10rem]">
-            <div className="font-semibold">{book.title}</div>
-            <div style={{ color: 'var(--muted)', fontSize: 12 }} data-testid="practice-counter">
-              {inTopic && (inTopic.taskIds.length ? `This topic ${practiceCounts([inTopic], progress).solved} / ${inTopic.taskIds.length} solved · ` : 'This topic has no tasks · ')}
-              All topics {counts.solved} / {total} solved · {counts.known} known · {counts.left} left
+          {stepping ? (
+            // one task per screen: the title and the counts give their room to the task
+            <ViewSwitch mode={mode} onMode={switchMode} />
+          ) : (
+            <div className={`flex-1 ${book.subtitle ? 'min-w-[min(100%,28rem)]' : 'min-w-[10rem]'}`}>
+              <div className="font-semibold">{book.title}</div>
+              {book.subtitle && (
+                <div style={{ fontSize: 12, lineHeight: 1.35 }} data-testid="practice-subtitle">
+                  {book.subtitle}
+                </div>
+              )}
+              <div style={{ color: 'var(--muted)', fontSize: 12 }} data-testid="practice-counter">
+                {inTopic && (inTopic.taskIds.length ? `This topic ${practiceCounts([inTopic], progress).solved} / ${inTopic.taskIds.length} solved · ` : 'This topic has no tasks · ')}
+                All topics {counts.solved} / {total} solved · {counts.known} known · {counts.left} left
+              </div>
             </div>
-          </div>
+          )}
           {/* one group: when the title leaves no room, the buttons move under it together */}
           <div className="flex items-center gap-2 flex-wrap ml-auto">
           {book.kind === 'exam' && <RestoreButton header />}
@@ -1634,7 +1818,7 @@ function Page() {
               <Table2 size={14} /> Tables
             </button>
           )}
-          {next && (
+          {next && !stepping && (
             <button className="btn btn-primary" onClick={() => toTask(next)}>
               Continue <ArrowRight size={14} />
             </button>
@@ -1643,7 +1827,19 @@ function Page() {
             <X size={16} />
           </button>
           </div>
-          {tablesHint && tablesBlock && (
+          {staySection && (
+            <StayNotice
+              title={staySection.title}
+              total={topicIds.length}
+              onGo={() => go({ topic: staying })}
+              onNever={() => {
+                markHintSeen('practice-gate')
+                go({ topic: staying })
+              }}
+              onClose={() => setStaying(null)}
+            />
+          )}
+          {tablesHint && tablesBlock && !stepping && (
             <div className="basis-full flex justify-end" role="note" data-testid="tables-hint">
               <span className="flex items-center gap-1.5 rounded-md pl-2.5 pr-1 py-0.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--accent)', fontSize: 12.5 }}>
                 <span>
@@ -1656,10 +1852,11 @@ function Page() {
             </div>
           )}
         </header>
-        {book.kind === 'exam' && <CourseScriptStrip />}
-        {(book.kind === 'sql' || book.kind === 'exam') && <SqlSwitch current={book.kind} />}
+        {/* one task per screen keeps to the task: the strip and the switch stay on the longer views */}
+        {book.kind === 'exam' && !stepping && <CourseScriptStrip />}
+        {(book.kind === 'sql' || book.kind === 'exam') && !stepping && <SqlSwitch current={book.kind} />}
         <div className="md:hidden px-4 pt-3">
-          <select className="field w-full" aria-label="Go to section" value={topic ?? ''} onChange={(e) => go({ topic: e.target.value || null })}>
+          <select className="field w-full" aria-label="Go to section" value={topic ?? ''} onChange={(e) => goTopic(e.target.value || null)}>
             <option value="">All topics</option>
             {SECTIONS.map((s) => (
               <option key={s.id} value={s.id}>
@@ -1667,9 +1864,9 @@ function Page() {
               </option>
             ))}
           </select>
-          <RecallSearch id="narrow" />
+          {!stepping && <RecallSearch id="narrow" />}
         </div>
-        <div className="max-w-5xl mx-auto px-4 py-4 space-y-8">
+        <div className={stepping ? 'ps-fill max-w-7xl mx-auto px-3 py-2' : 'max-w-5xl mx-auto px-4 py-4 space-y-8'}>
           {!topic && (
             <p className={`m-0 ${READABLE}`} style={{ color: 'var(--muted)' }}>
               {book.intro}
@@ -1693,15 +1890,21 @@ function Page() {
           )}
           {shown.map((s) => (
             // The other topics are hidden, not removed: what was run in them is still there on the way back.
-            <div key={`${s.id}-${epoch}`} className="space-y-4" hidden={topic !== null && s.id !== topic}>
-              {s.part && <div className="pt-2 text-xl font-semibold">{s.part}</div>}
-              <SectionView section={s} onNext={toTask} chosen={topic === s.id ? view : null} />
+            <div key={`${s.id}-${epoch}`} className={stepping ? 'ps-section' : 'space-y-4'} hidden={topic !== null && s.id !== topic}>
+              {s.part && !stepping && <div className="pt-2 text-xl font-semibold">{s.part}</div>}
+              <SectionView
+                section={s}
+                onNext={toTask}
+                chosen={topic === s.id ? view : null}
+                step={stepping && topic === s.id ? stepView : undefined}
+                views={!stepping && topic === s.id && tasksOf(s).length > 0 ? <ViewSwitch mode={mode} onMode={switchMode} /> : undefined}
+              />
             </div>
           ))}
-          {topic && (
+          {topic && !stepping && (
             <nav aria-label="Other topics" className="flex flex-wrap items-center gap-2 pt-3" style={{ borderTop: '1px solid var(--line)' }} data-testid="topic-pager">
               {prevTopic && (
-                <button className="btn max-w-full" onClick={() => go({ topic: prevTopic.id })} data-testid="prev-topic">
+                <button className="btn max-w-full" onClick={() => goTopic(prevTopic.id)} data-testid="prev-topic">
                   <ArrowLeft size={14} className="shrink-0" /> <span className="truncate">Previous: {prevTopic.title}</span>
                 </button>
               )}
@@ -1709,13 +1912,13 @@ function Page() {
                 All topics
               </button>
               {nextTopic && (
-                <button className="btn btn-primary max-w-full ml-auto" onClick={() => go({ topic: nextTopic.id })} data-testid="next-topic">
+                <button className="btn btn-primary max-w-full ml-auto" onClick={() => goTopic(nextTopic.id)} data-testid="next-topic">
                   <span className="truncate">Next: {nextTopic.title}</span> <ArrowRight size={14} className="shrink-0" />
                 </button>
               )}
             </nav>
           )}
-          {book.outro && !nextTopic && (
+          {book.outro && !nextTopic && (!stepping || view.done) && (
             <p className={`m-0 ${READABLE}`} style={{ color: 'var(--muted)' }}>
               {book.outro}
             </p>

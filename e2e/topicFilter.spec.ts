@@ -19,6 +19,16 @@ const counter = (page: Page) => page.getByTestId('practice-counter')
 const item = (page: Page, title: string) => page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: title })
 const EVERY = ['library', 'select-null', 'joins', 'subqueries', 'group-by', 'change', 'constraints', 'procedures', 'triggers-views']
 
+// These walks are of a section as a list; "One by one", the default on this page, is e2e/stepMode.spec.ts.
+test.beforeEach(({ page }) => page.addInitScript(() => {
+  try {
+    localStorage.setItem('stratalab.practice-view.exam', 'list')
+    localStorage.setItem('stratalab.hint.practice-gate', '1')
+  } catch {
+    /* the walk without storage */
+  }
+}))
+
 test('a topic from the list: only it, in the address, counted; All topics and Back', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.setViewportSize({ width: 1366, height: 768 })
@@ -138,12 +148,13 @@ test('a phone with no localStorage: the select filters, nothing reaches past the
   await page.goto('/#practice=exam')
   const select = page.getByRole('combobox', { name: 'Go to section' })
   await select.selectOption('joins')
-  await expect(page).toHaveURL(/at=joins$/)
+  // nothing remembered: the section opens one task per screen
+  await expect(page).toHaveURL(/section=joins&t=1$/)
   await expect.poll(() => shown(page)).toEqual(['joins'])
   const wide = await page.getByTestId('sql-practice').evaluate((root) => Math.max(...[...root.querySelectorAll('*')].map((el) => el.getBoundingClientRect().right)))
   expect(wide).toBeLessThanOrEqual(376)
-  await page.getByTestId('next-topic').click()
-  await expect(select).toHaveValue('subqueries')
+  await select.selectOption('subqueries')
+  await expect.poll(() => shown(page)).toEqual(['subqueries'])
   await select.selectOption('')
   await expect(page).toHaveURL(/#practice=exam$/)
   expect(await shown(page)).toEqual(EVERY)

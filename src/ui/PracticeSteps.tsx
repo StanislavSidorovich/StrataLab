@@ -1,0 +1,188 @@
+// The parts of "One by one" on the practice pages (one task per screen, in two columns: the topic's card on the left,
+// the task on the right): the task's header with the numbered switcher, Prev / Next under it, the card after the last
+// task, the switch between the two views, the note shown when leaving a section early, and "Course coverage".
+// Rules in src/core/practiceSteps.ts.
+import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, PieChart, X } from 'lucide-react'
+import { LOCK_IN, type PracticeMode } from '../core/practiceSteps'
+import './practiceSteps.css'
+
+export function ViewSwitch({ mode, onMode }: { mode: PracticeMode; onMode: (m: PracticeMode) => void }) {
+  return (
+    <div role="group" aria-label="How to show this section" className="ps-switch">
+      {(
+        [
+          ['step', 'One by one'],
+          ['list', 'All tasks in section'],
+        ] as const
+      ).map(([m, label]) => (
+        <button key={m} type="button" aria-pressed={mode === m} onClick={() => mode !== m && onMode(m)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** "Course coverage": shown only for a section that says how much of the course it covers. */
+export function CoverageButton({ coverage }: { coverage: { percent: number; note: string } }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('pointerdown', away)
+    window.addEventListener('keydown', esc)
+    return () => {
+      window.removeEventListener('pointerdown', away)
+      window.removeEventListener('keydown', esc)
+    }
+  }, [open])
+  return (
+    <div ref={box} className="ps-coverage">
+      <button type="button" className="btn btn-ghost" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="coverage-button">
+        <PieChart size={14} /> Course coverage
+      </button>
+      {open && (
+        <div role="dialog" aria-label="Course coverage" className="ps-pop" data-testid="coverage-popover">
+          <div className="font-semibold">Course coverage {coverage.percent}%</div>
+          <p className="m-0 mt-1">{coverage.note}</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export interface StepNav {
+  /** 0-based; the number of tasks itself is the card after the last one */
+  index: number
+  back: () => void
+  forward: () => void
+  to: (i: number) => void
+  /** a section of one task has no Next: the section after it, if any */
+  nextSection: { title: string; go: () => void } | null
+}
+
+/** A double click is one step, not two. */
+const once = (go: () => void) => (e: React.MouseEvent) => {
+  if (e.detail <= 1) go()
+}
+
+/** "Joins · 3 / 8", the tasks by number (solved ones ticked), and how many are solved. */
+export function StepHeader({ title, index, solved, onTask, children }: { title: string; index: number; /** one per task */ solved: boolean[]; onTask: (i: number) => void; children?: React.ReactNode }) {
+  const total = solved.length
+  const done = solved.filter(Boolean).length
+  return (
+    <div className="ps-head" data-testid="step-header">
+      <div className="ps-row">
+        <h2 className="m-0 text-base font-semibold" data-testid="step-title">
+          {title} · {Math.min(index + 1, total)} / {total}
+        </h2>
+        {children}
+      </div>
+      <div className="ps-row">
+        <div role="group" aria-label="Tasks in this section" className="ps-chips">
+          {solved.map((ok, i) => (
+            <button key={i} type="button" className="ps-chip" data-solved={ok || undefined} aria-current={i === index ? 'step' : undefined} aria-label={`Task ${i + 1}${ok ? ', solved' : ''}`} onClick={() => i !== index && onTask(i)}>
+              {i + 1}
+              {ok && <Check size={11} strokeWidth={3} />}
+            </button>
+          ))}
+        </div>
+        <div className="ps-progress">
+          <div className="ps-bar" role="progressbar" aria-label="Tasks solved in this section" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
+            <div style={{ width: `${(100 * done) / total}%` }} />
+          </div>
+          <span data-testid="step-solved">
+            {done} of {total} solved
+          </span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Prev and Next, under the task, in the same place on every one. */
+export function StepArrows({ nav, total }: { nav: StepNav; total: number }) {
+  return (
+    <div className="ps-foot">
+      {total > 1 ? (
+        <>
+          <button type="button" className="btn" disabled={nav.index === 0} onClick={once(nav.back)} title="Previous task (Alt+←)" data-testid="step-prev">
+            <ArrowLeft size={14} /> Prev
+          </button>
+          <button type="button" className="btn btn-primary ml-auto" disabled={nav.index >= total} onClick={once(nav.forward)} title="Next task (Alt+→)" data-testid="step-next">
+            Next <ArrowRight size={14} />
+          </button>
+        </>
+      ) : (
+        nav.nextSection && (
+          <button type="button" className="btn ml-auto max-w-full" onClick={once(nav.nextSection.go)} data-testid="step-next-section">
+            <span className="truncate">Next: {nav.nextSection.title}</span> <ArrowRight size={14} className="shrink-0" />
+          </button>
+        )
+      )}
+    </div>
+  )
+}
+
+/** In a narrow window the topic's card is behind this button, above the task. */
+export function ExampleButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" className="btn ps-example-button" aria-expanded={open} onClick={onToggle} data-testid="show-example">
+      <BookOpen size={15} /> {open ? 'Hide example' : 'Show example'}
+    </button>
+  )
+}
+
+export function FinishCard({ solved, total, nextSection, onUnsolved, onAll }: { solved: number; total: number; nextSection: { title: string; go: () => void } | null; onUnsolved: () => void; onAll: () => void }) {
+  const done = solved === total
+  return (
+    <div className="ps-finish rounded-lg p-4 space-y-3" style={{ background: 'var(--panel)', border: `1px solid ${done ? 'var(--accent)' : 'var(--line)'}` }} data-testid="step-finish">
+      <div className="font-semibold flex items-center gap-2 text-lg">
+        {done && <CheckCircle2 size={20} style={{ color: 'var(--accent)' }} />}
+        {done ? `Section done: ${solved} / ${total}` : `End of the section: ${solved} of ${total} solved`}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {!done && (
+          <button type="button" className="btn" onClick={onUnsolved}>
+            Go to the first unsolved task
+          </button>
+        )}
+        {nextSection ? (
+          <button type="button" className="btn btn-primary max-w-full" onClick={once(nextSection.go)} data-testid="finish-next-section">
+            <span className="truncate">Next section: {nextSection.title}</span> <ArrowRight size={14} className="shrink-0" />
+          </button>
+        ) : (
+          <button type="button" className="btn btn-primary" onClick={onAll}>
+            All topics
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Leaving a section with little solved: a suggestion, never a block. */
+export function StayNotice({ title, total, onGo, onNever, onClose }: { title: string; total: number; onGo: () => void; onNever: () => void; onClose: () => void }) {
+  const need = Math.min(LOCK_IN, total)
+  return (
+    <div className="basis-full flex justify-end" role="status" data-testid="stay-notice">
+      <span className="ps-notice">
+        <span>
+          Solve at least {need} task{need === 1 ? '' : 's'} in {title} to lock it in
+        </span>
+        <button type="button" className="btn" onClick={onGo}>
+          Go anyway
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={onNever}>
+          Don't show again
+        </button>
+        <button type="button" className="p-1" onClick={onClose} aria-label="Stay in this section">
+          <X size={13} />
+        </button>
+      </span>
+    </div>
+  )
+}
