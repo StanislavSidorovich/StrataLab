@@ -4,6 +4,7 @@ export const JOINS: PracticeSection = {
   id: 'joins',
   n: 2,
   title: 'JOINs',
+  coverage: { percent: 60, note: 'Lessons 9 and 10: INNER, LEFT and self joins, ON against WHERE. Not yet: RIGHT, FULL OUTER and CROSS JOIN, joins written with a comma, "both X and Y".' },
   blocks: [
     {
       kind: 'note',

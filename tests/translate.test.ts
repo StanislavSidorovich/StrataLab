@@ -21,7 +21,7 @@ const one = (sql: string) => translate(sql)[0].target
 describe('T-SQL → DuckDB', () => {
   it('translates the SQL Server habits the hints know', () => {
     expect(one("SELECT TOP 5 [Full Name], ISNULL(city, 'n/a') FROM customers")).toBe(`SELECT "Full Name", COALESCE(city, 'n/a') FROM customers LIMIT 5`)
-    expect(one('SELECT GETDATE()')).toBe('SELECT CURRENT_TIMESTAMP')
+    expect(one('SELECT GETDATE()')).toBe('SELECT CAST(CURRENT_TIMESTAMP AS TIMESTAMP)')
     expect(one("SELECT CHARINDEX('x', s), LEN(s) FROM t")).toBe("SELECT STRPOS(s, 'x'), LENGTH(CAST(s AS TEXT)) FROM t")
     expect(one('SELECT DATEADD(day, 7, d) FROM t')).toBe('SELECT d + INTERVAL 7 DAY FROM t')
     expect(one("SELECT IIF(x > 1, 'big', 'small') FROM t")).toBe("SELECT CASE WHEN x > 1 THEN 'big' ELSE 'small' END FROM t")

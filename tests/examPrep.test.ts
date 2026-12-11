@@ -76,6 +76,8 @@ const EXAMPLES: Record<string, { rows?: unknown[][]; count?: number; prints?: st
   'ex-proc-try': { prints: ['Failed with error 2627'] },
   'ex-proc-trigger': { rows: [['review', 4, 10]] },
   'ex-proc-cursor': { prints: ['Shelf A1', 'Shelf A2'] },
+  'ex-trg-before-after': { rows: [[5, '29.90 -> 30.90'], [6, '29.90 -> 30.90']] },
+  'ex-view-open-loans': { count: 7 },
 }
 
 describe('the examples', () => {

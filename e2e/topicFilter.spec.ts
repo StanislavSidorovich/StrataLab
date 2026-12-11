@@ -17,7 +17,7 @@ const section = (page: Page, id: string) => page.locator(`#section-${id}`)
 const shown = (page: Page) => page.locator('[data-section]:visible').evaluateAll((els) => els.map((el) => el.getAttribute('data-section')))
 const counter = (page: Page) => page.getByTestId('practice-counter')
 const item = (page: Page, title: string) => page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: title })
-const EVERY = ['library', 'select-null', 'joins', 'subqueries', 'group-by', 'change', 'constraints', 'procedures']
+const EVERY = ['library', 'select-null', 'joins', 'subqueries', 'group-by', 'change', 'constraints', 'procedures', 'triggers-views']
 
 test('a topic from the list: only it, in the address, counted; All topics and Back', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
@@ -70,7 +70,7 @@ test('a topic from the list: only it, in the address, counted; All topics and Ba
   await item(page, 'The library').click()
   await expect(page.getByTestId('prev-topic')).toHaveCount(0)
   await expect(counter(page)).toContainText('This topic has no tasks')
-  await item(page, 'Procedures and triggers').click()
+  await item(page, 'Triggers, cursors and views').click()
   await expect(page.getByTestId('next-topic')).toHaveCount(0)
   expectNoErrors()
 })

@@ -505,7 +505,7 @@ class Parser {
 
   private atEnd() {
     const t = this.peek()
-    return !t || t.text === ';' || (STARTERS.has(t.up) && t.up !== 'SELECT' && t.up !== 'WITH') || t.up === 'END' || t.up === 'ELSE' || this.cursorStart(this.i)
+    return !t || t.text === ';' || (STARTERS.has(t.up) && t.up !== 'SELECT' && t.up !== 'WITH') || t.up === 'END' || t.up === 'ELSE' || this.cursorStart(this.i) || this.triggerStateStart(this.i)
   }
 
   /** 'procedure' / 'function' / 'trigger' when the CREATE / ALTER / DROP at `at` is of one. */
@@ -677,7 +677,10 @@ class Parser {
     const name = this.text(ns, ne)
     this.i = ne
     const args: ExecArg[] = []
-    const argsText = this.atEnd() ? '' : this.until(this.i)
+    // EXEC p with the next statement on its own line and no `;`: a SELECT or a WITH is never an argument.
+    const next = this.peek()
+    const nextStatement = !!next && (next.up === 'SELECT' || (next.up === 'WITH' && next.line > tok.line))
+    const argsText = this.atEnd() || nextStatement ? '' : this.until(this.i)
     for (const part of argsText ? splitTop(argsText) : []) {
       let m = /^\s*(@\w+)\s*=\s*([\s\S]*)$/.exec(part)
       const named = m && !m[2].startsWith('=')
@@ -721,6 +724,7 @@ class Parser {
         else if (t.up === 'END' && cases) cases--
         else if (!cases && this.i > from && STARTERS.has(t.up) && !this.continues(t, prev, head, second, { selects, sets, values, dml })) break
         else if (!cases && this.i > from && this.cursorStart(this.i)) break
+        else if (!cases && this.i > from && head !== 'ALTER' && this.triggerStateStart(this.i)) break
         else if (!cases && this.i > from && t.up === 'ELSE') break
         if (t.up === 'SELECT' && this.i > from) selects++
         if (t.up === 'SET' && this.i > from) sets++
@@ -779,6 +783,12 @@ class Parser {
     if (w === 'CREATE') return false
     if (w === 'COMMIT' || w === 'ROLLBACK' || w === 'SAVE') return false
     return false
+  }
+
+  /** DISABLE TRIGGER / ENABLE TRIGGER at `at`: a statement of its own, though neither word is reserved. */
+  private triggerStateStart(at: number): boolean {
+    const w = this.t[at]?.up
+    return (w === 'DISABLE' || w === 'ENABLE') && this.t[at + 1]?.up === 'TRIGGER'
   }
 
   /** {ENABLE | DISABLE} TRIGGER {ALL | name, …} ON {table | DATABASE | ALL SERVER} */
@@ -1009,6 +1019,7 @@ export function needsInterpreter(src: string): boolean {
     if (!startOfStatement) continue
     if (['DECLARE', 'IF', 'WHILE', 'PRINT', 'EXEC', 'EXECUTE', 'THROW', 'RAISERROR', 'BREAK', 'CONTINUE', 'RETURN', 'DBCC'].includes(t.up)) return true
     if (t.up === 'BEGIN' && tokens[i + 1]?.up === 'TRY') return true
+    if ((t.up === 'DISABLE' || t.up === 'ENABLE') && tokens[i + 1]?.up === 'TRIGGER') return true
     if ((t.up === 'CREATE' || t.up === 'ALTER' || t.up === 'DROP') && ['PROC', 'PROCEDURE', 'FUNCTION', 'TRIGGER'].includes(tokens[i + (tokens[i + 1]?.up === 'OR' ? 3 : 1)]?.up ?? '')) return true
   }
   return false

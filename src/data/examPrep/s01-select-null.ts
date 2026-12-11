@@ -4,6 +4,7 @@ export const SELECT_NULL: PracticeSection = {
   id: 'select-null',
   n: 1,
   title: 'Selection and NULL',
+  coverage: { percent: 70, note: 'Lesson 9: SELECT, WHERE, DISTINCT, LIKE, NULL and dates. Not yet: UNION, INTERSECT, EXCEPT, and AND before OR without brackets.' },
   blocks: [
     {
       kind: 'note',

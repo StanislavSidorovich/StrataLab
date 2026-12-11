@@ -9,7 +9,8 @@ import { GROUP_BY } from './s04-group-by'
 import { CHANGE } from './s05-change'
 import { CONSTRAINTS } from './s06-constraints'
 import { PROCEDURES } from './s07-procedures'
+import { TRIGGERS_VIEWS } from './s08-triggers-views'
 
-export const SECTIONS: PracticeSection[] = [LIBRARY, SELECT_NULL, JOINS, SUBQUERIES, GROUP_BY, CHANGE, CONSTRAINTS, PROCEDURES]
+export const SECTIONS: PracticeSection[] = [LIBRARY, SELECT_NULL, JOINS, SUBQUERIES, GROUP_BY, CHANGE, CONSTRAINTS, PROCEDURES, TRIGGERS_VIEWS]
 
 export const SECTION_TASKS = sectionTasks(SECTIONS)

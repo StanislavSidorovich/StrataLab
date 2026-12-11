@@ -104,6 +104,8 @@ export interface PracticeSection {
   part?: string
   /** terms the section teaches where its notes and examples do not show them (derived otherwise: src/core/practiceIndex.ts) */
   introduces?: string[]
+  /** Exam prep page only: how much of the course's topics here has a task, and what is left (docs/exam-coverage-2026-12-11.md) */
+  coverage?: { percent: number; note: string }
   blocks: PracticeBlock[]
 }
 

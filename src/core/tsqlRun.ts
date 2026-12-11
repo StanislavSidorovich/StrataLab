@@ -59,7 +59,7 @@ export interface TsqlRunResult {
 }
 
 /** A WHILE loop stops after this many rounds (Lab's limit, so a loop that never ends can't hang the page). */
-export const WHILE_LIMIT = 1000
+export const WHILE_LIMIT = 10_000
 /** SQL Server's nesting limit for procedures, functions and triggers. */
 export const NEST_LIMIT = 32
 
@@ -167,9 +167,15 @@ export const ROUTINES_TABLE = 'lab_sys.routines'
 const ROUTINES_DDL = [
   'CREATE SCHEMA IF NOT EXISTS lab_sys',
   `CREATE TABLE IF NOT EXISTS ${ROUTINES_TABLE} (key VARCHAR PRIMARY KEY, kind VARCHAR NOT NULL, name VARCHAR NOT NULL, definition VARCHAR NOT NULL, undo VARCHAR NOT NULL DEFAULT '')`,
-  // stage C: a trigger's table (tableKey) and ENABLE / DISABLE
-  `ALTER TABLE ${ROUTINES_TABLE} ADD COLUMN IF NOT EXISTS parent VARCHAR`,
-  `ALTER TABLE ${ROUTINES_TABLE} ADD COLUMN IF NOT EXISTS disabled BOOLEAN DEFAULT false`,
+]
+/**
+ * Columns added after the table (stage C: a trigger's table, and ENABLE / DISABLE). Added only when missing: DuckDB's
+ * ADD COLUMN IF NOT EXISTS … DEFAULT writes the default over a column that is already there, which switched every
+ * disabled trigger back on.
+ */
+const ROUTINES_COLUMNS: [name: string, definition: string][] = [
+  ['parent', 'parent VARCHAR'],
+  ['disabled', 'disabled BOOLEAN DEFAULT false'],
 ]
 
 const SYS: Record<string, VarRef> = {
@@ -743,6 +749,10 @@ export class TsqlRunner {
   private async ensureStore() {
     if (this.storeReady) return
     for (const sql of ROUTINES_DDL) await this.engine.query(sql)
+    const [schema, table] = ROUTINES_TABLE.split('.')
+    const r = await this.engine.query(`SELECT column_name FROM duckdb_columns() WHERE schema_name = ${sqlString(schema)} AND table_name = ${sqlString(table)}`)
+    const have = new Set(Array.from({ length: r.rowCount }, (_, i) => String(r.get(i, 0))))
+    for (const [name, definition] of ROUTINES_COLUMNS) if (!have.has(name)) await this.engine.query(`ALTER TABLE ${ROUTINES_TABLE} ADD COLUMN IF NOT EXISTS ${definition}`)
     this.storeReady = true
   }
 

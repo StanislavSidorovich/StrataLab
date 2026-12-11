@@ -4,6 +4,7 @@ export const SUBQUERIES: PracticeSection = {
   id: 'subqueries',
   n: 3,
   title: 'Subqueries',
+  coverage: { percent: 80, note: 'Lesson 10: subqueries, IN, EXISTS, ALL, correlated ones, TOP WITH TIES. Not yet: ANY, and a task of its own for a subquery in FROM.' },
   blocks: [
     {
       kind: 'note',

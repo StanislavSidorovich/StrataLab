@@ -4,6 +4,7 @@ export const CONSTRAINTS: PracticeSection = {
   id: 'constraints',
   n: 6,
   title: 'Constraints',
+  coverage: { percent: 70, note: 'Lessons 11 and 12: what each constraint refuses, ON DELETE actions, TRUNCATE. Not yet: writing constraints yourself (CREATE TABLE, ALTER TABLE) and CREATE TYPE.' },
   blocks: [
     {
       kind: 'note',

@@ -4,10 +4,11 @@ export const LIBRARY: PracticeSection = {
   id: 'library',
   n: 0,
   title: 'The library',
+  coverage: { percent: 100, note: 'Not a lesson of its own: these are the tables every task uses.' },
   blocks: [
     {
       kind: 'note',
-      text: 'Six small tables and an empty log, all in the schema `exam`. A book has one author and maybe a shelf; a loan is one book lent to one member, with `returned_at` NULL while it is out; a review is one member\'s stars for one book. The log is where the triggers of section 7 write.',
+      text: 'Six small tables and an empty log, all in the schema `exam`. A book has one author and maybe a shelf; a loan is one book lent to one member, with `returned_at` NULL while it is out; a review is one member\'s stars for one book. The log is where the triggers of sections 7 and 8 write.',
     },
     {
       kind: 'tables',

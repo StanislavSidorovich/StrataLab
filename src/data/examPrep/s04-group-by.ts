@@ -4,6 +4,7 @@ export const GROUP_BY: PracticeSection = {
   id: 'group-by',
   n: 4,
   title: 'GROUP BY and HAVING',
+  coverage: { percent: 85, note: 'Lessons 10 and 11: GROUP BY, HAVING, averages of whole numbers, a maximum with ties. Not yet: a task of its own for SUM, MIN and COUNT(DISTINCT) (section 8 uses it once).' },
   blocks: [
     {
       kind: 'note',

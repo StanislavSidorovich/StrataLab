@@ -4,6 +4,7 @@ export const CHANGE: PracticeSection = {
   id: 'change',
   n: 5,
   title: 'INSERT, UPDATE and DELETE',
+  coverage: { percent: 80, note: 'All of lesson 11\'s data changes except transactions (BEGIN TRANSACTION, ROLLBACK), DELETE with a JOIN, and \'never did X\' by double negation.' },
   blocks: [
     {
       kind: 'note',

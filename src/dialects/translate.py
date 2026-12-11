@@ -875,6 +875,7 @@ def _translate_one(text, at, pretty_multiline):
             what = top.group(1).upper()
             result.append({"source": text, "at": at, "target": None, "notes": [], "error": f"{what} TOP (n) is not translated: DuckDB's {what} has no TOP, and SQL Server picks those n rows in no set order. Name the rows by key instead, e.g. {what} … WHERE id IN (SELECT TOP (n) id FROM … ORDER BY …).", "refused": True})
             continue
+        readable, altered_view = _ALTER_VIEW.subn(r"\1CREATE OR ALTER\2", readable)
         readable, alter_notes, done = _alter_table(readable)
         if not done:
             readable = _UNNAMED_ANY.sub(lambda u: f"{u.group(1)}CONSTRAINT {UNNAMED} ", readable)
@@ -900,6 +901,8 @@ def _translate_one(text, at, pretty_multiline):
                 skipped = any(q is None for q in sqls)
                 target = ";\n".join(before + [q for q in sqls if q])
                 target = re.sub(rf"CONSTRAINT\s+{UNNAMED}\s+", "", target)
+                if altered_view:
+                    target = _must_exist(target)
                 error = None
             except Exception as e:
                 target, error = None, str(e)
@@ -921,6 +924,17 @@ def _translate_one(text, at, pretty_multiline):
     return result
 
 
+# ALTER VIEW v AS …: DuckDB has no such statement. It is read as CREATE OR ALTER VIEW, after a look at the view that
+# fails when there is none to alter, as SQL Server does.
+_ALTER_VIEW = re.compile(r"^((?:\s|--[^\n]*\n|/\*.*?\*/)*)alter(\s+view\b)", re.IGNORECASE | re.DOTALL)
+_REPLACED_VIEW = re.compile(r'CREATE OR REPLACE VIEW\s+((?:"(?:[^"]|"")*"|[\w$]+)(?:\.(?:"(?:[^"]|"")*"|[\w$]+))*)')
+
+
+def _must_exist(target):
+    view = _REPLACED_VIEW.search(target)
+    return f"SELECT * FROM {view.group(1)} LIMIT 0;\n{target}" if view else target
+
+
 def _duckdb_sql(tree, notes, pretty):
     """The DuckDB SQL of one statement; None when it is left out on purpose (a note says why).
     Raises with the message to show when the statement cannot run here."""
@@ -935,6 +949,7 @@ def _duckdb_sql(tree, notes, pretty):
     tree = _variables(tree)
     _refuse_variables(tree)
     tree = _fix(tree, notes)
+    tree = _local_now(tree)
     _altered_columns(tree)
     wrong = _identity_insert(tree, notes)
     if wrong:
@@ -956,6 +971,18 @@ def _duckdb_sql(tree, notes, pretty):
     before = before + _cascade_update(tree, notes)
     sql = tree.sql(dialect="duckdb", pretty=pretty, unsupported_level=ErrorLevel.WARN)
     return ";\n".join(before + [sql] + after)
+
+
+def _local_now(tree):
+    """GETDATE(), SYSDATETIME(), CURRENT_TIMESTAMP: DuckDB's has a time zone, and no DATEADD (+ INTERVAL) or cast to
+    DATE works on that without more. SQL Server's datetime has none, so it becomes a plain TIMESTAMP."""
+
+    def swap(node):
+        if not isinstance(node, exp.CurrentTimestamp):
+            return node
+        return exp.Cast(this=node.copy(), to=exp.DataType.build("timestamp", dialect="duckdb"))
+
+    return tree.transform(swap)
 
 
 def _drop_constraints(tree, notes):

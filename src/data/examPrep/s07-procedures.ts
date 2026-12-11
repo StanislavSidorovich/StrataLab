@@ -8,13 +8,14 @@ export const PROCEDURES: PracticeSection = {
   id: 'procedures',
   n: 7,
   title: 'Procedures and triggers',
+  coverage: { percent: 70, note: 'Lesson 12: variables, IF, WHILE, procedures, functions, TRY/CATCH, AFTER and INSTEAD OF triggers. Not yet: BREAK and CONTINUE, default parameter values, DISABLE TRIGGER, nested triggers.' },
   blocks: [
     {
       kind: 'note',
       topic: 'Variables, IF and WHILE',
       text: '`DECLARE @name type = value` makes a variable for the rest of the batch; `SET @x = …` or `SELECT @x = … FROM …` changes it. `IF … ELSE …` and `WHILE … BEGIN … END` run statements; `PRINT` writes a line to Messages. A batch ends at `GO`, and its variables with it.',
       syntax: "DECLARE @n INT = 0;\nWHILE @n < 3\nBEGIN\n  PRINT 'Round ' + CAST(@n AS VARCHAR(5));\n  SET @n = @n + 1;\nEND",
-      trap: 'Forget `SET @n = @n + 1` and the loop never ends. Lab stops it after 1000 rounds; SQL Server runs until you press Stop.',
+      trap: 'Forget `SET @n = @n + 1` and the loop never ends. Lab stops it after 10,000 rounds; SQL Server runs until you press Stop.',
     },
     {
       kind: 'example',
