@@ -12,7 +12,7 @@ export type ExamTable = (typeof EXAM_TABLES)[number]
 
 /**
  * Columns a Check does not compare. The log's ids are given in the order the rows reach it, and SQL Server does not say
- * in which order an INSERT … SELECT FROM inserted reads its rows (SQL Server 2025 wrote the three loans of task 7.5 in
+ * in which order an INSERT … SELECT FROM inserted reads its rows (SQL Server 2025 wrote the three loans of task 7.8 in
  * the reverse order): a trigger with a cursor and a set-based one are both right.
  */
 export const EXAM_NOT_COMPARED: Partial<Record<ExamTable, string[]>> = { log: ['log_id'] }

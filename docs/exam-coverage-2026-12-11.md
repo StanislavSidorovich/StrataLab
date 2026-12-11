@@ -2,17 +2,17 @@
 
 NOVA IMS DBMS 2026/2027; the exam is in January, on SQL Server. This table says which course topics have a task on the page.
 
-**Covered** = a task makes the student do it (or decide it, for a pick-one task). **Partly** = a close task, or only a note, example or explanation. **Not** = nothing. A percentage is (covered + half of partly) / all topics of the lesson. The split into topics is ours, so read the numbers as ±5.
+**Covered** = a task makes the student do it (or decide it, for a pick-one task). **Partly** = a close task, or only a note, example or explanation. **Not** = nothing. A percentage is (covered + half of partly) / all topics of the lesson. The split into topics is ours, so read the numbers as ±5. 100% means every topic in our list has at least one task, not that one task is enough practice.
 
 | Lesson | Topic area | Covered |
 |---|---|---|
-| 9 | SELECT, joins, set operations, NULL | **65%** |
-| 10 | kinds of JOIN, subqueries, GROUP BY | **65%** |
-| 11 | changing data | **77%** |
-| 12 | constraints, procedures, triggers | **60%** |
+| 9 | SELECT, joins, set operations, NULL | **100%** |
+| 10 | kinds of JOIN, subqueries, GROUP BY | **100%** |
+| 11 | changing data | **100%** |
+| 12 | constraints, procedures, triggers | **96%** |
 | 13 | triggers, cursors, recursion, views | **65%** |
 
-Sources: lesson 13 from the slides (`Class13-without_solutions.pdf`, text only, solution slides not seen) and the Lab gap run of 2026-12-10. Lessons 9–12 from the slide audit of 2026-12-10, checked against today's task ids; lesson 10 gained COUNT(DISTINCT) through section 8.
+Sources: lesson 13 from the slides (`Class13-without_solutions.pdf`, text only, solution slides not seen) and the Lab gap run of 2026-12-10. Lessons 9–12 from the slide audit of 2026-12-10, checked against today's task ids; lesson 10 gained COUNT(DISTINCT) through section 8. Later the same day tasks were added for the gaps of lessons 9–12; the new answers gave the same rows and messages in Lab and SQL Server 2025.
 
 The same numbers per section of the page are in the data (`coverage` on each section, `src/data/examPrep/`). Sections are cut by topic, not by lesson, so their percentages differ from the table above.
 
@@ -31,12 +31,12 @@ The same numbers per section of the page are in the data (`coverage` on each sec
 | Self join | `ex2-referrer` | covered | |
 | NULL and three-valued logic | `ex1-not-lisbon` | covered | |
 | Delete order under foreign keys | `ex5-delete-member` | covered | |
-| Join with a comma in FROM | | not | no task written; Lab runs it |
-| UNION / UNION ALL | | not | no task written; Lab runs it |
-| INTERSECT | | not | same |
-| EXCEPT | | not | same |
-| AND before OR | | not | no task written |
-| "Both X and Y" (two copies, or INTERSECT) | | not | no task written |
+| Join with a comma in FROM | `ex2-comma` | covered | |
+| UNION / UNION ALL | `ex1-union`, example `ex-sel-union` | covered | |
+| INTERSECT | `ex1-intersect` | covered | |
+| EXCEPT | `ex1-except` | covered | |
+| AND before OR | `ex1-and-or` | covered | |
+| "Both X and Y" (two copies, or INTERSECT) | `ex2-both` | covered | |
 
 ## Lesson 10
 
@@ -50,18 +50,18 @@ The same numbers per section of the page are in the data (`coverage` on each sec
 | NOT IN with NULL | `ex1-not-in-null` | covered | |
 | EXISTS / NOT EXISTS | `ex3-no-review`, `ex3-japan` | covered | |
 | ALL | `ex3-all` | covered | |
-| Aggregates | section 4 | covered | SUM and MIN have no task |
+| Aggregates | section 4, `ex4-sum-min` | covered | |
 | COUNT(*) against COUNT(column) | `ex2-count-loans` | covered | |
 | GROUP BY | `ex4-per-genre` | covered | |
 | HAVING | `ex4-having` | covered | |
 | COUNT(DISTINCT) | `ex8-view-authors` | covered | |
-| Subquery or JOIN + DISTINCT | `ex3-in-crime` (explanation) | partly | |
-| Subquery in FROM | `ex4-max-tie` (hint), `ex8-with` (as WITH) | partly | |
-| Subquery in SELECT | section 6 example | partly | |
-| CROSS JOIN | `ex8-with` (solution only) | not | no task about it; Lab runs it |
-| RIGHT JOIN | | not | no task written; Lab runs it |
-| FULL OUTER JOIN | | not | same |
-| ANY | | not | same |
+| Subquery or JOIN + DISTINCT | `ex3-join-or-in` | covered | |
+| Subquery in FROM | `ex3-in-from` | covered | |
+| Subquery in SELECT | `ex3-in-select` | covered | |
+| CROSS JOIN | `ex2-cross` | covered | |
+| RIGHT JOIN | `ex2-right` | covered | |
+| FULL OUTER JOIN | `ex2-full` | covered | |
+| ANY | `ex3-any` | covered | |
 
 ## Lesson 11
 
@@ -84,11 +84,11 @@ The same numbers per section of the page are in the data (`coverage` on each sec
 | DATEADD | `ex5-update-join` | covered | |
 | A statement is all or nothing | `ex6-all-or-nothing` | covered | |
 | NOT IN with NULL in DELETE | `ex5-not-in-delete` | covered | |
-| Several rows in VALUES, DEFAULT | `ex6-all-or-nothing` | partly | |
-| SET IDENTITY_INSERT | note of section 5 | partly | Lab does not enforce it |
-| "Never did X" by double negation | | not | no task written |
-| DELETE alias FROM … JOIN | | not | no task written |
-| BEGIN TRANSACTION … ROLLBACK | | not | only ROLLBACK in triggers; after an error inside a transaction Lab differs from SQL Server |
+| Several rows in VALUES, DEFAULT | `ex5-two-rows` | covered | |
+| SET IDENTITY_INSERT | `ex5-identity-insert` (pick one) | covered | Lab does not require it |
+| "Never did X" by double negation | `ex3-every` | covered | |
+| DELETE alias FROM … JOIN | `ex5-delete-join` | covered | |
+| BEGIN TRANSACTION … ROLLBACK | `ex5-transaction` | covered | After an error inside a transaction Lab differs from SQL Server |
 
 ## Lesson 12
 
@@ -98,15 +98,16 @@ The same numbers per section of the page are in the data (`coverage` on each sec
 | CHECK and UNKNOWN | `ex6-check-unknown` | covered | |
 | PK / FK refuse a row | `ex6-which-insert` | covered | |
 | Delete actions, cascade | `ex6-cascade` | covered | |
-| DEFAULT | `ex6-check-unknown` | partly | |
-| Writing a constraint (CREATE TABLE, ALTER TABLE ADD) | | not | Lab does not enforce a CHECK or FOREIGN KEY added by ALTER TABLE |
-| CREATE TYPE | | not | no task written |
+| DEFAULT | `ex6-create-table`, `ex6-alter` | covered | |
+| Writing constraints in CREATE TABLE | `ex6-create-table` | covered | |
+| ALTER TABLE ADD CONSTRAINT | `ex6-alter` (UNIQUE, DEFAULT) | partly | **Lab not yet:** a CHECK or FOREIGN KEY added this way is not enforced |
+| CREATE TYPE | `ex6-type` | covered | **Lab not yet:** NOT NULL written on the type is ignored, and a variable cannot have the type |
 | Variables, IF, WHILE | `ex7-floors` | covered | |
-| BREAK / CONTINUE | | not | no task written; Lab runs it |
+| BREAK / CONTINUE | `ex7-break` | covered | |
 | Procedure with OUTPUT | `ex7-lend` | covered | |
-| Default parameter values | | not | no task written; Lab runs it |
+| Default parameter values | `ex7-default-param` | covered | |
 | Scalar function | `ex7-late-days` | covered | |
-| Function or procedure | note of section 7 | partly | |
+| Function or procedure | `ex7-which-one` (pick one) | covered | |
 | AFTER INSERT | `ex7-log-insert` | covered | |
 | AFTER UPDATE, inserted and deleted | `ex7-log-price` | covered | |
 | INSTEAD OF DELETE | `ex7-instead-delete` | covered | |
@@ -115,10 +116,11 @@ The same numbers per section of the page are in the data (`coverage` on each sec
 | One variable for many rows (the bug) | `ex7-one-row` | covered | |
 | ROLLBACK in a trigger | `ex7-rollback` | covered | |
 | A trigger calls a procedure per row | `ex7-cursor` | covered | |
-| Reporting refused rows | `ex7-instead-insert`, `ex7-rollback` | partly | |
-| Constraint or trigger | | not | no task written |
-| DISABLE / ENABLE / DROP TRIGGER | | not | no task written; Lab runs it since today |
-| Nested triggers, firing order | | not | `sp_settriggerorder` is not in Lab |
+| Reporting refused rows | `ex7-report-refused`, `ex7-instead-insert` | covered | |
+| Constraint or trigger | `ex7-constraint-or-trigger` (pick one) | covered | |
+| DISABLE / ENABLE / DROP TRIGGER | `ex7-disable` | covered | |
+| Nested triggers | `ex7-nested` (pick one) | covered | |
+| Firing order, `sp_settriggerorder` | `ex7-nested` (explanation only) | partly | **Lab not yet:** triggers fire in the order they were made |
 
 ## Lesson 13
 
@@ -144,6 +146,15 @@ The same numbers per section of the page are in the data (`coverage` on each sec
 | Nested and recursive | TRIGGER_NESTLEVEL(), ALTER DATABASE, sys.databases | | not | **Lab not yet** |
 | When the view says no, V1, V2, PromotionSummary | INSTEAD OF trigger on a view | | not | **Lab not yet** (1–2 days of work) |
 | Views | WITH ENCRYPTION, SCHEMABINDING | | not | Lab accepts them but protects nothing |
+
+## Lab not yet, lessons 9–12
+
+- `ALTER TABLE … ADD` a CHECK or FOREIGN KEY: accepted, not enforced.
+- `CREATE TYPE … NOT NULL`: the NOT NULL is ignored; `DECLARE @x` of a user type fails.
+- `sp_settriggerorder`: changes nothing; triggers fire in the order they were made.
+- An error inside a transaction: Lab rolls it back, SQL Server keeps it open.
+- An INSERT into an IDENTITY column works without `SET IDENTITY_INSERT ON`.
+- A UNIQUE column takes a second NULL; SQL Server refuses it (`ex6-unique-null` says so).
 
 ## Lab against SQL Server for lesson 13
 

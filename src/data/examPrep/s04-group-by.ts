@@ -4,7 +4,7 @@ export const GROUP_BY: PracticeSection = {
   id: 'group-by',
   n: 4,
   title: 'GROUP BY and HAVING',
-  coverage: { percent: 85, note: 'Lessons 10 and 11: GROUP BY, HAVING, averages of whole numbers, a maximum with ties. Not yet: a task of its own for SUM, MIN and COUNT(DISTINCT) (section 8 uses it once).' },
+  coverage: { percent: 100, note: 'All of this section\'s topics from lessons 10 and 11: COUNT, SUM, MIN, AVG, GROUP BY, HAVING, a maximum with ties. COUNT(DISTINCT) is in section 8.' },
   blocks: [
     {
       kind: 'note',
@@ -42,6 +42,17 @@ export const GROUP_BY: PracticeSection = {
       solution: 'SELECT genre, COUNT(*) AS books\nFROM exam.books\nGROUP BY genre\nORDER BY books DESC, genre;',
       traps: [{ code: 'SELECT genre, COUNT(genre) AS books FROM exam.books GROUP BY genre ORDER BY books DESC, genre;', says: 'The group with no genre shows 0 books: `COUNT(genre)` skips NULLs. Use `COUNT(*)`.' }],
       why: 'GROUP BY puts all NULLs in one group, although NULL = NULL is not TRUE. ORDER BY may use the alias `books`; GROUP BY and HAVING may not in SQL Server.',
+    },
+    {
+      kind: 'task',
+      id: 'ex4-sum-min',
+      title: 'Pages and the cheapest book',
+      question: 'For each genre (books without a genre left out), show the total number of pages and the lowest price: `genre`, `total_pages`, `cheapest`, ordered by `genre`.',
+      ordered: true,
+      hints: ['Two aggregates over the same groups.', 'SUM adds up, MIN takes the smallest.', 'SUM(pages) AS total_pages, MIN(price) AS cheapest … WHERE genre IS NOT NULL GROUP BY genre'],
+      solution: 'SELECT genre, SUM(pages) AS total_pages, MIN(price) AS cheapest\nFROM exam.books\nWHERE genre IS NOT NULL\nGROUP BY genre\nORDER BY genre;',
+      traps: [{ code: 'SELECT genre, COUNT(pages) AS total_pages, MIN(price) AS cheapest FROM exam.books WHERE genre IS NOT NULL GROUP BY genre ORDER BY genre;', says: 'COUNT says how many books there are, SUM adds their pages up.' }],
+      why: 'SUM, MIN, MAX and AVG skip NULLs. `genre <> NULL` would drop every row: the test is `IS NOT NULL`.',
     },
     {
       kind: 'note',
@@ -115,7 +126,7 @@ export const GROUP_BY: PracticeSection = {
       title: 'The busiest borrowers, without TOP',
       question: 'Which members made the most loans, every member tied for first? Without TOP: show `full_name` and `loans`, ordered by `full_name`.',
       ordered: true,
-      hints: ['Count per member as in task 4.4, then keep the groups whose count is the highest count.', 'The highest count is a subquery that groups too: `>= ALL (…)` or `= (SELECT MAX(n) FROM (…) AS t)`.', 'HAVING COUNT(*) >= ALL (SELECT COUNT(*) FROM exam.loans GROUP BY member_id)'],
+      hints: ['Count per member as in task 4.5, then keep the groups whose count is the highest count.', 'The highest count is a subquery that groups too: `>= ALL (…)` or `= (SELECT MAX(n) FROM (…) AS t)`.', 'HAVING COUNT(*) >= ALL (SELECT COUNT(*) FROM exam.loans GROUP BY member_id)'],
       solution: 'SELECT m.full_name, COUNT(*) AS loans\nFROM exam.members m\nJOIN exam.loans l ON l.member_id = m.member_id\nGROUP BY m.member_id, m.full_name\nHAVING COUNT(*) >= ALL (SELECT COUNT(*) FROM exam.loans GROUP BY member_id)\nORDER BY m.full_name;',
       traps: [{ code: 'SELECT m.full_name, COUNT(*) AS loans FROM exam.members m JOIN exam.loans l ON l.member_id = m.member_id GROUP BY m.member_id, m.full_name HAVING COUNT(*) > ALL (SELECT COUNT(*) FROM exam.loans GROUP BY member_id) ORDER BY m.full_name;', says: 'No group beats itself: `> ALL` is never TRUE. Use `>=`.' }],
       why: '`MAX(COUNT(*))` cannot be nested in SQL Server, so the highest count comes from a grouped subquery: `>= ALL (…)`, or `= (SELECT MAX(n) FROM (SELECT COUNT(*) AS n … GROUP BY …) AS t)`. Both keep the tie that TOP (1) would hide.',

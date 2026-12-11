@@ -8,7 +8,7 @@ export const PROCEDURES: PracticeSection = {
   id: 'procedures',
   n: 7,
   title: 'Procedures and triggers',
-  coverage: { percent: 70, note: 'Lesson 12: variables, IF, WHILE, procedures, functions, TRY/CATCH, AFTER and INSTEAD OF triggers. Not yet: BREAK and CONTINUE, default parameter values, DISABLE TRIGGER, nested triggers.' },
+  coverage: { percent: 95, note: 'All lesson 12 procedure and trigger topics except trigger firing order, sp_settriggerorder (Lab can\'t run it yet).' },
   blocks: [
     {
       kind: 'note',
@@ -44,6 +44,28 @@ BEGIN
 END`,
       prints: true,
       why: "`'Floor ' + @n` without CAST fails in SQL Server: it tries to turn 'Floor ' into a number (Msg 245). CONCAT('Floor ', @n) converts by itself. A WHILE needs BEGIN … END around more than one statement: without it only the first statement repeats.",
+    },
+    {
+      kind: 'task',
+      id: 'ex7-break',
+      title: 'The first three novels',
+      question: "With a `WHILE` over `book_id` from 1 to 16, PRINT the titles of the first three books whose genre is Novel. Skip the other books with `CONTINUE` and leave the loop with `BREAK` after the third. Checked by Messages.",
+      ordered: true,
+      prints: true,
+      hints: ['Raise `@id` before any CONTINUE, or the loop stays on the same book.', 'Read the title only when the genre fits: `IF NOT EXISTS (SELECT 1 FROM exam.books WHERE book_id = @id AND genre = \'Novel\') CONTINUE;`', 'Count what you printed: `IF @found = 3 BREAK;`'],
+      solution: `DECLARE @id INT = 0, @found INT = 0, @title NVARCHAR(100);
+WHILE @id < 16
+BEGIN
+  SET @id = @id + 1;
+  IF NOT EXISTS (SELECT 1 FROM exam.books WHERE book_id = @id AND genre = 'Novel')
+    CONTINUE;
+  SELECT @title = title FROM exam.books WHERE book_id = @id;
+  PRINT @title;
+  SET @found = @found + 1;
+  IF @found = 3
+    BREAK;
+END`,
+      why: '`CONTINUE` jumps back to the WHILE test, `BREAK` leaves the loop. `genre = \'Novel\'` is not TRUE for the book with no genre, so NOT EXISTS skips it.',
     },
     {
       kind: 'note',
@@ -94,6 +116,24 @@ PRINT CONCAT('book 8: ', @rc, ', loan ', @id);`,
       why: "An OUTPUT parameter goes both ways: it starts with the caller's value. Had the procedure not set `@loan_id = NULL` before `RETURN 1`, the second call would print loan 25 again, the id of the first call. RETURN carries only a whole number (a status); data goes back through OUTPUT or a result set.",
     },
     {
+      kind: 'task',
+      id: 'ex7-default-param',
+      title: 'A parameter with a default',
+      question: "Write `exam.count_members @city NVARCHAR(40) = NULL`: it PRINTs `Members: ` and the number of members in that city, or of all members when no city is given.",
+      ordered: true,
+      prints: true,
+      hints: ['`= NULL` after the type makes the parameter optional.', 'One WHERE for both cases: `WHERE @city IS NULL OR city = @city`.', "Count into a variable, then `PRINT CONCAT('Members: ', @n);`"],
+      solution: `CREATE OR ALTER PROCEDURE exam.count_members @city NVARCHAR(40) = NULL
+AS
+BEGIN
+  DECLARE @n INT;
+  SELECT @n = COUNT(*) FROM exam.members WHERE @city IS NULL OR city = @city;
+  PRINT CONCAT('Members: ', @n);
+END`,
+      then: "EXEC exam.count_members;\nEXEC exam.count_members @city = N'Porto';",
+      why: 'A parameter with a default may be left out of EXEC. Here the default is NULL, tested with `IS NULL`: `city = @city` alone would count nobody when `@city` is NULL.',
+    },
+    {
       kind: 'note',
       topic: 'Scalar functions',
       text: '`CREATE FUNCTION name (@p type) RETURNS type AS BEGIN … RETURN value; END` gives back one value and is used inside a query like a built-in function, once per row. A function cannot change tables. Call it with its schema: `exam.f(x)`.',
@@ -123,6 +163,22 @@ BEGIN
 END`,
       then: 'SELECT loan_id, exam.late_days(due_on, returned_at) AS late_days FROM exam.loans WHERE fine IS NOT NULL ORDER BY loan_id;',
       why: 'Loan 22 has `returned_at` before `due_on` (a wart of the data): DATEDIFF gives -14, the function 0. A NULL in, a NULL out: `NULL < 0` is UNKNOWN, so the CASE goes to ELSE, and DATEDIFF of a NULL is NULL. SQL Server needs the schema in the call (`exam.late_days`, `dbo.f`), a built-in function never has one.',
+    },
+    {
+      kind: 'task',
+      id: 'ex7-which-one',
+      title: 'Function or procedure?',
+      question: 'Which job needs a stored procedure, because a function cannot do it?',
+      ordered: false,
+      hints: ['What is a function not allowed to do to a table?'],
+      solution: '',
+      choice: [
+        { text: 'Add a loan to exam.loans and give back its new id', right: true, why: 'A function cannot change tables. A procedure inserts and returns the id through OUTPUT.' },
+        { text: 'Show the days late next to every loan in a SELECT', why: 'This is what a scalar function is for: it is called inside the query, once per row.' },
+        { text: 'Keep only the members with 3 loans or more, in a WHERE', why: 'A scalar function can be used in WHERE; a procedure cannot.' },
+        { text: "Compute a price with tax from a price", why: 'One value from one value: a scalar function.' },
+      ],
+      why: 'A function returns a value and is used inside a query; it changes nothing. A procedure is run with EXEC and may change data, return several values through OUTPUT and use TRY/CATCH.',
     },
     {
       kind: 'note',
@@ -190,7 +246,7 @@ END`,
   (6, 7, '2026-07-01 11:00', '2026-07-15'),
   (14, 11, '2026-07-02 09:30', '2026-07-16');`,
       writes: ['log', 'loans'],
-      why: 'The trigger runs once for the three rows, and `inserted` holds all three: one INSERT … SELECT writes three log rows. A trigger that read `inserted` into a variable would log one of them (task 7.11 shows it).',
+      why: 'The trigger runs once for the three rows, and `inserted` holds all three: one INSERT … SELECT writes three log rows. A trigger that read `inserted` into a variable would log one of them (task 7.15 shows it).',
     },
     {
       kind: 'task',
@@ -269,6 +325,49 @@ SELECT member_id, book_id, stars, reviewed_on FROM exam.reviews WHERE stars > 5;
       writes: ['reviews'],
       prints: true,
       why: 'Member 3 never borrowed book 1: that row is refused, the other two are kept. An AFTER trigger could only undo the whole statement (ROLLBACK); INSTEAD OF decides row by row. The second INSERT shows a trigger fires once per statement even for zero rows: a trigger that printed `Refused: 0` there would be wrong.',
+    },
+    {
+      kind: 'task',
+      id: 'ex7-report-refused',
+      title: 'Say which rows were refused',
+      question:
+        "A book that is out cannot be lent again. Write `exam.trg_loans_out` on `exam.loans`, INSTEAD OF INSERT: insert the rows whose book is not out (no loan of it with `returned_at` NULL), and PRINT one line for each refused row: `Book 8 is out`. Use a cursor over the refused rows, in `book_id` order.",
+      ordered: false,
+      hints: [
+        'A book is out when `EXISTS (SELECT 1 FROM exam.loans l WHERE l.book_id = i.book_id AND l.returned_at IS NULL)`.',
+        'Declare the cursor and print the refused rows before you insert the good ones, or the new loans count as "out" too.',
+        'The good rows: `INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on) SELECT … FROM inserted i WHERE NOT EXISTS (…);`',
+      ],
+      solution: `CREATE OR ALTER TRIGGER exam.trg_loans_out ON exam.loans INSTEAD OF INSERT
+AS
+BEGIN
+  DECLARE @book INT;
+  DECLARE c CURSOR LOCAL FOR
+    SELECT i.book_id FROM inserted i
+    WHERE EXISTS (SELECT 1 FROM exam.loans l WHERE l.book_id = i.book_id AND l.returned_at IS NULL)
+    ORDER BY i.book_id;
+  OPEN c;
+  FETCH NEXT FROM c INTO @book;
+  WHILE @@FETCH_STATUS = 0
+  BEGIN
+    PRINT CONCAT('Book ', @book, ' is out');
+    FETCH NEXT FROM c INTO @book;
+  END
+  CLOSE c;
+  DEALLOCATE c;
+
+  INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on)
+  SELECT i.book_id, i.member_id, i.loaned_at, i.due_on
+  FROM inserted i
+  WHERE NOT EXISTS (SELECT 1 FROM exam.loans l WHERE l.book_id = i.book_id AND l.returned_at IS NULL);
+END`,
+      then: `INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on) VALUES
+  (4, 5, '2026-07-01 10:00', '2026-07-15'),
+  (8, 7, '2026-07-01 11:00', '2026-07-15'),
+  (12, 11, '2026-07-02 09:30', '2026-07-16');`,
+      writes: ['loans'],
+      prints: true,
+      why: 'Books 8 and 12 are out, so only book 4 is lent. A PRINT of just the number (`Refused: 2`) would not say which rows to fix; one line per row does.',
     },
     {
       kind: 'note',
@@ -377,7 +476,70 @@ END`,
         { text: "Both rows are undone, then 'after the insert' is printed", why: 'After a ROLLBACK in a trigger, the rest of the batch does not run (Msg 3609).' },
         { text: 'Both rows are kept: RAISERROR in a trigger only writes a message', why: 'RAISERROR alone would keep them; here ROLLBACK follows it.' },
       ],
-      why: 'Messages shows the RAISERROR (Msg 50000), then Msg 3609 "The transaction ended in the trigger. The batch has been aborted." The next batch, after GO, runs as usual. To refuse only some rows, use INSTEAD OF (task 7.8).',
+      why: 'Messages shows the RAISERROR (Msg 50000), then Msg 3609 "The transaction ended in the trigger. The batch has been aborted." The next batch, after GO, runs as usual. To refuse only some rows, use INSTEAD OF (task 7.11).',
+    },
+    {
+      kind: 'task',
+      id: 'ex7-constraint-or-trigger',
+      title: 'Constraint or trigger?',
+      question: 'Which rule needs a trigger, because no constraint can state it?',
+      ordered: false,
+      hints: ['What can a CHECK look at?'],
+      solution: '',
+      choice: [
+        { text: 'A review has 1 to 5 stars', why: 'One column of one row: `CHECK (stars BETWEEN 1 AND 5)`.' },
+        { text: 'A member may have at most 3 books out at the same time', right: true, why: 'It depends on other rows of loans; a CHECK sees only the row being written.' },
+        { text: 'No two members have the same email', why: 'UNIQUE.' },
+        { text: 'A loan must belong to a book that exists', why: 'FOREIGN KEY.' },
+      ],
+      why: 'Use a constraint whenever one can say it: it is shorter and cannot be forgotten. A trigger is for rules across rows or tables, and for doing something when data changes (logging).',
+    },
+    {
+      kind: 'note',
+      topic: 'Switching a trigger off',
+      text: '`DISABLE TRIGGER name ON table` keeps the trigger but stops it firing, `ENABLE TRIGGER` switches it back, `DROP TRIGGER name` removes it.',
+      syntax: 'DISABLE TRIGGER exam.trg ON exam.reviews;\nENABLE TRIGGER exam.trg ON exam.reviews;\nDROP TRIGGER exam.trg;',
+    },
+    {
+      kind: 'task',
+      id: 'ex7-disable',
+      title: 'Off, on, gone',
+      question:
+        "Write the trigger `exam.trg_reviews_log` on `exam.reviews`, AFTER INSERT, that logs `'review'`, `book_id` and `member_id` in `exam.log`. Then, all dated '2026-07-01' with 5 stars by member 10: disable it and review book 1; enable it and review book 2; drop it and review book 3.",
+      ordered: false,
+      writes: ['reviews', 'log'],
+      hints: ['`CREATE TRIGGER` must be alone in its batch: put GO after it.', '`DISABLE TRIGGER exam.trg_reviews_log ON exam.reviews;`', '`DROP TRIGGER exam.trg_reviews_log;`'],
+      solution: `CREATE OR ALTER TRIGGER exam.trg_reviews_log ON exam.reviews AFTER INSERT
+AS
+BEGIN
+  INSERT INTO exam.log (event, book_id, member_id)
+  SELECT 'review', book_id, member_id FROM inserted;
+END
+GO
+DISABLE TRIGGER exam.trg_reviews_log ON exam.reviews;
+INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on) VALUES (10, 1, 5, '2026-07-01');
+ENABLE TRIGGER exam.trg_reviews_log ON exam.reviews;
+INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on) VALUES (10, 2, 5, '2026-07-01');
+DROP TRIGGER exam.trg_reviews_log;
+INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on) VALUES (10, 3, 5, '2026-07-01');`,
+      why: 'Three reviews are added and the log has one row, for book 2: the only INSERT made while the trigger was on.',
+    },
+    {
+      kind: 'task',
+      id: 'ex7-nested',
+      title: 'A trigger fires a trigger',
+      question:
+        "`exam.reviews` has an AFTER INSERT trigger that inserts a row into `exam.log`. `exam.log` has its own AFTER INSERT trigger, `PRINT 'logged';`. The server settings are the default ones. What happens on one INSERT into `exam.reviews`?",
+      ordered: false,
+      hints: ['The first trigger runs an INSERT, like any other statement.'],
+      solution: '',
+      choice: [
+        { text: 'Both triggers fire: `logged` is printed', right: true, why: 'The INSERT inside the first trigger fires the trigger of the log: nested triggers are on by default, up to 32 levels.' },
+        { text: 'Only the first fires: triggers never fire from inside a trigger', why: 'They do. What is off by default is recursion: a trigger firing itself.' },
+        { text: 'An error: a table with a trigger cannot be changed by a trigger', why: 'It is allowed.' },
+        { text: 'Only the trigger of the log fires', why: 'The statement is an INSERT into reviews, so its trigger fires first.' },
+      ],
+      why: 'This is a nested trigger. When one table has several AFTER triggers, their order is not guaranteed; SQL Server can fix the first and the last with `sp_settriggerorder`.',
     },
   ],
 }
