@@ -12,7 +12,7 @@ import type { Table } from 'apache-arrow'
 import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
 import { create } from 'zustand'
 import { PracticeNav } from './PracticeNav'
-import { CoverageButton, ExampleButton, FinishCard, StayNotice, StepArrows, StepHeader, ViewSwitch, type StepNav } from './PracticeSteps'
+import { CoverageButton, ExampleButton, FinishCard, LevelTag, StayNotice, StepArrows, StepHeader, ViewSwitch, type StepNav } from './PracticeSteps'
 import { readMode, saveMode, solvedIn, startTask, stepsOf, suggestsStaying, type PracticeMode } from '../core/practiceSteps'
 import { ExpectedRows, ResultCompare } from './ResultCompare'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
@@ -940,9 +940,10 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
 
   return (
     <div ref={card} id={`${warm ? 'warm-' : ''}task-${block.id}`} className="rounded-lg p-3 space-y-2" {...menu} style={{ background: 'var(--panel)', border: `1px solid ${solved ? 'var(--accent)' : 'var(--line)'}`, scrollMarginTop: 72 }}>
-      <div className="font-semibold flex items-center gap-2">
+      <div className="font-semibold flex items-center gap-x-2 gap-y-1 flex-wrap">
         {solved ? <CheckCircle2 size={16} style={{ color: 'var(--accent)' }} aria-label="Solved" /> : block.start != null ? <Wrench size={16} style={{ color: 'var(--warn-text)' }} /> : <GraduationCap size={16} style={{ color: 'var(--muted)' }} />}
         Task {number} · {block.title}
+        <LevelTag task={block} />
       </div>
       <Question text={block.question} />
       {block.then && (
@@ -1181,9 +1182,10 @@ function ChoiceTask({ section, block, onNext }: { section: PracticeSection; bloc
   const next = ok ? nextTask(book.tasks, useProgress.getState()) : null
   return (
     <div id={`task-${block.id}`} className="rounded-lg p-3 space-y-2" data-testid="choice-task" style={{ background: 'var(--panel)', border: `1px solid ${solved ? 'var(--accent)' : 'var(--line)'}`, scrollMarginTop: 72 }}>
-      <div className="font-semibold flex items-center gap-2">
+      <div className="font-semibold flex items-center gap-x-2 gap-y-1 flex-wrap">
         {solved ? <CheckCircle2 size={16} style={{ color: 'var(--accent)' }} aria-label="Solved" /> : <GraduationCap size={16} style={{ color: 'var(--muted)' }} />}
         Task {number} · {block.title}
+        <LevelTag task={block} />
       </div>
       <Question text={block.question} />
       <div role="radiogroup" aria-label={`Task ${number}: options`} className="space-y-1.5">
@@ -1361,7 +1363,7 @@ function SectionView({ section, onNext, chosen, step, views }: { section: Practi
   return (
     <section id={`section-${section.id}`} data-section={section.id} className={step ? 'ps-grid' : 'space-y-4'} style={{ scrollMarginTop: 64 }}>
       {step ? (
-        <StepHeader title={section.title} index={step.index} solved={tasks.map((t) => solvedIds.includes(t.id))} onTask={step.to}>
+        <StepHeader title={section.title} index={step.index} tasks={tasks} solved={tasks.map((t) => solvedIds.includes(t.id))} onTask={step.to}>
           {coverage}
         </StepHeader>
       ) : (

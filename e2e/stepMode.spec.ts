@@ -292,3 +292,36 @@ test('SQL for Analysis keeps the list, and can go one by one', async ({ page }) 
   await expect(tasks(page)).toHaveCount(1)
   expectNoErrors()
 })
+
+test('difficulty: a mark under each number, a label by the task, in both views; code in the card is never cut', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  const all = tasksOf(JOINS)
+  const hard = all.findIndex((t) => t.level === 'exam') + 1
+  const { trap } = all[hard - 1]
+  await page.goto(`/#practice=exam&section=joins&t=${hard}`)
+  await expect(page.getByTestId('level-legend')).toHaveText('BasicCoreExam+')
+  await expect(page.locator('.ps-chip .ps-mark')).toHaveCount(all.length)
+  await expect(chip(page, hard)).toHaveAttribute('title', `Exam+: ${trap}`)
+  await expect(chip(page, hard).locator('.ps-mark i')).toHaveCount(3)
+  await expect(tasks(page).getByTestId('task-level')).toHaveText(`Exam+: ${trap}`)
+  // every line of code in the card is inside its box
+  const cut = () => card(page).locator('pre').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent))
+  for (let t = 1; t <= all.length; t++) {
+    await chip(page, t).click()
+    await expect(title(page)).toContainText(`· ${t} /`)
+    expect(await cut(), `card of task ${t}`).toEqual([])
+  }
+  await chip(page, 1).click()
+  await expect(card(page).locator('#example-ex-join-left .cm-content')).toBeVisible()
+  await shot(page, 'levels-joins')
+  await page.evaluate(() => document.documentElement.classList.add('dark'))
+  await shot(page, 'levels-joins-dark')
+  await page.getByRole('button', { name: 'All tasks in section' }).click()
+  await expect(page.locator('#section-joins [data-testid="task-level"]:visible')).toHaveCount(all.length)
+  // the other book has no levels
+  await page.goto('/#practice=sql&section=group-by&t=1')
+  await expect(title(page)).toContainText('· 1 /')
+  await expect(page.getByTestId('level-legend')).toHaveCount(0)
+  await expect(page.locator('.ps-mark')).toHaveCount(0)
+  expectNoErrors()
+})

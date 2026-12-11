@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, PieChart, X } from 'lucide-react'
 import { LOCK_IN, type PracticeMode } from '../core/practiceSteps'
+import { LEVEL_NAMES, levelLabel, type PracticeLevel, type PracticeTaskCell } from '../data/practiceBook'
 import './practiceSteps.css'
 
 export function ViewSwitch({ mode, onMode }: { mode: PracticeMode; onMode: (m: PracticeMode) => void }) {
@@ -64,14 +65,50 @@ export interface StepNav {
   nextSection: { title: string; go: () => void } | null
 }
 
+/** One, two or three bars: the level is read from their number, the colour only helps. */
+function LevelMark({ level }: { level: PracticeLevel }) {
+  return (
+    <span className="ps-mark" data-level={level} aria-hidden="true">
+      <i />
+      {level !== 'basic' && <i />}
+      {level === 'exam' && <i />}
+    </span>
+  )
+}
+
+/** By a task's title: "Basic", "Core", "Exam+: watch for NULL". Nothing for a task without a level. */
+export function LevelTag({ task }: { task: PracticeTaskCell }) {
+  if (!task.level) return null
+  return (
+    <span className="ps-level" data-testid="task-level">
+      <LevelMark level={task.level} />
+      {levelLabel({ level: task.level, trap: task.trap })}
+    </span>
+  )
+}
+
+function LevelLegend() {
+  return (
+    <span className="ps-legend" data-testid="level-legend" title="Basic: one idea. Core: two ideas together. Exam+: a trap or three ideas, so it is normal to need a second try.">
+      {(Object.keys(LEVEL_NAMES) as PracticeLevel[]).map((l) => (
+        <span key={l}>
+          <LevelMark level={l} />
+          {LEVEL_NAMES[l]}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 /** A double click is one step, not two. */
 const once = (go: () => void) => (e: React.MouseEvent) => {
   if (e.detail <= 1) go()
 }
 
 /** "Joins · 3 / 8", the tasks by number (solved ones ticked), and how many are solved. */
-export function StepHeader({ title, index, solved, onTask, children }: { title: string; index: number; /** one per task */ solved: boolean[]; onTask: (i: number) => void; children?: React.ReactNode }) {
+export function StepHeader({ title, index, tasks, solved, onTask, children }: { title: string; index: number; tasks: PracticeTaskCell[]; /** one per task */ solved: boolean[]; onTask: (i: number) => void; children?: React.ReactNode }) {
   const total = solved.length
+  const levels = tasks.some((t) => t.level)
   const done = solved.filter(Boolean).length
   return (
     <div className="ps-head" data-testid="step-header">
@@ -80,15 +117,20 @@ export function StepHeader({ title, index, solved, onTask, children }: { title: 
           {title} · {Math.min(index + 1, total)} / {total}
         </h2>
         {children}
+        {levels && <LevelLegend />}
       </div>
       <div className="ps-row">
-        <div role="group" aria-label="Tasks in this section" className="ps-chips">
-          {solved.map((ok, i) => (
-            <button key={i} type="button" className="ps-chip" data-solved={ok || undefined} aria-current={i === index ? 'step' : undefined} aria-label={`Task ${i + 1}${ok ? ', solved' : ''}`} onClick={() => i !== index && onTask(i)}>
-              {i + 1}
-              {ok && <Check size={11} strokeWidth={3} />}
-            </button>
-          ))}
+        <div role="group" aria-label="Tasks in this section" className="ps-chips" data-levels={levels || undefined}>
+          {solved.map((ok, i) => {
+            const { level, trap } = tasks[i]
+            return (
+              <button key={i} type="button" className="ps-chip" data-solved={ok || undefined} aria-current={i === index ? 'step' : undefined} aria-label={`Task ${i + 1}${ok ? ', solved' : ''}`} title={level && levelLabel({ level, trap })} onClick={() => i !== index && onTask(i)}>
+                {i + 1}
+                {ok && <Check size={11} strokeWidth={3} />}
+                {level && <LevelMark level={level} />}
+              </button>
+            )
+          })}
         </div>
         <div className="ps-progress">
           <div className="ps-bar" role="progressbar" aria-label="Tasks solved in this section" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>

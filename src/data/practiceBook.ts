@@ -49,10 +49,22 @@ export interface PracticeExampleCell {
   sees?: string
 }
 
+/** How hard a task is: basic = one idea, one table; core = two ideas or 2–3 tables; exam = a trap or three ideas. */
+export type PracticeLevel = 'basic' | 'core' | 'exam'
+
+export const LEVEL_NAMES: Record<PracticeLevel, string> = { basic: 'Basic', core: 'Core', exam: 'Exam+' }
+
+/** "Core", or "Exam+: watch for NULL". */
+export const levelLabel = (t: { level: PracticeLevel; trap?: string }) => (t.trap ? `${LEVEL_NAMES[t.level]}: ${t.trap}` : LEVEL_NAMES[t.level])
+
 export interface PracticeTaskCell {
   kind: 'task'
   id: string
   title: string
+  /** Exam prep page only (docs/exam-levels-2026-12-11.md): shown by the task and under its number in the switcher */
+  level?: PracticeLevel
+  /** with `level: 'exam'`: what to watch for, in at most 40 characters */
+  trap?: string
   /** the business question, naming the columns and the order wanted */
   question: string
   /** the answer's rows come in this order, and the question says so */
