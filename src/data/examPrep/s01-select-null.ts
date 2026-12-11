@@ -250,7 +250,7 @@ export const SELECT_NULL: PracticeSection = {
       kind: 'task',
       id: 'ex1-except',
       title: 'Lent but never reviewed',
-      level: 'core',
+      level: 'basic',
       question: 'Which books were lent at least once but never reviewed? Use EXCEPT and show `book_id`.',
       ordered: false,
       hints: ['Start from the books in loans, then take away the books in reviews.', 'The order of the two SELECTs matters.', 'SELECT book_id FROM exam.loans EXCEPT SELECT book_id FROM exam.reviews'],

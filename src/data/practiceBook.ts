@@ -49,7 +49,7 @@ export interface PracticeExampleCell {
   sees?: string
 }
 
-/** How hard a task is: basic = one idea, one table; core = two ideas or 2–3 tables; exam = a trap or three ideas. */
+/** How hard a task is: basic = one idea, close to the example; core = ideas or tables together; exam = the obvious answer is wrong. */
 export type PracticeLevel = 'basic' | 'core' | 'exam'
 
 export const LEVEL_NAMES: Record<PracticeLevel, string> = { basic: 'Basic', core: 'Core', exam: 'Exam+' }

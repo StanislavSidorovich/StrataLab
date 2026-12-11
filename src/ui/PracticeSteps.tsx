@@ -89,7 +89,7 @@ export function LevelTag({ task }: { task: PracticeTaskCell }) {
 
 function LevelLegend() {
   return (
-    <span className="ps-legend" data-testid="level-legend" title="Basic: one idea. Core: two ideas together. Exam+: a trap or three ideas, so it is normal to need a second try.">
+    <span className="ps-legend" data-testid="level-legend" title="Basic: one idea. Core: ideas put together. Exam+: the obvious answer is wrong, so it is normal to need a second try.">
       {(Object.keys(LEVEL_NAMES) as PracticeLevel[]).map((l) => (
         <span key={l}>
           <LevelMark level={l} />
