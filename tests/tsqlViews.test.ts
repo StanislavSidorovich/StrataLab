@@ -1,0 +1,214 @@
+// Lesson 13 engine gaps (src/core/tsqlRun.ts, src/core/tsqlViews.ts): DML through views, INSTEAD OF triggers on views,
+// recursive triggers, case-insensitive text. Real translator (Pyodide + sqlglot) and DuckDB-WASM, as the T-SQL tab runs
+// them. Every expected value was read from SQL Server 2025 on the same script (database lab_check_views), on tables made
+// up for this test.
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
+import { loadPyodide, type PyodideInterface } from 'pyodide'
+import { SQLGLOT_VERSION, type TranslatedStatement } from '../src/dialects/tsql'
+import { foldKeys } from '../src/core/pdScript'
+import { FK_COMMENTS_SQL, FK_CONSTRAINTS_SQL, fkContext, type CommentRow, type ConstraintRow } from '../src/core/fkActions'
+import { dmlNeedsInterpreter, runTsqlScript, type QueryResult, type TsqlEngine, type TsqlRunResult } from '../src/core/tsqlRun'
+
+const require = createRequire(import.meta.url)
+let py: PyodideInterface
+type Arrow = { numRows: number; schema: { fields: { name: string }[] }; getChildAt: (i: number) => { get: (r: number) => unknown } | null; toArray: () => { toJSON: () => object }[] }
+let duck: { query: (sql: string) => Arrow }
+
+const num = (v: unknown) => (typeof v === 'bigint' ? Number(v) : v)
+let context: object | null = null
+const engine: TsqlEngine = {
+  async translate(sql, vars) {
+    context ??= {
+      ints: true,
+      columns: columns(),
+      ...fkContext(duck.query(FK_CONSTRAINTS_SQL).toArray().map((r) => r.toJSON()) as ConstraintRow[], duck.query(FK_COMMENTS_SQL).toArray().map((r) => r.toJSON()) as CommentRow[]),
+      inTransaction: false,
+    }
+    py.globals.set('_script', sql)
+    py.globals.set('_context', JSON.stringify({ ...context, vars }))
+    return foldKeys(JSON.parse(py.runPython('import json\njson.dumps(translate(_script, context=json.loads(_context)))'))) as TranslatedStatement[]
+  },
+  async query(sql): Promise<QueryResult> {
+    const t = duck.query(sql)
+    return { columns: t.schema.fields.map((f) => f.name), rowCount: t.numRows, get: (r, c) => num(t.getChildAt(c)?.get(r)), table: t }
+  },
+  stopped: () => false,
+  async inTransaction() {
+    // as the app asks (src/db/engine.ts): a BEGIN inside a transaction would abort it
+    try {
+      const txid = () => num(duck.query('SELECT txid_current()').getChildAt(0)?.get(0))
+      return txid() === txid()
+    } catch {
+      return true
+    }
+  },
+  schemaChanged() {
+    context = null
+  },
+}
+
+function columns() {
+  const out: Record<string, Record<string, string>> = {}
+  const t = duck.query('SELECT schema_name, table_name, column_name, data_type FROM duckdb_columns() WHERE NOT internal')
+  for (let r = 0; r < t.numRows; r++) {
+    const [s, tb, c, d] = [0, 1, 2, 3].map((i) => String(t.getChildAt(i)?.get(r)))
+    ;(out[`${s}.${tb}`.toLowerCase()] ??= {})[c.toLowerCase()] = d
+  }
+  return out
+}
+
+const run = (script: string) => {
+  context = null
+  return runTsqlScript(script, engine)
+}
+const texts = (r: TsqlRunResult) => r.messages.map((m) => m.text)
+const ok = async (script: string) => {
+  const r = await run(script)
+  expect(r.errors, texts(r).join('\n')).toBe(0)
+  return r
+}
+
+
+const TABLES = ['emp', 'dept', 'log']
+const values = (sql: string) => {
+  const t = duck.query(sql)
+  return Array.from({ length: t.numRows }, (_, r) => t.schema.fields.map((_, c) => num(t.getChildAt(c)?.get(r))))
+}
+
+beforeAll(async () => {
+  py = await loadPyodide()
+  py.unpackArchive(new Uint8Array(readFileSync(`public/sqlglot/sqlglot-${SQLGLOT_VERSION}-py3-none-any.whl`)), 'wheel')
+  py.runPython(readFileSync('src/dialects/translate.py', 'utf8'))
+  const duckdb = require('@duckdb/duckdb-wasm/dist/duckdb-node-blocking.cjs')
+  const dist = resolve('node_modules/@duckdb/duckdb-wasm/dist')
+  const db = await duckdb.createDuckDB({ mvp: { mainModule: `${dist}/duckdb-mvp.wasm`, mainWorker: '' }, eh: { mainModule: `${dist}/duckdb-eh.wasm`, mainWorker: '' } }, new duckdb.VoidLogger(), duckdb.NODE_RUNTIME)
+  await db.instantiate()
+  duck = db.connect()
+}, 120_000)
+
+const reset = () => {
+  for (const v of duck.query("SELECT view_name FROM duckdb_views() WHERE NOT internal AND NOT temporary").toArray()) duck.query(`DROP VIEW IF EXISTS "${(v.toJSON() as { view_name: string }).view_name}"`)
+  for (const t of TABLES) duck.query(`DROP TABLE IF EXISTS ${t}`)
+  duck.query('DROP TABLE IF EXISTS lab_sys.routines')
+}
+beforeEach(reset)
+
+const EMP = `
+CREATE TABLE emp(id int PRIMARY KEY, name varchar(20) NOT NULL, dept varchar(10), salary int);
+CREATE TABLE dept(code varchar(10) PRIMARY KEY, title varchar(30));
+INSERT emp VALUES (1,'Ana','IT',100),(2,'Bob','HR',90),(3,'Cy','IT',80);
+INSERT dept VALUES ('IT','Information'),('HR','People');
+CREATE VIEW v_it AS SELECT id, name, salary FROM emp WHERE dept='IT';
+CREATE VIEW v_all AS SELECT id AS emp_id, name AS emp_name, dept, salary FROM emp;
+CREATE VIEW v_calc AS SELECT id, name, salary*2 AS dbl, 'x' AS k FROM emp;
+CREATE VIEW v_grp AS SELECT dept, COUNT(*) AS n FROM emp GROUP BY dept;
+CREATE VIEW v_dist AS SELECT DISTINCT dept FROM emp;
+CREATE VIEW v_agg AS SELECT COUNT(*) AS n FROM emp;
+CREATE VIEW v_join AS SELECT e.id, e.name, d.title FROM emp e JOIN dept d ON d.code=e.dept;
+CREATE VIEW v_it2 AS SELECT id, name FROM v_it;
+`
+
+/** The text of the error a statement ends with ('Msg 4406, Level 16, State 1, Line 1\n…'), '' when none. */
+const failure = async (sql: string) => {
+  const r = await run(sql)
+  return r.messages.find((m) => m.kind === 'error')?.text ?? ''
+}
+const msg = (n: number) => new RegExp(`^Msg ${n}, `)
+const emp = () => values('SELECT id, name, dept, salary FROM emp ORDER BY id')
+
+describe('DML through a view (lesson 13: updatable views)', () => {
+  beforeEach(async () => {
+    await ok(EMP)
+  })
+  it('INSERT acts on the base table, columns the view hides stay NULL; the row need not show in the view (no WITH CHECK OPTION)', async () => {
+    await ok("INSERT v_it(id, name, salary) VALUES (4, 'Di', 70)")
+    expect(emp()).toEqual([[1, 'Ana', 'IT', 100], [2, 'Bob', 'HR', 90], [3, 'Cy', 'IT', 80], [4, 'Di', null, 70]])
+    expect(values('SELECT id FROM v_it ORDER BY id')).toEqual([[1], [3]])
+  })
+  it('UPDATE changes only the rows the view shows, with the view\'s WHERE ANDed to the statement\'s', async () => {
+    const r = await ok('UPDATE v_it SET salary = salary + 1 WHERE id IN (1, 2)')
+    expect(texts(r)).toEqual(['(1 row affected)'])
+    expect(emp()).toEqual([[1, 'Ana', 'IT', 101], [2, 'Bob', 'HR', 90], [3, 'Cy', 'IT', 80]])
+  })
+  it('DELETE through the view, with a WHERE that matches nothing (0 rows, no error), and a row the view does not show (0 rows)', async () => {
+    expect(texts(await ok('DELETE v_it WHERE id = 999'))).toEqual(['(0 rows affected)'])
+    expect(texts(await ok('DELETE v_it WHERE id = 2'))).toEqual(['(0 rows affected)'])
+    expect(texts(await ok('DELETE v_it WHERE id = 3'))).toEqual(['(1 row affected)'])
+    expect(emp().map((r) => r[0])).toEqual([1, 2])
+  })
+  it('renamed columns: the statement speaks the view\'s names', async () => {
+    await ok("UPDATE v_all SET emp_name = 'Anna' WHERE emp_id = 1")
+    await ok("INSERT v_all(emp_id, emp_name, dept, salary) VALUES (5, 'Ed', 'HR', 10)")
+    expect(emp()).toEqual([[1, 'Anna', 'IT', 100], [2, 'Bob', 'HR', 90], [3, 'Cy', 'IT', 80], [5, 'Ed', 'HR', 10]])
+    await ok('DELETE v_all WHERE emp_id = 5')
+    expect(emp().length).toBe(3)
+  })
+  it('a derived column cannot be set (Msg 4406); the others can, and DELETE is allowed', async () => {
+    expect(await failure('UPDATE v_calc SET dbl = 5 WHERE id = 1')).toMatch(msg(4406))
+    expect(await failure('UPDATE v_calc SET dbl = 5 WHERE id = 1')).toContain("Update or insert of view or function 'v_calc' failed because it contains a derived or constant field.")
+    expect(await failure("INSERT v_calc(id, name, dbl) VALUES (7, 'Gy', 1)")).toMatch(msg(4406))
+    await ok("UPDATE v_calc SET name = 'Q' WHERE id = 2")
+    await ok("INSERT v_calc(id, name) VALUES (6, 'Fy')")
+    expect(emp()).toEqual([[1, 'Ana', 'IT', 100], [2, 'Q', 'HR', 90], [3, 'Cy', 'IT', 80], [6, 'Fy', null, null]])
+    await ok('DELETE v_calc WHERE id = 6')
+    expect(emp().length).toBe(3)
+  })
+  it('a name typed with its schema is quoted as typed', async () => {
+    expect(await failure('UPDATE dbo.v_calc SET dbl = 5')).toContain("view or function 'dbo.v_calc' failed")
+  })
+  it('aggregates, DISTINCT, GROUP BY: Msg 4403, or 4406 first when a derived column is named (SQL Server\'s order of checks)', async () => {
+    const four03 = "Cannot update the view or function '"
+    expect(await failure("INSERT v_grp(dept, n) VALUES ('X', 1)")).toMatch(msg(4406))
+    expect(await failure("UPDATE v_grp SET dept = 'X'")).toMatch(msg(4403))
+    expect(await failure('DELETE v_grp')).toContain(`${four03}v_grp' because it contains aggregates, or a DISTINCT or GROUP BY clause, or PIVOT or UNPIVOT operator.`)
+    expect(await failure("INSERT v_dist(dept) VALUES ('Z')")).toMatch(msg(4403))
+    expect(await failure("UPDATE v_dist SET dept = 'Z'")).toMatch(msg(4403))
+    expect(await failure('DELETE v_dist')).toMatch(msg(4403))
+    expect(await failure('UPDATE v_agg SET n = 1')).toMatch(msg(4406))
+    expect(await failure('DELETE v_agg')).toMatch(msg(4403))
+    expect(emp().length).toBe(3)
+  })
+  it('a view over a join: INSERT and DELETE say Msg 4405', async () => {
+    expect(await failure("INSERT v_join(id, name, title) VALUES (9, 'Zed', 'T')")).toContain("View or function 'v_join' is not updatable because the modification affects multiple base tables.")
+    expect(await failure('DELETE v_join WHERE id = 1')).toMatch(msg(4405))
+    expect(emp().length).toBe(3)
+  })
+  it('a view over a view works through both', async () => {
+    expect(texts(await ok("UPDATE v_it2 SET name = 'Cyy' WHERE id = 3"))).toEqual(['(1 row affected)'])
+    expect(texts(await ok("UPDATE v_it2 SET name = 'nope' WHERE id = 2"))).toEqual(['(0 rows affected)'])
+    await ok("INSERT v_it2(id, name) VALUES (8, 'Hy')")
+    await ok('DELETE v_it2 WHERE id = 1')
+    expect(emp()).toEqual([[2, 'Bob', 'HR', 90], [3, 'Cyy', 'IT', 80], [8, 'Hy', null, null]])
+  })
+  it('errors of the base table keep their numbers: NOT NULL omitted (515), an unknown column (207), no column list', async () => {
+    expect(await failure('INSERT v_it(id, salary) VALUES (41, 1)')).toMatch(msg(515))
+    expect(await failure('UPDATE v_it SET nosuch = 1')).toContain("Invalid column name 'nosuch'.")
+    await ok("INSERT v_it VALUES (40, 'Lm', 1)")
+    expect(emp().at(-1)).toEqual([40, 'Lm', null, 1])
+  })
+  it('INSERT … SELECT through a view, and an UPDATE with a subquery in its WHERE', async () => {
+    await ok("INSERT v_it(id, name) SELECT id + 500, name FROM emp WHERE id <= 2")
+    expect(values('SELECT id FROM emp ORDER BY id')).toEqual([[1], [2], [3], [501], [502]])
+    await ok("UPDATE v_it SET salary = 0 WHERE id IN (SELECT id FROM emp WHERE name = 'Cy')")
+    expect(values('SELECT salary FROM emp WHERE id = 3')).toEqual([[0]])
+  })
+  it('the base table\'s AFTER trigger fires for a change through the view, once, with the base rows (also for 0 rows)', async () => {
+    await ok("CREATE TABLE log(n int IDENTITY(1,1), what varchar(100))")
+    await ok("CREATE TRIGGER t_emp ON emp AFTER INSERT, UPDATE, DELETE AS INSERT log(what) VALUES ('after ' + CAST((SELECT COUNT(*) FROM inserted) AS varchar) + '/' + CAST((SELECT COUNT(*) FROM deleted) AS varchar))")
+    await ok('UPDATE v_it SET salary = salary + 1')
+    await ok('DELETE v_it WHERE id = 3')
+    await ok("INSERT v_it(id, name, salary) VALUES (9, 'Zy', 1), (10, 'Xy', 2)")
+    await ok('DELETE v_it WHERE id = 999')
+    expect(values('SELECT what FROM log ORDER BY n')).toEqual([['after 2/2'], ['after 0/1'], ['after 2/0'], ['after 0/0']])
+  })
+  it('a view in the database sends a script with DML to the interpreter; a table does not', async () => {
+    const count = async (q: string) => Number(values(q)[0][0])
+    expect(await dmlNeedsInterpreter('UPDATE v_it SET salary = 1', count)).toBe(true)
+    expect(await dmlNeedsInterpreter('delete from dbo.v_all where 1 = 0', count)).toBe(true)
+    expect(await dmlNeedsInterpreter('UPDATE emp SET salary = 1', count)).toBe(false)
+    expect(await dmlNeedsInterpreter('SELECT * FROM v_it', count)).toBe(false)
+  })
+})

@@ -100,8 +100,8 @@ export interface ExamIo<T> {
   isCancelled: (e: unknown) => boolean
   /** Lab's T-SQL interpreter (src/core/tsqlRun.ts), as a T-SQL tab runs it: for variables, procedures, TRY, triggers */
   interpret?: (code: string) => Promise<TsqlRunResult>
-  /** a trigger is kept in the database: any INSERT, UPDATE or DELETE may fire it, so the interpreter runs the script */
-  hasTriggers?: () => Promise<boolean>
+  /** a trigger is kept in the database (any INSERT, UPDATE or DELETE may fire it), or the script changes data through a view: the interpreter runs the script */
+  hasTriggers?: (code: string) => Promise<boolean>
 }
 
 export interface ExamRun<T> {
@@ -127,7 +127,7 @@ const firstLine = (s: string) => s.split('\n')[0]
  * throws with the error to show.
  */
 export async function runExamScript<T>(code: string, io: ExamIo<T>, sqlServerError: (raw: string, sql: string) => string | null): Promise<ExamRun<T>> {
-  if (io.interpret && (needsInterpreter(code) || (TRIGGER_WORDS.test(code) && (await io.hasTriggers?.().catch(() => false))))) {
+  if (io.interpret && (needsInterpreter(code) || (TRIGGER_WORDS.test(code) && (await io.hasTriggers?.(code).catch(() => false))))) {
     const r = await io.interpret(code)
     const output = [...r.messages]
     if (await io.inTransaction().catch(() => false)) {

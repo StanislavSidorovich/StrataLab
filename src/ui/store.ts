@@ -53,7 +53,7 @@ import { hashWithPipeline, hashWithoutPipeline, pipelineFromHash } from '../core
 import { BOOK_TABLES } from '../data/pyPractice/tables'
 import { duckdbScript, translateTsql, translateWith, tsqlContext, type TranslatedStatement, type TranslateOptions, type TranslatorProgress } from '../dialects/tsql'
 import { needsInterpreter } from '../core/tsqlScript'
-import { ROUTINES_TABLE, runTsqlScript, type QueryResult, type TsqlMessage } from '../core/tsqlRun'
+import { dmlNeedsInterpreter, runTsqlScript, type QueryResult, type TsqlMessage } from '../core/tsqlRun'
 import { copyToPostgres, explainPostgres, getPostgres, postgresCatalog, runPostgres } from '../dialects/postgres'
 import { copyTitle, dialectSwitch, findMatchingTab, rememberClosed } from '../core/tabs'
 import { labName, pythonNotebookForTable, pythonStarter, pythonTableStarter } from '../core/pyStarter'
@@ -764,7 +764,7 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
   let database: string | undefined
   let syncIdentity: string[] = []
   let keepFkActions: string[] = []
-  if (dialect === 'tsql' && (needsInterpreter(sql) || (TRIGGER_WORDS.test(sql) && (await hasTriggers())))) return runInterpreted(tabId, sql, limit)
+  if (dialect === 'tsql' && (needsInterpreter(sql) || (TRIGGER_WORDS.test(sql) && (await hasTriggers(sql))))) return runInterpreted(tabId, sql, limit)
   // A T-SQL tab runs in the database its last USE chose; every other tab in Lab's usual schemas.
   const session = dialect === 'tsql' ? await tabSession(tabId) : { current: null }
   if (dialect === 'tsql') {
@@ -1090,15 +1090,8 @@ async function runInterpreted(tabId: string, sql: string, limit: number) {
 /** A T-SQL script that could fire a trigger (or drop or make the table it is on): the interpreter runs it once a trigger exists. */
 const TRIGGER_WORDS = /\b(insert|update|delete|merge|drop|create|alter)\b/i
 
-/** Whether the database keeps a trigger (lab_sys.routines, src/core/tsqlRun.ts). */
-async function hasTriggers(): Promise<boolean> {
-  try {
-    const t = await query(`SELECT count(*) AS n FROM ${ROUTINES_TABLE} WHERE kind = 'trigger'`)
-    return Number(t.getChildAt(0)?.get(0) ?? 0) > 0
-  } catch {
-    return false
-  }
-}
+/** Whether the database keeps a trigger (lab_sys.routines), or the script changes data through a view: src/core/tsqlRun.ts. */
+const hasTriggers = (sql: string) => dmlNeedsInterpreter(sql, async (q) => Number((await query(q)).getChildAt(0)?.get(0) ?? 0))
 
 /** Whether an earlier Run left a transaction open (src/core/transaction.ts has the rule). */
 let transactionLeftOpen = false

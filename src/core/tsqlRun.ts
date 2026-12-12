@@ -10,6 +10,7 @@ import { fkCommentSql } from './fkActions'
 import { identitySequence } from './identityColumns'
 import { identitySyncSql } from './identitySync'
 import { lex, parseRoutine, parseScript, routineKey, TsqlSyntaxError, unquote, type Node, type Routine, type TriggerHeader } from './tsqlScript'
+import { dmlTargets, flatten, parseView, viewFailure, viewRewrite, insertColumns, type ViewCtx, type ViewDef } from './tsqlViews'
 import { dmlShape, insertInto, rowsAfterUpdate, rowsBefore, tableKey, type DmlShape, type DmlVerb } from './tsqlTriggers'
 
 /** What the interpreter needs from the outside. */
@@ -229,6 +230,8 @@ export class TsqlRunner {
   private fkLimit = false
   private said = new Set<string>()
   private columnsCache = new Map<string, { name: string; type: string }[]>()
+  /** the views of the database (key → DuckDB definition), read once per run and after each CREATE / ALTER / DROP */
+  private viewsRead: Map<string, { name: string; sql: string }> | null = null
   // ---- cursors ----
   private cursors = new Map<string, Cursor>()
   private cursorSeq = 0
@@ -275,6 +278,7 @@ export class TsqlRunner {
   private databaseMoved() {
     this.cache.clear()
     this.columnsCache.clear()
+    this.viewsRead = null
     this.functions = null
     this.trigs = null
     this.databases = null
@@ -1026,7 +1030,7 @@ export class TsqlRunner {
     const translated = await this.translateFull(text, frame, true)
     const words = lex(text)
     const verb = (words[0]?.up ?? '').replace('WITH', '')
-    const pieces = translated.flatMap((s) => (s.target ? splitStatements(s.target) : []))
+    const pieces = await this.throughViews(translated.flatMap((s) => (s.target ? splitStatements(s.target) : [])), text)
     const acc: Acc = { last: null, count: null }
     const trigs = /^(INSERT|UPDATE|DELETE)$/.test(verb) ? (await this.triggerList()).filter((t) => !t.disabled) : []
     const fires = trigs.length > 0 && pieces.some((p) => {
@@ -1045,6 +1049,7 @@ export class TsqlRunner {
       // An INSERT translated before may name other columns now.
       this.cache.clear()
       this.columnsCache.clear()
+      this.viewsRead = null
       if (words[1]?.up === 'TABLE' && verb !== 'ALTER') await this.forgetTriggersOf(words, verb)
     }
     if (acc.last) {
@@ -1054,6 +1059,89 @@ export class TsqlRunner {
     this.lastError = 0
     this.rowcount = acc.count ?? 0
     if (acc.count != null && !this.nocount) this.print(ROWS(acc.count))
+  }
+
+
+  // ---- DML through views ----
+
+  /** The views of the database by key ('v_it', 'sales.v_it'). */
+  private async viewMap(): Promise<Map<string, { name: string; sql: string }>> {
+    if (this.viewsRead) return this.viewsRead
+    const out = new Map<string, { name: string; sql: string }>()
+    try {
+      const r = await this.engine.query('SELECT schema_name, view_name, sql FROM duckdb_views() WHERE NOT internal AND NOT temporary')
+      for (let i = 0; i < r.rowCount; i++) out.set(tableKey(`"${String(r.get(i, 0))}"."${String(r.get(i, 1))}"`, this.session.current), { name: String(r.get(i, 1)), sql: String(r.get(i, 2)) })
+    } catch {
+      /* no catalog: no views */
+    }
+    this.viewsRead = out
+    return out
+  }
+
+  /** The view as typed in the T-SQL statement ('dbo.v_calc' stays 'dbo.v_calc'): SQL Server's messages quote it so. */
+  private typedName(text: string, verb: string, fallback: string): string {
+    const t = lex(text)
+    let i = t.findIndex((x) => x.up === verb)
+    if (i < 0) return fallback
+    i++
+    if (t[i]?.up === 'INTO' || t[i]?.up === 'FROM') i++
+    const parts: string[] = []
+    while (t[i] && (t[i].type === 'word' || t[i].type === 'name')) {
+      parts.push(unquote(t[i].text))
+      if (t[i + 1]?.text !== '.') break
+      i += 2
+    }
+    return parts.length ? parts.join('.') : fallback
+  }
+
+  /**
+   * INSERT / UPDATE / DELETE on a view become the same statement on its base table (SQL Server's updatable views), or
+   * SQL Server's error when the view does not allow it. A view with an INSTEAD OF trigger for the verb is left alone:
+   * the trigger runs in the statement's place.
+   */
+  private async throughViews(pieces: string[], text: string): Promise<string[]> {
+    if (!pieces.some((p) => /^\s*(INSERT|UPDATE|DELETE)\b/i.test(p))) return pieces
+    const views = await this.viewMap()
+    if (!views.size) return pieces
+    const out: string[] = []
+    for (const piece of pieces) {
+      const s = dmlShape(piece, this.session.current)
+      const view = s ? views.get(s.key) : undefined
+      if (!s || !view) {
+        out.push(piece)
+        continue
+      }
+      const instead = (await this.triggerList()).some((t) => !t.disabled && t.timing === 'instead' && t.table === s.key && t.events.includes(s.verb) && !this.insteadActive.has(`${s.key}|${s.verb}`))
+      if (instead) {
+        out.push(piece)
+        continue
+      }
+      const defs = new Map<string, ViewDef>()
+      const cols = new Map<string, string[]>()
+      const load = async (name: string, depth: number): Promise<void> => {
+        if (cols.has(name) || depth > 32) return
+        const v = views.get(tableKey(name, this.session.current))
+        if (v) {
+          const d = parseView(v.sql)
+          defs.set(name, d)
+          if (d.from) await load(d.from.name, depth + 1)
+        }
+        cols.set(name, (await this.columnsOf(name).catch(() => [])).map((c) => c.name))
+      }
+      await load(s.target, 0)
+      const ctx: ViewCtx = { def: (n) => defs.get(n), columns: (n) => cols.get(n) ?? [] }
+      const flat = flatten(s.target, ctx)
+      const shown = this.typedName(text, s.verb, view.name)
+      let touched: string[] = []
+      if (s.verb === 'UPDATE') touched = s.sets.map((x) => x.column)
+      else if (s.verb === 'INSERT') touched = insertColumns(piece, s, flat.names)?.columns ?? []
+      const bad = viewFailure(s.verb, shown, flat, touched)
+      if (bad) throw new TsqlError(bad.message, bad.number, 16, 1, 0, null, true)
+      const rewritten = viewRewrite(piece, s, flat, s.target)
+      if (!rewritten) throw new TsqlError(`Lab cannot change data through the view '${shown}' with this statement. Change the base table, or make an INSTEAD OF trigger.`, 50000, 16, 1, 0, null, true)
+      out.push(rewritten)
+    }
+    return out
   }
 
   /** One DuckDB statement of a T-SQL one; the row count and the result set it gives are kept in `acc`. */
@@ -1169,7 +1257,7 @@ export class TsqlRunner {
     }
     if (out.length) {
       // A trigger whose table was dropped outside a T-SQL script (the tree's menu) fires no more.
-      const tables = await this.engine.query("SELECT schema_name, table_name FROM duckdb_tables() WHERE NOT temporary")
+      const tables = await this.engine.query('SELECT schema_name, table_name FROM duckdb_tables() WHERE NOT temporary')
       const live = new Set<string>()
       for (let i = 0; i < tables.rowCount; i++) live.add(tableKey(`"${String(tables.get(i, 0))}"."${String(tables.get(i, 1))}"`))
       this.trigs = out.filter((t) => live.has(t.table))
@@ -1765,4 +1853,24 @@ const REFUSED: Record<string, string> = {
 /** Runs a T-SQL script with the interpreter. */
 export function runTsqlScript(script: string, engine: TsqlEngine): Promise<TsqlRunResult> {
   return new TsqlRunner(engine).run(script)
+}
+
+/**
+ * Whether a script with INSERT / UPDATE / DELETE must go through the interpreter: the database keeps a trigger (any
+ * statement may fire it), or a statement aims at a view (DuckDB cannot change one; the interpreter changes its base table).
+ * `count` runs a query that gives one number.
+ */
+export async function dmlNeedsInterpreter(sql: string, count: (query: string) => Promise<number>): Promise<boolean> {
+  try {
+    if ((await count(`SELECT count(*) FROM ${ROUTINES_TABLE} WHERE kind = 'trigger'`)) > 0) return true
+  } catch {
+    /* no routines table yet */
+  }
+  const targets = dmlTargets(sql)
+  if (!targets.length) return false
+  try {
+    return (await count(`SELECT count(*) FROM duckdb_views() WHERE NOT internal AND NOT temporary AND lower(view_name) IN (${[...new Set(targets.map((t) => sqlString(tableKey(t).split('.').pop()!)))].join(', ')})`)) > 0
+  } catch {
+    return false
+  }
 }

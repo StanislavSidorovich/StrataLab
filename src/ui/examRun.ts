@@ -8,7 +8,7 @@ import { resultRows } from '../db/export'
 import { translateTsql, translateWith, tsqlContext, type TranslatorProgress } from '../dialects/tsql'
 import { sqlServerError } from '../core/dialect'
 import { CHANGES_DATA, printedLines, examRoutinesWhere, examSeedSql, restoreSql, routinesMade, runExamScript, snapshotSql, type TableStates } from '../core/examPrep'
-import { ROUTINES_TABLE, runTsqlScript, type QueryResult, type TsqlMessage } from '../core/tsqlRun'
+import { dmlNeedsInterpreter, ROUTINES_TABLE, runTsqlScript, type QueryResult, type TsqlMessage } from '../core/tsqlRun'
 import { EXAM_NOT_COMPARED, EXAM_SCHEMA, EXAM_SCRIPT, EXAM_TABLES, type ExamTable } from '../data/examPrep/schema'
 import { SECTIONS } from '../data/examPrep'
 import { tasksOf } from '../data/practiceBook'
@@ -161,14 +161,7 @@ async function interpret(code: string, tag: string, isStopped: () => boolean, on
   }
 }
 
-async function hasTriggers(): Promise<boolean> {
-  try {
-    const t = await query(`SELECT count(*) AS n FROM ${ROUTINES_TABLE} WHERE kind = 'trigger'`)
-    return Number(t.getChildAt(0)?.get(0) ?? 0) > 0
-  } catch {
-    return false
-  }
-}
+const hasTriggers = (code: string) => dmlNeedsInterpreter(code, async (q) => Number((await query(q)).getChildAt(0)?.get(0) ?? 0))
 
 /** Runs a learner's T-SQL on the library; throws with the message to show. */
 export async function runExam(code: string, tag: string, isStopped: () => boolean, onProgress?: (p: TranslatorProgress) => void): Promise<ExamResult> {

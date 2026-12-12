@@ -1584,6 +1584,10 @@ def _delete_join(tree, notes):
         return tree
     spec = tree.args["tables"][0]
     src = tree.this
+    if not isinstance(src, exp.Expression):
+        # DELETE emp WHERE … (no FROM): sqlglot keeps the table under `tables` and leaves `this` empty.
+        where = tree.args.get("where")
+        return exp.Delete(this=spec.copy(), where=where.copy() if where is not None else None)
     items = _from_items(src)
     where = tree.args["where"].this if tree.args.get("where") else None
     i = _target_index(items, spec)
