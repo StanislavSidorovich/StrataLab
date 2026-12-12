@@ -53,6 +53,7 @@ import { hashWithPipeline, hashWithoutPipeline, pipelineFromHash } from '../core
 import { BOOK_TABLES } from '../data/pyPractice/tables'
 import { duckdbScript, translateTsql, translateWith, tsqlContext, type TranslatedStatement, type TranslateOptions, type TranslatorProgress } from '../dialects/tsql'
 import { needsInterpreter } from '../core/tsqlScript'
+import type { TriggerTrace } from '../core/triggerTrace'
 import { dmlNeedsInterpreter, runTsqlScript, type QueryResult, type TsqlMessage } from '../core/tsqlRun'
 import { copyToPostgres, explainPostgres, getPostgres, postgresCatalog, runPostgres } from '../dialects/postgres'
 import { copyTitle, dialectSwitch, findMatchingTab, rememberClosed } from '../core/tabs'
@@ -155,6 +156,8 @@ export interface TabResult {
   messages?: string[]
   /** T-SQL tab, procedural script (src/core/tsqlRun.ts): SSMS's Messages tab, PRINT lines, "(n rows affected)", errors */
   output?: TsqlMessage[]
+  /** T-SQL tab: the triggers that fired in the run, each with its inserted and deleted rows */
+  trace?: TriggerTrace
   /** the SQL that ran (the selection or the whole tab), for “Show more” */
   sql?: string
   /** the most rows the run brought in (src/core/rowLimit.ts) */
@@ -1079,7 +1082,7 @@ async function runInterpreted(tabId: string, sql: string, limit: number) {
       const shown = r.results[r.results.length - 1]
       const table = shown?.table as Table | undefined
       const sets = r.results.length > 1 ? [{ kind: 'info' as const, text: `${r.results.length} result sets: the grid shows the last (SSMS shows each in its own grid).` }] : []
-      set((s) => ({ results: { ...s.results, [tabId]: { status: 'done', ...(table ? { table, more: !!more.get(shown) } : {}), output: [...sets, ...r.messages], ms, sql, limit } } }))
+      set((s) => ({ results: { ...s.results, [tabId]: { status: 'done', ...(table ? { table, more: !!more.get(shown) } : {}), output: [...sets, ...r.messages], ...(r.trace ? { trace: r.trace } : {}), ms, sql, limit } } }))
       logRun(tabId, { sql, ok: !r.errors, text: `${r.errors ? `${r.errors} error${r.errors > 1 ? 's' : ''}, ` : ''}${table ? rowsText(table.numRows, !!more.get(shown)) : 'no result set'} · ${ms.toFixed(0)} ms · T-SQL run by Lab's interpreter` })
     }
   } catch (e) {

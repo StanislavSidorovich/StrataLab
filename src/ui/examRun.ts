@@ -8,6 +8,7 @@ import { resultRows } from '../db/export'
 import { translateTsql, translateWith, tsqlContext, type TranslatorProgress } from '../dialects/tsql'
 import { sqlServerError } from '../core/dialect'
 import { CHANGES_DATA, printedLines, examRoutinesWhere, examSeedSql, restoreSql, routinesMade, runExamScript, snapshotSql, type TableStates } from '../core/examPrep'
+import type { TriggerTrace } from '../core/triggerTrace'
 import { dmlNeedsInterpreter, ROUTINES_TABLE, runTsqlScript, type QueryResult, type TsqlMessage } from '../core/tsqlRun'
 import { EXAM_NOT_COMPARED, EXAM_SCHEMA, EXAM_SCRIPT, EXAM_TABLES, type ExamTable } from '../data/examPrep/schema'
 import { SECTIONS } from '../data/examPrep'
@@ -126,6 +127,7 @@ export interface ExamResult {
   messages: string[]
   notes: string[]
   output?: TsqlMessage[]
+  trace?: TriggerTrace
 }
 
 /** Lab's T-SQL interpreter on the page, as a T-SQL tab runs it (src/ui/store.ts runInterpreted). */

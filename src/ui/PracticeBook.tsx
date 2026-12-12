@@ -44,6 +44,8 @@ import { SECTIONS as EXAM_SECTIONS, SECTION_TASKS as EXAM_TASKS } from '../data/
 import { EXAM_SCHEMA } from '../data/examPrep/schema'
 import { CHANGES_DATA, comparePrints, compareStates, describePrints, describeState, optionLetter, withThen, type PrintVerdict, type StateVerdict } from '../core/examPrep'
 import type { TsqlMessage } from '../core/tsqlRun'
+import type { TriggerTrace as Trace } from '../core/triggerTrace'
+import { TriggerTrace } from './TriggerTrace'
 import { checkExamWrite, restoreExam, runExam, useExamTables } from './examRun'
 import { CourseScriptStrip, openCourseScript } from './CourseScriptDialog'
 import { StartOver } from './StartOver'
@@ -89,6 +91,8 @@ interface BookRun {
   translation?: string[]
   /** the interpreter ran it (exam page, section 7): SSMS's Messages in order */
   output?: TsqlMessage[]
+  /** the triggers that fired (exam page) */
+  trace?: Trace
 }
 
 /** A page's language: how it runs a cell and what it says. */
@@ -254,7 +258,7 @@ const EXAM_ENGINE: BookEngine = {
   ),
   run: async (code, tag, isStopped, onProgress) => {
     const r = await runExam(code, tag, isStopped, (p) => onProgress(tsqlProgress(p)))
-    return { table: r.table, more: r.more, notes: [], messages: r.messages, translation: r.notes, output: r.output }
+    return { table: r.table, more: r.more, notes: [], messages: r.messages, translation: r.notes, output: r.output, trace: r.trace }
   },
   rows: async (code, tag) => {
     const r = await runExam(code, tag, () => false)
@@ -540,6 +544,7 @@ export function RunResult({ run }: { run: Run }) {
           <UnsupportedLink texts={result.output.filter((l) => l.kind === 'error').map((l) => l.text)} />
         </div>
       )}
+      <TriggerTrace trace={result.trace} />
       <div style={{ color: 'var(--muted)', fontSize: 12 }}>
         {result.table && !(result.outputs?.some(singleValue) && Object.keys(result.frames ?? {}).length === 0) && (
           <>
