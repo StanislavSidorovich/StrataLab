@@ -1015,11 +1015,14 @@ export function needsInterpreter(src: string): boolean {
       return true
     }
     if ((t.up === 'DB_ID' || t.up === 'DB_NAME') && tokens[i + 1]?.text === '(') return true
+    if (t.up === 'TRIGGER_NESTLEVEL' && tokens[i + 1]?.text === '(') return true
+    if (t.up === 'SYS' && tokens[i + 1]?.text === '.' && tokens[i + 2]?.up === 'DATABASES') return true
     const startOfStatement = !prev || prev.text === ';' || prev.line < t.line
     if (!startOfStatement) continue
     if (['DECLARE', 'IF', 'WHILE', 'PRINT', 'EXEC', 'EXECUTE', 'THROW', 'RAISERROR', 'BREAK', 'CONTINUE', 'RETURN', 'DBCC'].includes(t.up)) return true
     if (t.up === 'BEGIN' && tokens[i + 1]?.up === 'TRY') return true
     if ((t.up === 'DISABLE' || t.up === 'ENABLE') && tokens[i + 1]?.up === 'TRIGGER') return true
+    if (t.up === 'ALTER' && tokens[i + 1]?.up === 'DATABASE') return true
     if ((t.up === 'CREATE' || t.up === 'ALTER' || t.up === 'DROP') && ['PROC', 'PROCEDURE', 'FUNCTION', 'TRIGGER'].includes(tokens[i + (tokens[i + 1]?.up === 'OR' ? 3 : 1)]?.up ?? '')) return true
   }
   return false

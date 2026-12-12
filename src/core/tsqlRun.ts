@@ -213,6 +213,8 @@ export class TsqlRunner {
   private doomed = false
   // ---- triggers (stage C) ----
   private trigs: Trig[] | null = null
+  /** ALTER DATABASE … SET RECURSIVE_TRIGGERS of the database in use (null: not read yet) */
+  private recursive: boolean | null = null
   /** trigger bodies running now */
   private firing = 0
   /** keys of the triggers running, innermost last (RECURSIVE_TRIGGERS OFF: a trigger does not fire itself) */
@@ -281,6 +283,7 @@ export class TsqlRunner {
     this.viewsRead = null
     this.functions = null
     this.trigs = null
+    this.recursive = null
     this.databases = null
     this.engine.schemaChanged?.()
   }
@@ -571,6 +574,7 @@ export class TsqlRunner {
     // A PowerDesigner drop guard (`if exists (select 1 from sysobjects … object_id('T') …) drop …`, see the parser)
     // goes to the translator whole: its OBJECT_ID is part of the shape the translator knows, not a call to run.
     if (!/^\s*if\s+exists\b/i.test(text)) text = identityCalls(await this.calls(text, frame, rows), frame.identityTable, this.identityTable)
+    text = await this.sysDatabases(text)
     const vars = this.scope(frame)
     const key = `${text}\u0000${JSON.stringify(vars)}`
     let st = this.cache.get(key)
@@ -713,6 +717,9 @@ export class TsqlRunner {
         const wanted = inner.trim() ? String((await this.scalar(inner, frame)) ?? '') : null
         const id = await databaseId(this.databaseEngine(), wanted, this.session)
         value = id == null ? 'CAST(NULL AS int)' : String(id)
+      } else if (i === j && tokens[i].up === 'TRIGGER_NESTLEVEL') {
+        // The triggers running now, all of them (the optional object id and parameters of SQL Server's function are not read).
+        value = String(this.trigStack.length)
       } else if (i === j && tokens[i].up === 'DB_NAME' && !inner.trim()) {
         value = `N${sqlString(this.session.current ?? 'master')}`
       } else if (tokens[i].up === 'OBJECT_ID' && i === j) {
@@ -1011,6 +1018,7 @@ export class TsqlRunner {
 
   /** A statement DuckDB runs: SELECT, INSERT, UPDATE, DELETE, CREATE TABLE, BEGIN TRAN, … */
   private async statement(text: string, frame: Frame) {
+    if (/^\s*ALTER\s+DATABASE\b/i.test(text)) return this.alterDatabase(text)
     if (/\bWHERE\s+CURRENT\s+OF\b/i.test(text)) throw new TsqlError(REFUSED['updatable cursor'], 50000, 16, 1, 0, null, true)
     // The translator sees one statement at a time here, so it cannot follow the INSERT before a SCOPE_IDENTITY(): the
     // interpreter keeps the INSERT's table, for its scope (SCOPE_IDENTITY) and for any (@@IDENTITY, set before the
@@ -1061,6 +1069,91 @@ export class TsqlRunner {
     if (acc.count != null && !this.nocount) this.print(ROWS(acc.count))
   }
 
+
+
+  // ---- ALTER DATABASE … SET RECURSIVE_TRIGGERS, sys.databases ----
+
+  /** The key of a database option in lab_sys.routines: it goes with the database, and Restore / DROP DATABASE clean it up. */
+  private optionKey(database: string | null, option: string): string {
+    return `${database ? `${database.toLowerCase()}.` : ''}option.${option}`
+  }
+
+  /** RECURSIVE_TRIGGERS of the database in use: OFF unless ALTER DATABASE turned it ON (SQL Server's default is OFF). */
+  private async recursiveOn(): Promise<boolean> {
+    if (this.recursive != null) return this.recursive
+    let on = false
+    try {
+      const r = await this.engine.query(`SELECT definition FROM ${ROUTINES_TABLE} WHERE key = ${sqlString(this.optionKey(this.session.current, 'recursive_triggers'))} AND kind = 'option'`)
+      on = r.rowCount > 0 && String(r.get(0, 0)) === 'ON'
+    } catch {
+      /* no routines table yet: OFF */
+    }
+    this.recursive = on
+    return on
+  }
+
+  /**
+   * ALTER DATABASE {name | CURRENT} SET RECURSIVE_TRIGGERS {ON | OFF}: whether a trigger that changes its own table fires
+   * itself again (default OFF; indirect recursion, A to B to A, always runs). Other SET options are read and left out, with a note.
+   */
+  private async alterDatabase(text: string) {
+    const t = lex(text)
+    const name = t[2] && (t[2].type === 'word' || t[2].type === 'name') ? unquote(t[2].text) : ''
+    const option = t[3]?.up === 'SET' ? (t[4]?.up ?? '') : ''
+    const value = t[5]?.up ?? ''
+    const listed = await listDatabases(this.databaseEngine())
+    const own = name.toUpperCase() === 'CURRENT' || !!this.session.current && name.toLowerCase() === this.session.current.toLowerCase()
+    const known = own || listed.some((d) => d.name.toLowerCase() === name.toLowerCase())
+    if (!known && (this.session.current || ['MASTER', 'TEMPDB', 'MODEL', 'MSDB'].includes(name.toUpperCase()))) {
+      throw new TsqlError(`User does not have permission to alter database '${name}', the database does not exist, or the database is not in a state that allows access checks.`, 5011, 14, 1, 0, null, true)
+    }
+    if (option !== 'RECURSIVE_TRIGGERS' || !['ON', 'OFF'].includes(value)) {
+      this.print(`Note: Lab has no use for ALTER DATABASE … ${t.slice(3, 6).map((x) => x.text).join(' ')}; only SET RECURSIVE_TRIGGERS { ON | OFF } changes how it runs, so this statement did nothing.`)
+      return
+    }
+    if (!known && !this.said.has('one-db')) {
+      this.said.add('one-db')
+      this.print(`Note: Lab has one database unless a script makes more, so ALTER DATABASE ${name} SET RECURSIVE_TRIGGERS applies to the one you are in.`)
+    }
+    // The option belongs to the database named (the one in use, for CURRENT and for a name Lab does not know).
+    const database = known && !own ? (listed.find((d) => d.name.toLowerCase() === name.toLowerCase())?.name ?? null) : this.session.current
+    await this.ensureStore()
+    const key = this.optionKey(database, 'recursive_triggers')
+    await this.engine.query(`DELETE FROM ${ROUTINES_TABLE} WHERE key = ${sqlString(key)}`)
+    await this.engine.query(`INSERT INTO ${ROUTINES_TABLE} (key, kind, name, definition, undo) VALUES (${sqlString(key)}, 'option', 'recursive_triggers', ${sqlString(value)}, '')`)
+    if (database?.toLowerCase() === (this.session.current ?? '').toLowerCase()) this.recursive = value === 'ON'
+    this.rowcount = 0
+  }
+
+  /** `sys.databases` in a statement: a temporary view of the databases (name, database_id, state_desc, is_recursive_triggers_on). */
+  private async sysDatabases(text: string): Promise<string> {
+    if (!/\bsys\s*\.\s*databases\b/i.test(text)) return text
+    const t = lex(text)
+    let out = ''
+    let from = 0
+    let found = false
+    for (let i = 0; i + 2 < t.length; i++) {
+      if (t[i].up !== 'SYS' || t[i + 1].text !== '.' || t[i + 2].up !== 'DATABASES' || (i > 0 && t[i - 1].text === '.')) continue
+      out += `${text.slice(from, t[i].start)}__lab_sys_databases`
+      from = t[i + 2].end
+      i += 2
+      found = true
+    }
+    if (!found) return text
+    const flag = async (db: string | null) => {
+      try {
+        const r = await this.engine.query(`SELECT definition FROM ${ROUTINES_TABLE} WHERE key = ${sqlString(this.optionKey(db, 'recursive_triggers'))} AND kind = 'option'`)
+        return r.rowCount > 0 && String(r.get(0, 0)) === 'ON' ? 1 : 0
+      } catch {
+        return 0
+      }
+    }
+    const rows: [string, number, number][] = [['master', 1, await flag(null)], ['tempdb', 2, 0], ['model', 3, 0], ['msdb', 4, 0]]
+    for (const d of await listDatabases(this.databaseEngine())) rows.push([d.name, d.id, await flag(d.name)])
+    const values = rows.map(([n, id, f]) => `(${sqlString(n)}, ${id}, 'ONLINE', ${f})`).join(', ')
+    await this.engine.query(`CREATE OR REPLACE TEMP VIEW __lab_sys_databases AS SELECT * FROM (VALUES ${values}) AS v(name, database_id, state_desc, is_recursive_triggers_on)`)
+    return out + text.slice(from)
+  }
 
   // ---- DML through views ----
 
@@ -1487,9 +1580,10 @@ export class TsqlRunner {
         // (a cascade's child tables first, the statement's own table last: SQL Server's order, opposite to the cascade).
         const pending: { trigs: Trig[]; cap: Capture }[] = []
         const self = this.trigStack[this.trigStack.length - 1]
+        const recursive = await this.recursiveOn()
         for (const [i, p] of pieces.entries()) {
           const s = shapes[i]
-          const afters = s ? trigs.filter((t) => t.timing === 'after' && t.table === s.key && t.events.includes(s.verb) && t.key !== self) : []
+          const afters = s ? trigs.filter((t) => t.timing === 'after' && t.table === s.key && t.events.includes(s.verb) && (recursive || t.key !== self)) : []
           if (!s || !afters.length) {
             await this.runPiece(p, text, verb, acc)
             continue

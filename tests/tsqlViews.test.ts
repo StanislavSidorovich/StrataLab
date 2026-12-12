@@ -72,7 +72,7 @@ const ok = async (script: string) => {
 }
 
 
-const TABLES = ['emp', 'dept', 'log']
+const TABLES = ['emp', 'dept', 'log', 't', 'a', 'b', 'c']
 const values = (sql: string) => {
   const t = duck.query(sql)
   return Array.from({ length: t.numRows }, (_, r) => t.schema.fields.map((_, c) => num(t.getChildAt(c)?.get(r))))
@@ -290,5 +290,77 @@ describe('INSTEAD OF triggers on views (lesson 13: when the view says no)', () =
     expect(values("SELECT key FROM lab_sys.routines WHERE kind = 'trigger'")).toEqual([['t_ins']])
     await ok('DROP VIEW v_it')
     expect(values("SELECT key FROM lab_sys.routines WHERE kind = 'trigger'")).toEqual([])
+  })
+})
+
+const REC = `
+CREATE TABLE t(id int PRIMARY KEY, n int, hits int DEFAULT 0);
+CREATE TABLE a(id int, n int);
+CREATE TABLE b(id int, n int);
+CREATE TABLE log(n int IDENTITY(1,1), what varchar(100));
+INSERT t(id, n) VALUES (1, 0), (2, 0);
+INSERT a VALUES (1, 0); INSERT b VALUES (1, 0);
+`
+const COUNTER = "CREATE TRIGGER trg_t ON t AFTER UPDATE AS BEGIN INSERT log(what) VALUES ('trg_t level ' + CAST(TRIGGER_NESTLEVEL() AS varchar) + ' rows ' + CAST((SELECT COUNT(*) FROM inserted) AS varchar)); IF NOT EXISTS (SELECT 1 FROM inserted) RETURN; UPDATE t SET n = n + 1 WHERE n < 3 AND id IN (SELECT id FROM inserted); END"
+const TOO_DEEP = 'Maximum stored procedure, function, trigger, or view nesting level exceeded (limit 32).'
+
+describe('nested and recursive triggers (lesson 13)', () => {
+  beforeEach(async () => {
+    await ok(REC)
+  })
+  it('RECURSIVE_TRIGGERS is OFF by default: a trigger that updates its own table is not fired by that update', async () => {
+    await ok(COUNTER)
+    await ok('UPDATE t SET n = 0, hits = 0')
+    await ok('UPDATE t SET hits = hits + 1 WHERE id = 1')
+    expect(values('SELECT id, n, hits FROM t ORDER BY id')).toEqual([[1, 2, 1], [2, 1, 0]])
+    expect(log()).toEqual(['trg_t level 1 rows 2', 'trg_t level 1 rows 1'])
+  })
+  it('ALTER DATABASE … SET RECURSIVE_TRIGGERS ON: the trigger fires itself, TRIGGER_NESTLEVEL() counts 1, 2, 3 … (also with 0 rows)', async () => {
+    await ok(COUNTER)
+    await ok('ALTER DATABASE CURRENT SET RECURSIVE_TRIGGERS ON')
+    await ok('UPDATE t SET hits = hits + 1 WHERE id = 1')
+    expect(values('SELECT id, n, hits FROM t ORDER BY id')).toEqual([[1, 3, 1], [2, 0, 0]])
+    expect(log()).toEqual(['trg_t level 1 rows 1', 'trg_t level 2 rows 1', 'trg_t level 3 rows 1', 'trg_t level 4 rows 1', 'trg_t level 5 rows 0'])
+  })
+  it('the option stays in the database between runs and goes back with OFF; sys.databases shows it', async () => {
+    const flag = async () => (await ok("SELECT is_recursive_triggers_on FROM sys.databases WHERE name = 'master'")).results[0].get(0, 0)
+    expect(await flag()).toBe(0)
+    await ok('ALTER DATABASE lab_check_views SET RECURSIVE_TRIGGERS ON')
+    expect(await flag()).toBe(1)
+    await ok('ALTER DATABASE CURRENT SET RECURSIVE_TRIGGERS OFF')
+    expect(await flag()).toBe(0)
+    const all = (await ok('SELECT name, database_id FROM sys.databases ORDER BY database_id')).results[0]
+    expect([0, 1, 2, 3].map((i) => all.get(i, 0))).toEqual(['master', 'tempdb', 'model', 'msdb'])
+  })
+  it('a trigger that never stops: Msg 217 at 32 levels, and the statement is undone', async () => {
+    await ok('CREATE TRIGGER trg_t ON t AFTER UPDATE AS UPDATE t SET n = n + 1')
+    await ok('ALTER DATABASE CURRENT SET RECURSIVE_TRIGGERS ON')
+    const e = await failure('UPDATE t SET hits = 99 WHERE id = 1')
+    expect(e).toMatch(msg(217))
+    expect(e).toContain(TOO_DEEP)
+    expect(values('SELECT id, n, hits FROM t ORDER BY id')).toEqual([[1, 0, 0], [2, 0, 0]])
+  })
+  it('indirect recursion (A updates B, B updates A) runs whatever the option says, and stops at 32 with everything undone', async () => {
+    await ok("CREATE TRIGGER trg_a ON a AFTER UPDATE AS BEGIN INSERT log(what) VALUES ('a ' + CAST(TRIGGER_NESTLEVEL() AS varchar)); UPDATE b SET n = n + 1; END")
+    await ok("CREATE TRIGGER trg_b ON b AFTER UPDATE AS BEGIN INSERT log(what) VALUES ('b ' + CAST(TRIGGER_NESTLEVEL() AS varchar)); UPDATE a SET n = n + 1 WHERE n < 2; END")
+    expect(await failure('UPDATE a SET n = 1')).toContain(TOO_DEEP)
+    expect(values('SELECT n FROM a')).toEqual([[0]])
+    expect(values('SELECT n FROM b')).toEqual([[0]])
+    expect(log()).toEqual([])
+  })
+  it('nested triggers fire in a chain (A to B to C) with TRIGGER_NESTLEVEL 1, 2, 3; 0 in the batch itself', async () => {
+    await ok('CREATE TABLE c(n int)')
+    await ok("CREATE TRIGGER trg_a ON a AFTER INSERT AS BEGIN INSERT log(what) VALUES ('a ' + CAST(TRIGGER_NESTLEVEL() AS varchar)); INSERT b VALUES (2, 2); END")
+    await ok("CREATE TRIGGER trg_b ON b AFTER INSERT AS BEGIN INSERT log(what) VALUES ('b ' + CAST(TRIGGER_NESTLEVEL() AS varchar)); INSERT c VALUES (3); END")
+    await ok("CREATE TRIGGER trg_c ON c AFTER INSERT AS INSERT log(what) VALUES ('c ' + CAST(TRIGGER_NESTLEVEL() AS varchar))")
+    expect((await ok('SELECT TRIGGER_NESTLEVEL()')).results[0].get(0, 0)).toBe(0)
+    await ok('INSERT a VALUES (9, 9)')
+    expect(log()).toEqual(['a 1', 'b 2', 'c 3'])
+  })
+  it('ALTER DATABASE: in master an unknown name is taken for the one database (with a note); other options only a note', async () => {
+    const m = await ok('ALTER DATABASE LessonDb SET RECURSIVE_TRIGGERS ON')
+    expect(texts(m).join(' ')).toContain('Lab has one database')
+    const o = await ok('ALTER DATABASE CURRENT SET ANSI_NULLS OFF')
+    expect(texts(o).join(' ')).toContain('did nothing')
   })
 })
