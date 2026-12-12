@@ -390,3 +390,42 @@ test('difficulty: a mark under each number, a label by the task, in both views; 
   await expect(page.locator('.ps-mark')).toHaveCount(0)
   expectNoErrors()
 })
+
+test('Course coverage on All topics: a percentage by each section, the lesson table; Esc closes the table, a second press clears; none on a book without it', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.goto('/#practice=exam')
+  const button = page.getByTestId('coverage-overview-button')
+  await expect(page.getByTestId('rail-coverage')).toHaveCount(0)
+  await button.click()
+  const panel = page.getByTestId('coverage-overview')
+  await expect(panel).toContainText('Lesson 9')
+  await expect(panel).toContainText('SELECT, joins, set operations, NULL')
+  await expect(panel.getByRole('row')).toHaveCount(5)
+  await expect(panel.getByRole('row', { name: /Lesson 13/ })).toContainText('65%')
+  await expect(panel).toContainText('100% = every topic of the lesson has at least one task.')
+  await expect(panel.getByRole('link', { name: 'Full list by topic' })).toHaveAttribute('href', /docs\/exam-coverage-2026-12-11\.md$/)
+  // a percentage by each section of the list, the numbers of the sections' own data
+  await expect(page.getByTestId('rail-coverage').first()).toHaveText(/^\d+%$/)
+  expect(await page.getByTestId('rail-coverage').count()).toBeGreaterThanOrEqual(8)
+  await shot(page, 'coverage-overview')
+  // Esc and a click outside close the table; the percentages stay
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(page.getByTestId('rail-coverage').first()).toBeVisible()
+  await button.click() // off
+  await expect(page.getByTestId('rail-coverage')).toHaveCount(0)
+  await button.click()
+  await expect(panel).toBeVisible()
+  await page.mouse.click(700, 700)
+  await expect(panel).toHaveCount(0)
+  // inside a section the list has no percentages
+  await item(page, 'JOINs').click()
+  await expect(page.getByTestId('rail-coverage')).toHaveCount(0)
+  expectNoErrors()
+})
+
+test('a book whose sections have no coverage shows no Course coverage button', async ({ page }) => {
+  await page.goto('/#practice=sql')
+  await expect(page.getByTestId('section-head')).toBeVisible()
+  await expect(page.getByTestId('coverage-overview-button')).toHaveCount(0)
+})

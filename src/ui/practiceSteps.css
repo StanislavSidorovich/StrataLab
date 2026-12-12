@@ -93,3 +93,15 @@
 /* the practice header: where it is narrow (the bigger text), Start over and Tables keep their icons only, so the header stays one row */
 .practice-head { container-type: inline-size; container-name: hd; }
 @container hd (max-width: 900px) { .hd-label { display: none; } }
+
+/* Course coverage on All topics: the lesson table in a wider box, the percentage beside each section in the left list */
+.ps-pop.ps-pop-wide { width: min(32rem, 90vw); }
+.ps-cov { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 13.5px; }
+.ps-cov th { padding: 4px 10px 4px 0; text-align: left; font-weight: 600; white-space: nowrap; vertical-align: top; }
+.ps-cov td { padding: 4px 0; vertical-align: top; }
+.ps-cov tr + tr > * { border-top: 1px solid var(--line); }
+.ps-cov .ps-cov-pct { padding-left: 12px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text); }
+.ps-cov .ps-cov-pct[data-full] { color: var(--accent); }
+.ps-rail-pct { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+/* the table opens from the right edge of the header buttons, where there is room, not from the button itself */
+.ps-coverage-static { position: static; }

@@ -12,7 +12,7 @@ import type { Table } from 'apache-arrow'
 import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
 import { create } from 'zustand'
 import { PracticeNav } from './PracticeNav'
-import { CoverageButton, ExampleButton, FinishCard, LevelTag, StepHeader, ViewSwitch, type StepNav } from './PracticeSteps'
+import { CoverageButton, CoverageOverview, ExampleButton, FinishCard, LevelTag, StepHeader, ViewSwitch, type StepNav } from './PracticeSteps'
 import { readMode, saveMode, lockInTip, solvedIn, startTask, stepsOf, type PracticeMode } from '../core/practiceSteps'
 import { ExpectedRows, ResultCompare } from './ResultCompare'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
@@ -48,6 +48,7 @@ import { checkExamWrite, restoreExam, runExam, useExamTables } from './examRun'
 import { CourseScriptStrip, openCourseScript } from './CourseScriptDialog'
 import { StartOver } from './StartOver'
 import { hintSeen, markHintSeen } from '../core/onceHint'
+import { COURSE_COVERAGE, COVERAGE_DOC_URL, COVERAGE_RULE } from '../data/examCoverage'
 import { PRACTICE_NAMES, readLastPractice, writeLastPractice } from '../core/practiceLast'
 import { TsqlSupportPanel, UnsupportedLink } from './TsqlSupport'
 
@@ -1650,6 +1651,9 @@ function Page() {
   const stepping = mode === 'step' && topicIds.length > 0
   const stepIndex = view.done ? topicIds.length : Math.max(0, topicIds.indexOf(view.task ?? ''))
   const [tablesOpen, setTablesOpen] = useState(false)
+  // All topics: the percentage beside each section in the list (not kept between visits)
+  const [coverageOn, setCoverageOn] = useState(false)
+  const hasCoverage = SECTIONS.some((s) => s.coverage)
   // Once, on the first visit to the exam page: what the Tables button gives. In the header's own row, so it covers nothing.
   const [tablesHint, setTablesHint] = useState(() => book.kind === 'exam' && !hintSeen('exam-tables'))
   useEffect(() => {
@@ -1860,6 +1864,11 @@ function Page() {
                     {s.n}
                   </span>
                   <span className="flex-1 min-w-0 break-words">{s.title}</span>
+                  {coverageOn && !topic && s.coverage && (
+                    <span className="shrink-0 ps-rail-pct" data-testid="rail-coverage" title="Share of this section's course topics that have a task">
+                      {s.coverage.percent}%
+                    </span>
+                  )}
                   {st.total > 0 && (
                     <span className="shrink-0 tabular-nums" style={{ color: 'var(--muted)', fontSize: 12 }}>
                       {st.done === st.total ? <CheckCircle2 size={13} style={{ color: 'var(--accent)' }} aria-label="All solved" /> : st.known ? 'known' : `${st.done}/${st.total}`}
@@ -1898,7 +1907,17 @@ function Page() {
             </div>
           )}
           {/* one group: when the title leaves no room, the buttons move under it together */}
-          <div className="flex items-center gap-2 flex-wrap ml-auto">
+          <div className="relative flex items-center gap-2 flex-wrap ml-auto">
+          {!topic && hasCoverage && (
+            <CoverageOverview
+              on={coverageOn}
+              onToggle={() => setCoverageOn(!coverageOn)}
+              lessons={book.kind === 'exam' ? COURSE_COVERAGE : null}
+              sections={SECTIONS.flatMap((s) => (s.coverage ? [{ n: s.n, title: s.title, percent: s.coverage.percent }] : []))}
+              rule={COVERAGE_RULE}
+              docUrl={COVERAGE_DOC_URL}
+            />
+          )}
           {book.kind === 'exam' && <RestoreButton header />}
           <StartOver
             sections={SECTION_TASKS}

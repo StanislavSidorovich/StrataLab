@@ -217,3 +217,68 @@ export function FinishCard({ solved, total, nextSection, onUnsolved, onAll, free
     </div>
   )
 }
+
+/**
+ * All topics: "Course coverage" in the header. It switches on a percentage beside each section in the left list (the page does that)
+ * and opens a panel with the lesson table (or, for a book with no lesson table, its sections). Esc or a click outside closes the panel;
+ * the percentages stay until the button is pressed again.
+ */
+export function CoverageOverview({ on, onToggle, lessons, sections, rule, docUrl }: { on: boolean; onToggle: () => void; lessons: readonly { lesson: number; topics: string; percent: number }[] | null; sections: { n: number; title: string; percent: number }[]; rule: string; docUrl: string }) {
+  const [shown, setShown] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!shown) return
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setShown(false)
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setShown(false)
+    window.addEventListener('pointerdown', away)
+    window.addEventListener('keydown', esc)
+    return () => {
+      window.removeEventListener('pointerdown', away)
+      window.removeEventListener('keydown', esc)
+    }
+  }, [shown])
+  const rows = lessons ? lessons.map((l) => ({ key: `l${l.lesson}`, name: `Lesson ${l.lesson}`, text: l.topics, percent: l.percent })) : sections.map((s) => ({ key: `s${s.n}`, name: `${s.n}`, text: s.title, percent: s.percent }))
+  return (
+    <div ref={box} className="ps-coverage ps-coverage-static">
+      <button
+        type="button"
+        className="btn btn-ghost"
+        aria-expanded={shown}
+        aria-pressed={on}
+        onClick={() => {
+          // pressed: the percentages and the table; pressed again: both go
+          onToggle()
+          setShown(!on)
+        }}
+        data-testid="coverage-overview-button"
+        style={on ? { background: 'var(--accent-soft)' } : undefined}
+      >
+        <PieChart size={14} /> <span className="hd-label">Course coverage</span>
+      </button>
+      {shown && (
+        <div role="dialog" aria-label="Course coverage" className="ps-pop ps-pop-wide" data-testid="coverage-overview">
+          <div className="font-semibold">Course coverage</div>
+          <table className="ps-cov">
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.key}>
+                  <th scope="row">{r.name}</th>
+                  <td>{r.text}</td>
+                  <td className="ps-cov-pct" data-full={r.percent === 100 || undefined}>
+                    {r.percent}%
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="m-0 mt-2" style={{ color: 'var(--muted)', fontSize: 12.5 }}>
+            {rule}{' '}
+            <a href={docUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>
+              Full list by topic
+            </a>
+          </p>
+        </div>
+      )}
+    </div>
+  )
+}
