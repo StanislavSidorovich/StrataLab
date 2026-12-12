@@ -52,8 +52,8 @@ export function StartOver({ sections, titles, topic, scroller, useProgress, rest
   const title = titles.find((t) => t.id === asked?.topic)?.title
   return (
     <>
-      <button className="btn btn-ghost" onClick={() => setAsked({ topic: topic ?? topicBeingRead(scroller.current) })} title="Clear your answers, for this topic or all of them">
-        <RotateCcw size={14} /> Start over
+      <button className="btn btn-ghost" onClick={() => setAsked({ topic: topic ?? topicBeingRead(scroller.current) })} title="Clear your answers, for this topic or all of them" aria-label="Start over">
+        <RotateCcw size={14} /> <span className="hd-label">Start over</span>
       </button>
       {asked && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(10,14,20,0.55)' }} onMouseDown={(e) => e.target === e.currentTarget && close()} onKeyDown={(e) => e.key === 'Escape' && close()}>

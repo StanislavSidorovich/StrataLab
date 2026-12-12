@@ -8,17 +8,32 @@
 .ps-card > * + * { margin-top: 10px; }
 .ps-card-title { margin: 0; font-size: 15px; font-weight: 700; }
 .ps-card .pn-new { padding: 8px 10px; }
+/* the tables under the topic's card: one line when folded; opened, they take the room short theory leaves and scroll in their own box */
+.ps-tables { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 6px; }
+.ps-tables-head { display: flex; align-items: center; gap: 5px; width: 100%; padding: 3px 0; font-weight: 600; text-align: left; }
+.ps-tables-body { margin-top: 6px; display: flex; flex-direction: column; gap: 8px; }
+.ps-tables-body summary { cursor: pointer; padding: 2px 0 6px; color: var(--muted); font-size: 13px; }
 .ps-task { min-width: 0; }
 .ps-example-button { align-self: flex-start; }
 .ps-grid > .ps-card:not([data-open]) { display: none; }
 
 @container (min-width: 35rem) {
-  .ps-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 12px; }
-  .ps-grid > .ps-card, .ps-grid > .ps-card:not([data-open]) { display: block; grid-column: 1; grid-row: 1 / 4; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .ps-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 12px; }
+  .ps-grid > .ps-card, .ps-grid > .ps-card:not([data-open]) { display: block; grid-column: 1; grid-row: 1 / 3; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .ps-grid > .ps-head { grid-column: 2; grid-row: 1; }
   .ps-grid > .ps-task, .ps-grid > .ps-finish { grid-column: 2; grid-row: 2; align-self: start; max-height: 100%; min-height: 0; overflow-y: auto; }
+  /* a task fills the column down to its bottom: the expected rows take what the rest leaves, and the column scrolls only when the task is longer */
+  .ps-grid > .ps-task:not([hidden]) { align-self: stretch; display: flex; flex-direction: column; }
+  .ps-grid > .ps-task > div { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .ps-grid .task-with-expected { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .ps-grid .rc-expected { flex: 1 0 auto; display: flex; flex-direction: column; min-height: 12rem; }
+  .ps-grid .rc-expected > .rc-side { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
   .ps-grid > .ps-foot { grid-column: 2; grid-row: 3; }
   .ps-grid > .ps-example-button { display: none; }
+  .ps-grid > .ps-card { display: flex; flex-direction: column; }
+  .ps-grid > .ps-card > * { flex: none; margin-top: 10px; }
+  .ps-grid > .ps-card > :first-child { margin-top: 0; }
+  .ps-grid > .ps-card > .ps-tables[data-open] { flex: 1 1 12rem; min-height: 12rem; margin-top: 10px; overflow: auto; }
 }
 
 .ps-head { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -44,7 +59,8 @@
 .ps-progress { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 9rem; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
 .ps-bar { flex: 1; min-width: 2rem; max-width: 16rem; height: 7px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .ps-bar > div { height: 100%; background: var(--accent); transition: width 0.2s; }
-.ps-foot { display: flex; gap: 8px; min-width: 0; }
+.ps-nav { display: flex; gap: 6px; margin-left: auto; min-width: 0; }
+.ps-nav .btn { padding: 2px 8px; }
 
 /* code in the topic's card wraps: a line cut at the card's edge is easy to miss */
 .ps-card pre { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -57,7 +73,7 @@
 
 /* the task's column is narrow: the expected rows go under the editor, and a long list of them scrolls in its own box */
 .ps-grid .task-with-expected { grid-template-columns: minmax(0, 1fr); }
-.ps-grid .rc-expected .rc-scroll { max-height: 8.5rem; overflow: auto; }
+.ps-grid .rc-expected .rc-scroll { flex: 1 1 0; min-height: 8rem; overflow: auto; }
 .ps-grid .rc-expected th { position: sticky; top: 0; }
 .ps-grid [data-testid='task-then'] pre { max-height: 5.5rem; overflow: auto; }
 
@@ -79,3 +95,7 @@
   /* wherever the button wrapped to, the box spans the screen */
   .ps-coverage .ps-pop { position: fixed; top: auto; left: 12px; right: 12px; width: auto; margin-top: 4px; }
 }
+
+/* the practice header: where it is narrow (the bigger text), Start over and Tables keep their icons only, so the header stays one row */
+.practice-head { container-type: inline-size; container-name: hd; }
+@container hd (max-width: 800px) { .hd-label { display: none; } }

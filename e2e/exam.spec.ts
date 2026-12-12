@@ -22,6 +22,7 @@ async function write(page: Page, task: Locator, code: string) {
   await page.keyboard.press('ControlOrMeta+a')
   await page.keyboard.press('Delete')
   await page.keyboard.insertText(code)
+  await page.keyboard.press('Escape') // the completion list would cover Check
 }
 
 async function open(page: Page) {

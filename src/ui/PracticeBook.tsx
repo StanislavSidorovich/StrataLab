@@ -4,7 +4,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { EditorView, basicSetup } from 'codemirror'
 import { Decoration, keymap, placeholder, ViewPlugin, type DecorationSet } from '@codemirror/view'
-import { Prec, type Extension } from '@codemirror/state'
+import { Compartment, Prec, type Extension } from '@codemirror/state'
 import { MSSQL, sql as sqlLang } from '@codemirror/lang-sql'
 import { python } from '@codemirror/lang-python'
 import { oneDark } from '@codemirror/theme-one-dark'
@@ -12,7 +12,7 @@ import type { Table } from 'apache-arrow'
 import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
 import { create } from 'zustand'
 import { PracticeNav } from './PracticeNav'
-import { CoverageButton, ExampleButton, FinishCard, LevelTag, StayNotice, StepArrows, StepHeader, ViewSwitch, type StepNav } from './PracticeSteps'
+import { CoverageButton, ExampleButton, FinishCard, LevelTag, StayNotice, StepHeader, ViewSwitch, type StepNav } from './PracticeSteps'
 import { readMode, saveMode, solvedIn, startTask, stepsOf, suggestsStaying, type PracticeMode } from '../core/practiceSteps'
 import { ExpectedRows, ResultCompare } from './ResultCompare'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
@@ -332,6 +332,10 @@ export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, la
   const book = useBook()
   const dark = useLab((s) => s.theme === 'dark')
   const tables = useLab((s) => s.tables)
+  // The language (it knows the tables) and the theme change in place: the editor is not made again under the learner's hands, which would drop the focus and a key typed meanwhile.
+  const live = useRef<EditorView | null>(null)
+  const [language] = useState(() => new Compartment())
+  const [look] = useState(() => new Compartment())
   const marksKey = marks?.join(' ') ?? ''
 
   useEffect(() => {
@@ -357,8 +361,8 @@ export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, la
         EditorView.lineWrapping,
         // No clipping box around the editor, so the completion list can reach out of it: round the editor itself.
         EditorView.theme({ '&': { borderRadius: '5px' }, '.cm-scroller': { borderRadius: '5px' }, '.cm-gutters': { borderRadius: '5px 0 0 5px' } }),
-        book.language(tables),
-        dark ? [Prec.high(darkBackground), oneDark] : lightTheme,
+        language.of(book.language(tables)),
+        look.of(dark ? [Prec.high(darkBackground), oneDark] : lightTheme),
         // The current-line band is neutral grey in a task cell (not the accent green) and absent in an example (nothing to point at).
         Prec.highest(EditorView.theme({ '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: handlers.current.onCheck ? 'color-mix(in srgb, var(--text) 5%, transparent)' : 'transparent' } })),
         hint ? placeholder(hint) : [],
@@ -371,10 +375,19 @@ export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, la
         }),
       ],
     })
-    return () => view.destroy()
+    live.current = view
+    return () => {
+      live.current = null
+      view.destroy()
+    }
     // The text lives in the ref: the editor is rebuilt only for what its setup depends on.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, dark, tables, marksKey])
+  }, [visible, marksKey])
+
+  useEffect(() => {
+    live.current?.dispatch({ effects: [language.reconfigure(book.language(tables)), look.reconfigure(dark ? [Prec.high(darkBackground), oneDark] : lightTheme)] })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dark, tables])
 
   const lines = Math.max(minLines, text.current.split('\n').length)
   return (
@@ -1326,7 +1339,61 @@ interface StepView extends StepNav {
   onAll: () => void
 }
 
-function SectionView({ section, onNext, chosen, step, views }: { section: PracticeSection; onNext: (id: string) => void; /** set while this is the one topic shown; a new object each time the learner is brought here */ chosen: object | null; /** one task per screen */ step?: StepView; /** the switch between the two views, on the one topic shown */ views?: ReactNode }) {
+/** What a task says about its tables: the words of its question, its answer and its starting query. */
+const taskText = (b?: PracticeBlock) => (b && b.kind === 'task' ? [b.question, b.solution, b.start, b.then].filter(Boolean).join('\n') : '')
+
+/**
+ * One by one: the tables under the topic's card, folded to one line until asked for (the Tables button above does the same).
+ * The ones the task mentions come first and are open; the rest wait under "Other tables".
+ */
+function TablesPane({ tables: { block, open, toggle }, text }: { tables: { block: PracticeTables; open: boolean; toggle: () => void }; text: string }) {
+  const mine = block.tables.filter((t) => new RegExp(`\\b${t.name.replace(/[^\w]/g, '\\$&')}\\b`, 'i').test(text))
+  const rest = mine.length ? block.tables.filter((t) => !mine.includes(t)) : []
+  const list = (ts: BookTable[]) => (
+    <ul className="m-0 p-0 list-none rounded-lg overflow-hidden" style={{ border: '1px solid var(--line)' }}>
+      {ts.map((t, i) => (
+        <TableItem key={t.name} table={t} first={i === 0} />
+      ))}
+    </ul>
+  )
+  // opened from the header's Tables button, under a long note: brought into sight
+  const pane = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (open) pane.current?.scrollIntoView({ block: 'nearest' })
+  }, [open])
+  return (
+    <div ref={pane} className="ps-tables" data-open={open || undefined} data-testid="tables-pane">
+      <button type="button" className="ps-tables-head" aria-expanded={open} onClick={toggle}>
+        {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />} <Table2 size={14} /> Tables ({block.tables.length})
+      </button>
+      {open && (
+        <div className="ps-tables-body">
+          {list(mine.length ? mine : block.tables)}
+          {rest.length > 0 && (
+            <details>
+              <summary>Other tables ({rest.length})</summary>
+              {list(rest)}
+            </details>
+          )}
+          {block.keys && (
+            <div className="table-keys">
+              <strong>Keys with another name</strong>
+              <ul>
+                {block.keys.map((k) => (
+                  <li key={k} className="mono">
+                    {k}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function SectionView({ section, onNext, chosen, step, tables }: { section: PracticeSection; onNext: (id: string) => void; /** set while this is the one topic shown; a new object each time the learner is brought here */ chosen: object | null; /** one task per screen */ step?: StepView; /** one task per screen: the tables, in the topic's column */ tables?: { block: PracticeTables; open: boolean; toggle: () => void } }) {
   const book = useBook()
   const useProgress = book.useProgress
   const known = useProgress((p) => p.known.includes(section.id))
@@ -1346,6 +1413,10 @@ function SectionView({ section, onNext, chosen, step, views }: { section: Practi
   useEffect(() => {
     if (step?.reveal) setExampleOpen(true)
   }, [step?.reveal])
+  // in a narrow window the topic's card, with the tables in it, is behind "Show example": opening the tables brings it
+  useEffect(() => {
+    if (tables?.open) setExampleOpen(true)
+  }, [tables?.open])
   /** the blocks as they come: a task alone, the notes and examples between two tasks together (one card, one by one) */
   const chunks = useMemo(
     () =>
@@ -1363,7 +1434,7 @@ function SectionView({ section, onNext, chosen, step, views }: { section: Practi
   return (
     <section id={`section-${section.id}`} data-section={section.id} className={step ? 'ps-grid' : 'space-y-4'} style={{ scrollMarginTop: 64 }}>
       {step ? (
-        <StepHeader title={section.title} index={step.index} tasks={tasks} solved={tasks.map((t) => solvedIds.includes(t.id))} onTask={step.to}>
+        <StepHeader title={section.title} index={step.index} tasks={tasks} solved={tasks.map((t) => solvedIds.includes(t.id))} onTask={step.to} nav={step}>
           {coverage}
         </StepHeader>
       ) : (
@@ -1377,7 +1448,6 @@ function SectionView({ section, onNext, chosen, step, views }: { section: Practi
           <span style={{ color: 'var(--muted)' }}>{section.n}</span> {section.title}
         </h2>
         {coverage}
-        {views}
         {tasks.length > 0 && !known && (
           <button className="btn btn-ghost" onClick={() => onNext(tasks[tasks.length - 1].id)} title="Jump to this section's hardest task. Solve it to skip the rest.">
             <Target size={14} /> Test me
@@ -1435,11 +1505,16 @@ function SectionView({ section, onNext, chosen, step, views }: { section: Practi
             <div key={first} className={step ? 'ps-card' : 'space-y-4'} hidden={!!step && !here} data-open={(step && exampleOpen) || undefined} data-testid={step && here ? 'topic-card' : undefined}>
               {step && <h3 className="ps-card-title">{section.title}</h3>}
               {blocks}
+              {step && here && tables && <TablesPane tables={tables} text={taskText(current && section.blocks[current.task])} />}
             </div>
           )
         })}
+      {step && tables && current && current.theory.length === 0 && (
+        <div className="ps-card" data-open={exampleOpen || undefined}>
+          <TablesPane tables={tables} text={taskText(section.blocks[current.task])} />
+        </div>
+      )}
       {step && step.index >= steps.length && <FinishCard solved={solved} total={steps.length} nextSection={step.nextSection} onUnsolved={step.onUnsolved} onAll={step.onAll} />}
-      {step && <StepArrows nav={step} total={steps.length} />}
     </section>
   )
 }
@@ -1681,6 +1756,7 @@ function Page() {
 
   const total = counts.solved + counts.known + counts.left
   const inTopic = SECTION_TASKS.find((s) => s.id === topic)
+  const inTopicSection = SECTIONS.find((s) => s.id === topic)
   const around = topic ? topicNeighbours(shown.map((s) => s.id), topic) : null
   const prevTopic = SECTIONS.find((s) => s.id === around?.prev)
   const nextTopic = SECTIONS.find((s) => s.id === around?.next)
@@ -1723,7 +1799,7 @@ function Page() {
     <div className="absolute inset-0 z-30 flex min-w-0" style={{ background: 'var(--bg)' }} data-testid="sql-practice">
       {/* 320: the Tables panel (md:w-80), when it is open beside the text */}
       {/* one by one has two columns of its own: the list starts narrower */}
-      <PracticeNav reserved={tablesOpen && tablesBlock ? 320 : 0} fallback={stepping ? 200 : undefined}>
+      <PracticeNav reserved={tablesOpen && tablesBlock && !stepping ? 320 : 0} fallback={200}>
         <ul className="m-0 p-0 list-none flex-1">
           <li>
             <button
@@ -1776,10 +1852,18 @@ function Page() {
         <RecallSearch id="rail" up />
       </PracticeNav>
       <div ref={main} data-practice-scroll className={`work-centre flex-1 min-w-0 overflow-y-auto${stepping ? ' flex flex-col' : ''}`}>
-        <header ref={head} className="sticky top-0 z-20 px-4 py-2 flex items-center gap-2 flex-wrap" style={{ background: 'var(--panel)', borderBottom: '1px solid var(--line)' }}>
-          {stepping ? (
-            // one task per screen: the title and the counts give their room to the task
-            <ViewSwitch mode={mode} onMode={switchMode} />
+        <header ref={head} className="practice-head sticky top-0 z-20 px-4 py-2 flex items-center gap-2 flex-wrap" style={{ background: 'var(--panel)', borderBottom: '1px solid var(--line)' }}>
+          {inTopic ? (
+            // a section: the same row in both views (the switch, the section, how much of it is solved), so the header never jumps
+            <div className="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0" data-testid="section-head">
+              {inTopic.taskIds.length > 0 && <ViewSwitch mode={mode} onMode={switchMode} />}
+              <span className="font-semibold min-w-0 break-words">
+                <span style={{ color: 'var(--muted)' }}>{inTopicSection?.n}</span> {inTopicSection?.title}
+              </span>
+              <span style={{ color: 'var(--muted)', fontSize: 12.5 }} data-testid="practice-counter" title={`All topics ${counts.solved} / ${total} solved · ${counts.known} known · ${counts.left} left`}>
+                {inTopic.taskIds.length ? `${practiceCounts([inTopic], progress).solved} / ${inTopic.taskIds.length} solved` : 'no tasks'}
+              </span>
+            </div>
           ) : (
             <div className={`flex-1 ${book.subtitle ? 'min-w-[min(100%,28rem)]' : 'min-w-[10rem]'}`}>
               <div className="font-semibold">{book.title}</div>
@@ -1789,7 +1873,6 @@ function Page() {
                 </div>
               )}
               <div style={{ color: 'var(--muted)', fontSize: 12 }} data-testid="practice-counter">
-                {inTopic && (inTopic.taskIds.length ? `This topic ${practiceCounts([inTopic], progress).solved} / ${inTopic.taskIds.length} solved · ` : 'This topic has no tasks · ')}
                 All topics {counts.solved} / {total} solved · {counts.known} known · {counts.left} left
               </div>
             </div>
@@ -1816,13 +1899,14 @@ function Page() {
                 setTablesOpen(!tablesOpen)
               }}
               title="Tables and their columns, without leaving your place"
+              aria-label="Tables"
             >
-              <Table2 size={14} /> Tables
+              <Table2 size={14} /> <span className="hd-label">Tables</span>
             </button>
           )}
           {next && !stepping && (
-            <button className="btn btn-primary" onClick={() => toTask(next)}>
-              Continue <ArrowRight size={14} />
+            <button className="btn btn-primary" onClick={() => toTask(next)} aria-label="Continue" title="Continue with the next task">
+              <span className="hd-label">Continue</span> <ArrowRight size={14} />
             </button>
           )}
           <button className="btn btn-ghost" onClick={() => openPracticeBook(null)} aria-label="Close the practice" title="Back to the workbench">
@@ -1841,11 +1925,11 @@ function Page() {
               onClose={() => setStaying(null)}
             />
           )}
-          {tablesHint && tablesBlock && !stepping && (
+          {tablesHint && tablesBlock && !topic && (
             <div className="basis-full flex justify-end" role="note" data-testid="tables-hint">
               <span className="flex items-center gap-1.5 rounded-md pl-2.5 pr-1 py-0.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--accent)', fontSize: 12.5 }}>
                 <span>
-                  <b>Tables ↑</b> stay open on the right while you solve
+                  <b>Tables ↑</b> stay open while you solve
                 </span>
                 <button className="p-1 shrink-0" onClick={() => setTablesHint(false)} aria-label="Close this hint">
                   <X size={13} />
@@ -1899,7 +1983,7 @@ function Page() {
                 onNext={toTask}
                 chosen={topic === s.id ? view : null}
                 step={stepping && topic === s.id ? stepView : undefined}
-                views={!stepping && topic === s.id && tasksOf(s).length > 0 ? <ViewSwitch mode={mode} onMode={switchMode} /> : undefined}
+                tables={stepping && topic === s.id && tablesBlock ? { block: tablesBlock, open: tablesOpen, toggle: () => setTablesOpen(!tablesOpen) } : undefined}
               />
             </div>
           ))}
@@ -1927,7 +2011,7 @@ function Page() {
           )}
         </div>
       </div>
-      {tablesOpen && tablesBlock && (
+      {tablesOpen && tablesBlock && !stepping && (
         <aside aria-label="Tables and columns" className="side-right absolute inset-y-0 right-0 z-30 w-full max-w-sm md:static md:w-80 md:shrink-0 flex flex-col" style={{ background: 'var(--panel)', borderLeft: '1px solid var(--line)' }}>
           <div className="flex items-center gap-2 px-3 py-2" style={{ borderBottom: '1px solid var(--line)' }}>
             <span className="font-semibold flex-1">Tables and columns</span>

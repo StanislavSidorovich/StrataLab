@@ -55,6 +55,15 @@ export function App() {
   const theme = useLab((s) => s.theme)
   const importError = useLab((s) => s.importError)
   const notice = useLab((s) => s.notice)
+  // On a practice page the bottom right is Check, Next and the result: a message goes to the bottom left instead (over the topic list's foot, never over an action).
+  const onPractice = useLab((s) => !!s.practiceBook)
+  const toastSide = onPractice ? 'left-3 right-3 sm:right-auto' : 'right-4 left-3 sm:left-auto'
+  // a note (not an error) goes by itself
+  useEffect(() => {
+    if (!notice) return
+    const t = setTimeout(() => useLab.setState((s) => (s.notice === notice ? { notice: null } : s)), 12000)
+    return () => clearTimeout(t)
+  }, [notice])
   const aiBottomDockOpen = useLab((s) => s.aiPanelOpen)
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -220,7 +229,7 @@ export function App() {
       </div>
       <MovedScreen />
       {importError && (
-        <div className={`fixed ${aiBottomDockOpen ? 'bottom-[calc(48vh_/_var(--root-zoom,1))] md:bottom-4' : 'bottom-4'} right-4 left-3 sm:left-auto z-40 max-w-md rounded-lg p-3 flex gap-2 shadow-lg`} style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>
+        <div className={`fixed ${aiBottomDockOpen ? 'bottom-[calc(48vh_/_var(--root-zoom,1))] md:bottom-4' : 'bottom-4'} ${toastSide} z-40 max-w-md rounded-lg p-3 flex gap-2 shadow-lg`} style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>
           <AlertTriangle size={16} className="shrink-0 mt-0.5" />
           <span className="flex-1">{importError}</span>
           <button onClick={() => useLab.setState({ importError: null })} aria-label="Close">
@@ -229,7 +238,7 @@ export function App() {
         </div>
       )}
       {notice && !importError && (
-        <div className={`fixed ${aiBottomDockOpen ? 'bottom-[calc(48vh_/_var(--root-zoom,1))] md:bottom-4' : 'bottom-4'} right-4 left-3 sm:left-auto z-40 max-w-md rounded-lg p-3 flex gap-2 shadow-lg`} style={{ background: 'var(--accent-soft)', color: 'var(--text)', border: '1px solid var(--accent)' }} role="status">
+        <div className={`fixed ${aiBottomDockOpen ? 'bottom-[calc(48vh_/_var(--root-zoom,1))] md:bottom-4' : 'bottom-4'} ${toastSide} z-40 max-w-md rounded-lg p-3 flex gap-2 shadow-lg`} style={{ background: 'var(--accent-soft)', color: 'var(--text)', border: '1px solid var(--accent)' }} role="status">
           <Share2 size={16} className="shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
           <span className="flex-1">{notice}</span>
           <button onClick={() => useLab.setState({ notice: null })} aria-label="Close">

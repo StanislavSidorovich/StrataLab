@@ -47,7 +47,8 @@ test('a topic from the list: only it, in the address, counted; All topics and Ba
   expect(await page.evaluate(() => history.length)).toBe(before + 1)
   await expect(item(page, 'JOINs')).toHaveAttribute('aria-current', 'true')
   await expect(section(page, 'joins').getByRole('heading', { level: 2 })).toBeInViewport()
-  await expect(counter(page)).toContainText(/This topic 0 \/ \d+ solved · All topics 0 \/ \d+ solved/)
+  await expect(counter(page)).toHaveText(/^0 \/ \d+ solved$/)
+  await expect(counter(page)).toHaveAttribute('title', /^All topics 0 \/ \d+ solved/)
 
   // previous and next walk the topics
   await page.getByTestId('next-topic').click()
@@ -79,7 +80,7 @@ test('a topic from the list: only it, in the address, counted; All topics and Ba
   // the ends have one button each
   await item(page, 'The library').click()
   await expect(page.getByTestId('prev-topic')).toHaveCount(0)
-  await expect(counter(page)).toContainText('This topic has no tasks')
+  await expect(counter(page)).toHaveText('no tasks')
   await item(page, 'Triggers, cursors and views').click()
   await expect(page.getByTestId('next-topic')).toHaveCount(0)
   expectNoErrors()
@@ -103,12 +104,14 @@ test('a link to a task in another topic switches to it; a solved task counts in 
   await page.keyboard.insertText("SELECT m.full_name, COUNT(l.loan_id) AS loans FROM exam.members m LEFT JOIN exam.loans l ON l.member_id = m.member_id WHERE m.city = N'Lisbon' GROUP BY m.member_id, m.full_name ORDER BY m.full_name;")
   await task.getByRole('button', { name: 'Check', exact: true }).click()
   await expect(task.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible()
-  await expect(counter(page)).toContainText(/This topic 1 \/ \d+ solved · All topics 1 \/ \d+ solved/)
+  await expect(counter(page)).toHaveText(/^1 \/ \d+ solved$/)
+  await expect(counter(page)).toHaveAttribute('title', /^All topics 1 \/ \d+ solved/)
   await expect(page.getByTestId('restore-tables')).toBeEnabled()
 
   // another topic, and back: the overall number stays, the answer's verdict is still there
   await item(page, 'Subqueries').click()
-  await expect(counter(page)).toContainText(/This topic 0 \/ \d+ solved · All topics 1 \/ \d+ solved/)
+  await expect(counter(page)).toHaveText(/^0 \/ \d+ solved$/)
+  await expect(counter(page)).toHaveAttribute('title', /^All topics 1 \/ \d+ solved/)
   await item(page, 'JOINs').click()
   await expect(task.getByRole('status').filter({ hasText: 'Correct!' })).toBeVisible()
 

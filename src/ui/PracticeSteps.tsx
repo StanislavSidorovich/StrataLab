@@ -1,5 +1,5 @@
 // The parts of "One by one" on the practice pages (one task per screen, in two columns: the topic's card on the left,
-// the task on the right): the task's header with the numbered switcher, Prev / Next under it, the card after the last
+// the task on the right): the task's header with the numbered switcher and Prev / Next beside it, the card after the last
 // task, the switch between the two views, the note shown when leaving a section early, and "Course coverage".
 // Rules in src/core/practiceSteps.ts.
 import { useEffect, useRef, useState } from 'react'
@@ -106,7 +106,7 @@ const once = (go: () => void) => (e: React.MouseEvent) => {
 }
 
 /** "Joins · 3 / 8", the tasks by number (solved ones ticked), and how many are solved. */
-export function StepHeader({ title, index, tasks, solved, onTask, children }: { title: string; index: number; tasks: PracticeTaskCell[]; /** one per task */ solved: boolean[]; onTask: (i: number) => void; children?: React.ReactNode }) {
+export function StepHeader({ title, index, tasks, solved, onTask, nav, children }: { title: string; index: number; tasks: PracticeTaskCell[]; /** one per task */ solved: boolean[]; onTask: (i: number) => void; nav: StepNav; children?: React.ReactNode }) {
   const total = solved.length
   const levels = tasks.some((t) => t.level)
   const done = solved.filter(Boolean).length
@@ -140,27 +140,28 @@ export function StepHeader({ title, index, tasks, solved, onTask, children }: { 
             {done} of {total} solved
           </span>
         </div>
+        <StepArrows nav={nav} total={total} />
       </div>
     </div>
   )
 }
 
-/** Prev and Next, under the task, in the same place on every one. */
-export function StepArrows({ nav, total }: { nav: StepNav; total: number }) {
+/** Prev and Next, in the row of the numbers: the same place on every task, and next to what they move. */
+function StepArrows({ nav, total }: { nav: StepNav; total: number }) {
   return (
-    <div className="ps-foot">
+    <div className="ps-nav">
       {total > 1 ? (
         <>
           <button type="button" className="btn" disabled={nav.index === 0} onClick={once(nav.back)} title="Previous task (Alt+←)" data-testid="step-prev">
             <ArrowLeft size={14} /> Prev
           </button>
-          <button type="button" className="btn btn-primary ml-auto" disabled={nav.index >= total} onClick={once(nav.forward)} title="Next task (Alt+→)" data-testid="step-next">
+          <button type="button" className="btn btn-primary" disabled={nav.index >= total} onClick={once(nav.forward)} title="Next task (Alt+→)" data-testid="step-next">
             Next <ArrowRight size={14} />
           </button>
         </>
       ) : (
         nav.nextSection && (
-          <button type="button" className="btn ml-auto max-w-full" onClick={once(nav.nextSection.go)} data-testid="step-next-section">
+          <button type="button" className="btn max-w-full" onClick={once(nav.nextSection.go)} data-testid="step-next-section">
             <span className="truncate">Next: {nav.nextSection.title}</span> <ArrowRight size={14} className="shrink-0" />
           </button>
         )

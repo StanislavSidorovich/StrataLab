@@ -282,8 +282,11 @@ test('a phone with no localStorage: one column, the example on request, no note 
 
 test('SQL for Analysis keeps the list, and can go one by one', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
-  await page.goto('/#practice=sql&at=group-by')
+  // the title, subtitle and overall counter belong to the overview; a section's header is the switch, its name and its own count
+  await page.goto('/#practice=sql')
   await expect(page.getByTestId('practice-subtitle')).toContainText('answer business questions')
+  await page.goto('/#practice=sql&at=group-by')
+  await expect(page.getByTestId('practice-subtitle')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'All tasks in section' })).toHaveAttribute('aria-pressed', 'true')
   await expect(title(page)).toHaveCount(0)
   await page.getByRole('button', { name: 'One by one' }).click()

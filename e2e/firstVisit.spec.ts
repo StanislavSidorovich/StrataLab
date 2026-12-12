@@ -301,7 +301,7 @@ test('the first practice visit: bigger text, and two hints shown once', async ({
   const zoom = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--practice-zoom').trim())
   await expect.poll(zoom).toBe('1.5')
   await expect(page.getByTestId('text-size-hint')).toBeVisible()
-  await expect(page.getByTestId('tables-hint')).toContainText('stay open on the right while you solve')
+  await expect(page.getByTestId('tables-hint')).toContainText('stay open while you solve')
   // title and one row of buttons, with the hint under them: not more than a third of the screen
   expect((await page.getByTestId('sql-practice').locator('header').boundingBox())!.height).toBeLessThan(260)
   await ready(page)
@@ -351,7 +351,7 @@ test('the practice page on a phone: the hints stay inside the screen', async ({ 
 
 test('Start over clears one topic or all of them, after asking', async ({ page }) => {
   const noErrors = watchErrors(page)
-  // the counter and "I know this" are on the list view of a topic, not on "One by one"
+  // "I know this" is on the list view of a topic, not on "One by one"; the overall counter is on the overview
   await page.addInitScript(() => localStorage.setItem('stratalab.practice-view.exam', 'list'))
   await page.goto('/#practice=exam')
   await ready(page)
@@ -380,6 +380,8 @@ test('Start over clears one topic or all of them, after asking', async ({ page }
   await startOver()
   if (process.env.START_OVER_SHOT) await page.screenshot({ path: process.env.START_OVER_SHOT })
   await dialog.getByTestId('start-over-topic').click()
+  // the overall counter is on the overview: a section's header counts its own tasks
+  await page.getByTestId('all-topics').click()
   await expect(counter).not.toContainText(' 0 known')
   expect(await counter.textContent()).not.toBe(both)
   await expect(known(1)).toHaveAttribute('aria-pressed', 'false')
