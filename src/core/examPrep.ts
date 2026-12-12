@@ -2,6 +2,7 @@
 // translated script, how a task that changes data is judged (the tables it names, after the learner's script and after
 // the solution, each run on a fresh copy), and what a picked option says. The page itself: src/ui/PracticeBook.tsx;
 // running and restoring: src/ui/examRun.ts; tasks: src/data/examPrep/.
+import type { TriggerTrace } from './triggerTrace'
 import type { TranslatedStatement } from '../dialects/tsql'
 import { compareResults, type ResultData, type Verdict } from './check'
 import { fkCommentSql } from './fkActions'
@@ -113,6 +114,8 @@ export interface ExamRun<T> {
   notes: string[]
   /** the interpreter ran the script: SSMS's Messages, in order (PRINT, "(n rows affected)", Msg … errors) */
   output?: TsqlMessage[]
+  /** the interpreter ran the script and a trigger fired: what each firing saw (src/core/triggerTrace.ts) */
+  trace?: TriggerTrace
 }
 
 /** A script that could fire a trigger (or drop or make the table it is on): the interpreter runs it once a trigger exists. */
@@ -135,7 +138,7 @@ export async function runExamScript<T>(code: string, io: ExamIo<T>, sqlServerErr
       output.push({ kind: 'info', text: 'A transaction was still open at the end, so Lab rolled it back: nothing since BEGIN TRANSACTION was kept. In SQL Server it would stay open until COMMIT or ROLLBACK.' })
     }
     const last = r.results[r.results.length - 1]
-    return { table: (last?.table as T | undefined) ?? null, messages: [], notes: [], output }
+    return { table: (last?.table as T | undefined) ?? null, messages: [], notes: [], output, ...(r.trace ? { trace: r.trace } : {}) }
   }
   const translated = await io.translate(code)
   const bad = translated.find((st) => st.error)

@@ -16,6 +16,7 @@ import { tableNameFrom } from '../core/sql'
 import { limitLabel, moreLimits, safeToRerun } from '../core/rowLimit'
 import { exportResultCsv, exportResultJson, exportResultParquet, exportResultXlsx } from '../db/export'
 import { formatterFor } from '../db/format'
+import { TriggerTrace } from './TriggerTrace'
 import type { Table } from 'apache-arrow'
 
 /** Copies rows (all by default) and columns of a result as tab-separated text, which pastes into Excel as cells. */
@@ -231,7 +232,12 @@ function ResultBody() {
   if (res.output)
     return (
       <div className="h-full flex flex-col">
-        <ScriptOutput lines={res.output} full={!res.table} />
+        <ScriptOutput lines={res.output} full={!res.table && !res.trace} />
+        {res.trace && (
+          <div className={res.table ? 'shrink-0 overflow-auto' : 'flex-1 min-h-0 overflow-auto'} style={res.table ? { maxHeight: '35%' } : undefined}>
+            <TriggerTrace trace={res.trace} />
+          </div>
+        )}
         {res.table && (
           <div className="flex-1 min-h-0">
             <DoneResult />

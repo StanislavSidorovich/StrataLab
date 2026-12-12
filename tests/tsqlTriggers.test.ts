@@ -9,6 +9,7 @@ import { loadPyodide, type PyodideInterface } from 'pyodide'
 import { SQLGLOT_VERSION, type TranslatedStatement } from '../src/dialects/tsql'
 import { foldKeys } from '../src/core/pdScript'
 import { FK_COMMENTS_SQL, FK_CONSTRAINTS_SQL, fkContext, type CommentRow, type ConstraintRow } from '../src/core/fkActions'
+import { byStatement, cutLine, firingLine, TRACE_FIRINGS, TRACE_ROWS } from '../src/core/triggerTrace'
 import { runTsqlScript, type QueryResult, type TsqlEngine, type TsqlRunResult } from '../src/core/tsqlRun'
 
 const require = createRequire(import.meta.url)
@@ -473,5 +474,107 @@ SELECT SCOPE_IDENTITY() AS s, @@IDENTITY AS i`)
     expect(texts(r)).toEqual(["Msg 2714, Level 16, State 3, Line 1\nThere is already an object named 'p' in the database.", 'first'])
     await ok('DROP PROCEDURE shop.p')
     duck.query('DROP SCHEMA shop CASCADE')
+  })
+})
+
+describe('trigger trace (src/core/triggerTrace.ts)', () => {
+  const lines = (r: TsqlRunResult) => (r.trace?.firings ?? []).map(firingLine)
+  it('no trigger fired: no trace at all', async () => {
+    const r = await ok("INSERT INTO PRODUCTS (NAME, PRICE) VALUES ('Mate', 5)")
+    expect(r.trace).toBeUndefined()
+  })
+  it('names, event, target, counts and the rows of inserted and deleted; one line per statement, not per row', async () => {
+    await ok("CREATE TRIGGER trg_products_added ON dbo.PRODUCTS AFTER INSERT AS INSERT INTO AUDIT (WHAT) SELECT NAME FROM inserted")
+    const r = await ok("INSERT INTO PRODUCTS (NAME, PRICE) VALUES ('Mate', 5), ('Chai', 4.5)")
+    expect(lines(r)).toEqual(['trg_products_added fired · AFTER INSERT on products · inserted 2 rows · deleted 0 rows · level 1'])
+    const f = r.trace!.firings[0]
+    expect(f.statement).toBe(1)
+    expect(f.inserted.columns.map((c) => c.toLowerCase())).toEqual(['id', 'name', 'price', 'stock'])
+    expect(f.inserted.rows.map((x) => x[1])).toEqual(['Mate', 'Chai'])
+    expect(f.deleted.rows).toEqual([])
+    expect(f.deleted.columns.length).toBe(f.inserted.columns.length)
+  })
+  it('UPDATE shows the old rows in deleted and the new ones in inserted; a 0-row statement still fires', async () => {
+    await ok('CREATE TRIGGER trg_u ON PRODUCTS AFTER UPDATE AS PRINT 1')
+    const r = await ok("UPDATE PRODUCTS SET STOCK = 99 WHERE NAME = 'Tea'\nUPDATE PRODUCTS SET STOCK = 1 WHERE ID = 777")
+    const [a, b] = r.trace!.firings
+    expect(a.deleted.rows[0][3]).toBe('10')
+    expect(a.inserted.rows[0][3]).toBe('99')
+    expect([a.statement, b.statement]).toEqual([1, 2])
+    expect(lines(r)[1]).toBe('trg_u fired · AFTER UPDATE on products · inserted 0 rows · deleted 0 rows · level 1')
+    expect(b.inserted.columns.length).toBeGreaterThan(0)
+  })
+  it('a disabled trigger is not listed', async () => {
+    await ok('CREATE TRIGGER trg_off ON PRODUCTS AFTER DELETE AS PRINT 1')
+    await ok('DISABLE TRIGGER trg_off ON PRODUCTS')
+    expect((await ok("DELETE FROM PRODUCTS WHERE ID = 3")).trace).toBeUndefined()
+  })
+  it('nested firings come after their parent, one level deeper', async () => {
+    await ok(`CREATE TRIGGER trg_outer ON PRODUCTS AFTER INSERT AS INSERT INTO PRICE_LOG (PRODUCT_ID, NEW_PRICE) SELECT ID, PRICE FROM inserted;
+GO
+CREATE TRIGGER trg_inner ON PRICE_LOG AFTER INSERT AS INSERT INTO AUDIT (WHAT) SELECT 'logged ' + CAST(PRODUCT_ID AS varchar) FROM inserted`)
+    const r = await ok("INSERT INTO PRODUCTS (NAME, PRICE) VALUES ('Mate', 5), ('Chai', 4.5)")
+    expect(lines(r)).toEqual([
+      'trg_outer fired · AFTER INSERT on products · inserted 2 rows · deleted 0 rows · level 1',
+      'trg_inner fired · AFTER INSERT on price_log · inserted 2 rows · deleted 0 rows · level 2',
+    ])
+    expect(r.trace!.firings.map((f) => f.statement)).toEqual([1, 1])
+  })
+  it('ROLLBACK in the trigger is marked, and the trigger above it failed', async () => {
+    await ok(`CREATE TRIGGER trg_no_free ON PRODUCTS AFTER UPDATE AS
+IF EXISTS (SELECT 1 FROM inserted WHERE STOCK < 0) BEGIN RAISERROR('no', 16, 1); ROLLBACK TRANSACTION END`)
+    const r = await run('UPDATE PRODUCTS SET STOCK = STOCK - 6')
+    expect(lines(r)).toEqual(['trg_no_free fired · AFTER UPDATE on products · inserted 3 rows · deleted 3 rows · level 1 · rolled back'])
+    expect(r.trace!.firings[0].rolledBack).toBe(true)
+  })
+  it('an error in the trigger is marked failed', async () => {
+    await ok("CREATE TRIGGER trg_bad ON PRODUCTS AFTER DELETE AS THROW 50010, 'no', 1")
+    const r = await run('DELETE FROM PRODUCTS WHERE ID = 1')
+    expect(lines(r)[0]).toMatch(/level 1 · failed, statement undone$/)
+  })
+  it('a whole script groups firings by its top-level statement number (GO does not restart the count)', async () => {
+    await ok('CREATE TRIGGER trg_d ON PRODUCTS AFTER DELETE AS PRINT 1')
+    const r = await ok("PRINT 'a'\nDELETE FROM PRODUCTS WHERE ID = 1\nGO\nDELETE FROM PRODUCTS WHERE ID = 2")
+    expect(r.trace!.firings.map((f) => f.statement)).toEqual([2, 3])
+    expect(byStatement(r.trace!).map((g) => g.statement)).toEqual([2, 3])
+  })
+  it('RECURSIVE_TRIGGERS ON without a guard: Msg 217 ends it, the trace stops at the limit and the last firing failed', async () => {
+    await ok('ALTER DATABASE CURRENT SET RECURSIVE_TRIGGERS ON')
+    await ok('CREATE TRIGGER trg_loop ON PRODUCTS AFTER UPDATE AS UPDATE PRODUCTS SET STOCK = STOCK + 1 WHERE ID = 1')
+    const r = await run('UPDATE PRODUCTS SET STOCK = 1 WHERE ID = 1')
+    expect(texts(r).join('\n')).toMatch(/Msg 217/)
+    const fs = r.trace!.firings
+    expect(fs.length).toBeGreaterThan(5)
+    expect(fs.map((f) => f.level)).toEqual(fs.map((_, i) => i + 1))
+    expect(fs.every((f) => f.failed)).toBe(true)
+    await ok('ALTER DATABASE CURRENT SET RECURSIVE_TRIGGERS OFF')
+  })
+  it('more than TRACE_FIRINGS firings: the first ones are kept, the count is real, cut is set', async () => {
+    await ok('CREATE TRIGGER trg_n ON PRODUCTS AFTER DELETE AS PRINT 1')
+    const script = Array.from({ length: TRACE_FIRINGS + 5 }, () => 'DELETE FROM PRODUCTS WHERE ID = 999').join('\n')
+    const r = await ok(script)
+    expect(r.trace!.firings.length).toBe(TRACE_FIRINGS)
+    expect(r.trace!.total).toBe(TRACE_FIRINGS + 5)
+    expect(r.trace!.cut).toBe(true)
+    expect(cutLine(r.trace!)).toBe('trace cut at 100 firings (105 happened)')
+  })
+  it('a table of more than TRACE_ROWS rows keeps TRACE_ROWS rows and the true total', async () => {
+    await ok('CREATE TABLE BIG (N int)')
+    await ok('CREATE TRIGGER trg_big ON BIG AFTER INSERT AS PRINT 1')
+    const r = await ok('INSERT INTO BIG SELECT i FROM generate_series(1, 120) t(i)')
+    const f = r.trace!.firings[0]
+    expect(f.inserted.total).toBe(120)
+    expect(f.inserted.rows.length).toBe(TRACE_ROWS)
+  })
+})
+
+describe('trigger trace, triggers made in the same script', () => {
+  it('both triggers created and fired in one run are listed', async () => {
+    const r = await ok(`CREATE TRIGGER trg_outer ON PRODUCTS AFTER INSERT AS INSERT INTO PRICE_LOG (PRODUCT_ID, NEW_PRICE) SELECT ID, PRICE FROM inserted;
+GO
+CREATE TRIGGER trg_inner ON PRICE_LOG AFTER INSERT AS PRINT 'inner'
+GO
+INSERT INTO PRODUCTS (NAME, PRICE) VALUES ('Mate', 5), ('Chai', 4.5)`)
+    expect(r.trace!.firings.map((f) => [f.trigger, f.level])).toEqual([['trg_outer', 1], ['trg_inner', 2]])
   })
 })

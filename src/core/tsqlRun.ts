@@ -11,6 +11,7 @@ import { identitySequence } from './identityColumns'
 import { identitySyncSql } from './identitySync'
 import { lex, parseRoutine, parseScript, routineKey, TsqlSyntaxError, unquote, type Node, type Routine, type TriggerHeader } from './tsqlScript'
 import { createdViews, dmlTargets, flatten, parseView, viewFailure, viewRewrite, insertColumns, type ViewCtx, type ViewDef } from './tsqlViews'
+import { emptyTable, TRACE_FIRINGS, TRACE_ROWS, type TraceTable, type TriggerFiring, type TriggerTrace } from './triggerTrace'
 import { dmlShape, insertInto, rowsAfterUpdate, rowsBefore, tableKey, type DmlShape, type DmlVerb } from './tsqlTriggers'
 
 /** What the interpreter needs from the outside. */
@@ -57,6 +58,8 @@ export interface TsqlRunResult {
   errors: number
   /** the script was cut short: Stop, or Lab's own limit */
   stoppedBy?: string
+  /** every trigger firing of the run, in order (src/core/triggerTrace.ts); absent when none fired */
+  trace?: TriggerTrace
 }
 
 /** A WHILE loop stops after this many rounds (Lab's limit, so a loop that never ends can't hang the page). */
@@ -226,6 +229,10 @@ export class TsqlRunner {
   private capSeq = 0
   /** ROLLBACK ran in the trigger running now */
   private trigRolledBack = false
+  /** the trigger trace: firings kept (at most TRACE_FIRINGS), firings in all, and the top-level statement being run */
+  private traceFirings: TriggerFiring[] = []
+  private traceTotal = 0
+  private stmtNo = 0
   /** Lab opened a transaction around a statement and its triggers */
   private wrapping = false
   /** DuckDB refused a parent's DELETE inside that transaction (it still sees the children deleted before) */
@@ -354,7 +361,10 @@ export class TsqlRunner {
           continue
         }
         try {
-          await this.body(batch.body, frame)
+          for (const nd of batch.body) {
+            this.stmtNo++
+            await this.node(nd, frame)
+          }
           await this.dropLocalCursors(frame)
         } catch (e) {
           await this.dropLocalCursors(frame)
@@ -383,7 +393,8 @@ export class TsqlRunner {
   }
 
   private result(stoppedBy?: string): TsqlRunResult {
-    return { messages: this.messages, results: this.results, errors: this.errors, ...(stoppedBy ? { stoppedBy } : {}) }
+    const trace = this.traceTotal ? { trace: { firings: this.traceFirings, cut: this.traceTotal > this.traceFirings.length, total: this.traceTotal } } : {}
+    return { messages: this.messages, results: this.results, errors: this.errors, ...(stoppedBy ? { stoppedBy } : {}), ...trace }
   }
 
   private transactionStop() {
@@ -1506,11 +1517,13 @@ export class TsqlRunner {
   }
 
   private mark() {
-    return { messages: this.messages.length, results: this.results.length, errors: this.errors, rowcount: this.rowcount, lastError: this.lastError, cursors: new Set(this.cursors.keys()), fetch: this.fetchStatus }
+    return { trace: this.traceFirings.length, traceTotal: this.traceTotal, messages: this.messages.length, results: this.results.length, errors: this.errors, rowcount: this.rowcount, lastError: this.lastError, cursors: new Set(this.cursors.keys()), fetch: this.fetchStatus }
   }
 
   private async restore(m: ReturnType<TsqlRunner['mark']>) {
     this.messages.length = m.messages
+    this.traceFirings.length = Math.min(this.traceFirings.length, m.trace)
+    this.traceTotal = m.traceTotal
     this.results.length = m.results
     this.errors = m.errors
     this.rowcount = m.rowcount
@@ -1612,7 +1625,58 @@ export class TsqlRunner {
   }
 
   /** Runs a trigger's body once for its statement, `inserted` / `deleted` holding every row it touched. */
+  /** `inserted` or `deleted` of a capture as the trace keeps it: every value as text, the first TRACE_ROWS rows, the real count. */
+  private async snapshot(table: string): Promise<TraceTable> {
+    try {
+      const total = Number((await this.engine.query(`SELECT count(*) FROM ${table}`)).get(0, 0))
+      const r = total ? await this.engine.query(`SELECT COLUMNS(*)::VARCHAR FROM ${table} LIMIT ${TRACE_ROWS}`) : null
+      let columns = r?.columns ?? []
+      // a result with no rows arrives without its columns in the browser: ask for them
+      if (!columns.length) {
+        const d = await this.engine.query(`DESCRIBE ${table}`)
+        columns = Array.from({ length: d.rowCount }, (_, i) => String(d.get(i, 0)))
+      }
+      const rows: (string | null)[][] = []
+      for (let i = 0; r && i < r.rowCount; i++) rows.push(columns.map((_, c) => (r.get(i, c) == null ? null : String(r.get(i, c)))))
+      return { columns, rows, total }
+    } catch {
+      return emptyTable()
+    }
+  }
+
+  /** Writes down a firing before its body runs (its nested firings then come after it). */
+  private async startTrace(trig: Trig, cap: Capture): Promise<TriggerFiring | null> {
+    this.traceTotal++
+    if (this.traceFirings.length >= TRACE_FIRINGS) return null
+    const f: TriggerFiring = {
+      statement: this.stmtNo,
+      trigger: trig.name,
+      timing: trig.timing === 'instead' ? 'INSTEAD OF' : 'AFTER',
+      event: cap.verb,
+      target: trig.table,
+      level: this.firing + 1,
+      inserted: emptyTable(),
+      deleted: emptyTable(),
+      rolledBack: false,
+      failed: false,
+    }
+    this.traceFirings.push(f)
+    f.inserted = await this.snapshot(cap.ins)
+    f.deleted = await this.snapshot(cap.del)
+    return f
+  }
+
   private async fire(trig: Trig, cap: Capture, frame: Frame) {
+    const traced = await this.startTrace(trig, cap)
+    try {
+      await this.fireBody(trig, cap, frame, traced)
+    } catch (e) {
+      if (traced) traced.failed = true
+      throw e
+    }
+  }
+
+  private async fireBody(trig: Trig, cap: Capture, frame: Frame, traced: TriggerFiring | null) {
     if (this.level >= NEST_LIMIT) {
       const e = new TsqlError(`Maximum stored procedure, function, trigger, or view nesting level exceeded (limit ${NEST_LIMIT}).`, 217, 16, 1, 0, null, true)
       e.inTrigger = true
@@ -1643,6 +1707,7 @@ export class TsqlRunner {
       this.capStack.pop()
       if (instead) this.insteadActive.delete(instead)
       rolled = this.trigRolledBack
+      if (traced && rolled) traced.rolledBack = true
       this.trigRolledBack = saved.rolled
       this.rowcount = saved.rowcount
       this.lastError = saved.lastError

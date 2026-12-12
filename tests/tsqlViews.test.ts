@@ -444,3 +444,13 @@ INSERT tag VALUES ('ana'),('BOB'),('zed');`)
     expect(await col("SELECT CHARINDEX('NA', 'Ana')")).toEqual([2])
   })
 })
+
+describe('trigger trace on views', () => {
+  it('an INSTEAD OF trigger on a view is listed with the view as its target and the rows the statement would have changed', async () => {
+    await ok(EMP2)
+    await ok("CREATE TRIGGER t_trace ON v_it INSTEAD OF INSERT AS INSERT log(what) SELECT 'ins ' + name FROM inserted")
+    const r = await ok("INSERT v_it(id, name, salary) VALUES (4, 'Di', 70), (5, 'Ed', 60)")
+    expect(r.trace!.firings.map((f) => [f.trigger, f.timing, f.event, f.target, f.level, f.inserted.total, f.deleted.total])).toEqual([['t_trace', 'INSTEAD OF', 'INSERT', 'v_it', 1, 2, 0]])
+    expect(r.trace!.firings[0].inserted.rows.map((x) => x[1])).toEqual(['Di', 'Ed'])
+  })
+})
