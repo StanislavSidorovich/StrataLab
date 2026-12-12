@@ -179,7 +179,7 @@ export function ExampleButton({ open, onToggle }: { open: boolean; onToggle: () 
   )
 }
 
-export function FinishCard({ solved, total, nextSection, onUnsolved, onAll }: { solved: number; total: number; nextSection: { title: string; go: () => void } | null; onUnsolved: () => void; onAll: () => void }) {
+export function FinishCard({ solved, total, nextSection, onUnsolved, onAll, freeSheet }: { solved: number; total: number; nextSection: { title: string; go: () => void } | null; onUnsolved: () => void; onAll: () => void; /** after the last section: practise alone on the workbench */ freeSheet?: () => void }) {
   const done = solved === total
   return (
     <div className="ps-finish rounded-lg p-4 space-y-3" style={{ background: 'var(--panel)', border: `1px solid ${done ? 'var(--accent)' : 'var(--line)'}` }} data-testid="step-finish">
@@ -200,6 +200,11 @@ export function FinishCard({ solved, total, nextSection, onUnsolved, onAll }: { 
         ) : (
           <button type="button" className="btn btn-primary" onClick={onAll}>
             All topics
+          </button>
+        )}
+        {!nextSection && freeSheet && (
+          <button type="button" className="btn btn-primary" onClick={freeSheet} data-testid="finish-free-practice">
+            Practice freely on the workbench <ArrowRight size={14} />
           </button>
         )}
       </div>

@@ -14,6 +14,7 @@ import { DatabaseError, lastDatabaseAfter, listDatabases, newTabDatabase, parseD
 import { looksLikeTable } from '../core/editorFiles'
 import { DEMO_SCHEMA, DEMO_SQL, DEMO_TABLES, SEARCH_PATH_SQL, WELCOME_SQL } from '../data/demo'
 import { prepareDemoSchema } from '../db/demo'
+import { sheetFromHash } from '../core/starterSheets'
 import { ddlDataFromHash, decodeDdl, hashWithoutDdl } from '../core/ddlLink'
 import { planDdl, starterSql, type DdlNote, type DdlPlan } from '../core/ddlPlan'
 import { applyPlan, type Existing } from '../db/ddl'
@@ -128,6 +129,8 @@ export interface QueryTab {
   database?: string
   /** a Python tab: the learner's "Decisions so far" note for the AI helper (kept with the tab, sent with each request, written into the notebook) */
   decisions?: string
+  /** a free-practice sheet's tab: which sheet (src/core/starterSheets.ts); the tab is found by this, not by its text */
+  sheet?: 'library' | 'demo'
 }
 
 /** A T-SQL tab's translation to DuckDB: being made, made, or failed. */
@@ -398,7 +401,7 @@ function loadTabs(): { tabs: QueryTab[]; activeTab: string } {
 /** First visit, and not arriving with a model or a dataset link (those came for that). */
 function firstVisit(): boolean {
   // a link with its own purpose (also #guide=course-script: the guide opens instead of the welcome)
-  if (ddlDataFromHash(location.hash) !== null || datasetFromHash(location.hash) || shareDataFromHash(location.hash) || guideFromHash(location.hash)) return false
+  if (ddlDataFromHash(location.hash) !== null || datasetFromHash(location.hash) || shareDataFromHash(location.hash) || guideFromHash(location.hash) || sheetFromHash(location.hash)) return false
   try {
     return localStorage.getItem(WELCOME_KEY) !== '1'
   } catch {
@@ -3056,7 +3059,7 @@ export function openPractice(open = true) {
 }
 
 /** The demo shop's tables must be there for examples and tasks (hidden is fine: queries work). */
-const ensureDemo = once(async () => {
+export const ensureDemo = once(async () => {
   if (!hasDemoTables(get().tables)) await loadDemo()
 })
 

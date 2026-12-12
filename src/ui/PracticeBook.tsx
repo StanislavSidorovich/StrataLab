@@ -29,6 +29,8 @@ import { DataGrid } from './DataGrid'
 import { Menu, useLongPress, type MenuItem } from './Menu'
 import { completionSchema, darkBackground, lightTheme } from './SqlEditor'
 import { OutputView } from './PythonOutput'
+import { openSheet } from './starterSheets'
+import { sheetOfBook } from '../core/starterSheets'
 import { addTab, chooseSqlPractice, clearPracticeReturn, leavePracticeForCanvas, openAndRun, openPracticeBook, restartPython, runPracticePython, runPracticeQuery, startPython, useLab } from './store'
 import { followQuaeraLink } from '../core/quaeraLink'
 import './practiceNote.css'
@@ -1395,6 +1397,8 @@ function TablesPane({ tables: { block, open, toggle }, text }: { tables: { block
 
 function SectionView({ section, onNext, chosen, step, tables }: { section: PracticeSection; onNext: (id: string) => void; /** set while this is the one topic shown; a new object each time the learner is brought here */ chosen: object | null; /** one task per screen */ step?: StepView; /** one task per screen: the tables, in the topic's column */ tables?: { block: PracticeTables; open: boolean; toggle: () => void } }) {
   const book = useBook()
+  const sheet = sheetOfBook(book.kind)
+  const freeSheet = sheet ? () => void openSheet(sheet) : undefined
   const useProgress = book.useProgress
   const known = useProgress((p) => p.known.includes(section.id))
   const [opened, setOpened] = useState(chosen !== null)
@@ -1514,7 +1518,7 @@ function SectionView({ section, onNext, chosen, step, tables }: { section: Pract
           <TablesPane tables={tables} text={taskText(section.blocks[current.task])} />
         </div>
       )}
-      {step && step.index >= steps.length && <FinishCard solved={solved} total={steps.length} nextSection={step.nextSection} onUnsolved={step.onUnsolved} onAll={step.onAll} />}
+      {step && step.index >= steps.length && <FinishCard solved={solved} total={steps.length} nextSection={step.nextSection} onUnsolved={step.onUnsolved} onAll={step.onAll} freeSheet={freeSheet} />}
     </section>
   )
 }

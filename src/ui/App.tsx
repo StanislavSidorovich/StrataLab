@@ -41,6 +41,8 @@ import { AppearanceButton } from './Appearance'
 import { Menu, useLongPress, type MenuItem } from './Menu'
 import { tabsToClose } from '../core/tabs'
 import { lessonFromHash } from '../core/lesson'
+import { openSheet, resetSheet, restoreLibraryTables } from './starterSheets'
+import { hashWithoutSheet, sheetFromHash } from '../core/starterSheets'
 import './lessonOrigin' // remembers the page a lesson opens from, for Exit lesson
 
 /** The tables panel: its width in px (kept in this browser), what dragging its edge allows. */
@@ -74,6 +76,21 @@ export function App() {
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
+
+  // `#sheet=library` / `#sheet=demo` opens a free-practice sheet once the engine is up (and again on a later hash change).
+  const engineReady = useLab((s) => s.engine.status === 'ready')
+  useEffect(() => {
+    if (!engineReady) return
+    const open = () => {
+      const id = sheetFromHash(location.hash)
+      if (!id) return
+      history.replaceState(null, '', location.pathname + location.search + hashWithoutSheet(location.hash))
+      void openSheet(id)
+    }
+    open()
+    window.addEventListener('hashchange', open)
+    return () => window.removeEventListener('hashchange', open)
+  }, [engineReady])
 
   // F5 runs the query like in SSMS (instead of reloading the page), also when the
   // focus is outside the editor; the editor handles its own keys first.
@@ -436,11 +453,16 @@ async function runUpdateCheck() {
 /** Help: the guide, About & licences, Privacy (src/ui/AboutDialog.tsx). */
 function HelpMenu() {
   const [open, setOpen] = useState(false)
+  const engineNotReady = useLab((s) => s.engine.status !== 'ready')
   const items: MenuItem[] = [
     ['How to use Quaera Lab', openWelcome],
     ['Practice on the demo shop…', () => openPractice()],
     ['SQL for Analysis', () => openPracticeBook('sql')],
     ['Database Development (T-SQL)', () => chooseSqlPractice('exam')],
+    ['Free practice: library', () => void openSheet('library'), { disabled: engineNotReady }],
+    ['Free practice: demo shop', () => void openSheet('demo'), { disabled: engineNotReady }],
+    ['Restore library tables', () => void restoreLibraryTables(), { disabled: engineNotReady }],
+    ['Reset free-practice sheet…', resetSheet],
     ['Python practice on Kaiyo Trading', () => openPracticeBook('python')],
     ['Load your course script (T-SQL)…', () => openCourseScript()],
     ["What works in Lab's T-SQL", () => openTsqlSupport()],
