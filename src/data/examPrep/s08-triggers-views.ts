@@ -9,7 +9,7 @@ export const TRIGGERS_VIEWS: PracticeSection = {
   id: 'triggers-views',
   n: 8,
   title: 'Triggers, cursors and views',
-  coverage: { percent: 65, note: 'Lesson 13: the trigger patterns, cursors, views and WITH. Not yet in Lab: triggers on a view, changing data through a view, and recursive triggers (one pick-one question each for the last two).' },
+  coverage: { percent: 90, note: 'Lesson 13: the trigger patterns, cursors, views and WITH, now also changing data through a view, INSTEAD OF triggers on views, recursive triggers (RECURSIVE_TRIGGERS ON) and case-insensitive text. Left: TRIGGER_NESTLEVEL with an argument, ALTER DATABASE options other than RECURSIVE_TRIGGERS, sp_settriggerorder.' },
   blocks: [
     {
       kind: 'note',
@@ -333,7 +333,7 @@ ORDER BY p.loans DESC, m.full_name;`,
         { text: 'Fails with Msg 4405: the view is not updatable, the change affects several tables', right: true, why: 'A row of the view comes from two tables, so SQL Server refuses.' },
         { text: 'Removes the row from the view only', why: 'A view has no rows of its own.' },
       ],
-      why: 'The way to allow it: an `INSTEAD OF DELETE` trigger on the view that says which table to change, here `DELETE FROM exam.books WHERE book_id IN (SELECT book_id FROM deleted)`. An UPDATE of `title` alone would work without a trigger, since it changes one table. Lab runs neither yet: try them in SQL Server.',
+      why: 'The way to allow it: an `INSTEAD OF DELETE` trigger on the view that says which table to change, here `DELETE FROM exam.books WHERE book_id IN (SELECT book_id FROM deleted)`. An UPDATE of `title` alone would work without a trigger, since it changes one table. The two tasks after this one make you write both.',
     },
     {
       kind: 'task',
@@ -351,7 +351,78 @@ ORDER BY p.loans DESC, m.full_name;`,
         { text: '4, 3, 2 and 1', why: 'That is with `ALTER DATABASE … SET RECURSIVE_TRIGGERS ON`: the trigger fires itself until its WHERE finds no row.' },
         { text: 'An error: a trigger may not change its own table', why: 'It may. What it cannot do by default is fire itself again.' },
       ],
-      why: 'With RECURSIVE_TRIGGERS ON the chain goes on until the trigger stops it, at most 32 levels. An AFTER trigger runs even when its statement inserted nothing, so a recursive one starts with `IF @@ROWCOUNT = 0 RETURN;`. Lab has no RECURSIVE_TRIGGERS ON: try that part in SQL Server.',
+      why: 'With RECURSIVE_TRIGGERS ON the chain goes on until the trigger stops it, at most 32 levels. An AFTER trigger runs even when its statement inserted nothing, so a recursive one starts with `IF @@ROWCOUNT = 0 RETURN;`. The last task of this section turns it on.',
+    },
+    {
+      kind: 'task',
+      id: 'ex8-view-update',
+      title: 'Change prices through a view',
+      level: 'core',
+      question:
+        'Make the view `exam.v_pocket` with `book_id`, `title` and `price` of the books with fewer than 200 pages. Then raise the price of every pocket book by 1 with one `UPDATE` on the view (not on `exam.books`).',
+      ordered: false,
+      hints: [
+        '`CREATE OR ALTER VIEW exam.v_pocket AS SELECT book_id, title, price FROM exam.books WHERE pages < 200;`',
+        'A view over one table with no GROUP BY, DISTINCT or aggregate can be changed: `UPDATE exam.v_pocket SET price = price + 1;` changes `exam.books`, and only the rows the view shows.',
+      ],
+      solution: `CREATE OR ALTER VIEW exam.v_pocket AS
+SELECT book_id, title, price FROM exam.books WHERE pages < 200;
+GO
+UPDATE exam.v_pocket SET price = price + 1;`,
+      writes: ['books'],
+      why: 'SQL Server turns the UPDATE into one on `exam.books`, with the view\'s WHERE added: the books with 200 pages or more stay as they are. The same goes for INSERT and DELETE on a view of one table. A view with `COUNT(*)`, `GROUP BY` or `DISTINCT` refuses (Msg 4403), a column made by a formula cannot be set (Msg 4406), and a view over a join cannot be inserted into or deleted from (Msg 4405). Note: a row inserted through `v_pocket` with 500 pages is saved but not in the view; `WITH CHECK OPTION` would refuse it.',
+    },
+    {
+      kind: 'task',
+      id: 'ex8-view-instead',
+      title: 'Let DELETE work on a view of two tables',
+      level: 'core',
+      question:
+        '`exam.v_catalogue` is `SELECT b.book_id, b.title, a.full_name FROM exam.books b JOIN exam.authors a ON a.author_id = b.author_id`. A DELETE on it fails (Msg 4405). Make the view, and an `INSTEAD OF DELETE` trigger `exam.trg_catalogue_delete` on it that deletes the books (not the authors) behind the rows of `deleted`.',
+      ordered: false,
+      hints: [
+        'The trigger runs in the place of the DELETE; `deleted` holds the rows of the view the statement picked, with their `book_id`.',
+        '`DELETE FROM exam.books WHERE book_id IN (SELECT book_id FROM deleted);`',
+        'A CREATE TRIGGER has to be the first statement of its batch: put `GO` before it.',
+      ],
+      solution: `CREATE OR ALTER VIEW exam.v_catalogue AS
+SELECT b.book_id, b.title, a.full_name
+FROM exam.books b JOIN exam.authors a ON a.author_id = b.author_id;
+GO
+CREATE OR ALTER TRIGGER exam.trg_catalogue_delete ON exam.v_catalogue INSTEAD OF DELETE
+AS
+BEGIN
+  DELETE FROM exam.books WHERE book_id IN (SELECT book_id FROM deleted);
+END`,
+      then: 'DELETE FROM exam.v_catalogue WHERE book_id IN (3, 10);',
+      writes: ['books', 'authors', 'loans', 'reviews'],
+      why: 'An INSTEAD OF trigger on a view takes the place of the statement: nothing changes unless the trigger changes it. That is how a view of several tables is made updatable. An INSTEAD OF trigger works on a view of one table too (and then the plain UPDATE, INSERT or DELETE on it stops being the way in). AFTER triggers cannot be put on a view. The loans and reviews of the deleted books went with them (ON DELETE CASCADE).',
+    },
+    {
+      kind: 'task',
+      id: 'ex8-recursive-on',
+      title: 'A trigger that fires itself, and stops',
+      level: 'exam',
+      trap: 'a trigger also runs on 0 rows',
+      question:
+        "Switch recursive triggers on for this database (`ALTER DATABASE CURRENT SET RECURSIVE_TRIGGERS ON`). Write `exam.trg_log_down` on `exam.log`, AFTER INSERT: for every new row whose `book_id` is above 1 it adds a row `('down', book_id - 1)`. It has to stop by itself.",
+      ordered: false,
+      hints: [
+        'Insert from `inserted`: `INSERT INTO exam.log (event, book_id) SELECT \'down\', book_id - 1 FROM inserted WHERE book_id > 1;` Its own INSERT fires the trigger again now.',
+        'The trigger also runs when that INSERT adds nothing, and then adds nothing again, to the 32nd level (Msg 217). `@@ROWCOUNT` is the number of rows of the statement that fired it: `IF @@ROWCOUNT = 0 RETURN;` first.',
+      ],
+      solution: `ALTER DATABASE CURRENT SET RECURSIVE_TRIGGERS ON;
+GO
+CREATE OR ALTER TRIGGER exam.trg_log_down ON exam.log AFTER INSERT
+AS
+BEGIN
+  IF @@ROWCOUNT = 0 RETURN;
+  INSERT INTO exam.log (event, book_id)
+  SELECT 'down', book_id - 1 FROM inserted WHERE book_id > 1;
+END`,
+      then: "INSERT INTO exam.log (event, book_id) VALUES ('x', 4);",
+      writes: ['log'],
+      why: 'With the option ON the log gets 4, 3, 2 and 1: each INSERT fires the trigger again, and the last one (book 1) adds no row but still fires it, which is why the guard is there; without it SQL Server stops at 32 levels with Msg 217 and undoes the whole INSERT. With the option OFF (the default) only 4 and 3 come. `TRIGGER_NESTLEVEL()` says how deep a trigger is. Triggers on different tables that call each other (A updates B, B updates A) always nest, whatever the option says.',
     },
   ],
 }

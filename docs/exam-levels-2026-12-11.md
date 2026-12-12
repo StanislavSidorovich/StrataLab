@@ -1,6 +1,6 @@
 # Exam practice: difficulty levels (2026-12-11)
 
-For review: the level of each of the 97 tasks on `#practice=exam`. To change one, edit `level` / `trap` on the task in `src/data/examPrep/`.
+For review: the level of each of the 100 tasks on `#practice=exam`. To change one, edit `level` / `trap` on the task in `src/data/examPrep/`.
 
 ## The rule
 
@@ -22,8 +22,8 @@ These are judgements by this rule, not measured: compare later with first-try so
 | 5. INSERT, UPDATE and DELETE | 2 | 7 | 4 | 13 |
 | 6. Constraints | 2 | 5 | 3 | 10 |
 | 7. Procedures and triggers | 3 | 10 | 6 | 19 |
-| 8. Triggers, cursors and views | 2 | 6 | 3 | 11 |
-| **Total** | **21** (22%) | **47** (48%) | **29** (30%) | **97** |
+| 8. Triggers, cursors and views | 2 | 8 | 4 | 14 |
+| **Total** | **21** (21%) | **49** (49%) | **30** (30%) | **100** |
 
 ## 1. Selection and NULL
 
@@ -161,3 +161,6 @@ These are judgements by this rule, not measured: compare later with first-try so
 | `ex8-view-average` | An average from a summary view | Exam+ | an average of averages is wrong | obvious AVG weighs shelves, not books |
 | `ex8-view-delete` | DELETE on a view of two tables | Basic |  | one idea (a DELETE changes one table) |
 | `ex8-recursive` | A trigger that inserts into its own table | Basic |  | one idea, the question states the setting |
+| `ex8-view-update` | Change a view, not the table | Core |  | two ideas (view, UPDATE through it), one base table |
+| `ex8-view-instead` | An INSTEAD OF trigger on a join view | Core |  | view of three tables plus INSTEAD OF DELETE across them, no trap |
+| `ex8-recursive-on` | A recursive trigger with the setting ON | Exam+ | a trigger also runs on 0 rows | obvious trigger never stops (Msg 217) |

@@ -10,7 +10,7 @@ import { foldKeys } from '../../src/core/pdScript'
 import { FK_COMMENTS_SQL, FK_CONSTRAINTS_SQL, fkContext, type CommentRow, type ConstraintRow } from '../../src/core/fkActions'
 import { sqlServerError } from '../../src/core/dialect'
 import { examRoutinesWhere, examSeedSql, restoreSql, runExamScript, snapshotSql, type ExamIo, type TableStates } from '../../src/core/examPrep'
-import { ROUTINES_TABLE, runTsqlScript, type QueryResult, type TsqlMessage } from '../../src/core/tsqlRun'
+import { dmlNeedsInterpreter, ROUTINES_TABLE, runTsqlScript, type QueryResult, type TsqlMessage } from '../../src/core/tsqlRun'
 import { EXAM_NOT_COMPARED, EXAM_SCHEMA, EXAM_SCRIPT, type ExamTable } from '../../src/data/examPrep/schema'
 import type { ResultData } from '../../src/core/check'
 
@@ -52,11 +52,11 @@ export async function openExamDb(): Promise<ExamDb> {
     for (const r of rows('SELECT schema_name, table_name, column_name, data_type FROM duckdb_columns() WHERE NOT internal')) (out[`${r.schema_name}.${r.table_name}`.toLowerCase()] ??= {})[String(r.column_name).toLowerCase()] = String(r.data_type)
     return out
   }
-  // As translateTsql(…, { sqlServerInts: true, referentialActions: true }) in the browser.
+  // As translateTsql(…, { sqlServerInts: true, referentialActions: true, caseInsensitive: true }) in the browser.
   const translate = (code: string, vars?: object): TranslatedStatement[] => {
     const ctx = fkContext(rows(FK_CONSTRAINTS_SQL) as unknown as ConstraintRow[], rows(FK_COMMENTS_SQL) as unknown as CommentRow[])
     py.globals.set('_script', code)
-    py.globals.set('_ctx', JSON.stringify({ ints: true, columns: columnTypes(), ...ctx, inTransaction: false, ...(vars ? { vars } : {}) }))
+    py.globals.set('_ctx', JSON.stringify({ ints: true, ci: true, columns: columnTypes(), ...ctx, inTransaction: false, ...(vars ? { vars } : {}) }))
     return foldKeys(JSON.parse(py.runPython('import json\njson.dumps(translate(_script, context=json.loads(_ctx)))')))
   }
   // As the app asks (src/db/engine.ts): two reads of the transaction id agree only inside a transaction. A BEGIN probe
@@ -116,18 +116,21 @@ export async function openExamDb(): Promise<ExamDb> {
         for (const k of routineKeys()) if (!before.has(k)) made.add(k)
       }
     },
-    hasTriggers: async () => {
-      try {
-        return Number(rows(`SELECT count(*) AS n FROM ${ROUTINES_TABLE} WHERE kind = 'trigger'`)[0].n) > 0
-      } catch {
-        return false
-      }
-    },
+    hasTriggers: (code) => dmlNeedsInterpreter(code, async (q) => Number(Object.values(rows(q)[0])[0])),
+  }
+  const runIt = async (code: string) => {
+    const r = await runExamScript(code, io, sqlServerError)
+    return { data: r.table && r.table.numCols > 0 ? asData(r.table) : null, messages: r.messages, notes: r.notes, output: r.output }
   }
   return {
     run: async (code) => {
-      const r = await runExamScript(code, io, sqlServerError)
-      return { data: r.table && r.table.numCols > 0 ? asData(r.table) : null, messages: r.messages, notes: r.notes, output: r.output }
+      // as runExam: text compares ignore case for the length of the run
+      duck.query("SET default_collation = 'NOCASE'")
+      try {
+        return await runIt(code)
+      } finally {
+        duck.query('RESET default_collation')
+      }
     },
     restore,
     states: (tables) => Object.fromEntries(tables.map((t) => {

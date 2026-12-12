@@ -192,6 +192,17 @@ delete from cars where Plate = 'nothing'`)
   })
 })
 
+describe('ALTER DATABASE … SET RECURSIVE_TRIGGERS and sys.databases', () => {
+  it('is kept per database; an unknown name is Msg 5011 (SQL Server 2025 says so, then Msg 5069)', async () => {
+    await ok('use Second')
+    expect(errors(await run('alter database nosuchdb set recursive_triggers on'))[0]).toMatch(/^Msg 5011, Level 14, .*\nUser does not have permission to alter database 'nosuchdb', the database does not exist/)
+    await ok('alter database Garage set recursive_triggers on')
+    const r = await ok("select name, is_recursive_triggers_on from sys.databases where name in ('Garage', 'Second', 'master') order by database_id")
+    expect(results(r)).toEqual([[['master', 0], ['Garage', 1], ['Second', 0]]])
+    await ok('alter database Garage set recursive_triggers off')
+  })
+})
+
 describe('DB_ID and OBJECT_ID', () => {
   it('knows databases made here, not datasets or Lab’s own schemas', async () => {
     const r = await ok("select DB_ID('garage') as g, DB_ID('demo') as d, DB_ID('nope') as n, DB_ID('master') as m")

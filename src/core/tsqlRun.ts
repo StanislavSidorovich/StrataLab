@@ -10,6 +10,7 @@ import { fkCommentSql } from './fkActions'
 import { identitySequence } from './identityColumns'
 import { identitySyncSql } from './identitySync'
 import { lex, parseRoutine, parseScript, routineKey, TsqlSyntaxError, unquote, type Node, type Routine, type TriggerHeader } from './tsqlScript'
+import { createdViews, dmlTargets, flatten, parseView, viewFailure, viewRewrite, insertColumns, type ViewCtx, type ViewDef } from './tsqlViews'
 import { dmlShape, insertInto, rowsAfterUpdate, rowsBefore, tableKey, type DmlShape, type DmlVerb } from './tsqlTriggers'
 
 /** What the interpreter needs from the outside. */
@@ -212,6 +213,8 @@ export class TsqlRunner {
   private doomed = false
   // ---- triggers (stage C) ----
   private trigs: Trig[] | null = null
+  /** ALTER DATABASE … SET RECURSIVE_TRIGGERS of the database in use (null: not read yet) */
+  private recursive: boolean | null = null
   /** trigger bodies running now */
   private firing = 0
   /** keys of the triggers running, innermost last (RECURSIVE_TRIGGERS OFF: a trigger does not fire itself) */
@@ -229,6 +232,8 @@ export class TsqlRunner {
   private fkLimit = false
   private said = new Set<string>()
   private columnsCache = new Map<string, { name: string; type: string }[]>()
+  /** the views of the database (key → DuckDB definition), read once per run and after each CREATE / ALTER / DROP */
+  private viewsRead: Map<string, { name: string; sql: string }> | null = null
   // ---- cursors ----
   private cursors = new Map<string, Cursor>()
   private cursorSeq = 0
@@ -275,8 +280,10 @@ export class TsqlRunner {
   private databaseMoved() {
     this.cache.clear()
     this.columnsCache.clear()
+    this.viewsRead = null
     this.functions = null
     this.trigs = null
+    this.recursive = null
     this.databases = null
     this.engine.schemaChanged?.()
   }
@@ -567,6 +574,7 @@ export class TsqlRunner {
     // A PowerDesigner drop guard (`if exists (select 1 from sysobjects … object_id('T') …) drop …`, see the parser)
     // goes to the translator whole: its OBJECT_ID is part of the shape the translator knows, not a call to run.
     if (!/^\s*if\s+exists\b/i.test(text)) text = identityCalls(await this.calls(text, frame, rows), frame.identityTable, this.identityTable)
+    text = await this.sysDatabases(text)
     const vars = this.scope(frame)
     const key = `${text}\u0000${JSON.stringify(vars)}`
     let st = this.cache.get(key)
@@ -709,6 +717,9 @@ export class TsqlRunner {
         const wanted = inner.trim() ? String((await this.scalar(inner, frame)) ?? '') : null
         const id = await databaseId(this.databaseEngine(), wanted, this.session)
         value = id == null ? 'CAST(NULL AS int)' : String(id)
+      } else if (i === j && tokens[i].up === 'TRIGGER_NESTLEVEL') {
+        // The triggers running now, all of them (the optional object id and parameters of SQL Server's function are not read).
+        value = String(this.trigStack.length)
       } else if (i === j && tokens[i].up === 'DB_NAME' && !inner.trim()) {
         value = `N${sqlString(this.session.current ?? 'master')}`
       } else if (tokens[i].up === 'OBJECT_ID' && i === j) {
@@ -1007,6 +1018,7 @@ export class TsqlRunner {
 
   /** A statement DuckDB runs: SELECT, INSERT, UPDATE, DELETE, CREATE TABLE, BEGIN TRAN, … */
   private async statement(text: string, frame: Frame) {
+    if (/^\s*ALTER\s+DATABASE\b/i.test(text)) return this.alterDatabase(text)
     if (/\bWHERE\s+CURRENT\s+OF\b/i.test(text)) throw new TsqlError(REFUSED['updatable cursor'], 50000, 16, 1, 0, null, true)
     // The translator sees one statement at a time here, so it cannot follow the INSERT before a SCOPE_IDENTITY(): the
     // interpreter keeps the INSERT's table, for its scope (SCOPE_IDENTITY) and for any (@@IDENTITY, set before the
@@ -1026,7 +1038,7 @@ export class TsqlRunner {
     const translated = await this.translateFull(text, frame, true)
     const words = lex(text)
     const verb = (words[0]?.up ?? '').replace('WITH', '')
-    const pieces = translated.flatMap((s) => (s.target ? splitStatements(s.target) : []))
+    const pieces = await this.throughViews(translated.flatMap((s) => (s.target ? splitStatements(s.target) : [])), text)
     const acc: Acc = { last: null, count: null }
     const trigs = /^(INSERT|UPDATE|DELETE)$/.test(verb) ? (await this.triggerList()).filter((t) => !t.disabled) : []
     const fires = trigs.length > 0 && pieces.some((p) => {
@@ -1045,7 +1057,8 @@ export class TsqlRunner {
       // An INSERT translated before may name other columns now.
       this.cache.clear()
       this.columnsCache.clear()
-      if (words[1]?.up === 'TABLE' && verb !== 'ALTER') await this.forgetTriggersOf(words, verb)
+      this.viewsRead = null
+      if ((words[1]?.up === 'TABLE' || words[1]?.up === 'VIEW') && verb !== 'ALTER') await this.forgetTriggersOf(words, verb)
     }
     if (acc.last) {
       this.results.push(acc.last)
@@ -1054,6 +1067,174 @@ export class TsqlRunner {
     this.lastError = 0
     this.rowcount = acc.count ?? 0
     if (acc.count != null && !this.nocount) this.print(ROWS(acc.count))
+  }
+
+
+
+  // ---- ALTER DATABASE … SET RECURSIVE_TRIGGERS, sys.databases ----
+
+  /** The key of a database option in lab_sys.routines: it goes with the database, and Restore / DROP DATABASE clean it up. */
+  private optionKey(database: string | null, option: string): string {
+    return `${database ? `${database.toLowerCase()}.` : ''}option.${option}`
+  }
+
+  /** RECURSIVE_TRIGGERS of the database in use: OFF unless ALTER DATABASE turned it ON (SQL Server's default is OFF). */
+  private async recursiveOn(): Promise<boolean> {
+    if (this.recursive != null) return this.recursive
+    let on = false
+    try {
+      const r = await this.engine.query(`SELECT definition FROM ${ROUTINES_TABLE} WHERE key = ${sqlString(this.optionKey(this.session.current, 'recursive_triggers'))} AND kind = 'option'`)
+      on = r.rowCount > 0 && String(r.get(0, 0)) === 'ON'
+    } catch {
+      /* no routines table yet: OFF */
+    }
+    this.recursive = on
+    return on
+  }
+
+  /**
+   * ALTER DATABASE {name | CURRENT} SET RECURSIVE_TRIGGERS {ON | OFF}: whether a trigger that changes its own table fires
+   * itself again (default OFF; indirect recursion, A to B to A, always runs). Other SET options are read and left out, with a note.
+   */
+  private async alterDatabase(text: string) {
+    const t = lex(text)
+    const name = t[2] && (t[2].type === 'word' || t[2].type === 'name') ? unquote(t[2].text) : ''
+    const option = t[3]?.up === 'SET' ? (t[4]?.up ?? '') : ''
+    const value = t[5]?.up ?? ''
+    const listed = await listDatabases(this.databaseEngine())
+    const own = name.toUpperCase() === 'CURRENT' || !!this.session.current && name.toLowerCase() === this.session.current.toLowerCase()
+    const known = own || listed.some((d) => d.name.toLowerCase() === name.toLowerCase())
+    if (!known && (this.session.current || ['MASTER', 'TEMPDB', 'MODEL', 'MSDB'].includes(name.toUpperCase()))) {
+      throw new TsqlError(`User does not have permission to alter database '${name}', the database does not exist, or the database is not in a state that allows access checks.`, 5011, 14, 1, 0, null, true)
+    }
+    if (option !== 'RECURSIVE_TRIGGERS' || !['ON', 'OFF'].includes(value)) {
+      this.print(`Note: Lab has no use for ALTER DATABASE … ${t.slice(3, 6).map((x) => x.text).join(' ')}; only SET RECURSIVE_TRIGGERS { ON | OFF } changes how it runs, so this statement did nothing.`)
+      return
+    }
+    if (!known && !this.said.has('one-db')) {
+      this.said.add('one-db')
+      this.print(`Note: Lab has one database unless a script makes more, so ALTER DATABASE ${name} SET RECURSIVE_TRIGGERS applies to the one you are in.`)
+    }
+    // The option belongs to the database named (the one in use, for CURRENT and for a name Lab does not know).
+    const database = known && !own ? (listed.find((d) => d.name.toLowerCase() === name.toLowerCase())?.name ?? null) : this.session.current
+    await this.ensureStore()
+    const key = this.optionKey(database, 'recursive_triggers')
+    await this.engine.query(`DELETE FROM ${ROUTINES_TABLE} WHERE key = ${sqlString(key)}`)
+    await this.engine.query(`INSERT INTO ${ROUTINES_TABLE} (key, kind, name, definition, undo) VALUES (${sqlString(key)}, 'option', 'recursive_triggers', ${sqlString(value)}, '')`)
+    if (database?.toLowerCase() === (this.session.current ?? '').toLowerCase()) this.recursive = value === 'ON'
+    this.rowcount = 0
+  }
+
+  /** `sys.databases` in a statement: a temporary view of the databases (name, database_id, state_desc, is_recursive_triggers_on). */
+  private async sysDatabases(text: string): Promise<string> {
+    if (!/\bsys\s*\.\s*databases\b/i.test(text)) return text
+    const t = lex(text)
+    let out = ''
+    let from = 0
+    let found = false
+    for (let i = 0; i + 2 < t.length; i++) {
+      if (t[i].up !== 'SYS' || t[i + 1].text !== '.' || t[i + 2].up !== 'DATABASES' || (i > 0 && t[i - 1].text === '.')) continue
+      out += `${text.slice(from, t[i].start)}__lab_sys_databases`
+      from = t[i + 2].end
+      i += 2
+      found = true
+    }
+    if (!found) return text
+    const flag = async (db: string | null) => {
+      try {
+        const r = await this.engine.query(`SELECT definition FROM ${ROUTINES_TABLE} WHERE key = ${sqlString(this.optionKey(db, 'recursive_triggers'))} AND kind = 'option'`)
+        return r.rowCount > 0 && String(r.get(0, 0)) === 'ON' ? 1 : 0
+      } catch {
+        return 0
+      }
+    }
+    const rows: [string, number, number][] = [['master', 1, await flag(null)], ['tempdb', 2, 0], ['model', 3, 0], ['msdb', 4, 0]]
+    for (const d of await listDatabases(this.databaseEngine())) rows.push([d.name, d.id, await flag(d.name)])
+    const values = rows.map(([n, id, f]) => `(${sqlString(n)}, ${id}, 'ONLINE', ${f})`).join(', ')
+    await this.engine.query(`CREATE OR REPLACE TEMP VIEW __lab_sys_databases AS SELECT * FROM (VALUES ${values}) AS v(name, database_id, state_desc, is_recursive_triggers_on)`)
+    return out + text.slice(from)
+  }
+
+  // ---- DML through views ----
+
+  /** The views of the database by key ('v_it', 'sales.v_it'). */
+  private async viewMap(): Promise<Map<string, { name: string; sql: string }>> {
+    if (this.viewsRead) return this.viewsRead
+    const out = new Map<string, { name: string; sql: string }>()
+    try {
+      const r = await this.engine.query('SELECT schema_name, view_name, sql FROM duckdb_views() WHERE NOT internal AND NOT temporary')
+      for (let i = 0; i < r.rowCount; i++) out.set(tableKey(`"${String(r.get(i, 0))}"."${String(r.get(i, 1))}"`, this.session.current), { name: String(r.get(i, 1)), sql: String(r.get(i, 2)) })
+    } catch {
+      /* no catalog: no views */
+    }
+    this.viewsRead = out
+    return out
+  }
+
+  /** The view as typed in the T-SQL statement ('dbo.v_calc' stays 'dbo.v_calc'): SQL Server's messages quote it so. */
+  private typedName(text: string, verb: string, fallback: string): string {
+    const t = lex(text)
+    let i = t.findIndex((x) => x.up === verb)
+    if (i < 0) return fallback
+    i++
+    if (t[i]?.up === 'INTO' || t[i]?.up === 'FROM') i++
+    const parts: string[] = []
+    while (t[i] && (t[i].type === 'word' || t[i].type === 'name')) {
+      parts.push(unquote(t[i].text))
+      if (t[i + 1]?.text !== '.') break
+      i += 2
+    }
+    return parts.length ? parts.join('.') : fallback
+  }
+
+  /**
+   * INSERT / UPDATE / DELETE on a view become the same statement on its base table (SQL Server's updatable views), or
+   * SQL Server's error when the view does not allow it. A view with an INSTEAD OF trigger for the verb is left alone:
+   * the trigger runs in the statement's place.
+   */
+  private async throughViews(pieces: string[], text: string): Promise<string[]> {
+    if (!pieces.some((p) => /^\s*(INSERT|UPDATE|DELETE)\b/i.test(p))) return pieces
+    const views = await this.viewMap()
+    if (!views.size) return pieces
+    const out: string[] = []
+    for (const piece of pieces) {
+      const s = dmlShape(piece, this.session.current)
+      const view = s ? views.get(s.key) : undefined
+      if (!s || !view) {
+        out.push(piece)
+        continue
+      }
+      const instead = (await this.triggerList()).some((t) => !t.disabled && t.timing === 'instead' && t.table === s.key && t.events.includes(s.verb) && !this.insteadActive.has(`${s.key}|${s.verb}`))
+      if (instead) {
+        out.push(piece)
+        continue
+      }
+      const defs = new Map<string, ViewDef>()
+      const cols = new Map<string, string[]>()
+      const load = async (name: string, depth: number): Promise<void> => {
+        if (cols.has(name) || depth > 32) return
+        const v = views.get(tableKey(name, this.session.current))
+        if (v) {
+          const d = parseView(v.sql)
+          defs.set(name, d)
+          if (d.from) await load(d.from.name, depth + 1)
+        }
+        cols.set(name, (await this.columnsOf(name).catch(() => [])).map((c) => c.name))
+      }
+      await load(s.target, 0)
+      const ctx: ViewCtx = { def: (n) => defs.get(n), columns: (n) => cols.get(n) ?? [] }
+      const flat = flatten(s.target, ctx)
+      const shown = this.typedName(text, s.verb, view.name)
+      let touched: string[] = []
+      if (s.verb === 'UPDATE') touched = s.sets.map((x) => x.column)
+      else if (s.verb === 'INSERT') touched = insertColumns(piece, s, flat.names)?.columns ?? []
+      const bad = viewFailure(s.verb, shown, flat, touched)
+      if (bad) throw new TsqlError(bad.message, bad.number, 16, 1, 0, null, true)
+      const rewritten = viewRewrite(piece, s, flat, s.target)
+      if (!rewritten) throw new TsqlError(`Lab cannot change data through the view '${shown}' with this statement. Change the base table, or make an INSTEAD OF trigger.`, 50000, 16, 1, 0, null, true)
+      out.push(rewritten)
+    }
+    return out
   }
 
   /** One DuckDB statement of a T-SQL one; the row count and the result set it gives are kept in `acc`. */
@@ -1169,7 +1350,7 @@ export class TsqlRunner {
     }
     if (out.length) {
       // A trigger whose table was dropped outside a T-SQL script (the tree's menu) fires no more.
-      const tables = await this.engine.query("SELECT schema_name, table_name FROM duckdb_tables() WHERE NOT temporary")
+      const tables = await this.engine.query('SELECT schema_name, table_name FROM duckdb_tables() WHERE NOT temporary UNION ALL SELECT schema_name, view_name FROM duckdb_views() WHERE NOT internal AND NOT temporary')
       const live = new Set<string>()
       for (let i = 0; i < tables.rowCount; i++) live.add(tableKey(`"${String(tables.get(i, 0))}"."${String(tables.get(i, 1))}"`))
       this.trigs = out.filter((t) => live.has(t.table))
@@ -1217,15 +1398,15 @@ export class TsqlRunner {
       `SELECT (SELECT count(*) FROM duckdb_tables() WHERE NOT temporary AND lower(schema_name) = ${sqlString(schema)} AND lower(table_name) = ${sqlString(table)}), ` +
         `(SELECT count(*) FROM duckdb_views() WHERE NOT internal AND lower(schema_name) = ${sqlString(schema)} AND lower(view_name) = ${sqlString(table)})`,
     )
-    if (!Number(found.get(0, 0))) {
-      if (Number(found.get(0, 1))) throw new TsqlError(`Lab runs triggers on tables only; ${h.table} is a view (INSTEAD OF triggers on views are not in Lab).`, 50000, 16, 1, 0, null, true)
-      throw new TsqlError(`The object '${h.table}' does not exist or is invalid for this operation.`, 8197, 16, 4, 0, null, true)
-    }
+    const isView = !Number(found.get(0, 0)) && Number(found.get(0, 1)) > 0
+    if (!Number(found.get(0, 0)) && !isView) throw new TsqlError(`The object '${h.table}' does not exist or is invalid for this operation.`, 8197, 16, 4, 0, null, true)
+    // SQL Server allows only INSTEAD OF triggers on a view.
+    if (isView && h.timing !== 'instead') throw new TsqlError(`The object '${h.table}' does not exist or is invalid for this operation.`, 8197, 16, 4, 0, null, true)
     if (h.timing === 'instead') {
       const other = (await this.triggerList()).find((t) => t.key !== key && t.table === parent && t.timing === 'instead' && t.events.some((e) => h.events.includes(e)))
       if (other) {
         const ev = other.events.find((e) => h.events.includes(e))
-        throw new TsqlError(`Cannot CREATE trigger '${shown}' on table '${h.table}' because an INSTEAD OF ${ev} trigger already exists on this object.`, 2111, 16, 1, 0, null, true)
+        throw new TsqlError(`Cannot CREATE trigger '${shown}' on ${isView ? 'view' : 'table'} '${h.table}' because an INSTEAD OF ${ev} trigger already exists on this object.`, 2111, 16, 1, 0, null, true)
       }
     }
     // CREATE OR ALTER makes it the last of its table's triggers (the order they fire in).
@@ -1399,9 +1580,10 @@ export class TsqlRunner {
         // (a cascade's child tables first, the statement's own table last: SQL Server's order, opposite to the cascade).
         const pending: { trigs: Trig[]; cap: Capture }[] = []
         const self = this.trigStack[this.trigStack.length - 1]
+        const recursive = await this.recursiveOn()
         for (const [i, p] of pieces.entries()) {
           const s = shapes[i]
-          const afters = s ? trigs.filter((t) => t.timing === 'after' && t.table === s.key && t.events.includes(s.verb) && t.key !== self) : []
+          const afters = s ? trigs.filter((t) => t.timing === 'after' && t.table === s.key && t.events.includes(s.verb) && (recursive || t.key !== self)) : []
           if (!s || !afters.length) {
             await this.runPiece(p, text, verb, acc)
             continue
@@ -1765,4 +1947,27 @@ const REFUSED: Record<string, string> = {
 /** Runs a T-SQL script with the interpreter. */
 export function runTsqlScript(script: string, engine: TsqlEngine): Promise<TsqlRunResult> {
   return new TsqlRunner(engine).run(script)
+}
+
+/**
+ * Whether a script with INSERT / UPDATE / DELETE must go through the interpreter: the database keeps a trigger (any
+ * statement may fire it), or a statement aims at a view (DuckDB cannot change one; the interpreter changes its base table).
+ * `count` runs a query that gives one number.
+ */
+export async function dmlNeedsInterpreter(sql: string, count: (query: string) => Promise<number>): Promise<boolean> {
+  try {
+    if ((await count(`SELECT count(*) FROM ${ROUTINES_TABLE} WHERE kind = 'trigger'`)) > 0) return true
+  } catch {
+    /* no routines table yet */
+  }
+  const targets = dmlTargets(sql)
+  if (!targets.length) return false
+  // A view the script makes itself and then changes data through: it is not in the database yet.
+  const own = createdViews(sql)
+  if (targets.some((t) => own.includes(tableKey(t).split('.').pop()!))) return true
+  try {
+    return (await count(`SELECT count(*) FROM duckdb_views() WHERE NOT internal AND NOT temporary AND lower(view_name) IN (${[...new Set(targets.map((t) => sqlString(tableKey(t).split('.').pop()!)))].join(', ')})`)) > 0
+  } catch {
+    return false
+  }
 }

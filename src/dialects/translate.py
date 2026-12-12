@@ -949,6 +949,7 @@ def _duckdb_sql(tree, notes, pretty):
     tree = _variables(tree)
     _refuse_variables(tree)
     tree = _fix(tree, notes)
+    tree = _ci_like(tree)
     tree = _local_now(tree)
     _altered_columns(tree)
     wrong = _identity_insert(tree, notes)
@@ -959,6 +960,7 @@ def _duckdb_sql(tree, notes, pretty):
     _divide_by_zero(tree)
     if _index(tree, notes) is None:
         return None
+    ci_after = _ci_unique(tree, notes)
     tree = _delete_join(tree, notes)
     _update_join(tree, notes)
     if isinstance(tree, exp.Insert):
@@ -970,7 +972,83 @@ def _duckdb_sql(tree, notes, pretty):
     before, tree, after = _cascade_delete(tree, notes)
     before = before + _cascade_update(tree, notes)
     sql = tree.sql(dialect="duckdb", pretty=pretty, unsupported_level=ErrorLevel.WARN)
-    return ";\n".join(before + [sql] + after)
+    return ";\n".join(before + [sql] + after + ci_after)
+
+
+def _ci_like(tree):
+    """Case-insensitive text (context ci: the T-SQL tab, where the page runs DuckDB with default_collation NOCASE): LIKE and
+    CHARINDEX are what that setting leaves alone, so LIKE becomes ILIKE and CHARINDEX looks in lower case (SQL Server's
+    default collation ignores case)."""
+    if not _STATE["ci"]:
+        return tree
+
+    def swap(node):
+        if isinstance(node, exp.Like):
+            like = exp.ILike(this=node.this, expression=node.expression)
+            return exp.Not(this=like) if node.args.get("negate") else like
+        if isinstance(node, exp.StrPosition) and node.this is not None and node.args.get("substr") is not None:
+            # CHARINDEX('NA', 'Ana') is 2 in SQL Server.
+            node.set("this", exp.Lower(this=node.this.copy()))
+            node.set("substr", exp.Lower(this=node.args["substr"].copy()))
+        return node
+
+    return tree.transform(swap)
+
+
+def _is_text_column_type(name):
+    n = str(name or "").upper()
+    return n.startswith(("VARCHAR", "CHAR", "TEXT", "STRING", "BPCHAR", "NVARCHAR", "NCHAR"))
+
+
+def _ci_unique(tree, notes):
+    """UNIQUE and PRIMARY KEY over text: SQL Server's default collation sees 'Ana' and 'ana' as the same key, DuckDB's
+    constraint indexes compare bytes. After CREATE TABLE a unique index on lower(column) makes the second one a duplicate
+    (the key itself stays); a CREATE UNIQUE INDEX over text columns indexes lower(column). [] when nothing applies."""
+    if not _STATE["ci"] or not isinstance(tree, exp.Create):
+        return []
+    kind = str(tree.args.get("kind") or "").upper()
+    if kind == "INDEX":
+        params = tree.this.args.get("params") if isinstance(tree.this, exp.Index) else None
+        table = tree.this.args.get("table") if isinstance(tree.this, exp.Index) else None
+        if not tree.args.get("unique") or params is None or not isinstance(table, exp.Table):
+            return []
+        types = _STATE["ctypes"].get(_key(table), {})
+        for i, c in enumerate(list(params.args.get("columns") or [])):
+            col = c.this if isinstance(c, exp.Ordered) else c
+            if isinstance(col, exp.Column) and _is_text_column_type(types.get(col.name.lower())):
+                col.replace(exp.Lower(this=col.copy()))
+        return []
+    if kind != "TABLE" or not isinstance(tree.this, exp.Schema) or not isinstance(tree.this.this, exp.Table):
+        return []
+    table = tree.this.this
+    types = {}
+    groups = []
+    for item in tree.this.expressions:
+        if isinstance(item, exp.ColumnDef):
+            types[item.name.lower()] = _is_text_column_type(item.args.get("kind").sql(dialect="duckdb")) if isinstance(item.args.get("kind"), exp.DataType) else False
+            kinds = [c.args.get("kind") for c in item.args.get("constraints") or []]
+            if any(isinstance(k, (exp.UniqueColumnConstraint, exp.PrimaryKeyColumnConstraint)) for k in kinds):
+                groups.append([item.name.lower()])
+    for item in tree.this.expressions:
+        for pk in item.find_all(exp.PrimaryKey):
+            groups.append([(c.this if isinstance(c, exp.Ordered) else c).name.lower() for c in pk.expressions])
+        if isinstance(item, exp.Constraint):
+            for u in item.find_all(exp.UniqueColumnConstraint):
+                if isinstance(u.this, exp.Schema):
+                    groups.append([(c.this if isinstance(c, exp.Ordered) else c).name.lower() for c in u.this.expressions])
+    out = []
+    seen = set()
+    table_sql = table.sql(dialect="duckdb")
+    for g in groups:
+        if tuple(g) in seen or not any(types.get(c) for c in g):
+            continue
+        seen.add(tuple(g))
+        cols = ", ".join((f"lower({exp.to_identifier(c).sql(dialect='duckdb')})" if types.get(c) else exp.to_identifier(c).sql(dialect="duckdb")) for c in g)
+        name = re.sub(r"\W", "_", f"__lab_ci_{table.name}_{'_'.join(g)}")
+        out.append(f'CREATE UNIQUE INDEX IF NOT EXISTS "{name}" ON {table_sql} ({cols})')
+    if out:
+        notes.append("A UNIQUE / PRIMARY KEY over text also gets a unique index on lower(column): SQL Server's default collation treats 'Ana' and 'ana' as the same key, DuckDB's key compares bytes.")
+    return out
 
 
 def _local_now(tree):
@@ -1030,6 +1108,8 @@ def _reset(context):
         tran=bool(context.get("inTransaction")),
         vars=context.get("vars"),
         identity={k.lower(): v for k, v in (context.get("identity") or {}).items()},
+        ci=bool(context.get("ci")),
+        ctypes={k.lower(): {c.lower(): str(t).upper() for c, t in v.items()} for k, v in (context.get("columns") or {}).items()},
         databases_on="databases" in context,
         databases={n.lower(): n for n in context.get("databases") or []},
         database=context.get("database"),
@@ -1584,6 +1664,10 @@ def _delete_join(tree, notes):
         return tree
     spec = tree.args["tables"][0]
     src = tree.this
+    if not isinstance(src, exp.Expression):
+        # DELETE emp WHERE … (no FROM): sqlglot keeps the table under `tables` and leaves `this` empty.
+        where = tree.args.get("where")
+        return exp.Delete(this=spec.copy(), where=where.copy() if where is not None else None)
     items = _from_items(src)
     where = tree.args["where"].this if tree.args.get("where") else None
     i = _target_index(items, spec)

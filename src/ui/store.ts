@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Table } from 'apache-arrow'
-import { cancelQuery, checkpoint, getEngine, inTransaction, insertArrow, isCancelled, onDatabaseMoved, query, queryCancellable, queryLimited, rollback, setTransactionOpen, type EngineProgress } from '../db/engine'
+import { cancelQuery, checkpoint, getEngine, inTransaction, insertArrow, isCancelled, onDatabaseMoved, query, queryCancellable, queryLimited, rollback, setTransactionOpen, withCaseInsensitive, type EngineProgress } from '../db/engine'
 import { updateLosesTables, type MemoryReason } from '../core/dbLock'
 import { applyUpdate } from '../pwa/register'
 import { ROW_LIMIT } from '../core/rowLimit'
@@ -53,7 +53,7 @@ import { hashWithPipeline, hashWithoutPipeline, pipelineFromHash } from '../core
 import { BOOK_TABLES } from '../data/pyPractice/tables'
 import { duckdbScript, translateTsql, translateWith, tsqlContext, type TranslatedStatement, type TranslateOptions, type TranslatorProgress } from '../dialects/tsql'
 import { needsInterpreter } from '../core/tsqlScript'
-import { ROUTINES_TABLE, runTsqlScript, type QueryResult, type TsqlMessage } from '../core/tsqlRun'
+import { dmlNeedsInterpreter, runTsqlScript, type QueryResult, type TsqlMessage } from '../core/tsqlRun'
 import { copyToPostgres, explainPostgres, getPostgres, postgresCatalog, runPostgres } from '../dialects/postgres'
 import { copyTitle, dialectSwitch, findMatchingTab, rememberClosed } from '../core/tabs'
 import { labName, pythonNotebookForTable, pythonStarter, pythonTableStarter } from '../core/pyStarter'
@@ -751,6 +751,12 @@ function dropNotRunYet() {
 }
 
 export async function runSql(tabId: string, sql: string, limit?: number) {
+  // A T-SQL tab compares text as SQL Server's default collation does (case ignored), for the length of the run only.
+  if (tabDialect(get().tabs.find((t) => t.id === tabId)) !== 'tsql') return runSqlIn(tabId, sql, limit)
+  return withCaseInsensitive(() => runSqlIn(tabId, sql, limit))
+}
+
+async function runSqlIn(tabId: string, sql: string, limit?: number) {
   if (!sql.trim()) return
   dropNotRunYet()
   limit ??= nextRowLimit.get(tabId) ?? ROW_LIMIT
@@ -767,7 +773,7 @@ export async function runSql(tabId: string, sql: string, limit?: number) {
   let database: string | undefined
   let syncIdentity: string[] = []
   let keepFkActions: string[] = []
-  if (dialect === 'tsql' && (needsInterpreter(sql) || (TRIGGER_WORDS.test(sql) && (await hasTriggers())))) return runInterpreted(tabId, sql, limit)
+  if (dialect === 'tsql' && (needsInterpreter(sql) || (TRIGGER_WORDS.test(sql) && (await hasTriggers(sql))))) return runInterpreted(tabId, sql, limit)
   // A T-SQL tab runs in the database its last USE chose; every other tab in Lab's usual schemas.
   const session = dialect === 'tsql' ? await tabSession(tabId) : { current: null }
   if (dialect === 'tsql') {
@@ -1033,7 +1039,7 @@ async function runInterpreted(tabId: string, sql: string, limit: number) {
   try {
     const r = await runTsqlScript(sql, {
       async translate(text, vars) {
-        context ??= (await tsqlContext({ sqlServerInts: true, referentialActions: true, inTransaction: transactionLeftOpen, database: session })) ?? {}
+        context ??= (await tsqlContext({ sqlServerInts: true, referentialActions: true, caseInsensitive: true, inTransaction: transactionLeftOpen, database: session })) ?? {}
         const out = await translateWith(text, { ...context, vars }, (progress) => putTranslation({ status: 'loading', progress }))
         for (const st of out)
           if (!known.has(st.source)) {
@@ -1093,15 +1099,8 @@ async function runInterpreted(tabId: string, sql: string, limit: number) {
 /** A T-SQL script that could fire a trigger (or drop or make the table it is on): the interpreter runs it once a trigger exists. */
 const TRIGGER_WORDS = /\b(insert|update|delete|merge|drop|create|alter)\b/i
 
-/** Whether the database keeps a trigger (lab_sys.routines, src/core/tsqlRun.ts). */
-async function hasTriggers(): Promise<boolean> {
-  try {
-    const t = await query(`SELECT count(*) AS n FROM ${ROUTINES_TABLE} WHERE kind = 'trigger'`)
-    return Number(t.getChildAt(0)?.get(0) ?? 0) > 0
-  } catch {
-    return false
-  }
-}
+/** Whether the database keeps a trigger (lab_sys.routines), or the script changes data through a view: src/core/tsqlRun.ts. */
+const hasTriggers = (sql: string) => dmlNeedsInterpreter(sql, async (q) => Number((await query(q)).getChildAt(0)?.get(0) ?? 0))
 
 /** Whether an earlier Run left a transaction open (src/core/transaction.ts has the rule). */
 let transactionLeftOpen = false
@@ -1224,7 +1223,7 @@ export async function translate(tabId: string, sql: string): Promise<TranslatedS
   try {
     // The T-SQL tab computes with integers as SQL Server does (7 / 2 = 3); practice, lessons and homework don't.
     const database = { current: get().tabs.find((t) => t.id === tabId)?.database ?? null }
-    const statements = await translateTsql(sql, (progress) => put({ status: 'loading', progress }), { sqlServerInts: true, referentialActions: true, inTransaction: transactionLeftOpen, database })
+    const statements = await translateTsql(sql, (progress) => put({ status: 'loading', progress }), { sqlServerInts: true, referentialActions: true, caseInsensitive: true, inTransaction: transactionLeftOpen, database })
     put({ status: 'done', statements, ms: performance.now() - t0 })
     return statements
   } catch (e) {
