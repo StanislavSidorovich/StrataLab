@@ -1050,7 +1050,7 @@ export class TsqlRunner {
       this.cache.clear()
       this.columnsCache.clear()
       this.viewsRead = null
-      if (words[1]?.up === 'TABLE' && verb !== 'ALTER') await this.forgetTriggersOf(words, verb)
+      if ((words[1]?.up === 'TABLE' || words[1]?.up === 'VIEW') && verb !== 'ALTER') await this.forgetTriggersOf(words, verb)
     }
     if (acc.last) {
       this.results.push(acc.last)
@@ -1257,7 +1257,7 @@ export class TsqlRunner {
     }
     if (out.length) {
       // A trigger whose table was dropped outside a T-SQL script (the tree's menu) fires no more.
-      const tables = await this.engine.query('SELECT schema_name, table_name FROM duckdb_tables() WHERE NOT temporary')
+      const tables = await this.engine.query('SELECT schema_name, table_name FROM duckdb_tables() WHERE NOT temporary UNION ALL SELECT schema_name, view_name FROM duckdb_views() WHERE NOT internal AND NOT temporary')
       const live = new Set<string>()
       for (let i = 0; i < tables.rowCount; i++) live.add(tableKey(`"${String(tables.get(i, 0))}"."${String(tables.get(i, 1))}"`))
       this.trigs = out.filter((t) => live.has(t.table))
@@ -1305,15 +1305,15 @@ export class TsqlRunner {
       `SELECT (SELECT count(*) FROM duckdb_tables() WHERE NOT temporary AND lower(schema_name) = ${sqlString(schema)} AND lower(table_name) = ${sqlString(table)}), ` +
         `(SELECT count(*) FROM duckdb_views() WHERE NOT internal AND lower(schema_name) = ${sqlString(schema)} AND lower(view_name) = ${sqlString(table)})`,
     )
-    if (!Number(found.get(0, 0))) {
-      if (Number(found.get(0, 1))) throw new TsqlError(`Lab runs triggers on tables only; ${h.table} is a view (INSTEAD OF triggers on views are not in Lab).`, 50000, 16, 1, 0, null, true)
-      throw new TsqlError(`The object '${h.table}' does not exist or is invalid for this operation.`, 8197, 16, 4, 0, null, true)
-    }
+    const isView = !Number(found.get(0, 0)) && Number(found.get(0, 1)) > 0
+    if (!Number(found.get(0, 0)) && !isView) throw new TsqlError(`The object '${h.table}' does not exist or is invalid for this operation.`, 8197, 16, 4, 0, null, true)
+    // SQL Server allows only INSTEAD OF triggers on a view.
+    if (isView && h.timing !== 'instead') throw new TsqlError(`The object '${h.table}' does not exist or is invalid for this operation.`, 8197, 16, 4, 0, null, true)
     if (h.timing === 'instead') {
       const other = (await this.triggerList()).find((t) => t.key !== key && t.table === parent && t.timing === 'instead' && t.events.some((e) => h.events.includes(e)))
       if (other) {
         const ev = other.events.find((e) => h.events.includes(e))
-        throw new TsqlError(`Cannot CREATE trigger '${shown}' on table '${h.table}' because an INSTEAD OF ${ev} trigger already exists on this object.`, 2111, 16, 1, 0, null, true)
+        throw new TsqlError(`Cannot CREATE trigger '${shown}' on ${isView ? 'view' : 'table'} '${h.table}' because an INSTEAD OF ${ev} trigger already exists on this object.`, 2111, 16, 1, 0, null, true)
       }
     }
     // CREATE OR ALTER makes it the last of its table's triggers (the order they fire in).

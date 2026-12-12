@@ -212,3 +212,83 @@ describe('DML through a view (lesson 13: updatable views)', () => {
     expect(await dmlNeedsInterpreter('SELECT * FROM v_it', count)).toBe(false)
   })
 })
+
+const EMP2 = `
+CREATE TABLE emp(id int PRIMARY KEY, name varchar(20) NOT NULL, dept varchar(10), salary int DEFAULT 5);
+CREATE TABLE log(n int IDENTITY(1,1), what varchar(100));
+INSERT emp VALUES (1,'Ana','IT',100),(2,'Bob','HR',90),(3,'Cy','IT',80);
+CREATE VIEW v_it AS SELECT id, name, salary FROM emp WHERE dept='IT';
+CREATE VIEW v_all AS SELECT id AS emp_id, name, dept FROM emp;
+CREATE VIEW v_j AS SELECT e.id, e.name FROM emp e JOIN emp f ON f.id = e.id;
+`
+const log = () => values('SELECT what FROM log ORDER BY n').map((r) => r[0])
+
+describe('INSTEAD OF triggers on views (lesson 13: when the view says no)', () => {
+  beforeEach(async () => {
+    await ok(EMP2)
+  })
+  it('INSERT: the trigger runs in the statement\'s place; inserted holds the columns the view lists, NULL for the rest (not the base default)', async () => {
+    await ok("CREATE TRIGGER t_ins ON v_it INSTEAD OF INSERT AS BEGIN DECLARE @n int = (SELECT COUNT(*) FROM inserted); PRINT 'instead insert ' + CAST(@n AS varchar); INSERT log(what) SELECT 'ins ' + name + ' ' + ISNULL(CAST(salary AS varchar), 'NULL') FROM inserted; END")
+    const a = await ok("INSERT v_it(id, name, salary) VALUES (4, 'Di', 70), (5, 'Ed', 60)")
+    expect(texts(a)[0]).toBe('instead insert 2')
+    await ok("INSERT v_it(id, name) VALUES (6, 'Fy')")
+    await ok('INSERT v_it(id, name) SELECT id + 100, name FROM emp WHERE id <= 2')
+    expect(values('SELECT id FROM emp ORDER BY id')).toEqual([[1], [2], [3]])
+    expect(log()).toEqual(['ins Di 70', 'ins Ed 60', 'ins Fy NULL', 'ins Ana NULL', 'ins Bob NULL'])
+  })
+  it('UPDATE: deleted holds the old rows, inserted the new ones; nothing changes unless the trigger does it; UPDATE(col) and @@ROWCOUNT work', async () => {
+    await ok("CREATE TRIGGER t_upd ON v_all INSTEAD OF UPDATE AS BEGIN INSERT log(what) SELECT 'upd ' + CAST(d.emp_id AS varchar) + ' ' + d.name + '->' + i.name FROM deleted d JOIN inserted i ON i.emp_id = d.emp_id; IF UPDATE(name) PRINT 'name touched'; END")
+    const r = await ok("UPDATE v_all SET name = name + '!' WHERE dept = 'IT'")
+    expect(texts(r)).toContain('name touched')
+    expect(log()).toEqual(['upd 1 Ana->Ana!', 'upd 3 Cy->Cy!'])
+    expect(values('SELECT name FROM emp ORDER BY id')).toEqual([['Ana'], ['Bob'], ['Cy']])
+    await ok('UPDATE v_all SET emp_id = emp_id + 10 WHERE emp_id = 1')
+    expect(log().length).toBe(2)
+    const c = await ok("DECLARE @r int; UPDATE v_all SET name = 'q' WHERE emp_id = 1; SET @r = @@ROWCOUNT; PRINT @r")
+    expect(texts(c).at(-1)).toBe('1')
+    // a view the trigger is not on still changes the table
+    await ok('UPDATE v_it SET salary = 1 WHERE id = 1')
+    expect(values('SELECT salary FROM emp WHERE id = 1')).toEqual([[1]])
+  })
+  it('DELETE: the manual way to make a view updatable; a statement that matches nothing still fires the trigger', async () => {
+    await ok("CREATE TRIGGER t_del ON v_it INSTEAD OF DELETE AS BEGIN INSERT log(what) SELECT 'del ' + name + ' ' + CAST(salary AS varchar) FROM deleted; DELETE emp WHERE id IN (SELECT id FROM deleted); END")
+    await ok('DELETE v_it WHERE salary < 100')
+    expect(values('SELECT id FROM emp ORDER BY id')).toEqual([[1], [2]])
+    await ok('DELETE v_it WHERE id = 99')
+    expect(log()).toEqual(['del Cy 80'])
+  })
+  it('the trigger\'s own statement on the view is the plain one (no second firing), and the base table\'s AFTER trigger fires only for what reaches the table', async () => {
+    await ok("CREATE TRIGGER t_emp ON emp AFTER INSERT, UPDATE, DELETE AS INSERT log(what) VALUES ('emp after ' + CAST((SELECT COUNT(*) FROM inserted) AS varchar) + '/' + CAST((SELECT COUNT(*) FROM deleted) AS varchar))")
+    await ok("CREATE TRIGGER t_ins ON v_it INSTEAD OF INSERT AS BEGIN INSERT v_it(id, name, salary) SELECT id, name, salary FROM inserted; INSERT log(what) VALUES ('instead done'); END")
+    await ok("INSERT v_it(id, name, salary) VALUES (4, 'Di', 70)")
+    expect(log()).toEqual(['emp after 1/0', 'instead done'])
+    expect(values('SELECT id FROM emp WHERE id = 4')).toEqual([[4]])
+    // INSTEAD OF on the view, nothing written: the base table's trigger stays quiet
+    await ok("CREATE OR ALTER TRIGGER t_ins ON v_it INSTEAD OF INSERT AS PRINT 'swallowed'")
+    await ok("INSERT v_it(id, name, salary) VALUES (5, 'Ed', 60)")
+    expect(log()).toEqual(['emp after 1/0', 'instead done'])
+  })
+  it('only INSTEAD OF on a view (AFTER / FOR: Msg 8197); a second one for an event: Msg 2111; works on a join view too', async () => {
+    expect(await failure("CREATE TRIGGER t_in2 ON v_it FOR INSERT AS PRINT 'x'")).toContain("The object 'v_it' does not exist or is invalid for this operation.")
+    expect(await failure("CREATE TRIGGER t_in3 ON v_it AFTER UPDATE AS PRINT 'x'")).toMatch(msg(8197))
+    await ok("CREATE TRIGGER t_j ON v_j INSTEAD OF DELETE AS PRINT 'bad'")
+    expect(texts(await ok('DELETE v_j WHERE id = 1'))).toContain('bad')
+    await ok("CREATE TRIGGER t_j1 ON v_j INSTEAD OF INSERT AS PRINT 'ins j'")
+    const r = await failure("CREATE TRIGGER t_j2 ON v_j INSTEAD OF INSERT AS PRINT 'again'")
+    expect(r).toMatch(msg(2111))
+    expect(r).toContain("on view 'v_j'")
+    expect(values('SELECT count(*) FROM emp')).toEqual([[3]])
+  })
+  it('DISABLE TRIGGER lets the statement through to the table; DROP VIEW takes its triggers along; DROP TABLE leaves the view\'s', async () => {
+    await ok("CREATE TRIGGER t_ins ON v_it INSTEAD OF INSERT AS PRINT 'x'")
+    await ok('DISABLE TRIGGER t_ins ON v_it')
+    await ok("INSERT v_it(id, name, salary) VALUES (7, 'Gy', 7)")
+    expect(values('SELECT id FROM emp WHERE id = 7')).toEqual([[7]])
+    await ok('ENABLE TRIGGER t_ins ON v_it')
+    expect(texts(await ok("INSERT v_it(id, name, salary) VALUES (8, 'Hy', 8)"))).toContain('x')
+    await ok('DROP TABLE emp')
+    expect(values("SELECT key FROM lab_sys.routines WHERE kind = 'trigger'")).toEqual([['t_ins']])
+    await ok('DROP VIEW v_it')
+    expect(values("SELECT key FROM lab_sys.routines WHERE kind = 'trigger'")).toEqual([])
+  })
+})
