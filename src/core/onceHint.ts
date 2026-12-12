@@ -1,6 +1,6 @@
 // Hints shown once in a browser. Without localStorage (private mode, blocked) they just come back next visit.
 
-export type HintId = 'auto-tsql' | 'text-size' | 'exam-tables' | 'practice-gate'
+export type HintId = 'auto-tsql' | 'text-size' | 'exam-tables'
 
 export const hintKey = (id: HintId) => `stratalab.hint.${id}`
 

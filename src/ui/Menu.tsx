@@ -12,7 +12,7 @@ export type MenuItem = [label: string, run: () => void, opts?: { disabled?: bool
  * with its right edge (or its left one, with `align="left"`). `at` is in window pixels (clientX/Y); under the workbench's zoom
  * (Aa, App.tsx) the menu's own pixels are larger, so the point and the window are divided by the zoom it is drawn at.
  */
-export function Menu({ items, close, danger = false, at, label, align = 'right' }: { items: MenuItem[]; close: () => void; danger?: boolean; at?: { x: number; y: number }; label?: string; align?: 'left' | 'right' }) {
+export function Menu({ items, close, danger = false, at, label, align = 'right', focusFirst = false, scroll = false }: { items: MenuItem[]; close: () => void; danger?: boolean; at?: { x: number; y: number }; label?: string; align?: 'left' | 'right'; /** the first item takes the focus when it opens (a menu opened from the keyboard) */ focusFirst?: boolean; /** a menu taller than the window scrolls inside itself */ scroll?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState(at)
   const [shift, setShift] = useState({ dx: 0, dy: 0 })
@@ -36,6 +36,9 @@ export function Menu({ items, close, danger = false, at, label, align = 'right' 
       window.removeEventListener('blur', close)
     }
   }, [close])
+  useEffect(() => {
+    if (focusFirst) ref.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus()
+  }, [focusFirst])
   useLayoutEffect(() => {
     if (!ref.current) return
     if (!at) {
@@ -53,6 +56,16 @@ export function Menu({ items, close, danger = false, at, label, align = 'right' 
     const { width, height } = ref.current.getBoundingClientRect()
     setPos({ x: Math.max(4, Math.min(at.x, innerWidth - width - 4)) / z, y: Math.max(4, Math.min(at.y, innerHeight - height - 4)) / z })
   }, [at, items])
+  /** Arrow keys, Home and End move between the items (Esc is handled above). */
+  const arrows = (e: React.KeyboardEvent) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
+    const all = [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])]
+    if (!all.length) return
+    e.preventDefault()
+    const now = all.indexOf(document.activeElement as HTMLElement)
+    const to = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : e.key === 'ArrowDown' ? (now + 1) % all.length : (now <= 0 ? all.length : now) - 1
+    all[to].focus()
+  }
   const last = items.length - 1
   const wide = items.some((i) => typeof i !== 'string' && !('heading' in i) && i[2]?.hint)
   return (
@@ -60,9 +73,10 @@ export function Menu({ items, close, danger = false, at, label, align = 'right' 
       ref={ref}
       role="menu"
       aria-label={label}
-      className={`${at ? 'fixed' : align === 'left' ? 'absolute left-0 top-9' : 'absolute right-0 top-7'} z-50 rounded-lg py-1 shadow-lg ${wide ? 'w-80 max-w-[calc(100vw_/_var(--root-zoom,1)_-_1.5rem)]' : 'min-w-56'}`}
+      className={`${at ? 'fixed' : align === 'left' ? 'absolute left-0 top-9' : 'absolute right-0 top-7'} z-50 rounded-lg py-1 shadow-lg ${scroll ? 'overflow-y-auto max-h-[calc((100vh_-_4.5rem)_/_var(--root-zoom,1))] ' : ''}${wide ? 'w-80 max-w-[calc(100vw_/_var(--root-zoom,1)_-_1.5rem)]' : 'min-w-56'}`}
       style={{ background: 'var(--panel)', border: '1px solid var(--line)', fontSize: 13, fontWeight: 400, letterSpacing: 0, color: 'var(--text)', ...(pos ? { left: pos.x, top: pos.y } : shift.dx || shift.dy ? { transform: `translate(${shift.dx}px, ${shift.dy}px)` } : {}) }}
       onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={arrows}
     >
       {items.map((item, i) =>
         item === 'separator' ? (

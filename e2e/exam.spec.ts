@@ -31,21 +31,17 @@ async function open(page: Page) {
   await expect(page.getByTestId('tsql-support')).toContainText("What works in Lab's T-SQL")
 }
 
-// Visible since v0.98.0 (owner 2026-12-06): Practice and Help list it, a switch at the top of both SQL books moves between them.
-test('T-SQL practice: in Practice and Help, a switch between the two books, the old link opens straight', async ({ page }) => {
+// Visible since v0.98.0 (owner 2026-12-06): the Practice menu lists it, a switch at the top of both SQL books moves between them.
+test('T-SQL practice: in the Practice menu, a switch between the two books, the old link opens straight', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1'))
   await page.goto('/')
   // the engine is ready once Practice works: the address listener (Back) is in place from then on
   await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeEnabled()
-  await page.getByRole('button', { name: 'Help', exact: true }).click()
-  const help = page.getByRole('menu')
-  await expect(help.getByRole('menuitem', { name: 'SQL for Analysis' })).toBeVisible()
-  await expect(help.getByRole('menuitem', { name: 'Database Development (T-SQL)' })).toBeVisible()
-  await help.getByRole('menuitem', { name: /Practice on the demo shop/ }).click()
-  const practice = page.getByRole('dialog', { name: 'Practice' })
-  await expect(practice.getByText('Database Development (T-SQL)')).toBeVisible()
-  await practice.getByText('Database Development (T-SQL)').click()
+  await page.getByRole('button', { name: 'Practice', exact: true }).click()
+  const menu = page.getByRole('menu', { name: 'Practice' })
+  await expect(menu.getByRole('menuitem', { name: /^SQL for Analysis/ })).toBeVisible()
+  await menu.getByRole('menuitem', { name: /^Database Development \(T-SQL\)/ }).click()
   await expect(page).toHaveURL(/#practice=exam/)
   const sw = page.getByTestId('sql-switch')
   await expect(sw.getByRole('button', { name: /^Database Development/ })).toHaveAttribute('aria-pressed', 'true')
@@ -87,25 +83,27 @@ test('each SQL practice entry opens its own book, also after the other one', asy
     localStorage.setItem('stratalab.welcome-seen', '1')
     localStorage.setItem('stratalab.sql-practice-choice', 'exam') // left by v0.98
   })
-  const fromHelp = async (name: string) => {
+  // Help > Practice opens the same menu (it is the way in on a phone, where the button is not in the header)
+  const fromHelp = async (name: RegExp) => {
     await page.goto('/')
     await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeEnabled()
     await page.getByRole('button', { name: 'Help', exact: true }).click()
-    await page.getByRole('menu').getByRole('menuitem', { name }).click()
+    await page.getByRole('menuitem', { name: 'Practice…' }).click()
+    await page.getByRole('menu', { name: 'Practice' }).getByRole('menuitem', { name }).click()
   }
-  const fromCard = async (title: string) => {
+  const fromMenu = async (name: RegExp) => {
     await page.goto('/')
     await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeEnabled()
     await page.getByRole('button', { name: 'Practice', exact: true }).click()
-    await page.getByRole('dialog', { name: 'Practice' }).getByText(title).click()
+    await page.getByRole('menu', { name: 'Practice' }).getByRole('menuitem', { name }).click()
   }
-  await fromCard('Database Development (T-SQL)')
+  await fromMenu(/^Database Development \(T-SQL\)/)
   await expect(page).toHaveURL(/#practice=exam/)
-  await fromCard('SQL for Analysis')
+  await fromMenu(/^SQL for Analysis/)
   await expect(page).toHaveURL(/#practice=sql/)
-  await fromHelp('Database Development (T-SQL)')
+  await fromHelp(/^Database Development \(T-SQL\)/)
   await expect(page).toHaveURL(/#practice=exam/)
-  await fromHelp('SQL for Analysis')
+  await fromHelp(/^SQL for Analysis/)
   await expect(page).toHaveURL(/#practice=sql/)
   expectNoErrors()
 })

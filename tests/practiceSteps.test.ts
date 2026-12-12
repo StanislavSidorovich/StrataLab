@@ -1,7 +1,7 @@
-// "One by one" on the practice pages: what a step holds, where a section opens, its address, and the note on leaving early.
+// "One by one" on the practice pages: what a step holds, where a section opens, its address, and the tip about solving a couple before moving on.
 import { describe, expect, it } from 'vitest'
-import { readMode, saveMode, solvedIn, startTask, stepsOf, suggestsStaying } from '../src/core/practiceSteps'
-import { emptyProgress, hashWithStep, hashWithoutPractice, practiceFromHash, practiceView, stepFromHash } from '../src/core/sqlPractice'
+import { readMode, saveMode, solvedIn, startTask, stepsOf, lockInTip } from '../src/core/practiceSteps'
+import { hashWithStep, hashWithoutPractice, practiceFromHash, practiceView, stepFromHash } from '../src/core/sqlPractice'
 import { SECTIONS } from '../src/data/examPrep'
 import { tasksOf } from '../src/data/practiceBook'
 
@@ -75,30 +75,24 @@ describe('the address of a step', () => {
   })
 })
 
-describe('the note on leaving a section early', () => {
-  const joins = { id: 'joins', taskIds: ['j1', 'j2', 'j3'] }
-  const groups = { id: 'groups', taskIds: ['g1'] }
-  const next = { id: 'next', taskIds: ['n1', 'n2'] }
-  const library = { id: 'library', taskIds: [] }
-  const p = (over: Partial<ReturnType<typeof emptyProgress>> = {}) => ({ ...emptyProgress(), ...over })
+describe('the tip about solving a couple before moving on', () => {
+  const joins = ['j1', 'j2', 'j3']
 
-  it('shows with fewer than two solved', () => {
-    expect(suggestsStaying(joins, next, p())).toBe(true)
-    expect(suggestsStaying(joins, next, p({ solved: ['j1'] }))).toBe(true)
-    expect(suggestsStaying(joins, next, p({ solved: ['j1', 'j3'] }))).toBe(false)
+  it('shows with fewer than two solved, counting them', () => {
+    expect(lockInTip(joins, [], false)).toEqual({ need: 2, done: 0 })
+    expect(lockInTip(joins, ['j1'], false)).toEqual({ need: 2, done: 1 })
+    expect(lockInTip(joins, ['j1', 'j3'], false)).toBeNull()
+  })
+  it('does not count solved tasks of other sections', () => {
+    expect(lockInTip(joins, ['x1', 'x2', 'x3'], false)).toEqual({ need: 2, done: 0 })
   })
   it('asks only for what a short section has', () => {
-    expect(suggestsStaying(groups, next, p())).toBe(true)
-    expect(suggestsStaying(groups, next, p({ solved: ['g1'] }))).toBe(false)
-    expect(suggestsStaying(library, next, p())).toBe(false)
+    expect(lockInTip(['g1'], [], false)).toEqual({ need: 1, done: 0 })
+    expect(lockInTip(['g1'], ['g1'], false)).toBeNull()
   })
-  it('stays quiet going back to a section already started, to a page of notes, or from a known section', () => {
-    expect(suggestsStaying(joins, next, p({ solved: ['n1'] }))).toBe(false)
-    expect(suggestsStaying(joins, next, p({ drafts: { n2: 'SELECT' } }))).toBe(false)
-    expect(suggestsStaying(joins, next, p({ failedAt: { n1: 1 } }))).toBe(false)
-    expect(suggestsStaying(joins, library, p())).toBe(false)
-    expect(suggestsStaying(joins, next, p({ known: ['joins'] }))).toBe(false)
-    expect(suggestsStaying(joins, joins, p())).toBe(false)
+  it('is hidden for a known section and for one with no tasks', () => {
+    expect(lockInTip(joins, [], true)).toBeNull()
+    expect(lockInTip([], [], false)).toBeNull()
   })
 })
 

@@ -1,6 +1,6 @@
 // "One by one" on the practice pages: the topic's card on the left and one task on the right, the numbered switcher,
 // Prev / Next and Alt+arrows, the address of a step, the switch to the list and back, the card after the last task, the
-// note on leaving a section early, a narrow window, a phone, and no localStorage. On a 1366x768 screen the page itself
+// tip about solving a couple, the mode choice on All topics, the expected box's height, a narrow window, a phone, and no localStorage. On a 1366x768 screen the page itself
 // never scrolls: each column does. Fails on any console error.
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
@@ -157,10 +157,10 @@ test('Check counts once; the list and back; the card after the last task', async
   await expect(finish).toBeHidden()
   await next(page).click()
 
-  // on to the next section: one solved of two asked for, so the note comes first
+  // on to the next section: one solved of two asked for, and nothing holds the learner back
   await finish.getByTestId('finish-next-section').click()
-  await page.getByTestId('stay-notice').getByRole('button', { name: 'Go anyway' }).click()
   await expect(title(page)).toContainText('Subqueries · 1 /')
+  await expect(page.getByTestId('lock-in-tip')).toContainText('Tip: solve 2 here before moving on · 0/2')
   expectNoErrors()
 })
 
@@ -174,39 +174,101 @@ test('with every task solved the card says the section is done', async ({ page }
   await expect(page.getByTestId('step-finish')).toContainText(`Section done: ${n} / ${n}`)
   await shot(page, 'step-finish')
   await page.getByTestId('finish-next-section').click()
+  // the next section is not started: its own line says so, and the finished one has none
   await expect(title(page)).toContainText('Subqueries · 1 /')
-  await expect(page.getByTestId('stay-notice')).toHaveCount(0)
+  await expect(page.getByTestId('lock-in-tip')).toHaveText(/· 0\/2$/)
   expectNoErrors()
 })
 
-test('leaving a section with little solved: a note, never a block', async ({ page }) => {
+test('a section asks for two solved in a steady line, never a pop-up and never a block', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
-  const note = page.getByTestId('stay-notice')
+  const tip = page.getByTestId('lock-in-tip')
   await page.goto('/#practice=exam')
-  // from All topics: nothing to say
   await item(page, 'JOINs').click()
-  await expect(note).toHaveCount(0)
-  await item(page, 'Subqueries').click()
-  await expect(note).toContainText('Solve at least 2 tasks in JOINs to lock it in')
-  await expect(title(page)).toContainText('JOINs')
-  await shot(page, 'step-stay-notice')
-  // still free to work here
-  await next(page).click()
-  await expect(note).toHaveCount(0)
-  await item(page, 'Subqueries').click()
-  await note.getByRole('button', { name: 'Go anyway' }).click()
-  await expect(title(page)).toContainText('Subqueries')
-  // asked twice goes
-  await item(page, 'JOINs').click()
-  await item(page, 'JOINs').click()
-  await expect(title(page)).toContainText('JOINs')
+  await expect(tip).toHaveText('Tip: solve 2 here before moving on · 0/2')
+  await shot(page, 'step-lock-in-tip')
+  // leaving goes straight: no notice in this section, none in the next; the line is there in every section alike
   await item(page, 'GROUP BY').click()
-  await note.getByRole('button', { name: "Don't show again" }).click()
   await expect(title(page)).toContainText('GROUP BY')
-  await page.reload()
+  await expect(tip).toHaveText('Tip: solve 2 here before moving on · 0/2')
+  await expect(page.getByTestId('stay-notice')).toHaveCount(0)
   await item(page, 'Subqueries').click()
   await expect(title(page)).toContainText('Subqueries')
-  await expect(note).toHaveCount(0)
+  await expect(tip).toBeVisible()
+  expectNoErrors()
+})
+
+test('the line counts what is solved, and is gone once two are solved, and for a section marked known', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.addInitScript((ids) => localStorage.setItem('stratalab.exam-practice.v1', JSON.stringify({ solved: ids.slice(0, 2) })), JOIN_TASKS)
+  await page.goto('/#practice=exam&section=joins&t=1')
+  await expect(page.getByTestId('step-solved')).toHaveText(/^2 of \d+ solved$/)
+  await expect(page.getByTestId('lock-in-tip')).toHaveCount(0)
+  await page.goto('/#practice=exam&section=subqueries&t=1')
+  await expect(page.getByTestId('lock-in-tip')).toHaveText('Tip: solve 2 here before moving on · 0/2')
+  await page.addInitScript(() => localStorage.setItem('stratalab.exam-practice.v1', JSON.stringify({ known: ['subqueries'] })))
+  await page.reload()
+  await expect(title(page)).toContainText('Subqueries')
+  await expect(page.getByTestId('lock-in-tip')).toHaveCount(0)
+  expectNoErrors()
+})
+
+test('All topics has the same switch; a section opens in the chosen view from its Start / Continue', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.goto('/#practice=sql')
+  // SQL for Analysis opens as a list by default; the switch on All topics sets how a section opens
+  const overview = page.getByRole('group', { name: 'How a section opens' })
+  await expect(overview.getByRole('button', { name: 'All tasks in section' })).toHaveAttribute('aria-pressed', 'true')
+  const header = page.locator('[data-practice-scroll] > header')
+  const startBox = (await header.boundingBox())!
+  await overview.getByRole('button', { name: 'One by one' }).click()
+  await expect(overview.getByRole('button', { name: 'One by one' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByTestId('section-start').first().scrollIntoViewIfNeeded()
+  await expect(page.getByTestId('section-start').first()).toHaveText(/^Start/)
+  await page.getByTestId('section-start').first().click()
+  await expect(title(page)).toContainText('· 1 /')
+  // the header is as tall in a section as on All topics
+  expect(Math.abs((await header.boundingBox())!.height - startBox.height)).toBeLessThan(4)
+  await page.getByRole('button', { name: 'All topics' }).first().click()
+  // the other way: a section opens as a list
+  await page.getByRole('group', { name: 'How a section opens' }).getByRole('button', { name: 'All tasks in section' }).click()
+  await page.getByTestId('section-start').nth(1).click()
+  await expect(title(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'All tasks in section' })).toHaveAttribute('aria-pressed', 'true')
+  expectNoErrors()
+})
+
+test('a started section says Continue; a section with no tasks has no Start', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.addInitScript((ids) => localStorage.setItem('stratalab.exam-practice.v1', JSON.stringify({ solved: ids.slice(0, 1) })), JOIN_TASKS)
+  await page.goto('/#practice=exam')
+  const joins = page.locator('[data-section="joins"]')
+  await expect(joins.getByTestId('section-start')).toHaveText(/^Continue/)
+  await expect(page.locator('[data-section="select-null"]').getByTestId('section-start')).toHaveText(/^Start/)
+  // The library holds notes only
+  await expect(page.locator('[data-section="library"]').getByTestId('section-start')).toHaveCount(0)
+  await joins.getByTestId('section-start').click()
+  await expect(title(page)).toContainText('JOINs')
+  expectNoErrors()
+})
+
+test('the expected rows and the task take their own height: no empty framed box under them', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.setViewportSize({ width: 1600, height: 1200 })
+  await page.goto('/#practice=exam&at=select-null')
+  await expect(title(page)).toContainText('· 1 /')
+  const expected = page.getByTestId('expected-rows').first()
+  await expect(expected).toBeVisible()
+  const task = (await tasks(page).boundingBox())!
+  const column = (await page.locator('[data-practice-scroll]').boundingBox())!
+  // the card ends well above the window's bottom, so what is left is page background; Expected ends with its last row
+  expect(task.y + task.height).toBeLessThan(column.y + column.height - 40)
+  const rows = await expected.locator('tbody tr').count()
+  expect(rows).toBeGreaterThan(0)
+  const box = (await expected.boundingBox())!
+  const lastRow = (await expected.locator('tbody tr').last().boundingBox())!
+  expect(box.y + box.height - (lastRow.y + lastRow.height)).toBeLessThan(40)
+  await shot(page, 'step-natural-height')
   expectNoErrors()
 })
 

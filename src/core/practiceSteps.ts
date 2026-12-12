@@ -1,6 +1,5 @@
 // "One by one" on the practice pages: one task of a section per screen, with the note it needs. The rules of what a
-// step holds, where a section opens, and when to suggest staying a little longer. The page is src/ui/PracticeBook.tsx.
-import type { PracticeProgress, SectionTasks } from './sqlPractice'
+// step holds, where a section opens, and the tip about solving a couple before moving on. The page is src/ui/PracticeBook.tsx.
 
 export interface PracticeStep {
   /** the task's place in the section's blocks */
@@ -31,18 +30,19 @@ export function startTask(taskIds: readonly string[], solved: readonly string[],
 
 export const solvedIn = (taskIds: readonly string[], solved: readonly string[]) => taskIds.filter((t) => solved.includes(t)).length
 
-/** Tasks to solve in a section before leaving it goes without a word. */
+/** Tasks to solve in a section before moving on: the line under the section's title asks for this many. */
 export const LOCK_IN = 2
 
 /**
- * Whether to suggest staying: going from one section to another with fewer than two solved here (all, if it has fewer).
- * Never for a section marked known, towards a section with nothing to solve, or back to one already started.
+ * The quiet line at the top of a section shown one by one: "Tip: solve 2 here before moving on · 0/2". Null (no line) once
+ * enough are solved (two, or all if the section has fewer), for a section marked known, and for one with nothing to solve.
+ * It is only a line: nothing here stops the learner from going anywhere.
  */
-export function suggestsStaying(from: SectionTasks, to: SectionTasks, p: PracticeProgress): boolean {
-  if (from.id === to.id || !to.taskIds.length || p.known.includes(from.id)) return false
-  if (solvedIn(from.taskIds, p.solved) >= Math.min(LOCK_IN, from.taskIds.length)) return false
-  const started = p.known.includes(to.id) || to.taskIds.some((t) => p.solved.includes(t) || p.drafts[t] !== undefined || p.failedAt[t] !== undefined || p.peeked.includes(t) || !!p.hints[t])
-  return !started
+export function lockInTip(taskIds: readonly string[], solved: readonly string[], known: boolean): { need: number; done: number } | null {
+  if (known || !taskIds.length) return null
+  const need = Math.min(LOCK_IN, taskIds.length)
+  const done = solvedIn(taskIds, solved)
+  return done >= need ? null : { need, done }
 }
 
 export type PracticeMode = 'step' | 'list'

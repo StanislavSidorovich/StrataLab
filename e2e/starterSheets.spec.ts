@@ -1,4 +1,4 @@
-// Free-practice starter sheets: Help > Free practice opens a T-SQL tab with the tasks as comments; a second click focuses the
+// Free-practice starter sheets: Practice > Free practice on the workbench opens a T-SQL tab with the tasks as comments; a second click focuses the
 // same tab; Ctrl+Enter in the room under task 1 gives the rows the sheet states; Reset puts the text back; #sheet= opens one.
 // Fails on any console error or uncaught page error. The answers' row counts are tested against the engine in tests/starterSheets.test.ts.
 import { expect, test, type Page } from '@playwright/test'
@@ -12,9 +12,9 @@ function watchErrors(page: Page) {
   return () => expect(errors, 'console errors and page errors').toEqual([])
 }
 
-async function helpItem(page: Page, name: string) {
-  await page.getByRole('button', { name: 'Help', exact: true }).click()
-  await page.getByRole('menuitem', { name }).click()
+async function helpItem(page: Page, name: string | RegExp) {
+  await page.getByRole('button', { name: 'Practice', exact: true }).click()
+  await page.getByRole('menu', { name: 'Practice' }).getByRole('menuitem', { name }).click()
 }
 
 test('free practice: library sheet opens once, task 1 runs under the cursor, Reset restores the text', async ({ page }) => {
@@ -23,12 +23,12 @@ test('free practice: library sheet opens once, task 1 runs under the cursor, Res
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeEnabled()
 
-  await helpItem(page, 'Free practice: library')
+  await helpItem(page, /^Library sheet/)
   const tab = page.getByText('Free practice: library', { exact: true })
   await expect(tab.first()).toBeVisible()
   await expect(page.locator('.cm-content')).toContainText('Free practice · the library')
   // the same entry again: the same tab, not a second one
-  await helpItem(page, 'Free practice: library')
+  await helpItem(page, /^Library sheet/)
   await expect(page.getByText('Free practice: library', { exact: true })).toHaveCount(1)
 
   // task 1 stands for 3 rows: type its answer in the room under it and run only that query
@@ -42,7 +42,7 @@ test('free practice: library sheet opens once, task 1 runs under the cursor, Res
 
   // Reset: asks, then the original text is back (the typed answer is gone)
   page.once('dialog', (d) => void d.accept())
-  await helpItem(page, 'Reset free-practice sheet…')
+  await helpItem(page, 'Reset this sheet…')
   await expect(page.locator('.cm-content')).not.toContainText('published_year < 2015;\n')
   await expect(page.locator('.cm-content')).toContainText('More task sets coming soon')
   expectNoErrors()

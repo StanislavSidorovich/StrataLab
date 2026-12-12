@@ -1,16 +1,17 @@
 // The parts of "One by one" on the practice pages (one task per screen, in two columns: the topic's card on the left,
 // the task on the right): the task's header with the numbered switcher and Prev / Next beside it, the card after the last
-// task, the switch between the two views, the note shown when leaving a section early, and "Course coverage".
+// task, the switch between the two views, the tip about solving a couple before moving on, and "Course coverage".
 // Rules in src/core/practiceSteps.ts.
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, PieChart, X } from 'lucide-react'
-import { LOCK_IN, type PracticeMode } from '../core/practiceSteps'
+import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, PieChart } from 'lucide-react'
+import type { PracticeMode } from '../core/practiceSteps'
 import { LEVEL_NAMES, levelLabel, type PracticeLevel, type PracticeTaskCell } from '../data/practiceBook'
 import './practiceSteps.css'
 
-export function ViewSwitch({ mode, onMode }: { mode: PracticeMode; onMode: (m: PracticeMode) => void }) {
+/** One by one | All tasks in section. On All topics (`overview`) it sets how a section opens. */
+export function ViewSwitch({ mode, onMode, overview = false }: { mode: PracticeMode; onMode: (m: PracticeMode) => void; overview?: boolean }) {
   return (
-    <div role="group" aria-label="How to show this section" className="ps-switch">
+    <div role="group" aria-label={overview ? 'How a section opens' : 'How to show this section'} className="ps-switch" title={overview ? 'How a section opens when you start it' : undefined}>
       {(
         [
           ['step', 'One by one'],
@@ -106,7 +107,7 @@ const once = (go: () => void) => (e: React.MouseEvent) => {
 }
 
 /** "Joins · 3 / 8", the tasks by number (solved ones ticked), and how many are solved. */
-export function StepHeader({ title, index, tasks, solved, onTask, nav, children }: { title: string; index: number; tasks: PracticeTaskCell[]; /** one per task */ solved: boolean[]; onTask: (i: number) => void; nav: StepNav; children?: React.ReactNode }) {
+export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, children }: { title: string; index: number; tasks: PracticeTaskCell[]; /** one per task */ solved: boolean[]; onTask: (i: number) => void; nav: StepNav; /** the quiet line under the title while fewer than the needed are solved; never blocks anything */ tip?: { need: number; done: number } | null; children?: React.ReactNode }) {
   const total = solved.length
   const levels = tasks.some((t) => t.level)
   const done = solved.filter(Boolean).length
@@ -117,6 +118,11 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, children 
           {title} · {Math.min(index + 1, total)} / {total}
         </h2>
         {children}
+        {tip && (
+          <span className="ps-tip" data-testid="lock-in-tip">
+            Tip: solve {tip.need} here before moving on · {tip.done}/{tip.need}
+          </span>
+        )}
         {levels && <LevelLegend />}
       </div>
       <div className="ps-row">
@@ -208,29 +214,6 @@ export function FinishCard({ solved, total, nextSection, onUnsolved, onAll, free
           </button>
         )}
       </div>
-    </div>
-  )
-}
-
-/** Leaving a section with little solved: a suggestion, never a block. */
-export function StayNotice({ title, total, onGo, onNever, onClose }: { title: string; total: number; onGo: () => void; onNever: () => void; onClose: () => void }) {
-  const need = Math.min(LOCK_IN, total)
-  return (
-    <div className="basis-full flex justify-end" role="status" data-testid="stay-notice">
-      <span className="ps-notice">
-        <span>
-          Solve at least {need} task{need === 1 ? '' : 's'} in {title} to lock it in
-        </span>
-        <button type="button" className="btn" onClick={onGo}>
-          Go anyway
-        </button>
-        <button type="button" className="btn btn-ghost" onClick={onNever}>
-          Don't show again
-        </button>
-        <button type="button" className="p-1" onClick={onClose} aria-label="Stay in this section">
-          <X size={13} />
-        </button>
-      </span>
     </div>
   )
 }

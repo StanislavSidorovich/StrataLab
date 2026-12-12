@@ -12,8 +12,8 @@ import type { Table } from 'apache-arrow'
 import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
 import { create } from 'zustand'
 import { PracticeNav } from './PracticeNav'
-import { CoverageButton, ExampleButton, FinishCard, LevelTag, StayNotice, StepHeader, ViewSwitch, type StepNav } from './PracticeSteps'
-import { readMode, saveMode, solvedIn, startTask, stepsOf, suggestsStaying, type PracticeMode } from '../core/practiceSteps'
+import { CoverageButton, ExampleButton, FinishCard, LevelTag, StepHeader, ViewSwitch, type StepNav } from './PracticeSteps'
+import { readMode, saveMode, lockInTip, solvedIn, startTask, stepsOf, type PracticeMode } from '../core/practiceSteps'
 import { ExpectedRows, ResultCompare } from './ResultCompare'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
 import type { Output } from '../core/ipynb'
@@ -48,6 +48,7 @@ import { checkExamWrite, restoreExam, runExam, useExamTables } from './examRun'
 import { CourseScriptStrip, openCourseScript } from './CourseScriptDialog'
 import { StartOver } from './StartOver'
 import { hintSeen, markHintSeen } from '../core/onceHint'
+import { PRACTICE_NAMES, readLastPractice, writeLastPractice } from '../core/practiceLast'
 import { TsqlSupportPanel, UnsupportedLink } from './TsqlSupport'
 
 const LINE = 20
@@ -268,6 +269,25 @@ const EXAM_ENGINE: BookEngine = {
 }
 
 const ENGINES: Record<BookKind, BookEngine> = { sql: SQL_ENGINE, python: PY_ENGINE, exam: EXAM_ENGINE }
+
+/** The first row of the Practice menu: the practice opened last, with the section it was left in and how much of it is solved. */
+export function practiceContinue(): { label: string; open: () => void } | null {
+  const last = readLastPractice()
+  if (!last) return null
+  const name = PRACTICE_NAMES[last.kind]
+  if (last.kind === 'powerbi') return { label: name, open: () => openPracticeBook('powerbi') }
+  const engine = ENGINES[last.kind]
+  const section = engine.tasks.find((s) => s.id === last.at)
+  const solved = engine.useProgress.getState().solved
+  // a section that is gone (renamed, removed) or the overview: the book as a whole
+  if (!section) {
+    const all = engine.tasks.flatMap((s) => s.taskIds)
+    return { label: `${name} · ${solvedIn(all, solved)}/${all.length}`, open: () => openPracticeBook(last.kind) }
+  }
+  const title = engine.sections.find((s) => s.id === section.id)?.title ?? section.id
+  const count = section.taskIds.length ? ` ${solvedIn(section.taskIds, solved)}/${section.taskIds.length}` : ''
+  return { label: `${name} · ${title}${count}`, open: () => openPracticeBook(last.kind, section.id) }
+}
 
 const BookContext = createContext<BookEngine>(SQL_ENGINE)
 /** One task per screen: its cell starts a line shorter, so more tasks fit without scrolling. */
@@ -1395,7 +1415,7 @@ function TablesPane({ tables: { block, open, toggle }, text }: { tables: { block
   )
 }
 
-function SectionView({ section, onNext, chosen, step, tables }: { section: PracticeSection; onNext: (id: string) => void; /** set while this is the one topic shown; a new object each time the learner is brought here */ chosen: object | null; /** one task per screen */ step?: StepView; /** one task per screen: the tables, in the topic's column */ tables?: { block: PracticeTables; open: boolean; toggle: () => void } }) {
+function SectionView({ section, onNext, chosen, step, tables, onStart }: { section: PracticeSection; onNext: (id: string) => void; /** set while this is the one topic shown; a new object each time the learner is brought here */ chosen: object | null; /** one task per screen */ step?: StepView; /** one task per screen: the tables, in the topic's column */ tables?: { block: PracticeTables; open: boolean; toggle: () => void }; /** All topics: opens this section in the chosen view */ onStart?: () => void }) {
   const book = useBook()
   const sheet = sheetOfBook(book.kind)
   const freeSheet = sheet ? () => void openSheet(sheet) : undefined
@@ -1438,7 +1458,7 @@ function SectionView({ section, onNext, chosen, step, tables }: { section: Pract
   return (
     <section id={`section-${section.id}`} data-section={section.id} className={step ? 'ps-grid' : 'space-y-4'} style={{ scrollMarginTop: 64 }}>
       {step ? (
-        <StepHeader title={section.title} index={step.index} tasks={tasks} solved={tasks.map((t) => solvedIds.includes(t.id))} onTask={step.to} nav={step}>
+        <StepHeader title={section.title} index={step.index} tasks={tasks} solved={tasks.map((t) => solvedIds.includes(t.id))} onTask={step.to} nav={step} tip={lockInTip(tasks.map((t) => t.id), solvedIds, known)}>
           {coverage}
         </StepHeader>
       ) : (
@@ -1452,6 +1472,11 @@ function SectionView({ section, onNext, chosen, step, tables }: { section: Pract
           <span style={{ color: 'var(--muted)' }}>{section.n}</span> {section.title}
         </h2>
         {coverage}
+        {onStart && tasks.length > 0 && (
+          <button className="btn btn-primary" onClick={onStart} data-testid="section-start">
+            {solved > 0 ? 'Continue' : 'Start'} <ArrowRight size={14} />
+          </button>
+        )}
         {tasks.length > 0 && !known && (
           <button className="btn btn-ghost" onClick={() => onNext(tasks[tasks.length - 1].id)} title="Jump to this section's hardest task. Solve it to skip the rest.">
             <Target size={14} /> Test me
@@ -1535,6 +1560,10 @@ interface View extends PracticeView {
 
 export function PracticeBookPage() {
   const kind = useLab((s) => s.practiceBook)
+  // the Practice menu's Continue row: the book, and below (in Page) the section
+  useEffect(() => {
+    if (kind === 'powerbi') writeLastPractice('powerbi', null)
+  }, [kind])
   if (!kind) return null
   if (kind === 'powerbi') return <PowerBiPracticePage />
   return (
@@ -1615,11 +1644,11 @@ function Page() {
   }
   const [view, setView] = useState<View>(() => resolve(first, mode))
   const topic = view.topic
+  // the Practice menu's Continue row: this book, and the section the learner is in
+  useEffect(() => writeLastPractice(book.kind, topic), [book.kind, topic])
   const topicIds = idsOf(topic)
   const stepping = mode === 'step' && topicIds.length > 0
   const stepIndex = view.done ? topicIds.length : Math.max(0, topicIds.indexOf(view.task ?? ''))
-  /** leaving a section with little solved: where the learner was going */
-  const [staying, setStaying] = useState<string | null>(null)
   const [tablesOpen, setTablesOpen] = useState(false)
   // Once, on the first visit to the exam page: what the Tables button gives. In the header's own row, so it covers nothing.
   const [tablesHint, setTablesHint] = useState(() => book.kind === 'exam' && !hintSeen('exam-tables'))
@@ -1649,17 +1678,10 @@ function Page() {
     // the same topic again (a double click, Prev and Next) adds nothing to the history
     if (to.topic === topic) history.replaceState(null, '', url)
     else history.pushState(null, '', url)
-    setStaying(null)
     setView(next)
   }
-  /** To another topic by the list or the arrows. With little solved in this one, a note says so first; it never blocks. */
-  const goTopic = (id: string | null) => {
-    const from = SECTION_TASKS.find((s) => s.id === topic)
-    const to = SECTION_TASKS.find((s) => s.id === id)
-    // asked twice is an answer; a phone has no room for the note
-    if (from && to && staying === null && !hintSeen('practice-gate') && !window.matchMedia('(max-width: 767px)').matches && suggestsStaying(from, to, useProgress.getState())) return setStaying(to.id)
-    go({ topic: id })
-  }
+  /** To another topic by the list or the arrows. Never held back: the tip in the section's header only says how much to solve. */
+  const goTopic = (id: string | null) => go({ topic: id })
   const switchMode = (m: PracticeMode) => {
     saveMode(book.kind, m)
     setMode(m)
@@ -1692,7 +1714,6 @@ function Page() {
       const m = asked.step ? 'step' : modeNow.current
       const next = resolve({ ...asked, moved: true }, m)
       setMode(m)
-      setStaying(null)
       // an old link to the task on screen changes nothing to see, but the address still takes this view's form
       history.replaceState(null, '', location.pathname + location.search + addressOf(next, m))
       setView((v) => (v.topic === next.topic && v.task === next.task ? v : next))
@@ -1795,7 +1816,6 @@ function Page() {
     onUnsolved: () => go({ topic, task: startTask(topicIds, useProgress.getState().solved) ?? undefined }),
     onAll: () => go({ topic: null }),
   }
-  const staySection = staying && inTopic && SECTIONS.find((s) => s.id === inTopic.id)
 
   return (
     <MenuContext.Provider value={openMenu}>
@@ -1860,7 +1880,7 @@ function Page() {
           {inTopic ? (
             // a section: the same row in both views (the switch, the section, how much of it is solved), so the header never jumps
             <div className="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0" data-testid="section-head">
-              {inTopic.taskIds.length > 0 && <ViewSwitch mode={mode} onMode={switchMode} />}
+              <ViewSwitch mode={mode} onMode={switchMode} />
               <span className="font-semibold min-w-0 break-words">
                 <span style={{ color: 'var(--muted)' }}>{inTopicSection?.n}</span> {inTopicSection?.title}
               </span>
@@ -1869,16 +1889,12 @@ function Page() {
               </span>
             </div>
           ) : (
-            <div className={`flex-1 ${book.subtitle ? 'min-w-[min(100%,28rem)]' : 'min-w-[10rem]'}`}>
-              <div className="font-semibold">{book.title}</div>
-              {book.subtitle && (
-                <div style={{ fontSize: 12, lineHeight: 1.35 }} data-testid="practice-subtitle">
-                  {book.subtitle}
-                </div>
-              )}
-              <div style={{ color: 'var(--muted)', fontSize: 12 }} data-testid="practice-counter">
-                All topics {counts.solved} / {total} solved · {counts.known} known · {counts.left} left
-              </div>
+            // All topics: the same row (the switch says how a section opens, the book, how much is solved), so the header is as tall as in a section
+            <div className="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0" data-testid="section-head">
+              <ViewSwitch mode={mode} onMode={switchMode} overview />
+              <span style={{ color: 'var(--muted)', fontSize: 12.5 }} data-testid="practice-counter" title={`All topics ${counts.solved} / ${total} solved · ${counts.known} known · ${counts.left} left`}>
+                {counts.solved} / {total} solved · {counts.known} known
+              </span>
             </div>
           )}
           {/* one group: when the title leaves no room, the buttons move under it together */}
@@ -1917,18 +1933,6 @@ function Page() {
             <X size={16} />
           </button>
           </div>
-          {staySection && (
-            <StayNotice
-              title={staySection.title}
-              total={topicIds.length}
-              onGo={() => go({ topic: staying })}
-              onNever={() => {
-                markHintSeen('practice-gate')
-                go({ topic: staying })
-              }}
-              onClose={() => setStaying(null)}
-            />
-          )}
           {tablesHint && tablesBlock && !topic && (
             <div className="basis-full flex justify-end" role="note" data-testid="tables-hint">
               <span className="flex items-center gap-1.5 rounded-md pl-2.5 pr-1 py-0.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--accent)', fontSize: 12.5 }}>
@@ -1957,6 +1961,13 @@ function Page() {
           {!stepping && <RecallSearch id="narrow" />}
         </div>
         <div className={stepping ? 'ps-fill max-w-7xl mx-auto px-3 py-2' : 'max-w-5xl mx-auto px-4 py-4 space-y-8'}>
+          {/* the two SQL books name themselves in the cards above; the title is not in the header, so that it stays one row like a section's */}
+          {!topic && book.kind !== 'sql' && book.kind !== 'exam' && <h1 className="m-0 text-lg font-semibold">{book.title}</h1>}
+          {!topic && book.subtitle && (
+            <p className={`m-0 ${READABLE}`} style={{ fontSize: 14, marginBottom: 6 }} data-testid="practice-subtitle">
+              {book.subtitle}
+            </p>
+          )}
           {!topic && (
             <p className={`m-0 ${READABLE}`} style={{ color: 'var(--muted)' }}>
               {book.intro}
@@ -1987,6 +1998,7 @@ function Page() {
                 onNext={toTask}
                 chosen={topic === s.id ? view : null}
                 step={stepping && topic === s.id ? stepView : undefined}
+                onStart={topic === null ? () => go({ topic: s.id }) : undefined}
                 tables={stepping && topic === s.id && tablesBlock ? { block: tablesBlock, open: tablesOpen, toggle: () => setTablesOpen(!tablesOpen) } : undefined}
               />
             </div>

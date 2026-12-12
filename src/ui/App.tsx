@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, ArrowLeft, Check, ChevronDown, Database, FileText, GraduationCap, SquareTerminal, HardDrive, HelpCircle, Loader2, Plus, RefreshCw, Share2, Table2, Upload, X, Zap } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Check, ChevronDown, Database, FileText, SquareTerminal, HardDrive, HelpCircle, Loader2, Plus, RefreshCw, Share2, Table2, Upload, X, Zap } from 'lucide-react'
 import { InsertMode, Sidebar, pickBackup, pickFilesFor } from './Sidebar'
 import { SqlEditor, runActive, runActiveAll, setActiveText } from './SqlEditor'
 import { downloadNotebook, forgetFile, openSqlFile, openSqlFiles, saveSqlFile } from './sqlFiles'
@@ -21,6 +21,7 @@ import { TsqlSupportDialog, openTsqlSupport } from './TsqlSupport'
 import { AboutDialog } from './AboutDialog'
 import { ShareDialog } from './ShareDialog'
 import { PracticeDialog, TaskBar } from './Practice'
+import { PracticeMenu } from './PracticeMenu'
 import { PracticeBookPage } from './PracticeBook'
 import { LessonPage } from './LessonPage'
 import { HomeworkPage } from './HomeworkPage'
@@ -36,12 +37,12 @@ import { checkForUpdates, updateCheckMessage, useUpdateReady } from '../pwa/regi
 import { memoryNote } from '../core/dbLock'
 import { takeDatabaseHere } from '../db/engine'
 import { engineLoadingLabel, engineLoadingShort } from './EngineLoading'
-import { closeTabs, currentPythonStarter, newPythonTab, newSqlQuery, openAiSettings, openPipeline, openPractice, openPracticeBook, returnToPractice, chooseSqlPractice, switchTabDialect, syncPythonPanelsForViewport, tabDialect, downloadBackup, duplicateTab, enqueueFiles, openAbout, openCatalog, openShare, openTables, openWelcome, pasteTable, pasteTableFromClipboard, renameTab, reopenClosedTab, updateNow, useLab } from './store'
+import { closeTabs, currentPythonStarter, newPythonTab, newSqlQuery, openAiSettings, openPracticeMenu, returnToPractice, switchTabDialect, syncPythonPanelsForViewport, tabDialect, downloadBackup, duplicateTab, enqueueFiles, openAbout, openCatalog, openShare, openTables, openWelcome, pasteTable, pasteTableFromClipboard, renameTab, reopenClosedTab, updateNow, useLab } from './store'
 import { AppearanceButton } from './Appearance'
 import { Menu, useLongPress, type MenuItem } from './Menu'
 import { tabsToClose } from '../core/tabs'
 import { lessonFromHash } from '../core/lesson'
-import { openSheet, resetSheet, restoreLibraryTables } from './starterSheets'
+import { openSheet } from './starterSheets'
 import { hashWithoutSheet, sheetFromHash } from '../core/starterSheets'
 import './lessonOrigin' // remembers the page a lesson opens from, for Exit lesson
 
@@ -372,18 +373,13 @@ function TablesSheet() {
 }
 
 function TopBar() {
-  const engine = useLab((s) => s.engine)
   const updateReady = useUpdateReady()
   return (
     <header className="h-12 shrink-0 flex items-center gap-1 sm:gap-3 px-2 sm:px-3" style={{ background: 'var(--panel)', borderBottom: '1px solid var(--line)' }}>
       <quaera-switcher app="lab" />
       <FileMenu />
-      {/* Not on a phone (its header is full): Help has Practice too. */}
-      <span className="hidden sm:contents">
-      <button className="btn btn-ghost" onClick={() => openPractice()} disabled={engine.status !== 'ready'} title="Practice: business questions on the demo shop, worked examples and tasks with a check of your answer and hints">
-        <GraduationCap size={15} /> Practice
-      </button>
-      </span>
+      {/* The button is not on a phone (its header is full): Help > Practice opens the same menu there. */}
+      <PracticeMenu />
       <div className="flex-1" />
       <EngineBadge />
       {/* The sidebar (with its catalog button) is hidden on a phone. */}
@@ -456,18 +452,9 @@ function HelpMenu() {
   const engineNotReady = useLab((s) => s.engine.status !== 'ready')
   const items: MenuItem[] = [
     ['How to use Quaera Lab', openWelcome],
-    ['Practice on the demo shop…', () => openPractice()],
-    ['SQL for Analysis', () => openPracticeBook('sql')],
-    ['Database Development (T-SQL)', () => chooseSqlPractice('exam')],
-    ['Free practice: library', () => void openSheet('library'), { disabled: engineNotReady }],
-    ['Free practice: demo shop', () => void openSheet('demo'), { disabled: engineNotReady }],
-    ['Restore library tables', () => void restoreLibraryTables(), { disabled: engineNotReady }],
-    ['Reset free-practice sheet…', resetSheet],
-    ['Python practice on Kaiyo Trading', () => openPracticeBook('python')],
+    ['Practice…', () => openPracticeMenu(), { disabled: engineNotReady }],
     ['Load your course script (T-SQL)…', () => openCourseScript()],
     ["What works in Lab's T-SQL", () => openTsqlSupport()],
-    ['Power BI practice on Kaiyo Trading', () => openPracticeBook('powerbi')],
-    ['Data pipeline on Kaiyo Trading', () => openPipeline('kaiyo-sellout')],
     'separator',
     ['AI helper (optional)…', () => openAiSettings(true)],
     ['Check for updates', () => void runUpdateCheck()],

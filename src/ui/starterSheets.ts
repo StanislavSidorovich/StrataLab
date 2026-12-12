@@ -51,17 +51,17 @@ export function openSheet(id: SheetId): Promise<void> {
   return job
 }
 
-/** Help > Reset free-practice sheet: the active tab, if it is a sheet, goes back to the original text (asks first when it differs). */
+/** Practice > Reset this sheet: the active tab, if it is a sheet, goes back to the original text (asks first when it differs). */
 export function resetSheet() {
   const { tabs, activeTab } = useLab.getState()
   const tab = tabs.find((t) => t.id === activeTab)
-  if (!tab?.sheet) return say('The active tab is not a free-practice sheet. Open one from Help > Free practice, then reset it.')
+  if (!tab?.sheet) return say('The active tab is not a free-practice sheet. Open one from Practice > Free practice on the workbench, then reset it.')
   const original = sheetText(tab.sheet)
   if (tab.sql !== original && !confirm('Put the original text of this sheet back? What you wrote in this tab is lost.')) return
   setActiveText(original)
 }
 
-/** Help > Restore library tables: the library as it was, for the sheet's tasks that change it. */
+/** Practice > Restore library tables: the library as it was, for the sheet's tasks that change it. */
 export async function restoreLibraryTables() {
   say('Restoring the library tables…')
   try {

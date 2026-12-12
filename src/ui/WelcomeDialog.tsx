@@ -3,7 +3,7 @@
 // for that), and again from the Help (?) menu in the header.
 import { useState } from 'react'
 import { BookOpen, Database, Download, FileUp, GraduationCap, HelpCircle, Library, Play, Store, X } from 'lucide-react'
-import { closeWelcome, enqueueFiles, hasDemoTables, openAndRun, openCatalog, openDmCycleInPython, openPracticeBook, showDemo, useLab } from './store'
+import { closeWelcome, enqueueFiles, hasDemoTables, openAndRun, openCatalog, openDmCycleInPython, chooseSqlPractice, openPracticeBook, showDemo, useLab } from './store'
 import { ACCEPT } from './Sidebar'
 import { AuthorLinks } from './AuthorLinks'
 import { WELCOME_SQL } from '../data/demo'
@@ -121,7 +121,8 @@ export function WelcomeDialog() {
               />
             </div>
             {/* On a phone the Practice button is not in the header: this is its way in (Help has it too). */}
-            <div className="rounded-lg p-3 mt-3 flex flex-col sm:flex-row sm:items-center gap-2" style={{ border: '1px solid var(--line)', background: 'var(--panel-2)' }}>
+            <div className="rounded-lg p-3 mt-3 flex flex-col gap-2" style={{ border: '1px solid var(--line)', background: 'var(--panel-2)' }}>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
               <div className="flex-1">
                 <div className="flex items-center gap-2 font-semibold"><GraduationCap size={18} style={{ color: 'var(--accent)' }} /> Practice on Kaiyo Trading</div>
                 <p style={{ color: 'var(--muted)' }}>Graded tasks with hints, from the first SELECT up: 127 in SQL, 108 in Python.</p>
@@ -129,6 +130,13 @@ export function WelcomeDialog() {
               <div className="flex gap-2">
                 <button className="btn flex-1 justify-center" onClick={start(() => openPracticeBook('sql'))}>SQL practice</button>
                 <button className="btn flex-1 justify-center" onClick={start(() => openPracticeBook('python'))}>Python practice</button>
+              </div>
+              </div>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-2" style={{ borderTop: '1px solid var(--line)' }}>
+                <p className="flex-1 m-0">
+                  <span className="font-semibold">Database Development (T-SQL)</span> <span style={{ color: 'var(--muted)' }}>Prep for the DBMS exam.</span>
+                </p>
+                <button className="btn justify-center" onClick={start(() => chooseSqlPractice('exam'))} data-testid="welcome-exam">T-SQL practice</button>
               </div>
             </div>
             <div className="rounded-lg p-3 mt-2 flex flex-col sm:flex-row sm:items-center gap-2" style={{ border: '1px solid var(--line)', background: 'var(--panel-2)' }}>

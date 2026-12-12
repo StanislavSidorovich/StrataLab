@@ -23,7 +23,6 @@ const EVERY = ['library', 'select-null', 'joins', 'subqueries', 'group-by', 'cha
 test.beforeEach(({ page }) => page.addInitScript(() => {
   try {
     localStorage.setItem('stratalab.practice-view.exam', 'list')
-    localStorage.setItem('stratalab.hint.practice-gate', '1')
   } catch {
     /* the walk without storage */
   }
@@ -36,7 +35,7 @@ test('a topic from the list: only it, in the address, counted; All topics and Ba
   await expect(section(page, 'library')).toBeVisible()
   expect(await shown(page)).toEqual(EVERY)
   await expect(page.getByTestId('all-topics')).toHaveAttribute('aria-current', 'true')
-  await expect(counter(page)).toContainText(/^All topics 0 \/ \d+ solved/)
+  await expect(counter(page)).toContainText(/^0 \/ \d+ solved · 0 known/)
   await expect(page.getByTestId('topic-pager')).toHaveCount(0)
 
   // a double click is one step in the history

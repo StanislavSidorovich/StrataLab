@@ -24,7 +24,6 @@ async function write(page: Page, task: Locator, code: string) {
 test.beforeEach(({ page }) => page.addInitScript(() => {
   try {
     localStorage.setItem('stratalab.practice-view.exam', 'list')
-    localStorage.setItem('stratalab.hint.practice-gate', '1')
   } catch {
     /* the walk without storage */
   }

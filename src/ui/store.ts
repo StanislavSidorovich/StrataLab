@@ -301,6 +301,8 @@ interface State {
   demoHidden: boolean
   /** the practice dialog (examples and tasks on the demo shop) is open */
   practiceOpen: boolean
+  /** the Practice menu in the top bar is open (Help > Practice opens it too) */
+  practiceMenu: boolean
   /** a sample dataset's guide (src/ui/Guide.tsx): its id, or null when closed */
   guide: string | null
   practice: PracticeProgress
@@ -537,6 +539,7 @@ export const useLab = create<State>(() => ({
   saveKind: null,
   demoHidden: initialDemoHidden(),
   practiceOpen: false,
+  practiceMenu: false,
   guide: null,
   practice: loadPractice(),
   checks: {},
@@ -3056,6 +3059,10 @@ export async function runPracticePython(code: string) {
 
 export function openPractice(open = true) {
   set({ practiceOpen: open })
+}
+
+export function openPracticeMenu(open = true) {
+  set({ practiceMenu: open })
 }
 
 /** The demo shop's tables must be there for examples and tasks (hidden is fine: queries work). */
