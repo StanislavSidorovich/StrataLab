@@ -566,5 +566,70 @@ INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on) VALUES (10, 3,
       ],
       why: 'This is a nested trigger. When one table has several AFTER triggers, their order is not guaranteed; SQL Server can fix the first and the last with `sp_settriggerorder`.',
     },
+    {
+      kind: 'task',
+      id: 'ex7-no-before',
+      title: 'BEFORE INSERT in SQL Server',
+      level: 'exam',
+      trap: 'SQL Server has no BEFORE trigger',
+      question:
+        'A MySQL course would write `CREATE TRIGGER exam.t ON exam.loans BEFORE INSERT AS …` to decide which rows of an INSERT get in. What does SQL Server do with that line, and what do you write instead?',
+      ordered: false,
+      hints: ['SQL Server knows two kinds of DML trigger. One runs after the change, the other in place of it.'],
+      solution: '',
+      choice: [
+        { text: 'It works as in MySQL: the trigger runs before the row is written', why: 'There is no BEFORE keyword in SQL Server.' },
+        { text: 'A syntax error. Only AFTER (also written FOR) and INSTEAD OF exist; write INSTEAD OF INSERT and insert the rows that pass', right: true, why: 'INSTEAD OF runs in place of the INSERT, so the rows you leave out are never written.' },
+        { text: 'A syntax error. Write AFTER INSERT, which runs before the row is written', why: 'AFTER runs when the row is already in the table. To refuse it you must undo it (ROLLBACK, or a DELETE).' },
+        { text: 'It is accepted but never fires until you run ENABLE TRIGGER', why: 'The statement is refused as a whole; no trigger is made.' },
+      ],
+      why: 'AFTER (or FOR, the same) runs once the change has been made; INSTEAD OF replaces it, and nothing is written unless the trigger writes it. That is the closest SQL Server comes to a BEFORE trigger.',
+    },
+    {
+      kind: 'task',
+      id: 'ex7-read-only',
+      title: 'Changing inserted',
+      level: 'exam',
+      trap: 'inserted and deleted are read-only',
+      question:
+        'An AFTER INSERT trigger on `exam.books` should lift every new price under 10 to 10. A student writes `UPDATE inserted SET price = 10 WHERE price < 10;` in it. What happens in SQL Server?',
+      ordered: false,
+      hints: ['Is `inserted` a table you can write to, or a picture of the rows the statement wrote?'],
+      solution: '',
+      choice: [
+        { text: 'The new books get price 10 in `exam.books`', why: '`inserted` is not the table; changing it, if it were allowed, would not reach the table.' },
+        { text: 'Only the copy in `inserted` changes; `exam.books` keeps the old price and nothing is said', why: 'SQL Server does not let you try: you get an error, not a silent no-op.' },
+        { text: 'An error: `inserted` and `deleted` cannot be updated. Update `exam.books`, joined to `inserted` on `book_id`', right: true, why: 'They are read-only. The change goes to the real table: `UPDATE b SET price = 10 FROM exam.books b JOIN inserted i ON i.book_id = b.book_id WHERE i.price < 10`.' },
+        { text: 'It works, but only in an INSTEAD OF trigger', why: 'Read-only in both kinds. In an INSTEAD OF trigger you decide what is written by your own INSERT, not by changing `inserted`.' },
+      ],
+      why: 'Msg 286 in SQL Server: the logical tables INSERTED and DELETED cannot be updated. Lab refuses it too, in its own words. To change the rows a statement wrote, join the real table to `inserted` on the key.',
+    },
+    {
+      kind: 'task',
+      id: 'ex7-empty-update',
+      title: 'One line per UPDATE, none for nothing',
+      level: 'exam',
+      trap: 'it also runs when no row changed',
+      question:
+        "Write `exam.trg_books_batch` on `exam.books`, AFTER UPDATE: for each UPDATE statement add one row to `exam.log` with event `batch` and the note `N books` (`2 books`), N being the number of books it changed. An UPDATE that changes no book must leave no row. The test runs three UPDATEs, the second with a WHERE that matches nothing.",
+      ordered: false,
+      writes: ['log'],
+      hints: [
+        'A trigger fires for every statement, also one that touched no row. Then `inserted` is empty, and `SELECT COUNT(*) FROM inserted` still gives one row: 0.',
+        'Open the trigger with a guard: `IF NOT EXISTS (SELECT 1 FROM inserted) RETURN;`',
+        '`INSERT INTO exam.log (event, note) SELECT \'batch\', CONCAT(COUNT(*), \' books\') FROM inserted;`',
+      ],
+      solution: `CREATE OR ALTER TRIGGER exam.trg_books_batch ON exam.books AFTER UPDATE
+AS
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM inserted) RETURN;
+  INSERT INTO exam.log (event, note)
+  SELECT 'batch', CONCAT(COUNT(*), ' books') FROM inserted;
+END`,
+      then: `UPDATE exam.books SET price = price + 1 WHERE genre = 'Nature';
+UPDATE exam.books SET price = price + 1 WHERE book_id = 999;
+UPDATE exam.books SET price = price + 1 WHERE genre = 'Crime';`,
+      why: 'Two rows: `2 books` (Nature) and `3 books` (Crime). The middle UPDATE fired the trigger with an empty `inserted`; without the guard the aggregate COUNT(*) would still return one row and log `0 books`. `IF @@ROWCOUNT = 0 RETURN;` as the very first statement does the same: it holds the number of rows of the statement that fired the trigger.',
+    },
   ],
 }

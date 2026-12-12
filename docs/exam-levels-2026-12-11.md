@@ -1,6 +1,6 @@
 # Exam practice: difficulty levels (2026-12-11)
 
-For review: the level of each of the 100 tasks on `#practice=exam`. To change one, edit `level` / `trap` on the task in `src/data/examPrep/`.
+For review: the level of each of the 106 tasks on `#practice=exam`. To change one, edit `level` / `trap` on the task in `src/data/examPrep/`.
 
 ## The rule
 
@@ -21,9 +21,9 @@ These are judgements by this rule, not measured: compare later with first-try so
 | 4. GROUP BY and HAVING | 2 | 4 | 2 | 8 |
 | 5. INSERT, UPDATE and DELETE | 2 | 7 | 4 | 13 |
 | 6. Constraints | 2 | 5 | 3 | 10 |
-| 7. Procedures and triggers | 3 | 10 | 6 | 19 |
-| 8. Triggers, cursors and views | 2 | 8 | 4 | 14 |
-| **Total** | **21** (21%) | **49** (49%) | **30** (30%) | **100** |
+| 7. Procedures and triggers | 3 | 10 | 9 | 22 |
+| 8. Triggers, cursors and views | 2 | 8 | 7 | 17 |
+| **Total** | **21** (20%) | **49** (46%) | **36** (34%) | **106** |
 
 ## 1. Selection and NULL
 
@@ -145,6 +145,9 @@ These are judgements by this rule, not measured: compare later with first-try so
 | `ex7-constraint-or-trigger` | Constraint or trigger? | Basic |  | one idea (what a CHECK can see) |
 | `ex7-disable` | Off, on, gone | Core |  | trigger switched off, on and dropped |
 | `ex7-nested` | A trigger fires a trigger | Core |  | one trigger firing another, with the default setting |
+| `ex7-no-before` | BEFORE INSERT in SQL Server | Exam+ | SQL Server has no BEFORE trigger | obvious `BEFORE INSERT` is a syntax error |
+| `ex7-read-only` | Changing inserted | Exam+ | inserted and deleted are read-only | obvious `UPDATE inserted` is refused |
+| `ex7-empty-update` | One line per UPDATE, none for nothing | Exam+ | it also runs when no row changed | obvious trigger logs `0 books` for an UPDATE that changed nothing |
 
 ## 8. Triggers, cursors and views
 
@@ -164,3 +167,6 @@ These are judgements by this rule, not measured: compare later with first-try so
 | `ex8-view-update` | Change a view, not the table | Core |  | two ideas (view, UPDATE through it), one base table |
 | `ex8-view-instead` | An INSTEAD OF trigger on a join view | Core |  | view of three tables plus INSTEAD OF DELETE across them, no trap |
 | `ex8-recursive-on` | A recursive trigger with the setting ON | Exam+ | a trigger also runs on 0 rows | obvious trigger never stops (Msg 217) |
+| `ex8-identity-instead` | No free books, and the ids stay automatic | Exam+ | leave the IDENTITY column out | obvious INSERT from `inserted` names `book_id` and fails |
+| `ex8-summary-counts` | A summary that follows every change | Exam+ | INSERT alone is not enough | obvious AFTER INSERT trigger goes wrong at the first UPDATE or DELETE |
+| `ex8-scope-identity` | The new id, with a trigger in the way | Exam+ | @@IDENTITY sees the trigger's id | obvious `@@IDENTITY` gives the log's id, not the member's |

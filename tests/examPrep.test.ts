@@ -277,6 +277,27 @@ END`)).toBe(false)
     expect(await same('ex7-lend', task('ex7-lend').solution.replace('    SET @loan_id = NULL;\n', ''))).toBe(false)
     expect(await same('ex7-log-price', task('ex7-log-price').solution.replace('\n    WHERE d.price <> i.price', ''))).toBe(false)
   })
+  it('v0.123.0 trigger traps: the obvious body fails, another correct one passes', async () => {
+    // zero rows: no guard logs "0 books"; @@ROWCOUNT as the first line is as good as NOT EXISTS
+    const empty = task('ex7-empty-update').solution
+    expect(await same('ex7-empty-update', empty.replace('  IF NOT EXISTS (SELECT 1 FROM inserted) RETURN;\n', ''))).toBe(false)
+    expect(await same('ex7-empty-update', empty.replace('IF NOT EXISTS (SELECT 1 FROM inserted) RETURN;', 'IF @@ROWCOUNT = 0 RETURN;'))).toBe(true)
+    // IDENTITY: naming book_id in the trigger's own INSERT is refused
+    const ident = task('ex8-identity-instead').solution
+    expect(await same('ex8-identity-instead', ident.replace('(title, author_id', '(book_id, title, author_id').replace('SELECT title,', 'SELECT book_id, title,'))).toBe(false)
+    // a summary kept on INSERT only is wrong after the UPDATE and the DELETE
+    const sum = task('ex8-summary-counts').solution
+    expect(await same('ex8-summary-counts', sum.replace('AFTER INSERT, UPDATE, DELETE', 'AFTER INSERT'))).toBe(false)
+    expect(await same('ex8-summary-counts', sum.replace('SELECT author_id FROM inserted UNION SELECT author_id FROM deleted', 'SELECT author_id FROM inserted'))).toBe(false)
+    // @@IDENTITY meets the log's id made by the trigger
+    const sc = task('ex8-scope-identity').solution
+    expect(await same('ex8-scope-identity', sc.replace('SCOPE_IDENTITY()', '@@IDENTITY'))).toBe(false)
+    const got = await check('ex8-scope-identity', sc)
+    expect(got.states.loans!.rows.some((r) => r[2] === 12)).toBe(true)
+    // the two pick-one tasks name exactly one right answer, and it is the one the page says
+    expect(task('ex7-no-before').choice!.findIndex((o) => o.right)).toBe(1)
+    expect(task('ex7-read-only').choice!.findIndex((o) => o.right)).toBe(2)
+  })
   it('the cursor task prints each fine and leaves loan 21 without one', async () => {
     const r = await check('ex7-cursor', task('ex7-cursor').solution)
     expect(r.prints).toEqual(['Fine for loan 19: 4.00', 'Fine for loan 20: 0.50'])

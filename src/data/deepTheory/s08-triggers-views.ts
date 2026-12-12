@@ -29,7 +29,8 @@ export const DEEP_TRIGGERS_VIEWS: DeepSection = {
         sees: 'The name lost its spaces and the email its capitals, and the id 12 came from IDENTITY: the trigger never named it.',
       },
       mistakes: [
-        { text: 'Inserting rows by an INSTEAD OF trigger and naming the IDENTITY column, or reading its value from `inserted`.', taskIds: [] },
+        { text: 'Inserting rows by an INSTEAD OF trigger and naming the IDENTITY column, or reading its value from `inserted`.', taskIds: ['ex8-identity-instead'] },
+        { text: 'Reading `@@IDENTITY` for the new id when a trigger inserts into another table with an IDENTITY. It returns the trigger\'s id; `SCOPE_IDENTITY()` returns yours.', taskIds: ['ex8-scope-identity'] },
         { text: 'Counting the refused rows after inserting the good ones, so the new rows are counted as "existing".', taskIds: ['ex7-report-refused'] },
         { text: 'Forgetting the INSERT inside: the statement then silently does nothing.', taskIds: ['ex7-instead-insert', 'ex8-valid-loans', 'ex7-instead-delete', 'ex8-cascade-member'] },
       ],
@@ -79,8 +80,8 @@ export const DEEP_TRIGGERS_VIEWS: DeepSection = {
         sees: 'Author 8 gained a book (INSERT), author 2 gave one to author 1 (UPDATE: two numbers changed) and author 6 lost one (DELETE). One trigger kept all four numbers right.',
       },
       mistakes: [
-        { text: 'Maintaining a summary on INSERT only. DELETE and UPDATE break it.', taskIds: [] },
-        { text: 'Recounting only the authors in `inserted`, so the old author of a moved book keeps a wrong number.', taskIds: [] },
+        { text: 'Maintaining a summary on INSERT only. DELETE and UPDATE break it.', taskIds: ['ex8-summary-counts'] },
+        { text: 'Recounting only the authors in `inserted`, so the old author of a moved book keeps a wrong number.', taskIds: ['ex8-summary-counts'] },
       ],
     },
     {
@@ -100,7 +101,7 @@ export const DEEP_TRIGGERS_VIEWS: DeepSection = {
         sees: 'The first UPDATE found no book and the trigger still ran, with 0 rows. The guard stopped it before it wrote. The second UPDATE had 2 rows.',
       },
       mistakes: [
-        { text: 'Assuming a trigger only runs when rows changed. It also runs for zero rows; a report such as "Refused: 0" is then wrong.', taskIds: ['ex7-instead-insert', 'ex7-once-per-statement'] },
+        { text: 'Assuming a trigger only runs when rows changed. It also runs for zero rows; a report such as "Refused: 0" is then wrong.', taskIds: ['ex7-instead-insert', 'ex7-once-per-statement', 'ex7-empty-update'] },
         { text: 'A trigger that writes to its own table without a stop condition. With RECURSIVE_TRIGGERS ON it loops.', taskIds: ['ex8-recursive'] },
         { text: 'Thinking triggers never fire from inside a trigger. With the default settings, they do (nested).', taskIds: ['ex7-nested'] },
       ],

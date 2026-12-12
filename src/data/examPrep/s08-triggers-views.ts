@@ -424,5 +424,88 @@ END`,
       writes: ['log'],
       why: 'With the option ON the log gets 4, 3, 2 and 1: each INSERT fires the trigger again, and the last one (book 1) adds no row but still fires it, which is why the guard is there; without it SQL Server stops at 32 levels with Msg 217 and undoes the whole INSERT. With the option OFF (the default) only 4 and 3 come. `TRIGGER_NESTLEVEL()` says how deep a trigger is. Triggers on different tables that call each other (A updates B, B updates A) always nest, whatever the option says.',
     },
+    {
+      kind: 'task',
+      id: 'ex8-identity-instead',
+      title: 'No free books, and the ids stay automatic',
+      level: 'exam',
+      trap: 'leave the IDENTITY column out',
+      question:
+        'Write `exam.trg_books_price` on `exam.books`, INSTEAD OF INSERT: it inserts the new books, but a price of 0 becomes 9.90. The books keep getting their `book_id` from the IDENTITY. The test adds two books.',
+      ordered: false,
+      writes: ['books'],
+      hints: [
+        'The trigger\'s own INSERT must name the columns, and `book_id` is not one of them: the id is made when that INSERT runs, not before.',
+        '`INSERT INTO exam.books (title, author_id, shelf_id, genre, published_year, pages, price) SELECT … FROM inserted;`',
+        '`IIF(price = 0, 9.90, price)`',
+      ],
+      solution: `CREATE OR ALTER TRIGGER exam.trg_books_price ON exam.books INSTEAD OF INSERT
+AS
+BEGIN
+  INSERT INTO exam.books (title, author_id, shelf_id, genre, published_year, pages, price)
+  SELECT title, author_id, shelf_id, genre, published_year, pages, IIF(price = 0, 9.90, price)
+  FROM inserted;
+END`,
+      then: "INSERT INTO exam.books (title, author_id, pages, price) VALUES (N'Free Verse', 1, 90, 0), (N'Paid Verse', 1, 95, 12.00);",
+      why: 'Books 17 and 18 are added, the first with price 9.90. When an INSTEAD OF INSERT trigger runs, the row has not been written, so the IDENTITY has not made its number: the `book_id` of `inserted` is not real. Naming it in the trigger\'s INSERT fails (SQL Server: Msg 544, an explicit value for an IDENTITY column). Leave the column out and the table numbers the rows.',
+    },
+    {
+      kind: 'task',
+      id: 'ex8-summary-counts',
+      title: 'A summary that follows every change',
+      level: 'exam',
+      trap: 'INSERT alone is not enough',
+      question:
+        'Create `exam.book_counts` (`author_id` INT primary key, `books` INT not null) with one row for every author, zero books included. Then write `exam.trg_books_counts` on `exam.books` so the numbers stay right after every INSERT, UPDATE and DELETE of books. The test adds a book of author 8, moves book 4 to author 1 and deletes book 14.',
+      ordered: false,
+      writes: ['book_counts'],
+      hints: [
+        'Fill it with `FROM exam.authors a LEFT JOIN exam.books b ON … GROUP BY a.author_id` and `COUNT(b.book_id)`: authors without books get 0.',
+        'One trigger for `AFTER INSERT, UPDATE, DELETE`. Which authors changed? Those in `inserted` and those in `deleted`: `SELECT author_id FROM inserted UNION SELECT author_id FROM deleted`.',
+        'Recount those authors from `exam.books` instead of adding or subtracting 1.',
+      ],
+      solution: `CREATE TABLE exam.book_counts (author_id INT NOT NULL PRIMARY KEY, books INT NOT NULL);
+INSERT INTO exam.book_counts (author_id, books)
+SELECT a.author_id, COUNT(b.book_id)
+FROM exam.authors a LEFT JOIN exam.books b ON b.author_id = a.author_id
+GROUP BY a.author_id;
+GO
+CREATE OR ALTER TRIGGER exam.trg_books_counts ON exam.books AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+  SET NOCOUNT ON;
+  UPDATE bc SET books = (SELECT COUNT(*) FROM exam.books b WHERE b.author_id = bc.author_id)
+  FROM exam.book_counts bc
+  WHERE bc.author_id IN (SELECT author_id FROM inserted UNION SELECT author_id FROM deleted);
+END`,
+      then: `INSERT INTO exam.books (title, author_id, pages, price) VALUES (N'Island Notes', 8, 120, 11.00);
+UPDATE exam.books SET author_id = 1 WHERE book_id = 4;
+DELETE FROM exam.books WHERE book_id = 14;`,
+      why: 'Author 8 gains a book (INSERT), author 2 gives one to author 1 (UPDATE: two numbers change) and author 6 loses one (DELETE). A trigger on INSERT alone is right until the first DELETE. Recounting the authors found in `inserted` and in `deleted` is safe whichever event it was; `deleted` is what finds the old author of a book that moved.',
+    },
+    {
+      kind: 'task',
+      id: 'ex8-scope-identity',
+      title: 'The new id, with a trigger in the way',
+      level: 'exam',
+      trap: "@@IDENTITY sees the trigger's id",
+      question:
+        "Write `exam.trg_members_log` on `exam.members`, AFTER INSERT: it adds `('new', member_id)` to `exam.log`, a table with an IDENTITY of its own. Then add the member `Nina Costa`, joined '2026-07-01', and in the next statement her first loan: book 2, loaned '2026-07-01 10:00', due '2026-07-15', with the id the member INSERT made.",
+      ordered: false,
+      writes: ['members', 'loans', 'log'],
+      hints: [
+        'Both `SCOPE_IDENTITY()` and `@@IDENTITY` give "the last id made". Which one also counts the id the trigger made in `exam.log`?',
+        '`@@IDENTITY` is the last identity of the session, in any scope, so it is the log row\'s number. `SCOPE_IDENTITY()` stays in the scope of your own batch.',
+      ],
+      solution: `CREATE OR ALTER TRIGGER exam.trg_members_log ON exam.members AFTER INSERT
+AS
+BEGIN
+  INSERT INTO exam.log (event, member_id) SELECT 'new', member_id FROM inserted;
+END
+GO
+INSERT INTO exam.members (full_name, joined_on) VALUES (N'Nina Costa', '2026-07-01');
+INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on) VALUES (2, SCOPE_IDENTITY(), '2026-07-01 10:00', '2026-07-15');`,
+      why: 'Nina is member 12 and her loan belongs to 12. With `@@IDENTITY` the loan would go to member 1: the trigger\'s INSERT into `exam.log` made id 1 after yours, and `@@IDENTITY` reports the last one made in the session, whatever scope made it. The same goes for a table with a trigger that writes anywhere else.',
+    },
   ],
 }

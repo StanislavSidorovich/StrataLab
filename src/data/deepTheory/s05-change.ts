@@ -25,6 +25,7 @@ export const DEEP_CHANGE: DeepSection = {
       mistakes: [
         { text: 'Giving your own value to an IDENTITY column: the INSERT fails.', taskIds: ['ex5-identity-insert'] },
         { text: 'Typing the new id by hand into the next INSERT. Read it with `SCOPE_IDENTITY()`.', taskIds: ['ex5-scope-identity', 'ex5-subquery-values'] },
+        { text: 'Reading `@@IDENTITY` on a table that has a trigger writing elsewhere. It returns the trigger\'s id, not yours.', taskIds: ['ex8-scope-identity'] },
       ],
     },
     {

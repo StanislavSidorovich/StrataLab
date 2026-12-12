@@ -12,6 +12,9 @@ import type { Table } from 'apache-arrow'
 import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
 import { create } from 'zustand'
 import { PracticeNav } from './PracticeNav'
+import { GoDeeper } from './GoDeeper'
+import { useDeeper } from './deeperState'
+import { deepTheoryOf } from '../data/deepTheory'
 import { CoverageButton, CoverageOverview, ExampleButton, FinishCard, LevelTag, StepHeader, ViewSwitch, type StepNav } from './PracticeSteps'
 import { readMode, saveMode, lockInTip, solvedIn, startTask, stepsOf, type PracticeMode } from '../core/practiceSteps'
 import { ExpectedRows, ResultCompare } from './ResultCompare'
@@ -979,7 +982,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
       <div className="font-semibold flex items-center gap-x-2 gap-y-1 flex-wrap">
         {solved ? <CheckCircle2 size={16} style={{ color: 'var(--accent)' }} aria-label="Solved" /> : block.start != null ? <Wrench size={16} style={{ color: 'var(--warn-text)' }} /> : <GraduationCap size={16} style={{ color: 'var(--muted)' }} />}
         Task {number} · {block.title}
-        <LevelTag task={block} />
+        <LevelTag task={block} sectionId={section.id} />
       </div>
       <Question text={block.question} />
       {block.then && (
@@ -1221,7 +1224,7 @@ function ChoiceTask({ section, block, onNext }: { section: PracticeSection; bloc
       <div className="font-semibold flex items-center gap-x-2 gap-y-1 flex-wrap">
         {solved ? <CheckCircle2 size={16} style={{ color: 'var(--accent)' }} aria-label="Solved" /> : <GraduationCap size={16} style={{ color: 'var(--muted)' }} />}
         Task {number} · {block.title}
-        <LevelTag task={block} />
+        <LevelTag task={block} sectionId={section.id} />
       </div>
       <Question text={block.question} />
       <div role="radiogroup" aria-label={`Task ${number}: options`} className="space-y-1.5">
@@ -1454,6 +1457,20 @@ function SectionView({ section, onNext, chosen, step, tables, onStart }: { secti
     [section],
   )
   const coverage = section.coverage && <CoverageButton coverage={section.coverage} />
+  // Go deeper (exam page only): the long theory of the section, in the topic's card (one by one) or at the top of the section (list)
+  // Only in the one topic shown: every section is in the page (the others hidden), and an unseen block must not count as seen.
+  const deep = book.kind === 'exam' && (step || chosen) ? deepTheoryOf(section.id) : undefined
+  const taskLabel = (id: string) => {
+    const home = book.sections.find((s) => tasksOf(s).some((t) => t.id === id))
+    const task = home && tasksOf(home).find((t) => t.id === id)
+    return home && task ? `${taskNumber(home, task)} ${task.title}` : null
+  }
+  const deepNode = deep && <GoDeeper section={deep} taskLabel={taskLabel} onTask={onNext} example={(ex) => <ExampleBlock block={ex} />} />
+  // "Read why" in a narrow window: the topic's card is behind "Show example", so the request opens it
+  const deepFocus = useDeeper((s) => s.focus)
+  useEffect(() => {
+    if (deepFocus?.sectionId === section.id) setExampleOpen(true)
+  }, [deepFocus, section.id])
   /** one task per screen: Next in a task's own result goes one step on, not to the first unsolved task of the page */
   const onward = step ? () => step.forward() : onNext
   return (
@@ -1498,6 +1515,7 @@ function SectionView({ section, onNext, chosen, step, tables, onStart }: { secti
         )}
       </div>
       )}
+      {!step && open && deepNode}
       {open && tasks.length > 0 && section.n >= WARM_FROM && book.warmUp !== false && (
         <div hidden={!!step}>
           <WarmUp section={section} onNext={onNext} />
@@ -1534,6 +1552,7 @@ function SectionView({ section, onNext, chosen, step, tables, onStart }: { secti
           return (
             <div key={first} className={step ? 'ps-card' : 'space-y-4'} hidden={!!step && !here} data-open={(step && exampleOpen) || undefined} data-testid={step && here ? 'topic-card' : undefined}>
               {step && <h3 className="ps-card-title">{section.title}</h3>}
+              {step && here && deepNode}
               {blocks}
               {step && here && tables && <TablesPane tables={tables} text={taskText(current && section.blocks[current.task])} />}
             </div>
@@ -1541,6 +1560,7 @@ function SectionView({ section, onNext, chosen, step, tables, onStart }: { secti
         })}
       {step && tables && current && current.theory.length === 0 && (
         <div className="ps-card" data-open={exampleOpen || undefined}>
+          {deepNode}
           <TablesPane tables={tables} text={taskText(section.blocks[current.task])} />
         </div>
       )}

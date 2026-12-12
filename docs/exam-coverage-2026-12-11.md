@@ -121,6 +121,9 @@ The same numbers per section of the page are in the data (`coverage` on each sec
 | DISABLE / ENABLE / DROP TRIGGER | `ex7-disable` | covered | |
 | Nested triggers | `ex7-nested` (pick one) | covered | |
 | Firing order, `sp_settriggerorder` | `ex7-nested` (explanation only) | partly | **Lab not yet:** triggers fire in the order they were made |
+| No BEFORE trigger in SQL Server | `ex7-no-before` (pick one) | covered | |
+| `inserted` and `deleted` are read-only | `ex7-read-only` (pick one) | covered | Lab's error text differs from Msg 286; the task does not show it |
+| A trigger that runs on zero rows | `ex7-empty-update`, `ex7-instead-insert` | covered | |
 
 ## Lesson 13
 
@@ -138,6 +141,9 @@ The same numbers per section of the page are in the data (`coverage` on each sec
 | Views V2 | Rewrite a query on a view | `ex8-view-average` | covered | |
 | Example 4 | A procedure that generates dated rows in a loop | `ex7-floors` (WHILE only) | partly | no task with DATEADD in a loop |
 | House Rentals v | Only some columns may change, `UPDATE(col)` | `ex7-log-price` (`UPDATE(price)`) | partly | no task that blocks by column |
+| Go deeper, section 8 | IDENTITY inside an INSTEAD OF INSERT trigger | `ex8-identity-instead` | covered | Lab's error for a named identity column differs from SQL Server's Msg 544; the task compares tables, not the message |
+| Go deeper, section 8 | A summary table kept on INSERT, UPDATE and DELETE | `ex8-summary-counts` | covered | |
+| Go deeper, section 5 and 8 | `SCOPE_IDENTITY()` against `@@IDENTITY` when a trigger inserts elsewhere | `ex8-scope-identity` | covered | Same in Lab and SQL Server (`@@IDENTITY` gives the log's id) |
 | Banks | AFTER UPDATE creating rows in two tables | | partly | `ex7-cursor` and `ex5-scope-identity` practise the parts |
 | E3 | Cursor in a procedure with a parameter | `ex8-report` (no parameter) | partly | |
 | Recursion, R1, R2 | Recursive triggers | `ex8-recursive` (pick one, OFF), `ex8-recursive-on` | covered | Lab runs `RECURSIVE_TRIGGERS ON` / `OFF`, 32 levels, Msg 217 (v0.121.0) |
@@ -164,4 +170,4 @@ Fixed in v0.121.0 (checked against SQL Server 2025, scratch database): changing 
 
 Still different: `'a ' = 'a'` is false in Lab (true in SQL Server); `COUNT(DISTINCT)`, REPLACE and PATINDEX stay case-sensitive; a `COLLATE …_CS_AS` column is ignored; UPDATE and INSERT through a join view are refused; WITH CHECK OPTION is not enforced; ON DELETE CASCADE does not run for a DELETE through a view; a trigger cascade inside an explicit transaction; table variables; `GETDATE() + 1`.
 
-Section 8's examples and code tasks gave the same rows and messages in Lab and SQL Server 2025 (SQL Server adds its "Null value is eliminated" warning on `ex8-view-authors`); the claims of its three pick-one tasks were run on SQL Server too.
+Section 8's examples and code tasks gave the same rows and messages in Lab and SQL Server 2025 (SQL Server adds its "Null value is eliminated" warning on `ex8-view-authors`); the claims of its three pick-one tasks were run on SQL Server too. The six tasks added in v0.123.0 (`ex7-no-before`, `ex7-read-only`, `ex7-empty-update`, `ex8-identity-instead`, `ex8-summary-counts`, `ex8-scope-identity`) are verified in Lab only: not yet run on SQL Server.

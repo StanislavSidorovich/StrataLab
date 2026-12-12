@@ -2,7 +2,7 @@
 // Not part of `npm test`. Port 4817 is neither the dev server (5180) nor the family's preview (5181), so the owner's servers stay alone.
 import { defineConfig, devices } from '@playwright/test'
 
-const PORT = 4817
+const PORT = Number(process.env.E2E_PORT ?? 4817)
 
 export default defineConfig({
   testDir: 'e2e',

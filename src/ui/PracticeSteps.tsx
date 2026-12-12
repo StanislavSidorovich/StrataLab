@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, PieChart } from 'lucide-react'
 import type { PracticeMode } from '../core/practiceSteps'
 import { LEVEL_NAMES, levelLabel, type PracticeLevel, type PracticeTaskCell } from '../data/practiceBook'
+import { deepStepForTask } from '../core/deeper'
+import { useDeeper } from './deeperState'
 import './practiceSteps.css'
 
 /** One by one | All tasks in section. On All topics (`overview`) it sets how a section opens. */
@@ -78,13 +80,22 @@ function LevelMark({ level }: { level: PracticeLevel }) {
 }
 
 /** By a task's title: "Basic", "Core", "Exam+: watch for NULL". Nothing for a task without a level. */
-export function LevelTag({ task }: { task: PracticeTaskCell }) {
+export function LevelTag({ task, sectionId }: { task: PracticeTaskCell; sectionId?: string }) {
   if (!task.level) return null
+  // an Exam+ task whose trap Go deeper explains: "Read why" opens the block at that step
+  const why = task.level === 'exam' && sectionId ? deepStepForTask(task.id, sectionId) : undefined
   return (
-    <span className="ps-level" data-testid="task-level">
-      <LevelMark level={task.level} />
-      {levelLabel({ level: task.level, trap: task.trap })}
-    </span>
+    <>
+      <span className="ps-level" data-testid="task-level">
+        <LevelMark level={task.level} />
+        {levelLabel({ level: task.level, trap: task.trap })}
+      </span>
+      {why && (
+        <button type="button" className="gd-why" onClick={() => useDeeper.getState().request(why.section.sectionId, why.index)} data-testid="read-why">
+          Read why →
+        </button>
+      )}
+    </>
   )
 }
 

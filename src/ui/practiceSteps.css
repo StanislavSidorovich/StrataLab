@@ -105,3 +105,6 @@
 .ps-rail-pct { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 /* the table opens from the right edge of the header buttons, where there is room, not from the button itself */
 .ps-coverage-static { position: static; }
+
+/* "Read why" beside a task's level */
+.gd-why { color: var(--accent); font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }

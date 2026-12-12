@@ -377,6 +377,7 @@ test('difficulty: a mark under each number, a label by the task, in both views; 
     expect(await cut(), `card of task ${t}`).toEqual([])
   }
   await chip(page, 1).click()
+  await card(page).locator('#example-ex-join-left').scrollIntoViewIfNeeded()
   await expect(card(page).locator('#example-ex-join-left .cm-content')).toBeVisible()
   await shot(page, 'levels-joins')
   await page.evaluate(() => document.documentElement.classList.add('dark'))

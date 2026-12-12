@@ -70,7 +70,7 @@ export const DEEP_PROCEDURES: DeepSection = {
         sees: 'Two reviews deleted, two log rows written by the trigger. `deleted` is explained in the next step.',
       },
       mistakes: [
-        { text: 'Writing `BEFORE INSERT`. SQL Server has only AFTER (also written FOR) and INSTEAD OF.', taskIds: [] },
+        { text: 'Writing `BEFORE INSERT`. SQL Server has only AFTER (also written FOR) and INSTEAD OF.', taskIds: ['ex7-no-before'] },
         { text: 'Expecting an AFTER trigger to stop the statement without a ROLLBACK. The change has already happened.', taskIds: ['ex7-rollback'] },
       ],
     },
@@ -105,7 +105,7 @@ export const DEEP_PROCEDURES: DeepSection = {
         sees: 'The same trigger ran three times. The UPDATE is the only one where both tables had a row.',
       },
       mistakes: [
-        { text: 'Trying to change `inserted` or `deleted`. They are read-only; change the real table instead.', taskIds: [] },
+        { text: 'Trying to change `inserted` or `deleted`. They are read-only; change the real table instead.', taskIds: ['ex7-read-only'] },
         { text: 'Looking in `inserted` for the old value of an UPDATE. The old row is in `deleted`.', taskIds: ['ex8-sale-mark', 'ex8-keep-old', 'ex7-log-price'] },
       ],
     },
@@ -130,6 +130,7 @@ export const DEEP_PROCEDURES: DeepSection = {
       mistakes: [
         { text: 'Reading `inserted` into a variable. Only one row is handled, with no error.', taskIds: ['ex7-one-row', 'ex7-log-insert'] },
         { text: 'Counting on one run per row: "the trigger prints three times". It prints once.', taskIds: ['ex7-once-per-statement'] },
+        { text: 'Forgetting that the trigger also runs for a statement that changed no row. An aggregate over the empty `inserted` still gives one row: `0 books`.', taskIds: ['ex7-empty-update'] },
       ],
     },
     {
