@@ -14,7 +14,7 @@ export const COURSE_COVERAGE: readonly LessonCoverage[] = [
   { lesson: 10, topics: 'kinds of JOIN, subqueries, GROUP BY', percent: 100 },
   { lesson: 11, topics: 'changing data', percent: 100 },
   { lesson: 12, topics: 'constraints, procedures, triggers', percent: 96 },
-  { lesson: 13, topics: 'triggers, cursors, recursion, views', percent: 65 },
+  { lesson: 13, topics: 'triggers, cursors, recursion, views', percent: 90 },
 ]
 
 export const COVERAGE_RULE = '100% = every topic of the lesson has at least one task.'

@@ -401,7 +401,7 @@ test('Course coverage on All topics: a percentage by each section, the lesson ta
   await expect(panel).toContainText('Lesson 9')
   await expect(panel).toContainText('SELECT, joins, set operations, NULL')
   await expect(panel.getByRole('row')).toHaveCount(5)
-  await expect(panel.getByRole('row', { name: /Lesson 13/ })).toContainText('65%')
+  await expect(panel.getByRole('row', { name: /Lesson 13/ })).toContainText('90%')
   await expect(panel).toContainText('100% = every topic of the lesson has at least one task.')
   await expect(panel.getByRole('link', { name: 'Full list by topic' })).toHaveAttribute('href', /docs\/exam-coverage-2026-12-11\.md$/)
   // a percentage by each section of the list, the numbers of the sections' own data
