@@ -75,6 +75,8 @@ export interface TranslateContext {
   databases?: string[]
   /** The database the tab is in (none: master) */
   database?: string
+  /** The T-SQL tab: text compares ignore case, as SQL Server's default collation does (the page sets DuckDB's default_collation to NOCASE for the run) */
+  ci?: boolean
   /** The interpreter's variables in scope: '@name' → DuckDB variable and T-SQL type (src/core/tsqlRun.ts) */
   vars?: Record<string, { v: string; t: string }>
 }
@@ -88,6 +90,8 @@ export interface TranslateOptions {
   inTransaction?: boolean
   /** The T-SQL tab: the database it is in. Without it (practice, lessons, homework) databases are left out */
   database?: DbSession
+  /** Text compares ignore case (the T-SQL tab and the exam page; src/db/engine.ts withCaseInsensitive does the rest) */
+  caseInsensitive?: boolean
 }
 
 /** The names of the databases made with CREATE DATABASE; none when the database can't be asked. */
@@ -134,6 +138,7 @@ export async function tsqlContext(options: TranslateOptions = {}): Promise<Trans
   let context: TranslateContext | undefined = options.sqlServerInts ? { ints: true, ...(await tableColumns()) } : undefined
   if (options.referentialActions) context = { ints: false, columns: {}, ...context, ...(await foreignKeys()), inTransaction: !!options.inTransaction }
   if (options.database) context = { ints: false, columns: {}, ...context, databases: await databaseNames(), ...(options.database.current ? { database: options.database.current } : {}) }
+  if (options.caseInsensitive) context = { ints: false, columns: {}, ...context, ci: true }
   return context
 }
 

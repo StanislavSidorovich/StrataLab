@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Table } from 'apache-arrow'
-import { cancelQuery, checkpoint, getEngine, inTransaction, insertArrow, isCancelled, onDatabaseMoved, query, queryCancellable, queryLimited, rollback, setTransactionOpen, type EngineProgress } from '../db/engine'
+import { cancelQuery, checkpoint, getEngine, inTransaction, insertArrow, isCancelled, onDatabaseMoved, query, queryCancellable, queryLimited, rollback, setTransactionOpen, withCaseInsensitive, type EngineProgress } from '../db/engine'
 import { updateLosesTables, type MemoryReason } from '../core/dbLock'
 import { applyUpdate } from '../pwa/register'
 import { ROW_LIMIT } from '../core/rowLimit'
@@ -748,6 +748,12 @@ function dropNotRunYet() {
 }
 
 export async function runSql(tabId: string, sql: string, limit?: number) {
+  // A T-SQL tab compares text as SQL Server's default collation does (case ignored), for the length of the run only.
+  if (tabDialect(get().tabs.find((t) => t.id === tabId)) !== 'tsql') return runSqlIn(tabId, sql, limit)
+  return withCaseInsensitive(() => runSqlIn(tabId, sql, limit))
+}
+
+async function runSqlIn(tabId: string, sql: string, limit?: number) {
   if (!sql.trim()) return
   dropNotRunYet()
   limit ??= nextRowLimit.get(tabId) ?? ROW_LIMIT
@@ -1030,7 +1036,7 @@ async function runInterpreted(tabId: string, sql: string, limit: number) {
   try {
     const r = await runTsqlScript(sql, {
       async translate(text, vars) {
-        context ??= (await tsqlContext({ sqlServerInts: true, referentialActions: true, inTransaction: transactionLeftOpen, database: session })) ?? {}
+        context ??= (await tsqlContext({ sqlServerInts: true, referentialActions: true, caseInsensitive: true, inTransaction: transactionLeftOpen, database: session })) ?? {}
         const out = await translateWith(text, { ...context, vars }, (progress) => putTranslation({ status: 'loading', progress }))
         for (const st of out)
           if (!known.has(st.source)) {
@@ -1214,7 +1220,7 @@ export async function translate(tabId: string, sql: string): Promise<TranslatedS
   try {
     // The T-SQL tab computes with integers as SQL Server does (7 / 2 = 3); practice, lessons and homework don't.
     const database = { current: get().tabs.find((t) => t.id === tabId)?.database ?? null }
-    const statements = await translateTsql(sql, (progress) => put({ status: 'loading', progress }), { sqlServerInts: true, referentialActions: true, inTransaction: transactionLeftOpen, database })
+    const statements = await translateTsql(sql, (progress) => put({ status: 'loading', progress }), { sqlServerInts: true, referentialActions: true, caseInsensitive: true, inTransaction: transactionLeftOpen, database })
     put({ status: 'done', statements, ms: performance.now() - t0 })
     return statements
   } catch (e) {

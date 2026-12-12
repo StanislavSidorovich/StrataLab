@@ -260,6 +260,23 @@ export function query(sql: string): Promise<Table> {
   return serial(async () => (await getEngine()).conn.query(sql))
 }
 
+let ciDepth = 0
+
+/**
+ * Runs `fn` with DuckDB comparing text without regard to case (default_collation NOCASE), as SQL Server's default
+ * collation does: =, <>, IN, JOIN, GROUP BY, DISTINCT, ORDER BY, UNION. The setting belongs to the one connection, so it is
+ * switched on only while a T-SQL tab (or the exam page) runs and back off after, whatever happened: every other tab and
+ * page sees DuckDB as before. A failed SET (an aborted transaction) leaves the run case-sensitive, nothing worse.
+ */
+export async function withCaseInsensitive<T>(fn: () => Promise<T>): Promise<T> {
+  if (ciDepth++ === 0) await query("SET default_collation = 'NOCASE'").catch(() => undefined)
+  try {
+    return await fn()
+  } finally {
+    if (--ciDepth === 0) await query('RESET default_collation').catch(() => undefined)
+  }
+}
+
 /** The tab whose cancellable query is running, if any. */
 let sending: string | null = null
 

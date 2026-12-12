@@ -3,7 +3,7 @@
 // ON DELETE actions carried out, a failed statement does not stop the script). Rules: src/core/examPrep.ts.
 import type { Table } from 'apache-arrow'
 import { create } from 'zustand'
-import { checkpoint, inTransaction, isCancelled, query, queryLimited, rollback } from '../db/engine'
+import { checkpoint, inTransaction, isCancelled, query, queryLimited, rollback, withCaseInsensitive } from '../db/engine'
 import { resultRows } from '../db/export'
 import { translateTsql, translateWith, tsqlContext, type TranslatorProgress } from '../dialects/tsql'
 import { sqlServerError } from '../core/dialect'
@@ -22,7 +22,7 @@ const ROWS = 10_000
 let seed: string[] | null = null
 async function seedSql(onProgress?: (p: TranslatorProgress) => void): Promise<string[]> {
   if (seed) return seed
-  const translated = await translateTsql(EXAM_SCRIPT, onProgress)
+  const translated = await translateTsql(EXAM_SCRIPT, onProgress, { caseInsensitive: true })
   const bad = translated.find((st) => st.error)
   if (bad) throw new Error(`The library could not be made: ${bad.error}`)
   seed = examSeedSql(translated)
@@ -135,7 +135,7 @@ async function interpret(code: string, tag: string, isStopped: () => boolean, on
   try {
     return await runTsqlScript(code, {
       async translate(text, vars) {
-        context ??= (await tsqlContext({ sqlServerInts: true, referentialActions: true })) ?? {}
+        context ??= (await tsqlContext({ sqlServerInts: true, referentialActions: true, caseInsensitive: true })) ?? {}
         return translateWith(text, { ...context, vars }, onProgress)
       },
       async query(st): Promise<QueryResult> {
@@ -167,12 +167,17 @@ const hasTriggers = (code: string) => dmlNeedsInterpreter(code, async (q) => Num
 export async function runExam(code: string, tag: string, isStopped: () => boolean, onProgress?: (p: TranslatorProgress) => void): Promise<ExamResult> {
   await ensureExam(onProgress)
   if (restoring) await restoring
+  // Text compares ignore case, as in SQL Server, for the length of the run (src/db/engine.ts).
+  return withCaseInsensitive(() => runExamIn(code, tag, isStopped, onProgress))
+}
+
+async function runExamIn(code: string, tag: string, isStopped: () => boolean, onProgress?: (p: TranslatorProgress) => void): Promise<ExamResult> {
   let more = false
   try {
     const r = await runExamScript<Table>(
       code,
       {
-        translate: (c) => translateTsql(c, onProgress, { sqlServerInts: true, referentialActions: true }),
+        translate: (c) => translateTsql(c, onProgress, { sqlServerInts: true, referentialActions: true, caseInsensitive: true }),
         run: async (sql) => {
           const res = await queryLimited(sql, tag, isStopped, ROWS)
           // A streamed SELECT with no rows comes back without its columns; asked again in one piece it keeps them,

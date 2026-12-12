@@ -2,7 +2,7 @@
 // recursive triggers, case-insensitive text. Real translator (Pyodide + sqlglot) and DuckDB-WASM, as the T-SQL tab runs
 // them. Every expected value was read from SQL Server 2025 on the same script (database lab_check_views), on tables made
 // up for this test.
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
@@ -19,6 +19,7 @@ let duck: { query: (sql: string) => Arrow }
 
 const num = (v: unknown) => (typeof v === 'bigint' ? Number(v) : v)
 let context: object | null = null
+let ci = false
 const engine: TsqlEngine = {
   async translate(sql, vars) {
     context ??= {
@@ -26,6 +27,7 @@ const engine: TsqlEngine = {
       columns: columns(),
       ...fkContext(duck.query(FK_CONSTRAINTS_SQL).toArray().map((r) => r.toJSON()) as ConstraintRow[], duck.query(FK_COMMENTS_SQL).toArray().map((r) => r.toJSON()) as CommentRow[]),
       inTransaction: false,
+      ...(ci ? { ci: true } : {}),
     }
     py.globals.set('_script', sql)
     py.globals.set('_context', JSON.stringify({ ...context, vars }))
@@ -72,7 +74,7 @@ const ok = async (script: string) => {
 }
 
 
-const TABLES = ['emp', 'dept', 'log', 't', 'a', 'b', 'c']
+const TABLES = ['emp', 'dept', 'log', 't', 'a', 'b', 'c', 'person', 'tag']
 const values = (sql: string) => {
   const t = duck.query(sql)
   return Array.from({ length: t.numRows }, (_, r) => t.schema.fields.map((_, c) => num(t.getChildAt(c)?.get(r))))
@@ -362,5 +364,83 @@ describe('nested and recursive triggers (lesson 13)', () => {
     expect(texts(m).join(' ')).toContain('Lab has one database')
     const o = await ok('ALTER DATABASE CURRENT SET ANSI_NULLS OFF')
     expect(texts(o).join(' ')).toContain('did nothing')
+  })
+})
+
+describe('case-insensitive text, as SQL Server\'s default collation (T-SQL tab only)', () => {
+  beforeEach(async () => {
+    ci = true
+    duck.query("SET default_collation = 'NOCASE'")
+    await ok(`CREATE TABLE person(id int IDENTITY PRIMARY KEY, name varchar(20) UNIQUE, city varchar(20), code char(3));
+CREATE TABLE tag(n varchar(20));
+INSERT person(name, city, code) VALUES ('Ana','Lisbon','AAA'),('bob','porto','bbb'),('Cy','LISBON','ccc');
+INSERT tag VALUES ('ana'),('BOB'),('zed');`)
+  })
+  afterEach(() => {
+    ci = false
+    duck.query('RESET default_collation')
+    for (const t of ['person', 'tag']) duck.query(`DROP TABLE IF EXISTS ${t}`)
+  })
+  const col = async (sql: string, c = 0) => {
+    const r = (await ok(sql)).results[0]
+    return Array.from({ length: r.rowCount }, (_, i) => r.get(i, c))
+  }
+  it('=, <>, IN, JOIN, BETWEEN, EXISTS, IN (subquery), CASE, NULL: case does not matter', async () => {
+    expect(await col("SELECT id FROM person WHERE name = 'ANA'")).toEqual([1])
+    expect(await col("SELECT id FROM person WHERE name <> 'ANA' ORDER BY id")).toEqual([2, 3])
+    expect(await col("SELECT id FROM person WHERE name IN ('BOB', 'cy') ORDER BY id")).toEqual([2, 3])
+    expect(await col('SELECT p.id FROM person p JOIN tag t ON t.n = p.name ORDER BY p.id')).toEqual([1, 2])
+    expect(await col("SELECT id FROM person WHERE name BETWEEN 'a' AND 'B' ORDER BY id")).toEqual([1])
+    expect(await col('SELECT id FROM person WHERE name IN (SELECT n FROM tag) ORDER BY id')).toEqual([1, 2])
+    expect(await col('SELECT id FROM person WHERE EXISTS (SELECT 1 FROM tag WHERE tag.n = person.name) ORDER BY id')).toEqual([1, 2])
+    expect(await col("SELECT CASE WHEN 'a' = 'A' THEN 'eq' ELSE 'ne' END")).toEqual(['eq'])
+    expect(await col("SELECT CASE WHEN 'a' < 'B' THEN 'lt' ELSE 'ge' END")).toEqual(['lt'])
+    expect(await col("SELECT id FROM person WHERE code = 'aaa'")).toEqual([1])
+    expect(await col('SELECT id FROM person WHERE name = NULL')).toEqual([])
+  })
+  it('GROUP BY, DISTINCT, ORDER BY, UNION, window PARTITION BY, MAX / MIN', async () => {
+    expect(await col('SELECT COUNT(*) FROM (SELECT city FROM person GROUP BY city) x')).toEqual([2])
+    expect(await col('SELECT COUNT(*) FROM (SELECT DISTINCT city FROM person) x')).toEqual([2])
+    expect(await col('SELECT name FROM person ORDER BY name')).toEqual(['Ana', 'bob', 'Cy'])
+    expect(await col('SELECT name FROM person ORDER BY name DESC')).toEqual(['Cy', 'bob', 'Ana'])
+    expect(await col('SELECT n FROM tag UNION SELECT name FROM person ORDER BY 1')).toHaveLength(4)
+    expect(await col('SELECT ROW_NUMBER() OVER (PARTITION BY city ORDER BY id) FROM person ORDER BY id')).toEqual([1, 1, 2])
+    const r = (await ok('SELECT MAX(name), MIN(name) FROM person')).results[0]
+    expect([r.get(0, 0), r.get(0, 1)]).toEqual(['Cy', 'Ana'])
+    expect(await col('SELECT COUNT(*) FROM (SELECT n FROM (SELECT \'x\' n UNION ALL SELECT \'X\') t GROUP BY n) g')).toEqual([1])
+  })
+  it('LIKE and NOT LIKE ignore case too', async () => {
+    expect(await col("SELECT id FROM person WHERE name LIKE 'an%'")).toEqual([1])
+    expect(await col("SELECT id FROM person WHERE name NOT LIKE 'AN%' ORDER BY id")).toEqual([2, 3])
+  })
+  it('UNIQUE and PRIMARY KEY on text: the second spelling is a duplicate (Msg 2627), on INSERT and on UPDATE; NULLs unaffected', async () => {
+    const insert = await run("INSERT person(name, city) VALUES ('ANA', 'x')")
+    expect(insert.messages.find((m) => m.kind === 'error')?.text).toMatch(/^Msg 2627, /)
+    expect(await col('SELECT COUNT(*) FROM person')).toEqual([3])
+    const same = await run("INSERT person(name, city) VALUES ('Dee', 'x'), ('DEE', 'y')")
+    expect(same.errors).toBe(1)
+    expect(await col('SELECT COUNT(*) FROM person')).toEqual([3])
+    const update = await run("UPDATE person SET name = 'CY' WHERE id = 1")
+    expect(update.errors).toBe(1)
+    expect(await col('SELECT name FROM person ORDER BY id')).toEqual(['Ana', 'bob', 'Cy'])
+    // the same row may change its own key's case; a different key stays free
+    await ok("UPDATE person SET name = 'cY' WHERE id = 3")
+    await ok("INSERT person(name, city) VALUES ('Dee', 'x')")
+    expect(await col('SELECT name FROM person ORDER BY id')).toEqual(['Ana', 'bob', 'cY', 'Dee'])
+    await ok('CREATE TABLE pk(a nvarchar(5), b varchar(5), PRIMARY KEY (a, b))')
+    await ok("INSERT pk VALUES ('x', 'Y')")
+    expect((await run("INSERT pk VALUES ('X', 'y')")).errors).toBe(1)
+    await ok("INSERT pk VALUES ('X', 'z')")
+    duck.query('DROP TABLE pk')
+  })
+  it('CREATE UNIQUE INDEX over text is case-insensitive as well', async () => {
+    await ok('CREATE TABLE ix(code varchar(5), n int)')
+    await ok('CREATE UNIQUE INDEX ux ON ix(code)')
+    await ok("INSERT ix VALUES ('ab', 1)")
+    expect((await run("INSERT ix VALUES ('AB', 2)")).errors).toBe(1)
+    duck.query('DROP TABLE ix')
+  })
+  it('CHARINDEX ignores case', async () => {
+    expect(await col("SELECT CHARINDEX('NA', 'Ana')")).toEqual([2])
   })
 })
