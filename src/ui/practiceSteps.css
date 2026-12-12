@@ -98,4 +98,4 @@
 
 /* the practice header: where it is narrow (the bigger text), Start over and Tables keep their icons only, so the header stays one row */
 .practice-head { container-type: inline-size; container-name: hd; }
-@container hd (max-width: 800px) { .hd-label { display: none; } }
+@container hd (max-width: 900px) { .hd-label { display: none; } }

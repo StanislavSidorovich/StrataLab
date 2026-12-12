@@ -1799,7 +1799,7 @@ function Page() {
     <div className="absolute inset-0 z-30 flex min-w-0" style={{ background: 'var(--bg)' }} data-testid="sql-practice">
       {/* 320: the Tables panel (md:w-80), when it is open beside the text */}
       {/* one by one has two columns of its own: the list starts narrower */}
-      <PracticeNav reserved={tablesOpen && tablesBlock && !stepping ? 320 : 0} fallback={200}>
+      <PracticeNav reserved={tablesOpen && tablesBlock && !stepping ? 320 : 0} fallback={stepping ? 200 : undefined}>
         <ul className="m-0 p-0 list-none flex-1">
           <li>
             <button
