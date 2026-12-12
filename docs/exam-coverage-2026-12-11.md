@@ -10,7 +10,7 @@ NOVA IMS DBMS 2026/2027; the exam is in January, on SQL Server. This table says 
 | 10 | kinds of JOIN, subqueries, GROUP BY | **100%** |
 | 11 | changing data | **100%** |
 | 12 | constraints, procedures, triggers | **96%** |
-| 13 | triggers, cursors, recursion, views | **65%** |
+| 13 | triggers, cursors, recursion, views | **90%** |
 
 Sources: lesson 13 from the slides (`Class13-without_solutions.pdf`, text only, solution slides not seen) and the Lab gap run of 2026-12-10. Lessons 9–12 from the slide audit of 2026-12-10, checked against today's task ids; lesson 10 gained COUNT(DISTINCT) through section 8. Later the same day tasks were added for the gaps of lessons 9–12; the new answers gave the same rows and messages in Lab and SQL Server 2025.
 
@@ -140,11 +140,11 @@ The same numbers per section of the page are in the data (`coverage` on each sec
 | House Rentals v | Only some columns may change, `UPDATE(col)` | `ex7-log-price` (`UPDATE(price)`) | partly | no task that blocks by column |
 | Banks | AFTER UPDATE creating rows in two tables | | partly | `ex7-cursor` and `ex5-scope-identity` practise the parts |
 | E3 | Cursor in a procedure with a parameter | `ex8-report` (no parameter) | partly | |
-| Recursion, R1, R2 | Recursive triggers | `ex8-recursive` (pick one, OFF) | partly | **Lab not yet:** `RECURSIVE_TRIGGERS ON` |
-| Updatable views | Which changes a view allows | `ex8-view-delete` (pick one) | partly | **Lab not yet:** UPDATE / INSERT / DELETE through a view |
+| Recursion, R1, R2 | Recursive triggers | `ex8-recursive` (pick one, OFF), `ex8-recursive-on` | covered | Lab runs `RECURSIVE_TRIGGERS ON` / `OFF`, 32 levels, Msg 217 (v0.121.0) |
+| Updatable views | Which changes a view allows | `ex8-view-delete` (pick one), `ex8-view-update` | covered | UPDATE / INSERT / DELETE through a view of one table, Msgs 4403 / 4405 / 4406 otherwise (v0.121.0); a join view is refused for UPDATE |
 | House Rentals ix | A procedure that closes old rows with GETDATE() | | not | the answer would depend on today's date; Lab runs it since today |
-| Nested and recursive | TRIGGER_NESTLEVEL(), ALTER DATABASE, sys.databases | | not | **Lab not yet** |
-| When the view says no, V1, V2, PromotionSummary | INSTEAD OF trigger on a view | | not | **Lab not yet** (1–2 days of work) |
+| Nested and recursive | TRIGGER_NESTLEVEL(), ALTER DATABASE, sys.databases | `ex8-recursive-on` | covered | `TRIGGER_NESTLEVEL()` without an argument, `ALTER DATABASE … SET RECURSIVE_TRIGGERS`, `sys.databases.is_recursive_triggers_on` |
+| When the view says no, V1, V2, PromotionSummary | INSTEAD OF trigger on a view | `ex8-view-instead` | covered | INSERT / UPDATE / DELETE; AFTER on a view is Msg 8197 |
 | Views | WITH ENCRYPTION, SCHEMABINDING | | not | Lab accepts them but protects nothing |
 
 ## Lab not yet, lessons 9–12
@@ -160,6 +160,8 @@ The same numbers per section of the page are in the data (`coverage` on each sec
 
 Fixed on 2026-12-11: `DATEADD(…, GETDATE())` and `CAST(CAST(GETDATE() AS DATE) AS DATETIME)`; `EXEC proc` without `;` before a SELECT; `DISABLE / ENABLE TRIGGER` on its own, and a later CREATE no longer switches disabled triggers back on; `ALTER VIEW`; WHILE limit raised from 1,000 to 5,000 rounds.
 
-Still different: INSTEAD OF triggers on views; changing data through a view; recursive triggers; text compares are case-sensitive (E3 with `'CAPICUA'`); a trigger cascade inside an explicit transaction; table variables; `GETDATE() + 1`.
+Fixed in v0.121.0 (checked against SQL Server 2025, scratch database): changing data through a view, INSTEAD OF triggers on views, recursive and nested triggers (limit 32, Msg 217), text compares ignore case in the T-SQL tab and on the exam page (`=`, `<>`, IN, JOIN, GROUP BY, DISTINCT, ORDER BY, UNION, LIKE, CHARINDEX; a UNIQUE column refuses `'ANA'` after `'Ana'`).
+
+Still different: `'a ' = 'a'` is false in Lab (true in SQL Server); `COUNT(DISTINCT)`, REPLACE and PATINDEX stay case-sensitive; a `COLLATE …_CS_AS` column is ignored; UPDATE and INSERT through a join view are refused; WITH CHECK OPTION is not enforced; ON DELETE CASCADE does not run for a DELETE through a view; a trigger cascade inside an explicit transaction; table variables; `GETDATE() + 1`.
 
 Section 8's examples and code tasks gave the same rows and messages in Lab and SQL Server 2025 (SQL Server adds its "Null value is eliminated" warning on `ex8-view-authors`); the claims of its three pick-one tasks were run on SQL Server too.

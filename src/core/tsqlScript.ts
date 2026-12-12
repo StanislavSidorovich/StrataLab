@@ -775,6 +775,7 @@ class Parser {
     if (w === 'IF') return OBJECT_WORDS.has(p)
     // ALTER TABLE t DROP CONSTRAINT / COLUMN x, ALTER TABLE t ALTER COLUMN x …: but DROP TABLE / ALTER PROCEDURE start anew.
     if (w === 'DROP' || w === 'ALTER') {
+      if (w === 'ALTER' && p === 'OR' && head === 'CREATE') return true // CREATE OR ALTER VIEW
       const n = this.t[this.i + 1]?.up ?? ''
       return head === 'ALTER' && (n === 'CONSTRAINT' || n === 'COLUMN' || !OBJECT_WORDS.has(n))
     }

@@ -10,7 +10,7 @@ import { fkCommentSql } from './fkActions'
 import { identitySequence } from './identityColumns'
 import { identitySyncSql } from './identitySync'
 import { lex, parseRoutine, parseScript, routineKey, TsqlSyntaxError, unquote, type Node, type Routine, type TriggerHeader } from './tsqlScript'
-import { dmlTargets, flatten, parseView, viewFailure, viewRewrite, insertColumns, type ViewCtx, type ViewDef } from './tsqlViews'
+import { createdViews, dmlTargets, flatten, parseView, viewFailure, viewRewrite, insertColumns, type ViewCtx, type ViewDef } from './tsqlViews'
 import { dmlShape, insertInto, rowsAfterUpdate, rowsBefore, tableKey, type DmlShape, type DmlVerb } from './tsqlTriggers'
 
 /** What the interpreter needs from the outside. */
@@ -1962,6 +1962,9 @@ export async function dmlNeedsInterpreter(sql: string, count: (query: string) =>
   }
   const targets = dmlTargets(sql)
   if (!targets.length) return false
+  // A view the script makes itself and then changes data through: it is not in the database yet.
+  const own = createdViews(sql)
+  if (targets.some((t) => own.includes(tableKey(t).split('.').pop()!))) return true
   try {
     return (await count(`SELECT count(*) FROM duckdb_views() WHERE NOT internal AND NOT temporary AND lower(view_name) IN (${[...new Set(targets.map((t) => sqlString(tableKey(t).split('.').pop()!)))].join(', ')})`)) > 0
   } catch {

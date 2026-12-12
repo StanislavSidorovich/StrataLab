@@ -280,3 +280,19 @@ export function dmlTargets(sql: string): string[] {
   }
   return out
 }
+
+/** The views a script makes itself (CREATE [OR ALTER] VIEW, ALTER VIEW), by their last name part, lower case. */
+export function createdViews(sql: string): string[] {
+  const t = lex(sql)
+  const out: string[] = []
+  for (let i = 0; i < t.length; i++) {
+    if (t[i].up !== 'CREATE' && t[i].up !== 'ALTER') continue
+    let k = i + 1
+    if (t[k]?.up === 'OR' && t[k + 1]?.up === 'ALTER') k += 2
+    if (t[k]?.up !== 'VIEW' || !isName(t[k + 1])) continue
+    k++
+    while (t[k + 1]?.text === '.' && isName(t[k + 2])) k += 2
+    out.push(unquote(t[k].text).toLowerCase())
+  }
+  return out
+}
