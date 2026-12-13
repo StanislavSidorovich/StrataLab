@@ -761,7 +761,7 @@
       "stem": "A MySQL course would write `CREATE TRIGGER exam.t ON exam.loans BEFORE INSERT AS …` to decide which rows of an INSERT get in. What does SQL Server do with that line, and what do you write instead?",
       "options": [
         {
-          "text": "A syntax error. Only AFTER (also written FOR) and INSTEAD OF exist; write INSTEAD OF INSERT and insert the rows that pass",
+          "text": "An error. Only AFTER (also written FOR) and INSTEAD OF exist; write INSTEAD OF INSERT and insert the rows that pass",
           "right": true,
           "why": "INSTEAD OF runs in place of the INSERT, so the rows you leave out are never written."
         },
@@ -770,7 +770,7 @@
           "why": "There is no BEFORE keyword in SQL Server."
         },
         {
-          "text": "A syntax error. Write AFTER INSERT, which runs before the row is written",
+          "text": "An error. Write AFTER INSERT, which runs before the row is written",
           "why": "AFTER runs when the row is already in the table. To refuse it you must undo it (ROLLBACK, or a DELETE)."
         },
         {
@@ -778,7 +778,7 @@
           "why": "The statement is refused as a whole; no trigger is made."
         }
       ],
-      "why": "AFTER (or FOR, the same) runs once the change has been made; INSTEAD OF replaces it, and nothing is written unless the trigger writes it. That is the closest SQL Server comes to a BEFORE trigger.",
+      "why": "SQL Server answers Msg 195: 'BEFORE' is not a recognized trigger, and no trigger is made. AFTER (or FOR, the same) runs once the change has been made; INSTEAD OF replaces it, and nothing is written unless the trigger writes it. That is the closest SQL Server comes to a BEFORE trigger.",
       "source": "own",
       "sourceRef": "Lab #practice=exam, task ex7-no-before; lesson 13 slides"
     },
@@ -808,7 +808,7 @@
           "why": "They are read-only. The change goes to the real table: `UPDATE b SET price = 10 FROM exam.books b JOIN inserted i ON i.book_id = b.book_id WHERE i.price < 10`."
         }
       ],
-      "why": "Msg 286 in SQL Server: the logical tables INSERTED and DELETED cannot be updated. Lab refuses it too, in its own words. To change the rows a statement wrote, join the real table to `inserted` on the key.",
+      "why": "Msg 286 in SQL Server, already when the trigger is created: the logical tables INSERTED and DELETED cannot be updated. Lab refuses it too, in its own words. To change the rows a statement wrote, join the real table to `inserted` on the key.",
       "source": "own",
       "sourceRef": "Lab #practice=exam, task ex7-read-only; lesson 13 slides"
     },
