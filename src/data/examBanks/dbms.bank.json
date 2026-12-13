@@ -1,0 +1,927 @@
+{
+  "format": "quaera-exam-bank",
+  "version": 1,
+  "course": "dbms",
+  "title": "Database Management Systems (NOVA IMS)",
+  "reference": {
+    "title": "Tables of the exam library",
+    "text": "exam.shelves (shelf_id, label, floor_no)\nexam.authors (author_id, full_name, country)\nexam.books (book_id, title, author_id, shelf_id, genre, published_year, pages, price)\nexam.members (member_id, full_name, email, city, joined_on, referred_by)\nexam.loans (loan_id, book_id, member_id, loaned_at, due_on, returned_at, fine)\nexam.reviews (member_id, book_id, stars, reviewed_on)\nexam.log (log_id, event, book_id, member_id, note)"
+  },
+  "topics": [
+    {
+      "id": "sql-select-null",
+      "title": "Selection and NULL",
+      "lesson": 9,
+      "part": "sql",
+      "practice": "#practice=exam&at=select-null"
+    },
+    {
+      "id": "sql-joins",
+      "title": "JOINs",
+      "lesson": 10,
+      "part": "sql",
+      "practice": "#practice=exam&at=joins"
+    },
+    {
+      "id": "sql-subqueries",
+      "title": "Subqueries",
+      "lesson": 10,
+      "part": "sql",
+      "practice": "#practice=exam&at=subqueries"
+    },
+    {
+      "id": "sql-group-by",
+      "title": "GROUP BY and HAVING",
+      "lesson": 10,
+      "part": "sql",
+      "practice": "#practice=exam&at=group-by"
+    },
+    {
+      "id": "sql-change",
+      "title": "INSERT, UPDATE and DELETE",
+      "lesson": 11,
+      "part": "sql",
+      "practice": "#practice=exam&at=change"
+    },
+    {
+      "id": "sql-constraints",
+      "title": "Constraints",
+      "lesson": 12,
+      "part": "sql",
+      "practice": "#practice=exam&at=constraints"
+    },
+    {
+      "id": "sql-procedures",
+      "title": "Procedures and triggers",
+      "lesson": 12,
+      "part": "sql",
+      "practice": "#practice=exam&at=procedures"
+    },
+    {
+      "id": "sql-triggers-views",
+      "title": "Triggers, cursors and views",
+      "lesson": 13,
+      "part": "sql",
+      "practice": "#practice=exam&at=triggers-views"
+    }
+  ],
+  "questions": [
+    {
+      "id": "dbms-select-null-001",
+      "topic": "sql-select-null",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "exam",
+      "stem": "Which query lists every member who does not live in Lisbon, including the members whose city is not known?",
+      "options": [
+        {
+          "text": "SELECT full_name, city FROM exam.members\nWHERE city <> 'Lisbon';",
+          "code": true,
+          "why": "The two members with no city are lost: `NULL <> 'Lisbon'` is UNKNOWN, not TRUE."
+        },
+        {
+          "text": "SELECT full_name, city FROM exam.members\nWHERE city <> 'Lisbon' OR city IS NULL;",
+          "code": true,
+          "right": true,
+          "why": "The NULL case has to be asked for by name: 7 members."
+        },
+        {
+          "text": "SELECT full_name, city FROM exam.members\nWHERE NOT city = 'Lisbon';",
+          "code": true,
+          "why": "NOT UNKNOWN is still UNKNOWN: the same 5 rows as `<>`."
+        },
+        {
+          "text": "SELECT full_name, city FROM exam.members\nWHERE city NOT IN ('Lisbon');",
+          "code": true,
+          "why": "`NOT IN ('Lisbon')` is `city <> 'Lisbon'` in other words: the NULL cities are lost again."
+        }
+      ],
+      "why": "Every comparison with NULL is UNKNOWN, so a \"not equal\" filter quietly drops the unknown rows. When they belong in the answer, add `OR col IS NULL`.",
+      "sql": {
+        "dataset": "library",
+        "options": true
+      },
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex1-not-lisbon; lesson 9 slides"
+    },
+    {
+      "id": "dbms-select-null-002",
+      "topic": "sql-select-null",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "exam",
+      "stem": "`referred_by` holds the member who brought someone in. Which query lists the members who never referred anyone?",
+      "options": [
+        {
+          "text": "SELECT full_name FROM exam.members\nWHERE member_id NOT IN (SELECT referred_by FROM exam.members\n                        WHERE referred_by IS NOT NULL);",
+          "code": true,
+          "right": true,
+          "why": "With the NULLs taken out of the list, NOT IN works: 5 members."
+        },
+        {
+          "text": "SELECT full_name FROM exam.members\nWHERE referred_by IS NULL;",
+          "code": true,
+          "why": "These are the members nobody referred, a different question."
+        },
+        {
+          "text": "SELECT full_name FROM exam.members\nWHERE member_id NOT IN (SELECT referred_by FROM exam.members);",
+          "code": true,
+          "why": "No rows at all. The list has NULLs, and `x NOT IN (…, NULL)` means `x <> … AND x <> NULL`: never TRUE."
+        },
+        {
+          "text": "SELECT full_name FROM exam.members\nWHERE NOT member_id IN (SELECT referred_by FROM exam.members);",
+          "code": true,
+          "why": "Same as NOT IN: `IN` over a list with a NULL is UNKNOWN for every member who is not in it, and NOT UNKNOWN is UNKNOWN."
+        }
+      ],
+      "why": "One NULL in a NOT IN list empties the result. Filter the NULLs out of the subquery, or use NOT EXISTS, which never has this problem.",
+      "sql": {
+        "dataset": "library",
+        "options": true
+      },
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex1-not-in-null; lesson 9 slides"
+    },
+    {
+      "id": "dbms-joins-001",
+      "topic": "sql-joins",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "exam",
+      "stem": "Which query lists every member with their loans made in June 2026, keeping the members who borrowed nothing in June (with a NULL loan)?",
+      "options": [
+        {
+          "text": "SELECT m.full_name, l.loan_id\nFROM exam.members m\nLEFT JOIN exam.loans l ON l.member_id = m.member_id\nWHERE l.loaned_at >= '2026-06-01';",
+          "code": true,
+          "why": "The WHERE throws away every row with a NULL `loaned_at`, so the LEFT JOIN becomes an inner join: only 5 members with June loans are left."
+        },
+        {
+          "text": "SELECT m.full_name, l.loan_id\nFROM exam.members m\nLEFT JOIN exam.loans l ON l.member_id = m.member_id\nWHERE l.loaned_at >= '2026-06-01' OR l.loan_id IS NULL;",
+          "code": true,
+          "why": "Keeps members who never borrowed at all, but loses those who borrowed only before June (David Silva, Eva Moreira and others): their loans match, then fail the WHERE."
+        },
+        {
+          "text": "SELECT m.full_name, l.loan_id\nFROM exam.members m\nJOIN exam.loans l ON l.member_id = m.member_id\n                AND l.loaned_at >= '2026-06-01';",
+          "code": true,
+          "why": "An inner join keeps only the members with a June loan."
+        },
+        {
+          "text": "SELECT m.full_name, l.loan_id\nFROM exam.members m\nLEFT JOIN exam.loans l ON l.member_id = m.member_id\n                     AND l.loaned_at >= '2026-06-01';",
+          "code": true,
+          "right": true,
+          "why": "The date is part of the match: a member with no June loan still gets one row, with NULL."
+        }
+      ],
+      "why": "In a LEFT JOIN, a condition on the right table belongs in ON when it decides what matches; in WHERE it filters the result and drops the NULL rows.",
+      "sql": {
+        "dataset": "library",
+        "options": true
+      },
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex2-on-where; lesson 10 slides"
+    },
+    {
+      "id": "dbms-subqueries-001",
+      "topic": "sql-subqueries",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "core",
+      "stem": "The librarian wants each member who has borrowed a book, once. Which query gives a different result from the other three?",
+      "options": [
+        {
+          "text": "SELECT full_name FROM exam.members\nWHERE member_id IN (SELECT member_id FROM exam.loans);",
+          "code": true,
+          "why": "IN only asks whether the member is in the list: each member once."
+        },
+        {
+          "text": "SELECT m.full_name FROM exam.members m\nWHERE EXISTS (SELECT * FROM exam.loans l\n              WHERE l.member_id = m.member_id);",
+          "code": true,
+          "why": "EXISTS is TRUE or FALSE per member: each member once."
+        },
+        {
+          "text": "SELECT m.full_name\nFROM exam.members m\nJOIN exam.loans l ON l.member_id = m.member_id;",
+          "code": true,
+          "right": true,
+          "why": "One row per loan, not per member: 23 rows, with names repeated."
+        },
+        {
+          "text": "SELECT DISTINCT m.full_name\nFROM exam.members m\nJOIN exam.loans l ON l.member_id = m.member_id;",
+          "code": true,
+          "why": "The join repeats members and DISTINCT removes the repeats: the same 9 names."
+        }
+      ],
+      "why": "A join multiplies rows, a subquery in WHERE only filters them. Use a join when you need columns of both tables.",
+      "sql": {
+        "dataset": "library",
+        "options": true
+      },
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex3-join-or-in; lesson 10 slides"
+    },
+    {
+      "id": "dbms-subqueries-002",
+      "topic": "sql-subqueries",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "exam",
+      "stem": "Which query returns every member tied for the most loans, today and after any new loan?",
+      "options": [
+        {
+          "text": "SELECT TOP (1) member_id, COUNT(*) AS loans\nFROM exam.loans\nGROUP BY member_id\nORDER BY COUNT(*) DESC;",
+          "code": true,
+          "why": "One row: TOP (1) cuts after the first and hides the member who ties with it. Which of the two you get is not even fixed."
+        },
+        {
+          "text": "SELECT TOP (1) WITH TIES member_id, COUNT(*) AS loans\nFROM exam.loans\nGROUP BY member_id\nORDER BY COUNT(*) DESC;",
+          "code": true,
+          "right": true,
+          "why": "Keeps every row equal to the first on COUNT(*): members 1 and 2, 4 loans each."
+        },
+        {
+          "text": "SELECT TOP (2) member_id, COUNT(*) AS loans\nFROM exam.loans\nGROUP BY member_id\nORDER BY COUNT(*) DESC;",
+          "code": true,
+          "why": "Right today by luck: with one leader or three tied it is wrong."
+        },
+        {
+          "text": "SELECT TOP (1) WITH TIES member_id, COUNT(*) AS loans\nFROM exam.loans\nGROUP BY member_id\nORDER BY COUNT(*);",
+          "code": true,
+          "why": "Sorted the wrong way: the fewest loans first, here the one loan whose member left (NULL)."
+        }
+      ],
+      "why": "TOP without WITH TIES is a common exam trap: \"the most\" means every row that reaches the maximum. WITH TIES needs an ORDER BY; standard SQL writes the same as `= (SELECT MAX …)` or `>= ALL` (next section).",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex3-ties; lesson 10 slides"
+    },
+    {
+      "id": "dbms-group-by-001",
+      "topic": "sql-group-by",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "exam",
+      "stem": "`stars` is an INT column, and book 9 has two reviews: 5 and 4. What does SQL Server return for `SELECT AVG(stars) FROM exam.reviews WHERE book_id = 9`?",
+      "options": [
+        {
+          "text": "4",
+          "right": true,
+          "why": "AVG of an INT is an INT in SQL Server: 9 / 2 = 4, the fraction cut off. Write `AVG(stars * 1.0)` or `AVG(CAST(stars AS DECIMAL(4,2)))` for 4.5."
+        },
+        {
+          "text": "4.5",
+          "why": "That is the average in arithmetic, and in most other databases. SQL Server keeps the type of an INT column."
+        },
+        {
+          "text": "5",
+          "why": "SQL Server cuts the fraction off, it does not round it up."
+        },
+        {
+          "text": "An error: AVG needs a decimal column",
+          "why": "AVG works on any number column; only the type of its result surprises."
+        }
+      ],
+      "why": "Integer arithmetic is the quiet trap of SQL Server: `7 / 2` is 3 and `AVG` of an INT is an INT. Lab does the same on this page (its T-SQL tab too); its DuckDB engine elsewhere would give 4.5.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex4-avg-int; lesson 10 slides"
+    },
+    {
+      "id": "dbms-change-001",
+      "topic": "sql-change",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "exam",
+      "stem": "`member_id` is an IDENTITY column. In SQL Server, what does `INSERT INTO exam.members (member_id, full_name, email, joined_on) VALUES (20, N'Ana Sá', 'ana@mail.pt', '2026-07-03');` do?",
+      "options": [
+        {
+          "text": "It adds the member with id 20",
+          "why": "Only after `SET IDENTITY_INSERT exam.members ON`."
+        },
+        {
+          "text": "It adds the member and renumbers the other members",
+          "why": "Existing keys are never renumbered."
+        },
+        {
+          "text": "It adds the member with the next free id, ignoring 20",
+          "why": "SQL Server never silently replaces a value you gave."
+        },
+        {
+          "text": "It fails: IDENTITY_INSERT is OFF for the table",
+          "right": true,
+          "why": "Msg 544. Write `SET IDENTITY_INSERT exam.members ON;` before it, and OFF after."
+        }
+      ],
+      "why": "`SET IDENTITY_INSERT t ON` lets a script give the id itself (copying data, for example); it can be ON for one table at a time. Lab differs: it accepts the INSERT without it.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex5-identity-insert; lesson 11 slides"
+    },
+    {
+      "id": "dbms-change-002",
+      "topic": "sql-change",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "exam",
+      "stem": "Which DELETE removes the members who never borrowed a book (João Faria and Kátia Reis)? Loan 24 has no member.",
+      "options": [
+        {
+          "text": "DELETE FROM exam.members\nWHERE member_id NOT IN (SELECT member_id FROM exam.loans);",
+          "code": true,
+          "why": "Deletes nobody: the list has the NULL of loan 24, and NOT IN over a list with a NULL is never TRUE."
+        },
+        {
+          "text": "DELETE FROM exam.members\nWHERE NOT EXISTS (SELECT * FROM exam.loans);",
+          "code": true,
+          "why": "The subquery does not refer to the member: loans exist, so NOT EXISTS is FALSE for everyone and nobody is deleted."
+        },
+        {
+          "text": "DELETE FROM exam.members\nWHERE member_id NOT IN (SELECT member_id FROM exam.loans\n                        WHERE member_id IS NOT NULL);",
+          "code": true,
+          "right": true,
+          "why": "With the NULL left out, NOT IN finds the two members; they have no reviews, so nothing stops the DELETE."
+        },
+        {
+          "text": "DELETE FROM exam.members\nWHERE member_id NOT IN (SELECT book_id FROM exam.loans);",
+          "code": true,
+          "why": "Compares members with books: only member 4 is not a lent book id, and the DELETE of David Silva is refused because of his reviews. Nobody is deleted."
+        }
+      ],
+      "why": "A DELETE with NOT IN and a NULL in the list removes nothing and says nothing: \"0 rows affected\" is easy to miss. `NOT EXISTS (SELECT * FROM exam.loans l WHERE l.member_id = m.member_id)` would be right too.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex5-not-in-delete; lesson 11 slides"
+    },
+    {
+      "id": "dbms-constraints-001",
+      "topic": "sql-constraints",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "core",
+      "stem": "Which of these INSERTs into `exam.reviews` is accepted?",
+      "options": [
+        {
+          "text": "INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on)\nVALUES (1, 2, 6, '2026-07-01');",
+          "code": true,
+          "why": "Six stars break `CHECK (stars BETWEEN 1 AND 5)`: Msg 547."
+        },
+        {
+          "text": "INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on)\nVALUES (2, 1, 4, '2026-07-01');",
+          "code": true,
+          "right": true,
+          "why": "A new pair, stars in range, member and book exist: 16 reviews after it."
+        },
+        {
+          "text": "INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on)\nVALUES (1, 1, 4, '2026-07-01');",
+          "code": true,
+          "why": "Member 1 has reviewed book 1 already: a duplicate primary key, Msg 2627."
+        },
+        {
+          "text": "INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on)\nVALUES (12, 3, 4, '2026-07-01');",
+          "code": true,
+          "why": "There is no member 12: the FOREIGN KEY refuses it, Msg 547."
+        }
+      ],
+      "why": "Read an error by its number: 2627 is a duplicate key, 515 a NULL into NOT NULL, 547 a CHECK or FOREIGN KEY (the text says which constraint).",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex6-which-insert; lesson 12 slides"
+    },
+    {
+      "id": "dbms-constraints-002",
+      "topic": "sql-constraints",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "basic",
+      "stem": "One INSERT adds three loans with one VALUES list; the third has `fine = -1.00`, and `fine` has `CHECK (fine >= 0)`. How many of the three rows are in `exam.loans` afterwards?",
+      "options": [
+        {
+          "text": "None",
+          "right": true,
+          "why": "A statement is atomic: one bad row and the whole INSERT is rolled back, Msg 547."
+        },
+        {
+          "text": "Two: the first two, then the error",
+          "why": "SQL Server does not keep part of a statement: the rows before the bad one are undone too."
+        },
+        {
+          "text": "Three, with the fine of the third set to NULL",
+          "why": "A constraint never repairs a value; it only accepts or refuses."
+        },
+        {
+          "text": "Three: CHECK constraints are only tested on UPDATE",
+          "why": "CHECK is tested on every INSERT and UPDATE."
+        }
+      ],
+      "why": "Each statement is all or nothing, even without BEGIN TRANSACTION. A script is not: in SSMS the next statement runs after a failed one, and what earlier statements did stays done.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex6-all-or-nothing; lesson 12 slides"
+    },
+    {
+      "id": "dbms-constraints-003",
+      "topic": "sql-constraints",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "exam",
+      "stem": "`exam.loans` has `CHECK (fine >= 0)`. Which INSERT is refused?",
+      "options": [
+        {
+          "text": "INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on, fine)\nVALUES (1, 1, '2026-07-01 10:00', '2026-07-15', NULL);",
+          "code": true,
+          "why": "Accepted: `NULL >= 0` is UNKNOWN, and a CHECK refuses only FALSE."
+        },
+        {
+          "text": "INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on, fine)\nVALUES (1, 1, '2026-07-01 10:00', '2026-07-15', 0);",
+          "code": true,
+          "why": "Accepted: 0 >= 0 is TRUE."
+        },
+        {
+          "text": "INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on)\nVALUES (1, 1, '2026-07-01 10:00', '2026-07-15');",
+          "code": true,
+          "why": "Accepted: a column left out gets its default, here NULL, and NULL passes the CHECK."
+        },
+        {
+          "text": "INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on, fine)\nVALUES (1, 1, '2026-07-01 10:00', '2026-07-15', -0.50);",
+          "code": true,
+          "right": true,
+          "why": "Refused: -0.50 >= 0 is FALSE, Msg 547."
+        }
+      ],
+      "why": "WHERE keeps only TRUE, CHECK refuses only FALSE: UNKNOWN passes a CHECK. To forbid NULL as well, the column needs NOT NULL.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex6-check-unknown; lesson 12 slides"
+    },
+    {
+      "id": "dbms-constraints-004",
+      "topic": "sql-constraints",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "basic",
+      "stem": "Book 7, The Quiet Lake, has 3 loans and 3 reviews. What does `DELETE FROM exam.books WHERE book_id = 7;` do here?",
+      "options": [
+        {
+          "text": "It is refused with Msg 547: loans and reviews still refer to the book",
+          "why": "That is what NO ACTION would do; these two keys are ON DELETE CASCADE."
+        },
+        {
+          "text": "The book goes; its loans and reviews stay with book_id set to NULL",
+          "why": "That is ON DELETE SET NULL, and both columns are NOT NULL anyway."
+        },
+        {
+          "text": "The book goes, and its 3 loans and 3 reviews go with it",
+          "right": true,
+          "why": "Both keys cascade: one DELETE removes 7 rows in three tables."
+        },
+        {
+          "text": "The book goes; its loans and reviews stay, pointing at a book that is gone",
+          "why": "A foreign key never allows that: refuse, cascade, or set NULL / default."
+        }
+      ],
+      "why": "Run it to see (then Restore tables): `DELETE FROM exam.books WHERE book_id = 7; SELECT COUNT(*) FROM exam.loans; SELECT COUNT(*) FROM exam.reviews;`. SQL Server refuses a set of keys where one DELETE could cascade into the same table by two paths, or in a cycle.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex6-cascade; lesson 12 slides"
+    },
+    {
+      "id": "dbms-constraints-005",
+      "topic": "sql-constraints",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "core",
+      "stem": "Which of these DELETEs succeeds?",
+      "options": [
+        {
+          "text": "DELETE FROM exam.authors WHERE author_id = 1;",
+          "code": true,
+          "why": "Clara Mendes has two books, and books → authors is NO ACTION: Msg 547."
+        },
+        {
+          "text": "DELETE FROM exam.authors WHERE author_id = 8;",
+          "code": true,
+          "right": true,
+          "why": "Mei Tanaka has no books: nothing refers to her row."
+        },
+        {
+          "text": "DELETE FROM exam.shelves WHERE shelf_id = 1;",
+          "code": true,
+          "why": "Four books stand on shelf A1 (NO ACTION): Msg 547."
+        },
+        {
+          "text": "DELETE FROM exam.members WHERE member_id = 1;",
+          "code": true,
+          "why": "Rita Alves has reviews (NO ACTION): Msg 547, although her loans would only be set to NULL."
+        }
+      ],
+      "why": "One NO ACTION key with a referring row is enough to stop a DELETE, whatever the other keys would do. Lab checks those before it carries out any cascade, as SQL Server does.",
+      "sql": {
+        "dataset": "library",
+        "options": true
+      },
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex6-which-delete; lesson 12 slides"
+    },
+    {
+      "id": "dbms-constraints-006",
+      "topic": "sql-constraints",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "exam",
+      "stem": "After `DELETE FROM exam.loans;` and one INSERT without `loan_id`, the new loan gets id 25. Which id does it get in SQL Server after `TRUNCATE TABLE exam.loans;` instead?",
+      "options": [
+        {
+          "text": "1",
+          "right": true,
+          "why": "TRUNCATE resets the IDENTITY to its seed."
+        },
+        {
+          "text": "25, like after DELETE",
+          "why": "That is what Lab does: its TRUNCATE leaves the IDENTITY where it was. SQL Server restarts it."
+        },
+        {
+          "text": "0",
+          "why": "The seed of `IDENTITY(1,1)` is 1."
+        },
+        {
+          "text": "An error: TRUNCATE is not allowed on this table",
+          "why": "Allowed here: no foreign key refers to loans. On books (referred to by loans and reviews) SQL Server refuses TRUNCATE even if both are empty."
+        }
+      ],
+      "why": "DELETE removes rows one by one (with WHERE, triggers, the IDENTITY going on); TRUNCATE empties the whole table at once, restarts the IDENTITY, and is refused on a table any foreign key refers to. Lab differs here: its TRUNCATE keeps counting.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex6-truncate; lesson 12 slides"
+    },
+    {
+      "id": "dbms-constraints-007",
+      "topic": "sql-constraints",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "exam",
+      "stem": "`members.email` is UNIQUE and Carla Nunes has no email. In SQL Server, can a second member without an email be added?",
+      "options": [
+        {
+          "text": "Yes, as many as you like: NULL is never equal to NULL",
+          "why": "True in the SQL standard and in Lab (DuckDB), not in SQL Server."
+        },
+        {
+          "text": "Yes, but only with an explicit NULL in VALUES",
+          "why": "Writing NULL or leaving the column out gives the same NULL."
+        },
+        {
+          "text": "Only if the column is NOT NULL",
+          "why": "A NOT NULL column cannot hold any NULL at all."
+        },
+        {
+          "text": "No: a second NULL is a duplicate key (Msg 2627)",
+          "right": true,
+          "why": "SQL Server lets a UNIQUE column hold one NULL only."
+        }
+      ],
+      "why": "For \"unique when given\", SQL Server uses a filtered index instead: `CREATE UNIQUE INDEX UQ_members_email ON exam.members (email) WHERE email IS NOT NULL;`. Lab follows the standard here, so it accepts the second NULL: one of the places to check in SQL Server.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex6-unique-null; lesson 12 slides"
+    },
+    {
+      "id": "dbms-procedures-001",
+      "topic": "sql-procedures",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "basic",
+      "stem": "Which job needs a stored procedure, because a function cannot do it?",
+      "options": [
+        {
+          "text": "Keep only the members with 3 loans or more, in a WHERE",
+          "why": "A scalar function can be used in WHERE; a procedure cannot."
+        },
+        {
+          "text": "Show the days late next to every loan in a SELECT",
+          "why": "This is what a scalar function is for: it is called inside the query, once per row."
+        },
+        {
+          "text": "Add a loan to exam.loans and give back its new id",
+          "right": true,
+          "why": "A function cannot change tables. A procedure inserts and returns the id through OUTPUT."
+        },
+        {
+          "text": "Compute a price with tax from a price",
+          "why": "One value from one value: a scalar function."
+        }
+      ],
+      "why": "A function returns a value and is used inside a query; it changes nothing. A procedure is run with EXEC and may change data, return several values through OUTPUT and use TRY/CATCH.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex7-which-one; lesson 12 slides"
+    },
+    {
+      "id": "dbms-procedures-002",
+      "topic": "sql-procedures",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "exam",
+      "stem": "A trigger on `exam.loans` is `AFTER INSERT AS PRINT 'loan added';`. One INSERT adds three loans with one VALUES list. How many times does Messages say `loan added`?",
+      "options": [
+        {
+          "text": "Three times, once per row",
+          "why": "That is a row-level trigger (FOR EACH ROW) of Oracle or PostgreSQL. SQL Server has no such trigger."
+        },
+        {
+          "text": "Once",
+          "right": true,
+          "why": "A SQL Server trigger fires once per statement; `inserted` holds the three rows."
+        },
+        {
+          "text": "Never: PRINT is not allowed in a trigger",
+          "why": "PRINT works in a trigger, though a trigger that talks is unusual outside practice."
+        },
+        {
+          "text": "Once per row, but only if the trigger has a cursor",
+          "why": "A cursor walks rows inside the one firing; it does not make the trigger fire more often."
+        }
+      ],
+      "why": "Once per statement, even for a statement that touched no row: an UPDATE whose WHERE matches nothing still fires its AFTER UPDATE trigger, with empty `inserted` and `deleted`.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex7-once-per-statement; lesson 13 slides"
+    },
+    {
+      "id": "dbms-procedures-003",
+      "topic": "sql-procedures",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "exam",
+      "stem": "This trigger logs new loans:\n\n```\nCREATE TRIGGER exam.trg_lend_one ON exam.loans AFTER INSERT AS\nBEGIN\n  DECLARE @book INT, @member INT;\n  SELECT @book = book_id, @member = member_id FROM inserted;\n  INSERT INTO exam.log (event, book_id, member_id) VALUES ('lend', @book, @member);\nEND\n```\n\nOne INSERT adds three loans. What is in `exam.log` afterwards?",
+      "options": [
+        {
+          "text": "One row, for one of the three loans, and no error",
+          "right": true,
+          "why": "`SELECT @x = col` over several rows assigns once per row and keeps the last one read; which one is last is not defined."
+        },
+        {
+          "text": "Three rows, one per loan",
+          "why": "The INSERT … VALUES in the trigger runs once and adds one row."
+        },
+        {
+          "text": "Nothing: Msg 512, \"Subquery returned more than 1 value\"",
+          "why": "That is what `SET @book = (SELECT book_id FROM inserted)` would do, and the error would undo the INSERT of the three loans too."
+        },
+        {
+          "text": "One row with NULLs: variables cannot be read from a table of several rows",
+          "why": "They can: the assignment happens, row after row."
+        }
+      ],
+      "why": "Silent and wrong: two loans are never logged, and a test with one row would pass. Read `inserted` as a table: `INSERT INTO exam.log … SELECT … FROM inserted`.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex7-one-row; lesson 13 slides"
+    },
+    {
+      "id": "dbms-procedures-004",
+      "topic": "sql-procedures",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "exam",
+      "stem": "A trigger on `exam.reviews`, AFTER INSERT, does `IF EXISTS (SELECT 1 FROM inserted WHERE stars = 1) BEGIN RAISERROR('No one-star reviews.', 16, 1); ROLLBACK TRANSACTION; END`. This batch runs:\n\n```\nINSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on) VALUES\n  (2, 8, 4, '2026-07-01'), (9, 12, 1, '2026-07-01');\nPRINT 'after the insert';\n```\n\nWhat happens?",
+      "options": [
+        {
+          "text": "Both rows are kept: RAISERROR in a trigger only writes a message",
+          "why": "RAISERROR alone would keep them; here ROLLBACK follows it."
+        },
+        {
+          "text": "The four-star row is kept, the one-star row is undone, then 'after the insert'",
+          "why": "A trigger cannot undo part of its statement: ROLLBACK takes all of it."
+        },
+        {
+          "text": "Both rows are undone, then 'after the insert' is printed",
+          "why": "After a ROLLBACK in a trigger, the rest of the batch does not run (Msg 3609)."
+        },
+        {
+          "text": "Both rows are undone, the batch stops (Msg 3609) and 'after the insert' is not printed",
+          "right": true,
+          "why": "ROLLBACK undoes the INSERT, both rows; SQL Server then aborts the batch: \"The transaction ended in the trigger.\""
+        }
+      ],
+      "why": "Messages shows the RAISERROR (Msg 50000), then Msg 3609 \"The transaction ended in the trigger. The batch has been aborted.\" The next batch, after GO, runs as usual. To refuse only some rows, use INSTEAD OF (task 7.11).",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex7-rollback; lesson 13 slides"
+    },
+    {
+      "id": "dbms-procedures-005",
+      "topic": "sql-procedures",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "basic",
+      "stem": "Which rule needs a trigger, because no constraint can state it?",
+      "options": [
+        {
+          "text": "A review has 1 to 5 stars",
+          "why": "One column of one row: `CHECK (stars BETWEEN 1 AND 5)`."
+        },
+        {
+          "text": "No two members have the same email",
+          "why": "UNIQUE."
+        },
+        {
+          "text": "A member may have at most 3 books out at the same time",
+          "right": true,
+          "why": "It depends on other rows of loans; a CHECK sees only the row being written."
+        },
+        {
+          "text": "A loan must belong to a book that exists",
+          "why": "FOREIGN KEY."
+        }
+      ],
+      "why": "Use a constraint whenever one can say it: it is shorter and cannot be forgotten. A trigger is for rules across rows or tables, and for doing something when data changes (logging).",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex7-constraint-or-trigger; lesson 13 slides"
+    },
+    {
+      "id": "dbms-procedures-006",
+      "topic": "sql-procedures",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "core",
+      "stem": "`exam.reviews` has an AFTER INSERT trigger that inserts a row into `exam.log`. `exam.log` has its own AFTER INSERT trigger, `PRINT 'logged';`. The server settings are the default ones. What happens on one INSERT into `exam.reviews`?",
+      "options": [
+        {
+          "text": "Only the first fires: triggers never fire from inside a trigger",
+          "why": "They do. What is off by default is recursion: a trigger firing itself."
+        },
+        {
+          "text": "Both triggers fire: `logged` is printed",
+          "right": true,
+          "why": "The INSERT inside the first trigger fires the trigger of the log: nested triggers are on by default, up to 32 levels."
+        },
+        {
+          "text": "An error: a table with a trigger cannot be changed by a trigger",
+          "why": "It is allowed."
+        },
+        {
+          "text": "Only the trigger of the log fires",
+          "why": "The statement is an INSERT into reviews, so its trigger fires first."
+        }
+      ],
+      "why": "This is a nested trigger. When one table has several AFTER triggers, their order is not guaranteed; SQL Server can fix the first and the last with `sp_settriggerorder`.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex7-nested; lesson 13 slides"
+    },
+    {
+      "id": "dbms-procedures-007",
+      "topic": "sql-procedures",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "exam",
+      "stem": "A MySQL course would write `CREATE TRIGGER exam.t ON exam.loans BEFORE INSERT AS …` to decide which rows of an INSERT get in. What does SQL Server do with that line, and what do you write instead?",
+      "options": [
+        {
+          "text": "A syntax error. Only AFTER (also written FOR) and INSTEAD OF exist; write INSTEAD OF INSERT and insert the rows that pass",
+          "right": true,
+          "why": "INSTEAD OF runs in place of the INSERT, so the rows you leave out are never written."
+        },
+        {
+          "text": "It works as in MySQL: the trigger runs before the row is written",
+          "why": "There is no BEFORE keyword in SQL Server."
+        },
+        {
+          "text": "A syntax error. Write AFTER INSERT, which runs before the row is written",
+          "why": "AFTER runs when the row is already in the table. To refuse it you must undo it (ROLLBACK, or a DELETE)."
+        },
+        {
+          "text": "It is accepted but never fires until you run ENABLE TRIGGER",
+          "why": "The statement is refused as a whole; no trigger is made."
+        }
+      ],
+      "why": "AFTER (or FOR, the same) runs once the change has been made; INSTEAD OF replaces it, and nothing is written unless the trigger writes it. That is the closest SQL Server comes to a BEFORE trigger.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex7-no-before; lesson 13 slides"
+    },
+    {
+      "id": "dbms-procedures-008",
+      "topic": "sql-procedures",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "exam",
+      "stem": "An AFTER INSERT trigger on `exam.books` should lift every new price under 10 to 10. A student writes `UPDATE inserted SET price = 10 WHERE price < 10;` in it. What happens in SQL Server?",
+      "options": [
+        {
+          "text": "The new books get price 10 in `exam.books`",
+          "why": "`inserted` is not the table; changing it, if it were allowed, would not reach the table."
+        },
+        {
+          "text": "Only the copy in `inserted` changes; `exam.books` keeps the old price and nothing is said",
+          "why": "SQL Server does not let you try: you get an error, not a silent no-op."
+        },
+        {
+          "text": "It works, but only in an INSTEAD OF trigger",
+          "why": "Read-only in both kinds. In an INSTEAD OF trigger you decide what is written by your own INSERT, not by changing `inserted`."
+        },
+        {
+          "text": "An error: `inserted` and `deleted` cannot be updated. Update `exam.books`, joined to `inserted` on `book_id`",
+          "right": true,
+          "why": "They are read-only. The change goes to the real table: `UPDATE b SET price = 10 FROM exam.books b JOIN inserted i ON i.book_id = b.book_id WHERE i.price < 10`."
+        }
+      ],
+      "why": "Msg 286 in SQL Server: the logical tables INSERTED and DELETED cannot be updated. Lab refuses it too, in its own words. To change the rows a statement wrote, join the real table to `inserted` on the key.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex7-read-only; lesson 13 slides"
+    },
+    {
+      "id": "dbms-triggers-views-001",
+      "topic": "sql-triggers-views",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "exam",
+      "stem": "A view keeps, per genre and shelf, a total and a count:\n\n```\nCREATE VIEW exam.v_pages AS\nSELECT genre, shelf_id, SUM(pages) AS total_pages, COUNT(*) AS nr_books\nFROM exam.books\nGROUP BY genre, shelf_id;\n```\n\nWhich column gives the average pages per genre, using only the view, in `SELECT genre, ??? FROM exam.v_pages GROUP BY genre`?",
+      "options": [
+        {
+          "text": "AVG(total_pages / nr_books)",
+          "why": "The average of the averages: a shelf with one book weighs as much as a shelf with five."
+        },
+        {
+          "text": "SUM(total_pages) / COUNT(nr_books)",
+          "why": "COUNT counts rows of the view (shelves), not books."
+        },
+        {
+          "text": "SUM(total_pages) / SUM(nr_books)",
+          "right": true,
+          "why": "All pages of the genre divided by all its books."
+        },
+        {
+          "text": "SUM(total_pages / nr_books)",
+          "why": "That adds the averages of the shelves together."
+        }
+      ],
+      "why": "Keep sums and counts in a summary view, not averages: they can be added up again at any level. With whole numbers, SQL Server cuts the result; write `1.0 * SUM(total_pages) / SUM(nr_books)` for decimals.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex8-view-average; lesson 13 slides"
+    },
+    {
+      "id": "dbms-triggers-views-002",
+      "topic": "sql-triggers-views",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "basic",
+      "stem": "`exam.v_catalogue` is `SELECT b.book_id, b.title, a.full_name FROM exam.books b JOIN exam.authors a ON a.author_id = b.author_id`. In SQL Server, what does `DELETE FROM exam.v_catalogue WHERE book_id = 10;` do?",
+      "options": [
+        {
+          "text": "Deletes book 10, and keeps its author",
+          "why": "That is what you may want, but SQL Server does not guess it."
+        },
+        {
+          "text": "Fails with Msg 4405: the view is not updatable, the change affects several tables",
+          "right": true,
+          "why": "A row of the view comes from two tables, so SQL Server refuses."
+        },
+        {
+          "text": "Deletes book 10 and its author",
+          "why": "A DELETE through a view never reaches into two tables."
+        },
+        {
+          "text": "Removes the row from the view only",
+          "why": "A view has no rows of its own."
+        }
+      ],
+      "why": "The way to allow it: an `INSTEAD OF DELETE` trigger on the view that says which table to change, here `DELETE FROM exam.books WHERE book_id IN (SELECT book_id FROM deleted)`. An UPDATE of `title` alone would work without a trigger, since it changes one table. The two tasks after this one make you write both.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex8-view-delete; lesson 13 slides"
+    },
+    {
+      "id": "dbms-triggers-views-003",
+      "topic": "sql-triggers-views",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "basic",
+      "stem": "A trigger on `exam.log`, AFTER INSERT, adds another row with `book_id - 1` for every new row whose `book_id` is above 1. RECURSIVE_TRIGGERS is OFF, as it is by default. `INSERT INTO exam.log (event, book_id) VALUES ('x', 4);` runs. Which `book_id` values does the log have?",
+      "options": [
+        {
+          "text": "4 and 3",
+          "right": true,
+          "why": "The trigger runs for your INSERT and adds 3; its own INSERT does not fire it."
+        },
+        {
+          "text": "Only 4",
+          "why": "The trigger does run once, for your INSERT."
+        },
+        {
+          "text": "4, 3, 2 and 1",
+          "why": "That is with `ALTER DATABASE … SET RECURSIVE_TRIGGERS ON`: the trigger fires itself until its WHERE finds no row."
+        },
+        {
+          "text": "An error: a trigger may not change its own table",
+          "why": "It may. What it cannot do by default is fire itself again."
+        }
+      ],
+      "why": "With RECURSIVE_TRIGGERS ON the chain goes on until the trigger stops it, at most 32 levels. An AFTER trigger runs even when its statement inserted nothing, so a recursive one starts with `IF @@ROWCOUNT = 0 RETURN;`. The last task of this section turns it on.",
+      "source": "own",
+      "sourceRef": "Lab #practice=exam, task ex8-recursive; lesson 13 slides"
+    }
+  ],
+  "exams": [
+    {
+      "id": "dbms-sample",
+      "title": "Sample: the pick-one tasks of the exam practice",
+      "minutes": 15,
+      "part": "sql",
+      "draw": [
+        {
+          "kind": "mcq",
+          "count": 26,
+          "points": 1
+        }
+      ],
+      "penalty": 0,
+      "skip": false,
+      "seeds": [
+        1,
+        2
+      ]
+    }
+  ]
+}

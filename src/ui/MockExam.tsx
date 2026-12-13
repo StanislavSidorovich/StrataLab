@@ -1,0 +1,741 @@
+// The mock exam page (`#mock=<course>`, beta): the exam list with best scores, one question per screen with a numbered switcher,
+// flags, a timer and Submit; the result with a bar per topic, every question explained, and "Retry wrong only"; and a private
+// bank opened from a file. The format, the draw and the scoring are src/core/examBank.ts; what is kept is src/core/mockAttempt.ts.
+// The attempt lives in sessionStorage (Back, a reload and a copied tab keep it), best scores in localStorage `quaera.mock.<course>`.
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Flag, FolderOpen, Lock, Timer, X } from 'lucide-react'
+import {
+  bestScore,
+  drawPaper,
+  examPart,
+  examPlayable,
+  paperOf,
+  readPrivateBank,
+  scorePaper,
+  showPoints,
+  type Answer,
+  type BankExam,
+  type BankOption,
+  type BankQuestion,
+  type ExamBank,
+  type Paper,
+} from '../core/examBank'
+import { attemptKey, bestsKey, clock, parseAttempt, parseBests, remainingMs, unansweredNumbers, withBest, type Attempt, type Best } from '../core/mockAttempt'
+import { mockHash, type MockRoute } from '../core/mockLink'
+import { safeStore } from '../core/voteStorage'
+import { listPrivate, removePrivate, savePrivate, type PrivateBank } from './mockPrivate'
+import './mockExam.css'
+
+const local = safeStore(() => localStorage)
+const session = safeStore(() => sessionStorage)
+
+/** Lab's own banks, loaded only when the page is open. A course with no file here is "coming soon". */
+const PUBLIC: Record<string, () => Promise<{ default: unknown }>> = {
+  dbms: () => import('../data/examBanks/dbms.bank.json'),
+}
+const COURSES: { id: string; name: string }[] = [
+  { id: 'dbms', name: 'DBMS' },
+  { id: 'dm', name: 'Data Mining' },
+]
+const PART_NAMES: Record<string, string> = {
+  full: 'Full exams',
+  modeling: 'Modeling (lessons 1–5)',
+  sql: 'SQL (lessons 9–13)',
+  intro: 'Introduction', vis: 'Visualisation', prep: 'Data preparation', assoc: 'Association rules', rfm: 'RFM', clust: 'Clustering', som: 'Self-organising maps', reduct: 'Dimension reduction', crm: 'CRM', superv: 'Supervised learning',
+}
+const L = (i: number) => 'ABCD'[i]
+const PUBLIC_KEY = 'public'
+
+interface Loaded {
+  pub: ExamBank | null
+  priv: PrivateBank[]
+  /** why the private banks could not be read (storage blocked), shown once */
+  privNote: string | null
+}
+
+const bankKey = (privTitle: string | null) => (privTitle ? `private:${privTitle}` : PUBLIC_KEY)
+const bankTitleOf = (key: string) => (key === PUBLIC_KEY ? null : key.slice('private:'.length))
+const findBank = (l: Loaded | null, key: string): ExamBank | null => (!l ? null : key === PUBLIC_KEY ? l.pub : (l.priv.find((p) => p.title === bankTitleOf(key))?.bank ?? null))
+
+/** `inline code` between backticks, line breaks kept. */
+function Rich({ text }: { text: string }) {
+  const parts = text.split(/`([^`]+)`/)
+  return <>{parts.map((p, i) => (i % 2 ? <code key={i}>{p}</code> : <span key={i}>{p}</span>))}</>
+}
+
+function QTable({ q }: { q: BankQuestion }) {
+  if (!q.table) return null
+  return (
+    <div className="mk-tablewrap">
+      <table className="mk-table">
+        {q.table.caption && <caption>{q.table.caption}</caption>}
+        <thead><tr>{q.table.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+        <tbody>
+          {q.table.rows.map((r, i) => (
+            <tr key={i}>{r.map((v, j) => (v === null ? <td key={j} className="mk-null">NULL</td> : <td key={j}>{String(v)}</td>))}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function Stem({ q, bank }: { q: BankQuestion; bank: ExamBank }) {
+  return (
+    <>
+      <p className="mk-stem" data-testid="mock-stem"><Rich text={q.stem} /></p>
+      <QTable q={q} />
+      {q.code && <pre className="mk-code">{q.code}</pre>}
+      {bank.reference && q.sql && (
+        <details className="mk-ref">
+          <summary>{bank.reference.title}</summary>
+          <pre className="mk-code">{bank.reference.text}</pre>
+        </details>
+      )}
+    </>
+  )
+}
+
+const OptionText = ({ o }: { o: BankOption }) => (o.code ? <pre className="mk-code mk-optcode">{o.text}</pre> : <span className="mk-opttext"><Rich text={o.text} /></span>)
+
+const newSeed = () => 1000 + Math.floor(Math.random() * 9000)
+const go = (hash: string) => {
+  if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange'))
+  else location.hash = hash
+}
+export const closeMock = () => {
+  history.pushState(null, '', location.pathname + location.search)
+  window.dispatchEvent(new HashChangeEvent('hashchange'))
+}
+
+export default function MockExam({ route }: { route: MockRoute }) {
+  const course = route.course
+  const [loaded, setLoaded] = useState<Loaded | null>(null)
+  const [bests, setBests] = useState<Record<string, Best>>(() => parseBests(local.get(bestsKey(course))))
+  const [attempt, setAttemptState] = useState<Attempt | null>(null)
+  const attemptRef = useRef<Attempt | null>(null)
+  const [missing, setMissing] = useState<string | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+  const [confirming, setConfirming] = useState(false)
+  const [fileError, setFileError] = useState<string | null>(null)
+  const [fileNote, setFileNote] = useState<string | null>(null)
+  const submitting = useRef(false)
+
+  const adopt = useCallback((a: Attempt | null) => {
+    attemptRef.current = a
+    setAttemptState(a)
+  }, [])
+  const save = useCallback((f: (a: Attempt) => Attempt) => {
+    const cur = attemptRef.current
+    if (!cur) return
+    const next = f(cur)
+    attemptRef.current = next
+    session.set(attemptKey(next.course), JSON.stringify(next))
+    setAttemptState(next)
+  }, [])
+
+  // the banks of the course: Lab's own (a separate chunk) and the private ones of this browser
+  const reload = useCallback(async () => {
+    let pub: ExamBank | null = null
+    const load = PUBLIC[course]
+    if (load) pub = ((await load()).default as unknown as ExamBank) ?? null
+    let priv: PrivateBank[] = []
+    let privNote: string | null = null
+    try {
+      priv = await listPrivate(course)
+    } catch (e) {
+      privNote = e instanceof Error ? e.message : 'Private banks could not be read.'
+    }
+    setLoaded({ pub, priv, privNote })
+  }, [course])
+  useEffect(() => {
+    setLoaded(null)
+    setBests(parseBests(local.get(bestsKey(course))))
+    void reload()
+  }, [course, reload])
+
+  // the address says which attempt is on screen: the one kept for it, or a fresh one for a link with a seed
+  useEffect(() => {
+    if (!loaded) return
+    setConfirming(false)
+    setMissing(null)
+    if (!route.exam || route.seed == null) {
+      adopt(null)
+      return
+    }
+    const key = bankKey(route.bank)
+    const stored = parseAttempt(session.get(attemptKey(course)))
+    if (stored && stored.bank === key && stored.examId === route.exam && stored.seed === route.seed && !!stored.picks === route.retry) {
+      adopt(stored)
+      return
+    }
+    const bank = findBank(loaded, key)
+    const exam = bank?.exams.find((e) => e.id === route.exam)
+    if (route.retry || !bank || !exam || !examPlayable(bank, exam)) {
+      console.warn(`[mock] ${route.exam} is not available in ${key}`)
+      adopt(null)
+      setMissing(route.retry ? 'That retry is no longer here. Start the exam again from the list.' : 'This exam is not in the bank (the link may be old, or its bank is not opened in this browser).')
+      return
+    }
+    const a = freshAttempt(course, key, exam, route.seed)
+    session.set(attemptKey(course), JSON.stringify(a))
+    adopt(a)
+  }, [loaded, route.exam, route.seed, route.bank, route.retry, course, adopt])
+
+  const bank = attempt ? findBank(loaded, attempt.bank) : null
+  const exam = bank?.exams.find((e) => e.id === attempt?.examId) ?? null
+  const paper: Paper | null = useMemo(() => {
+    if (!attempt || !bank || !exam) return null
+    return attempt.picks ? paperOf(bank, exam.id, attempt.seed, attempt.picks) : drawPaper(bank, exam, attempt.seed)
+  }, [attempt?.examId, attempt?.seed, attempt?.picks, attempt?.bank, bank, exam]) // eslint-disable-line react-hooks/exhaustive-deps
+  const qOf = useMemo(() => new Map((bank?.questions ?? []).map((q) => [q.id, q] as const)), [bank])
+  const submitted = attempt?.submittedAt != null
+  const result = useMemo(() => (submitted && bank && paper && attempt ? scorePaper(bank, paper, attempt.answers, attempt.ticks, exam?.penalty ?? 0) : null), [submitted, bank, paper, attempt?.answers, attempt?.ticks, exam?.penalty]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const submit = useCallback(
+    (at = Date.now()) => {
+      if (submitting.current) return // a double click is one Submit
+      const cur = attemptRef.current
+      if (!cur || cur.submittedAt != null) return
+      submitting.current = true
+      const deadline = cur.minutes > 0 ? cur.startedAt + cur.minutes * 60_000 : Infinity
+      setConfirming(false)
+      save((a) => ({ ...a, submittedAt: Math.min(at, deadline) }))
+    },
+    [save],
+  )
+  useEffect(() => {
+    submitting.current = attempt?.submittedAt != null
+  }, [attempt?.submittedAt, attempt?.examId, attempt?.startedAt])
+
+  // the clock: the wall clock, so a reload or Back keeps counting; time up submits what is answered
+  const left = attempt && !submitted ? remainingMs(attempt, now) : null
+  useEffect(() => {
+    if (left === null) return
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [left === null, attempt?.startedAt]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (attempt && !submitted && attempt.minutes > 0 && Date.now() >= attempt.startedAt + attempt.minutes * 60_000) submit()
+  }, [attempt, submitted, now, submit])
+
+  // best scores: from every submitted full attempt (a retry is a practice, not a score), also as essay points are ticked
+  useEffect(() => {
+    if (!result || !attempt || attempt.picks) return
+    const key = `${attempt.bank}:${attempt.examId}`
+    const cur = parseBests(local.get(bestsKey(course)))
+    const next = withBest(cur, key, bestScore(result.total), result.max, attempt.submittedAt ?? Date.now())
+    if (next !== cur) local.set(bestsKey(course), JSON.stringify(next))
+    setBests(next)
+  }, [result?.total, result?.max, attempt?.submittedAt]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const start = (key: string, ex: BankExam, seed: number) => {
+    const cur = parseAttempt(session.get(attemptKey(course)))
+    if (cur && cur.submittedAt == null && !window.confirm('You have an exam in progress. Start another one and drop it?')) return
+    const a = freshAttempt(course, key, ex, seed)
+    session.set(attemptKey(course), JSON.stringify(a))
+    adopt(a)
+    go(mockHash({ course, exam: ex.id, seed, bank: bankTitleOf(key) }))
+  }
+
+  const startRetry = () => {
+    if (!attempt || !result || !paper) return
+    const missed = result.items.filter((r) => r.state === 'wrong' || r.state === 'skipped' || r.state === 'blank').filter((r) => qOf.get(r.id)?.kind !== 'essay')
+    if (!missed.length) return
+    const a: Attempt = { ...freshAttempt(course, attempt.bank, exam!, attempt.seed), minutes: 0, picks: missed.map((r) => ({ id: r.id, points: r.points })) }
+    session.set(attemptKey(course), JSON.stringify(a))
+    adopt(a)
+    go(mockHash({ course, exam: attempt.examId, seed: attempt.seed, bank: bankTitleOf(attempt.bank), retry: true }))
+  }
+
+  const openFile = async (file: File | undefined) => {
+    setFileError(null)
+    setFileNote(null)
+    if (!file) return
+    const r = readPrivateBank(await file.text())
+    if ('error' in r) {
+      setFileError(r.error)
+      return
+    }
+    try {
+      await savePrivate(r.bank)
+    } catch (e) {
+      setFileError(`The bank could not be kept in this browser: ${e instanceof Error ? e.message : e}`)
+      return
+    }
+    setFileNote(r.bank.course === course ? `"${r.bank.title}" is open (private: it stays in this browser).` : `"${r.bank.title}" is a ${r.bank.course} bank and was kept for that course.`)
+    if (r.bank.course === course) await reload()
+  }
+
+  const drop = async (p: PrivateBank) => {
+    if (!window.confirm(`Remove the private bank "${p.title}" from this browser?`)) return
+    await removePrivate(p.key).catch(() => {})
+    await reload()
+  }
+
+  const inProgress = parseAttempt(session.get(attemptKey(course)))
+  const resumable = inProgress && inProgress.submittedAt == null && !attempt ? inProgress : null
+
+  return (
+    <div className="mk-root" data-testid="mock-exam">
+      <header className="mk-top">
+        <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); closeMock() }}>Quaera Lab</a>
+        <span className="mk-muted">Mock exam (beta)</span>
+        <span className="mk-courses" role="group" aria-label="Course">
+          {COURSES.map((c) => (
+            <a key={c.id} className="mk-course" href={mockHash({ course: c.id })} aria-current={c.id === course ? 'page' : undefined}>{c.name}</a>
+          ))}
+        </span>
+        <button type="button" className="mk-btn mk-close" onClick={closeMock} aria-label="Close the mock exam" title="Close"><X size={16} /></button>
+      </header>
+      <div className="mk-wrap">
+        {!loaded ? (
+          <p className="mk-muted">Loading the bank…</p>
+        ) : attempt && bank && exam && paper ? (
+          submitted && result ? (
+            <ResultView
+              course={course}
+              bank={bank}
+              exam={exam}
+              attempt={attempt}
+              paper={paper}
+              result={result}
+              onTick={(id, ticks) => save((a) => ({ ...a, ticks: { ...a.ticks, [id]: ticks } }))}
+              onRetry={startRetry}
+              onList={() => go(mockHash({ course }))}
+              memory={!local.persistent()}
+            />
+          ) : (
+            <AttemptView
+              bank={bank}
+              exam={exam}
+              attempt={attempt}
+              paper={paper}
+              left={left}
+              confirming={confirming}
+              onConfirm={setConfirming}
+              onSubmit={() => submit()}
+              save={save}
+              onList={() => go(mockHash({ course }))}
+            />
+          )
+        ) : (
+          <ListView
+            course={course}
+            loaded={loaded}
+            bests={bests}
+            missing={missing}
+            resumable={resumable}
+            memory={!local.persistent()}
+            fileError={fileError}
+            fileNote={fileNote}
+            onFile={openFile}
+            onDrop={drop}
+            onStart={start}
+            onResume={(a) => {
+              adopt(a)
+              go(mockHash({ course, exam: a.examId, seed: a.seed, bank: bankTitleOf(a.bank), retry: !!a.picks }))
+            }}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+
+function freshAttempt(course: string, key: string, exam: BankExam, seed: number): Attempt {
+  return { bank: key, course, examId: exam.id, seed, startedAt: Date.now(), minutes: exam.minutes ?? 0, answers: {}, essays: {}, flags: [], index: 0, ticks: {} }
+}
+
+// ------------------------------------------------------------------ the list
+
+function ListView(p: {
+  course: string
+  loaded: Loaded
+  bests: Record<string, Best>
+  missing: string | null
+  resumable: Attempt | null
+  memory: boolean
+  fileError: string | null
+  fileNote: string | null
+  onFile: (f: File | undefined) => void
+  onDrop: (b: PrivateBank) => void
+  onStart: (key: string, exam: BankExam, seed: number) => void
+  onResume: (a: Attempt) => void
+}) {
+  const { loaded } = p
+  const banks: { key: string; label: string; bank: ExamBank; priv?: PrivateBank }[] = [
+    ...(loaded.pub ? [{ key: PUBLIC_KEY, label: loaded.pub.title, bank: loaded.pub }] : []),
+    ...loaded.priv.map((b) => ({ key: bankKey(b.title), label: b.title, bank: b.bank, priv: b })),
+  ]
+  const courseName = COURSES.find((c) => c.id === p.course)?.name ?? p.course
+  return (
+    <>
+      <h1 className="mk-h1">Mock exams: {courseName}</h1>
+      <p className="mk-muted">Timed pick-one questions in the style of the course exam. Everything stays in this browser.</p>
+      {p.missing && <p className="mk-warn" role="alert">{p.missing}</p>}
+      {p.resumable && (
+        <div className="mk-card mk-resume" data-testid="mock-resume">
+          <b>An exam is in progress.</b>
+          <button type="button" className="mk-btn primary" onClick={() => p.onResume(p.resumable!)}>Resume</button>
+        </div>
+      )}
+      {p.memory && <p className="mk-note" data-testid="mock-memory-note">This browser does not let Lab keep data here, so best scores are not saved after you close the tab.</p>}
+      {loaded.privNote && <p className="mk-note">Private banks cannot be kept or listed here: {loaded.privNote}</p>}
+      {!banks.length && (
+        <div className="mk-card" data-testid="mock-soon">
+          <h2>Coming soon</h2>
+          <p>There is no question bank for this course yet. If you have a file of this format, open it below: it stays private, in this browser.</p>
+        </div>
+      )}
+      {banks.map((b) => (
+        <BankList key={b.key} {...p} entry={b} />
+      ))}
+      <div className="mk-row mk-open">
+        <label className="mk-btn">
+          <FolderOpen size={15} /> Open private bank…
+          <input type="file" accept=".json,application/json" data-testid="mock-file" hidden onChange={(e) => { p.onFile(e.target.files?.[0]); e.target.value = '' }} />
+        </label>
+        <span className="mk-muted">A question file of your own (quaera-exam-bank). It is kept only in this browser and never sent anywhere.</span>
+      </div>
+      {p.fileError && <p className="mk-warn" role="alert" data-testid="mock-file-error">{p.fileError}</p>}
+      {p.fileNote && <p className="mk-note" role="status">{p.fileNote}</p>}
+    </>
+  )
+}
+
+function BankList(p: { course: string; bests: Record<string, Best>; onStart: (key: string, exam: BankExam, seed: number) => void; onDrop: (b: PrivateBank) => void; entry: { key: string; label: string; bank: ExamBank; priv?: PrivateBank } }) {
+  const { bank, key, priv } = p.entry
+  // an exam whose draw finds no question is hidden (the checker catches it first)
+  const exams = bank.exams.filter((e) => {
+    const ok = examPlayable(bank, e)
+    if (!ok) console.warn(`[mock] exam "${e.id}" draws no question and is hidden`)
+    return ok
+  })
+  const groups = new Map<string, BankExam[]>()
+  for (const e of exams) {
+    const g = examPart(bank, e)
+    groups.set(g, [...(groups.get(g) ?? []), e])
+  }
+  const order = [...groups.keys()].sort((a, b) => (a === 'full' ? -1 : b === 'full' ? 1 : 0))
+  return (
+    <section className="mk-bank" data-testid="mock-bank" data-private={priv ? '' : undefined}>
+      {priv && (
+        <h2 className="mk-h2">
+          {bank.title} <span className="mk-tag private" title="Opened from your own file; stays in this browser"><Lock size={11} /> private</span>
+          <button type="button" className="mk-link" onClick={() => p.onDrop(priv)}>Remove</button>
+        </h2>
+      )}
+      {!priv && <h2 className="mk-h2">{bank.title}</h2>}
+      {!exams.length && (
+        <div className="mk-card">
+          <p className="mk-muted">No exams in this bank yet: {bank.questions.length} question{bank.questions.length === 1 ? '' : 's'} on these topics.</p>
+          <ul className="mk-topics">{bank.topics.map((t) => <li key={t.id}>{t.title}{t.lesson ? <span className="mk-muted"> · lesson {t.lesson}</span> : null}</li>)}</ul>
+        </div>
+      )}
+      {order.map((g) => (
+        <div key={g}>
+          <h3 className="mk-h3">{PART_NAMES[g] ?? g}</h3>
+          <ul className="mk-exams">
+            {groups.get(g)!.map((e) => {
+              const n = drawPaper(bank, e, e.seeds?.[0] ?? 1).items.length
+              const best = p.bests[`${key}:${e.id}`]
+              return (
+                <li key={e.id} className="mk-card mk-exam" data-testid="mock-exam-card" data-exam={e.id}>
+                  <div className="mk-examhead">
+                    <b>{e.title}</b>
+                    <span className="mk-muted">{n} question{n === 1 ? '' : 's'} · {e.minutes ? `${e.minutes} min` : 'no timer'}{e.penalty ? ` · wrong answer −${showPoints(e.penalty * 100)}%` : ''}</span>
+                    <span className="mk-best" data-testid="mock-best">{best ? `Best: ${showPoints(best.score)} / ${showPoints(best.max)} (${Math.round((100 * best.score) / (best.max || 1))}%)` : 'Not taken yet'}</span>
+                  </div>
+                  <div className="mk-row">
+                    {(e.seeds ?? []).map((s, i) => (
+                      <button key={s} type="button" className="mk-btn" onClick={() => p.onStart(key, e, s)} title={`The same questions for everyone (seed ${s})`}>Variant {String.fromCharCode(65 + i)}</button>
+                    ))}
+                    <button type="button" className="mk-btn primary" onClick={() => p.onStart(key, e, newSeed())} data-testid="mock-new-variant">New variant</button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+// ------------------------------------------------------------------ one attempt
+
+function AttemptView(p: {
+  bank: ExamBank
+  exam: BankExam
+  attempt: Attempt
+  paper: Paper
+  left: number | null
+  confirming: boolean
+  onConfirm: (b: boolean) => void
+  onSubmit: () => void
+  save: (f: (a: Attempt) => Attempt) => void
+  onList: () => void
+}) {
+  const { bank, exam, attempt: a, paper, left } = p
+  const qs = paper.items.map((it) => ({ it, q: bank.questions.find((q) => q.id === it.id)! }))
+  const total = qs.length
+  const index = Math.min(Math.max(a.index, 0), total - 1)
+  const { it, q } = qs[index]
+  const answered = (id: string, kind: string) => (kind === 'essay' ? !!a.essays[id]?.trim() : a.answers[id] !== undefined)
+  const missing = unansweredNumbers(paper, a, (id) => bank.questions.find((x) => x.id === id)!.kind)
+  const flagged = qs.map((x, i) => (a.flags.includes(x.q.id) ? i + 1 : 0)).filter(Boolean)
+  const goTo = (i: number) => p.save((x) => ({ ...x, index: Math.min(Math.max(i, 0), total - 1) }))
+  const pick = (v: Answer) => p.save((x) => ({ ...x, answers: { ...x.answers, [q.id]: x.answers[q.id] === v ? undefined : v } }))
+  const picked = a.answers[q.id]
+  const flag = () => p.save((x) => ({ ...x, flags: x.flags.includes(q.id) ? x.flags.filter((f) => f !== q.id) : [...x.flags, q.id] }))
+
+  // A to D, and Alt+arrows as on the exam practice page
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (t.closest('textarea, input') || p.confirming) return
+      if (e.altKey && e.key === 'ArrowRight') goTo(index + 1)
+      else if (e.altKey && e.key === 'ArrowLeft') goTo(index - 1)
+      else if (!e.altKey && !e.ctrlKey && !e.metaKey && q.kind === 'mcq' && /^[a-d]$/i.test(e.key)) pick(e.key.toUpperCase().charCodeAt(0) - 65)
+    }
+    window.addEventListener('keydown', on)
+    return () => window.removeEventListener('keydown', on)
+  })
+
+  return (
+    <div className="mk-attempt" data-testid="mock-attempt">
+      <div className="mk-bar">
+        <div>
+          <h1 className="mk-h1" data-testid="mock-title">{exam.title}</h1>
+          <span className="mk-muted">{a.picks ? 'Retry of missed questions · ' : ''}Seed {a.seed}: <a href={mockHash({ course: a.course, exam: a.examId, seed: a.seed, bank: bankTitleOf(a.bank), retry: !!a.picks })}>this link opens the same paper</a></span>
+        </div>
+        {left !== null && (
+          <span className="mk-timer" data-low={left < 60_000 || undefined} data-testid="mock-timer" role="timer" aria-label="Time left"><Timer size={15} /> {clock(left)}</span>
+        )}
+        <button type="button" className="mk-btn primary" data-testid="mock-submit" onClick={() => p.onConfirm(true)}>Submit</button>
+      </div>
+      <div role="group" aria-label="Questions" className="mk-chips" data-testid="mock-chips">
+        {qs.map((x, i) => (
+          <button
+            key={x.q.id}
+            type="button"
+            className="mk-chip"
+            data-done={answered(x.q.id, x.q.kind) || undefined}
+            data-flag={a.flags.includes(x.q.id) || undefined}
+            aria-current={i === index ? 'step' : undefined}
+            aria-label={`Question ${i + 1}${answered(x.q.id, x.q.kind) ? ', answered' : ''}${a.flags.includes(x.q.id) ? ', flagged' : ''}`}
+            onClick={() => goTo(i)}
+          >
+            {i + 1}
+            {a.flags.includes(x.q.id) && <Flag size={9} className="mk-chipflag" aria-hidden="true" />}
+          </button>
+        ))}
+      </div>
+      <article className="mk-card mk-q" data-testid="mock-question">
+        <div className="mk-qhead">
+          <span className="mk-tag">Question {index + 1} of {total}</span>
+          <span className="mk-tag">{showPoints(it.points)} point{it.points === 1 ? '' : 's'}</span>
+          {q.kind === 'tf' && <span className="mk-tag">True / false</span>}
+          {q.kind === 'essay' && <span className="mk-tag">Essay</span>}
+          {exam.penalty ? <span className="mk-tag warn">wrong: −{showPoints(it.points * exam.penalty)}</span> : null}
+        </div>
+        <Stem q={q} bank={bank} />
+        {q.kind === 'mcq' && (
+          <div role="radiogroup" aria-label="Answers" className="mk-opts">
+            {it.order.map((oi, pos) => {
+              const o = q.options![oi]
+              return (
+                <button key={oi} type="button" role="radio" aria-checked={picked === pos} className="mk-opt" data-picked={picked === pos || undefined} onClick={() => pick(pos)}>
+                  <span className="mk-letter">{L(pos)}</span>
+                  <OptionText o={o} />
+                </button>
+              )
+            })}
+          </div>
+        )}
+        {q.kind === 'tf' && (
+          <div role="radiogroup" aria-label="Answers" className="mk-opts mk-tf">
+            {[true, false].map((v) => (
+              <button key={String(v)} type="button" role="radio" aria-checked={picked === v} className="mk-opt" data-picked={picked === v || undefined} onClick={() => pick(v)}>
+                {v ? 'True' : 'False'}
+              </button>
+            ))}
+          </div>
+        )}
+        {q.kind === 'essay' && (
+          <label className="mk-essay">
+            <span className="mk-muted">Write your answer. After Submit you compare it with the model answer and tick what you covered.</span>
+            <textarea rows={8} value={a.essays[q.id] ?? ''} onChange={(e) => p.save((x) => ({ ...x, essays: { ...x.essays, [q.id]: e.target.value } }))} data-testid="mock-essay" />
+          </label>
+        )}
+        {exam.skip && q.kind !== 'essay' && (
+          <button type="button" className="mk-skip" role="radio" aria-checked={picked === 'skip'} data-picked={picked === 'skip' || undefined} onClick={() => pick('skip')}>
+            I don't want to answer (0 points)
+          </button>
+        )}
+        <div className="mk-row mk-foot">
+          <button type="button" className="mk-btn" disabled={index === 0} onClick={() => goTo(index - 1)} data-testid="mock-prev" title="Previous (Alt+←)"><ArrowLeft size={14} /> Previous</button>
+          <button type="button" className="mk-btn" aria-pressed={a.flags.includes(q.id)} onClick={flag} data-testid="mock-flag"><Flag size={14} /> {a.flags.includes(q.id) ? 'Flagged for review' : 'Flag for review'}</button>
+          <button type="button" className="mk-btn primary" disabled={index === total - 1} onClick={() => goTo(index + 1)} data-testid="mock-next" title="Next (Alt+→)">Next <ArrowRight size={14} /></button>
+        </div>
+      </article>
+      <p className="mk-muted mk-left">{total - missing.length} of {total} answered{flagged.length ? ` · flagged: ${flagged.join(', ')}` : ''}. <button type="button" className="mk-link" onClick={p.onList}>Leave to the list</button> (the attempt and its clock stay).</p>
+      {p.confirming && (
+        <div className="mk-modal" role="dialog" aria-modal="true" aria-label="Submit the exam" data-testid="mock-confirm">
+          <div className="mk-card mk-dialog">
+            <h2>Submit the exam?</h2>
+            {missing.length ? <p data-testid="mock-unanswered">Not answered yet: <b>{missing.join(', ')}</b>.</p> : <p>Every question has an answer.</p>}
+            {flagged.length > 0 && <p>Flagged for review: <b>{flagged.join(', ')}</b>.</p>}
+            <div className="mk-row">
+              <button type="button" className="mk-btn" onClick={() => p.onConfirm(false)} autoFocus>Keep working</button>
+              <button type="button" className="mk-btn primary" onClick={p.onSubmit} data-testid="mock-submit-final">Submit now</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ------------------------------------------------------------------ the result
+
+function ResultView(p: {
+  course: string
+  bank: ExamBank
+  exam: BankExam
+  attempt: Attempt
+  paper: Paper
+  result: ReturnType<typeof scorePaper>
+  onTick: (id: string, ticks: number[]) => void
+  onRetry: () => void
+  onList: () => void
+  memory: boolean
+}) {
+  const { bank, exam, attempt: a, paper, result } = p
+  const topicOf = new Map(bank.topics.map((t) => [t.id, t] as const))
+  const qOf = new Map(bank.questions.map((q) => [q.id, q] as const))
+  const pct = result.max ? Math.round((100 * Math.max(0, result.total)) / result.max) : 0
+  const missed = result.items.filter((r) => (r.state === 'wrong' || r.state === 'skipped' || r.state === 'blank') && qOf.get(r.id)?.kind !== 'essay').length
+  const used = a.submittedAt ? Math.max(0, a.submittedAt - a.startedAt) : 0
+  return (
+    <div className="mk-result" data-testid="mock-result">
+      <div className="mk-card mk-score">
+        <h1 className="mk-h1">{exam.title}{a.picks ? ' · retry' : ''}</h1>
+        <div className="mk-total" data-testid="mock-total">{showPoints(result.total)} <span>/ {showPoints(result.max)}</span> <b>{pct}%</b></div>
+        <p className="mk-muted">
+          Took {clock(used)}{a.minutes ? ` of ${a.minutes}:00` : ''} · seed {a.seed}
+          {exam.penalty ? ` · a wrong answer costs ${showPoints(exam.penalty * 100)}% of its points` : ''}
+          {result.total < 0 ? ' · the total is below 0 because of the penalty; the best score keeps 0' : ''}
+        </p>
+        {a.picks && <p className="mk-note">A retry is practice: it does not change the best score.</p>}
+        <div className="mk-row">
+          <button type="button" className="mk-btn primary" disabled={!missed} onClick={p.onRetry} data-testid="mock-retry">Retry wrong only{missed ? ` (${missed})` : ''}</button>
+          <button type="button" className="mk-btn" onClick={p.onList} data-testid="mock-list">Back to the list</button>
+        </div>
+      </div>
+
+      <h2 className="mk-h2">By topic, weakest first</h2>
+      <ul className="mk-topicbars" data-testid="mock-topics">
+        {result.topics.map((t) => {
+          const topic = topicOf.get(t.topic)
+          const share = Math.round(Math.max(0, t.share) * 100)
+          return (
+            <li key={t.topic} data-topic={t.topic}>
+              <span className="mk-tname">{topic?.title ?? t.topic}</span>
+              <span className="mk-bartrack" role="img" aria-label={`${share}%`}><i style={{ width: `${share}%` }} data-low={share < 50 || undefined} /></span>
+              <span className="mk-tnum">{showPoints(t.earned)} / {showPoints(t.max)}</span>
+              {topic?.practice && share < 100 && <a className="mk-practise" href={topic.practice}>Practise this topic</a>}
+            </li>
+          )
+        })}
+      </ul>
+
+      <h2 className="mk-h2">Every question</h2>
+      <ol className="mk-rqs">
+        {paper.items.map((it, i) => {
+          const q = qOf.get(it.id)!
+          const r = result.items.find((x) => x.id === it.id)!
+          const ans = a.answers[it.id]
+          return (
+            <li key={it.id} className="mk-card mk-rq" data-state={r.state} data-testid="mock-rq">
+              <div className="mk-qhead">
+                <span className="mk-tag">{i + 1}</span>
+                <span className="mk-state" data-state={r.state}>{r.state === 'right' ? 'Right' : r.state === 'wrong' ? 'Wrong' : r.state === 'skipped' ? 'Skipped' : r.state === 'graded' ? 'Self-graded' : 'Not answered'}</span>
+                <span className="mk-muted">{showPoints(r.earned)} / {showPoints(r.points)}</span>
+                <span className="mk-muted">{topicOf.get(q.topic)?.title}</span>
+              </div>
+              <Stem q={q} bank={bank} />
+              {q.kind === 'mcq' && <McqReview q={q} order={it.order} answer={typeof ans === 'number' ? ans : undefined} skipped={ans === 'skip'} />}
+              {q.kind === 'tf' && (
+                <p className="mk-ans">
+                  Your answer: <b>{ans === 'skip' ? 'I didn\'t want to answer' : typeof ans === 'boolean' ? (ans ? 'True' : 'False') : 'none'}</b> · Right answer: <b>{q.answer ? 'True' : 'False'}</b>
+                </p>
+              )}
+              {q.kind === 'essay' && <EssayReview q={q} text={a.essays[q.id] ?? ''} ticks={a.ticks[q.id] ?? []} points={it.points} onTick={(t) => p.onTick(q.id, t)} />}
+              {q.why && <p className="mk-why"><b>Why:</b> <Rich text={q.why} /></p>}
+              {q.tryIn && <p><a href={q.tryIn} target="_blank" rel="noreferrer">Try it in the app</a></p>}
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
+
+function McqReview({ q, order, answer, skipped }: { q: BankQuestion; order: number[]; answer: number | undefined; skipped: boolean }) {
+  const opts = order.map((oi, pos) => ({ o: q.options![oi], pos }))
+  const mine = answer !== undefined ? opts[answer] : null
+  return (
+    <div className="mk-review">
+      {skipped && <p className="mk-ans">You chose <b>I don't want to answer</b>.</p>}
+      {!skipped && !mine && <p className="mk-ans">You gave no answer.</p>}
+      <ul className="mk-ropts">
+        {opts.map(({ o, pos }) => {
+          const isMine = answer === pos
+          const own = o.right || isMine
+          return (
+            <li key={pos} data-right={o.right || undefined} data-mine={isMine || undefined}>
+              <span className="mk-letter">{L(pos)}</span>
+              <div>
+                <OptionText o={o} />
+                <div className="mk-marks">
+                  {isMine && <span className="mk-mark">Your answer</span>}
+                  {o.right && <span className="mk-mark right"><Check size={11} /> Right</span>}
+                </div>
+                {own && <p className="mk-owhy"><Rich text={o.why} /></p>}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      <details className="mk-more">
+        <summary><ChevronDown size={13} /> Why the other options are {mine && !mine.o.right ? 'not right' : 'wrong'}</summary>
+        <ul>{opts.filter((x) => !x.o.right && x.pos !== answer).map(({ o, pos }) => <li key={pos}><b>{L(pos)}.</b> <Rich text={o.why} /></li>)}</ul>
+      </details>
+    </div>
+  )
+}
+
+function EssayReview({ q, text, ticks, points, onTick }: { q: BankQuestion; text: string; ticks: number[]; points: number; onTick: (t: number[]) => void }): ReactNode {
+  const rubric = q.rubric ?? []
+  const each = rubric.length ? points / rubric.length : 0
+  return (
+    <div className="mk-essayreview">
+      <h4>Your answer</h4>
+      <p className="mk-essaytext">{text.trim() || 'You wrote nothing.'}</p>
+      <h4>Model answer</h4>
+      <p className="mk-essaytext" data-testid="mock-model">{q.modelAnswer}</p>
+      <h4>Tick what your answer covered ({showPoints(each)} each)</h4>
+      <ul className="mk-rubric">
+        {rubric.map((r, i) => (
+          <li key={i}>
+            <label>
+              <input type="checkbox" checked={ticks.includes(i)} onChange={() => onTick(ticks.includes(i) ? ticks.filter((t) => t !== i) : [...ticks, i])} /> <Rich text={r} />
+            </label>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

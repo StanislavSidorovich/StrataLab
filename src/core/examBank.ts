@@ -1,0 +1,514 @@
+// Mock exams (`#mock=<course>`): the `quaera-exam-bank` v1 format, its checker, the seeded draw of a paper and the scoring.
+// Pure TypeScript: no React, no DuckDB. The format is `research/exam-bank/SPEC-exam-bank-v1.md` (hub); the page is
+// src/ui/MockExam.tsx, the checker's command line is scripts/bank-check.mjs. tests/examBank.test.ts holds every rule here.
+
+export type QuestionKind = 'mcq' | 'tf' | 'essay'
+export type QuestionLevel = 'basic' | 'core' | 'exam'
+
+export interface BankTopic {
+  id: string
+  title: string
+  lesson?: number
+  /** the group the exam list puts it in (DBMS: `modeling`, `sql`) */
+  part?: string
+  /** a link back to Lab practice, for "Practise this topic" */
+  practice?: string
+  /** share of the exam's points (Data Mining), used by `byWeight` */
+  weight?: number
+}
+
+export interface BankOption {
+  text: string
+  right?: boolean
+  why: string
+  /** shown in monospace (a statement); an addition to the spec, the same flag as the practice page's choices */
+  code?: boolean
+}
+
+export interface BankTable {
+  caption?: string
+  columns: string[]
+  rows: (string | number | boolean | null)[][]
+}
+
+export interface BankQuestion {
+  id: string
+  topic: string
+  lesson?: number
+  kind: QuestionKind
+  level: QuestionLevel
+  calc?: boolean
+  stem: string
+  code?: string
+  table?: BankTable
+  options?: BankOption[]
+  answer?: boolean
+  why?: string
+  modelAnswer?: string
+  rubric?: string[]
+  /** DBMS only: every option's text is a query the checker runs on Lab's exam library */
+  sql?: { dataset: string; options?: boolean }
+  source: string
+  sourceRef: string
+  tryIn?: string
+}
+
+export interface DrawGroup {
+  kind: QuestionKind
+  count: number
+  points: number
+  topics?: string[]
+  lessons?: number[]
+  parts?: string[]
+  byWeight?: boolean
+}
+
+export interface BankExam {
+  id: string
+  title: string
+  /** no timer when left out or 0 (a quiz) */
+  minutes?: number
+  draw: DrawGroup[]
+  /** question ids in order (a real past sitting); `draw` is then ignored */
+  fixed?: string[]
+  /** with `fixed`: points of a question by kind, 1 each when left out */
+  points?: Partial<Record<QuestionKind, number>>
+  /** share of a question's points taken for a wrong mcq / tf answer */
+  penalty?: number
+  /** adds "I don't want to answer" (0 points) */
+  skip?: boolean
+  /** fixed variants: "Variant A, B …" */
+  seeds?: number[]
+  /** the group on the exam list; found from the questions when left out */
+  part?: string
+}
+
+export interface ExamBank {
+  format: 'quaera-exam-bank'
+  version: 1
+  course: string
+  title: string
+  /** reference text shown beside the questions (DBMS: the tables of the exam library); an addition to the spec */
+  reference?: { title: string; text: string }
+  topics: BankTopic[]
+  questions: BankQuestion[]
+  exams: BankExam[]
+}
+
+// ------------------------------------------------------------------ checker
+
+export interface BankReport {
+  errors: string[]
+  warnings: string[]
+}
+
+const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+const str = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
+export const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length
+const LEVELS = ['basic', 'core', 'exam']
+const KINDS = ['mcq', 'tf', 'essay']
+
+/**
+ * Every rule of spec section 6 that needs no engine. `isPublic`: the file goes into the repo, so only our own questions
+ * (`source: "own"`) are allowed. The `sql.options` run is the script's (it needs the library).
+ */
+export function checkBank(raw: unknown, isPublic: boolean): BankReport {
+  const errors: string[] = []
+  const warnings: string[] = []
+  const err = (m: string) => errors.push(m)
+  const warn = (m: string) => warnings.push(m)
+  if (!isObj(raw)) return { errors: ['The file is not a JSON object.'], warnings }
+  if (raw.format !== 'quaera-exam-bank') err('`format` must be "quaera-exam-bank".')
+  if (raw.version !== 1) err('`version` must be 1.')
+  if (!str(raw.course)) err('`course` is missing.')
+  if (!str(raw.title)) err('`title` is missing.')
+  if (!Array.isArray(raw.topics)) err('`topics` must be a list.')
+  if (!Array.isArray(raw.questions)) err('`questions` must be a list.')
+  if (!Array.isArray(raw.exams)) err('`exams` must be a list.')
+  if (errors.length) return { errors, warnings }
+
+  const topics = new Set<string>()
+  for (const [i, t] of (raw.topics as unknown[]).entries()) {
+    const where = `topics[${i}]`
+    if (!isObj(t) || !str(t.id)) {
+      err(`${where}: no id.`)
+      continue
+    }
+    if (!KEBAB.test(t.id)) err(`${where}: id "${t.id}" is not kebab-case.`)
+    if (topics.has(t.id)) err(`${where}: duplicate topic id "${t.id}".`)
+    topics.add(t.id)
+    if (!str(t.title)) err(`${where}: "${t.id}" has no title.`)
+    if (t.weight !== undefined && !(typeof t.weight === 'number' && t.weight > 0)) err(`${where}: weight of "${t.id}" must be a positive number.`)
+  }
+
+  const ids = new Set<string>()
+  const qs: BankQuestion[] = []
+  let longestRight = 0
+  let mcqs = 0
+  for (const [i, q] of (raw.questions as unknown[]).entries()) {
+    if (!isObj(q) || !str(q.id)) {
+      err(`questions[${i}]: no id.`)
+      continue
+    }
+    const id = q.id
+    const e = (m: string) => err(`${id}: ${m}`)
+    if (ids.has(id)) e('duplicate question id.')
+    ids.add(id)
+    if (!str(q.topic) || !topics.has(q.topic)) e(`unknown topic "${String(q.topic)}".`)
+    if (!KINDS.includes(String(q.kind))) {
+      e(`kind must be mcq, tf or essay (got "${String(q.kind)}").`)
+      continue
+    }
+    if (!LEVELS.includes(String(q.level))) e('level must be basic, core or exam.')
+    if (!str(q.stem)) e('no stem.')
+    else if (wordCount(q.stem) > 60) warn(`${id}: the stem has ${wordCount(q.stem)} words (more than 60).`)
+    if (!str(q.sourceRef)) e('no sourceRef: a question with no source in the course material is not written.')
+    if (!str(q.source)) e('no source ("own").')
+    else if (q.source !== 'own' && !/^past:.+/.test(q.source)) e(`source "${q.source}" must be "own" or "past:<sitting>".`)
+    else if (isPublic && q.source !== 'own') e(`source "${q.source}" is allowed only in a private bank.`)
+    if (q.kind === 'mcq') {
+      mcqs++
+      const o = q.options
+      if (!Array.isArray(o) || o.length !== 4) e('an mcq needs exactly 4 options.')
+      else {
+        const right = o.filter((x) => isObj(x) && x.right === true)
+        if (right.length !== 1) e(`an mcq needs exactly one right option (has ${right.length}).`)
+        for (const [k, x] of o.entries()) {
+          if (!isObj(x) || !str(x.text)) e(`option ${'ABCD'[k]} has no text.`)
+          else if (!str(x.why)) e(`option ${'ABCD'[k]} has no why.`)
+          else if (/\b(all|none) of the above\b/i.test(x.text)) warn(`${id}: option ${'ABCD'[k]} says "${/none/i.test(x.text) ? 'none' : 'all'} of the above".`)
+        }
+        const lens = o.map((x) => (isObj(x) && typeof x.text === 'string' ? x.text.length : 0))
+        const r = o.findIndex((x) => isObj(x) && x.right === true)
+        if (r >= 0 && lens[r] === Math.max(...lens) && lens.filter((l) => l === lens[r]).length === 1) longestRight++
+        if (Math.max(...lens) > 3 * Math.max(1, Math.min(...lens)) && Math.max(...lens) > 80) warn(`${id}: the options differ a lot in length.`)
+      }
+      if (!str(q.why)) e('no why (the idea the question tests).')
+    } else if (q.kind === 'tf') {
+      if (typeof q.answer !== 'boolean') e('a tf needs "answer": true or false.')
+      if (q.options !== undefined) e('a tf has no options.')
+      if (!str(q.why)) e('no why.')
+    } else {
+      if (!str(q.modelAnswer)) e('an essay needs a modelAnswer.')
+      else {
+        const w = wordCount(q.modelAnswer)
+        if (w < 80 || w > 150) warn(`${id}: the modelAnswer has ${w} words (80 to 150 wanted).`)
+      }
+      if (!Array.isArray(q.rubric) || q.rubric.length < 3 || q.rubric.length > 5 || !q.rubric.every(str)) e('an essay needs a rubric of 3 to 5 points.')
+    }
+    if (q.sql !== undefined) {
+      if (!isObj(q.sql) || !str(q.sql.dataset)) e('sql needs a dataset.')
+      else if (q.sql.options && q.kind !== 'mcq') e('sql.options is for an mcq.')
+    }
+    qs.push(q as unknown as BankQuestion)
+  }
+  if (mcqs >= 8 && longestRight / mcqs > 0.5) warn(`The right option is the longest in ${longestRight} of ${mcqs} mcqs: it should not be by habit.`)
+
+  // the position of the right option, A to D
+  const spread = rightPositions(qs)
+  const total = spread.reduce((a, b) => a + b, 0)
+  if (total >= 8 && Math.max(...spread) / total > 0.4) warn(`The right answer sits in one position too often: A ${spread[0]}, B ${spread[1]}, C ${spread[2]}, D ${spread[3]}.`)
+
+  const examIds = new Set<string>()
+  const bank = { ...(raw as object), questions: qs } as unknown as ExamBank
+  for (const [i, x] of (raw.exams as unknown[]).entries()) {
+    if (!isObj(x) || !str(x.id)) {
+      err(`exams[${i}]: no id.`)
+      continue
+    }
+    const id = x.id
+    const e = (m: string) => err(`exam ${id}: ${m}`)
+    if (examIds.has(id)) e('duplicate exam id.')
+    examIds.add(id)
+    if (!str(x.title)) e('no title.')
+    if (x.minutes !== undefined && !(typeof x.minutes === 'number' && x.minutes >= 0)) e('minutes must be a number.')
+    if (x.penalty !== undefined && !(typeof x.penalty === 'number' && x.penalty >= 0 && x.penalty <= 1)) e('penalty must be a share between 0 and 1.')
+    if (x.seeds !== undefined && !(Array.isArray(x.seeds) && x.seeds.every((s) => Number.isInteger(s)))) e('seeds must be whole numbers.')
+    if (x.fixed !== undefined) {
+      if (!Array.isArray(x.fixed) || !x.fixed.length) e('fixed must be a list of question ids.')
+      else for (const f of x.fixed) if (!ids.has(String(f))) e(`fixed names an unknown question "${String(f)}".`)
+      continue
+    }
+    if (!Array.isArray(x.draw) || !x.draw.length) {
+      e('no draw.')
+      continue
+    }
+    let bad = false
+    for (const [k, g] of (x.draw as unknown[]).entries()) {
+      const ge = (m: string) => (bad = true, e(`draw[${k}]: ${m}`))
+      if (!isObj(g) || !KINDS.includes(String(g.kind))) {
+        ge('kind must be mcq, tf or essay.')
+        continue
+      }
+      if (!(Number.isInteger(g.count) && (g.count as number) > 0)) ge('count must be a whole number above 0.')
+      if (!(typeof g.points === 'number' && g.points > 0)) ge('points must be a number above 0.')
+      for (const t of Array.isArray(g.topics) ? g.topics : []) if (!topics.has(String(t))) ge(`unknown topic "${String(t)}".`)
+      if (g.byWeight && !(raw.topics as BankTopic[]).some((t) => typeof t.weight === 'number')) warn(`exam ${id}: byWeight, but no topic has a weight: they count equal.`)
+    }
+    if (bad) continue
+    const paper = drawPaper(bank, x as unknown as BankExam, ((x.seeds as number[] | undefined) ?? [1])[0] ?? 1)
+    if (paper.short > 0) e(`the draw asks for ${paper.short} more question${paper.short === 1 ? '' : 's'} than the filters leave (${paper.items.length} drawn).`)
+  }
+  return { errors, warnings }
+}
+
+/** How often the right option stands first, second, third and fourth (A to D) in the file's own order. */
+export function rightPositions(questions: readonly BankQuestion[]): [number, number, number, number] {
+  const n: [number, number, number, number] = [0, 0, 0, 0]
+  for (const q of questions) {
+    if (q.kind !== 'mcq' || !Array.isArray(q.options)) continue
+    const r = q.options.findIndex((o) => o.right === true)
+    if (r >= 0 && r < 4) n[r]++
+  }
+  return n
+}
+
+/** A file the page opens as a private bank, or why it cannot. Nothing is replaced on an error. */
+export function readPrivateBank(text: string): { bank: ExamBank } | { error: string } {
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return { error: 'This file is not JSON, so it is not an exam bank.' }
+  }
+  if (!isObj(raw) || raw.format !== 'quaera-exam-bank') return { error: 'This file is not a Quaera exam bank (its "format" is not "quaera-exam-bank").' }
+  const { errors } = checkBank(raw, false)
+  if (errors.length) return { error: `This exam bank has problems: ${errors.slice(0, 3).join(' ')}${errors.length > 3 ? ` (and ${errors.length - 3} more)` : ''}` }
+  return { bank: raw as unknown as ExamBank }
+}
+
+// ------------------------------------------------------------------ the draw
+
+/** A small seeded generator: the same seed gives the same sequence everywhere. */
+export function mulberry32(seed: number): () => number {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+export function hashString(s: string): number {
+  let h = 2166136261
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
+  return h >>> 0
+}
+
+function shuffled<T>(list: readonly T[], rnd: () => number): T[] {
+  const a = [...list]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
+export interface PaperItem {
+  id: string
+  points: number
+  /** mcq: the original index of the option shown at each place (the options are shuffled by the seed) */
+  order: number[]
+}
+
+export interface Paper {
+  examId: string
+  seed: number
+  items: PaperItem[]
+  /** how many questions the draw could not find (0 when it is whole) */
+  short: number
+}
+
+const byId = (bank: ExamBank) => new Map(bank.questions.map((q) => [q.id, q] as const))
+
+/** Quotas of `count` over weighted topics, never above what each has: the rounded-down share, the rest by largest fraction. */
+export function weightedQuotas(count: number, topics: { id: string; weight: number; available: number }[]): Map<string, number> {
+  const quota = new Map<string, number>(topics.map((t) => [t.id, 0]))
+  const sum = topics.reduce((a, t) => a + t.weight, 0)
+  if (!sum || !count) return quota
+  const raw = topics.map((t) => ({ t, exact: (count * t.weight) / sum }))
+  for (const r of raw) quota.set(r.t.id, Math.min(r.t.available, Math.floor(r.exact)))
+  let left = count - [...quota.values()].reduce((a, b) => a + b, 0)
+  // largest fractions first; a topic that has run out of questions gives its turn to the next one
+  const order = [...raw].sort((a, b) => b.exact - Math.floor(b.exact) - (a.exact - Math.floor(a.exact)) || b.t.weight - a.t.weight)
+  while (left > 0) {
+    let moved = false
+    for (const r of order) {
+      if (left > 0 && quota.get(r.t.id)! < r.t.available) {
+        quota.set(r.t.id, quota.get(r.t.id)! + 1)
+        left--
+        moved = true
+      }
+    }
+    if (!moved) break
+  }
+  return quota
+}
+
+/** The order the options are shown in, by the seed and the question: it does not depend on the rest of the paper. */
+export function optionOrder(q: BankQuestion, seed: number): number[] {
+  const n = q.kind === 'mcq' && q.options ? q.options.length : 0
+  return shuffled(Array.from({ length: n }, (_, i) => i), mulberry32(hashString(`${seed}|${q.id}`)))
+}
+
+/** The paper of an exam for a seed. The same seed gives the same paper; a question never comes twice. */
+export function drawPaper(bank: ExamBank, exam: BankExam, seed: number): Paper {
+  const qs = byId(bank)
+  const item = (q: BankQuestion, points: number): PaperItem => ({ id: q.id, points, order: optionOrder(q, seed) })
+  if (exam.fixed?.length) {
+    const items: PaperItem[] = []
+    const seen = new Set<string>()
+    for (const id of exam.fixed) {
+      const q = qs.get(id)
+      if (q && !seen.has(id)) {
+        seen.add(id)
+        items.push(item(q, exam.points?.[q.kind] ?? 1))
+      }
+    }
+    return { examId: exam.id, seed, items, short: exam.fixed.length - items.length }
+  }
+  const rnd = mulberry32(hashString(`${exam.id}|${seed}`))
+  const part = new Map(bank.topics.map((t) => [t.id, t.part] as const))
+  const used = new Set<string>()
+  const items: PaperItem[] = []
+  let short = 0
+  for (const g of exam.draw ?? []) {
+    const pool = bank.questions.filter(
+      (q) =>
+        q.kind === g.kind &&
+        !used.has(q.id) &&
+        (!g.topics?.length || g.topics.includes(q.topic)) &&
+        (!g.lessons?.length || (q.lesson !== undefined && g.lessons.includes(q.lesson))) &&
+        (!g.parts?.length || g.parts.includes(part.get(q.topic) ?? '')),
+    )
+    let picked: BankQuestion[]
+    if (g.byWeight) {
+      const groups = new Map<string, BankQuestion[]>()
+      for (const q of pool) groups.set(q.topic, [...(groups.get(q.topic) ?? []), q])
+      const weight = new Map(bank.topics.map((t) => [t.id, t.weight] as const))
+      const anyWeight = bank.topics.some((t) => typeof t.weight === 'number')
+      const quotas = weightedQuotas(g.count, [...groups].map(([id, list]) => ({ id, weight: anyWeight ? (weight.get(id) ?? 0) : 1, available: list.length })))
+      picked = []
+      for (const [id, list] of groups) picked.push(...shuffled(list, rnd).slice(0, quotas.get(id) ?? 0))
+      // topics without a weight give way, but the group is still filled when the weighted ones have run out
+      if (picked.length < g.count) {
+        const have = new Set(picked.map((q) => q.id))
+        picked.push(...shuffled(pool.filter((q) => !have.has(q.id)), rnd).slice(0, g.count - picked.length))
+      }
+      picked = shuffled(picked, rnd)
+    } else picked = shuffled(pool, rnd).slice(0, g.count)
+    short += g.count - picked.length
+    for (const q of picked) {
+      used.add(q.id)
+      items.push(item(q, g.points))
+    }
+  }
+  return { examId: exam.id, seed, items, short }
+}
+
+/** A paper of chosen questions (Retry wrong only): the same options order as in the attempt they come from. */
+export function paperOf(bank: ExamBank, examId: string, seed: number, picks: { id: string; points: number }[]): Paper {
+  const qs = byId(bank)
+  const items = picks.filter((p) => qs.has(p.id)).map((p) => ({ id: p.id, points: p.points, order: optionOrder(qs.get(p.id)!, seed) }))
+  return { examId, seed, items, short: picks.length - items.length }
+}
+
+/** An exam can be taken when its draw finds at least one question (a draw that finds none is hidden, see the page). */
+export const examPlayable = (bank: ExamBank, exam: BankExam) => drawPaper(bank, exam, exam.seeds?.[0] ?? 1).items.length > 0
+
+/** Where the exam list puts an exam: its own `part`, else the one part its questions come from, else "full". */
+export function examPart(bank: ExamBank, exam: BankExam): string {
+  if (exam.part) return exam.part
+  const parts = new Set<string>()
+  const topicPart = new Map(bank.topics.map((t) => [t.id, t.part ?? ''] as const))
+  const qs = byId(bank)
+  for (const it of drawPaper(bank, exam, exam.seeds?.[0] ?? 1).items) parts.add(topicPart.get(qs.get(it.id)!.topic) ?? '')
+  return parts.size === 1 && [...parts][0] ? [...parts][0] : 'full'
+}
+
+// ------------------------------------------------------------------ scoring
+
+/** mcq: the position shown (0 to 3); tf: true or false; 'skip': "I don't want to answer"; undefined: not answered. */
+export type Answer = number | boolean | 'skip' | undefined
+
+export interface ItemResult {
+  id: string
+  topic: string
+  points: number
+  earned: number
+  state: 'right' | 'wrong' | 'skipped' | 'blank' | 'graded'
+}
+
+export interface TopicResult {
+  topic: string
+  earned: number
+  max: number
+  /** earned / max, 0 to 1 */
+  share: number
+}
+
+export interface PaperResult {
+  total: number
+  max: number
+  items: ItemResult[]
+  /** worst first */
+  topics: TopicResult[]
+}
+
+/** Is the answer right? An mcq's answer is the position shown: the paper's `order` says which option that was. */
+export function isRight(q: BankQuestion, item: PaperItem, a: Answer): boolean {
+  if (q.kind === 'tf') return typeof a === 'boolean' && a === q.answer
+  if (q.kind === 'mcq' && typeof a === 'number') return q.options?.[item.order[a]]?.right === true
+  return false
+}
+
+/**
+ * Points of a paper. A wrong mcq / tf answer costs `penalty` of its points, "skip" and blank cost nothing; an essay counts
+ * the rubric points the learner ticked (`ticks[id]` = indexes). The total can go below 0 with a penalty and is shown as is.
+ */
+export function scorePaper(bank: ExamBank, paper: Paper, answers: Record<string, Answer>, ticks: Record<string, number[]>, penalty = 0): PaperResult {
+  const qs = byId(bank)
+  const items: ItemResult[] = []
+  for (const it of paper.items) {
+    const q = qs.get(it.id)
+    if (!q) continue
+    const a = answers[it.id]
+    let earned = 0
+    let state: ItemResult['state']
+    if (q.kind === 'essay') {
+      const n = q.rubric?.length ?? 0
+      const ticked = new Set((ticks[it.id] ?? []).filter((i) => i >= 0 && i < n)).size
+      earned = n ? (it.points * ticked) / n : 0
+      state = 'graded'
+    } else if (a === undefined) state = 'blank'
+    else if (a === 'skip') state = 'skipped'
+    else if (isRight(q, it, a)) {
+      earned = it.points
+      state = 'right'
+    } else {
+      earned = -penalty * it.points
+      state = 'wrong'
+    }
+    items.push({ id: it.id, topic: q.topic, points: it.points, earned, state })
+  }
+  const by = new Map<string, { earned: number; max: number }>()
+  for (const r of items) {
+    const t = by.get(r.topic) ?? { earned: 0, max: 0 }
+    t.earned += r.earned
+    t.max += r.points
+    by.set(r.topic, t)
+  }
+  const topics = [...by].map(([topic, t]) => ({ topic, earned: t.earned, max: t.max, share: t.max ? t.earned / t.max : 0 })).sort((a, b) => a.share - b.share || a.topic.localeCompare(b.topic))
+  return { total: round2(items.reduce((a, r) => a + r.earned, 0)), max: items.reduce((a, r) => a + r.points, 0), items, topics }
+}
+
+export const round2 = (n: number) => Math.round(n * 1000) / 1000
+
+/** What the list keeps as the best score: never below 0, even when penalties took the total under it. */
+export const bestScore = (total: number) => Math.max(0, total)
+
+/** "12.5" or "12": a score to two decimals, without trailing zeros. */
+export const showPoints = (n: number) => String(Math.round(n * 100) / 100)

@@ -13,6 +13,12 @@ import { SECTION_TASKS as SQL_TASKS } from '../data/sqlPractice'
 import { SECTION_TASKS as PY_TASKS } from '../data/pyPractice'
 import { SHEETS } from '../data/starterSheets'
 
+/** `#mock=dbms`: timed mock exams over the page; the practice page underneath is closed, as for the other full pages. */
+const openMockExam = () => {
+  useLab.setState({ practiceBook: null, pipeline: null, build: null })
+  location.hash = '#mock=dbms'
+}
+
 const count = (sections: { taskIds: readonly string[] }[]) => sections.reduce((n, s) => n + s.taskIds.length, 0)
 const tasks = (n: number) => (n ? `${n} task${n === 1 ? '' : 's'}` : undefined)
 
@@ -33,6 +39,7 @@ export function PracticeMenu() {
     [PRACTICE_NAMES.exam, () => chooseSqlPractice('exam'), { keys: tasks(count(EXAM_TASKS)) }],
     [PRACTICE_NAMES.python, () => openPracticeBook('python'), { keys: tasks(count(PY_TASKS)) }],
     [PRACTICE_NAMES.powerbi, () => openPracticeBook('powerbi')],
+    ['Mock exam (beta)', openMockExam],
     'separator',
     { heading: 'Free practice on the workbench' },
     ['Library sheet', () => void openSheet('library'), { disabled: !ready, keys: tasks(SHEETS.library.tasks.length) }],
