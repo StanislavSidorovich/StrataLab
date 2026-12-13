@@ -10,15 +10,15 @@ export const DEEP_CHANGE: DeepSection = {
       id: 'change-1-insert',
       title: 'INSERT: list the columns, leave IDENTITY out, read the new id',
       body: [
-        'Name the columns after the table: `INSERT INTO exam.members (full_name, joined_on) VALUES (…)`. A column you leave out gets its DEFAULT, or NULL if there is none, or an error if it is NOT NULL and has no default. Several rows go in one statement: `VALUES (…), (…)`.',
+        'Name the columns after the table: `INSERT INTO exam.members (full_name, email, joined_on) VALUES (…)`. A column you leave out gets its DEFAULT, or NULL if there is none, or an error if it is NOT NULL and has no default. Mind the UNIQUE columns: `email` is UNIQUE, and a second NULL there is refused (member 3 has none already), so give every new member an email. Several rows go in one statement: `VALUES (…), (…)`.',
         'An IDENTITY column (`member_id`) numbers the rows for you. Do not put it in the list: SQL Server refuses a value of your own unless `SET IDENTITY_INSERT … ON` is active.',
         'To use the new id in the next statement, read `SCOPE_IDENTITY()`. It returns the last identity made in your own batch, procedure or trigger. `@@IDENTITY` returns the last one made anywhere in your session, including inside a trigger that wrote to another table, so it can give the wrong table\'s number. Prefer `SCOPE_IDENTITY()`.',
       ],
-      code: "INSERT INTO exam.members (full_name, joined_on) VALUES (N'Test One', '2026-07-01');\nSELECT SCOPE_IDENTITY() AS new_id;",
+      code: "INSERT INTO exam.members (full_name, email, joined_on) VALUES (N'Test One', 'one@mail.pt', '2026-07-01');\nSELECT SCOPE_IDENTITY() AS new_id;",
       example: {
         id: 'dt-change-insert',
         title: 'The id of the member just added',
-        sql: "INSERT INTO exam.members (full_name, joined_on) VALUES (N'Nina Costa', '2026-07-01');\nSELECT SCOPE_IDENTITY() AS new_id, full_name FROM exam.members WHERE member_id = SCOPE_IDENTITY();",
+        sql: "INSERT INTO exam.members (full_name, email, joined_on) VALUES (N'Nina Costa', 'nina@mail.pt', '2026-07-01');\nSELECT SCOPE_IDENTITY() AS new_id, full_name FROM exam.members WHERE member_id = SCOPE_IDENTITY();",
         expect: { rows: [[12, 'Nina Costa']] },
         sees: 'We never wrote 12: the IDENTITY did, and `SCOPE_IDENTITY()` handed it back.',
       },

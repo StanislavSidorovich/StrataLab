@@ -490,7 +490,7 @@ DELETE FROM exam.books WHERE book_id = 14;`,
       level: 'exam',
       trap: "@@IDENTITY sees the trigger's id",
       question:
-        "Write `exam.trg_members_log` on `exam.members`, AFTER INSERT: it adds `('new', member_id)` to `exam.log`, a table with an IDENTITY of its own. Then add the member `Nina Costa`, joined '2026-07-01', and in the next statement her first loan: book 2, loaned '2026-07-01 10:00', due '2026-07-15', with the id the member INSERT made.",
+        "Write `exam.trg_members_log` on `exam.members`, AFTER INSERT: it adds `('new', member_id)` to `exam.log`, a table with an IDENTITY of its own. Then add the member `Nina Costa`, email 'nina@mail.pt', joined '2026-07-01', and in the next statement her first loan: book 2, loaned '2026-07-01 10:00', due '2026-07-15', with the id the member INSERT made.",
       ordered: false,
       writes: ['members', 'loans', 'log'],
       hints: [
@@ -503,7 +503,7 @@ BEGIN
   INSERT INTO exam.log (event, member_id) SELECT 'new', member_id FROM inserted;
 END
 GO
-INSERT INTO exam.members (full_name, joined_on) VALUES (N'Nina Costa', '2026-07-01');
+INSERT INTO exam.members (full_name, email, joined_on) VALUES (N'Nina Costa', 'nina@mail.pt', '2026-07-01');
 INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on) VALUES (2, SCOPE_IDENTITY(), '2026-07-01 10:00', '2026-07-15');`,
       why: 'Nina is member 12 and her loan belongs to 12. With `@@IDENTITY` the loan would go to member 1: the trigger\'s INSERT into `exam.log` made id 1 after yours, and `@@IDENTITY` reports the last one made in the session, whatever scope made it. The same goes for a table with a trigger that writes anywhere else.',
     },
