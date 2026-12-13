@@ -104,7 +104,7 @@ describe('the public banks as shipped', () => {
         const r = q.options!.findIndex((o) => o.right)
         return l[r] === Math.max(...l) && l.filter((x) => x === l[r]).length === 1
       }).length
-      if (f.startsWith('dbms-')) expect(n / qs.length, `${f}: right option longest`).toBeLessThanOrEqual(0.3)
+      if (f.startsWith('dbms-') || f.startsWith('dm.')) expect(n / qs.length, `${f}: right option longest`).toBeLessThanOrEqual(0.3)
       const pos = rightPositions(qs)
       expect(Math.max(...pos) / qs.length, `${f}: right answer in one position`).toBeLessThan(0.4)
     }
@@ -127,6 +127,25 @@ describe('the public banks as shipped', () => {
       expect(p.items.reduce((a, i) => a + i.points, 0)).toBe(100)
       expect(new Set(p.items.map((i) => i.id)).size).toBe(22)
       for (const it of p.items) expect(weight.get(qOf.get(it.id)!.topic), `${it.id} comes from a weight-0 topic`).toBeGreaterThan(0)
+    }
+  })
+  it('dbms-full: 6 modeling + 24 SQL questions for seeds 1 and 2, no exam id used twice across the dbms files', () => {
+    const list = byCourse.get('dbms') ?? []
+    const ids = list.flatMap((g) => read(g).exams.map((e) => e.id))
+    expect(new Set(ids).size).toBe(ids.length)
+    const m = mergeBanks(list.map(read)).bank
+    const exam = m.exams.find((e) => e.id === 'dbms-full')!
+    const qOf = new Map(m.questions.map((q) => [q.id, q]))
+    const partOf = new Map(m.topics.map((t) => [t.id, t.part ?? '?']))
+    for (const seed of [1, 2]) {
+      const p = drawPaper(m, exam, seed)
+      expect(p.short, `seed ${seed} short`).toBe(0)
+      const parts = { modeling: 0, sql: 0 } as Record<string, number>
+      for (const it of p.items) {
+        const k = partOf.get(qOf.get(it.id)!.topic)!
+        parts[k] = (parts[k] ?? 0) + 1
+      }
+      expect(parts, `seed ${seed}`).toEqual({ modeling: 6, sql: 24 })
     }
   })
   it.skipIf(!dm)('every dm essay has a rubric of 3 to 5 points and a model answer', () => {

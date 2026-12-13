@@ -1,0 +1,2099 @@
+{
+  "format": "quaera-exam-bank",
+  "version": 1,
+  "course": "dbms",
+  "title": "Database Management Systems (NOVA IMS)",
+  "topics": [
+    {
+      "id": "mod-abstraction-er-notations",
+      "title": "Levels of Abstraction & ER Notations",
+      "lesson": 1,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-entities-attributes-pi",
+      "title": "Entities, Instances, Attributes & Primary Identifiers",
+      "lesson": 1,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-relationships-cardinalities",
+      "title": "Relationships & Cardinalities (Min/Max)",
+      "lesson": 1,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-weak-entities-inheritance",
+      "title": "Weak (Dependent) Entities & Inheritance",
+      "lesson": 1,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-cdm-to-pdm-conversion",
+      "title": "Converting ER (CDM) to Relational (PDM)",
+      "lesson": 1,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-er-vs-relational",
+      "title": "ER Model vs. Relational Model & Building-Block Mapping",
+      "lesson": 2,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-library-case-mapping",
+      "title": "Library Case Study: Element-by-Element Mapping",
+      "lesson": 2,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-weak-vs-normal-tradeoff",
+      "title": "Simplifying Composite Keys: Weak vs. Normal Entities",
+      "lesson": 2,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-business-rules-to-cdm",
+      "title": "Translating Business Rules into CDM & PDM",
+      "lesson": 2,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-inheritance-by-associations",
+      "title": "Inheritance Justified by Distinct Associations",
+      "lesson": 3,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-mn-entity-identifier-choice",
+      "title": "Associative Entities: With vs. Without Own Identifier",
+      "lesson": 3,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-avoiding-circular-relationships",
+      "title": "Avoiding Circular Relationships",
+      "lesson": 3,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-alternate-keys-rules",
+      "title": "Alternate Keys & Uniqueness Business Rules",
+      "lesson": 3,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-relational-model-math",
+      "title": "Relational Model Foundations: Cartesian Product, Sets & Bags",
+      "lesson": 4,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-normalization-1nf-2nf",
+      "title": "Normalization: First & Second Normal Forms (1NF, 2NF)",
+      "lesson": 4,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-normalization-3nf-anomalies",
+      "title": "Third Normal Form (3NF) & Update, Insertion & Deletion Anomalies",
+      "lesson": 4,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-sql-ddl-datatypes",
+      "title": "SQL DDL vs. DML, Object Hierarchy & Datatypes",
+      "lesson": 4,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-ddl-pk-unique-fk",
+      "title": "Defining Keys in DDL: PRIMARY KEY, UNIQUE & FOREIGN KEY",
+      "lesson": 4,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-reverse-engineering-pdm-cdm",
+      "title": "Reverse-Engineering a Relational Diagram to a CDM",
+      "lesson": 5,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-complex-domain-carpooling",
+      "title": "Complex Domain Modeling: Itineraries, Repetitions & Evaluations",
+      "lesson": 5,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-ssms-script-execution",
+      "title": "Executing Generated DDL Scripts & Diagrams in SSMS",
+      "lesson": 5,
+      "part": "modeling"
+    },
+    {
+      "id": "mod-data-loading-fk-identity",
+      "title": "Loading Data: FK Dependency Order & Identity Insert",
+      "lesson": 5,
+      "part": "modeling"
+    }
+  ],
+  "questions": [
+    {
+      "id": "dbms-l01-001",
+      "topic": "mod-abstraction-er-notations",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In database design, what is the correct progression of abstraction levels from the real world to implementation?",
+      "options": [
+        {
+          "text": "Conceptual model, then Logical model, then Physical model",
+          "right": true,
+          "why": "Design starts with a technology-independent conceptual model, moves to a logical model, and finishes with a DBMS-specific physical model."
+        },
+        {
+          "text": "Physical model, then Logical model, then Conceptual model",
+          "why": "That reverses the design flow; physical storage decisions come last."
+        },
+        {
+          "text": "Logical model, then Conceptual model, then Physical model",
+          "why": "Conceptual design precedes logical design to capture business rules first."
+        },
+        {
+          "text": "Conceptual model, then Physical model, then Logical model",
+          "why": "The logical model sits between the conceptual and physical models."
+        }
+      ],
+      "why": "Database design progresses from conceptual to logical to physical abstraction.",
+      "source": "own",
+      "sourceRef": "Class01_without_solutions.pdf, slide 20",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l01-002",
+      "topic": "mod-abstraction-er-notations",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which ER notation uses crow's-foot symbols on relationship lines rather than diamonds between entity boxes?",
+      "options": [
+        {
+          "text": "Chen (1976) notation, with diamonds",
+          "why": "Chen's original notation places relationships inside diamond shapes."
+        },
+        {
+          "text": "Martin (1990) / IE notation",
+          "right": true,
+          "why": "Martin's Information Engineering (IE) notation represents relationships as labelled lines with crow's-foot cardinality markers."
+        },
+        {
+          "text": "IDEF1X notation",
+          "why": "IDEF1X uses solid/dashed lines with filled dots and diamonds at endpoints, not crow's feet."
+        },
+        {
+          "text": "UML class notation",
+          "why": "UML uses numeric multiplicities such as 0..* and 1 next to association lines."
+        }
+      ],
+      "why": "The course uses Martin's Crow's Foot notation to show relationship cardinalities on lines.",
+      "source": "own",
+      "sourceRef": "Class01_without_solutions.pdf, slide 21",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l01-003",
+      "topic": "mod-entities-attributes-pi",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In Entity-Relationship modelling, how does an entity relate to its instances?",
+      "options": [
+        {
+          "text": "An entity is a single data value, and instances are its data types",
+          "why": "Data types define attribute domains, not instances of an entity."
+        },
+        {
+          "text": "An entity is a relationship line, and instances are its cardinalities",
+          "why": "Entities represent classes of things, whereas cardinalities constrain relationships."
+        },
+        {
+          "text": "An entity is a class of things; each specific object in it is called an instance of that entity",
+          "right": true,
+          "why": "For example, CUSTOMER is the entity class, while customer 1234 (Ajax Manufacturing) is one instance."
+        },
+        {
+          "text": "An entity is a physical table column, and instances are the column's constraints",
+          "why": "Columns correspond to attributes, not entity classes."
+        }
+      ],
+      "why": "An entity defines a class of objects, and its instances are the individual occurrences.",
+      "source": "own",
+      "sourceRef": "Class01_without_solutions.pdf, slide 22",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l01-004",
+      "topic": "mod-entities-attributes-pi",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which statement about entity attributes and primary identifiers in an ER model is true?",
+      "options": [
+        {
+          "text": "Different instances of the same entity class can have completely different sets of attributes",
+          "why": "Every instance of an entity class shares the same attributes, differing only in their values."
+        },
+        {
+          "text": "An entity's primary identifier must always consist of exactly one attribute",
+          "why": "One or several attributes can be chosen as the primary identifier of an entity."
+        },
+        {
+          "text": "Attributes do not need a data type or domain in the conceptual model",
+          "why": "Each attribute has a data type or domain, such as Serial, Variable characters (50), or Date."
+        },
+        {
+          "text": "Instances share the same attributes, and one or more attributes form the primary identifier",
+          "right": true,
+          "why": "Instances have the same attribute structure with different values, and one or several attributes serve as the primary identifier."
+        }
+      ],
+      "why": "All instances of an entity share a uniform attribute structure with a defined domain and primary identifier.",
+      "source": "own",
+      "sourceRef": "Class01_without_solutions.pdf, slide 23",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l01-005",
+      "topic": "mod-entities-attributes-pi",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the PowerDesigner ER diagram for Employee (IDEmployee, EmployeeName, Phone, Email, Address, Date of Entry), what does underlining IDEmployee indicate?",
+      "options": [
+        {
+          "text": "It is the primary identifier of the Employee entity",
+          "right": true,
+          "why": "Underlining an attribute (often marked with <pi>) designates it as the primary identifier of that entity."
+        },
+        {
+          "text": "It is the only mandatory attribute in the entity",
+          "why": "Mandatory status is marked with <M>, whereas underlining denotes the primary identifier."
+        },
+        {
+          "text": "It is a foreign key inherited from another entity",
+          "why": "Foreign keys appear in the relational/physical model, not as a plain underlined identifier on an independent entity."
+        },
+        {
+          "text": "It is a derived attribute calculated from Date of Entry",
+          "why": "IDEmployee has type Serial and uniquely identifies each employee."
+        }
+      ],
+      "why": "Underlined attributes in PowerDesigner CDM diagrams represent the entity's primary identifier.",
+      "source": "own",
+      "sourceRef": "Class01_without_solutions.pdf, slide 23",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l01-006",
+      "topic": "mod-relationships-cardinalities",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In the course's ER notation, what do minimum and maximum cardinality represent?",
+      "options": [
+        {
+          "text": "Minimum is the smallest attribute length, and maximum is the largest attribute length",
+          "why": "Attribute lengths belong to data types, not relationship cardinalities."
+        },
+        {
+          "text": "Minimum is 0 (optional) or 1 (mandatory), and maximum is 1 or many",
+          "right": true,
+          "why": "Minimum cardinality specifies whether participation is required (1) or optional (0), while maximum is 1 or many."
+        },
+        {
+          "text": "Minimum is always 1, and maximum is the exact number of rows in the table",
+          "why": "Minimum can be 0 for optional participation, and maximum is 1 or many, not a fixed row count."
+        },
+        {
+          "text": "Minimum is the number of foreign keys, and maximum is the number of primary keys",
+          "why": "Cardinalities describe instance participation in a relationship, not key counts."
+        }
+      ],
+      "why": "Cardinality defines both optional/mandatory participation (0 or 1) and single/multiple participation (1 or many).",
+      "source": "own",
+      "sourceRef": "Class01_without_solutions.pdf, slide 24",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l01-007",
+      "topic": "mod-relationships-cardinalities",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "In the Employee–Department diagram, the 'Belongs to' line has a circle+crow's-foot at the Employee end and a single bar at the Department end. What does this mean?",
+      "options": [
+        {
+          "text": "Each Employee belongs to 0 or many Departments, and each Department has exactly 1 Employee",
+          "why": "That reads the cardinality symbols in the reverse direction."
+        },
+        {
+          "text": "Each Employee belongs to 0 or 1 Department, and each Department has 1 or many Employees",
+          "why": "The bar (1,1) is at the Department end, meaning each Employee belongs to 1 Department; the 0..many is at the Employee end."
+        },
+        {
+          "text": "Each Department has 0 or many Employees, and each Employee belongs to exactly 1 Department only",
+          "right": true,
+          "why": "Read from Employee to Department: each Employee belongs to 1 (mandatory, single) Department. Read from Department to Employee: each Department has 0 or many Employees."
+        },
+        {
+          "text": "Every Department must have at least 1 Employee, and an Employee can belong to many Departments",
+          "why": "The circle at the Employee end allows a Department to have 0 Employees."
+        }
+      ],
+      "why": "In crow's-foot notation, the symbol near entity B describes how many Bs relate to one A.",
+      "source": "own",
+      "sourceRef": "Class01_without_solutions.pdf, slide 24",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l01-008",
+      "topic": "mod-relationships-cardinalities",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "In the same Employee–Department diagram, the 'Manages' line has a bar at the Employee end and a circle+crow's-foot at the Department end. Which rule holds?",
+      "options": [
+        {
+          "text": "Each Employee must manage at least 1 Department",
+          "why": "The circle at the Department end means an Employee may manage 0 departments."
+        },
+        {
+          "text": "Each Department can be managed by 0 or many Employees",
+          "why": "The bar at the Employee end means each Department is managed by exactly 1 Employee."
+        },
+        {
+          "text": "Each Department has 0 or 1 manager, and each Employee manages 1 or many Departments",
+          "why": "That reverses both the optionality and the multiplicity."
+        },
+        {
+          "text": "Each Department has exactly 1 manager, and an Employee can manage 0 or many Departments",
+          "right": true,
+          "why": "The bar near Employee means 1 manager per Department; the circle+crow's-foot near Department means an Employee manages 0 or many Departments."
+        }
+      ],
+      "why": "Always read cardinality from one entity toward the symbols placed at the opposite end of the line.",
+      "source": "own",
+      "sourceRef": "Class01_without_solutions.pdf, slide 24",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l01-009",
+      "topic": "mod-weak-entities-inheritance",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "What must always be true of the relationship from a dependent (weak) child entity to its parent entity?",
+      "options": [
+        {
+          "text": "Its minimum and maximum cardinality toward the parent is always 1 (parent unicity)",
+          "right": true,
+          "why": "A dependent entity inherits its parent's primary identifier, so each child instance must belong to exactly one parent (min 1, max 1)."
+        },
+        {
+          "text": "Its minimum cardinality toward the parent is 0 so orphan children can exist temporarily",
+          "why": "A weak entity cannot be identified without its parent, so participation toward the parent is mandatory (1)."
+        },
+        {
+          "text": "Its maximum cardinality toward the parent is many so a child can inherit multiple parent keys",
+          "why": "Parent unicity means a child depends on a single parent in that identifying relationship."
+        },
+        {
+          "text": "The child entity cannot have any local identifier attribute of its own",
+          "why": "The child keeps its own partial identifier (e.g., IDItem in InvoiceItems) alongside the inherited parent key."
+        }
+      ],
+      "why": "Dependent entities enforce parent unicity: every child instance maps to exactly one parent instance.",
+      "source": "own",
+      "sourceRef": "Class01_without_solutions.pdf, slide 25",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l01-010",
+      "topic": "mod-weak-entities-inheritance",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the Person inheritance hierarchy (Faculty, Staff, Student), how are attributes divided between parent and child entities in the conceptual model?",
+      "options": [
+        {
+          "text": "Each child entity repeats all common attributes, and the parent entity has none",
+          "why": "Common attributes live on the parent entity so they are not duplicated in the conceptual model."
+        },
+        {
+          "text": "The parent keeps common attributes, and each child keeps only specialized ones",
+          "right": true,
+          "why": "Person holds Name, Address, Email, and Phone, while Faculty, Staff, and Student hold only specialized attributes like GPA or Salary."
+        },
+        {
+          "text": "All specialized attributes are placed on the parent as optional columns",
+          "why": "Specialized attributes belong on the specific child entities in an inheritance hierarchy."
+        },
+        {
+          "text": "Children inherit only the parent's primary identifier, never its other attributes",
+          "why": "In conceptual inheritance, children inherit all information from the parent."
+        }
+      ],
+      "why": "Inheritance factors shared attributes into the parent entity while keeping specialized attributes on children.",
+      "source": "own",
+      "sourceRef": "Class01_without_solutions.pdf, slide 26",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l01-011",
+      "topic": "mod-weak-entities-inheritance",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "When converting the Persons → Adult / Children inheritance hierarchy to a relational model in PowerDesigner, how can the parent attributes appear in the child tables?",
+      "options": [
+        {
+          "text": "They are never copied to child tables in any configuration",
+          "why": "Slide 33 explicitly shows FirstName, LastName, and Date of Birth copied into both Adult and Children tables."
+        },
+        {
+          "text": "Child tables omit the parent's primary key completely and keep only their own columns",
+          "why": "Child tables carry PersonID as <pk,fk> referencing the parent table."
+        },
+        {
+          "text": "Child tables can inherit the parent's attributes, depending on how the tool is configured when generating",
+          "right": true,
+          "why": "Slide 26 notes PowerDesigner inheritance behavior is configurable, and Slide 33 shows Adult and Children receiving PersonID <pk,fk> plus the parent's attributes."
+        },
+        {
+          "text": "Only the parent table is generated; child entities are always merged into it",
+          "why": "Separate tables for Persons, Adult, and Children are shown in the relational conversion."
+        }
+      ],
+      "why": "PowerDesigner's inheritance generation is configurable and can propagate parent attributes and PK/FK to child tables.",
+      "source": "own",
+      "sourceRef": "Class01_without_solutions.pdf, slides 26 and 33",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l01-012",
+      "topic": "mod-cdm-to-pdm-conversion",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "When converting an ER model to a Relational model, what happens to a Many-to-Many (M:N) relationship such as Authors–Books?",
+      "options": [
+        {
+          "text": "A foreign key is added only to the Books table",
+          "why": "A single foreign key in Books can only reference one author, not many."
+        },
+        {
+          "text": "Foreign keys are added to both Authors and Books, with no extra table being created",
+          "why": "Adding FKs to both tables still cannot represent multiple authors per book and multiple books per author."
+        },
+        {
+          "text": "Each attribute of Authors is duplicated inside Books",
+          "why": "Duplicating author attributes violates normalization and does not resolve M:N."
+        },
+        {
+          "text": "A new associative table whose composite PK is made of the <pk,fk> columns of both entities",
+          "right": true,
+          "why": "The 'Author of' relationship becomes a table with AuthorID <pk,fk1> and ISBN <pk,fk2>."
+        }
+      ],
+      "why": "An M:N relationship converts into a junction table whose composite primary key combines both foreign keys.",
+      "source": "own",
+      "sourceRef": "Class01_without_solutions.pdf, slides 28–29",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l01-013",
+      "topic": "mod-cdm-to-pdm-conversion",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "How does a One-to-Many (1:N) relationship (e.g., Books to Copies) convert from an ER model to a Relational model?",
+      "options": [
+        {
+          "text": "The 'many' side (Copies) receives the 'one' side's primary key (ISBN) as an <fk>",
+          "right": true,
+          "why": "Copies gets ISBN as an <fk> column pointing to Books, while keeping CopyID as its own <pk>."
+        },
+        {
+          "text": "The 'one' side (Books) receives CopyID as a foreign key pointing to the Copies table",
+          "why": "Putting CopyID in Books would only allow one copy per book."
+        },
+        {
+          "text": "A third junction table is always created for 1:N relationships",
+          "why": "Junction tables are needed for M:N relationships, not standard 1:N relationships."
+        },
+        {
+          "text": "The two entities are always merged into a single table",
+          "why": "Books and Copies remain separate tables linked by a foreign key."
+        }
+      ],
+      "why": "In a 1:N conversion, the primary key of the 'one' table migrates as a foreign key into the 'many' table.",
+      "source": "own",
+      "sourceRef": "Class01_without_solutions.pdf, slide 30",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l02-001",
+      "topic": "mod-er-vs-relational",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "How do the Entity-Relationship (ER) model and the Relational model differ in purpose?",
+      "options": [
+        {
+          "text": "The ER model defines SQL Server indexes, while the Relational model defines business rules",
+          "why": "Indexes are physical implementation details; business rules belong first in the ER model."
+        },
+        {
+          "text": "ER captures WHAT the data is, independent of technology; Relational captures HOW a DBMS stores it in tables",
+          "right": true,
+          "why": "The ER model validates business rules with stakeholders before choosing technology; the Relational model is built for a DBMS."
+        },
+        {
+          "text": "The ER model is used only for NoSQL databases, while the Relational model is used for SQL ones only",
+          "why": "Both models are part of relational database design; this course does not cover NoSQL."
+        },
+        {
+          "text": "The ER model stores actual table rows, while the Relational model stores only entity names",
+          "why": "Neither model stores live data rows, and the Relational model defines typed columns and keys for tables."
+        }
+      ],
+      "why": "ER modelling focuses on conceptual business semantics; Relational modelling targets DBMS implementation.",
+      "source": "own",
+      "sourceRef": "Class02_without_solutions.pdf, pp. 6–7",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l02-002",
+      "topic": "mod-er-vs-relational",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In the side-by-side mapping between ER and Relational building blocks, what does a Primary Identifier in an ER model become in a Relational model?",
+      "options": [
+        {
+          "text": "A Foreign Key (FK)",
+          "why": "A Relationship maps to a Foreign Key (or junction table), not a Primary Identifier."
+        },
+        {
+          "text": "A Tuple",
+          "why": "A Tuple (row) corresponds to an Entity Instance."
+        },
+        {
+          "text": "A Primary Key (PK)",
+          "right": true,
+          "why": "Each entity's Primary Identifier converts into the Primary Key (PK) of the resulting table."
+        },
+        {
+          "text": "A Column data type",
+          "why": "Attributes map to columns with DBMS data types, whereas the Primary Identifier maps to the PK."
+        }
+      ],
+      "why": "ER primary identifiers map directly to relational primary keys.",
+      "source": "own",
+      "sourceRef": "Class02_without_solutions.pdf, p. 8",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l02-003",
+      "topic": "mod-er-vs-relational",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "According to the 'When to Use Which' guidance, why should a team start with an ER model before creating a Relational model?",
+      "options": [
+        {
+          "text": "Because SQL Server cannot create tables unless a PowerDesigner file is attached",
+          "why": "SQL Server executes DDL scripts independently of PowerDesigner."
+        },
+        {
+          "text": "Because an ER model automatically optimizes query execution speed in SQL Server later",
+          "why": "Query performance tuning happens at the physical/relational level."
+        },
+        {
+          "text": "Because ER models forbid any future changes to table columns",
+          "why": "Models can evolve, though ER models change rarely compared to physical tuning."
+        },
+        {
+          "text": "Because it validates business rules with stakeholders before any technology has been chosen for the system",
+          "right": true,
+          "why": "The ER model is the blueprint used to align on business rules before converting to the Relational building."
+        }
+      ],
+      "why": "Starting with the ER blueprint prevents costly rework by validating requirements before DBMS implementation.",
+      "source": "own",
+      "sourceRef": "Class02_without_solutions.pdf, p. 13",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l02-004",
+      "topic": "mod-library-case-mapping",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the Library case study, why are Reservations and Loans modelled as separate entities in the Conceptual ER model rather than plain relationship lines?",
+      "options": [
+        {
+          "text": "Because they carry their own attributes (dates), and relationships cannot have attributes",
+          "right": true,
+          "why": "In the course's ER notation, relationships cannot carry attributes, so relationships with data become entities."
+        },
+        {
+          "text": "Because PowerDesigner does not support 1:N relationships between Members and Books in a CDM",
+          "why": "PowerDesigner supports 1:N relationships; the reason is that Loans and Reservations carry attributes."
+        },
+        {
+          "text": "Because Members can only ever borrow one book in their lifetime",
+          "why": "Members can borrow multiple books over time, which is why Loans needs its own records."
+        },
+        {
+          "text": "Because Books cannot have a primary identifier without Loans",
+          "why": "Books has its own independent primary identifier IDBook."
+        }
+      ],
+      "why": "Relationships that carry attributes (like dates) are promoted to entities in the conceptual ER model.",
+      "source": "own",
+      "sourceRef": "Class02_without_solutions.pdf, pp. 11–12",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l02-005",
+      "topic": "mod-library-case-mapping",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the improved Library relational model (Libraries_New_Model), what is the primary key of the Copies table?",
+      "options": [
+        {
+          "text": "A single-column key made only of IDCopy, the copy number",
+          "why": "Copies is a dependent (weak) entity of Books, so it inherits IDBook into its primary key."
+        },
+        {
+          "text": "A composite key of (IDBook, IDCopy), where IDBook is both part of the PK and an FK to Books",
+          "right": true,
+          "why": "Key inheritance from Copies_Books makes IDBook <pk,fk> and IDCopy <pk> together form the composite PK."
+        },
+        {
+          "text": "A single-column key made only of IDBook, the book identifier",
+          "why": "A book can have multiple copies, so IDBook alone cannot distinguish individual copies."
+        },
+        {
+          "text": "A composite key of (IDBook, IDCopy, IDLoan), as Loans depends on Copies",
+          "why": "Loans references Copies, not the other way around."
+        }
+      ],
+      "why": "Copies remains a weak entity of Books, resulting in a composite primary key (IDBook, IDCopy).",
+      "source": "own",
+      "sourceRef": "Class02_without_solutions.pdf, pp. 3, 10, 12",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l02-006",
+      "topic": "mod-library-case-mapping",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the Library relational model, why does the Loans table contain both IDBook and IDCopy as foreign keys (<fk2>)?",
+      "options": [
+        {
+          "text": "Because Loans has a direct relationship to Books in addition to Copies",
+          "why": "Loans connects to Copies and Members, not directly to Books."
+        },
+        {
+          "text": "Because SQL Server requires every table to have at least two foreign keys pointing to Books",
+          "why": "There is no such SQL Server requirement."
+        },
+        {
+          "text": "Because Copies has a composite PK (IDBook, IDCopy): a foreign key to it needs both columns to match",
+          "right": true,
+          "why": "A foreign key must match the full primary key of the referenced table Copies (IDBook, IDCopy)."
+        },
+        {
+          "text": "Because IDCopy is a varchar column and IDBook is numeric",
+          "why": "Both IDBook and IDCopy are numeric; both are needed because they form Copies' composite PK."
+        }
+      ],
+      "why": "Referencing a table with a composite primary key requires migrating all columns of that PK as a composite FK.",
+      "source": "own",
+      "sourceRef": "Class02_without_solutions.pdf, pp. 3, 10",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l02-007",
+      "topic": "mod-weak-vs-normal-tradeoff",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "In the initial Library model (01_Libraries), Reservations and Loans were modelled as dependent (weak) entities. What problem did this cause in the Physical Diagram?",
+      "options": [
+        {
+          "text": "PowerDesigner refused to generate any SQL script for weak entities in the Physical Diagram",
+          "why": "PowerDesigner generates SQL for weak entities, but the resulting keys become overly complex."
+        },
+        {
+          "text": "Members could no longer borrow more than one book",
+          "why": "Including IDMember and IDReservation/IDLoan still allowed multiple loans, but with bloated keys."
+        },
+        {
+          "text": "Books lost its own primary key IDBook",
+          "why": "Books kept IDBook; the problem was key propagation downward into Reservations and Loans."
+        },
+        {
+          "text": "Primary keys became too complex (up to 4 columns in Loans), hurting performance",
+          "right": true,
+          "why": "Loans inherited IDMember, IDBook, and IDCopy alongside IDLoan, creating a 4-column PK that degrades performance and maintenance."
+        }
+      ],
+      "why": "Excessive identifying dependencies propagate multi-column composite PKs down the schema, reducing performance and maintainability.",
+      "source": "own",
+      "sourceRef": "Class02_without_solutions.pdf, pp. 15–17",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l02-008",
+      "topic": "mod-weak-vs-normal-tradeoff",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "How was the initial Library model (01_Libraries) improved in Libraries_New_Model?",
+      "options": [
+        {
+          "text": "Reservations and Loans became normal entities, while Copies was kept as a weak entity",
+          "right": true,
+          "why": "Removing dependencies from Reservations and Loans gave them single-column PKs (IDReservation, IDLoan), while Copies stayed weak on Books."
+        },
+        {
+          "text": "Copies, Reservations, and Loans were all converted into normal entities",
+          "why": "Copies was intentionally kept as a weak entity of Books."
+        },
+        {
+          "text": "Reservations and Loans were merged into a single table",
+          "why": "Reservations and Loans remain separate tables with their own PKs and FKs."
+        },
+        {
+          "text": "Authors_Books was removed and replaced by a single AuthorID column in the Books table",
+          "why": "Books can have multiple authors, so Authors_Books remains an M:N associative table."
+        }
+      ],
+      "why": "Converting Reservations and Loans to normal entities simplifies their PKs while keeping Copies logically dependent on Books.",
+      "source": "own",
+      "sourceRef": "Class02_without_solutions.pdf, pp. 17–19",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l02-009",
+      "topic": "mod-weak-vs-normal-tradeoff",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "When Loans is changed from a dependent entity to a normal entity in the Library ER model, what happens to its relationship lines in the Relational diagram?",
+      "options": [
+        {
+          "text": "IDMember, IDBook, and IDCopy remain part of Loans' primary key (<pk,fk>)",
+          "why": "Without identifying dependencies, inherited FKs are no longer part of the primary key."
+        },
+        {
+          "text": "IDLoan becomes the sole <pk>; IDMember and (IDBook, IDCopy) stay as plain foreign keys",
+          "right": true,
+          "why": "Removing the dependency removes <pk> from the foreign keys, leaving IDLoan as the single-column PK."
+        },
+        {
+          "text": "Loans no longer needs any foreign keys to Members or Copies, as the dependencies are gone",
+          "why": "Normal 1:N relationships still generate foreign keys in the child table."
+        },
+        {
+          "text": "IDLoan is removed and replaced by DateOfLoan as the primary key",
+          "why": "IDLoan is retained as the surrogate primary key."
+        }
+      ],
+      "why": "Changing a weak entity to a normal entity keeps the foreign keys but excludes them from the primary key.",
+      "source": "own",
+      "sourceRef": "Class02_without_solutions.pdf, pp. 16, 19",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l02-010",
+      "topic": "mod-business-rules-to-cdm",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the Santa Claus distribution logistics schema (Toys, Customers, Orders(CustomerID, ToyID)), what does Orders represent?",
+      "options": [
+        {
+          "text": "A weak entity that adds its own OrderNumber attribute",
+          "why": "Orders has only (CustomerID, ToyID), both underlined and both FKs."
+        },
+        {
+          "text": "A 1:1 relationship between Toys and Customers, with Orders as the table that links them",
+          "why": "A junction table with composite PK (CustomerID, ToyID) models a many-to-many relationship."
+        },
+        {
+          "text": "An associative table resolving the M:N relationship between Customers and Toys",
+          "right": true,
+          "why": "Each customer can order many toys and each toy can be ordered by many customers, so Orders holds <pk,fk1> and <pk,fk2>."
+        },
+        {
+          "text": "An inheritance child of Customers",
+          "why": "Orders links Customers and Toys; it is not a subtype of Customers."
+        }
+      ],
+      "why": "A table whose primary key consists solely of two foreign keys is the relational realization of an M:N relationship.",
+      "source": "own",
+      "sourceRef": "Class02_without_solutions.pdf, pp. 21–22",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l02-012",
+      "topic": "mod-business-rules-to-cdm",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In the TV Shows specification, scenes are either indoor (scenario, studio) or outdoor (location, landscape type). How should this distinction be modelled in the CDM?",
+      "options": [
+        {
+          "text": "Inheritance with Scene as parent and Indoor Scene and Outdoor Scene as children",
+          "right": true,
+          "why": "All scenes share episode and order number, while indoor and outdoor scenes each have specialized attributes."
+        },
+        {
+          "text": "As a many-to-many relationship between Studio and Landscape",
+          "why": "A scene is either indoor or outdoor, not an M:N link between studios and landscapes."
+        },
+        {
+          "text": "By deleting the Scene entity and putting studio and location directly on TV Show",
+          "why": "Attributes belong to individual scenes within episodes, not to the whole TV show."
+        },
+        {
+          "text": "By making Episode a weak entity of Studio",
+          "why": "Episodes belong to a TV Show, not to a Studio."
+        }
+      ],
+      "why": "Mutually exclusive specializations with distinct attributes (Indoor vs. Outdoor Scene) are modelled with inheritance.",
+      "source": "own",
+      "sourceRef": "Class02_without_solutions.pdf, p. 27 (printed slide 29)",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l03-001",
+      "topic": "mod-inheritance-by-associations",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "In the TV Shows exercise, Actors, Technicians, and Directors all share the exact same attributes (name, phone, email). Why is an inheritance hierarchy from Participant still justified?",
+      "options": [
+        {
+          "text": "Because SQL Server requires at least three tables for any person entity",
+          "why": "SQL Server has no such requirement."
+        },
+        {
+          "text": "Because each child participates in different associations (roles, functions, directing)",
+          "right": true,
+          "why": "Different relationships/associations with other entities justify inheritance even when child entities have no extra attributes."
+        },
+        {
+          "text": "Because inheritance is the only way to give a table a primary key",
+          "why": "Every normal entity can have its own primary identifier without inheritance."
+        },
+        {
+          "text": "Because PowerDesigner does not allow an entity to have more than three attributes in a CDM",
+          "why": "Entities can have any number of attributes."
+        }
+      ],
+      "why": "Distinct associations—not just distinct attributes—can justify modeling subtypes via inheritance.",
+      "source": "own",
+      "sourceRef": "Class03_without_solutions.pdf, pp. 3–5 (printed slides 3–4, 7)",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l03-002",
+      "topic": "mod-inheritance-by-associations",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the TV Shows CDM, why is Participant created as a parent entity above Actor, Technician, and Director?",
+      "options": [
+        {
+          "text": "To ensure every participant can only ever be an Actor and never also be a Director or Technician",
+          "why": "The hierarchy factors out shared personal/contact data while keeping role-specific relationships separate."
+        },
+        {
+          "text": "To turn Name, Phone, and Email into a composite primary key",
+          "why": "Contact attributes are not used as the primary key; a surrogate ID identifies Participant."
+        },
+        {
+          "text": "To store common attributes (name, phone, email) once instead of in three entities",
+          "right": true,
+          "why": "Inheritance centralizes common attributes in Participant while allowing Actor, Technician, and Director to have distinct relationships."
+        },
+        {
+          "text": "To avoid creating any relationships with Episodes or Scenes",
+          "why": "The child entities specifically exist to hold those relationships with Episodes and Scenes."
+        }
+      ],
+      "why": "Factoring common attributes into a parent entity avoids duplication across specialized roles.",
+      "source": "own",
+      "sourceRef": "Class03_without_solutions.pdf, pp. 4–5 (printed slides 4, 7)",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l03-003",
+      "topic": "mod-inheritance-by-associations",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "When deciding whether to split a parent entity into subtypes (inheritance) in a CDM, which factor can justify the split?",
+      "options": [
+        {
+          "text": "Only if the parent entity has more than 10 attributes",
+          "why": "Attribute count does not determine inheritance."
+        },
+        {
+          "text": "Only if each subtype has at least two unique scalar attributes of its own and a different key",
+          "why": "Subtypes may have zero unique attributes if their associations differ."
+        },
+        {
+          "text": "Only if the database uses NoSQL storage",
+          "why": "Inheritance is a conceptual ER modeling construct for relational database design."
+        },
+        {
+          "text": "Specialized attributes on the children, or different associations of the children",
+          "right": true,
+          "why": "As taught in TV Shows, inheritance is justified both by distinct attributes (Indoor/Outdoor Scene) and by distinct associations (Actor/Technician/Director)."
+        }
+      ],
+      "why": "Subtypes are warranted whenever children differ in their attributes or in the relationships they participate in.",
+      "source": "own",
+      "sourceRef": "Class03_without_solutions.pdf, pp. 3–5 (printed slides 3–4, 7)",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l03-004",
+      "topic": "mod-mn-entity-identifier-choice",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "In the TV Shows model, an actor plays 1 role per scene, whereas a technician can perform multiple functions in the same scene. How do their associative entities differ?",
+      "options": [
+        {
+          "text": "The Actor–Scene entity has no primary identifier of its own, while Technician–Scene has one",
+          "right": true,
+          "why": "Without its own PI, the composite key (Actor, Scene) allows only one row per pair; adding a PI (e.g., Function/ID) lets a technician hold multiple functions in the same scene."
+        },
+        {
+          "text": "Both entities must omit their own primary identifier so PowerDesigner generates a surrogate key",
+          "why": "Omitting a PI on Technician–Scene would wrongly restrict a technician to one function per scene."
+        },
+        {
+          "text": "The Technician–Scene entity has no foreign keys, while Actor–Scene has two",
+          "why": "Both associative entities depend on both original entities (Scene and Actor/Technician)."
+        },
+        {
+          "text": "Actor–Scene is modelled as an inheritance hierarchy, while Technician–Scene is a 1:1 relationship",
+          "why": "Both resolve M:N relationships with attributes via a 3rd dependent entity."
+        }
+      ],
+      "why": "Adding or omitting a primary identifier on an M:N associative entity controls whether a pair can repeat.",
+      "source": "own",
+      "sourceRef": "Class03_without_solutions.pdf, p. 5 (printed slide 7)",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l03-005",
+      "topic": "mod-mn-entity-identifier-choice",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the Timetables problem, why is the Course–Professor M:N relationship ('Teaching Service') converted into a 3rd entity with dependencies to both Courses and Professors?",
+      "options": [
+        {
+          "text": "Because PowerDesigner cannot draw M:N relationship lines between two entities in any conceptual model",
+          "why": "PowerDesigner can draw M:N lines, but another entity (Class Slots) cannot reference a plain relationship line."
+        },
+        {
+          "text": "Because Class Slots must reference the assignment itself, which also carries the academic year",
+          "right": true,
+          "why": "Whenever an M:N relationship must be referenced by another entity, it must be promoted to a 3rd entity with dependencies to both sides."
+        },
+        {
+          "text": "Because a Professor can only teach one Course per academic year",
+          "why": "Teaching Service is M:N precisely because professors can teach multiple courses and courses can have multiple professors."
+        },
+        {
+          "text": "Because Courses and Professors have identical attributes",
+          "why": "They are distinct entities, not subtypes."
+        }
+      ],
+      "why": "Promoting an M:N relationship to an associative entity allows other entities (like Class Slots) to reference it.",
+      "source": "own",
+      "sourceRef": "Class03_without_solutions.pdf, pp. 7, 11 (printed slides 9, 15)",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l03-006",
+      "topic": "mod-mn-entity-identifier-choice",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "When an M:N relationship has attributes of its own, what is the standard way to model it in the course's CDM?",
+      "options": [
+        {
+          "text": "Attach the attributes directly to the M:N relationship line, as in a standard ER notation",
+          "why": "Relationships in this ER notation cannot have attributes."
+        },
+        {
+          "text": "Duplicate the attributes on both participating entities",
+          "why": "Duplicating relationship attributes on both entities causes redundancy and ambiguity."
+        },
+        {
+          "text": "Create a 3rd associative entity with identifying dependencies to both entities",
+          "right": true,
+          "why": "The 3rd entity holds the relationship's attributes and inherits identifiers from both parent entities."
+        },
+        {
+          "text": "Convert both original entities into a single table",
+          "why": "Merging the entities destroys their separate identities."
+        }
+      ],
+      "why": "M:N relationships with attributes become a 3rd dependent entity linked to both original entities.",
+      "source": "own",
+      "sourceRef": "Class03_without_solutions.pdf, p. 5 (printed slide 7)",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l03-007",
+      "topic": "mod-avoiding-circular-relationships",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Why do the TV Shows lessons advise avoiding circular relationships (such as linking TVShows–Directors, TVShows–Episodes, and Episodes–Directors in a triangle)?",
+      "options": [
+        {
+          "text": "Because SQL Server cannot execute SELECT queries on tables with three foreign keys",
+          "why": "SQL Server has no limit on three foreign keys."
+        },
+        {
+          "text": "Because circular relationships automatically delete rows when a table is queried",
+          "why": "Queries do not delete rows; the issue is data consistency."
+        },
+        {
+          "text": "Because PowerDesigner cannot convert any diagram that has more than two entities into tables",
+          "why": "PowerDesigner handles large schemas; the problem is semantic inconsistency."
+        },
+        {
+          "text": "Because cycles allow conflicting data (e.g., an episode's director not directing that show)",
+          "right": true,
+          "why": "Redundant paths in a cycle can contradict each other unless extra triggers or constraints police them."
+        }
+      ],
+      "why": "Circular relationships create redundant paths that can store contradictory facts.",
+      "source": "own",
+      "sourceRef": "Class03_without_solutions.pdf, p. 5 (printed slide 7)",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l03-008",
+      "topic": "mod-avoiding-circular-relationships",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In a schema where TVShow has Episodes and Directors, how can a circular inconsistency arise if Episodes links directly to Directors while TVShow also links M:N to Directors?",
+      "options": [
+        {
+          "text": "An Episode of Show A could reference a Director who is not linked to Show A",
+          "right": true,
+          "why": "Without breaking the cycle or adding custom validation, two independent FK paths can disagree on which directors belong to Show A."
+        },
+        {
+          "text": "A TVShow would be unable to have more than one Episode in the generated tables",
+          "why": "1:N from TVShow to Episodes still allows many episodes."
+        },
+        {
+          "text": "Directors would lose their Name and Email attributes",
+          "why": "Attributes are unaffected by the relationship cycle."
+        },
+        {
+          "text": "Episodes would become a weak entity of Participant",
+          "why": "Episodes depend on TVShow, not Participant."
+        }
+      ],
+      "why": "Two paths between TVShow and Director allow an Episode to point to a Director outside its Show's director list.",
+      "source": "own",
+      "sourceRef": "Class03_without_solutions.pdf, pp. 4–5 (printed slides 4, 7)",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l03-009",
+      "topic": "mod-alternate-keys-rules",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "In the Timetables model, why are the three non-overlap rules (room, professor, and course-shift) implemented as Alternate Keys in the Physical Model (PDM) rather than Alternative Identifiers in the CDM?",
+      "options": [
+        {
+          "text": "Because the CDM does not support any keys at all",
+          "why": "The CDM supports both Primary Identifiers and Alternative Identifiers when all attributes are visible."
+        },
+        {
+          "text": "Because some key attributes only exist after the CDM-to-PDM conversion (migrated FKs)",
+          "right": true,
+          "why": "In the CDM, foreign-key attributes are hidden on the relationship lines; they materialize as columns only in the PDM."
+        },
+        {
+          "text": "Because Alternate Keys in a PDM allow duplicate values, whereas CDM identifiers never do",
+          "why": "Alternate Keys enforce uniqueness just like Alternative Identifiers."
+        },
+        {
+          "text": "Because SQL Server ignores UNIQUE constraints generated from a CDM",
+          "why": "PDM Alternate Keys generate UNIQUE constraints in SQL DDL."
+        }
+      ],
+      "why": "When a uniqueness rule spans migrated foreign keys not yet visible as attributes in the CDM, it is defined as an Alternate Key in the PDM.",
+      "source": "own",
+      "sourceRef": "Class03_without_solutions.pdf, p. 11 (printed slide 15); Class04_without_solutions.pdf, p. 5",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l03-010",
+      "topic": "mod-alternate-keys-rules",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the Timetables PDM (`Class Slots`), which columns make up the Alternate Key AK_CLASSES that stops two classes from occurring in the same room at the same time?",
+      "options": [
+        {
+          "text": "(Room, Course, Shift, Day of Week, Hour)",
+          "why": "Adding Course and Shift to the key would allow two different classes in the same room at the same time, and leaves out the week and year."
+        },
+        {
+          "text": "(Professor, Shift)",
+          "why": "Professor and Shift do not identify a room or a time slot."
+        },
+        {
+          "text": "(Room, Hour, Day of Week, Week, Year)",
+          "right": true,
+          "why": "AK_CLASSES (<ak1>) is made of the room, the hour, the day of the week, the week and the year: a room can hold only one class in each slot of each week."
+        },
+        {
+          "text": "(Course, Program)",
+          "why": "Course and Program have nothing to do with room scheduling."
+        }
+      ],
+      "why": "Uniqueness on (Room, Hour, Day of Week, Week, Year) guarantees at most one class occupies a room in any given slot.",
+      "source": "own",
+      "sourceRef": "Class03_without_solutions.pdf, pp. 8, 11 (printed slides 10, 15); Class04_without_solutions.pdf, p. 4",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l03-011",
+      "topic": "mod-alternate-keys-rules",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "When CAN an uniqueness business rule be defined directly as an Alternative Identifier in the Conceptual Data Model (CDM) instead of waiting for the PDM?",
+      "options": [
+        {
+          "text": "Never; uniqueness rules can only exist in SQL triggers",
+          "why": "Both CDM Alternative Identifiers and PDM Alternate Keys express uniqueness rules."
+        },
+        {
+          "text": "Only when the entity has no primary identifier of its own, so a unique key must replace it",
+          "why": "Every entity has a primary identifier; Alternative Identifiers are secondary unique keys."
+        },
+        {
+          "text": "Only when the rule involves at least five tables",
+          "why": "It depends on attribute visibility within the entity, not table count."
+        },
+        {
+          "text": "When all attributes in the uniqueness rule are already visible on that entity in the CDM",
+          "right": true,
+          "why": "If all columns of the rule are local attributes visible in the CDM, an Alternative Identifier can be declared there."
+        }
+      ],
+      "why": "Alternative Identifiers work in the CDM whenever all participating attributes are already present on the conceptual entity.",
+      "source": "own",
+      "sourceRef": "Class03_without_solutions.pdf, p. 11 (printed slide 15); Class04_without_solutions.pdf, p. 5",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l04-001",
+      "topic": "mod-relational-model-math",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": true,
+      "stem": "Given sets A₁ = {João, Manuel, Maria} and A₂ = {Professor, Lawyer, Journalist}, how many tuples are in the Cartesian product A₁ × A₂?",
+      "options": [
+        {
+          "text": "9",
+          "right": true,
+          "why": "The Cartesian product pairs every element of A₁ (3) with every element of A₂ (3), giving 3 × 3 = 9 tuples."
+        },
+        {
+          "text": "3",
+          "why": "3 is the size of each individual set or of one specific valid relation, not the full Cartesian product."
+        },
+        {
+          "text": "6",
+          "why": "6 is 3 + 3 (sum), whereas a Cartesian product multiplies the cardinalities."
+        },
+        {
+          "text": "12",
+          "why": "There are only 3 × 3 = 9 ordered pairs possible."
+        }
+      ],
+      "why": "A Cartesian product A₁ × A₂ contains |A₁| × |A₂| tuples.",
+      "source": "own",
+      "sourceRef": "Class04_without_solutions.pdf, pp. 9–10; Class05.pdf, pp. 7–8"
+    },
+    {
+      "id": "dbms-l04-002",
+      "topic": "mod-relational-model-math",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "In the mathematical Relational Model, why does a table with two identical rows fail to represent a valid Relation, whereas an SQL table can hold duplicate rows?",
+      "options": [
+        {
+          "text": "Because SQL tables cannot have primary keys",
+          "why": "SQL tables can have primary keys, which forbid duplicates when declared."
+        },
+        {
+          "text": "A mathematical Relation is a set (no duplicates); an SQL table is a bag unless a key applies",
+          "right": true,
+          "why": "Codd's formal relation is a subset (set) of a Cartesian product, while SQL uses extended relational algebra (bag semantics) unless a PK or UNIQUE key prevents duplicates."
+        },
+        {
+          "text": "Because a mathematical Relation must have at least 10 rows, while SQL tables may have fewer",
+          "why": "A relation can have any number of rows, as long as all rows are distinct."
+        },
+        {
+          "text": "Because SQL tables forbid NULL values in every column",
+          "why": "SQL tables allow NULLs unless constrained with NOT NULL or PRIMARY KEY."
+        }
+      ],
+      "why": "Formal relations are sets (duplicate-free), while SQL tables are bags unless a key enforces uniqueness.",
+      "source": "own",
+      "sourceRef": "Class04_without_solutions.pdf, pp. 9, 12, 26; Class05.pdf, pp. 10–11, 27–28"
+    },
+    {
+      "id": "dbms-l04-003",
+      "topic": "mod-relational-model-math",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In the formal Relational Model, what are the column names and rows of a relation called?",
+      "options": [
+        {
+          "text": "Column names are instances, and rows are domains",
+          "why": "Domains are the allowed value sets of attributes, not rows."
+        },
+        {
+          "text": "Column names are schemas, and rows are keys",
+          "why": "A schema names the relation and its attributes; rows are elements of the relation."
+        },
+        {
+          "text": "Column names are attributes, and rows are tuples",
+          "right": true,
+          "why": "Each column is an attribute and each row in the set is a tuple."
+        },
+        {
+          "text": "Column names are tuples, and rows are attributes",
+          "why": "That swaps the two terms."
+        }
+      ],
+      "why": "Relational terminology pairs attributes (columns) with tuples (rows).",
+      "source": "own",
+      "sourceRef": "Class04_without_solutions.pdf, p. 11; Class05.pdf, p. 9"
+    },
+    {
+      "id": "dbms-l04-004",
+      "topic": "mod-normalization-1nf-2nf",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "An Authors table has columns (Author ID, Author Name, Books). For Author ID 456 (Ralph Kimball), the Books cell contains 'The Data Warehouse Toolkit; The Data Warehouse Lifecycle Toolkit'. Which normal form is violated?",
+      "options": [
+        {
+          "text": "Second Normal Form (2NF) only, because Author Name is repeated",
+          "why": "The violation here is a non-atomic cell containing two books, which fails 1NF before 2NF can even be checked."
+        },
+        {
+          "text": "Third Normal Form (3NF) only, because Books transitively depends on Author Name",
+          "why": "There is no transitive dependency here; the cell holds multiple values."
+        },
+        {
+          "text": "None; semicolon-separated lists in a single cell satisfy 1NF",
+          "why": "1NF requires atomic values—one value per cell."
+        },
+        {
+          "text": "First Normal Form (1NF), because the Books cell holds several values",
+          "right": true,
+          "why": "1NF requires every attribute domain to contain only atomic values and each cell to hold a single value."
+        }
+      ],
+      "why": "Storing multiple values in one cell violates First Normal Form (1NF).",
+      "source": "own",
+      "sourceRef": "Class04_without_solutions.pdf, pp. 14–15; Class05.pdf, pp. 13–14"
+    },
+    {
+      "id": "dbms-l04-005",
+      "topic": "mod-normalization-1nf-2nf",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A 1NF table has composite primary key (Author ID, Book) and non-key attribute Publisher. Publisher depends only on Book, not on Author ID. Which normal form is violated?",
+      "options": [
+        {
+          "text": "Second Normal Form (2NF), because Publisher depends on only part of the composite key",
+          "right": true,
+          "why": "2NF requires every non-key attribute to be functionally dependent on the WHOLE primary key, not just on Book alone."
+        },
+        {
+          "text": "First Normal Form (1NF), because Book is part of a composite primary key, which 1NF forbids",
+          "why": "Composite primary keys are completely valid in 1NF."
+        },
+        {
+          "text": "Third Normal Form (3NF) only, because Publisher is a non-key attribute",
+          "why": "A dependency on part of a composite key is a 2NF (partial dependency) violation, not a 3NF transitive dependency."
+        },
+        {
+          "text": "None; any table with a composite primary key is automatically in 2NF",
+          "why": "Partial dependencies can only occur when the primary key is composite."
+        }
+      ],
+      "why": "A non-key attribute depending on only part of a composite PK violates 2NF.",
+      "source": "own",
+      "sourceRef": "Class04_without_solutions.pdf, pp. 16–17; Class05.pdf, pp. 15–16"
+    },
+    {
+      "id": "dbms-l04-006",
+      "topic": "mod-normalization-1nf-2nf",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "How do the slides decompose (Author ID [PK], Book [PK], Publisher) to bring it into Second Normal Form (2NF)?",
+      "options": [
+        {
+          "text": "Split into (Author ID [PK], Publisher) and (Publisher [PK], Book)",
+          "why": "Publisher does not determine Book, and Author ID does not determine Publisher."
+        },
+        {
+          "text": "Split into (Author ID [PK], Book [PK]) and (Book [PK], Publisher)",
+          "right": true,
+          "why": "Removing Publisher to a separate table keyed by Book eliminates the partial dependency on (Author ID, Book)."
+        },
+        {
+          "text": "Add a second Publisher column to the original table",
+          "why": "Adding redundant columns worsens normalization."
+        },
+        {
+          "text": "Drop Book from the primary key so Author ID is the sole PK",
+          "why": "An author can write multiple books, so Author ID alone cannot identify rows."
+        }
+      ],
+      "why": "To fix a 2NF violation, move the partially dependent attribute into a table keyed by the determinant subset of the PK.",
+      "source": "own",
+      "sourceRef": "Class04_without_solutions.pdf, p. 17; Class05.pdf, p. 16"
+    },
+    {
+      "id": "dbms-l04-007",
+      "topic": "mod-normalization-3nf-anomalies",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the 2NF table (Book [PK], Publisher, Publisher Address), Book determines Publisher and Publisher determines Publisher Address. Why does this violate Third Normal Form (3NF)?",
+      "options": [
+        {
+          "text": "Because Book is not a composite key",
+          "why": "Single-column keys satisfy 2NF; the issue here is a transitive dependency."
+        },
+        {
+          "text": "Because Publisher Address is a multi-valued attribute",
+          "why": "Each publisher has one address; the issue is how it depends on Book."
+        },
+        {
+          "text": "Because Publisher Address depends on Book through another non-key attribute (Publisher)",
+          "right": true,
+          "why": "3NF requires non-key attributes to depend non-transitively on the whole key; Book → Publisher → Publisher Address is transitive."
+        },
+        {
+          "text": "Because Publisher and Book cannot exist in the same table once Publisher Address is added",
+          "why": "Book → Publisher is a direct dependency and belongs in (Book [PK], Publisher)."
+        }
+      ],
+      "why": "3NF eliminates transitive dependencies where a non-key attribute depends on the PK via another non-key attribute.",
+      "source": "own",
+      "sourceRef": "Class04_without_solutions.pdf, pp. 18–19; Class05.pdf, pp. 17–18"
+    },
+    {
+      "id": "dbms-l04-008",
+      "topic": "mod-normalization-3nf-anomalies",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In an unnormalized table storing books alongside Publisher and Publisher Address, Wiley's address is updated on only one of its two book rows. What anomaly is this?",
+      "options": [
+        {
+          "text": "Insertion anomaly",
+          "why": "An insertion anomaly prevents adding a new publisher without a book."
+        },
+        {
+          "text": "Deletion anomaly",
+          "why": "A deletion anomaly loses publisher data when a book is deleted."
+        },
+        {
+          "text": "Cardinality anomaly",
+          "why": "That is not one of the three normalization anomalies taught."
+        },
+        {
+          "text": "Update anomaly",
+          "right": true,
+          "why": "Redundant copies of Wiley's address drift apart when only some rows are updated, leaving conflicting data."
+        }
+      ],
+      "why": "Update anomalies occur when redundant data is modified inconsistently across duplicate rows.",
+      "source": "own",
+      "sourceRef": "Class04_without_solutions.pdf, p. 20; Class05.pdf, pp. 19–20"
+    },
+    {
+      "id": "dbms-l04-009",
+      "topic": "mod-normalization-3nf-anomalies",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "In the unnormalized table (Book [PK], Publisher, Publisher Address), deleting 'Pride and Prejudice' removes the only row mentioning Dover Publications. What anomaly occurs, and what is the insertion counterpart?",
+      "options": [
+        {
+          "text": "Deletion anomaly (Dover's info is lost); insertion: no new Publisher without a Book",
+          "right": true,
+          "why": "Deleting the last book of a publisher erases the publisher's address (deletion anomaly), and you cannot insert a publisher with no book (insertion anomaly)."
+        },
+        {
+          "text": "Update anomaly (Dover's address changes); insertion counterpart: cannot update a Book's title",
+          "why": "Removing a row and losing unrelated entity data is a deletion anomaly, not an update anomaly."
+        },
+        {
+          "text": "Deletion anomaly (Book's PK is lost); insertion counterpart: cannot insert two books with the same title",
+          "why": "The lost data is Dover Publications' info, and the insertion anomaly is about recording a publisher without a book."
+        },
+        {
+          "text": "No anomaly occurs because Dover Publications has no other books",
+          "why": "Losing independent publisher facts when deleting a book is a classic deletion anomaly solved by 3NF."
+        }
+      ],
+      "why": "Unnormalized tables suffer deletion anomalies (losing publisher facts on book delete) and insertion anomalies (needing a book to store a publisher).",
+      "source": "own",
+      "sourceRef": "Class04_without_solutions.pdf, pp. 21–22; Class05.pdf, pp. 21–23"
+    },
+    {
+      "id": "dbms-l04-010",
+      "topic": "mod-sql-ddl-datatypes",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which pair correctly distinguishes DDL from DML in SQL?",
+      "options": [
+        {
+          "text": "DDL queries and updates rows; DML creates and drops tables",
+          "why": "That reverses DDL and DML."
+        },
+        {
+          "text": "DDL defines, alters and drops structures; DML queries, inserts, updates and deletes data",
+          "right": true,
+          "why": "Data Definition Language (DDL) manages database structure, while Data Manipulation Language (DML) works with the data inside tables."
+        },
+        {
+          "text": "DDL is procedural (loops and variables); DML is used only inside PowerDesigner diagrams",
+          "why": "Both DDL and DML are part of declarative SQL; T-SQL adds procedural extensions."
+        },
+        {
+          "text": "DDL is only for Conceptual models; DML is only for Physical models",
+          "why": "Both DDL and DML operate on the physical/relational database in a DBMS."
+        }
+      ],
+      "why": "DDL manages database structure (CREATE, ALTER, DROP), whereas DML manipulates stored data (SELECT, INSERT, UPDATE, DELETE).",
+      "source": "own",
+      "sourceRef": "Class04_without_solutions.pdf, p. 24; Class05.pdf, p. 25"
+    },
+    {
+      "id": "dbms-l04-011",
+      "topic": "mod-sql-ddl-datatypes",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the SQL object hierarchy shown in the slides, how are databases, schemas, and tables organized?",
+      "options": [
+        {
+          "text": "A table contains schemas, and a schema contains databases",
+          "why": "The hierarchy flows downward from database to schemas to tables."
+        },
+        {
+          "text": "A schema contains databases, and a database contains tables directly without schemas",
+          "why": "Databases are the top-level container holding schemas."
+        },
+        {
+          "text": "A database contains schemas (e.g., s1, s2), and each schema contains tables",
+          "right": true,
+          "why": "CREATE DATABASE creates the database, CREATE SCHEMA creates namespaces inside it, and CREATE TABLE creates persistent tables inside schemas."
+        },
+        {
+          "text": "Databases, schemas, and tables are all flat siblings with no containment hierarchy",
+          "why": "The slide explicitly illustrates a 3-level tree: DB → Schemas → Tables."
+        }
+      ],
+      "why": "SQL organizes objects in a 3-level hierarchy: Database → Schema → Table.",
+      "source": "own",
+      "sourceRef": "Class04_without_solutions.pdf, pp. 28–29; Class05.pdf, pp. 30–31"
+    },
+    {
+      "id": "dbms-l04-012",
+      "topic": "mod-ddl-pk-unique-fk",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "Which statement accurately compares PRIMARY KEY and UNIQUE constraints in SQL DDL?",
+      "options": [
+        {
+          "text": "Both allow NULL values, and a table can have multiple PRIMARY KEY constraints at the same time",
+          "why": "PRIMARY KEY forbids NULLs and a table can have only one PRIMARY KEY."
+        },
+        {
+          "text": "Only PRIMARY KEY can be referenced by a FOREIGN KEY; UNIQUE cannot",
+          "why": "A FOREIGN KEY can reference either a PRIMARY KEY or a UNIQUE constraint."
+        },
+        {
+          "text": "UNIQUE forbids NULL values, whereas PRIMARY KEY allows one NULL",
+          "why": "That is backwards: PRIMARY KEY forbids NULLs, while UNIQUE permits NULLs."
+        },
+        {
+          "text": "A table can have several UNIQUE constraints, which allow NULLs; only one PRIMARY KEY, no NULLs",
+          "right": true,
+          "why": "UNIQUE declares alternate keys: several are allowed per table, NULLs are permitted (SQL Server accepts a single NULL per UNIQUE constraint), and FKs can reference them."
+        }
+      ],
+      "why": "UNIQUE constraints allow NULLs and multiple alternate keys per table, while still being valid FOREIGN KEY targets.",
+      "source": "own",
+      "sourceRef": "Class04_without_solutions.pdf, pp. 32–34; Class05.pdf, pp. 34–37"
+    },
+    {
+      "id": "dbms-l04-013",
+      "topic": "mod-ddl-pk-unique-fk",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Given `CONSTRAINT AK_TITLE_YEAR UNIQUE (TITLE, YEAR)` on `Movies` and an existing row `(105, 'Titanic', 1997, ...)`, what happens if you insert `(210, 'Titanic', 1997, ...)`?",
+      "code": "ALTER TABLE Movies\n  ADD CONSTRAINT AK_TITLE_YEAR UNIQUE (TITLE, YEAR);",
+      "options": [
+        {
+          "text": "The insert is rejected: ('Titanic', 1997) duplicates an existing (TITLE, YEAR) pair",
+          "right": true,
+          "why": "Even though IDMOVIE (210) is new, the UNIQUE constraint rejects any duplicate combination of (TITLE, YEAR)."
+        },
+        {
+          "text": "The insert succeeds because IDMOVIE 210 differs from 105, the only key that is checked",
+          "why": "UNIQUE (TITLE, YEAR) enforces uniqueness independently of the primary key IDMOVIE."
+        },
+        {
+          "text": "The insert succeeds and overwrites row 105",
+          "why": "INSERT does not overwrite existing rows; it fails on constraint violation."
+        },
+        {
+          "text": "The insert succeeds only if YEAR is stored as a string",
+          "why": "The constraint checks value equality on (TITLE, YEAR) regardless of whether YEAR is numeric."
+        }
+      ],
+      "why": "A composite UNIQUE constraint rejects any row whose combined column values match an existing row.",
+      "source": "own",
+      "sourceRef": "Class05.pdf, pp. 35–36; Class04_without_solutions.pdf, p. 33"
+    },
+    {
+      "id": "dbms-l04-014",
+      "topic": "mod-ddl-pk-unique-fk",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "In the Movies database, `Ratings` has a foreign key referencing `Movies(IDMOVIE)`. What happens when you try to insert a rating with `IDMOVIE = 999` if no movie with ID 999 exists?",
+      "options": [
+        {
+          "text": "SQL Server automatically inserts a placeholder movie with ID 999 into Movies",
+          "why": "Foreign keys never auto-create missing parent rows."
+        },
+        {
+          "text": "The DBMS rejects the insert: referential integrity requires IDMOVIE 999 to exist in Movies",
+          "right": true,
+          "why": "A foreign key enforces referential integrity, rejecting child rows whose FK value does not match a parent PK/UNIQUE value."
+        },
+        {
+          "text": "The insert succeeds and sets IDMOVIE to NULL automatically",
+          "why": "The DBMS does not silently rewrite 999 to NULL; it rejects the statement."
+        },
+        {
+          "text": "The insert succeeds only if the foreign key was declared with ALTER TABLE instead of inside CREATE TABLE",
+          "why": "Both inline CREATE TABLE and ALTER TABLE FOREIGN KEY declarations enforce the exact same constraint."
+        }
+      ],
+      "why": "Foreign keys enforce referential integrity regardless of whether they are declared inline or via ALTER TABLE.",
+      "source": "own",
+      "sourceRef": "Class04_without_solutions.pdf, pp. 34–35; Class05.pdf, pp. 37–39"
+    },
+    {
+      "id": "dbms-l05-001",
+      "topic": "mod-reverse-engineering-pdm-cdm",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "When reverse-engineering the Private Clinic relational diagram to a PowerDesigner CDM, why does `Appointments` become an entity of its own rather than a plain relationship line between Patients and Doctors?",
+      "options": [
+        {
+          "text": "Because Appointments has no foreign keys to Patients or Doctors, only to Room and Invoices",
+          "why": "`Appointments` has foreign keys to Patients, Doctors, and Room."
+        },
+        {
+          "text": "Because `Appointments` has only two columns and no primary key",
+          "why": "`Appointments` has `appointment_id` as its PK plus `start`, `end`, and `status`."
+        },
+        {
+          "text": "Because it has its own primary key, its own attributes, and is referenced by Invoices",
+          "right": true,
+          "why": "Any table with its own key, attributes, or dependent tables (`Invoices`) must be represented as an entity in the CDM."
+        },
+        {
+          "text": "Because PowerDesigner CDMs do not support relationships between Patients and Doctors",
+          "why": "CDMs support direct relationships, but relationships with attributes or dependants become entities."
+        }
+      ],
+      "why": "A relational table with its own primary key, attributes, and child foreign keys reverse-engineers into a CDM entity.",
+      "source": "own",
+      "sourceRef": "Class05.pdf, pp. 44–46; Class04_without_solutions.pdf, p. 37",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l05-002",
+      "topic": "mod-reverse-engineering-pdm-cdm",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "When reading `ALTER TABLE ... ADD CONSTRAINT ... FOREIGN KEY` statements backwards to reconstruct a CDM, what does a foreign key in table A referencing table B's primary key tell you?",
+      "options": [
+        {
+          "text": "Each instance of A relates to many instances of B, and each B relates to 1 instance of A",
+          "why": "The FK sits on the 'many' side (A), not the 'one' side (B)."
+        },
+        {
+          "text": "Table A and Table B must be merged into a single entity in the CDM",
+          "why": "An FK indicates a relationship between two entities (unless A is an M:N junction with no extra attributes)."
+        },
+        {
+          "text": "Table B depends on Table A as a weak child entity",
+          "why": "The table holding the FK (A) is the child referencing the parent (B)."
+        },
+        {
+          "text": "Each A references 1 B (or 0..1 if nullable), and B can have many As",
+          "right": true,
+          "why": "In 1:N conversion, the FK migrates to the 'many' table (A), pointing back to the 'one' parent table (B)."
+        }
+      ],
+      "why": "A foreign key in table A referencing table B indicates a 1:N (or 0..1:N) relationship from B to A.",
+      "source": "own",
+      "sourceRef": "Class05.pdf, pp. 44–46; Class04_without_solutions.pdf, p. 37",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l05-003",
+      "topic": "mod-reverse-engineering-pdm-cdm",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the Private Clinic exercise, `Doctors` has a foreign key referencing `Departments` (`department_id`), and `Appointments` has foreign keys to `Patients`, `Doctors`, and `Room`. Which entity is a parent of `Doctors` in the CDM?",
+      "options": [
+        {
+          "text": "Departments",
+          "right": true,
+          "why": "Because `Doctors` holds the foreign key to `Departments`, each Doctor belongs to a Department (parent)."
+        },
+        {
+          "text": "Appointments",
+          "why": "`Appointments` holds the FK to `Doctors`, so `Doctors` is the parent of `Appointments`, not the reverse."
+        },
+        {
+          "text": "Invoices",
+          "why": "`Invoices` references `Appointments`, not `Doctors`."
+        },
+        {
+          "text": "Patients",
+          "why": "`Patients` and `Doctors` are both parents of `Appointments`, not of each other."
+        }
+      ],
+      "why": "The referenced table in a foreign key constraint is the parent ('one') side in the CDM.",
+      "source": "own",
+      "sourceRef": "Class05.pdf, pp. 44–46",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l05-004",
+      "topic": "mod-complex-domain-carpooling",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": true,
+      "stem": "In the Car-pooling model, a weekly regular ride starts on Monday 13 September 2021 and ends on Monday 27 September 2021. How many `Repetitions` (occurrences) does it generate?",
+      "options": [
+        {
+          "text": "2",
+          "why": "Counting only intervals (14 days / 7 = 2) misses the starting occurrence on 13 Sep."
+        },
+        {
+          "text": "3",
+          "right": true,
+          "why": "A weekly ride from 13 Sep to 27 Sep inclusive occurs on 13 Sep, 20 Sep, and 27 Sep — 3 occurrences."
+        },
+        {
+          "text": "4",
+          "why": "The next weekly date would be 4 October, which is past the 27 Sep end date."
+        },
+        {
+          "text": "15",
+          "why": "15 is the number of calendar days inclusive, not weekly occurrences."
+        }
+      ],
+      "why": "Inclusive weekly occurrences on 13, 20, and 27 September produce 3 rows in Repetitions.",
+      "source": "own",
+      "sourceRef": "Class05.pdf, pp. 49–50"
+    },
+    {
+      "id": "dbms-l05-005",
+      "topic": "mod-complex-domain-carpooling",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the Car-pooling model, why must `Evaluations` explicitly reference the target user (driver or participant) in addition to the ride/request?",
+      "options": [
+        {
+          "text": "Because SQL Server forbids foreign keys on score columns",
+          "why": "Scores are numeric attributes; the reason is identifying who is being evaluated."
+        },
+        {
+          "text": "Because a single ride has no cities or itinerary of its own, so only people can be rated",
+          "why": "Rides do have itineraries; evaluations are about people."
+        },
+        {
+          "text": "Because an evaluation can target a driver or a participant, so the user must be recorded",
+          "right": true,
+          "why": "Storing the evaluated user explicitly (not just the ride) avoids ambiguity when computing each user's rating."
+        },
+        {
+          "text": "Because users can only evaluate cars, never drivers",
+          "why": "Evaluations rate users (drivers and participants) with scores 1–5 and comments."
+        }
+      ],
+      "why": "Explicitly linking Evaluations to the target User ensures every rating is unambiguously attributed.",
+      "source": "own",
+      "sourceRef": "Class05.pdf, pp. 51–52",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l05-006",
+      "topic": "mod-complex-domain-carpooling",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the Car-pooling CDM, how are constraints that cannot be expressed purely by cardinalities and keys (such as valid frequencies or max car capacity) documented?",
+      "options": [
+        {
+          "text": "They are omitted from the CDM completely, since the database enforces them later anyway",
+          "why": "Business rules that exceed structural ER notation are documented rather than ignored."
+        },
+        {
+          "text": "They are stored as extra empty tables",
+          "why": "Empty tables do not document procedural/domain constraints."
+        },
+        {
+          "text": "They are converted into inheritance hierarchies",
+          "why": "Inheritance models subtypes, not numeric capacity or date-range rules."
+        },
+        {
+          "text": "They are written as business-rule notes attached to the CDM",
+          "right": true,
+          "why": "Slide 52 shows the 9-entity CDM with business-rule constraints documented as notes."
+        }
+      ],
+      "why": "Conceptual models use notes to document business rules that structural ER symbols cannot express directly.",
+      "source": "own",
+      "sourceRef": "Class05.pdf, p. 52",
+      "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-l05-007",
+      "topic": "mod-ssms-script-execution",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "You open `create_car_pooling.sql` in SSMS 22 and press F5 while the active database dropdown still shows `master`. What happens?",
+      "options": [
+        {
+          "text": "The tables are created in master, not CAR_POOLING, unless the script has USE CAR_POOLING",
+          "right": true,
+          "why": "SSMS executes DDL in whichever database is currently active; without `USE CAR_POOLING;`, tables land in `master`."
+        },
+        {
+          "text": "SSMS automatically detects the filename of the script and switches to the CAR_POOLING database",
+          "why": "SSMS never switches databases based on a script's filename."
+        },
+        {
+          "text": "SQL Server refuses to run any `CREATE TABLE` statement in `master`",
+          "why": "SQL Server allows creating tables in `master` if you have permissions, which pollutes the system database."
+        },
+        {
+          "text": "The tables are created in every database on the server simultaneously",
+          "why": "A script runs only against the single active database context."
+        }
+      ],
+      "why": "Always check the active database dropdown or include `USE <db>; GO` before running PowerDesigner DDL scripts.",
+      "source": "own",
+      "sourceRef": "Class05.pdf, pp. 60–62"
+    },
+    {
+      "id": "dbms-l05-008",
+      "topic": "mod-ssms-script-execution",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In SSMS, creating a Database Diagram fails with an error about the database having no valid owner (Windows NT group/user). What is the fix taught in the slides?",
+      "options": [
+        {
+          "text": "Drop all tables and recreate them without foreign keys, then create the diagram again",
+          "why": "Foreign keys are not the cause of the diagram authorization error."
+        },
+        {
+          "text": "Make sa the database owner (Properties > Files > Owner, or ALTER AUTHORIZATION)",
+          "right": true,
+          "why": "Making `sa` the database owner resolves the Windows NT group/user ownership error for Database Diagrams."
+        },
+        {
+          "text": "Disable encryption in the SSMS Connect dialog",
+          "why": "Connection encryption is unrelated to database diagram ownership."
+        },
+        {
+          "text": "Convert all `varchar` columns to `int`",
+          "why": "Column data types do not affect diagram creation permissions."
+        }
+      ],
+      "why": "Database Diagram support requires a valid database owner such as `sa`.",
+      "source": "own",
+      "sourceRef": "Class05.pdf, pp. 64–65, 78–79"
+    },
+    {
+      "id": "dbms-l05-009",
+      "topic": "mod-data-loading-fk-identity",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "When importing the 9 Car-pooling Excel sheets into SQL Server with foreign keys enabled, which tables must be loaded FIRST?",
+      "options": [
+        {
+          "text": "REQUESTS and EVALUATIONS",
+          "why": "REQUESTS and EVALUATIONS are child tables that depend on RIDES, REPETITIONS, and USERS."
+        },
+        {
+          "text": "RIDES and ITINERARY",
+          "why": "RIDES depends on USERS, CARS, and CITIES, which must exist first."
+        },
+        {
+          "text": "COUNTRIES and USERS",
+          "right": true,
+          "why": "COUNTRIES and USERS have no outgoing foreign keys to other tables, so they are root parents loaded in step 1."
+        },
+        {
+          "text": "CITIES and CARS",
+          "why": "CITIES references COUNTRIES, and CARS references USERS, so both must wait until step 2."
+        }
+      ],
+      "why": "Under foreign-key enforcement, parent tables with no dependencies must be loaded before child tables.",
+      "source": "own",
+      "sourceRef": "Class05.pdf, pp. 68–69"
+    },
+    {
+      "id": "dbms-l05-010",
+      "topic": "mod-data-loading-fk-identity",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "During the SSMS Import Wizard (Edit Mappings), why must you tick 'Enable identity insert' on tables like `COUNTRIES`, `USERS`, and `RIDES`, yet NOT on `REPETITIONS`?",
+      "options": [
+        {
+          "text": "Because `REPETITIONS` has no primary key in the PDM",
+          "why": "`REPETITIONS` has a composite/plain `int` PK, not an `IDENTITY` column."
+        },
+        {
+          "text": "Because REPETITIONS is always empty in export_CAR_POOLING.xls, so there is nothing to load into it",
+          "why": "`REPETITIONS` has data to import; it simply doesn't use `IDENTITY`."
+        },
+        {
+          "text": "Because 'Enable identity insert' deletes all foreign keys on `REPETITIONS`",
+          "why": "Identity insert only allows explicit values to be inserted into an `IDENTITY` column."
+        },
+        {
+          "text": "They have IDENTITY primary keys whose Excel IDs must be kept; REPETITIONS has a plain int",
+          "right": true,
+          "why": "Enabling identity insert preserves the exact IDs from Excel so child FKs match; the ID_REPETITION of REPETITIONS is a plain `int`, not IDENTITY, so identity insert is not needed there."
+        }
+      ],
+      "why": "Identity insert is enabled only on tables with `IDENTITY` columns so imported Excel IDs match child foreign keys.",
+      "source": "own",
+      "sourceRef": "Class05.pdf, pp. 70–71"
+    },
+    {
+      "id": "dbms-l05-011",
+      "topic": "mod-data-loading-fk-identity",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "After running the Import and Export Wizard for the Car-pooling database, how do the slides verify that all 9 tables were populated?",
+      "options": [
+        {
+          "text": "By dropping and recreating the database diagram",
+          "why": "Database diagrams show table structure and relationships, not row counts."
+        },
+        {
+          "text": "By re-running `create_car_pooling.sql`",
+          "why": "Re-running the DDL script would fail on existing tables or recreate empty ones."
+        },
+        {
+          "text": "By running `SELECT COUNT(*)` queries on the 9 tables",
+          "right": true,
+          "why": "Step 10 checks the row count of each table with `SELECT COUNT(*)` to confirm the data arrived."
+        },
+        {
+          "text": "By turning off Windows Authentication in SSMS and reconnecting to the server",
+          "why": "Authentication settings do not verify imported rows."
+        }
+      ],
+      "why": "Running `SELECT COUNT(*)` on each table confirms that the expected rows were loaded.",
+      "source": "own",
+      "sourceRef": "Class05.pdf, p. 72"
+    }
+  ],
+  "exams": [
+    {
+      "id": "dbms-model",
+      "title": "Lessons 1–5: Conceptual, Logical & Physical Modeling",
+      "minutes": 20,
+      "draw": [
+        {
+          "kind": "mcq",
+          "count": 15,
+          "points": 1,
+          "lessons": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        }
+      ],
+      "penalty": 0,
+      "skip": false,
+      "seeds": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "dbms-full",
+      "title": "Full DBMS Exam (Modeling + SQL)",
+      "minutes": 45,
+      "draw": [
+        {
+          "kind": "mcq",
+          "count": 6,
+          "points": 1,
+          "parts": [
+            "modeling"
+          ]
+        },
+        {
+          "kind": "mcq",
+          "count": 24,
+          "points": 1,
+          "parts": [
+            "sql"
+          ]
+        }
+      ],
+      "penalty": 0,
+      "skip": false,
+      "seeds": [
+        1,
+        2
+      ]
+    }
+  ]
+}

@@ -1423,7 +1423,7 @@
           "why": "Average linkage averages pairwise distances between clusters rather than minimizing ESS increase."
         },
         {
-          "text": "Ward's method, which merges clusters that produce the smallest rise in total within-cluster variance.",
+          "text": "Ward's method, which merges the clusters giving the smallest rise in within-cluster variance.",
           "why": "Ward's method defines merge cost as the increase in Error Sum of Squares (ESS), favoring compact, low-variance clusters.",
           "right": true
         }
@@ -1475,7 +1475,7 @@
           "why": "A core point must itself have at least MinPts neighbors within radius ε, which P does not."
         },
         {
-          "text": "As a border point, because it has fewer than MinPts neighbors yet lies within ε of a core point.",
+          "text": "As a border point: fewer than MinPts neighbors, yet it lies within ε of a core point.",
           "why": "Points with fewer than MinPts neighbors that are within ε of at least one core point are border (boundary) points.",
           "right": true
         },
@@ -2897,7 +2897,7 @@
           "why": "Incorrect: K-Means SOM first trains a standard SOM with competition, then clusters its codebook vectors with K-Means."
         },
         {
-          "text": "GeoSOM weights geographic distance in BMU selection; K-Means SOM clusters codebook vectors for labels",
+          "text": "GeoSOM weights geographic distance in BMU selection; K-Means SOM clusters codebook vectors",
           "right": true,
           "why": "Correct: GeoSOM minimizes ||x - w_i||^2 + lambda * D_geo(x, w_i), and K-Means SOM clusters trained neurons so observations inherit hard cluster labels from their BMU."
         }
@@ -2949,7 +2949,7 @@
           "why": "Refining algorithms accounts for roughly 4% of effort, and default hyperparameters do not automatically generalize."
         },
         {
-          "text": "Raw data often contains missing values, noise, outliers, and inconsistencies that trigger Garbage In, Garbage Out if uncorrected.",
+          "text": "Raw data has missing values, noise, outliers and inconsistencies that cause Garbage In, Garbage Out",
           "right": true,
           "why": "Unresolved incompleteness, noise, outliers, and formatting errors corrupt downstream patterns (GIGO), making cleaning and preparation the largest effort (~60%)."
         },
@@ -3029,7 +3029,7 @@
           "why": "`Postal_Code` is nominal and averaging it with `Income` is meaningless."
         },
         {
-          "text": "The table suffers from truncated leading zeros, probable sentinel missing-value codes, and cross-country format mismatches.",
+          "text": "The table has truncated leading zeros, probable sentinel missing-value codes and cross-country format mismatches",
           "right": true,
           "why": "Initial anomaly auditing specifically targets lost leading zeros (`4120` vs `04120`), sentinel placeholders (`99999`), and mixed country conventions."
         }
@@ -4148,7 +4148,7 @@
           "why": "Reclassification deliberately reduces category granularity to consolidate sparse levels."
         },
         {
-          "text": "Grouping sparse high-cardinality levels reduces dimensionality and sparsity, improving model stability and interpretability.",
+          "text": "Grouping sparse high-cardinality levels reduces dimensionality and sparsity and aids stability and interpretability",
           "right": true,
           "why": "High-cardinality nominal variables create many sparse dummy columns or splits; collapsing them into broader regions avoids sparse instability."
         },
@@ -5480,7 +5480,7 @@
           "why": "Incorrect: both classification and regression are supervised tasks and require labeled target values during training."
         },
         {
-          "text": "Classification predicts a discrete categorical label, while regression predicts a continuous numerical value",
+          "text": "Classification predicts a discrete categorical label, while regression predicts a continuous value",
           "why": "Correct: classification maps inputs to categorical class labels, whereas regression predicts numerical/continuous quantities.",
           "right": true
         },
@@ -5514,7 +5514,7 @@
           "why": "Incorrect: predictor variance does not measure target class purity; splits are chosen using target-class impurity reduction."
         },
         {
-          "text": "It chooses the split that maximizes information gain by reducing weighted child entropy",
+          "text": "It chooses the split that maximizes information gain by reducing weighted entropy",
           "why": "Correct: information gain equals parent entropy minus weighted child entropy, so maximizing it produces the purest child nodes.",
           "right": true
         },
@@ -6244,7 +6244,7 @@
           "why": "Incorrect: columns represent attributes rather than observations, and raw strings must be vectorized."
         },
         {
-          "text": "Rows store observations, columns store features, and unstructured inputs are converted into numeric matrices",
+          "text": "Rows store observations, columns store features, and unstructured inputs become numeric matrices",
           "why": "Correct: structured tables map rows to objects and columns to attributes, while text and images become numeric matrices (e.g., Bag-of-Words or RGB pixel grids).",
           "right": true
         },
@@ -6320,7 +6320,7 @@
           "why": "Incorrect: Age and Income are numeric fields corrupted by sentinel missing-value codes."
         },
         {
-          "text": "Format truncation and sentinel missing-value codes requiring domain verification before modeling",
+          "text": "Format truncation and sentinel missing-value codes that need domain verification before modeling",
           "why": "Correct: numeric storage strips leading zeros from postal codes, while 0 and 99999 frequently act as placeholder missing codes.",
           "right": true
         }
@@ -6889,7 +6889,7 @@
           "why": "Incorrect: dimensionality reduction cannot substitute for inspecting missingness, skewness, and group patterns."
         },
         {
-          "text": "Link to business goals, audit dtypes and missingness, compute summary statistics, and examine group and correlation plots",
+          "text": "Link to business goals, audit dtypes and missingness, compute summaries, then plot groups and correlations",
           "why": "Correct: systematic EDA aligns with the business objective, audits structure and missing counts, summarizes central tendency and spread, and explores group differences and correlations.",
           "right": true
         }
@@ -7397,7 +7397,7 @@
           "why": "Incorrect: combining human-written rules (program) with data to generate outputs describes Traditional Programming, not ML training."
         },
         {
-          "text": "It takes historical data, known answers, and a learning algorithm as inputs, and outputs a learned program.",
+          "text": "It takes historical data, known answers and a learning algorithm, and outputs a program",
           "why": "Correct: during ML training, historical data and known answers are fed with an algorithm so the computer infers the model (program) for later inference.",
           "right": true
         },
@@ -7477,7 +7477,7 @@
           "why": "Incorrect: leakage artificially improves test performance rather than causing high test error."
         },
         {
-          "text": "High variance (overfitting), because excessive model complexity memorized training idiosyncrasies instead of generalizable patterns.",
+          "text": "High variance (overfitting): the model is too complex and memorized training idiosyncrasies",
           "why": "Correct: overfitting (high variance) occurs when an overly flexible model fits training noise and fails to generalize to unseen data.",
           "right": true
         }
@@ -7575,7 +7575,7 @@
           "why": "Incorrect: the Training set is typically the largest partition, used to fit the candidate models."
         },
         {
-          "text": "Because tuning directly on the Test set leaks information into model selection and inflates performance estimates.",
+          "text": "Because tuning on the Test set leaks information into model selection and inflates the estimate",
           "why": "Correct: using the Test set to pick hyperparameters turns it into part of training, making final generalization estimates overly optimistic.",
           "right": true
         },
@@ -7639,7 +7639,7 @@
           "why": "Incorrect: EDA explicitly includes data collection/cleaning checks and feature exploration before modeling."
         },
         {
-          "text": "To inspect distributions, detect anomalies, explore variable relationships, and generate informed hypotheses.",
+          "text": "To inspect distributions, detect anomalies, explore relationships and generate hypotheses",
           "why": "Correct: EDA uses visualization plus univariate, bivariate, and multivariate exploration to spot issues and guide preprocessing and modeling.",
           "right": true
         }
