@@ -20,7 +20,7 @@ export function starterBank(): ExamBank {
     let note = ''
     let n = 0
     for (const b of s.blocks) {
-      if (b.kind === 'note') note = b.topic
+      if (b.kind === 'note') note = b.topic ?? ''
       if (b.kind !== 'task' || !b.choice) continue
       const o = b.choice
       if (o.length !== 4 || o.filter((x) => x.right).length !== 1) throw new Error(`${b.id}: a starter question needs 4 options and one right`)
