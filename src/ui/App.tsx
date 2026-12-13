@@ -475,9 +475,10 @@ function HelpMenu() {
 
 function EngineBadge() {
   const engine = useLab((s) => s.engine)
+  // On a 375 px phone nothing of the badge fits beside File, Tables, Help and Aa (the page scrolled sideways while the engine started, found by the WebKit phone pass): it shows from 420 px, and the result pane says the engine is starting.
   if (engine.status === 'loading')
     return (
-      <span className="flex items-center gap-1.5 whitespace-nowrap tabular-nums" style={{ color: 'var(--muted)' }}>
+      <span className="flex max-[419px]:hidden items-center gap-1.5 whitespace-nowrap tabular-nums" style={{ color: 'var(--muted)' }}>
         <Loader2 size={14} className="animate-spin" />
         <span className="hidden sm:inline">{engineLoadingLabel(engine.progress)}</span>
         <span className="sm:hidden">{engineLoadingShort(engine.progress)}</span>

@@ -96,6 +96,8 @@ test('steps: tabs, Prev and Next, Before and After side by side, inserted and de
 test('a mistake lists its tasks as links that jump to the task; the block stays as it was', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.goto('/#practice=exam&section=triggers-views&t=1')
+  // the column is long and the example cells below settle as the engine starts (seconds on WebKit): click when it has
+  await expect(page.getByText(/^DuckDB \d/)).toBeVisible({ timeout: 120_000 })
   await page.getByTestId('go-deeper-tab-3').click()
   const link = page.getByTestId('go-deeper-task-ex8-summary-counts').first()
   await expect(link).toBeVisible()
@@ -106,6 +108,23 @@ test('a mistake lists its tasks as links that jump to the task; the block stays 
   // a link to a task of another section goes there
   await page.getByTestId('go-deeper-tab-1').click()
   await expect(page.getByTestId('go-deeper-mistakes')).toBeVisible()
+  expectNoErrors()
+})
+
+test('a long example stays the height it is while the column is scrolled past it (no editor swapping with its placeholder)', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.goto('/#practice=exam&section=triggers-views&t=1')
+  await expect(page.getByText(/^DuckDB \d/)).toBeVisible({ timeout: 120_000 })
+  await page.getByTestId('go-deeper-tab-3').click()
+  await page.getByTestId('go-deeper-task-ex8-summary-counts').first().scrollIntoViewIfNeeded()
+  const heights = async () => page.locator('.ps-card').first().evaluate((c) => c.scrollHeight)
+  await page.waitForTimeout(1500)
+  const seen = new Set<number>()
+  for (let i = 0; i < 10; i++) {
+    seen.add(await heights())
+    await page.waitForTimeout(200)
+  }
+  expect([...seen], 'the column height over two seconds').toHaveLength(1)
   expectNoErrors()
 })
 

@@ -108,3 +108,13 @@
 
 /* "Read why" beside a task's level */
 .gd-why { color: var(--accent); font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+/* a phone: the buttons of One by one are 24 to 28 px high (found by the phone pass, 2026-12-13); a thumb needs 40 */
+@media (max-width: 767px) {
+  .ps-chips { gap: 6px; }
+  .ps-chip { min-width: 40px; height: 40px; }
+  .ps-chips[data-levels] { row-gap: 12px; padding-bottom: 8px; }
+  .ps-nav .btn, .ps-grid .ps-task .btn, .ps-switch button { min-height: 40px; }
+  .gd .gd-tab { min-width: 40px; height: 40px; }
+  .gd .gd-toggle { min-height: 40px; }
+}

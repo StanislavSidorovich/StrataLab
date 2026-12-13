@@ -370,7 +370,9 @@ export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, la
 
   useEffect(() => {
     // The last entry is the current one: after a jump to a linked task two can arrive together, the older "not in view" first.
-    const seen = new IntersectionObserver((entries) => setVisible(entries[entries.length - 1].isIntersecting), { rootMargin: '600px 0px' })
+    // Once made, the editor stays: the placeholder is not the editor's height (a long cell in a narrow column: 1750 px against 1510), so
+    // going back to it moved the cell across the margin and the two swapped for ever, the column jumping under the finger (WebKit).
+    const seen = new IntersectionObserver((entries) => entries[entries.length - 1].isIntersecting && setVisible(true), { rootMargin: '600px 0px' })
     seen.observe(box.current!)
     return () => seen.disconnect()
   }, [])
@@ -1388,8 +1390,15 @@ function TablesPane({ tables: { block, open, toggle }, text }: { tables: { block
     </ul>
   )
   // opened from the header's Tables button, under a long note: brought into sight
+  // Not on the first render: a pane that is open from the start must not drag a learner who is reading further up the column down to it
+  // (seen on WebKit, where the engine takes seconds to start and the pane is made again when it is ready).
   const pane = useRef<HTMLDivElement>(null)
+  const first = useRef(true)
   useEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
     if (open) pane.current?.scrollIntoView({ block: 'nearest' })
   }, [open])
   return (

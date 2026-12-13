@@ -152,6 +152,7 @@ test('a phone at 375 px with no localStorage: the link, the fix, no sideways scr
 
 // Each example in the browser itself, as on the projector: it runs, and says what it shows. Two examples show an error on purpose.
 test('every example of the book runs', async ({ page }) => {
+  test.setTimeout(480_000) // about 60 examples, one engine: 2.6 minutes on WebKit, more on Firefox
   const expectNoErrors = watchErrors(page)
   await page.goto('/#practice=exam')
   await expect(page.getByTestId('sql-practice')).toBeVisible()

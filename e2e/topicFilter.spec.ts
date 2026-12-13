@@ -116,6 +116,8 @@ test('a link to a task in another topic switches to it; a solved task counts in 
 
   for (const hash of ['at=no-such-topic', 'task=no-such-task']) {
     await page.goto('/')
+    // a link followed while the page is still starting (WebKit, Firefox: a hash change before the app listens) is not seen: wait for the engine, as a person who has the page open does
+    await expect(page.getByText(/^DuckDB \d/)).toBeVisible({ timeout: 120_000 })
     await page.goto(`/#practice=exam&${hash}`)
     await expect(section(page, 'library')).toBeVisible()
     expect(await shown(page)).toEqual(EVERY)
