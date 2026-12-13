@@ -14,17 +14,21 @@
 .ps-tables-body { margin-top: 6px; display: flex; flex-direction: column; gap: 8px; }
 .ps-tables-body summary { cursor: pointer; padding: 2px 0 6px; color: var(--muted); font-size: 13px; }
 .ps-task { min-width: 0; }
+.ps-split { display: none; }
 .ps-example-button { align-self: flex-start; }
 .ps-grid > .ps-card:not([data-open]) { display: none; }
 
 @container (min-width: 35rem) {
-  .ps-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 12px; }
+  .ps-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, calc(var(--ps-split, 41.7) * 1%)) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 12px; }
   .ps-grid > .ps-card, .ps-grid > .ps-card:not([data-open]) { display: block; grid-column: 1; grid-row: 1 / 3; align-self: start; max-height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .ps-grid > .ps-head { grid-column: 2; grid-row: 1; }
   .ps-grid > .ps-task, .ps-grid > .ps-finish { grid-column: 2; grid-row: 2; align-self: start; max-height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   /* the task takes its own height; the column scrolls only when the task is longer than the room, and what is left stays page background */
   .ps-grid > .ps-foot { grid-column: 2; grid-row: 3; }
   .ps-grid > .ps-example-button { display: none; }
+  /* the handle sits in the gap, at the card's right edge */
+  .ps-grid > .ps-split { display: block; grid-column: 1; grid-row: 1 / 3; justify-self: end; align-self: stretch; width: 8px; transform: translateX(10px); z-index: 6; cursor: col-resize; touch-action: none; border-radius: 4px; outline: none; }
+  .ps-grid > .ps-split:hover, .ps-grid > .ps-split:focus-visible { background: var(--accent); }
   .ps-grid > .ps-card { display: flex; flex-direction: column; }
   .ps-grid > .ps-card > * { flex: none; margin-top: 10px; }
   .ps-grid > .ps-card > :first-child { margin-top: 0; }

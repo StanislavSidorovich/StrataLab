@@ -2,25 +2,26 @@
 // the task on the right): the task's header with the numbered switcher and Prev / Next beside it, the card after the last
 // task, the switch between the two views, the tip about solving a couple before moving on, and "Course coverage".
 // Rules in src/core/practiceSteps.ts.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, PieChart } from 'lucide-react'
 import type { PracticeMode } from '../core/practiceSteps'
+import { SPLIT_DEFAULT, SPLIT_KEY, SPLIT_MAX, SPLIT_MIN, clampSplit, keySplit, parseSplit, splitAt } from '../core/stepSplit'
 import { LEVEL_NAMES, levelLabel, type PracticeLevel, type PracticeTaskCell } from '../data/practiceBook'
 import { deepStepForTask } from '../core/deeper'
 import { useDeeper } from './deeperState'
 import './practiceSteps.css'
 
 /** One by one | All tasks in section. On All topics (`overview`) it sets how a section opens. */
-export function ViewSwitch({ mode, onMode, overview = false }: { mode: PracticeMode; onMode: (m: PracticeMode) => void; overview?: boolean }) {
+export function ViewSwitch({ mode, onMode, overview = false, idle = false }: { mode: PracticeMode; onMode: (m: PracticeMode) => void; overview?: boolean; /** nothing to step through here (All topics, a topic without tasks): the lit button is pressed again to start */ idle?: boolean }) {
   return (
-    <div role="group" aria-label={overview ? 'How a section opens' : 'How to show this section'} className="ps-switch" title={overview ? 'How a section opens when you start it' : undefined}>
+    <div role="group" aria-label={overview ? 'How a section opens' : 'How to show this section'} className="ps-switch" title={overview ? 'How a section opens when you start it; One by one opens the first section with tasks now' : undefined}>
       {(
         [
           ['step', 'One by one'],
           ['list', 'All tasks in section'],
         ] as const
       ).map(([m, label]) => (
-        <button key={m} type="button" aria-pressed={mode === m} onClick={() => mode !== m && onMode(m)}>
+        <button key={m} type="button" aria-pressed={mode === m} onClick={() => (mode !== m || idle) && onMode(m)}>
           {label}
         </button>
       ))}
@@ -291,5 +292,71 @@ export function CoverageOverview({ on, onToggle, lessons, sections, rule, docUrl
         </div>
       )}
     </div>
+  )
+}
+
+/** The card's share of the two columns, kept in this browser (shared by every section, so it holds from one topic to the next). */
+export function useStepSplit(): [number, (p: number | null) => void] {
+  const [split, setSplit] = useState<number>(() => {
+    try {
+      return parseSplit(localStorage.getItem(SPLIT_KEY)) ?? SPLIT_DEFAULT
+    } catch {
+      return SPLIT_DEFAULT
+    }
+  })
+  const save = (p: number | null) => {
+    setSplit(p === null ? SPLIT_DEFAULT : clampSplit(p))
+    try {
+      if (p === null) localStorage.removeItem(SPLIT_KEY)
+      else localStorage.setItem(SPLIT_KEY, String(clampSplit(p)))
+    } catch {
+      /* no storage: the share holds until the page closes */
+    }
+  }
+  return [split, save]
+}
+
+/** The handle between the topic's card and the task: drag, ← →, double-click for the usual 5:7. Shown only where there are two columns. */
+export function SplitHandle({ grid, split, onSplit }: { grid: RefObject<HTMLElement | null>; split: number; onSplit: (p: number | null) => void }) {
+  const start = (e: ReactPointerEvent<HTMLElement>) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    document.body.style.userSelect = 'none'
+    const move = (ev: PointerEvent) => {
+      const r = grid.current?.getBoundingClientRect()
+      if (r) onSplit(splitAt(ev.clientX, r.left, r.width, split))
+    }
+    const up = () => {
+      document.body.style.userSelect = ''
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+  }
+  const key = (e: ReactKeyboardEvent<HTMLElement>) => {
+    const next = keySplit(e.key, split)
+    if (next === null) return
+    e.preventDefault()
+    onSplit(next)
+  }
+  return (
+    <div
+      className="ps-split"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize the theory and the task"
+      aria-valuemin={SPLIT_MIN}
+      aria-valuemax={SPLIT_MAX}
+      aria-valuenow={Math.round(split)}
+      tabIndex={0}
+      title="Drag to give the theory more room (or the task); ← → keys; double-click to reset"
+      data-testid="step-split"
+      onPointerDown={start}
+      onKeyDown={key}
+      onDoubleClick={() => onSplit(null)}
+    />
   )
 }

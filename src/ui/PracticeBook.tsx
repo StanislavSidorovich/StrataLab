@@ -1,7 +1,7 @@
 // One long page of practice on Kaiyo Trading (`#practice=sql`, `#practice=python`): a note, an example
 // to run, a task to solve, and so on. It lies over the workbench and shares its engines. Only the
 // editors on screen exist; the rest show their text, so a page of 70 cells stays light.
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { EditorView, basicSetup } from 'codemirror'
 import { Decoration, keymap, placeholder, ViewPlugin, type DecorationSet } from '@codemirror/view'
 import { Compartment, Prec, type Extension } from '@codemirror/state'
@@ -15,7 +15,7 @@ import { PracticeNav } from './PracticeNav'
 import { GoDeeper } from './GoDeeper'
 import { useDeeper } from './deeperState'
 import { deepTheoryOf } from '../data/deepTheory'
-import { CoverageButton, CoverageOverview, ExampleButton, FinishCard, LevelTag, StepHeader, ViewSwitch, type StepNav } from './PracticeSteps'
+import { CoverageButton, CoverageOverview, ExampleButton, FinishCard, LevelTag, SplitHandle, StepHeader, ViewSwitch, useStepSplit, type StepNav } from './PracticeSteps'
 import { readMode, saveMode, lockInTip, solvedIn, startTask, stepsOf, type PracticeMode } from '../core/practiceSteps'
 import { ExpectedRows, ResultCompare } from './ResultCompare'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
@@ -1450,6 +1450,8 @@ function SectionView({ section, onNext, chosen, step, tables, onStart }: { secti
   const solvedIds = useProgress((p) => p.solved)
   const solved = solvedIn(tasks.map((t) => t.id), solvedIds)
   const current = step ? steps[step.index] : undefined
+  const [split, setSplit] = useStepSplit()
+  const grid = useRef<HTMLElement>(null)
   // a narrow window: the topic's card is behind "Show example"
   const [exampleOpen, setExampleOpen] = useState(false)
   useEffect(() => {
@@ -1488,7 +1490,8 @@ function SectionView({ section, onNext, chosen, step, tables, onStart }: { secti
   /** one task per screen: Next in a task's own result goes one step on, not to the first unsolved task of the page */
   const onward = step ? () => step.forward() : onNext
   return (
-    <section id={`section-${section.id}`} data-section={section.id} className={step ? 'ps-grid' : 'space-y-4'} style={{ scrollMarginTop: 64 }}>
+    <section ref={grid} id={`section-${section.id}`} data-section={section.id} className={step ? 'ps-grid' : 'space-y-4'} style={step ? ({ scrollMarginTop: 64, '--ps-split': split } as CSSProperties) : { scrollMarginTop: 64 }}>
+      {step && <SplitHandle grid={grid} split={split} onSplit={setSplit} />}
       {step ? (
         <StepHeader title={section.title} index={step.index} tasks={tasks} solved={tasks.map((t) => solvedIds.includes(t.id))} onTask={step.to} nav={step} tip={lockInTip(tasks.map((t) => t.id), solvedIds, known)}>
           {coverage}
@@ -1723,6 +1726,18 @@ function Page() {
   const switchMode = (m: PracticeMode) => {
     saveMode(book.kind, m)
     setMode(m)
+    // One by one has nothing to show on All topics or on a topic without tasks (the first chapters are reading): go to the first section
+    // that has tasks not yet solved, rather than leaving a button that seems to do nothing.
+    if (m === 'step' && !idsOf(topic).length) {
+      const solvedNow = useProgress.getState().solved
+      const target = SECTION_TASKS.find((s) => s.taskIds.some((id) => !solvedNow.includes(id))) ?? SECTION_TASKS.find((s) => s.taskIds.length)
+      if (target) {
+        const next = resolve({ topic: target.id, task: null, moved: true }, m)
+        history.pushState(null, '', location.pathname + location.search + addressOf(next, m))
+        setView(next)
+        return
+      }
+    }
     setView((v) => resolve({ ...v, anchor: undefined, done: false, moved: true }, m))
   }
   const toStep = (i: number) => go(i >= topicIds.length ? { topic, done: true } : { topic, task: topicIds[Math.max(0, i)] })
@@ -1923,7 +1938,7 @@ function Page() {
           {inTopic ? (
             // a section: the same row in both views (the switch, the section, how much of it is solved), so the header never jumps
             <div className="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0" data-testid="section-head">
-              <ViewSwitch mode={mode} onMode={switchMode} />
+              <ViewSwitch mode={mode} onMode={switchMode} idle={!topicIds.length} />
               <span className="font-semibold min-w-0 break-words">
                 <span style={{ color: 'var(--muted)' }}>{inTopicSection?.n}</span> {inTopicSection?.title}
               </span>
@@ -1934,7 +1949,7 @@ function Page() {
           ) : (
             // All topics: the same row (the switch says how a section opens, the book, how much is solved), so the header is as tall as in a section
             <div className="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0" data-testid="section-head">
-              <ViewSwitch mode={mode} onMode={switchMode} overview />
+              <ViewSwitch mode={mode} onMode={switchMode} overview idle />
               <span style={{ color: 'var(--muted)', fontSize: 12.5 }} data-testid="practice-counter" title={`All topics ${counts.solved} / ${total} solved · ${counts.known} known · ${counts.left} left`}>
                 {counts.solved} / {total} solved · {counts.known} known
               </span>
