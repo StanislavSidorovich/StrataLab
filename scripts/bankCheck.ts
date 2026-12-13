@@ -1,10 +1,14 @@
 // The checker behind `npm run bank:check` (scripts/bank-check.mjs): every rule of spec section 6. The file rules are
 // src/core/examBank.ts; this adds the file reading, the report, and running the `sql.options` questions on a fresh exam
 // library through the practice page's own T-SQL path (tests/helpers/examDb.ts uses src/core/examPrep.ts and the translator).
-import { readFileSync } from 'node:fs'
-import { checkBank, rightPositions, type BankQuestion, type ExamBank } from '../src/core/examBank'
+import { readFileSync, readdirSync } from 'node:fs'
+import { basename, join, resolve } from 'node:path'
+import { checkBank, mergeBanks, rightPositions, type BankQuestion, type ExamBank } from '../src/core/examBank'
 import { EXAM_TABLES } from '../src/data/examPrep/schema'
 import { openExamDb, type ExamDb } from '../tests/helpers/examDb'
+import { courseOfFile } from '../src/data/examBanks'
+
+export const BANK_DIR = 'src/data/examBanks'
 
 interface Outcome {
   error: string | null
@@ -68,7 +72,23 @@ export async function runCheck(file: string, opts: { isPublic: boolean; sql: boo
     console.error(`ERROR  ${file} is not valid JSON: ${e instanceof Error ? e.message : e}`)
     return 1
   }
-  const { errors, warnings } = checkBank(raw, opts.isPublic)
+  // the other public files of the same course: its exams may draw from them, and ids and topics must not clash
+  const course = (raw as { course?: unknown })?.course
+  const siblings: ExamBank[] = []
+  if (opts.isPublic && typeof course === 'string') {
+    for (const f of readdirSync(BANK_DIR).filter((f) => f.endsWith('.bank.json') && courseOfFile(f) === course && f !== basename(file))) {
+      try {
+        siblings.push(JSON.parse(readFileSync(join(BANK_DIR, f), 'utf8').replace(/^\uFEFF/, '')) as ExamBank)
+      } catch {
+        /* a broken sibling is reported by its own check */
+      }
+    }
+  }
+  const { errors, warnings } = checkBank(raw, opts.isPublic, siblings)
+  if (siblings.length && errors.length === 0) {
+    const m = mergeBanks([raw as ExamBank, ...siblings])
+    errors.push(...m.errors.map((e) => `together with the other ${course} files: ${e}`))
+  }
   const log = (s: string) => console.log(s)
   log(`${file}: ${opts.isPublic ? 'public' : 'private'} bank`)
   let sqlRan = 0
@@ -85,4 +105,15 @@ export async function runCheck(file: string, opts: { isPublic: boolean; sql: boo
   for (const e of errors) log(`ERROR  ${e}`)
   log(errors.length ? `FAILED: ${errors.length} error${errors.length === 1 ? '' : 's'}, ${warnings.length} warning${warnings.length === 1 ? '' : 's'}` : `OK: no errors, ${warnings.length} warning${warnings.length === 1 ? '' : 's'}`)
   return errors.length ? 1 : 0
+}
+
+/** `npm run bank:check` with no file: every public bank of src/data/examBanks, each on its own and with its siblings. */
+export async function runAll(opts: { sql: boolean }): Promise<number> {
+  const files = readdirSync(BANK_DIR).filter((f) => f.endsWith('.bank.json')).sort()
+  let code = 0
+  for (const f of files) {
+    console.log('')
+    code = Math.max(code, await runCheck(resolve(BANK_DIR, f).replace(/\\/g, '/'), { isPublic: true, sql: opts.sql }))
+  }
+  return code
 }

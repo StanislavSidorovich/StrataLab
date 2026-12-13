@@ -1,0 +1,3522 @@
+{
+  "format": "quaera-exam-bank",
+  "version": 1,
+  "course": "dbms",
+  "title": "Database Management Systems (NOVA IMS)",
+  "topics": [
+    {
+      "id": "sql-select-where",
+      "title": "Basic SELECT, Aliases & WHERE Filtering",
+      "lesson": 9,
+      "part": "sql"
+    },
+    {
+      "id": "sql-expressions-cast",
+      "title": "SELECT Expressions, Integer Division & CAST",
+      "lesson": 9,
+      "part": "sql"
+    },
+    {
+      "id": "sql-three-valued-logic",
+      "title": "NULL & Three-Valued Logic",
+      "lesson": 9,
+      "part": "sql"
+    },
+    {
+      "id": "sql-comma-self-joins",
+      "title": "Cross Product, Multi-Table Joins & Self-Joins",
+      "lesson": 9,
+      "part": "sql"
+    },
+    {
+      "id": "sql-and-or-precedence",
+      "title": "AND/OR Precedence & \"Both\" vs \"Either\" Queries",
+      "lesson": 9,
+      "part": "sql"
+    },
+    {
+      "id": "sql-set-operations",
+      "title": "Set Operations: UNION, INTERSECT, EXCEPT",
+      "lesson": 9,
+      "part": "sql"
+    },
+    {
+      "id": "sql-fk-delete-order",
+      "title": "IDs vs Names & Foreign Key Delete Order",
+      "lesson": 9,
+      "part": "sql"
+    },
+    {
+      "id": "sql-inner-cross-joins",
+      "title": "CROSS JOIN & INNER JOIN",
+      "lesson": 10,
+      "part": "sql"
+    },
+    {
+      "id": "sql-outer-joins",
+      "title": "LEFT, RIGHT & FULL OUTER JOIN",
+      "lesson": 10,
+      "part": "sql"
+    },
+    {
+      "id": "sql-outer-join-pitfalls",
+      "title": "Outer Join Pitfalls: WHERE vs ON & COUNT(*) vs COUNT(col)",
+      "lesson": 10,
+      "part": "sql"
+    },
+    {
+      "id": "sql-subqueries-forms",
+      "title": "Subqueries in WHERE, FROM & SELECT",
+      "lesson": 10,
+      "part": "sql"
+    },
+    {
+      "id": "sql-aggregations-having",
+      "title": "Aggregate Functions, GROUP BY & HAVING",
+      "lesson": 10,
+      "part": "sql"
+    },
+    {
+      "id": "sql-group-max-ties",
+      "title": "Group Maximums, Ties & TOP 1",
+      "lesson": 11,
+      "part": "sql"
+    },
+    {
+      "id": "sql-not-in-null-trap",
+      "title": "The NOT IN NULL Trap vs NOT EXISTS",
+      "lesson": 11,
+      "part": "sql"
+    },
+    {
+      "id": "sql-insert-identity",
+      "title": "INSERT, Omitted Columns, IDENTITY & SELECT INTO",
+      "lesson": 11,
+      "part": "sql"
+    },
+    {
+      "id": "sql-delete-truncate-drop",
+      "title": "DELETE, TRUNCATE & DROP",
+      "lesson": 11,
+      "part": "sql"
+    },
+    {
+      "id": "sql-update-set",
+      "title": "UPDATE, CASE, Joins & Simultaneous Assignment",
+      "lesson": 11,
+      "part": "sql"
+    },
+    {
+      "id": "sql-dml-atomicity-fk",
+      "title": "Statement Atomicity & Referential Actions",
+      "lesson": 11,
+      "part": "sql"
+    },
+    {
+      "id": "sql-constraints-udt",
+      "title": "Constraints (NOT NULL, UNIQUE, DEFAULT, CHECK) & User-Defined Types",
+      "lesson": 12,
+      "part": "sql"
+    },
+    {
+      "id": "sql-referential-integrity",
+      "title": "Referential Integrity & Cascade Chains",
+      "lesson": 12,
+      "part": "sql"
+    },
+    {
+      "id": "tsql-variables-control-flow",
+      "title": "T-SQL Variables, IF/ELSE & WHILE Loops",
+      "lesson": 12,
+      "part": "sql"
+    },
+    {
+      "id": "tsql-procedures-functions",
+      "title": "Stored Procedures vs Functions & Parameters",
+      "lesson": 12,
+      "part": "sql"
+    },
+    {
+      "id": "trg-after-vs-instead-of",
+      "title": "Trigger Types, Lifecycle & AFTER vs INSTEAD OF",
+      "lesson": 12,
+      "part": "sql"
+    },
+    {
+      "id": "trg-inserted-deleted-sets",
+      "title": "inserted/deleted Tables & Set-Based Triggers",
+      "lesson": 12,
+      "part": "sql"
+    },
+    {
+      "id": "trg-reject-nest-vs-constraint",
+      "title": "Rejecting Rows, Nesting & Constraints vs Triggers",
+      "lesson": 12,
+      "part": "sql"
+    },
+    {
+      "id": "tsql-cursors",
+      "title": "Cursors & Row-by-Row Processing",
+      "lesson": 13,
+      "part": "sql"
+    },
+    {
+      "id": "trg-recursive-triggers",
+      "title": "Recursive & Nested Triggers",
+      "lesson": 13,
+      "part": "sql"
+    },
+    {
+      "id": "sql-views-cte",
+      "title": "Views, SCHEMABINDING & the WITH Clause (CTEs)",
+      "lesson": 13,
+      "part": "sql"
+    },
+    {
+      "id": "sql-updatable-views-triggers",
+      "title": "Updatable Views & INSTEAD OF Triggers on Views",
+      "lesson": 13,
+      "part": "sql"
+    },
+    {
+      "id": "sql-view-aggregation-rewrite",
+      "title": "Rewriting Aggregate Queries Using Views",
+      "lesson": 13,
+      "part": "sql"
+    }
+  ],
+  "questions": [
+    {
+      "id": "dbms-l09-001",
+      "topic": "sql-select-where",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In `SELECT * FROM Movies`, what does `*` select?",
+      "options": [
+        {
+          "text": "All attributes (columns) of Movies",
+          "right": true,
+          "why": "`*` expands to all columns of the table; omitting `WHERE` is what selects all rows."
+        },
+        {
+          "text": "All rows of Movies, regardless of WHERE",
+          "why": "`*` controls columns, while the `WHERE` clause controls which rows are kept."
+        },
+        {
+          "text": "Only the primary key columns of Movies",
+          "why": "`*` includes every column in the table, not just keys."
+        },
+        {
+          "text": "Only non-NULL values from Movies",
+          "why": "`*` returns all columns including `NULL` values."
+        }
+      ],
+      "why": "`*` in `SELECT` means all attributes (columns); omitting `WHERE` is what keeps all rows.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slide 11"
+    },
+    {
+      "id": "dbms-l09-002",
+      "topic": "sql-select-where",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which LIKE pattern matches book titles starting with `A` and at least 4 characters long?",
+      "options": [
+        {
+          "text": "`'A___'` (A followed by three underscores)",
+          "why": "Three underscores match a length of exactly 4 characters, not at least 4."
+        },
+        {
+          "text": "`'A___%'` (A followed by three underscores and %)",
+          "right": true,
+          "why": "`A` plus three `_` requires 4 characters, and `%` allows zero or more extra characters."
+        },
+        {
+          "text": "`'A____%'` (A followed by four underscores and %)",
+          "why": "Four underscores after `A` requires at least 5 characters."
+        },
+        {
+          "text": "`'%A___'` (% followed by A and three underscores)",
+          "why": "Leading `%` allows characters before `A`, so the title need not start with `A`."
+        }
+      ],
+      "why": "Each `_` matches one single character and `%` matches any sequence of zero or more characters.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 15–16"
+    },
+    {
+      "id": "dbms-l09-003",
+      "topic": "sql-select-where",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which statement about `ORDER BY` and `DISTINCT` in SQL Server is true?",
+      "options": [
+        {
+          "text": "Every column listed in ORDER BY must also appear in the SELECT list",
+          "why": "You can sort by a column not shown in `SELECT` (when `DISTINCT` is not blocking it)."
+        },
+        {
+          "text": "Writing `FROM Movies m` without `AS` is a syntax error",
+          "why": "`AS` is optional for table aliases in the `FROM` clause."
+        },
+        {
+          "text": "SQL queries use bag semantics by default unless DISTINCT is added",
+          "right": true,
+          "why": "A plain `SELECT` keeps duplicates (bag semantics); `DISTINCT` removes them."
+        },
+        {
+          "text": "DESC is the default sort direction in ORDER BY",
+          "why": "`ASC` (ascending) is the default sort direction in `ORDER BY`."
+        }
+      ],
+      "why": "SQL `SELECT` preserves duplicates by default (bags, not sets) unless `DISTINCT` is specified.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 13, 24, 27–28"
+    },
+    {
+      "id": "dbms-l09-004",
+      "topic": "sql-select-where",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which query lists distinct genres of books published after 2000, excluding NULL genres, sorted alphabetically?",
+      "sql": {
+        "dataset": "library",
+        "options": true
+      },
+      "options": [
+        {
+          "text": "SELECT genre FROM exam.books WHERE published_year > 2000 ORDER BY genre;",
+          "why": "This keeps duplicate genres and includes `NULL` genres."
+        },
+        {
+          "text": "SELECT DISTINCT genre FROM exam.books WHERE published_year > 2000 ORDER BY genre;",
+          "why": "`DISTINCT` still keeps `NULL` as one row in the result."
+        },
+        {
+          "text": "SELECT DISTINCT genre FROM exam.books WHERE published_year > 2000 AND genre <> NULL ORDER BY genre;",
+          "why": "`genre <> NULL` evaluates to `UNKNOWN`, so all rows are filtered out."
+        },
+        {
+          "text": "SELECT DISTINCT genre FROM exam.books WHERE published_year > 2000 AND genre IS NOT NULL ORDER BY genre;",
+          "right": true,
+          "why": "`DISTINCT` removes duplicates, `IS NOT NULL` removes missing genres, and `ORDER BY` sorts ascending."
+        }
+      ],
+      "why": "`DISTINCT` removes duplicate values, but `IS NOT NULL` is still required to exclude `NULL`.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 24–26"
+    },
+    {
+      "id": "dbms-l09-005",
+      "topic": "sql-expressions-cast",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "In SQL Server, column `DURATION` is `INT`. A movie has `DURATION = 195`. What does `DURATION / 60` return?",
+      "options": [
+        {
+          "text": "`3`",
+          "right": true,
+          "why": "Integer divided by integer performs integer division in SQL Server, truncating `.25`."
+        },
+        {
+          "text": "`3.25`",
+          "why": "Decimal division only happens if at least one operand is non-integer (e.g., `60.0`)."
+        },
+        {
+          "text": "`4`",
+          "why": "SQL Server truncates toward zero rather than rounding up."
+        },
+        {
+          "text": "`3.3`",
+          "why": "No rounding or decimal formatting occurs without `60.0` and `CAST`."
+        }
+      ],
+      "why": "Dividing two integers in SQL Server yields an integer with the fractional part truncated.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 18–20"
+    },
+    {
+      "id": "dbms-l09-006",
+      "topic": "sql-expressions-cast",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In `CAST(DURATION / 60.0 AS DECIMAL(2, 1))`, what does `DECIMAL(2, 1)` specify?",
+      "options": [
+        {
+          "text": "Two digits before the decimal point and one after",
+          "why": "The first number is total precision (all digits), not digits before the decimal point."
+        },
+        {
+          "text": "Two digits in total, with one digit after the decimal point",
+          "right": true,
+          "why": "In `DECIMAL(p, s)`, `p` is total digits and `s` is digits after the decimal point."
+        },
+        {
+          "text": "At least two digits, rounded down to one decimal place",
+          "why": "`2` is the maximum total digits, and `CAST` rounds rather than always rounding down."
+        },
+        {
+          "text": "One digit in total, with two digits after the decimal point",
+          "why": "Precision comes first and scale comes second."
+        }
+      ],
+      "why": "`DECIMAL(p, s)` defines `p` total digits, of which `s` are after the decimal point.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 21–22"
+    },
+    {
+      "id": "dbms-l09-007",
+      "topic": "sql-expressions-cast",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "How do you avoid integer division when dividing an integer column `pages` by `100` in SQL Server?",
+      "options": [
+        {
+          "text": "Write `pages / (100)` with parentheses",
+          "why": "Parentheses do not change the integer data type of `100`."
+        },
+        {
+          "text": "Wrap the result as `CAST(pages / 100 AS DECIMAL(5, 2))`",
+          "why": "The integer division `pages / 100` already truncated decimals before `CAST` runs."
+        },
+        {
+          "text": "Divide by `100.0` instead of `100`",
+          "right": true,
+          "why": "Using a decimal literal like `100.0` promotes the division to decimal arithmetic."
+        },
+        {
+          "text": "Use `pages // 100`",
+          "why": "`//` is not a SQL Server division operator."
+        }
+      ],
+      "why": "Using a decimal literal (`100.0`) or casting an operand before dividing preserves decimals.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 21–22"
+    },
+    {
+      "id": "dbms-l09-008",
+      "topic": "sql-three-valued-logic",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What does `NULL` represent in a SQL table column?",
+      "options": [
+        {
+          "text": "The numeric value zero (`0`)",
+          "why": "`NULL` is distinct from `0`; arithmetic with `0` yields a number, whereas `NULL` means missing."
+        },
+        {
+          "text": "An empty text string (`''`)",
+          "why": "An empty string is a known zero-length string, whereas `NULL` means no value."
+        },
+        {
+          "text": "The boolean value `FALSE`",
+          "why": "`NULL` is not `FALSE`; comparisons with `NULL` yield `UNKNOWN`."
+        },
+        {
+          "text": "A missing or unknown value",
+          "right": true,
+          "why": "`NULL` means the value is missing—neither zero nor an empty string."
+        }
+      ],
+      "why": "`NULL` denotes a missing value and is distinct from `0`, `''`, or `FALSE`.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slide 6"
+    },
+    {
+      "id": "dbms-l09-009",
+      "topic": "sql-three-valued-logic",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Given table `Loans` below, how many rows does `SELECT * FROM Loans WHERE returned_at > '2026-01-10'` return?",
+      "table": {
+        "caption": "Loans",
+        "columns": [
+          "loan_id",
+          "returned_at"
+        ],
+        "rows": [
+          [
+            1,
+            "2026-01-05"
+          ],
+          [
+            2,
+            "2026-01-15"
+          ],
+          [
+            3,
+            null
+          ],
+          [
+            4,
+            null
+          ]
+        ]
+      },
+      "options": [
+        {
+          "text": "1 row",
+          "right": true,
+          "why": "Only row 2 evaluates to `TRUE`; rows 3 and 4 evaluate to `UNKNOWN` and are excluded."
+        },
+        {
+          "text": "3 rows",
+          "why": "`NULL > '2026-01-10'` is `UNKNOWN`, not `TRUE`, so `NULL` rows are left out."
+        },
+        {
+          "text": "2 rows",
+          "why": "Row 1 is `FALSE` and rows 3–4 are `UNKNOWN`; only row 2 is `TRUE`."
+        },
+        {
+          "text": "Error comparing NULL with a date",
+          "why": "Comparing `NULL` with a date does not raise an error; it yields `UNKNOWN`."
+        }
+      ],
+      "why": "`WHERE` keeps only rows where the condition evaluates to `TRUE`, excluding both `FALSE` and `UNKNOWN`.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 44–46"
+    },
+    {
+      "id": "dbms-l09-010",
+      "topic": "sql-three-valued-logic",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "For which values is `x <= 3 OR NOT (y >= 1 AND z = 5)` evaluated to `UNKNOWN`?",
+      "options": [
+        {
+          "text": "`x = 3, y = NULL, z = NULL`",
+          "why": "Because `x <= 3` is `TRUE`, `TRUE OR UNKNOWN` evaluates to `TRUE`."
+        },
+        {
+          "text": "`x = 4, y = 3, z = NULL`",
+          "right": true,
+          "why": "`x <= 3` is `FALSE`, `y >= 1` is `TRUE`, `z = 5` is `UNKNOWN`, so `FALSE OR NOT(TRUE AND UNKNOWN)` = `UNKNOWN`."
+        },
+        {
+          "text": "`x = 4, y = 0, z = NULL`",
+          "why": "`y >= 1` is `FALSE`, so `FALSE AND UNKNOWN` is `FALSE`, making `NOT(FALSE)` = `TRUE`."
+        },
+        {
+          "text": "`x = 4, y = 4, z = 5`",
+          "why": "All comparisons have non-NULL values, so the expression evaluates to `FALSE`."
+        }
+      ],
+      "why": "Using three-valued logic (`TRUE=1`, `FALSE=0`, `UNKNOWN=½`, `AND=min`, `OR=max`, `NOT=1-x`), only `x=4, y=3, z=NULL` gives `½`.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 48–51"
+    },
+    {
+      "id": "dbms-l09-011",
+      "topic": "sql-three-valued-logic",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which values make `x <= 3 OR NOT (y >= 1 AND z = 5)` evaluate to `FALSE`?",
+      "options": [
+        {
+          "text": "`x = 4, y = NULL, z = 6`",
+          "why": "`y >= 1` is `UNKNOWN` and `z = 5` is `FALSE`, so `UNKNOWN AND FALSE` is `FALSE`, and `NOT(FALSE)` is `TRUE`."
+        },
+        {
+          "text": "`x = 7, y = 0, z = 5`",
+          "why": "`y >= 1` is `FALSE`, so `NOT(FALSE)` is `TRUE`, making the whole `OR` `TRUE`."
+        },
+        {
+          "text": "`x = 4, y = 4, z = 5`",
+          "right": true,
+          "why": "`x <= 3` is `FALSE` and `y >= 1 AND z = 5` is `TRUE`, so `FALSE OR NOT(TRUE)` = `FALSE`."
+        },
+        {
+          "text": "`x = 4, y = NULL, z = NULL`",
+          "why": "With `y` and `z` both `NULL`, the `NOT(...)` side is `UNKNOWN`, so `FALSE OR UNKNOWN` = `UNKNOWN`."
+        }
+      ],
+      "why": "For an `OR` to be `FALSE`, both sides must be `FALSE`, which requires `x > 3`, `y >= 1`, and `z = 5`.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 52–54"
+    },
+    {
+      "id": "dbms-l09-012",
+      "topic": "sql-comma-self-joins",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "In `SELECT R.A FROM R, S, T WHERE R.A = S.A OR R.A = T.A`, table `R` and `T` have 5 rows each, and `S` is empty (`0` rows). What does the query return?",
+      "options": [
+        {
+          "text": "Values of `R.A` that also appear in `T.A`",
+          "why": "The `OR` never runs because the `FROM` cross product `R × S × T` is already empty."
+        },
+        {
+          "text": "Values of `R.A` from all 5 rows of `R`",
+          "why": "The comma in `FROM` forms a Cartesian product first, before `WHERE`."
+        },
+        {
+          "text": "An error because `S` has no rows",
+          "why": "Joining an empty table is valid SQL and produces an empty result."
+        },
+        {
+          "text": "An empty result (`0` rows)",
+          "right": true,
+          "why": "Step 1 is `R × S × T`; since `S` is empty, the cross product has `0` rows."
+        }
+      ],
+      "why": "A comma-separated `FROM` list computes the Cartesian product first; an empty table makes the entire product empty.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 30–31, 34–36"
+    },
+    {
+      "id": "dbms-l09-013",
+      "topic": "sql-comma-self-joins",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Why does the self-join below include `r1.IDRATING > r2.IDRATING`?",
+      "code": "SELECT r1.IDCRITIC\nFROM Ratings r1, Ratings r2\nWHERE r1.IDCRITIC = r2.IDCRITIC\n  AND r1.IDMOVIE = r2.IDMOVIE\n  AND r1.IDRATING > r2.IDRATING\n  AND r1.STARS <> r2.STARS;",
+      "options": [
+        {
+          "text": "To avoid pairing a row with itself and reporting each pair twice",
+          "right": true,
+          "why": "Using `>` instead of `<>` prevents self-pairs and eliminates symmetric duplicate pairs `(a, b)` and `(b, a)`."
+        },
+        {
+          "text": "Because SQL Server forbids using `=` between two aliases of the same table",
+          "why": "Self-joins freely use `=`, as shown on `IDCRITIC` and `IDMOVIE`."
+        },
+        {
+          "text": "To sort the output by `IDRATING` descending",
+          "why": "`WHERE` filters pairs; only `ORDER BY` sorts results."
+        },
+        {
+          "text": "To exclude ratings where `STARS` is `NULL`",
+          "why": "`IDRATING` is the primary key and is unrelated to `STARS` being `NULL`."
+        }
+      ],
+      "why": "`r1.IDRATING > r2.IDRATING` ensures each pair of distinct ratings by the same critic on the same movie is matched once.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slide 37"
+    },
+    {
+      "id": "dbms-l09-014",
+      "topic": "sql-comma-self-joins",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In the 3-step conceptual model of a comma join (`SELECT ... FROM R, S WHERE R.A = S.B`), in what order are operations applied?",
+      "options": [
+        {
+          "text": "Filter rows, Cartesian product, select columns",
+          "why": "Filtering cannot run before the two tables are combined."
+        },
+        {
+          "text": "Cartesian product, filter rows, select columns",
+          "right": true,
+          "why": "First form `R × S`, then keep pairs matching `WHERE`, then project the `SELECT` columns."
+        },
+        {
+          "text": "Select columns, Cartesian product, filter rows",
+          "why": "Columns needed in `WHERE` must still be available during filtering."
+        },
+        {
+          "text": "Cartesian product, select columns, filter rows",
+          "why": "`WHERE` runs before `SELECT` projection."
+        }
+      ],
+      "why": "Conceptually, a join builds the Cartesian product (`FROM`), filters rows (`WHERE`), and then projects columns (`SELECT`).",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slide 31"
+    },
+    {
+      "id": "dbms-l09-015",
+      "topic": "sql-and-or-precedence",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "In the query below, the parentheses around `OR` were omitted. How does SQL Server evaluate the `WHERE` clause?",
+      "code": "SELECT DISTINCT pizzaria\nFROM serves s, eats e\nWHERE s.pizza = e.pizza\n  AND e.person = 'Joana' OR e.person = 'João'\n  AND s.price < 10;",
+      "options": [
+        {
+          "text": "Left to right: `((s.pizza = e.pizza AND Joana) OR João) AND s.price < 10`",
+          "why": "`AND` binds tighter than `OR`, so `OR` is evaluated last."
+        },
+        {
+          "text": "It raises a syntax error because `AND` and `OR` cannot be mixed",
+          "why": "Mixing `AND` and `OR` is valid SQL; precedence rules decide grouping."
+        },
+        {
+          "text": "`(s.pizza = e.pizza AND e.person = 'Joana') OR (e.person = 'João' AND s.price < 10)`",
+          "right": true,
+          "why": "`AND` has higher precedence than `OR`, so Joana loses the price filter and João loses the join condition."
+        },
+        {
+          "text": "Exactly as if parentheses were placed around `e.person = 'Joana' OR e.person = 'João'`",
+          "why": "Without parentheses, `AND` binds tighter than `OR`, changing the meaning."
+        }
+      ],
+      "why": "Because `AND` binds tighter than `OR`, omitting parentheses breaks both the join condition and the price filter.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 71–73"
+    },
+    {
+      "id": "dbms-l09-016",
+      "topic": "sql-and-or-precedence",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Why does `WHERE e.person = 'João' AND e.person = 'Joana'` fail to find pizzas eaten by both João and Joana?",
+      "options": [
+        {
+          "text": "Strings with accents like `'João'` cannot be compared using the `=` operator in SQL Server",
+          "why": "Accented strings compare normally with `=`."
+        },
+        {
+          "text": "`AND` requires `OR` when comparing two string literals",
+          "why": "Changing `AND` to `OR` finds pizzas eaten by either person, not both."
+        },
+        {
+          "text": "`e.person` should be compared using `IN ('João', 'Joana')`",
+          "why": "`IN` is equivalent to `OR`, so it still returns pizzas eaten by either person."
+        },
+        {
+          "text": "A single row of `eats` cannot hold two different `person` values at once",
+          "right": true,
+          "why": "Each row in `eats` has one `person`; finding \"both\" requires two copies of `eats` (self-join) or `INTERSECT`."
+        }
+      ],
+      "why": "Conditions in `WHERE` test one row at a time, and one row cannot have `person` equal to two different names simultaneously.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 74–75"
+    },
+    {
+      "id": "dbms-l09-017",
+      "topic": "sql-and-or-precedence",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which query finds `member_id`s of members who have reviewed BOTH `book_id = 1` AND `book_id = 9`?",
+      "sql": {
+        "dataset": "library",
+        "options": true
+      },
+      "options": [
+        {
+          "text": "SELECT r1.member_id FROM exam.reviews r1 JOIN exam.reviews r2 ON r1.member_id = r2.member_id WHERE r1.book_id = 1 AND r2.book_id = 9;",
+          "right": true,
+          "why": "Joining two aliases of `exam.reviews` on `member_id` lets one row match book 1 and the other match book 2."
+        },
+        {
+          "text": "SELECT member_id FROM exam.reviews WHERE book_id = 1 AND book_id = 9;",
+          "why": "A single row cannot have `book_id = 1` and `book_id = 9` at the same time."
+        },
+        {
+          "text": "SELECT DISTINCT member_id FROM exam.reviews WHERE book_id IN (1, 9);",
+          "why": "`IN (1, 9)` is `OR` and returns members who reviewed either book."
+        },
+        {
+          "text": "SELECT member_id FROM exam.reviews WHERE book_id = 1 OR book_id = 9;",
+          "why": "`OR` returns members who reviewed at least one of the two books."
+        }
+      ],
+      "why": "Finding entities that satisfy two separate rows' conditions requires a self-join (or `INTERSECT`).",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 74–75"
+    },
+    {
+      "id": "dbms-l09-018",
+      "topic": "sql-set-operations",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Given `R(A) = {a, b, c}`, `S(A) = {c, b}`, and `T(A) = {b, d}`, what does `(SELECT R.A FROM R, S WHERE R.A = S.A) UNION (SELECT R.A FROM R, T WHERE R.A = T.A)` return?",
+      "options": [
+        {
+          "text": "`{b, c, b}`",
+          "why": "`UNION` eliminates duplicates; `UNION ALL` would return `{b, c, b}`."
+        },
+        {
+          "text": "`{b, c}`",
+          "right": true,
+          "why": "The first query gives `{b, c}`, the second gives `{b}`, and `UNION` uses set semantics to remove duplicates."
+        },
+        {
+          "text": "`{a, b, c, d}`",
+          "why": "Each subquery joins with `R`, so `a` and `d` are filtered out before `UNION`."
+        },
+        {
+          "text": "`{b}`",
+          "why": "`{b}` would be the result of `INTERSECT`, not `UNION`."
+        }
+      ],
+      "why": "By default, SQL set operations (`UNION`, `INTERSECT`, `EXCEPT`) use set semantics and eliminate duplicates.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 40–42"
+    },
+    {
+      "id": "dbms-l09-019",
+      "topic": "sql-set-operations",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What is required for two `SELECT` queries to be combined with `UNION`, `INTERSECT`, or `EXCEPT`?",
+      "options": [
+        {
+          "text": "The columns must have identical names in both queries",
+          "why": "Column names do not need to match (e.g., `Movies.ID` and `Ratings.IDMOVIE`)."
+        },
+        {
+          "text": "Both queries must read from the same base table",
+          "why": "Set operations can combine results from completely different tables."
+        },
+        {
+          "text": "Same number of columns and compatible data types in corresponding positions",
+          "right": true,
+          "why": "SQL only requires the same column count and compatible data types."
+        },
+        {
+          "text": "Both queries must include `DISTINCT` so that duplicate rows are removed first",
+          "why": "`UNION`, `INTERSECT`, and `EXCEPT` already apply set semantics without `DISTINCT`."
+        }
+      ],
+      "why": "Set operations require the same number of attributes and compatible data types, not matching column names.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 39, 96"
+    },
+    {
+      "id": "dbms-l09-020",
+      "topic": "sql-set-operations",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which query returns `book_id`s of books that have been loaned (`exam.loans`) but have NEVER been reviewed (`exam.reviews`)?",
+      "sql": {
+        "dataset": "library",
+        "options": true
+      },
+      "options": [
+        {
+          "text": "SELECT book_id FROM exam.reviews INTERSECT SELECT book_id FROM exam.loans;",
+          "why": "`INTERSECT` finds books that were both reviewed and loaned."
+        },
+        {
+          "text": "SELECT book_id FROM exam.reviews UNION SELECT book_id FROM exam.loans;",
+          "why": "`UNION` returns books that were reviewed or loaned."
+        },
+        {
+          "text": "SELECT book_id FROM exam.loans EXCEPT SELECT book_id FROM exam.reviews;",
+          "why": "`A EXCEPT B` keeps rows of `A` (loaned) that are not in `B` (reviewed).",
+          "right": true
+        },
+        {
+          "text": "SELECT book_id FROM exam.reviews EXCEPT SELECT book_id FROM exam.loans;",
+          "why": "This reverses the sets: reviewed books that were never loaned (an empty result with this data)."
+        }
+      ],
+      "why": "`EXCEPT` is set difference: rows of the first query that do not appear in the second. The order of the two queries matters.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 78–79"
+    },
+    {
+      "id": "dbms-l09-021",
+      "topic": "sql-fk-delete-order",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Why do full relational schemas use numeric `id` primary keys instead of `name` columns?",
+      "options": [
+        {
+          "text": "Names can repeat, and renaming an entity would break referencing rows",
+          "right": true,
+          "why": "Names are not unique and can change, making them fragile primary/foreign keys."
+        },
+        {
+          "text": "SQL Server cannot create an index on a `VARCHAR` column used as a primary key",
+          "why": "`VARCHAR` columns can be primary keys, though they are often poor choices."
+        },
+        {
+          "text": "Joins only work on integer columns",
+          "why": "Joins work on any comparable data types, including strings."
+        },
+        {
+          "text": "`DELETE` statements require integer primary keys",
+          "why": "`DELETE` works regardless of the primary key data type."
+        }
+      ],
+      "why": "Surrogate `id` keys avoid collisions between identical names and avoid cascading key updates when names change.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slide 86"
+    },
+    {
+      "id": "dbms-l09-022",
+      "topic": "sql-fk-delete-order",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Given `eats.person` references `person(id)` (no cascade), what happens if you run `DELETE FROM person; DELETE FROM eats;` in that order?",
+      "options": [
+        {
+          "text": "Both `person` and `eats` are emptied",
+          "why": "The foreign key prevents deleting rows in `person` while `eats` still references them."
+        },
+        {
+          "text": "The first `DELETE` fails because `eats` still references `person`",
+          "right": true,
+          "why": "You must delete link/child rows (`eats`) first, then parent/thing rows (`person`)."
+        },
+        {
+          "text": "Deleting `person` automatically empties the matching rows of `eats` as well",
+          "why": "Automatic deletion only happens if `ON DELETE CASCADE` is defined."
+        },
+        {
+          "text": "`eats.person` is automatically set to `NULL`",
+          "why": "`eats.person` is part of the primary key and there is no `ON DELETE SET NULL`."
+        }
+      ],
+      "why": "Without `ON DELETE CASCADE`, link/child tables must be deleted before the parent tables they reference.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slides 88–90"
+    },
+    {
+      "id": "dbms-l09-023",
+      "topic": "sql-fk-delete-order",
+      "lesson": 9,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the full Pizzarias database (`person`, `pizzas`, `pizzarias`, `ingredients` as thing tables; `eats`, `frequents`, `serves`, `recipes` as link tables), what is the safe order to empty all tables?",
+      "options": [
+        {
+          "text": "Delete the four thing tables first, then the four link tables",
+          "why": "Deleting thing tables first violates foreign keys in the link tables."
+        },
+        {
+          "text": "Delete `pizzas` first, then `recipes`, then `ingredients`",
+          "why": "`recipes` and `serves` reference `pizzas`, so `pizzas` cannot be deleted first."
+        },
+        {
+          "text": "Delete all four link tables first, then the four thing tables",
+          "right": true,
+          "why": "Removing all link rows first ensures no foreign keys still point to the thing tables."
+        },
+        {
+          "text": "Any order works as long as all 8 statements are in one script",
+          "why": "Each `DELETE` statement is checked immediately by SQL Server."
+        }
+      ],
+      "why": "Emptying a schema safely requires deleting referencing link tables before referenced entity tables.",
+      "source": "own",
+      "sourceRef": "Class 9.pdf, slide 90"
+    },
+    {
+      "id": "dbms-l10-001",
+      "topic": "sql-inner-cross-joins",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": true,
+      "stem": "Table `Artists` has 15 rows and table `Concerts` has 16 rows. How many rows does `SELECT * FROM Artists CROSS JOIN Concerts` return?",
+      "options": [
+        {
+          "text": "31 rows",
+          "why": "`CROSS JOIN` multiplies the row counts (`15 × 16`), it does not add them."
+        },
+        {
+          "text": "16 rows",
+          "why": "That would be an inner join when each concert has one main artist, not a `CROSS JOIN`."
+        },
+        {
+          "text": "15 rows",
+          "why": "`CROSS JOIN` pairs every artist with every concert, not one row per artist."
+        },
+        {
+          "text": "240 rows",
+          "right": true,
+          "why": "`CROSS JOIN` computes the Cartesian product: `15 × 16 = 240` rows."
+        }
+      ],
+      "why": "`CROSS JOIN` pairs every row of the left table with every row of the right table (`15 × 16 = 240`).",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slide 3"
+    },
+    {
+      "id": "dbms-l10-002",
+      "topic": "sql-inner-cross-joins",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which statement about `CROSS JOIN` and `INNER JOIN` is true?",
+      "options": [
+        {
+          "text": "`FROM A CROSS JOIN B` is equivalent to `FROM A, B`",
+          "right": true,
+          "why": "A comma in `FROM` without a join condition is an implicit `CROSS JOIN`."
+        },
+        {
+          "text": "`CROSS JOIN` is a synonym for `FULL OUTER JOIN`",
+          "why": "`CROSS JOIN` produces all pairs (`m × n`), whereas `FULL OUTER JOIN` pads unmatched rows with `NULL`."
+        },
+        {
+          "text": "`INNER JOIN` keeps unmatched rows from the left table",
+          "why": "`INNER JOIN` drops unmatched rows from both sides; `LEFT JOIN` keeps the left table."
+        },
+        {
+          "text": "`INNER JOIN` does not allow a `WHERE` clause",
+          "why": "An `INNER JOIN` puts the join condition in `ON` and extra filters in `WHERE`."
+        }
+      ],
+      "why": "`CROSS JOIN` is the explicit syntax for a comma in `FROM`, whereas `INNER JOIN` keeps only matched pairs.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slides 3–4, 7"
+    },
+    {
+      "id": "dbms-l10-003",
+      "topic": "sql-inner-cross-joins",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "Shortlist `Artists` has 7 artists, and `Concerts` has 4 concerts (each with 1 main artist from the shortlist). How many rows does `SELECT a.NAME, c.IDCONCERT FROM Artists a JOIN Concerts c ON a.IDARTIST = c.IDMAINARTIST` return?",
+      "options": [
+        {
+          "text": "7 rows",
+          "why": "The 3 artists without a concert are dropped by the inner join."
+        },
+        {
+          "text": "4 rows",
+          "right": true,
+          "why": "An inner join keeps only matched pairs: 1 row per concert, dropping the 3 unmatched artists."
+        },
+        {
+          "text": "11 rows",
+          "why": "Inner join matches rows; it does not sum the table sizes."
+        },
+        {
+          "text": "28 rows",
+          "why": "28 is the `CROSS JOIN` size (`7 × 4`), not the inner join."
+        }
+      ],
+      "why": "An inner join drops unmatched rows on both sides, returning one row per matched concert.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slides 9–10"
+    },
+    {
+      "id": "dbms-l10-004",
+      "topic": "sql-inner-cross-joins",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which query lists distinct titles of books (`exam.books`) that have been loaned (`exam.loans`) by a member living in `'Lisbon'` (`exam.members`)?",
+      "sql": {
+        "dataset": "library",
+        "options": true
+      },
+      "options": [
+        {
+          "text": "SELECT b.title FROM exam.books b JOIN exam.loans l ON b.book_id = l.book_id JOIN exam.members m ON l.member_id = m.member_id WHERE m.city = 'Lisbon';",
+          "why": "Without `DISTINCT`, a book loaned multiple times by Lisbon members appears multiple times."
+        },
+        {
+          "text": "SELECT DISTINCT b.title FROM exam.books b CROSS JOIN exam.loans l JOIN exam.members m ON l.member_id = m.member_id WHERE m.city = 'Lisbon';",
+          "why": "`CROSS JOIN` pairs every book with every loan, returning wrong titles."
+        },
+        {
+          "text": "SELECT DISTINCT b.title FROM exam.books b JOIN exam.loans l ON b.book_id = l.book_id JOIN exam.members m ON l.member_id = m.member_id WHERE m.city = 'Lisbon';",
+          "right": true,
+          "why": "Chaining `JOIN`s on `book_id` and `member_id`, filtering `m.city = 'Lisbon'`, and using `DISTINCT` returns each matching book title once."
+        },
+        {
+          "text": "SELECT DISTINCT b.title FROM exam.books b JOIN exam.members m ON b.book_id = m.member_id WHERE m.city = 'Lisbon';",
+          "why": "`book_id` cannot be joined directly to `member_id`; `exam.loans` connects them."
+        }
+      ],
+      "why": "Joining `books -> loans -> members` with `DISTINCT` and `WHERE m.city = 'Lisbon'` finds each matching book once.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slide 4"
+    },
+    {
+      "id": "dbms-l10-005",
+      "topic": "sql-outer-joins",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In `SELECT a.NAME, c.IDCONCERT FROM Artists a LEFT JOIN Concerts c ON a.IDARTIST = c.IDMAINARTIST`, what appears in `c.IDCONCERT` for an artist with no concert?",
+      "options": [
+        {
+          "text": "The row is omitted from the result",
+          "why": "`LEFT JOIN` preserves every row of the left table (`Artists`), even without a match."
+        },
+        {
+          "text": "`0`",
+          "why": "Unmatched outer join columns are padded with `NULL`, never `0`."
+        },
+        {
+          "text": "An empty string `''`",
+          "why": "`IDCONCERT` is `NULL`, not an empty string."
+        },
+        {
+          "text": "`NULL`",
+          "right": true,
+          "why": "`LEFT JOIN` keeps all rows from the left table and fills unmatched right-side columns with `NULL`."
+        }
+      ],
+      "why": "`LEFT OUTER JOIN` preserves all rows of the left table and fills right-table columns with `NULL` when there is no match.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slides 5, 12"
+    },
+    {
+      "id": "dbms-l10-006",
+      "topic": "sql-outer-joins",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which query uses the anti-join pattern to find shelves (`exam.shelves`) that currently hold NO books (`exam.books`)?",
+      "sql": {
+        "dataset": "library",
+        "options": true
+      },
+      "options": [
+        {
+          "text": "SELECT s.shelf_id, s.label FROM exam.shelves s LEFT JOIN exam.books b ON s.shelf_id = b.shelf_id WHERE b.book_id IS NULL;",
+          "right": true,
+          "why": "`LEFT JOIN` keeps all shelves, and `WHERE b.book_id IS NULL` filters to shelves with no matching book."
+        },
+        {
+          "text": "SELECT s.shelf_id, s.label FROM exam.shelves s JOIN exam.books b ON s.shelf_id = b.shelf_id WHERE b.book_id IS NULL;",
+          "why": "An inner join already drops unmatched shelves, so `b.book_id IS NULL` returns 0 rows."
+        },
+        {
+          "text": "SELECT s.shelf_id, s.label FROM exam.shelves s LEFT JOIN exam.books b ON s.shelf_id = b.shelf_id WHERE s.shelf_id IS NULL;",
+          "why": "`s.shelf_id` is the primary key of the preserved left table and is never `NULL`."
+        },
+        {
+          "text": "SELECT s.shelf_id, s.label FROM exam.shelves s RIGHT JOIN exam.books b ON s.shelf_id = b.shelf_id WHERE b.book_id IS NULL;",
+          "why": "`RIGHT JOIN` preserves `books`, not `shelves`, so unused shelves are dropped."
+        }
+      ],
+      "why": "The anti-join pattern uses `LEFT JOIN ... WHERE <right_pk> IS NULL` to keep only unmatched left-side rows.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slides 13–14, 24"
+    },
+    {
+      "id": "dbms-l10-007",
+      "topic": "sql-outer-joins",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "There are 7 shortlisted artists and 4 concerts (2 concerts have an invited artist from the shortlist; 2 have `IDINVITEDARTIST = NULL`). How many rows does `Concerts c FULL OUTER JOIN Artists a ON a.IDARTIST = c.IDINVITEDARTIST` return?",
+      "options": [
+        {
+          "text": "7 rows",
+          "why": "7 ignores the 2 concerts that have no invited artist."
+        },
+        {
+          "text": "9 rows",
+          "right": true,
+          "why": "2 matched pairs + 2 unmatched concerts + 5 never-invited artists = 9 rows."
+        },
+        {
+          "text": "11 rows",
+          "why": "The 2 matched artists are not duplicated as separate unmatched rows."
+        },
+        {
+          "text": "28 rows",
+          "why": "28 is `4 × 7` (`CROSS JOIN`), not `FULL OUTER JOIN`."
+        }
+      ],
+      "why": "`FULL OUTER JOIN` returns matched pairs (2) plus unmatched rows from both the left (2) and right (5) tables, totaling 9.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slides 20–22"
+    },
+    {
+      "id": "dbms-l10-008",
+      "topic": "sql-outer-joins",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "Shortlist `Artists` has 7 artists and `Concerts` has 4 concerts (every concert's main artist is on the shortlist). How many rows does `Artists a RIGHT JOIN Concerts c ON a.IDARTIST = c.IDMAINARTIST` return?",
+      "options": [
+        {
+          "text": "7 rows",
+          "why": "`RIGHT JOIN` preserves the right table (`Concerts`), not `Artists`."
+        },
+        {
+          "text": "11 rows",
+          "why": "Unmatched artists on the left are dropped by `RIGHT JOIN`."
+        },
+        {
+          "text": "4 rows",
+          "right": true,
+          "why": "`Concerts` is on the right, and every concert has a main artist, so 4 rows return."
+        },
+        {
+          "text": "3 rows",
+          "why": "3 is the number of unmatched artists, which are dropped here."
+        }
+      ],
+      "why": "`RIGHT JOIN` preserves all rows of the second (right) table; since every concert matches, it returns 4 rows.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slides 16–18"
+    },
+    {
+      "id": "dbms-l10-009",
+      "topic": "sql-outer-join-pitfalls",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "Full database has 15 artists. Only 4 played at edition 3. How many rows does this query return?",
+      "code": "SELECT a.NAME, COUNT(c.IDCONCERT)\nFROM Artists a LEFT JOIN Concerts c\n  ON a.IDARTIST = c.IDMAINARTIST\nWHERE c.IDEDITION = 3\nGROUP BY a.IDARTIST, a.NAME;",
+      "options": [
+        {
+          "text": "15 rows, with 0 for artists who did not play edition 3",
+          "why": "Because `c.IDEDITION = 3` is in `WHERE`, it runs after the join and removes all `NULL`-padded rows."
+        },
+        {
+          "text": "0 rows, because `LEFT JOIN` and `WHERE` conflict",
+          "why": "The query runs without error, but `WHERE` filters out the unmatched rows."
+        },
+        {
+          "text": "11 rows",
+          "why": "11 is the number of artists who did not play edition 3, which `WHERE` removes."
+        },
+        {
+          "text": "4 rows",
+          "right": true,
+          "why": "Filtering the optional (right) table in `WHERE` turns the `LEFT JOIN` into an `INNER JOIN`, keeping only the 4 artists."
+        }
+      ],
+      "why": "A condition on the optional (right) table in `WHERE` eliminates `NULL`-padded rows; it belongs in `ON`.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slides 47–48"
+    },
+    {
+      "id": "dbms-l10-010",
+      "topic": "sql-outer-join-pitfalls",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "In `SELECT a.NAME, COUNT(*) AS Rows, COUNT(c.IDCONCERT) AS Concerts FROM Artists a LEFT JOIN Concerts c ON a.IDARTIST = c.IDMAINARTIST GROUP BY a.IDARTIST, a.NAME`, what does an artist with 0 concerts show?",
+      "options": [
+        {
+          "text": "`Rows = 1, Concerts = 0`",
+          "right": true,
+          "why": "`COUNT(*)` counts the `NULL`-padded row as `1`, while `COUNT(c.IDCONCERT)` ignores `NULL` and returns `0`."
+        },
+        {
+          "text": "`Rows = 0, Concerts = 0`",
+          "why": "`LEFT JOIN` produces one `NULL`-padded row for the artist, so `COUNT(*)` is `1`."
+        },
+        {
+          "text": "`Rows = 1, Concerts = NULL`",
+          "why": "`COUNT(column)` returns `0` (not `NULL`) when all values in the group are `NULL`."
+        },
+        {
+          "text": "`Rows = 1, Concerts = 1`",
+          "why": "`COUNT(c.IDCONCERT)` skips `NULL` values, so it does not count the `NULL`-padded row."
+        }
+      ],
+      "why": "`COUNT(*)` counts every row including `NULL`-padded outer join rows, whereas `COUNT(col)` skips `NULL`s.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slide 45"
+    },
+    {
+      "id": "dbms-l10-011",
+      "topic": "sql-outer-join-pitfalls",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which query lists EVERY member (`exam.members`) with their number of loans made in 2026 (including `0` for members with no 2026 loans)?",
+      "sql": {
+        "dataset": "library",
+        "options": true
+      },
+      "options": [
+        {
+          "text": "SELECT m.member_id, m.full_name, COUNT(l.loan_id) AS loans_2026 FROM exam.members m LEFT JOIN exam.loans l ON m.member_id = l.member_id WHERE YEAR(l.loaned_at) = 2026 GROUP BY m.member_id, m.full_name;",
+          "why": "Putting `YEAR(l.loaned_at) = 2026` in `WHERE` drops members who have no 2026 loans."
+        },
+        {
+          "text": "SELECT m.member_id, m.full_name, COUNT(l.loan_id) AS loans_2026 FROM exam.members m LEFT JOIN exam.loans l ON m.member_id = l.member_id AND YEAR(l.loaned_at) = 2026 GROUP BY m.member_id, m.full_name;",
+          "right": true,
+          "why": "Filtering the optional `loans` table in `ON` preserves all members, and `COUNT(l.loan_id)` gives `0` when unmatched."
+        },
+        {
+          "text": "SELECT m.member_id, m.full_name, COUNT(*) AS loans_2026 FROM exam.members m LEFT JOIN exam.loans l ON m.member_id = l.member_id AND YEAR(l.loaned_at) = 2026 GROUP BY m.member_id, m.full_name;",
+          "why": "`COUNT(*)` counts the `NULL`-padded row as `1` instead of `0` for members with no 2026 loans."
+        },
+        {
+          "text": "SELECT m.member_id, m.full_name, COUNT(l.loan_id) AS loans_2026 FROM exam.members m JOIN exam.loans l ON m.member_id = l.member_id AND YEAR(l.loaned_at) = 2026 GROUP BY m.member_id, m.full_name;",
+          "why": "An inner join drops members who never borrowed a book in 2026."
+        }
+      ],
+      "why": "Keep conditions on the optional table in `ON`, and use `COUNT(right_pk)` rather than `COUNT(*)`.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slides 45, 48, 53"
+    },
+    {
+      "id": "dbms-l10-012",
+      "topic": "sql-outer-join-pitfalls",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "When using `LEFT JOIN` between a preserved left table and an optional right table, what is the rule of thumb for placing filter conditions?",
+      "options": [
+        {
+          "text": "Filter both tables in `ON`, so the `WHERE` clause is not needed at all",
+          "why": "Filtering the preserved left table in `ON` still keeps all left rows (just unmatched), instead of removing them."
+        },
+        {
+          "text": "Filter both tables in `WHERE`, so the `ON` clause only holds the join key",
+          "why": "Filtering the optional right table in `WHERE` removes `NULL`-padded rows and breaks the left join."
+        },
+        {
+          "text": "Filter the preserved (left) table in `WHERE`; filter the optional (right) table in `ON`",
+          "right": true,
+          "why": "`WHERE` filters out unwanted left rows, while `ON` restricts right-side matches without dropping left rows."
+        },
+        {
+          "text": "Filter the preserved (left) table in `ON`; filter the optional (right) table in `WHERE`",
+          "why": "That reverses both rules and turns the `LEFT JOIN` into an `INNER JOIN`."
+        }
+      ],
+      "why": "Preserve left-table filtering in `WHERE` and optional right-table filtering in `ON`.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slides 24, 48"
+    },
+    {
+      "id": "dbms-l10-013",
+      "topic": "sql-subqueries-forms",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Where can a subquery appear in a `SELECT` statement, and what is required when it is placed in `FROM`?",
+      "options": [
+        {
+          "text": "Only in `WHERE`; derived tables are not allowed in `FROM`",
+          "why": "Subqueries can appear in `WHERE`, `FROM`, and `SELECT`."
+        },
+        {
+          "text": "In `WHERE`, `FROM`, and `SELECT`; `FROM` subqueries cannot be joined",
+          "why": "A derived table in `FROM` can be joined to other tables just like a normal table."
+        },
+        {
+          "text": "Only in `WHERE` and `FROM`; scalar subqueries are forbidden in `SELECT`",
+          "why": "Scalar subqueries are allowed in `SELECT`."
+        },
+        {
+          "text": "In `WHERE`, `FROM` (with an alias) and `SELECT` (as a scalar value)",
+          "right": true,
+          "why": "Subqueries work in all three clauses, and a `FROM` subquery must have an alias."
+        }
+      ],
+      "why": "Subqueries can be used in `WHERE` (`IN`, `EXISTS`, `ALL`, `ANY`), `FROM` (with an alias), and `SELECT` (scalar).",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slides 31, 44"
+    },
+    {
+      "id": "dbms-l10-014",
+      "topic": "sql-subqueries-forms",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which query using `>= ALL` finds the book(s) with the highest `pages` count in `exam.books`?",
+      "sql": {
+        "dataset": "library",
+        "options": true
+      },
+      "options": [
+        {
+          "text": "SELECT book_id, title FROM exam.books WHERE pages >= ALL (SELECT pages FROM exam.books WHERE pages IS NOT NULL);",
+          "right": true,
+          "why": "`>= ALL` returns rows whose `pages` is at least as large as every non-NULL `pages` value."
+        },
+        {
+          "text": "SELECT book_id, title FROM exam.books WHERE pages >= ANY (SELECT pages FROM exam.books WHERE pages IS NOT NULL);",
+          "why": "`>= ANY` matches every book whose `pages` is at least the minimum (all books)."
+        },
+        {
+          "text": "SELECT book_id, title FROM exam.books WHERE pages > ALL (SELECT pages FROM exam.books WHERE pages IS NOT NULL);",
+          "why": "No book has `pages` strictly greater than itself, so `> ALL` returns 0 rows."
+        },
+        {
+          "text": "SELECT book_id, title FROM exam.books WHERE pages < ALL (SELECT pages FROM exam.books WHERE pages IS NOT NULL);",
+          "why": "`< ALL` also returns 0 rows because no book has fewer pages than itself."
+        }
+      ],
+      "why": "`>= ALL` compares a value against every value in the subquery, returning the maximum(s).",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slide 34"
+    },
+    {
+      "id": "dbms-l10-015",
+      "topic": "sql-subqueries-forms",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Are `SELECT A.IDARTIST, A.NAME FROM Artists A WHERE A.IDARTIST IN (SELECT C.IDMAINARTIST FROM Concerts C ...)` and `SELECT DISTINCT A.IDARTIST, A.NAME FROM Artists A, Concerts C ... WHERE A.IDARTIST = C.IDMAINARTIST ...` equivalent?",
+      "options": [
+        {
+          "text": "No: the `IN` subquery returns duplicates for artists who played multiple times",
+          "why": "`IN` tests membership on `Artists`, so each artist row is returned at most once."
+        },
+        {
+          "text": "Yes: `DISTINCT` removes the duplicates that the join would otherwise produce",
+          "right": true,
+          "why": "`IN` evaluates once per artist, and `DISTINCT` on the join removes the extra rows from multiple concerts."
+        },
+        {
+          "text": "No: `IN` misses artists who played more than once",
+          "why": "`IN` returns `TRUE` as long as at least one match exists in the subquery."
+        },
+        {
+          "text": "Yes, even without `DISTINCT` on the join",
+          "why": "Without `DISTINCT`, the join lists an artist once per concert they played."
+        }
+      ],
+      "why": "An `IN` subquery over `Artists` and a `JOIN` with `DISTINCT` on `(IDARTIST, NAME)` return the exact same rows.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slides 35–36"
+    },
+    {
+      "id": "dbms-l10-016",
+      "topic": "sql-subqueries-forms",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which operator in `WHERE` checks whether a correlated subquery returns at least one row, without being affected by `NULL` values inside the subquery?",
+      "options": [
+        {
+          "text": "`IN`",
+          "why": "`IN` compares column values rather than testing row existence, and `NOT IN` breaks on `NULL`s."
+        },
+        {
+          "text": "`ALL`",
+          "why": "`ALL` compares a value against every value in a subquery and is affected by `NULL`."
+        },
+        {
+          "text": "`EXISTS`",
+          "right": true,
+          "why": "`EXISTS (SELECT * FROM ... WHERE ...)` returns `TRUE` if the subquery produces at least one row."
+        },
+        {
+          "text": "`ANY`",
+          "why": "`ANY` compares a value against at least one value from the subquery."
+        }
+      ],
+      "why": "`EXISTS` tests whether a subquery returns any row at all.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slide 33"
+    },
+    {
+      "id": "dbms-l10-017",
+      "topic": "sql-aggregations-having",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "In SQL Server, `Concerts.DURATION` is an integer column (`SMALLINT`). The average of all 16 durations is mathematically `73.75`. What does `SELECT AVG(DURATION) FROM Concerts` return?",
+      "options": [
+        {
+          "text": "`73.75`",
+          "why": "In SQL Server, `AVG` of an integer column returns an integer."
+        },
+        {
+          "text": "`74`",
+          "why": "SQL Server truncates the integer average toward zero rather than rounding."
+        },
+        {
+          "text": "`73.8`",
+          "why": "No decimal digits are returned unless the input is converted (e.g., `AVG(DURATION * 1.0)`)."
+        },
+        {
+          "text": "`73`",
+          "right": true,
+          "why": "`AVG` on an integer column in SQL Server returns an integer (`73`); use `AVG(DURATION * 1.0)` to get `73.75`."
+        }
+      ],
+      "why": "SQL Server's `AVG` preserves integer type on integer columns, truncating fractional parts.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slide 40"
+    },
+    {
+      "id": "dbms-l10-018",
+      "topic": "sql-aggregations-having",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In `SELECT ... FROM ... WHERE ... GROUP BY ... HAVING ...`, what is the difference between `WHERE` and `HAVING`?",
+      "options": [
+        {
+          "text": "`WHERE` filters rows before grouping; `HAVING` filters groups after grouping",
+          "right": true,
+          "why": "`WHERE` runs on individual rows before `GROUP BY`, while `HAVING` tests aggregate conditions per group."
+        },
+        {
+          "text": "`HAVING` filters rows before grouping; `WHERE` filters groups after grouping",
+          "why": "It is the opposite: `WHERE` runs before `GROUP BY` and cannot contain aggregate functions."
+        },
+        {
+          "text": "They are interchangeable when `GROUP BY` is present",
+          "why": "`WHERE` cannot use aggregate functions like `COUNT(*) > 1`, whereas `HAVING` can."
+        },
+        {
+          "text": "`HAVING` can only be used without `GROUP BY`",
+          "why": "`HAVING` is designed for filtering groups created by `GROUP BY`."
+        }
+      ],
+      "why": "`WHERE` filters individual rows before `GROUP BY`, whereas `HAVING` filters whole groups after `GROUP BY`.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slides 38, 46"
+    },
+    {
+      "id": "dbms-l10-019",
+      "topic": "sql-aggregations-having",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "When a query has a `GROUP BY` clause, which columns may appear unaggregated in the `SELECT` list?",
+      "options": [
+        {
+          "text": "Any column from any table in `FROM`",
+          "why": "Non-grouped columns have multiple values per group and cause a SQL error if not aggregated."
+        },
+        {
+          "text": "Only the attributes listed in `GROUP BY` (plus aggregate functions)",
+          "right": true,
+          "why": "Each group produces one output row, so `SELECT` can only reference `GROUP BY` attributes or aggregates."
+        },
+        {
+          "text": "Only primary key columns",
+          "why": "A primary key can only appear if it is in `GROUP BY` or inside an aggregate."
+        },
+        {
+          "text": "Only the columns that are also listed in the `HAVING` clause of the query",
+          "why": "`SELECT` depends on `GROUP BY`, not `HAVING`."
+        }
+      ],
+      "why": "In a `GROUP BY` query, every expression in `SELECT` must be either a `GROUP BY` attribute or an aggregate function.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slides 38, 42"
+    },
+    {
+      "id": "dbms-l10-020",
+      "topic": "sql-aggregations-having",
+      "lesson": 10,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which query returns `author_id`s of authors who have written more than 1 book (`exam.books`) with `pages > 200`?",
+      "sql": {
+        "dataset": "library",
+        "options": true
+      },
+      "options": [
+        {
+          "text": "SELECT author_id FROM exam.books GROUP BY author_id HAVING COUNT(*) > 1 AND pages > 200;",
+          "why": "`pages` is neither in `GROUP BY` nor aggregated, so it cannot be used in `HAVING`."
+        },
+        {
+          "text": "SELECT author_id FROM exam.books WHERE pages > 200 AND COUNT(*) > 1 GROUP BY author_id;",
+          "why": "`COUNT(*)` is an aggregate function and is not allowed in `WHERE`."
+        },
+        {
+          "text": "SELECT author_id FROM exam.books WHERE pages > 200 GROUP BY author_id HAVING COUNT(*) > 1;",
+          "right": true,
+          "why": "`WHERE pages > 200` filters books before grouping, and `HAVING COUNT(*) > 1` keeps authors with more than 1 such book."
+        },
+        {
+          "text": "SELECT DISTINCT author_id FROM exam.books WHERE pages > 200 GROUP BY author_id;",
+          "why": "This returns authors with at least 1 book over 200 pages, not more than 1."
+        }
+      ],
+      "why": "Filter individual books in `WHERE pages > 200`, group by `author_id`, and filter group size in `HAVING COUNT(*) > 1`.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slides 38, 46"
+    },
+    {
+      "id": "dbms-l11-001",
+      "topic": "sql-group-max-ties",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "Two artists tie for the most concerts as main artist. What happens if you run `SELECT TOP 1 A.IDARTIST, A.NAME FROM ARTISTS A, CONCERTS C WHERE A.IDARTIST = C.IDMAINARTIST GROUP BY A.IDARTIST, A.NAME ORDER BY COUNT(*) DESC`?",
+      "options": [
+        {
+          "text": "It returns both tied artists, because `TOP 1` keeps ties by default",
+          "why": "`TOP 1` without `WITH TIES` returns at most one row."
+        },
+        {
+          "text": "It raises a runtime error because of the tie",
+          "why": "SQL Server arbitrarily picks one row; no error is raised."
+        },
+        {
+          "text": "It returns zero rows",
+          "why": "It returns one row, hiding the other tied artist(s)."
+        },
+        {
+          "text": "It returns only one of the tied artists, hiding the tie",
+          "right": true,
+          "why": "`TOP 1` cuts off after 1 row; use `TOP 1 WITH TIES`, `>= ALL`, or `MAX` over a derived table to keep ties."
+        }
+      ],
+      "why": "`TOP 1` without `WITH TIES` discards tied rows after the first.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slides 7–9"
+    },
+    {
+      "id": "dbms-l11-002",
+      "topic": "sql-group-max-ties",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which `HAVING` clause correctly returns ALL main artists who share the maximum number of concerts?",
+      "options": [
+        {
+          "text": "`HAVING COUNT(*) >= ALL (SELECT COUNT(*) FROM CONCERTS GROUP BY IDMAINARTIST)`",
+          "right": true,
+          "why": "`>= ALL` keeps every group whose count is greater than or equal to every group's count, preserving ties."
+        },
+        {
+          "text": "`HAVING COUNT(*) = MAX(COUNT(*))`",
+          "why": "SQL Server forbids nesting aggregate functions directly like `MAX(COUNT(*))`."
+        },
+        {
+          "text": "`HAVING COUNT(*) > ALL (SELECT COUNT(*) FROM CONCERTS GROUP BY IDMAINARTIST)`",
+          "why": "No group is strictly greater than itself, so `> ALL` returns 0 rows."
+        },
+        {
+          "text": "`HAVING COUNT(*) = (SELECT MAX(IDCONCERT) FROM CONCERTS)`",
+          "why": "Comparing a concert count to the maximum `IDCONCERT` is meaningless."
+        }
+      ],
+      "why": "`HAVING COUNT(*) >= ALL (SELECT COUNT(*) FROM ... GROUP BY ...)` compares each group's count to all group counts and keeps ties.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slide 6"
+    },
+    {
+      "id": "dbms-l11-003",
+      "topic": "sql-group-max-ties",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which query returns the `author_id`(s) with the most books in `exam.books`, including ties?",
+      "sql": {
+        "dataset": "library",
+        "options": true
+      },
+      "options": [
+        {
+          "text": "SELECT TOP 1 author_id FROM exam.books GROUP BY author_id ORDER BY COUNT(*) DESC;",
+          "why": "`TOP 1` without `WITH TIES` drops any second author tied for first."
+        },
+        {
+          "text": "SELECT TOP 1 WITH TIES author_id FROM exam.books GROUP BY author_id ORDER BY COUNT(*) DESC;",
+          "right": true,
+          "why": "`TOP 1 WITH TIES` (with `ORDER BY COUNT(*) DESC`) returns all authors tied for the highest count."
+        },
+        {
+          "text": "SELECT author_id FROM exam.books GROUP BY author_id HAVING COUNT(*) = MAX(COUNT(*));",
+          "why": "Nested aggregates `MAX(COUNT(*))` are invalid in SQL Server."
+        },
+        {
+          "text": "SELECT TOP 1 WITH TIES author_id FROM exam.books GROUP BY author_id;",
+          "why": "`WITH TIES` requires an `ORDER BY` clause."
+        }
+      ],
+      "why": "`TOP 1 WITH TIES` paired with `ORDER BY COUNT(*) DESC` returns all groups tied for the maximum.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slides 6, 9"
+    },
+    {
+      "id": "dbms-l11-004",
+      "topic": "sql-not-in-null-trap",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "In `Artists` (15 rows), 2 artists never played a concert. `Concerts.IDINVITEDARTIST` is `NULL` in 11 rows. How many rows does this `DELETE` remove?",
+      "code": "DELETE FROM ARTISTS\nWHERE IDARTIST NOT IN (SELECT IDMAINARTIST FROM CONCERTS)\n  AND IDARTIST NOT IN (SELECT IDINVITEDARTIST FROM CONCERTS);",
+      "options": [
+        {
+          "text": "2 rows",
+          "why": "Because `IDINVITEDARTIST` contains `NULL`, the second `NOT IN` is never `TRUE`."
+        },
+        {
+          "text": "4 rows",
+          "why": "Even artists who were never main artist fail the second `NOT IN` when `NULL` is present."
+        },
+        {
+          "text": "0 rows",
+          "right": true,
+          "why": "`x NOT IN (6, 14, NULL)` expands to `x <> 6 AND x <> 14 AND x <> NULL`, which is `UNKNOWN` (never `TRUE`)."
+        },
+        {
+          "text": "13 rows",
+          "why": "13 would mean every artist who played was deleted; the `NULL` makes the condition `UNKNOWN` for every row, so nothing is deleted."
+        }
+      ],
+      "why": "If a `NOT IN` subquery returns even one `NULL`, `x <> NULL` is `UNKNOWN`, making the entire `NOT IN` never `TRUE`.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slides 49–52"
+    },
+    {
+      "id": "dbms-l11-005",
+      "topic": "sql-not-in-null-trap",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which query safely lists members (`exam.members`) who have NEVER been recorded as `member_id` on any loan (`exam.loans`, where `member_id` is nullable)?",
+      "sql": {
+        "dataset": "library",
+        "options": true
+      },
+      "options": [
+        {
+          "text": "SELECT m.member_id, m.full_name FROM exam.members m WHERE m.member_id NOT IN (SELECT l.member_id FROM exam.loans l);",
+          "why": "If any row in `exam.loans` has `member_id IS NULL`, `NOT IN` returns 0 rows."
+        },
+        {
+          "text": "SELECT m.member_id, m.full_name FROM exam.members m WHERE m.member_id <> ALL (SELECT l.member_id FROM exam.loans l);",
+          "why": "`<> ALL` is equivalent to `NOT IN` and also fails when `l.member_id` contains `NULL`."
+        },
+        {
+          "text": "SELECT m.member_id, m.full_name FROM exam.members m WHERE EXISTS (SELECT * FROM exam.loans l WHERE l.member_id <> m.member_id);",
+          "why": "This finds members where *some* loan belongs to someone else, not members with zero loans."
+        },
+        {
+          "text": "SELECT m.member_id, m.full_name FROM exam.members m WHERE NOT EXISTS (SELECT * FROM exam.loans l WHERE l.member_id = m.member_id);",
+          "right": true,
+          "why": "`NOT EXISTS` is immune to `NULL`s in `l.member_id` because `NULL = m.member_id` is `UNKNOWN`, so it doesn't match."
+        }
+      ],
+      "why": "`NOT EXISTS` (or `NOT IN` with `WHERE col IS NOT NULL`) avoids the `NOT IN` `NULL` trap.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slides 49, 52, 54"
+    },
+    {
+      "id": "dbms-l11-006",
+      "topic": "sql-not-in-null-trap",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "How do you fix `WHERE IDARTIST NOT IN (SELECT IDINVITEDARTIST FROM CONCERTS)` when `IDINVITEDARTIST` can be `NULL`?",
+      "options": [
+        {
+          "text": "Add `WHERE IDINVITEDARTIST IS NOT NULL` inside the subquery",
+          "right": true,
+          "why": "Filtering out `NULL`s inside the subquery ensures `NOT IN` only compares against non-NULL values."
+        },
+        {
+          "text": "Add `AND IDARTIST IS NOT NULL` to the outer `WHERE` clause only",
+          "why": "The `NULL`s are inside the subquery result, not in `IDARTIST`."
+        },
+        {
+          "text": "Replace `NOT IN` with `<> ALL`",
+          "why": "`<> ALL` has the exact same `NULL` behavior as `NOT IN`."
+        },
+        {
+          "text": "Wrap the subquery with `DISTINCT`",
+          "why": "`DISTINCT` still keeps one `NULL` value in the subquery result."
+        }
+      ],
+      "why": "Adding `IS NOT NULL` inside the `NOT IN` subquery removes `NULL`s so `NOT IN` behaves as expected.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slides 49, 52, 54"
+    },
+    {
+      "id": "dbms-l11-007",
+      "topic": "sql-insert-identity",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "You insert a new row into `EDITIONS` (which has an `IDENTITY` column `IDEDITION`) and immediately want to use that generated ID in an `INSERT INTO CONCERTS`. What should you use?",
+      "options": [
+        {
+          "text": "`(SELECT MAX(IDEDITION) + 1 FROM EDITIONS)`",
+          "why": "Another session could insert concurrently, and `+ 1` would be wrong after the row was already inserted."
+        },
+        {
+          "text": "`SCOPE_IDENTITY()`",
+          "right": true,
+          "why": "`SCOPE_IDENTITY()` returns the last `IDENTITY` value generated by your session in the current scope."
+        },
+        {
+          "text": "`IDENT_CURRENT('EDITIONS')`",
+          "why": "`IDENT_CURRENT` returns the last `IDENTITY` across *all* sessions, which is unsafe under concurrency."
+        },
+        {
+          "text": "`COUNT(*) + 1`",
+          "why": "After deletions, `COUNT(*) + 1` can collide with existing `IDENTITY` values."
+        }
+      ],
+      "why": "`SCOPE_IDENTITY()` safely returns the `IDENTITY` value just created by the current session and scope.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slide 22"
+    },
+    {
+      "id": "dbms-l11-008",
+      "topic": "sql-insert-identity",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In `INSERT INTO CONCERTS (IDEDITION, IDMAINARTIST, STARTDATETIME, DURATION) VALUES (5, 16, '2024-08-11 18:00', 60)`, what happens to omitted columns `IDSTAGE` (nullable, no default) and a `NOT NULL` column with no default?",
+      "options": [
+        {
+          "text": "`IDSTAGE` gets `0`, and the `NOT NULL` column gets an empty string `''` automatically",
+          "why": "SQL Server never invents `0` or `''` for omitted columns."
+        },
+        {
+          "text": "Both get `NULL`, so the `INSERT` succeeds silently",
+          "why": "A `NOT NULL` column without a `DEFAULT` cannot receive `NULL`, so omitting it fails."
+        },
+        {
+          "text": "`IDSTAGE` gets `NULL`; the `NOT NULL` column without a `DEFAULT` raises an error",
+          "right": true,
+          "why": "Omitted columns receive their `DEFAULT` or `NULL`; if `NOT NULL` with no `DEFAULT`, `INSERT` fails."
+        },
+        {
+          "text": "Both raise an error unless every table column is listed",
+          "why": "Nullable columns and columns with a `DEFAULT` (or `IDENTITY`) can be omitted."
+        }
+      ],
+      "why": "Omitted columns get their `DEFAULT` or `NULL`; omitting a `NOT NULL` column with no `DEFAULT` causes an error.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slide 21"
+    },
+    {
+      "id": "dbms-l11-009",
+      "topic": "sql-insert-identity",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "What is true about `SELECT * INTO CONCERTS_BACKUP FROM CONCERTS` in SQL Server?",
+      "options": [
+        {
+          "text": "It copies all rows, primary keys, and foreign keys",
+          "why": "`SELECT ... INTO` does not copy keys, foreign keys, or indexes."
+        },
+        {
+          "text": "It silently appends the new rows to `CONCERTS_BACKUP` if that table already exists",
+          "why": "`SELECT ... INTO` creates a new table and fails if the table already exists."
+        },
+        {
+          "text": "It only works with `#` temporary tables",
+          "why": "It works for both permanent tables and `#` temporary tables."
+        },
+        {
+          "text": "It creates a new table with columns and rows but no keys, and fails if it exists",
+          "right": true,
+          "why": "`SELECT ... INTO` creates the table structure and data, omits keys/constraints/indexes, and errors if the table exists."
+        }
+      ],
+      "why": "`SELECT ... INTO` creates a new table from query results without copying keys, foreign keys, or indexes.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slide 23"
+    },
+    {
+      "id": "dbms-l11-010",
+      "topic": "sql-insert-identity",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "How do you insert explicit values into an `IDENTITY` column (for example, when restoring rows from a backup table)?",
+      "options": [
+        {
+          "text": "Run `SET IDENTITY_INSERT <table> ON;`, insert with a column list, then set it `OFF`",
+          "right": true,
+          "why": "Enabling `IDENTITY_INSERT` for the table allows explicit `IDENTITY` values during `INSERT`."
+        },
+        {
+          "text": "Simply include the `IDENTITY` column in the `VALUES` list and `INSERT` as usual, no setting needed",
+          "why": "By default, SQL Server rejects explicit values for an `IDENTITY` column."
+        },
+        {
+          "text": "Use `UPDATE` after inserting with `NULL`",
+          "why": "An `IDENTITY` column cannot be updated."
+        },
+        {
+          "text": "Use `INSERT INTO ... SELECT *` without a column list",
+          "why": "Explicit `IDENTITY_INSERT` requires listing the target columns."
+        }
+      ],
+      "why": "Explicit values for an `IDENTITY` column require `SET IDENTITY_INSERT <table> ON` and an explicit column list.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slides 18, 23"
+    },
+    {
+      "id": "dbms-l11-011",
+      "topic": "sql-delete-truncate-drop",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "`CONCERTS` has an `IDENTITY` primary key (`IDCONCERT`) currently at `16`. Compare `DELETE FROM CONCERTS` (no `WHERE`) vs `TRUNCATE TABLE CONCERTS`. What `IDCONCERT` does the next inserted concert get?",
+      "options": [
+        {
+          "text": "`1` after `DELETE`; `17` after `TRUNCATE`",
+          "why": "It is the opposite: `TRUNCATE` resets `IDENTITY`, while `DELETE` preserves the counter."
+        },
+        {
+          "text": "`17` after `DELETE`; `1` after `TRUNCATE`",
+          "right": true,
+          "why": "`DELETE` carries on the `IDENTITY` counter (`17`), whereas `TRUNCATE TABLE` restarts `IDENTITY` (`1`)."
+        },
+        {
+          "text": "`1` after both `DELETE` and `TRUNCATE`",
+          "why": "`DELETE` does not reset the `IDENTITY` seed."
+        },
+        {
+          "text": "`17` after both `DELETE` and `TRUNCATE`",
+          "why": "`TRUNCATE TABLE` resets the `IDENTITY` counter back to its seed."
+        }
+      ],
+      "why": "`DELETE` preserves the `IDENTITY` counter (`17`), while `TRUNCATE TABLE` resets it (`1`).",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slide 31"
+    },
+    {
+      "id": "dbms-l11-012",
+      "topic": "sql-delete-truncate-drop",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which statement about `DELETE`, `TRUNCATE TABLE`, and `DROP TABLE` is true in SQL Server?",
+      "options": [
+        {
+          "text": "`TRUNCATE TABLE t` fires `AFTER DELETE` triggers on `t`",
+          "why": "`TRUNCATE` is a fast operation that does not fire row-by-row `DELETE` triggers."
+        },
+        {
+          "text": "`TRUNCATE TABLE t` is allowed even if another table has a foreign key referencing `t`",
+          "why": "SQL Server blocks `TRUNCATE TABLE t` when a foreign key references `t`."
+        },
+        {
+          "text": "`DROP TABLE t` removes data and structure; `DELETE` and `TRUNCATE` keep the structure",
+          "right": true,
+          "why": "`DROP TABLE` removes the table definition itself, while `DELETE` and `TRUNCATE` only remove rows."
+        },
+        {
+          "text": "`DELETE FROM t WHERE ...` can delete a single column of a row without touching the rest",
+          "why": "`DELETE` always removes whole rows; `ALTER TABLE ... DROP COLUMN` removes a column."
+        }
+      ],
+      "why": "`DROP TABLE` is DDL that removes the table itself; `DELETE` fires triggers and keeps `IDENTITY`, while `TRUNCATE` resets `IDENTITY` and cannot run if referenced by an FK.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slides 24, 31"
+    },
+    {
+      "id": "dbms-l11-013",
+      "topic": "sql-delete-truncate-drop",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which SQL Server syntax deletes rows from `CONCERTS` by joining directly to `EDITIONS` and `CITIES`?",
+      "options": [
+        {
+          "text": "`DELETE FROM CONCERTS JOIN EDITIONS ... WHERE ...`",
+          "why": "In SQL Server, the target table appears after `DELETE` and the joined tables go in a `FROM` clause."
+        },
+        {
+          "text": "`DELETE WHERE CI.CITY = 'Lisboa' FROM CONCERTS C JOIN ...`",
+          "why": "`WHERE` must come after `FROM`."
+        },
+        {
+          "text": "`DELETE CONCERTS C JOIN EDITIONS E ... WHERE CI.CITY = 'Lisboa'`",
+          "why": "The `FROM` keyword is required before the joined tables."
+        },
+        {
+          "text": "`DELETE C FROM CONCERTS C JOIN EDITIONS E ON C.IDEDITION = E.IDEDITION JOIN CITIES CI ON E.IDCITY = CI.IDCITY WHERE CI.CITY = 'Lisboa'`",
+          "right": true,
+          "why": "SQL Server supports `DELETE <alias> FROM <tables> WHERE <condition>` for joined deletes."
+        }
+      ],
+      "why": "SQL Server's `DELETE <table_or_alias> FROM <joined_tables> WHERE <condition>` allows deleting using joins.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slides 24, 26"
+    },
+    {
+      "id": "dbms-l11-014",
+      "topic": "sql-update-set",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "Concert 11 has `IDMAINARTIST = 1` and `IDINVITEDARTIST = 14`. After running `UPDATE CONCERTS SET IDMAINARTIST = IDINVITEDARTIST, IDINVITEDARTIST = IDMAINARTIST WHERE IDCONCERT = 11`, what are the new values?",
+      "options": [
+        {
+          "text": "`IDMAINARTIST = 14, IDINVITEDARTIST = 1`",
+          "right": true,
+          "why": "All expressions in `SET` read the row's values from *before* the update, so the two columns swap cleanly."
+        },
+        {
+          "text": "`IDMAINARTIST = 14, IDINVITEDARTIST = 14`",
+          "why": "SQL `UPDATE` evaluates all right-hand expressions simultaneously using pre-update values, not sequentially."
+        },
+        {
+          "text": "`IDMAINARTIST = 1, IDINVITEDARTIST = 1`",
+          "why": "Neither column keeps `1` for both; they swap values."
+        },
+        {
+          "text": "An error because a temporary variable is needed to swap",
+          "why": "SQL `UPDATE` swaps columns in a single statement without a temporary variable."
+        }
+      ],
+      "why": "Every expression on the right side of `SET` uses the column values from before the `UPDATE`.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slide 35"
+    },
+    {
+      "id": "dbms-l11-015",
+      "topic": "sql-update-set",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Why use a single `UPDATE CONCERTS SET DURATION = DURATION + CASE WHEN DURATION > 80 THEN 20 ELSE 10 END` instead of two separate `UPDATE` statements (`> 80` then `<= 80`)?",
+      "options": [
+        {
+          "text": "Because SQL Server only allows one `UPDATE` per transaction",
+          "why": "Transactions can contain many `UPDATE` statements."
+        },
+        {
+          "text": "Because a row changed by the first `UPDATE` could also match the second one",
+          "right": true,
+          "why": "If a 70-min concert becomes 80 or a 75-min concert becomes 85, the second `UPDATE` could add to it again; `CASE` evaluates once per row."
+        },
+        {
+          "text": "Because `UPDATE` without `CASE` cannot refer to the old value of a column in `SET`",
+          "why": "`SET DURATION = DURATION + 10` works fine without `CASE`."
+        },
+        {
+          "text": "Because `CASE` automatically wraps the update in a `TRY/CATCH`",
+          "why": "`CASE` is a conditional expression, not error handling."
+        }
+      ],
+      "why": "`CASE` in a single `UPDATE` chooses one branch per row, preventing a second `UPDATE` from re-updating already changed rows.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slide 33"
+    },
+    {
+      "id": "dbms-l11-016",
+      "topic": "sql-update-set",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "What does `DATEADD(day, 7, STARTDATE)` do in an `UPDATE` statement?",
+      "options": [
+        {
+          "text": "Subtracts 7 days from `STARTDATE`",
+          "why": "A positive `7` adds 7 days; negative `n` subtracts."
+        },
+        {
+          "text": "Extracts the day-of-week number from `STARTDATE`",
+          "why": "`DATEADD` shifts a date by an interval; it does not extract a date part."
+        },
+        {
+          "text": "Returns a date 7 days later than `STARTDATE`",
+          "right": true,
+          "why": "`DATEADD(datepart, n, date)` adds `n` units (`day`, `hour`, `minute`, etc.) to `date`."
+        },
+        {
+          "text": "Returns the number of days between `STARTDATE` and today",
+          "why": "Computing differences is `DATEDIFF`, not `DATEADD`."
+        }
+      ],
+      "why": "`DATEADD(datepart, n, date)` adds `n` units (positive or negative) to a date/datetime value.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slides 35, 55–56"
+    },
+    {
+      "id": "dbms-l11-017",
+      "topic": "sql-update-set",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In `UPDATE CONCERTS SET IDINVITEDARTIST = (SELECT IDARTIST FROM ARTISTS WHERE NAME = 'Ana Lua Caiano') WHERE IDINVITEDARTIST IS NULL`, what happens if the subquery in `SET` returns more than one row?",
+      "options": [
+        {
+          "text": "SQL Server picks the first row",
+          "why": "A scalar subquery in `SET` does not silently pick one row."
+        },
+        {
+          "text": "`IDINVITEDARTIST` is set to `NULL`",
+          "why": "`NULL` is used when the subquery returns 0 rows, not multiple rows."
+        },
+        {
+          "text": "Each matched concert gets a different artist",
+          "why": "A scalar subquery must return a single value."
+        },
+        {
+          "text": "SQL Server raises an error",
+          "right": true,
+          "why": "A scalar subquery in `SET` must return at most one value; multiple rows cause an error."
+        }
+      ],
+      "why": "A scalar subquery in `SET` must return exactly one value (or zero for `NULL`); returning >1 row fails.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slide 58"
+    },
+    {
+      "id": "dbms-l11-018",
+      "topic": "sql-dml-atomicity-fk",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "An `INSERT INTO CONCERTS ... SELECT ...` attempts to insert 4 rows: 2 rows have valid `IDMAINARTIST` values (11, 15) and 2 rows have non-existent `IDMAINARTIST` values (17, 19). How many rows are added to `CONCERTS`?",
+      "options": [
+        {
+          "text": "0 rows",
+          "right": true,
+          "why": "SQL statements are atomic (all-or-nothing): if any row violates a constraint, the entire `INSERT` is rolled back."
+        },
+        {
+          "text": "2 rows",
+          "why": "SQL Server never commits part of a single `INSERT`, `UPDATE`, or `DELETE` statement."
+        },
+        {
+          "text": "4 rows",
+          "why": "Foreign key `FK_CONCERTS_MAIN` rejects artists 17 and 19."
+        },
+        {
+          "text": "2 rows, with `IDMAINARTIST` set to `NULL` for the other 2",
+          "why": "SQL Server does not alter invalid foreign keys to `NULL` on insert."
+        }
+      ],
+      "why": "Every DML statement in SQL Server is atomic: if one row breaks a constraint, the whole statement is rolled back.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slides 36–39"
+    },
+    {
+      "id": "dbms-l11-019",
+      "topic": "sql-dml-atomicity-fk",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which `ON DELETE` referential action sets the child table's foreign key column to `NULL` when the referenced parent row is deleted?",
+      "options": [
+        {
+          "text": "`ON DELETE NO ACTION`",
+          "why": "`NO ACTION` (the default) rejects the `DELETE` while child rows still exist."
+        },
+        {
+          "text": "`ON DELETE SET NULL`",
+          "right": true,
+          "why": "`SET NULL` keeps the child rows and sets their foreign key column to `NULL`."
+        },
+        {
+          "text": "`ON DELETE CASCADE`",
+          "why": "`CASCADE` deletes the child rows themselves."
+        },
+        {
+          "text": "`ON DELETE SET DEFAULT`",
+          "why": "`SET DEFAULT` sets the child's foreign key to its `DEFAULT` value."
+        }
+      ],
+      "why": "`ON DELETE SET NULL` replaces the child foreign key with `NULL` when the parent row is deleted.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slide 30"
+    },
+    {
+      "id": "dbms-l11-020",
+      "topic": "sql-dml-atomicity-fk",
+      "lesson": 11,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Why does SQL Server reject adding `ON DELETE CASCADE` to a second foreign key between `CONCERTS` and `ARTISTS` (`FK_CONCERTS_MAIN` and `FK_CONCERTS_INVITED`)?",
+      "options": [
+        {
+          "text": "SQL Server does not support `ON DELETE CASCADE` on integer columns",
+          "why": "`ON DELETE CASCADE` works on any data type."
+        },
+        {
+          "text": "A table can only have one foreign key in total",
+          "why": "A table can have many foreign keys, but at most one cascading path between two tables."
+        },
+        {
+          "text": "SQL Server allows only one cascading path between two tables",
+          "right": true,
+          "why": "Multiple cascade paths between two tables are forbidden in SQL Server, so one FK must stay `NO ACTION`."
+        },
+        {
+          "text": "`ON DELETE CASCADE` only works with `ON UPDATE CASCADE`",
+          "why": "`ON DELETE` and `ON UPDATE` actions are configured independently."
+        }
+      ],
+      "why": "SQL Server forbids multiple cascading paths between the same two tables.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slide 30"
+    },
+    {
+      "id": "dbms-l12-001",
+      "topic": "sql-constraints-udt",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "In SQL Server, `CITIES.CITY` allows `NULL` and has `CONSTRAINT UQ_CITIES_CITY UNIQUE (CITY)`. You insert `(1, NULL)`, which succeeds. What happens if you run `INSERT INTO CITIES (IDCOUNTRY, CITY) VALUES (1, NULL)` a second time?",
+      "options": [
+        {
+          "text": "Inserted: `NULL` is never equal to another `NULL`, so there is no duplicate key",
+          "why": "Standard SQL allows multiple `NULL`s in a `UNIQUE` column, but SQL Server does not."
+        },
+        {
+          "text": "Rejected: `CITY` cannot be `NULL` in a `UNIQUE` column",
+          "why": "The first `(1, NULL)` succeeded; `UNIQUE` allows one `NULL`."
+        },
+        {
+          "text": "Inserted, and the first `NULL` row is overwritten",
+          "why": "`INSERT` never overwrites existing rows."
+        },
+        {
+          "text": "Rejected: SQL Server allows at most one `NULL` per `UNIQUE` constraint",
+          "right": true,
+          "why": "Unlike the SQL standard, SQL Server treats a second `NULL` as a duplicate key unless you use a filtered unique index (`WHERE CITY IS NOT NULL`)."
+        }
+      ],
+      "why": "SQL Server allows only one `NULL` in a `UNIQUE` constraint; use a filtered unique index (`WHERE col IS NOT NULL`) to allow multiple `NULL`s.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slides 13–14"
+    },
+    {
+      "id": "dbms-l12-002",
+      "topic": "sql-constraints-udt",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "Table `CONCERTS` has `CHECK (IDINVITEDARTIST <> IDMAINARTIST)`. What happens when you insert a concert with `IDINVITEDARTIST = NULL` and `IDMAINARTIST = 7`?",
+      "options": [
+        {
+          "text": "Accepted: `NULL <> 7` is `UNKNOWN`, and `CHECK` only rejects `FALSE`",
+          "right": true,
+          "why": "Unlike `WHERE` (which requires `TRUE`), a `CHECK` constraint only rejects rows where the condition evaluates to `FALSE`."
+        },
+        {
+          "text": "Rejected: `NULL <> 7` is not `TRUE`, so the `CHECK` condition is not satisfied",
+          "why": "`WHERE` drops `UNKNOWN`, but `CHECK` accepts both `TRUE` and `UNKNOWN`."
+        },
+        {
+          "text": "Rejected unless `WITH NOCHECK` is used",
+          "why": "`WITH NOCHECK` only skips checking existing rows on `ALTER TABLE`, not new `INSERT`s."
+        },
+        {
+          "text": "Accepted only if `IDMAINARTIST` is also `NULL`",
+          "why": "Any `UNKNOWN` result passes `CHECK`, even when `IDMAINARTIST = 7`."
+        }
+      ],
+      "why": "A `CHECK` constraint rejects only `FALSE`; `UNKNOWN` (from `NULL`) is accepted unless `NOT NULL` is also declared.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slides 17–18"
+    },
+    {
+      "id": "dbms-l12-003",
+      "topic": "sql-constraints-udt",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What can a SQL Server user-defined type (`CREATE TYPE SHORT_NAME FROM varchar(50) NOT NULL`) carry?",
+      "options": [
+        {
+          "text": "A base data type, nullability, and a `CHECK` constraint",
+          "why": "Standard SQL `CREATE DOMAIN` supports `CHECK`, but SQL Server `CREATE TYPE` cannot hold a `CHECK`."
+        },
+        {
+          "text": "The base data type and its nullability only (no `CHECK`)",
+          "right": true,
+          "why": "In SQL Server, `CREATE TYPE` stores the base type and `NULL`/`NOT NULL`; `CHECK` must be added to each column."
+        },
+        {
+          "text": "A `FOREIGN KEY` reference to a lookup table that stores the allowed values",
+          "why": "User-defined types cannot define foreign keys."
+        },
+        {
+          "text": "An `IDENTITY` specification",
+          "why": "`IDENTITY` is a column property, not part of `CREATE TYPE`."
+        }
+      ],
+      "why": "SQL Server `CREATE TYPE` defines a reusable base data type and nullability, but cannot include `CHECK` constraints.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slide 15"
+    },
+    {
+      "id": "dbms-l12-004",
+      "topic": "sql-referential-integrity",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In `FESTIVALS <- EDITIONS <- CONCERTS`, `EDITIONS` has `ON DELETE CASCADE` to `FESTIVALS`, while `CONCERTS` has `ON DELETE NO ACTION` to `EDITIONS`. You run `DELETE FROM FESTIVALS WHERE NAME = 'Rock in Rio'` (which has 1 edition and 3 concerts). What happens?",
+      "options": [
+        {
+          "text": "The festival and its edition are deleted; the 3 concerts remain",
+          "why": "That would leave orphan concerts pointing to a deleted edition, violating referential integrity."
+        },
+        {
+          "text": "The festival, edition, and all 3 concerts are deleted",
+          "why": "`CONCERTS` has `ON DELETE NO ACTION`, so it does not cascade."
+        },
+        {
+          "text": "Error: nothing is deleted (the entire statement is rolled back)",
+          "right": true,
+          "why": "The `DELETE` and its cascades form one atomic statement; when the cascade hits `NO ACTION` on `CONCERTS`, everything rolls back."
+        },
+        {
+          "text": "The festival is deleted, and `EDITIONS.IDFESTIVAL` is set to `NULL`",
+          "why": "`EDITIONS` has `ON DELETE CASCADE`, not `SET NULL`."
+        }
+      ],
+      "why": "A `DELETE` and all its cascades execute as one atomic statement; if any step hits `NO ACTION`, the whole statement rolls back.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slides 23–25"
+    },
+    {
+      "id": "dbms-l12-005",
+      "topic": "sql-referential-integrity",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which four operations must SQL Server check to enforce a foreign key from child table `R2` (`α`) to parent table `R1` (`K1`)?",
+      "options": [
+        {
+          "text": "`SELECT` on `R1`, `SELECT` on `R2`, `TRUNCATE` on `R2`, `DROP` on `R2`",
+          "why": "`SELECT` never modifies data and does not require FK checks."
+        },
+        {
+          "text": "`INSERT` into `R1`, `DELETE` from `R2`, `UPDATE K1` in `R2`, `UPDATE α` in `R1`",
+          "why": "Inserting into parent `R1` or deleting from child `R2` cannot break the child-to-parent reference."
+        },
+        {
+          "text": "Only `INSERT` into `R2` and `DELETE` from `R1`",
+          "why": "Updating `α` in `R2` or updating `K1` in `R1` can also break referential integrity."
+        },
+        {
+          "text": "`INSERT` into `R2`, `UPDATE α` in `R2`, `DELETE` from `R1`, `UPDATE K1` in `R1`",
+          "right": true,
+          "why": "Two checks on the child (`INSERT` and `UPDATE α`) and two on the parent (`DELETE` and `UPDATE K1`) cover all ways an FK can break."
+        }
+      ],
+      "why": "Referential integrity is checked on child `INSERT`/`UPDATE` of FK and parent `DELETE`/`UPDATE` of PK.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slide 21"
+    },
+    {
+      "id": "dbms-l12-006",
+      "topic": "sql-referential-integrity",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "How does SQL Server handle constraint checking across a transaction compared to the SQL standard's `DEFERRABLE` constraints?",
+      "options": [
+        {
+          "text": "SQL Server checks constraints per statement and has no `DEFERRABLE` constraints",
+          "right": true,
+          "why": "SQL Server checks constraints at the end of each statement (including its cascades), not deferred to `COMMIT`."
+        },
+        {
+          "text": "SQL Server defers all foreign key checks until `COMMIT` by default",
+          "why": "SQL Server checks at the end of every statement, not at `COMMIT`."
+        },
+        {
+          "text": "SQL Server supports `DEFERRABLE INITIALLY DEFERRED` on foreign keys, as the standard does",
+          "why": "`DEFERRABLE` is in the SQL standard, not supported in SQL Server."
+        },
+        {
+          "text": "SQL Server checks constraints only inside stored procedures",
+          "why": "Constraints are enforced on every DML statement regardless of where it runs."
+        }
+      ],
+      "why": "SQL Server enforces constraints statement-by-statement and does not implement `DEFERRABLE` constraints.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slide 25"
+    },
+    {
+      "id": "dbms-l12-007",
+      "topic": "tsql-variables-control-flow",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which numbers does this T-SQL `WHILE` loop print?",
+      "code": "DECLARE @i int = 1;\nWHILE @i <= 5\nBEGIN\n  SET @i += 1;\n  IF @i = 3 CONTINUE;\n  IF @i = 5 BREAK;\n  PRINT @i;\nEND",
+      "options": [
+        {
+          "text": "`2, 3, 4, 5`",
+          "why": "`3` is skipped by `CONTINUE` and `5` is never printed because `BREAK` exits first."
+        },
+        {
+          "text": "`2, 4`",
+          "right": true,
+          "why": "`@i` becomes `2` (prints `2`), `3` (`CONTINUE` skips), `4` (prints `4`), `5` (`BREAK` exits loop)."
+        },
+        {
+          "text": "`1, 2, 4`",
+          "why": "`@i += 1` runs before `PRINT @i`, so `1` is never printed."
+        },
+        {
+          "text": "`2, 3, 4`",
+          "why": "`3` is not printed: when `@i = 3`, `CONTINUE` jumps back to the `WHILE` test before `PRINT @i`."
+        }
+      ],
+      "why": "`CONTINUE` skips the rest of the loop body and re-tests `WHILE`; `BREAK` exits the loop immediately.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slides 29–31"
+    },
+    {
+      "id": "dbms-l12-008",
+      "topic": "tsql-variables-control-flow",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "Before the loop below, `AVG(DURATION) = 73` and `MAX(DURATION) = 120`. What is `MAX(DURATION)` after the loop finishes?",
+      "code": "WHILE (SELECT AVG(DURATION) FROM CONCERTS) < 90\nBEGIN\n  UPDATE CONCERTS SET DURATION = DURATION + 10;\n  IF (SELECT MAX(DURATION) FROM CONCERTS) > 130\n    BREAK;\n  ELSE\n    CONTINUE;\nEND",
+      "options": [
+        {
+          "text": "`130` (because `BREAK` undoes the second `UPDATE`)",
+          "why": "`BREAK` exits the loop; it does not roll back any `UPDATE` already executed."
+        },
+        {
+          "text": "`120` (because the loop never runs)",
+          "why": "`AVG` is `73 < 90`, so the loop enters."
+        },
+        {
+          "text": "`140`",
+          "right": true,
+          "why": "Iteration 1: `AVG=73 -> 83`, `MAX=130` (not `> 130`). Iteration 2: `AVG=83 -> 93`, `MAX=140 > 130`, then `BREAK`."
+        },
+        {
+          "text": "`150`",
+          "why": "The loop breaks as soon as `MAX` reaches `140` (`> 130`)."
+        }
+      ],
+      "why": "`BREAK` leaves the `WHILE` loop without rolling back DML statements executed in that iteration.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slides 32–34"
+    },
+    {
+      "id": "dbms-l12-009",
+      "topic": "tsql-variables-control-flow",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In `RidesAndRepetitions.sql`, if a ride has `FREQUENCY IS NULL`, how many rows does `sp_add_repetitions` insert into `Repetitions`?",
+      "options": [
+        {
+          "text": "0 rows",
+          "why": "Even a sporadic ride (`FREQUENCY IS NULL`) gets 1 repetition on `STARTING_DATE`."
+        },
+        {
+          "text": "An infinite loop occurs",
+          "why": "The `if (@freq is null)` branch inserts one row and does not enter the `while` loop."
+        },
+        {
+          "text": "2 rows (start and finish date)",
+          "why": "Only 1 row (`ID_REP = 1`, `REP_DATE = STARTING_DATE`) is inserted."
+        },
+        {
+          "text": "1 row",
+          "right": true,
+          "why": "When `@freq IS NULL`, the procedure inserts a single repetition row for `STARTING_DATE`."
+        }
+      ],
+      "why": "A ride with `FREQUENCY IS NULL` is a sporadic ride and receives 1 repetition row.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slide 43; RidesAndRepetitions.sql, lines 53–55"
+    },
+    {
+      "id": "dbms-l12-010",
+      "topic": "tsql-procedures-functions",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "You want to write `SELECT NAME, <routine>(IDARTIST) AS LEVEL FROM ARTISTS ORDER BY LEVEL` in a single query. What must `<routine>` be?",
+      "options": [
+        {
+          "text": "A scalar function (called with its schema, e.g. `dbo.ArtistLevel(IDARTIST)`)",
+          "right": true,
+          "why": "Only functions can be called inline inside `SELECT`, `WHERE`, or `ORDER BY`; procedures are called with `EXEC`."
+        },
+        {
+          "text": "A stored procedure with an `OUTPUT` parameter that returns the level to the query",
+          "why": "Stored procedures cannot be invoked inside a `SELECT` expression."
+        },
+        {
+          "text": "Either a stored procedure or a scalar function",
+          "why": "Stored procedures can only be called with `EXEC`, not inside `SELECT`."
+        },
+        {
+          "text": "An `AFTER SELECT` trigger attached to `ARTISTS`",
+          "why": "SQL Server has no `SELECT` triggers; triggers only fire on `INSERT`, `UPDATE`, or `DELETE`."
+        }
+      ],
+      "why": "Only functions can be used inside `SELECT`, `WHERE`, and `ORDER BY`; stored procedures require `EXEC`.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slides 35–36, 40–41"
+    },
+    {
+      "id": "dbms-l12-011",
+      "topic": "tsql-procedures-functions",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which comparison between a T-SQL stored procedure and a scalar function is accurate?",
+      "options": [
+        {
+          "text": "Both procedures and functions can run `INSERT`, `UPDATE`, and `DELETE` statements against ordinary tables",
+          "why": "Functions cannot modify database tables; stored procedures can."
+        },
+        {
+          "text": "Procedures can modify data and use `OUTPUT` parameters; functions cannot modify data",
+          "right": true,
+          "why": "Procedures run via `EXEC`, can change data, and support `OUTPUT` parameters; functions return a value and have input parameters only."
+        },
+        {
+          "text": "Functions can have `OUTPUT` parameters, while procedures cannot",
+          "why": "Only stored procedures support `OUTPUT` parameters."
+        },
+        {
+          "text": "Procedures must always return a value via `RETURN <expression>`",
+          "why": "Functions must return a value (or table); procedures need not return anything."
+        }
+      ],
+      "why": "Stored procedures can change data and use `OUTPUT` parameters (called via `EXEC`), whereas functions only read data and return a value.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slide 41"
+    },
+    {
+      "id": "dbms-l12-012",
+      "topic": "tsql-procedures-functions",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Given `CREATE PROCEDURE CountConcerts @Festival nvarchar(50), @Total int OUTPUT AS ...`, how do you call it and capture `@Total` into `@n`?",
+      "options": [
+        {
+          "text": "`EXEC CountConcerts N'Bons Sons', @n;`",
+          "why": "Omitting `OUTPUT` in the `EXEC` call leaves `@n` unchanged (`NULL`)."
+        },
+        {
+          "text": "`SELECT @n = CountConcerts(N'Bons Sons');`",
+          "why": "Procedures cannot be called as functions in `SELECT`."
+        },
+        {
+          "text": "`EXEC CountConcerts N'Bons Sons', @n OUTPUT;`",
+          "right": true,
+          "why": "`OUTPUT` must be written both in the procedure definition and in the `EXEC` call."
+        },
+        {
+          "text": "`CALL CountConcerts(N'Bons Sons', OUT @n);`",
+          "why": "T-SQL uses `EXEC` and `OUTPUT`, not `CALL` or `OUT`."
+        }
+      ],
+      "why": "In T-SQL, `OUTPUT` is required both in the procedure's parameter declaration and in the `EXEC` call.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slide 39"
+    },
+    {
+      "id": "dbms-l12-013",
+      "topic": "trg-after-vs-instead-of",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the lifecycle of an `INSERT`, `UPDATE`, or `DELETE` statement on a table, when does an `INSTEAD OF` trigger run relative to constraints (`CHECK`, `FOREIGN KEY`, `UNIQUE`)?",
+      "options": [
+        {
+          "text": "After constraints pass and after rows are written to the table",
+          "why": "That describes an `AFTER` trigger, not an `INSTEAD OF` trigger."
+        },
+        {
+          "text": "Only if a constraint fails, in which case it replaces the failed statement",
+          "why": "`INSTEAD OF` replaces the statement before constraints are checked."
+        },
+        {
+          "text": "At the same time as `AFTER` triggers, in alphabetical order",
+          "why": "`INSTEAD OF` runs before constraints and before the table write."
+        },
+        {
+          "text": "Instead of the original change, before any constraint is checked",
+          "right": true,
+          "why": "`INSTEAD OF` runs first and replaces the statement; constraints are then checked on whatever DML the trigger itself executes."
+        }
+      ],
+      "why": "Statement lifecycle: `INSTEAD OF` trigger → constraints → table change → `AFTER` triggers.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slides 52–53"
+    },
+    {
+      "id": "dbms-l12-014",
+      "topic": "trg-after-vs-instead-of",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which trigger type can be attached to a view in SQL Server?",
+      "options": [
+        {
+          "text": "`INSTEAD OF` trigger only",
+          "right": true,
+          "why": "Views support `INSTEAD OF` triggers, whereas `AFTER` triggers are only allowed on tables."
+        },
+        {
+          "text": "`AFTER` trigger only",
+          "why": "`AFTER` triggers cannot be created on views."
+        },
+        {
+          "text": "Both `AFTER` and `INSTEAD OF` triggers",
+          "why": "SQL Server forbids `AFTER` triggers on views."
+        },
+        {
+          "text": "Logon trigger",
+          "why": "Logon triggers fire on user session start, not on views."
+        }
+      ],
+      "why": "Only `INSTEAD OF` triggers can be defined on views; `AFTER` triggers are for tables only.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slide 52"
+    },
+    {
+      "id": "dbms-l12-015",
+      "topic": "trg-after-vs-instead-of",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "If an `INSERT` violates a `FOREIGN KEY` constraint on a table that has an `AFTER INSERT` trigger, does the `AFTER INSERT` trigger run?",
+      "options": [
+        {
+          "text": "Yes, and it can fix the foreign key violation before the statement is committed",
+          "why": "`AFTER` triggers only run after all constraints have passed."
+        },
+        {
+          "text": "No: constraints are checked first, so the statement fails before the trigger",
+          "right": true,
+          "why": "If a `FOREIGN KEY` or `CHECK` rejects the statement, `AFTER` triggers never execute."
+        },
+        {
+          "text": "Yes, but `inserted` is empty",
+          "why": "The `AFTER` trigger is never fired at all when a constraint rejects the statement."
+        },
+        {
+          "text": "Only if `RECURSIVE_TRIGGERS` is `ON`",
+          "why": "`RECURSIVE_TRIGGERS` controls self-firing, not constraint order."
+        }
+      ],
+      "why": "Constraints run before `AFTER` triggers; if a constraint fails, the `AFTER` trigger never runs.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slides 52–53"
+    },
+    {
+      "id": "dbms-l12-016",
+      "topic": "trg-inserted-deleted-sets",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "`CONCERTS` has an `AFTER UPDATE` trigger. You run `UPDATE CONCERTS SET DURATION = DURATION + 10 WHERE IDEDITION = 3` (which matches 4 concerts). How many times does the trigger execute?",
+      "options": [
+        {
+          "text": "4 times, once per updated row",
+          "why": "SQL Server has no `FOR EACH ROW` triggers; triggers are statement-level."
+        },
+        {
+          "text": "Once, with only the last updated row in `inserted`",
+          "why": "`inserted` holds all 4 updated rows, not just the last one."
+        },
+        {
+          "text": "Once, with all 4 rows in `inserted` and `deleted`",
+          "right": true,
+          "why": "SQL Server triggers fire once per statement, with `inserted` and `deleted` holding the entire set of affected rows."
+        },
+        {
+          "text": "Once per column listed in `SET`",
+          "why": "Triggers fire once per DML statement, regardless of column count."
+        }
+      ],
+      "why": "SQL Server triggers are statement-level (not `FOR EACH ROW`): they fire once per statement with all affected rows in `inserted`/`deleted`.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slides 56–57"
+    },
+    {
+      "id": "dbms-l12-017",
+      "topic": "trg-inserted-deleted-sets",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "Edition 4 has 3 concerts. What happens when `UPDATE CONCERTS SET DURATION = DURATION + 10 WHERE IDEDITION = 4` fires this trigger?",
+      "code": "CREATE OR ALTER TRIGGER tr_concerts_log ON CONCERTS AFTER UPDATE AS\nBEGIN\n  DECLARE @id numeric, @old smallint, @new smallint;\n  SELECT @id = IDCONCERT, @new = DURATION FROM inserted;\n  SELECT @old = DURATION FROM deleted WHERE IDCONCERT = @id;\n  INSERT INTO CONCERT_CHANGES (IDCONCERT, OLD_DURATION, NEW_DURATION)\n  VALUES (@id, @old, @new);\nEND;",
+      "options": [
+        {
+          "text": "It logs all 3 concerts",
+          "why": "Assigning columns to scalar variables (`SELECT @id = ... FROM inserted`) only keeps one row."
+        },
+        {
+          "text": "It raises an error because `inserted` has 3 rows",
+          "why": "SQL Server does not raise an error; the bug is silent."
+        },
+        {
+          "text": "It logs 0 rows",
+          "why": "It inserts 1 row into `CONCERT_CHANGES`, missing the other 2 concerts."
+        },
+        {
+          "text": "It silently logs only 1 of the 3 concerts",
+          "right": true,
+          "why": "`SELECT @var = col FROM inserted` overwrites the scalar variable per row and keeps only one arbitrary concert."
+        }
+      ],
+      "why": "Using scalar variables (`SELECT @id = ... FROM inserted`) in a trigger is a silent bug on multi-row statements; use `INSERT ... SELECT` over `inserted`/`deleted`.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slides 60–61"
+    },
+    {
+      "id": "dbms-l12-018",
+      "topic": "trg-inserted-deleted-sets",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Inside an `UPDATE` trigger, what do the `inserted` and `deleted` tables hold?",
+      "options": [
+        {
+          "text": "`inserted` holds the new rows; `deleted` holds the same rows as they were",
+          "right": true,
+          "why": "On `UPDATE`, `deleted` contains the old values and `inserted` contains the new values, joined by the primary key."
+        },
+        {
+          "text": "`inserted` holds the new rows; `deleted` is empty",
+          "why": "That is true for `INSERT`, not `UPDATE`."
+        },
+        {
+          "text": "`inserted` is empty; `deleted` holds the old rows",
+          "why": "That is true for `DELETE`, not `UPDATE`."
+        },
+        {
+          "text": "Both hold only the columns that were modified in the `SET` clause of the statement",
+          "why": "Both `inserted` and `deleted` always have all columns of the trigger's table."
+        }
+      ],
+      "why": "In an `UPDATE` trigger, `deleted` holds the before-image and `inserted` holds the after-image.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slide 55"
+    },
+    {
+      "id": "dbms-l12-019",
+      "topic": "trg-inserted-deleted-sets",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In `Triggers_Exercises.sql` (Exercise 4), `tr_fill_repetitions` needs to call `sp_add_repetitions @id` for each newly inserted ride when a multi-row `INSERT INTO Rides` runs. How does it handle multiple rows in `inserted`?",
+      "options": [
+        {
+          "text": "It relies on SQL Server calling the trigger once per inserted row",
+          "why": "SQL Server fires the trigger once for the entire multi-row `INSERT`."
+        },
+        {
+          "text": "It loops over `inserted` using `MIN(ID_RIDE)` and `ID_RIDE > @id`",
+          "right": true,
+          "why": "Because `sp_add_repetitions` takes one `@id_ride`, the trigger iterates through `inserted` in ascending `ID_RIDE` order."
+        },
+        {
+          "text": "It uses `EXEC sp_add_repetitions (SELECT ID_RIDE FROM inserted)`",
+          "why": "You cannot pass a multi-row subquery to an integer parameter."
+        },
+        {
+          "text": "It reads `SCOPE_IDENTITY()` once and ignores earlier rows",
+          "why": "`SCOPE_IDENTITY()` only returns the last generated ID, missing earlier rows in a multi-row `INSERT`."
+        }
+      ],
+      "why": "When a trigger must call a single-row stored procedure, it loops over all rows in `inserted`.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slides 61, 70–71; Triggers_Exercises.sql, lines 296–308"
+    },
+    {
+      "id": "dbms-l12-020",
+      "topic": "trg-reject-nest-vs-constraint",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "Table `T` has 3 valid rows. An `INSERT` sends 3 rows at once: 2 break a functional dependency `CD -> E` and 1 is valid. Comparing `tr_1` (`AFTER INSERT` with `ROLLBACK TRANSACTION`) vs `tr_2` (`INSTEAD OF INSERT` filtering valid rows), how many rows end up in `T`?",
+      "options": [
+        {
+          "text": "4 rows with `tr_1`; 3 rows with `tr_2`",
+          "why": "It is the opposite: `tr_1` rolls back the entire batch, whereas `tr_2` inserts the 1 valid row."
+        },
+        {
+          "text": "4 rows with both `tr_1` and `tr_2`",
+          "why": "`tr_1` executes `ROLLBACK TRANSACTION`, so the valid row is undone too."
+        },
+        {
+          "text": "3 rows with `tr_1`; 4 rows with `tr_2`",
+          "right": true,
+          "why": "`ROLLBACK` in `tr_1` undoes the entire batch (keeping 3); `INSTEAD OF` filtering in `tr_2` inserts only the 1 valid row (total 4)."
+        },
+        {
+          "text": "0 rows with `tr_1`; 4 rows with `tr_2`",
+          "why": "`ROLLBACK TRANSACTION` undoes the `INSERT` statement, leaving the original 3 rows intact."
+        }
+      ],
+      "why": "`ROLLBACK` in an `AFTER` trigger discards valid rows in the same batch; an `INSTEAD OF` filter keeps valid rows and rejects only invalid ones.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slides 62, 68; Triggers_Exercises.sql, lines 119–175"
+    },
+    {
+      "id": "dbms-l12-021",
+      "topic": "trg-reject-nest-vs-constraint",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which business rule MUST be enforced with a trigger rather than a `CHECK` or `FOREIGN KEY` constraint?",
+      "options": [
+        {
+          "text": "A concert lasts between 15 and 240 minutes",
+          "why": "This checks columns of a single row, which is a `CHECK` constraint."
+        },
+        {
+          "text": "Every concert's `IDEDITION` must exist in the `EDITIONS` table of the festival",
+          "why": "This is a `FOREIGN KEY` constraint."
+        },
+        {
+          "text": "Every artist must have a unique name",
+          "why": "Uniqueness is enforced by a `UNIQUE` constraint."
+        },
+        {
+          "text": "An artist plays at most 2 concerts in the same edition",
+          "right": true,
+          "why": "Counting other rows in `CONCERTS` spans multiple rows, so a constraint cannot express it and a trigger is needed."
+        }
+      ],
+      "why": "Use constraints for single-row rules, uniqueness, and FKs; use triggers for multi-row/multi-table rules, derived values, logs, and manual cascades.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slides 64–65"
+    },
+    {
+      "id": "dbms-l12-022",
+      "topic": "trg-reject-nest-vs-constraint",
+      "lesson": 12,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which statement about trigger nesting and order in SQL Server (with default settings) is true?",
+      "options": [
+        {
+          "text": "If a trigger modifies another table, that table's triggers fire too (up to 32 levels)",
+          "right": true,
+          "why": "Nested triggers are `ON` by default up to 32 levels, while `RECURSIVE_TRIGGERS` (an `AFTER` trigger firing itself) is `OFF` by default."
+        },
+        {
+          "text": "An `AFTER` trigger that updates its own table fires itself infinitely by default in SQL Server",
+          "why": "`RECURSIVE_TRIGGERS` is `OFF` by default, so an `AFTER` trigger does not fire itself again."
+        },
+        {
+          "text": "SQL Server allows only one `AFTER` trigger per table and action",
+          "why": "Multiple `AFTER` triggers can exist per action (ordered with `sp_settriggerorder`); only `INSTEAD OF` is limited to one."
+        },
+        {
+          "text": "When an `INSTEAD OF` trigger writes to its own table, it fires itself recursively",
+          "why": "An `INSTEAD OF` trigger writing to its own table does not fire itself again; `AFTER` triggers fire instead."
+        }
+      ],
+      "why": "By default, nested triggers are `ON` (limit 32 levels), `RECURSIVE_TRIGGERS` is `OFF`, and `sp_settriggerorder` orders multiple `AFTER` triggers.",
+      "source": "own",
+      "sourceRef": "Class12_without_solutions.pdf, slides 52, 63"
+    },
+    {
+      "id": "dbms-l13-001",
+      "topic": "tsql-cursors",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A cursor has just read its last row in a `WHILE @@FETCH_STATUS = 0` loop. What does `@@FETCH_STATUS` become after the next `FETCH NEXT`?",
+      "options": [
+        {
+          "text": "`0`",
+          "why": "`0` means a row was successfully fetched; there are no more rows."
+        },
+        {
+          "text": "A value different from `0` (such as `-1`), stopping the loop",
+          "right": true,
+          "why": "When `FETCH NEXT` moves past the last row, `@@FETCH_STATUS` becomes `-1`, so `WHILE @@FETCH_STATUS = 0` terminates."
+        },
+        {
+          "text": "`NULL`",
+          "why": "`@@FETCH_STATUS` is an integer status code (`-1` when no more rows), not `NULL`."
+        },
+        {
+          "text": "It stays `0` until `CLOSE` is called, so the loop must be left with `BREAK`",
+          "why": "Each `FETCH` updates `@@FETCH_STATUS`."
+        }
+      ],
+      "why": "`@@FETCH_STATUS` is `0` while a row is fetched and becomes non-zero (`-1`) once the cursor reaches the end.",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slides 20, 24–25"
+    },
+    {
+      "id": "dbms-l13-002",
+      "topic": "tsql-cursors",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "In the standard T-SQL cursor pattern, why are there TWO `FETCH NEXT` statements (one before `WHILE @@FETCH_STATUS = 0` and one at the end of the loop body)?",
+      "options": [
+        {
+          "text": "The first `FETCH` skips the column header row",
+          "why": "Cursors only fetch data rows, never header rows."
+        },
+        {
+          "text": "SQL Server requires two `FETCH` calls to advance the cursor by a single row",
+          "why": "Each `FETCH NEXT` advances by one row."
+        },
+        {
+          "text": "The first `FETCH` sets `@@FETCH_STATUS`; without the second the loop never ends",
+          "right": true,
+          "why": "You must fetch once before testing `@@FETCH_STATUS = 0`, and fetch again at the end of each iteration to advance."
+        },
+        {
+          "text": "The second `FETCH` is only needed when the cursor is not released with `DEALLOCATE` at the end",
+          "why": "`CLOSE` and `DEALLOCATE` are always needed at the end, regardless of `FETCH`."
+        }
+      ],
+      "why": "One `FETCH NEXT` primes `@@FETCH_STATUS` before the `WHILE` test, and the second `FETCH NEXT` advances to the next row inside the loop.",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slides 23, 25"
+    },
+    {
+      "id": "dbms-l13-003",
+      "topic": "tsql-cursors",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What is the correct lifecycle order of statements when using a T-SQL cursor?",
+      "options": [
+        {
+          "text": "`OPEN` → `DECLARE` → `FETCH` (in `WHILE`) → `CLOSE` → `DEALLOCATE`",
+          "why": "You must `DECLARE` the cursor before you can `OPEN` it."
+        },
+        {
+          "text": "`DECLARE` → `FETCH` → `OPEN` → `DEALLOCATE` → `CLOSE`",
+          "why": "You must `OPEN` before `FETCH`, and `CLOSE` before `DEALLOCATE`."
+        },
+        {
+          "text": "`DECLARE` → `OPEN` → `FETCH` → `DEALLOCATE` → `CLOSE`",
+          "why": "`CLOSE` comes before `DEALLOCATE`."
+        },
+        {
+          "text": "`DECLARE` → `OPEN` → `FETCH` (in `WHILE`) → `CLOSE` → `DEALLOCATE`",
+          "right": true,
+          "why": "Declare the cursor, open it, fetch rows in the loop, then close and deallocate it."
+        }
+      ],
+      "why": "The cursor recipe is: `DECLARE` → `OPEN` → `FETCH NEXT` + `WHILE @@FETCH_STATUS = 0` → `CLOSE` → `DEALLOCATE`.",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slides 20, 23, 29"
+    },
+    {
+      "id": "dbms-l13-004",
+      "topic": "tsql-cursors",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Why do the slides recommend `DECLARE c CURSOR LOCAL FAST_FORWARD FOR ...` and warn against using cursors when a set-based query works?",
+      "options": [
+        {
+          "text": "`LOCAL` limits the cursor to the routine; `FAST_FORWARD` is read-only, forward-only",
+          "right": true,
+          "why": "A cursor processes row by row (slower than set-based SQL), so use `LOCAL FAST_FORWARD` only when each row needs separate work."
+        },
+        {
+          "text": "`FAST_FORWARD` skips every second row to double execution speed",
+          "why": "`FAST_FORWARD` reads every row sequentially without buffering backward scrolling."
+        },
+        {
+          "text": "Cursors are faster than `UPDATE ... FROM`, but `LOCAL` is required by `SET NOCOUNT ON`",
+          "why": "Set-based `UPDATE` is faster than a cursor; `LOCAL` only limits cursor scope."
+        },
+        {
+          "text": "`LOCAL` allows the cursor to survive after the stored procedure returns",
+          "why": "`GLOBAL` persists across the connection; `LOCAL` restricts the cursor to the trigger/procedure."
+        }
+      ],
+      "why": "Cursors are slower than set-based SQL; when row-by-row work is necessary, `LOCAL FAST_FORWARD` minimizes scope and overhead.",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slides 19–20, 29"
+    },
+    {
+      "id": "dbms-l13-005",
+      "topic": "trg-recursive-triggers",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "`RECURSIVE_TRIGGERS` is `OFF` (SQL Server default). An `AFTER INSERT` trigger splits any concert `> 120` minutes into `120` minutes and inserts the remainder as a new concert. You insert a `400`-minute concert. What ends up in `CONCERTS`?",
+      "options": [
+        {
+          "text": "One concert of `400` minutes",
+          "why": "The trigger still runs once for the user's `INSERT`."
+        },
+        {
+          "text": "Two concerts: `120` and `280` minutes",
+          "right": true,
+          "why": "The trigger runs once (cutting 400 to 120 and inserting 280), and because `RECURSIVE_TRIGGERS` is `OFF`, the 280-min `INSERT` does not fire the trigger again."
+        },
+        {
+          "text": "Four concerts: `120`, `120`, `120`, and `40` minutes",
+          "why": "That only happens when `RECURSIVE_TRIGGERS` is `ON`."
+        },
+        {
+          "text": "An error: recursive triggers are forbidden when `RECURSIVE_TRIGGERS` is `OFF`",
+          "why": "No error is raised; the trigger simply does not re-fire on its own table."
+        }
+      ],
+      "why": "With `RECURSIVE_TRIGGERS OFF`, an `AFTER` trigger runs once for the original statement and does not re-fire on its own `INSERT`.",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slides 35–38"
+    },
+    {
+      "id": "dbms-l13-006",
+      "topic": "trg-recursive-triggers",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "`RECURSIVE_TRIGGERS` is `ON`. Trigger on `R(A, B)` (`AFTER INSERT`) inserts `(a - 1, b + 1)` whenever `a * b > 10`. You insert `(4, 3)`. Which tuples end up in `R`?",
+      "options": [
+        {
+          "text": "`(4, 3)` only",
+          "why": "`4 * 3 = 12 > 10`, so `(3, 4)` is inserted recursively."
+        },
+        {
+          "text": "`(4, 3)` and `(3, 4)`",
+          "why": "`3 * 4 = 12 > 10`, so `(2, 5)` is also inserted."
+        },
+        {
+          "text": "`(4, 3)`, `(3, 4)`, and `(2, 5)`",
+          "right": true,
+          "why": "Level 1: `(4, 3)` (`12 > 10`) inserts `(3, 4)`. Level 2: `(3, 4)` (`12 > 10`) inserts `(2, 5)`. Level 3: `2 * 5 = 10` (not `> 10`), stops."
+        },
+        {
+          "text": "An error at nesting level 32",
+          "why": "The `WHERE a * b > 10` stop condition halts recursion at `(2, 5)`."
+        }
+      ],
+      "why": "Recursion stops when the `WHERE` condition matches 0 rows (`2 * 5 = 10` is not `> 10`).",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slides 31–32"
+    },
+    {
+      "id": "dbms-l13-007",
+      "topic": "trg-recursive-triggers",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What is the maximum nesting/recursion depth for triggers in SQL Server, and which function returns the current depth?",
+      "options": [
+        {
+          "text": "16 levels; `@@NESTLEVEL`",
+          "why": "The limit is 32 levels, and the trigger-specific function taught is `TRIGGER_NESTLEVEL()`."
+        },
+        {
+          "text": "Unlimited levels; `@@FETCH_STATUS`",
+          "why": "`@@FETCH_STATUS` is for cursors, and triggers have a 32-level limit."
+        },
+        {
+          "text": "64 levels; `SCOPE_IDENTITY()`",
+          "why": "`SCOPE_IDENTITY()` returns the last `IDENTITY` value, not nesting depth."
+        },
+        {
+          "text": "32 levels; `TRIGGER_NESTLEVEL()`",
+          "right": true,
+          "why": "SQL Server allows at most 32 nested/recursive trigger levels, and `TRIGGER_NESTLEVEL()` returns the current level."
+        }
+      ],
+      "why": "Trigger nesting/recursion is capped at 32 levels; exceeding it raises an error, and `TRIGGER_NESTLEVEL()` returns the current level.",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slides 31, 33"
+    },
+    {
+      "id": "dbms-l13-008",
+      "topic": "trg-recursive-triggers",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which SQL statement enables recursive triggers on database `music_festivals`?",
+      "options": [
+        {
+          "text": "`ALTER DATABASE music_festivals SET RECURSIVE_TRIGGERS ON;`",
+          "right": true,
+          "why": "`RECURSIVE_TRIGGERS` is a database option (`OFF` by default), enabled via `ALTER DATABASE ... SET RECURSIVE_TRIGGERS ON`."
+        },
+        {
+          "text": "`EXEC sp_configure 'recursive triggers', 1;`",
+          "why": "`nested triggers` is a server option, whereas `RECURSIVE_TRIGGERS` is a database-level option."
+        },
+        {
+          "text": "`ENABLE TRIGGER ALL ON DATABASE;`",
+          "why": "Enabling triggers does not turn on the `RECURSIVE_TRIGGERS` database setting."
+        },
+        {
+          "text": "`SET RECURSIVE_TRIGGERS ON;`",
+          "why": "It must be set on the database via `ALTER DATABASE`, not as a session `SET` option."
+        }
+      ],
+      "why": "`RECURSIVE_TRIGGERS` is a database option configured with `ALTER DATABASE <db> SET RECURSIVE_TRIGGERS ON`.",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slide 33"
+    },
+    {
+      "id": "dbms-l13-009",
+      "topic": "sql-views-cte",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What is the difference between a standard (virtual) view and a materialized (indexed) view in SQL Server?",
+      "options": [
+        {
+          "text": "A virtual view is stored on disk; a materialized view is recomputed on every single query",
+          "why": "It is the opposite: virtual views are not stored and re-run their `SELECT` on each query."
+        },
+        {
+          "text": "A virtual view is not stored (its `SELECT` runs each time); a materialized one is stored",
+          "right": true,
+          "why": "Standard views are virtual `SELECT` definitions; indexed (materialized) views persist data in the database."
+        },
+        {
+          "text": "A virtual view cannot join tables; a materialized view can",
+          "why": "Virtual views can join multiple tables (e.g., `v_artists_festivals`)."
+        },
+        {
+          "text": "A virtual view is dropped automatically after one query",
+          "why": "A `WITH` CTE exists only for one query; a `CREATE VIEW` persists until `DROP VIEW`."
+        }
+      ],
+      "why": "Virtual views are stored definitions whose `SELECT` runs each time they are queried; materialized (indexed) views store results.",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slides 40, 42"
+    },
+    {
+      "id": "dbms-l13-010",
+      "topic": "sql-views-cte",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "What does `WITH SCHEMABINDING` do on a view, and what syntax rules does it require?",
+      "options": [
+        {
+          "text": "It hides the view's SQL source code from users",
+          "why": "Hiding the view definition is `WITH ENCRYPTION`, not `WITH SCHEMABINDING`."
+        },
+        {
+          "text": "It automatically creates an index on every column of the view",
+          "why": "`SCHEMABINDING` is a prerequisite for indexed views, but does not create indexes by itself."
+        },
+        {
+          "text": "It protects base tables from breaking changes; needs explicit columns and `dbo.` names",
+          "right": true,
+          "why": "`SCHEMABINDING` prevents dropping/altering referenced base columns and forbids `SELECT *` or schema-less table names."
+        },
+        {
+          "text": "It makes any view over several tables directly updatable, so no `INSTEAD OF` trigger is needed",
+          "why": "`SCHEMABINDING` does not make multi-table views updatable."
+        }
+      ],
+      "why": "`WITH SCHEMABINDING` binds the view to its base tables' schemas (no `SELECT *`, `dbo.` schema required).",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slide 40"
+    },
+    {
+      "id": "dbms-l13-011",
+      "topic": "sql-views-cte",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which statement about the `WITH` clause (Common Table Expression / local view) is true?",
+      "options": [
+        {
+          "text": "It creates a permanent view that must be removed later with the `DROP VIEW` statement",
+          "why": "A `WITH` local view exists only for the duration of that single query."
+        },
+        {
+          "text": "Only one local view can be defined per `WITH` clause",
+          "why": "Multiple comma-separated local views can be defined, and later ones can reference earlier ones."
+        },
+        {
+          "text": "It cannot be used with `GROUP BY` or aggregate functions",
+          "why": "CTEs commonly contain `GROUP BY` and aggregates (e.g., `TotalFestivals`, `AvgFestivals`)."
+        },
+        {
+          "text": "It exists for one query only, and a later `WITH` view can use an earlier one",
+          "right": true,
+          "why": "`WITH` defines temporary named result sets scoped to a single query, and chained CTEs can build on earlier ones."
+        }
+      ],
+      "why": "A `WITH` clause defines local views scoped to one query, and subsequent CTEs in the same `WITH` can reference earlier ones.",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slide 42"
+    },
+    {
+      "id": "dbms-l13-012",
+      "topic": "sql-views-cte",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In `v_artists_festivals` (which uses `UNION` between main-artist concerts and invited-artist concerts), why does an artist who played both roles at the same festival appear only once?",
+      "options": [
+        {
+          "text": "`UNION` eliminates duplicate `(ARTIST, FESTIVAL)` rows",
+          "right": true,
+          "why": "`UNION` uses set semantics and removes duplicates; `UNION ALL` would keep them."
+        },
+        {
+          "text": "Views automatically apply `DISTINCT` to every query that reads from them",
+          "why": "Views do not add `DISTINCT` unless the query uses `DISTINCT` or a set operator like `UNION`."
+        },
+        {
+          "text": "`CREATE VIEW` forbids duplicate rows",
+          "why": "A view can return duplicate rows if its `SELECT` does."
+        },
+        {
+          "text": "SQL Server's `WHERE` clause deduplicates joins",
+          "why": "Deduplication here comes from `UNION`."
+        }
+      ],
+      "why": "Using `UNION` in the view definition removes duplicate rows across the two branches.",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slide 41"
+    },
+    {
+      "id": "dbms-l13-013",
+      "topic": "sql-updatable-views-triggers",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "View `v_lineup_bons_sons` joins `CONCERTS`, `ARTISTS`, `STAGES`, `EDITIONS`, and `FESTIVALS` (all columns, no `DISTINCT` or `GROUP BY`). Why does `UPDATE v_lineup_bons_sons SET DURATION = 80 WHERE IDCONCERT = 1` succeed while `DELETE FROM v_lineup_bons_sons WHERE EDITIONNR = 1` fails with Msg 4405?",
+      "options": [
+        {
+          "text": "`DELETE` is never allowed on any view in SQL Server, whatever its definition is",
+          "why": "`DELETE` works on single-table updatable views, or any view with an `INSTEAD OF DELETE` trigger."
+        },
+        {
+          "text": "The `UPDATE` touches one base table (`CONCERTS`); the `DELETE` touches several",
+          "right": true,
+          "why": "Without an `INSTEAD OF` trigger, a view modification is only allowed when it affects a single base table."
+        },
+        {
+          "text": "`EDITIONNR` is not in the `CONCERTS` table, so `WHERE` fails",
+          "why": "`EDITIONNR` is in the view; the error is specifically that `DELETE` affects multiple base tables."
+        },
+        {
+          "text": "`UPDATE` only works because `DURATION` is an integer",
+          "why": "Data type is irrelevant; it works because only `CONCERTS` is modified."
+        }
+      ],
+      "why": "A modification through a view without an `INSTEAD OF` trigger is only permitted if it affects a single base table (and has no `DISTINCT`, `GROUP BY`, aggregates, or `UNION`).",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slides 43–44"
+    },
+    {
+      "id": "dbms-l13-014",
+      "topic": "sql-updatable-views-triggers",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "You create an `INSTEAD OF DELETE` trigger on view `v_edition_summary (IDEDITION, FESTIVAL, EDITIONNR, NR_CONCERTS, TOTAL_MINUTES)` to delete all concerts of that edition. Inside the trigger, what columns does the `deleted` table have?",
+      "options": [
+        {
+          "text": "Only `IDEDITION`, because it is the primary key of the underlying base table",
+          "why": "`deleted` has all columns of the view, not just the key."
+        },
+        {
+          "text": "All columns of `CONCERTS`",
+          "why": "The trigger is attached to the view `v_edition_summary`, not to `CONCERTS`."
+        },
+        {
+          "text": "The columns of `v_edition_summary`, not those of the base tables",
+          "right": true,
+          "why": "In an `INSTEAD OF` trigger on a view, `inserted` and `deleted` have the exact columns of the view."
+        },
+        {
+          "text": "`deleted` is empty on views",
+          "why": "`deleted` holds the view rows targeted by the `DELETE` statement."
+        }
+      ],
+      "why": "In a view's `INSTEAD OF` trigger, `inserted` and `deleted` match the view's column list.",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slides 44, 46"
+    },
+    {
+      "id": "dbms-l13-015",
+      "topic": "sql-updatable-views-triggers",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which condition prevents a single-table view from being directly updatable (without an `INSTEAD OF` trigger)?",
+      "options": [
+        {
+          "text": "The view includes a `WHERE` filter on the base table, hiding some of its rows",
+          "why": "A `WHERE` clause in a single-table view still allows updates."
+        },
+        {
+          "text": "The view renames a column using an `AS` alias",
+          "why": "Column aliases do not prevent a view from being updatable."
+        },
+        {
+          "text": "The view only selects a subset of nullable columns",
+          "why": "Omitting nullable columns still allows `INSERT`, `UPDATE`, and `DELETE`."
+        },
+        {
+          "text": "The `SELECT` contains `DISTINCT`, `GROUP BY`, `UNION` or an aggregate",
+          "right": true,
+          "why": "Expressions, aggregates, `DISTINCT`, `GROUP BY`, and `UNION` make a view non-updatable without an `INSTEAD OF` trigger."
+        }
+      ],
+      "why": "Views using `DISTINCT`, `GROUP BY`, `UNION`, aggregates, or computed expressions cannot be modified directly without an `INSTEAD OF` trigger.",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slide 43"
+    },
+    {
+      "id": "dbms-l13-016",
+      "topic": "sql-view-aggregation-rewrite",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "View `V1` is defined as `SELECT A, C, SUM(R.B) AS BS, COUNT(R.B) AS BC FROM R, S WHERE R.B = S.B GROUP BY A, C`. Which query using ONLY `V1` equals `SELECT A, AVG(R.B) AS MYAVG FROM R, S WHERE R.B = S.B GROUP BY A`?",
+      "options": [
+        {
+          "text": "`SELECT A, SUM(BS) / SUM(BC) AS MYAVG FROM V1 GROUP BY A`",
+          "right": true,
+          "why": "`SUM(BS)` is the total sum across all `C` groups for each `A`, and `SUM(BC)` is the total count, giving the exact overall average. (If the columns are integers, cast one side to `DECIMAL` first: T-SQL divides integers as integers.)"
+        },
+        {
+          "text": "`SELECT A, AVG(BS / BC) AS MYAVG FROM V1 GROUP BY A`",
+          "why": "`AVG(BS / BC)` computes an unweighted average of group averages, which is wrong when group sizes `BC` differ."
+        },
+        {
+          "text": "`SELECT A, SUM(BS) / COUNT(BC) AS MYAVG FROM V1 GROUP BY A`",
+          "why": "`COUNT(BC)` counts the number of `V1` rows (distinct `C` groups), not the total number of joined tuples."
+        },
+        {
+          "text": "`SELECT A, SUM(BS / BC) AS MYAVG FROM V1 GROUP BY A`",
+          "why": "`SUM(BS / BC)` adds the group averages together instead of dividing total sum by total count."
+        }
+      ],
+      "why": "To aggregate an average from pre-grouped sums (`BS`) and counts (`BC`), divide `SUM(BS)` by `SUM(BC)`.",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slides 50–52"
+    },
+    {
+      "id": "dbms-l13-017",
+      "topic": "sql-view-aggregation-rewrite",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "In `V1(A, C, BS, BC)`, group `A = 2` has three rows: `(2, 1, 9, 3)`, `(2, 2, 6, 3)`, and `(2, 3, 6, 2)`. What is the true overall average `SUM(BS) / SUM(BC)` (using decimal division) vs the wrong unweighted `AVG(BS / BC)`?",
+      "options": [
+        {
+          "text": "`SUM(BS) / SUM(BC) = 2.67` and `AVG(BS / BC) = 2.625`",
+          "why": "`(9 + 6 + 6) / (3 + 3 + 2) = 21 / 8 = 2.625`, whereas `(3 + 2 + 3) / 3 = 8 / 3 = 2.67`."
+        },
+        {
+          "text": "`SUM(BS) / SUM(BC) = 2.625` and `AVG(BS / BC) = 2.67`",
+          "right": true,
+          "why": "Total sum `21` divided by total count `8` is `2.625`; averaging `(3, 2, 3)` gives `2.67`."
+        },
+        {
+          "text": "Both equal `2.625`",
+          "why": "They only match when all subgroups have equal `BC` counts (or only 1 row)."
+        },
+        {
+          "text": "`SUM(BS) / SUM(BC) = 7` and `AVG(BS / BC) = 8`",
+          "why": "`7` is `SUM(BS) / COUNT(BC)` (`21 / 3`), and `8` is `SUM(BS / BC)` (`3 + 2 + 3`)."
+        }
+      ],
+      "why": "Different subgroup sizes (`3, 3, 2`) cause the average of averages (`2.67`) to differ from the true weighted average (`21 / 8 = 2.625`).",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slides 51–52"
+    },
+    {
+      "id": "dbms-l13-018",
+      "topic": "sql-view-aggregation-rewrite",
+      "lesson": 13,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Why did `AVG(BS / BC)` happen to match `SUM(BS) / SUM(BC)` for `A = 3` and `A = 4` in `V1`, while failing for `A = 2`?",
+      "options": [
+        {
+          "text": "Because `A = 3` and `A = 4` had `NULL` values in `BC`, which `AVG` then ignores silently",
+          "why": "`BC` is `COUNT(R.B)` and is never `NULL`."
+        },
+        {
+          "text": "Because `AVG` in SQL Server only works on odd numbers",
+          "why": "`AVG` works on any numeric values."
+        },
+        {
+          "text": "Because `A = 3` and `A = 4` each had one row in `V1`, whereas `A = 2` had several subgroups",
+          "right": true,
+          "why": "Unweighted `AVG` of subgroup averages only equals the overall average when there is one subgroup or all subgroups have the same count `BC`."
+        },
+        {
+          "text": "Because `A = 2` had a negative `BS` value that pulled the average down",
+          "why": "All `BS` values were non-negative."
+        }
+      ],
+      "why": "Testing only equal-sized or single-row groups hides the average-of-averages bug; unequal subgroup sizes expose it.",
+      "source": "own",
+      "sourceRef": "Class13-without_solutions.pdf, slide 52"
+    }
+  ],
+  "exams": [
+    {
+      "id": "dbms-l9-10",
+      "title": "Lessons 9–10: SELECT, NULL, joins, subqueries & aggregations",
+      "minutes": 20,
+      "draw": [
+        {
+          "kind": "mcq",
+          "count": 15,
+          "points": 1,
+          "lessons": [
+            9,
+            10
+          ]
+        }
+      ],
+      "penalty": 0,
+      "skip": false,
+      "seeds": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "dbms-l11-12",
+      "title": "Lessons 11–12: Modifications, constraints, procedures & triggers",
+      "minutes": 20,
+      "draw": [
+        {
+          "kind": "mcq",
+          "count": 15,
+          "points": 1,
+          "lessons": [
+            11,
+            12
+          ]
+        }
+      ],
+      "penalty": 0,
+      "skip": false,
+      "seeds": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "dbms-l13",
+      "title": "Lesson 13: Cursors, recursive triggers & views",
+      "minutes": 20,
+      "draw": [
+        {
+          "kind": "mcq",
+          "count": 15,
+          "points": 1,
+          "lessons": [
+            13
+          ]
+        }
+      ],
+      "penalty": 0,
+      "skip": false,
+      "seeds": [
+        1,
+        2
+      ]
+    }
+  ]
+}

@@ -113,7 +113,7 @@ const KINDS = ['mcq', 'tf', 'essay']
  * Every rule of spec section 6 that needs no engine. `isPublic`: the file goes into the repo, so only our own questions
  * (`source: "own"`) are allowed. The `sql.options` run is the script's (it needs the library).
  */
-export function checkBank(raw: unknown, isPublic: boolean): BankReport {
+export function checkBank(raw: unknown, isPublic: boolean, siblings: ExamBank[] = []): BankReport {
   const errors: string[] = []
   const warnings: string[] = []
   const err = (m: string) => errors.push(m)
@@ -139,7 +139,7 @@ export function checkBank(raw: unknown, isPublic: boolean): BankReport {
     if (topics.has(t.id)) err(`${where}: duplicate topic id "${t.id}".`)
     topics.add(t.id)
     if (!str(t.title)) err(`${where}: "${t.id}" has no title.`)
-    if (t.weight !== undefined && !(typeof t.weight === 'number' && t.weight > 0)) err(`${where}: weight of "${t.id}" must be a positive number.`)
+    if (t.weight !== undefined && !(typeof t.weight === 'number' && t.weight >= 0 && Number.isFinite(t.weight))) err(`${where}: weight of "${t.id}" must be a number, 0 or more (0 = never drawn by weight).`)
   }
 
   const ids = new Set<string>()
@@ -211,7 +211,10 @@ export function checkBank(raw: unknown, isPublic: boolean): BankReport {
   if (total >= 8 && Math.max(...spread) / total > 0.4) warn(`The right answer sits in one position too often: A ${spread[0]}, B ${spread[1]}, C ${spread[2]}, D ${spread[3]}.`)
 
   const examIds = new Set<string>()
-  const bank = { ...(raw as object), questions: qs } as unknown as ExamBank
+  // the draws are tried on the file together with its sibling files of the course (an exam may draw from several files)
+  const own = { ...(raw as object), questions: qs } as unknown as ExamBank
+  const merged = siblings.length ? mergeBanks([own, ...siblings]) : null
+  const bank = merged ? merged.bank : own
   for (const [i, x] of (raw.exams as unknown[]).entries()) {
     if (!isObj(x) || !str(x.id)) {
       err(`exams[${i}]: no id.`)
@@ -251,6 +254,47 @@ export function checkBank(raw: unknown, isPublic: boolean): BankReport {
     if (paper.short > 0) e(`the draw asks for ${paper.short} more question${paper.short === 1 ? '' : 's'} than the filters leave (${paper.items.length} drawn).`)
   }
   return { errors, warnings }
+}
+
+/**
+ * One course can have several bank files (`dbms.bank.json`, `dbms-slides.bank.json` …); the page shows them as one bank.
+ * Topics are the union (the same id must mean the same topic: the same title), question ids and exam ids are unique
+ * across the files, and the exams of all files are kept. The first file gives the title, the reference text and the course.
+ * Where the files clash the first one wins and the clash is listed in `errors` (the checker fails on it).
+ */
+export function mergeBanks(banks: ExamBank[]): { bank: ExamBank; errors: string[] } {
+  const errors: string[] = []
+  const first = banks[0]
+  const topics = new Map<string, BankTopic>()
+  const qids = new Set<string>()
+  const eids = new Set<string>()
+  const out: ExamBank = { ...first, topics: [], questions: [], exams: [] }
+  for (const b of banks) {
+    if (b.course !== first.course) errors.push(`course "${b.course}" of "${b.title}" differs from "${first.course}".`)
+    if (!out.reference && b.reference) out.reference = b.reference
+    for (const t of b.topics) {
+      const have = topics.get(t.id)
+      if (!have) {
+        topics.set(t.id, t)
+        out.topics.push(t)
+      } else if (have.title !== t.title) errors.push(`topic "${t.id}" is "${have.title}" in one file and "${t.title}" in another.`)
+    }
+    for (const q of b.questions) {
+      if (qids.has(q.id)) errors.push(`question id "${q.id}" is in two files.`)
+      else {
+        qids.add(q.id)
+        out.questions.push(q)
+      }
+    }
+    for (const e of b.exams) {
+      if (eids.has(e.id)) errors.push(`exam id "${e.id}" is in two files.`)
+      else {
+        eids.add(e.id)
+        out.exams.push(e)
+      }
+    }
+  }
+  return { bank: out, errors }
 }
 
 /** How often the right option stands first, second, third and fourth (A to D) in the file's own order. */
@@ -337,7 +381,8 @@ export function weightedQuotas(count: number, topics: { id: string; weight: numb
   while (left > 0) {
     let moved = false
     for (const r of order) {
-      if (left > 0 && quota.get(r.t.id)! < r.t.available) {
+      // a topic of weight 0 never takes a turn: it was never examined
+      if (left > 0 && r.t.weight > 0 && quota.get(r.t.id)! < r.t.available) {
         quota.set(r.t.id, quota.get(r.t.id)! + 1)
         left--
         moved = true
@@ -393,10 +438,12 @@ export function drawPaper(bank: ExamBank, exam: BankExam, seed: number): Paper {
       const quotas = weightedQuotas(g.count, [...groups].map(([id, list]) => ({ id, weight: anyWeight ? (weight.get(id) ?? 0) : 1, available: list.length })))
       picked = []
       for (const [id, list] of groups) picked.push(...shuffled(list, rnd).slice(0, quotas.get(id) ?? 0))
-      // topics without a weight give way, but the group is still filled when the weighted ones have run out
+      // topics without a weight give way, but the group is still filled when the weighted ones have run out;
+      // a topic of weight 0 is never picked this way: it was never examined, only a quiz of its part asks it
       if (picked.length < g.count) {
         const have = new Set(picked.map((q) => q.id))
-        picked.push(...shuffled(pool.filter((q) => !have.has(q.id)), rnd).slice(0, g.count - picked.length))
+        const open = (q: BankQuestion) => !have.has(q.id) && !(anyWeight && weight.get(q.topic) === 0)
+        picked.push(...shuffled(pool.filter(open), rnd).slice(0, g.count - picked.length))
       }
       picked = shuffled(picked, rnd)
     } else picked = shuffled(pool, rnd).slice(0, g.count)

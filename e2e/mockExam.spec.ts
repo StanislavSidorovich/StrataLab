@@ -1,7 +1,7 @@
 // The mock exam page (`#mock=dbms`, src/ui/MockExam.tsx): the entry in the Practice menu, the list with best scores, an attempt
 // (one question per screen, the numbered switcher, a flag, the timer, a reload and Back keeping it), Submit with the list of what
 // is not answered, the result (total, topics worst first, every question), "Retry wrong only", a private bank from a file, and
-// `#mock=dm` without a bank. Chromium; run with E2E_PORT=4819 so other sessions' servers stay alone. Fails on any console error.
+// the Data Mining bank on `#mock=dm`. Chromium; run with E2E_PORT=4819 so other sessions' servers stay alone. Fails on any console error.
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -187,11 +187,30 @@ test('a private bank: opened from a file, marked private, replaced and not doubl
   expectNoErrors()
 })
 
-test('#mock=dm without a bank says coming soon', async ({ page }) => {
+test('#mock=dm: the Data Mining bank (several files merge for dbms), the full exam is 22 questions and 100 points', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.goto('/#mock=dm')
-  await expect(page.getByTestId('mock-soon')).toContainText('Coming soon')
+  await expect(page.getByTestId('mock-soon')).toHaveCount(0)
+  const full = page.locator('[data-exam="dm-full"]')
+  await expect(full).toBeVisible()
+  await expect(full).toContainText('120 min')
+  await expect(page.locator('[data-exam="dm-quiz-assoc"]')).toBeVisible()
   await expect(page.getByTestId('mock-file')).toHaveCount(1)
+  await full.getByRole('button', { name: 'Variant A' }).click()
+  await expect(page).toHaveURL(/#mock=dm&exam=dm-full&seed=1$/)
+  await expect(page.getByTestId('mock-chips').getByRole('button')).toHaveCount(22)
+  // the last question of the paper is the essay (self-graded after Submit)
+  await chip(page, 22).click()
+  await expect(page.getByTestId('mock-attempt')).toBeVisible()
+  expectNoErrors()
+})
+
+test('#mock=dbms: the starter bank and the slides bank are one list', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.goto('/#mock=dbms')
+  await expect(card(page)).toBeVisible()
+  await expect(page.locator('[data-exam="dbms-l9-10"]')).toBeVisible()
+  await expect(page.locator('[data-exam="dbms-l13"]')).toBeVisible()
   expectNoErrors()
 })
 

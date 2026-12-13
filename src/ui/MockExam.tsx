@@ -29,10 +29,6 @@ import './mockExam.css'
 const local = safeStore(() => localStorage)
 const session = safeStore(() => sessionStorage)
 
-/** Lab's own banks, loaded only when the page is open. A course with no file here is "coming soon". */
-const PUBLIC: Record<string, () => Promise<{ default: unknown }>> = {
-  dbms: () => import('../data/examBanks/dbms.bank.json'),
-}
 const COURSES: { id: string; name: string }[] = [
   { id: 'dbms', name: 'DBMS' },
   { id: 'dm', name: 'Data Mining' },
@@ -137,8 +133,8 @@ export default function MockExam({ route }: { route: MockRoute }) {
   // the banks of the course: Lab's own (a separate chunk) and the private ones of this browser
   const reload = useCallback(async () => {
     let pub: ExamBank | null = null
-    const load = PUBLIC[course]
-    if (load) pub = ((await load()).default as unknown as ExamBank) ?? null
+    // Lab's own bank of the course: its files merged, loaded only when this page is open ("coming soon" when there is none)
+    pub = await (await import('../data/examBanks')).loadPublicBank(course)
     let priv: PrivateBank[] = []
     let privNote: string | null = null
     try {
