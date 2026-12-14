@@ -1,0 +1,4417 @@
+{
+ "summary": {
+  "date": "2026-12-14",
+  "server": "SQL Server 2025 Developer, collation SQL_Latin1_General_CP1_CI_AS",
+  "total": 410,
+  "identical": 367,
+  "formattingOnly": 14,
+  "undefinedOrder": 3,
+  "differences": 26,
+  "missing": 0,
+  "byKind": {
+   "solution": {
+    "total": 84,
+    "identical": 77,
+    "formattingOnly": 7,
+    "undefinedOrder": 0,
+    "differences": 0
+   },
+   "start": {
+    "total": 8,
+    "identical": 7,
+    "formattingOnly": 0,
+    "undefinedOrder": 1,
+    "differences": 0
+   },
+   "trap": {
+    "total": 48,
+    "identical": 43,
+    "formattingOnly": 4,
+    "undefinedOrder": 1,
+    "differences": 0
+   },
+   "option": {
+    "total": 36,
+    "identical": 36,
+    "formattingOnly": 0,
+    "undefinedOrder": 0,
+    "differences": 0
+   },
+   "deep": {
+    "total": 46,
+    "identical": 45,
+    "formattingOnly": 0,
+    "undefinedOrder": 1,
+    "differences": 0
+   },
+   "bank": {
+    "total": 69,
+    "identical": 69,
+    "formattingOnly": 0,
+    "undefinedOrder": 0,
+    "differences": 0
+   },
+   "error": {
+    "total": 119,
+    "identical": 90,
+    "formattingOnly": 3,
+    "undefinedOrder": 0,
+    "differences": 26
+   }
+  },
+  "expectationsNotMet": [
+   "err-8152-truncate"
+  ]
+ },
+ "cases": [
+  {
+   "id": "ex1-fix-distinct",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-fix-distinct#start",
+   "kind": "start",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-and-or",
+   "kind": "solution",
+   "verdict": "format",
+   "reasons": [
+    "result: same values, DECIMAL shown unscaled by the test harness"
+   ],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-and-or#trap1",
+   "kind": "trap",
+   "verdict": "format",
+   "reasons": [
+    "result: same values, DECIMAL shown unscaled by the test harness"
+   ],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-no-city",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-no-city#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-not-lisbon#opt1",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-not-lisbon#opt2",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-not-lisbon#opt3*",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "the right option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-not-lisbon#opt4",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-city-unknown",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-like",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-like#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-not-in-null#opt1",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-not-in-null#opt2",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-not-in-null#opt3*",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "the right option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-not-in-null#opt4",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-march",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-march#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-overdue",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-overdue#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-union",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-union#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-intersect",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-intersect#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-except",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex1-except#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-june",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-june#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-comma",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-comma#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-fix-left-join",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-fix-left-join#start",
+   "kind": "start",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-count-loans",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-count-loans#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-count-loans#trap2",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-never-lent",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-never-lent#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-referrer",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-referrer#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-both",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-both#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-both#trap2",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-on-where#opt1",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-on-where#opt2*",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "the right option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-on-where#opt3",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-on-where#opt4",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-book-shelf",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-book-shelf#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-right",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-right#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-right#trap2",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-full",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-full#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-cross",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex2-cross#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-above-avg",
+   "kind": "solution",
+   "verdict": "format",
+   "reasons": [
+    "result: same values, DECIMAL shown unscaled by the test harness"
+   ],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-above-avg#trap1",
+   "kind": "trap",
+   "verdict": "format",
+   "reasons": [
+    "result: same values, DECIMAL shown unscaled by the test harness"
+   ],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-in-crime",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-join-or-in#opt1",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-join-or-in#opt2",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-join-or-in#opt3",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-join-or-in#opt4*",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "the right option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-no-review",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-no-review#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-japan",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-japan#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-every",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-every#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-every#trap2",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-all",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-all#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-correlated",
+   "kind": "solution",
+   "verdict": "format",
+   "reasons": [
+    "result: same values, DECIMAL shown unscaled by the test harness"
+   ],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-correlated#trap1",
+   "kind": "trap",
+   "verdict": "format",
+   "reasons": [
+    "result: same values, DECIMAL shown unscaled by the test harness"
+   ],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-any",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-any#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-in-select",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-in-select#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-in-from",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-in-from#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-ties#opt1",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-ties#opt2",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-ties#opt3*",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "the right option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex3-ties#opt4",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex4-fix-group-by",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex4-fix-group-by#start",
+   "kind": "start",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [
+    8120
+   ],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex4-per-genre",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex4-per-genre#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex4-sum-min",
+   "kind": "solution",
+   "verdict": "format",
+   "reasons": [
+    "result: same values, DECIMAL shown unscaled by the test harness"
+   ],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex4-sum-min#trap1",
+   "kind": "trap",
+   "verdict": "format",
+   "reasons": [
+    "result: same values, DECIMAL shown unscaled by the test harness"
+   ],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex4-fix-having",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex4-fix-having#start",
+   "kind": "start",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [
+    147
+   ],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex4-having",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex4-having#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex4-where-having",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex4-where-having#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex4-where-having#trap2",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex4-max-tie",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex4-max-tie#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-new-member",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-two-rows",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-subquery-values",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-scope-identity",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-case",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-case#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [
+    515
+   ],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-update-join",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-update-join#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-swap",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-swap#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-delete-member",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-delete-member#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [
+    547
+   ],
+   "labErrors": [
+    547
+   ],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-delete-member#trap2",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-delete-join",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-delete-join#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-archive",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-archive#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-not-in-delete#opt1",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-not-in-delete#opt2*",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "the right option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-not-in-delete#opt3",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-not-in-delete#opt4",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [
+    547
+   ],
+   "labErrors": [
+    547
+   ],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-transaction",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex5-transaction#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex6-which-insert#opt1",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [
+    547
+   ],
+   "labErrors": [
+    547
+   ],
+   "openTransaction": false
+  },
+  {
+   "id": "ex6-which-insert#opt2",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [
+    2627
+   ],
+   "labErrors": [
+    2627
+   ],
+   "openTransaction": false
+  },
+  {
+   "id": "ex6-which-insert#opt3*",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "the right option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex6-which-insert#opt4",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [
+    547
+   ],
+   "labErrors": [
+    547
+   ],
+   "openTransaction": false
+  },
+  {
+   "id": "ex6-check-unknown#opt1",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex6-check-unknown#opt2",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex6-check-unknown#opt3*",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "the right option",
+   "sqlErrors": [
+    547
+   ],
+   "labErrors": [
+    547
+   ],
+   "openTransaction": false
+  },
+  {
+   "id": "ex6-check-unknown#opt4",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex6-which-delete#opt1",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [
+    547
+   ],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex6-which-delete#opt2",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [
+    547
+   ],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex6-which-delete#opt3*",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "the right option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex6-which-delete#opt4",
+   "kind": "option",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a wrong option",
+   "sqlErrors": [
+    547
+   ],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex6-create-table",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex6-alter",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex6-type",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-floors",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-break",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-lend",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-default-param",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-late-days",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-try",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-log-insert",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-log-price",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-instead-delete",
+   "kind": "solution",
+   "verdict": "format",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-instead-insert",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-report-refused",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-cursor",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-disable",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-empty-update",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-fix-one-row",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-fix-one-row#start",
+   "kind": "start",
+   "verdict": "undefined",
+   "reasons": [
+    "tables differ after the run: log",
+    "SQL Server does not define the result: SELECT @v = col FROM inserted picks an arbitrary row of a multi-row INSERT (Lab takes the last, SQL Server 2025 the first)"
+   ],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-fix-one-row#trap1",
+   "kind": "trap",
+   "verdict": "undefined",
+   "reasons": [
+    "tables differ after the run: log",
+    "SQL Server does not define the result: SELECT @v = col FROM inserted picks an arbitrary row of a multi-row INSERT (Lab takes the last, SQL Server 2025 the first)"
+   ],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-fix-deleted",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-fix-deleted#start",
+   "kind": "start",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-fix-deleted#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-fix-output",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex7-fix-output#start",
+   "kind": "start",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-valid-loans",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-sale-mark",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-keep-old",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-cascade-member",
+   "kind": "solution",
+   "verdict": "format",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-lock-returned",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [
+    50000,
+    3609,
+    50000,
+    3609
+   ],
+   "labErrors": [
+    50000,
+    3609,
+    50000,
+    3609
+   ],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-report",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-view-authors",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-with",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-view-update",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-view-instead",
+   "kind": "solution",
+   "verdict": "format",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-recursive-on",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-identity-instead",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-summary-counts",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-scope-identity",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-fix-instead",
+   "kind": "solution",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-fix-instead#start",
+   "kind": "start",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "ex8-fix-instead#trap1",
+   "kind": "trap",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-select-null-unknown",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-select-null-is-null",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-select-null-not-in",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-select-null-time",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-select-null-brackets",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-select-null-sets",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-joins-left",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-joins-never",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-joins-count",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-joins-on-where",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-joins-self",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-joins-full",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-subqueries-scalar",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-subqueries-exists",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-subqueries-all",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-subqueries-every",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-subqueries-ties",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-group-by-collapse",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-group-by-having",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-group-by-nulls",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-group-by-int-avg",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-group-by-max",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-change-insert",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-change-update",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-change-delete",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-change-transaction",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-change-copy",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-constraints-check",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [
+    547
+   ],
+   "labErrors": [
+    547
+   ],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-constraints-check-null",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-constraints-cascade",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-constraints-truncate",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-constraints-create",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-procedures-function",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-procedures-try-catch",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-procedures-first-trigger",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-procedures-inserted-deleted",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-procedures-one-row",
+   "kind": "deep",
+   "verdict": "undefined",
+   "reasons": [
+    "tables differ after the run: log",
+    "SQL Server does not define the result: SELECT @v = col FROM inserted picks an arbitrary row of a multi-row INSERT (Lab takes the last, SQL Server 2025 the first)"
+   ],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-procedures-update-col",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-procedures-rollback",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [
+    50000,
+    3609
+   ],
+   "labErrors": [
+    50000,
+    3609
+   ],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-triggers-views-instead-of",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-triggers-views-old-new",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-triggers-views-summary",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-triggers-views-zero-rows",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-triggers-views-truncate",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-triggers-views-cursor",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dt-triggers-views-average",
+   "kind": "deep",
+   "verdict": "same",
+   "reasons": [],
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-select-null-001#opt1",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-select-null-001#opt2*",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-select-null-001#opt3",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-select-null-001#opt4",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-select-null-002#opt1*",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-select-null-002#opt2",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-select-null-002#opt3",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-select-null-002#opt4",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-joins-001#opt1",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-joins-001#opt2",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-joins-001#opt3",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-joins-001#opt4*",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-subqueries-001#opt1",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-subqueries-001#opt2",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-subqueries-001#opt3*",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-subqueries-001#opt4",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-constraints-005#opt1",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [
+    547
+   ],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-constraints-005#opt2*",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-constraints-005#opt3",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [
+    547
+   ],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-constraints-005#opt4",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [
+    547
+   ],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l09-004#opt1",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l09-004#opt2",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l09-004#opt3",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l09-004#opt4*",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l09-013#code",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "code shown in the question",
+   "sqlErrors": [
+    208
+   ],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l09-015#code",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "code shown in the question",
+   "sqlErrors": [
+    208
+   ],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l09-017#opt1*",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l09-017#opt2",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l09-017#opt3",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l09-017#opt4",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l09-020#opt1",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l09-020#opt2",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l09-020#opt3*",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l09-020#opt4",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-004#opt1",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-004#opt2",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-004#opt3*",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-004#opt4",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-006#opt1*",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-006#opt2",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-006#opt3",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-006#opt4",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-009#code",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "code shown in the question",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-011#opt1",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-011#opt2*",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-011#opt3",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-011#opt4",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-014#opt1*",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-014#opt2",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-014#opt3",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-014#opt4",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-020#opt1",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [
+    8121
+   ],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-020#opt2",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [
+    147
+   ],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-020#opt3*",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l10-020#opt4",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l11-003#opt1",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l11-003#opt2*",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l11-003#opt3",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [
+    130
+   ],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l11-003#opt4",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [
+    1062
+   ],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l11-004#code",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "code shown in the question",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l11-005#opt1",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l11-005#opt2",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l11-005#opt3",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l11-005#opt4*",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "mock bank option",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l12-004#code",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "code shown in the question",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l12-007#code",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "code shown in the question",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l12-008#code",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "code shown in the question",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l12-017#code",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "code shown in the question",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "dbms-l04-013#code",
+   "kind": "bank",
+   "verdict": "same",
+   "reasons": [],
+   "note": "code shown in the question",
+   "sqlErrors": [
+    4902
+   ],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-512-subquery-many",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 512: subquery returned more than 1 value",
+   "expectErrors": [
+    512
+   ],
+   "sqlErrors": [
+    512
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-assign-many-rows",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "SELECT @var over many rows: no error, the last row wins",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-515-null-into-notnull",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 515: NULL into NOT NULL",
+   "expectErrors": [
+    515
+   ],
+   "sqlErrors": [
+    515
+   ],
+   "labErrors": [
+    515
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-515-update-null",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 515 on UPDATE",
+   "expectErrors": [
+    515
+   ],
+   "sqlErrors": [
+    515
+   ],
+   "labErrors": [
+    515
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-547-fk-insert",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 547: INSERT breaks a FOREIGN KEY",
+   "expectErrors": [
+    547
+   ],
+   "sqlErrors": [
+    547
+   ],
+   "labErrors": [
+    547
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-547-fk-delete",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 547: DELETE of a parent row with children (NO ACTION)",
+   "expectErrors": [
+    547
+   ],
+   "sqlErrors": [
+    547
+   ],
+   "labErrors": [
+    547
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-547-check",
+   "kind": "error",
+   "verdict": "format",
+   "reasons": [
+    "result: same values, DECIMAL shown unscaled by the test harness"
+   ],
+   "note": "Msg 547: CHECK constraint",
+   "expectErrors": [
+    547
+   ],
+   "sqlErrors": [
+    547
+   ],
+   "labErrors": [
+    547
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-check-null-passes",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "CHECK passes when the value is NULL (UNKNOWN)",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-cascade-delete",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "ON DELETE CASCADE",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-set-null-delete",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "ON DELETE SET NULL",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-2627-pk",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 2627: PRIMARY KEY duplicate",
+   "expectErrors": [
+    2627
+   ],
+   "sqlErrors": [
+    2627
+   ],
+   "labErrors": [
+    2627
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-2627-unique",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 2627: UNIQUE duplicate",
+   "expectErrors": [
+    2627
+   ],
+   "sqlErrors": [
+    2627
+   ],
+   "labErrors": [
+    2627
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-2627-unique-null-twice",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "errors: Lab none, SQL Server 2627",
+    "result rows differ: Lab [[2]], SQL Server [[1]]",
+    "tables differ after the run: members"
+   ],
+   "note": "a second NULL in a UNIQUE column (Carla already has one): SQL Server refuses",
+   "expectErrors": [
+    2627
+   ],
+   "sqlErrors": [
+    2627
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-2627-unique-case",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "UNIQUE under the case-insensitive collation",
+   "expectErrors": [
+    2627
+   ],
+   "sqlErrors": [
+    2627
+   ],
+   "labErrors": [
+    2627
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-2601-unique-index",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "errors: Lab 2627, SQL Server 2601"
+   ],
+   "note": "Msg 2601: duplicate key in a unique index",
+   "expectErrors": [
+    2601
+   ],
+   "sqlErrors": [
+    2601
+   ],
+   "labErrors": [
+    2627
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-8134-divide",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 8134: divide by zero; the batch goes on",
+   "expectErrors": [
+    8134
+   ],
+   "sqlErrors": [
+    8134
+   ],
+   "labErrors": [
+    8134
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-8134-divide-column",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "errors: Lab none, SQL Server 8134",
+    "result rows differ: Lab [[1,null],[2,null],[3,null],[4,null],[5,null],[6,null],[7,null],[8,null],[9,null],[10,null],[11,null],[12,null],[13,null],[14,null],[15,null],[16,null]], SQL Server []"
+   ],
+   "note": "divide by zero from a column",
+   "expectErrors": [
+    8134
+   ],
+   "sqlErrors": [
+    8134
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-8134-nullif",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "NULLIF avoids it",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-245-convert-int",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 245: conversion of a varchar value to int fails",
+   "expectErrors": [
+    245
+   ],
+   "sqlErrors": [
+    245
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-245-compare",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 245 when an NVARCHAR is compared with an INT",
+   "expectErrors": [
+    245
+   ],
+   "sqlErrors": [
+    245
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-8114-convert-numeric",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 8114: error converting data type to numeric",
+   "expectErrors": [
+    8114
+   ],
+   "sqlErrors": [
+    8114
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-8115-overflow",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 8115: arithmetic overflow converting to numeric",
+   "expectErrors": [
+    8115
+   ],
+   "sqlErrors": [
+    8115
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-8152-truncate",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "errors: Lab none, SQL Server 2628",
+    "result rows differ: Lab [[6]], SQL Server [[5]]",
+    "tables differ after the run: shelves"
+   ],
+   "note": "Msg 8152: string would be truncated",
+   "expectErrors": [
+    8152
+   ],
+   "sqlErrors": [
+    2628
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": false
+  },
+  {
+   "id": "err-241-date",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 241: conversion of a string to a date fails",
+   "expectErrors": [
+    241
+   ],
+   "sqlErrors": [
+    241
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-try-cast",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "TRY_CAST returns NULL instead of an error",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-544-identity-insert",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "errors: Lab none, SQL Server 544",
+    "result rows differ: Lab [[12]], SQL Server [[11]]",
+    "tables differ after the run: members"
+   ],
+   "note": "Msg 544: IDENTITY_INSERT is OFF",
+   "expectErrors": [
+    544
+   ],
+   "sqlErrors": [
+    544
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-identity-basic",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "SCOPE_IDENTITY, @@IDENTITY and IDENT_CURRENT after one INSERT",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-identity-gap-rollback",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "IDENTITY values are not given back by ROLLBACK: the next id is 13",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-identity-gap-error",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a failed INSERT still uses an IDENTITY value: the next id is 13",
+   "expectErrors": [
+    2627
+   ],
+   "sqlErrors": [
+    2627
+   ],
+   "labErrors": [
+    2627
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-identity-multirow",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "SCOPE_IDENTITY after a multi-row INSERT is the last id",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-tx-rollback",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "ROLLBACK undoes a DELETE",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-tx-commit",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "COMMIT keeps it",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-tx-trancount",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "errors: Lab 50000, SQL Server none",
+    "PRINT lines: Lab [\"0\",\"1\"], SQL Server [\"0\",\"1\",\"2\",\"1\",\"0\"]"
+   ],
+   "note": "nested BEGIN TRAN counts; ROLLBACK ends all",
+   "sqlErrors": [],
+   "labErrors": [
+    50000
+   ],
+   "openTransaction": false
+  },
+  {
+   "id": "err-tx-error-no-abort",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "result rows differ: Lab [], SQL Server [[12]]",
+    "tables differ after the run: reviews"
+   ],
+   "note": "without XACT_ABORT a failed statement does not stop the transaction: both DELETEs are kept",
+   "expectErrors": [
+    2627
+   ],
+   "sqlErrors": [
+    2627
+   ],
+   "labErrors": [
+    2627
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-tx-xact-abort-on",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "result rows differ: Lab [], SQL Server [[15]]"
+   ],
+   "note": "XACT_ABORT ON: the error rolls the transaction back and ends the batch",
+   "expectErrors": [
+    2627
+   ],
+   "sqlErrors": [
+    2627
+   ],
+   "labErrors": [
+    2627
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-tx-try-catch",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "PRINT lines: Lab [\"Caught 2627: Violation of PRIMARY KEY constraint. Cannot insert duplicate key in object 'exam.shelves'. The duplicate key value is (1). The statement has been terminated.\"], SQL Server [\"Caught 2627: Violation of PRIMARY KEY constraint 'PK_shelves'. Cannot insert duplicate key in object 'exam.shelves'. The duplicate key value is (1).\"]"
+   ],
+   "note": "TRY/CATCH with ROLLBACK",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-tx-open-at-end",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a transaction left open: the harness rolls it back before reading the tables",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": true
+  },
+  {
+   "id": "err-tx-savepoint",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "Lab failed with \"This could not be read as T-SQL: Invalid expression / Unexpected token (line 1, column 20)\", SQL Server ran it",
+    "tables differ after the run: reviews"
+   ],
+   "note": "SAVE TRANSACTION and a partial rollback",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-raiserror-throw",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "RAISERROR and THROW inside TRY/CATCH",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-throw-uncaught",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "an uncaught THROW (the batch ends)",
+   "expectErrors": [
+    50001
+   ],
+   "sqlErrors": [
+    50001
+   ],
+   "labErrors": [
+    50001
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-trg-after-insert",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "AFTER INSERT trigger, two rows in one statement",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-trg-after-update",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "AFTER UPDATE with inserted and deleted",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-trg-after-delete",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "AFTER DELETE with deleted",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-trg-zero-rows",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "an UPDATE that touches 0 rows still fires the trigger",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-trg-instead-of-insert",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "INSTEAD OF INSERT rewrites the row",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-trg-instead-of-view",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "INSTEAD OF DELETE on a view",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-trg-rollback-inside",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "ROLLBACK inside a trigger undoes the INSERT and aborts the batch",
+   "expectErrors": [
+    50000,
+    3609
+   ],
+   "sqlErrors": [
+    50000,
+    3609
+   ],
+   "labErrors": [
+    50000,
+    3609
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-trg-update-fn",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "UPDATE(col) in a trigger",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-trg-nested",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a trigger firing another table's trigger",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-trg-scope-identity",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "@@IDENTITY sees the trigger's INSERT into log (1); SCOPE_IDENTITY the member (12)",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-proc-output",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "procedure with an OUTPUT parameter",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-proc-return-code",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "RETURN code",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-proc-already-exists",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 2714: object already exists",
+   "expectErrors": [
+    2714
+   ],
+   "sqlErrors": [
+    2714
+   ],
+   "labErrors": [
+    2714
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-func-scalar",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "scalar function",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-func-table",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "inline table function",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-cursor-loop",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "cursor loop with @@FETCH_STATUS",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-null-aggregates",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "NULL in COUNT/AVG/SUM",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-null-not-in",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "NOT IN with a NULL in the list returns nothing",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-null-functions",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "NULL comparisons and the NULL functions",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-int-division",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "integer division, modulo, AVG of an INT",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-len-trailing",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "result rows differ: Lab [[5]], SQL Server [[3]]"
+   ],
+   "note": "function: LEN(N'abc  ')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-datalength",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "Lab failed with \"Catalog Error: Scalar Function with name datalength does not exist!\nDid you mean \"array_length\"?\n\nLINE 1: SELECT DATALEN\", SQL Server ran it"
+   ],
+   "note": "function: DATALENGTH(N'abc')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-left",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: LEFT(N'Lisbon', 3)",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-right",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: RIGHT(N'Lisbon', 3)",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-substring",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: SUBSTRING(N'Lisbon', 2, 3)",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-upper",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: UPPER(N'ab')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-replace",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: REPLACE(N'a-b', '-', '+')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-charindex",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: CHARINDEX('s', 'Lisbon')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-trim",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: LTRIM(RTRIM('  x '))",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-concat-null",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: CONCAT('a', NULL, 'b')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-plus-null",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: 'a' + NULL",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-stuff",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: STUFF('abcdef', 2, 3, 'X')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-reverse",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: REVERSE('abc')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-replicate",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: REPLICATE('ab', 3)",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-str",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "Lab failed with \"Catalog Error: Scalar Function with name str does not exist!\nDid you mean \"strlen\"?\n\nLINE 1: SELECT STR(3.14159, 6, 2) A\", SQL Server ran it"
+   ],
+   "note": "function: STR(3.14159, 6, 2)",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-format-number",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "Lab failed with \"Catalog Error: Scalar Function with name number_to_str does not exist!\nDid you mean \"array_to_string\"?\n\nLINE 1: SELECT N\", SQL Server ran it"
+   ],
+   "note": "function: FORMAT(1234.5, 'N2')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-string-agg",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: (SELECT STRING_AGG(label, ',') FROM exam.shelves)",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-isnumeric",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "Lab failed with \"Catalog Error: Scalar Function with name isnumeric does not exist!\nDid you mean \"sum\"?\n\nLINE 1: SELECT ISNUMERIC('12') A\", SQL Server ran it"
+   ],
+   "note": "function: ISNUMERIC('12')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-concat-ws",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: CONCAT_WS('-', 'a', NULL, 'b')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-datediff",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: DATEDIFF(day, '2026-01-01', '2026-03-01')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-dateadd-month-end",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: DATEADD(month, 1, '2026-01-31')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-datepart-weekday",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "Lab failed with \"Binder Error: Could not choose a best candidate function for the function call \"date_part(STRING_LITERAL, STRING_LITERAL\", SQL Server ran it"
+   ],
+   "note": "function: DATEPART(weekday, '2026-07-01')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-datepart-year",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "Lab failed with \"Binder Error: Could not choose a best candidate function for the function call \"date_part(STRING_LITERAL, STRING_LITERAL\", SQL Server ran it"
+   ],
+   "note": "function: DATEPART(year, '2026-07-01')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-datename-month",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: DATENAME(month, '2026-07-01')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-datename-weekday",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: DATENAME(weekday, '2026-07-01')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-eomonth",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: EOMONTH('2026-02-10')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-year",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: YEAR('2026-07-01')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-month",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: MONTH('2026-07-01')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-day",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: DAY('2026-07-01')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-format-date",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: FORMAT(CAST('2026-07-01' AS DATE), 'dd/MM/yyyy')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-convert-103",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: CONVERT(VARCHAR(10), CAST('2026-07-01' AS DATE), 103)",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-datefromparts",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: DATEFROMPARTS(2026, 7, 1)",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-isdate",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "Lab failed with \"Catalog Error: Scalar Function with name isdate does not exist!\nDid you mean \"isfinite\"?\n\nLINE 1: SELECT ISDATE('2026-02\", SQL Server ran it"
+   ],
+   "note": "function: ISDATE('2026-02-30')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-datediff-month",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: DATEDIFF(month, '2026-01-31', '2026-02-01')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-cast-date-to-int",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "Lab failed with \"Conversion Error: Unimplemented type for cast (INTEGER -> TIMESTAMP)\n\nLINE 1: SELECT CAST(0 AS TIMESTAMP) AS v\n         \", SQL Server ran it"
+   ],
+   "note": "function: CAST(0 AS DATETIME)",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-abs-round",
+   "kind": "error",
+   "verdict": "format",
+   "reasons": [
+    "result: same values, DECIMAL shown unscaled by the test harness"
+   ],
+   "note": "function: ROUND(2.567, 1)",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-ceiling-floor",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: CEILING(2.1) * 10 + FLOOR(2.9)",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-power-sqrt",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: POWER(2, 10) + SQRT(16)",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-iif-choose",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "Lab failed with \"Catalog Error: Scalar Function with name choose does not exist!\nDid you mean \"cos\"?\n\nLINE 1: SELECT CASE WHEN 1 > 2 THEN\", SQL Server ran it"
+   ],
+   "note": "function: IIF(1 > 2, 'a', 'b') + CHOOSE(2, 'x', 'y', 'z')",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-fn-case-null",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "function: CASE WHEN 1 = 1 THEN NULL ELSE 'x' END",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-top-ties",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "TOP WITH TIES",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-offset-fetch",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "OFFSET FETCH",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-merge-basic",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "MERGE",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-output-clause",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "Lab failed with \"This could not be read as T-SQL: Invalid expression / Unexpected token (line 1, column 72)\", SQL Server ran it",
+    "tables differ after the run: reviews"
+   ],
+   "note": "OUTPUT clause on DELETE",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-cte-recursive",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "Lab failed with \"Binder Error: Circular reference to CTE \"chain\", use WITH RECURSIVE to use recursive CTEs.\n\nLINE 15:   JOIN chain AS c\n \", SQL Server ran it"
+   ],
+   "note": "recursive CTE up a chain of referrals",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-window-functions",
+   "kind": "error",
+   "verdict": "format",
+   "reasons": [
+    "result: same values, DECIMAL shown unscaled by the test harness"
+   ],
+   "note": "window functions",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-truncate-fk",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "errors: Lab 547, SQL Server 4712",
+    "Lab returns a result set, SQL Server none"
+   ],
+   "note": "Msg 4712: TRUNCATE a table that a FOREIGN KEY references",
+   "expectErrors": [
+    4712
+   ],
+   "sqlErrors": [
+    4712
+   ],
+   "labErrors": [
+    547
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-truncate-identity",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "result rows differ: Lab [[1,3]], SQL Server [[1,\"1\"]]"
+   ],
+   "note": "TRUNCATE resets IDENTITY",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-delete-identity",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "DELETE does not reset IDENTITY",
+   "sqlErrors": [],
+   "labErrors": [],
+   "openTransaction": false
+  },
+  {
+   "id": "err-alter-add-check-bad-row",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "errors: Lab none, SQL Server 547",
+    "Lab returns a result set, SQL Server none"
+   ],
+   "note": "ADD CONSTRAINT meets old rows that break it (2009, 2011)",
+   "expectErrors": [
+    547
+   ],
+   "sqlErrors": [
+    547
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-drop-table-fk",
+   "kind": "error",
+   "verdict": "differ",
+   "reasons": [
+    "errors: Lab none, SQL Server 3726"
+   ],
+   "note": "Msg 3726: DROP a table that a FOREIGN KEY references",
+   "expectErrors": [
+    3726
+   ],
+   "sqlErrors": [
+    3726
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-syntax-error-batch",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a syntax error: nothing of the batch runs",
+   "expectErrors": [
+    156
+   ],
+   "sqlErrors": [
+    156
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-syntax-error-go",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "a syntax error stops its batch only",
+   "expectErrors": [
+    156
+   ],
+   "sqlErrors": [
+    156
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-invalid-object",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 208: invalid object name",
+   "expectErrors": [
+    208
+   ],
+   "sqlErrors": [
+    208
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-invalid-column",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 207: invalid column name",
+   "expectErrors": [
+    207
+   ],
+   "sqlErrors": [
+    207
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-ambiguous-column",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 209: ambiguous column name",
+   "expectErrors": [
+    209
+   ],
+   "sqlErrors": [
+    209
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-group-by-missing",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 8120: column not in GROUP BY",
+   "expectErrors": [
+    8120
+   ],
+   "sqlErrors": [
+    8120
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-aggregate-in-where",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 147: aggregate in WHERE",
+   "expectErrors": [
+    147
+   ],
+   "sqlErrors": [
+    147
+   ],
+   "labErrors": [],
+   "openTransaction": false,
+   "expectationHeld": true
+  },
+  {
+   "id": "err-undeclared-variable",
+   "kind": "error",
+   "verdict": "same",
+   "reasons": [],
+   "note": "Msg 137: must declare the scalar variable",
+   "expectErrors": [
+    137
+   ],
+   "sqlErrors": [
+    137
+   ],
+   "labErrors": [
+    137
+   ],
+   "openTransaction": false,
+   "expectationHeld": true
+  }
+ ]
+}
