@@ -3,7 +3,7 @@
 // plus the `sql.options` run.
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { checkBank, drawPaper, mergeBanks, rightPositions, type BankQuestion, type ExamBank } from '../src/core/examBank'
+import { checkBank, drawPaper, mergeBanks, rightPositions, scorePaper, showPoints, type BankQuestion, type ExamBank } from '../src/core/examBank'
 import { courseOfFile } from '../src/data/examBanks'
 
 const DIR = 'src/data/examBanks'
@@ -128,6 +128,32 @@ describe('the public banks as shipped', () => {
       expect(new Set(p.items.map((i) => i.id)).size).toBe(22)
       for (const it of p.items) expect(weight.get(qOf.get(it.id)!.topic), `${it.id} comes from a weight-0 topic`).toBeGreaterThan(0)
     }
+  })
+  it.skipIf(!dm)('dm-2026: 30 mcq, 45 min, 20 points, a wrong answer costs a quarter, fractional points show as 0.67 / -0.17', () => {
+    const exam = dm!.exams.find((e) => e.id === 'dm-2026')!
+    expect(dm!.exams[0].id).toBe('dm-2026')
+    expect(exam.minutes).toBe(45)
+    expect(exam.penalty).toBe(0.25)
+    expect(exam.skip).toBe(true)
+    const qOf = new Map(dm!.questions.map((q) => [q.id, q]))
+    for (const seed of [1, 2, 3, 4821]) {
+      const p = drawPaper(dm!, exam, seed)
+      expect(p.short, `seed ${seed} short`).toBe(0)
+      expect(p.items).toHaveLength(30)
+      expect(p.items.every((i) => qOf.get(i.id)!.kind === 'mcq' && qOf.get(i.id)!.options!.length === 4)).toBe(true)
+      expect(scorePaper(dm!, p, {}, {}, 0.25)).toMatchObject({ total: 0, max: 20 })
+      const first = p.items[0]
+      const q = qOf.get(first.id)!
+      const right = first.order.findIndex((oi) => q.options![oi].right)
+      const r = scorePaper(dm!, p, { [first.id]: right }, {}, 0.25)
+      expect(showPoints(r.items[0].earned)).toBe('0.67')
+      expect(r.total).toBeCloseTo(0.667, 3)
+      const wrong = scorePaper(dm!, p, { [first.id]: (right + 1) % 4 }, {}, 0.25)
+      expect(showPoints(wrong.items[0].earned)).toBe('-0.17')
+      expect(wrong.total).toBeLessThan(0)
+    }
+    const allRight = Object.fromEntries(drawPaper(dm!, exam, 1).items.map((i) => [i.id, i.order.findIndex((oi) => qOf.get(i.id)!.options![oi].right)]))
+    expect(showPoints(scorePaper(dm!, drawPaper(dm!, exam, 1), allRight, {}, 0.25).total)).toBe('20')
   })
   it('dbms-full: 6 modeling + 24 SQL questions for seeds 1 and 2, no exam id used twice across the dbms files', () => {
     const list = byCourse.get('dbms') ?? []

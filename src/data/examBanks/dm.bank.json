@@ -7651,8 +7651,28 @@
   ],
   "exams": [
     {
+      "id": "dm-2026",
+      "title": "Exam format (30 questions · 45 min · out of 20)",
+      "minutes": 45,
+      "draw": [
+        {
+          "kind": "mcq",
+          "count": 30,
+          "points": 0.666667,
+          "byWeight": true
+        }
+      ],
+      "penalty": 0.25,
+      "skip": true,
+      "seeds": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
       "id": "dm-full",
-      "title": "Full Mock Exam (2021–2024 Format)",
+      "title": "Older format (2021–2024)",
       "minutes": 120,
       "draw": [
         {

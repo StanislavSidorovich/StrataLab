@@ -549,7 +549,7 @@ export function scorePaper(bank: ExamBank, paper: Paper, answers: Record<string,
     by.set(r.topic, t)
   }
   const topics = [...by].map(([topic, t]) => ({ topic, earned: t.earned, max: t.max, share: t.max ? t.earned / t.max : 0 })).sort((a, b) => a.share - b.share || a.topic.localeCompare(b.topic))
-  return { total: round2(items.reduce((a, r) => a + r.earned, 0)), max: items.reduce((a, r) => a + r.points, 0), items, topics }
+  return { total: round2(items.reduce((a, r) => a + r.earned, 0)), max: round2(items.reduce((a, r) => a + r.points, 0)), items, topics }
 }
 
 export const round2 = (n: number) => Math.round(n * 1000) / 1000
