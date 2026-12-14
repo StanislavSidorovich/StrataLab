@@ -32,7 +32,8 @@
   .ps-grid > .ps-card { display: flex; flex-direction: column; }
   .ps-grid > .ps-card > * { flex: none; margin-top: 10px; }
   .ps-grid > .ps-card > :first-child { margin-top: 0; }
-  .ps-grid > .ps-card > .ps-tables[data-open] { flex: 1 1 12rem; min-height: 12rem; margin-top: 10px; overflow: auto; }
+  /* natural height, no scrollbar of its own: the card scrolls as a whole only when the tables really do not fit */
+  .ps-grid > .ps-card > .ps-tables[data-open] { flex: none; margin-top: 10px; }
 }
 
 .ps-head { display: flex; flex-direction: column; gap: 6px; min-width: 0; }

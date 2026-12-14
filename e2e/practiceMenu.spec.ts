@@ -170,3 +170,11 @@ test('Exam prep holds the T-SQL practice and both mock exams, by their own links
   await expect(page).toHaveURL(/#mock=dm/)
   expectNoErrors()
 })
+
+test('the section list of Database Development has a Mock exam link that opens #mock=dbms', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.goto('/#practice=exam')
+  await page.getByTestId('rail-mock').click()
+  await expect(page).toHaveURL(/#mock=dbms/)
+  expectNoErrors()
+})

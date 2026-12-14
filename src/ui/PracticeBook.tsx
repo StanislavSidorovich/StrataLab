@@ -1959,6 +1959,20 @@ function Page() {
             )
           })}
         </ul>
+        {book.kind === 'exam' && (
+          // a way to the mock exam without going back to the Practice menu
+          <button
+            type="button"
+            className="btn btn-ghost w-full justify-start"
+            data-testid="rail-mock"
+            onClick={() => {
+              useLab.setState({ practiceBook: null, pipeline: null, build: null })
+              location.hash = '#mock=dbms'
+            }}
+          >
+            <GraduationCap size={14} /> Mock exam: DBMS (beta)
+          </button>
+        )}
         <label className="flex items-center gap-2 px-2 py-2" style={{ fontSize: 12 }}>
           <input type="checkbox" checked={progress.hideKnown} onChange={(e) => useProgress.setState({ hideKnown: e.target.checked })} /> Hide known sections
         </label>
