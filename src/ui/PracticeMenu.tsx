@@ -21,6 +21,12 @@ const openMockExam = (course: 'dbms' | 'dm') => {
   location.hash = `#mock=${course}`
 }
 
+/** `#course=dm`: the Data Mining course page (cards and self-check questions), a full page like the mock exam. */
+const openCourse = (course: 'dm') => {
+  useLab.setState({ practiceBook: null, pipeline: null, build: null })
+  location.hash = `#course=${course}`
+}
+
 const count = (sections: { taskIds: readonly string[] }[]) => sections.reduce((n, s) => n + s.taskIds.length, 0)
 const tasks = (n: number) => (n ? `${n} task${n === 1 ? '' : 's'}` : undefined)
 
@@ -45,6 +51,7 @@ function groups(ready: boolean) {
     ['Mock exam: DBMS (beta)', () => openMockExam('dbms')],
     'separator',
     { heading: 'Data Mining' },
+    ['Study cards and questions: Data Mining', () => openCourse('dm'), { keys: '79 topics' }],
     ['Mock exam: Data Mining (beta)', () => openMockExam('dm')],
   ]
   const projects: MenuItem[] = [

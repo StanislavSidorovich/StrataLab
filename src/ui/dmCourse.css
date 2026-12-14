@@ -1,0 +1,34 @@
+/* The Data Mining course page (src/ui/DmCourse.tsx). It reuses the mock exam's look (mockExam.css, `mk-`); only the cards and lists are new. */
+.dc-root .mk-wrap { padding-bottom: 32px; }
+.dc-crumbs { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.dc-part .mk-h2 { margin-top: 24px; }
+.dc-topics { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.dc-topic { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text) !important; text-decoration: none; }
+.dc-topic:hover { background: var(--panel-2); }
+.dc-ttitle { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.dc-tmeta { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.dc-level[data-level='Exam+'] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.dc-level[data-level='Core'] { background: var(--accent-soft); color: var(--accent); }
+.dc-card { margin: 10px 0 4px; }
+.dc-cardhead { display: flex; align-items: center; gap: 8px; }
+.dc-lead { font-size: 16.5px; margin: 8px 0 0; }
+.dc-formula { margin: 0; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font-family: ui-monospace, Consolas, monospace; font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dc-ex { margin: 0 0 4px; overflow-wrap: anywhere; }
+.dc-steps, .dc-remember { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.dc-steps { list-style: none; padding-left: 0; }
+.dc-step { padding-left: 12px; border-left: 3px solid var(--accent-soft); }
+.dc-note { font-size: 14px; color: var(--muted); }
+.dc-trap { margin: 0; }
+.dc-qs { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.dc-q { border-left: 4px solid var(--line); }
+.dc-q[data-state='right'] { border-left-color: #2e8b57; }
+.dc-q[data-state='wrong'] { border-left-color: var(--danger); }
+.dc-qn { margin: 0 0 4px; }
+.dc-verdict { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-weight: 700; }
+.dc-verdict.right { color: #2e8b57; }
+.dc-verdict.wrong { color: var(--danger); }
+.dc-root .mk-stem, .dc-root .mk-why { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .dc-topic { padding: 8px 10px; }
+  .dc-root .mk-foot { flex-direction: column; align-items: stretch; }
+}

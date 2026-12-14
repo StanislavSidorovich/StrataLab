@@ -1,0 +1,82 @@
+// The Data Mining course page: the card-to-topic map against the public bank, titles without LaTeX, the address.
+import { readdirSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { mergeBanks, type ExamBank } from '../src/core/examBank'
+import { courseFromHash, courseHash } from '../src/core/courseLink'
+import { checkMap, courseParts, plainTitle, topicQuestions } from '../src/core/dmCourse'
+import { CARD_TOPIC, DM_CARDS } from '../src/data/dmCards'
+
+const DIR = 'src/data/examBanks'
+const files = readdirSync(DIR).filter((f) => /^dm(-[^.]*)?\.bank\.json$/.test(f)).sort()
+const bank = mergeBanks(files.map((f) => JSON.parse(readFileSync(`${DIR}/${f}`, 'utf8')) as ExamBank)).bank
+
+describe('card to topic map', () => {
+  const r = checkMap(bank, DM_CARDS, CARD_TOPIC)
+  it('has 79 cards with unique ids', () => {
+    expect(DM_CARDS).toHaveLength(79)
+    expect(new Set(DM_CARDS.map((c) => c.id)).size).toBe(79)
+  })
+  it('maps every card to an existing topic', () => expect(r.badCards).toEqual([]))
+  it('leaves no topic of the bank without a card', () => expect(r.topicsWithoutCard).toEqual([]))
+  it('knows which cards have no question (card only on the page)', () => {
+    // reported, not a failure: a topic with no question shows its card alone
+    expect(r.cardsWithoutQuestions.length).toBeLessThan(15)
+    console.info('cards without questions:', r.cardsWithoutQuestions.join(' '))
+  })
+  it('lists each card under a part, in the bank order', () => {
+    const parts = courseParts(bank, DM_CARDS, CARD_TOPIC)
+    expect(parts.flatMap((p) => p.topics).filter((t) => t.card)).toHaveLength(79)
+    expect(parts.map((p) => p.id)).toEqual(['intro', 'vis', 'prep', 'reduct', 'assoc', 'rfm', 'clust', 'som', 'superv'])
+  })
+  it('counts the questions of a topic', () => {
+    const t = courseParts(bank, DM_CARDS, CARD_TOPIC).flatMap((p) => p.topics).find((x) => x.topic.id === 'clust-01')!
+    expect(t.questions).toBe(topicQuestions(bank, 'clust-01').length)
+    expect(t.questions).toBeGreaterThan(0)
+  })
+})
+
+describe('card text', () => {
+  it('states the quartile method in prep-07 and vis-06, with the pandas default', () => {
+    for (const id of ['prep-07', 'vis-06']) {
+      const text = DM_CARDS.find((c) => c.id === id)!.example.join(' ')
+      expect(text).toContain('medians of the lower and upper halves')
+      expect(text).toContain('IQR = 6')
+      expect(text).toContain('[−4, 20]')
+    }
+  })
+  it('marks the Titanic r values as taken from the slides', () => {
+    expect(DM_CARDS.find((c) => c.id === 'vis-13')!.example.join(' ')).toContain('taken from the course slides')
+  })
+  it('has no LaTeX and no empty field', () => {
+    for (const c of DM_CARDS) {
+      expect(JSON.stringify(c), c.id).not.toMatch(/\$|\\[a-z]+\{/)
+      expect(c.oneLine && c.trap && c.formula.length && c.example.length, c.id).toBeTruthy()
+    }
+  })
+})
+
+describe('plainTitle', () => {
+  it('turns the LaTeX of bank titles into plain text', () => {
+    expect(plainTitle('Pearson Correlation Coefficient ($r_{xy}$)')).toBe('Pearson Correlation Coefficient (r_xy)')
+    expect(plainTitle('Spearman Rank Correlation Coefficient ($\\rho$)')).toBe('Spearman Rank Correlation Coefficient (ρ)')
+    expect(plainTitle('Choosing $K$ (Elbow)')).toBe('Choosing K (Elbow)')
+    expect(plainTitle('DBSCAN Hyperparameters ($\\varepsilon$ and $\\text{minPts}$)')).toBe('DBSCAN Hyperparameters (ε and minPts)')
+    expect(plainTitle('SOM Evaluation Metrics ($q_e, t_e$, Entropy)')).toBe('SOM Evaluation Metrics (q_e, t_e, Entropy)')
+    expect(plainTitle('No math here')).toBe('No math here')
+  })
+})
+
+describe('course address', () => {
+  it('reads and writes #course=dm&topic=<id>', () => {
+    expect(courseFromHash('#course=dm&topic=kmeans-01')).toEqual({ course: 'dm', topic: 'kmeans-01' })
+    expect(courseFromHash('#course=DM')).toEqual({ course: 'dm', topic: null })
+    expect(courseHash({ course: 'dm', topic: 'prep-07' })).toBe('#course=dm&topic=prep-07')
+    expect(courseHash({ course: 'dm' })).toBe('#course=dm')
+  })
+  it('refuses another course, nothing and a odd topic', () => {
+    expect(courseFromHash('#course=xyz')).toBeNull()
+    expect(courseFromHash('#mock=dm')).toBeNull()
+    expect(courseFromHash('')).toBeNull()
+    expect(courseFromHash('#course=dm&topic=a b<script>')).toEqual({ course: 'dm', topic: null })
+  })
+})

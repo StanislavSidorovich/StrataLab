@@ -26,6 +26,7 @@ import { PracticeBookPage } from './PracticeBook'
 import { LessonPage } from './LessonPage'
 import { HomeworkPage } from './HomeworkPage'
 import { MockHost } from './MockHost'
+import { CourseHost } from './CourseHost'
 import { PipelinePage } from './PipelinePage'
 import { BuildPage } from './build/BuildPage'
 import { GuideDialog } from './Guide'
@@ -216,6 +217,7 @@ export function App() {
         <LessonPage />
         <HomeworkPage />
         <MockHost />
+        <CourseHost />
         <div className="shrink-0 hidden md:block relative" style={{ width: sideW }}>
           <Sidebar />
           <div
