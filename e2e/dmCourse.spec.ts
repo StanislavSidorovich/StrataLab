@@ -56,7 +56,7 @@ test('the deep link opens a topic, also followed while Lab is open; Quartile met
   await expect(page.getByTestId('course-card')).toContainText('IQR = 6')
   await page.evaluate(() => (location.hash = '#course=dm&topic=vis-13'))
   await expect(page.getByTestId('course-title')).toHaveText(/Titanic/)
-  await expect(page.getByTestId('course-card')).toContainText('taken from the course slides')
+  await expect(page.getByTestId('course-card')).toContainText('taken from the course lectures')
   // Next goes on to the next topic of the course
   await page.locator('.mk-foot a.primary').click()
   await expect(page).toHaveURL(/topic=prep-01$/)

@@ -45,7 +45,10 @@ describe('card text', () => {
     }
   })
   it('marks the Titanic r values as taken from the slides', () => {
-    expect(DM_CARDS.find((c) => c.id === 'vis-13')!.example.join(' ')).toContain('taken from the course slides')
+    expect(DM_CARDS.find((c) => c.id === 'vis-13')!.example.join(' ')).toContain('taken from the course lectures')
+  })
+  it('has no lecture-slide references (public content)', () => {
+    for (const c of DM_CARDS) expect(JSON.stringify(c), c.id).not.toMatch(/\bL\d{2}\b|p\. ?\d+|slide/i)
   })
   it('has no LaTeX and no empty field', () => {
     for (const c of DM_CARDS) {

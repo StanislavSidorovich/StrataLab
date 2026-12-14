@@ -676,6 +676,7 @@ function ResultView(p: {
               )}
               {q.kind === 'essay' && <EssayReview q={q} text={a.essays[q.id] ?? ''} ticks={a.ticks[q.id] ?? []} points={it.points} onTick={(t) => p.onTick(q.id, t)} />}
               {q.why && <p className="mk-why"><b>Why:</b> <Rich text={q.why} /></p>}
+              {p.course === 'dm' && <p><a href={reviewLinks('dm', q.topic)[0]?.href} data-testid="mock-study">Study this topic</a></p>}
               {q.tryIn && <p><a href={q.tryIn} target="_blank" rel="noreferrer">Try it in the app</a></p>}
             </li>
           )

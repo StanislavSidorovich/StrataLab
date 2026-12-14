@@ -48,7 +48,9 @@ describe('reviewLinks', () => {
     expect(reviewLinks('dbms', 'mod-normalization-1nf-2nf')).toEqual([])
     expect(reviewLinks('dbms', 'no-such-topic')).toEqual([])
     expect(reviewLinks('dbms', 'constructor')).toEqual([])
-    expect(reviewLinks('dm', 'clust-01')).toEqual([])
+    expect(reviewLinks('dm', 'clust-01')).toEqual([{ label: 'Study card and questions on this topic', href: '#course=dm&topic=clust-01' }])
+    expect(reviewLinks('dm', 'clust-05')).toHaveLength(1)
+    expect(reviewLinks('dm', 'a b')).toEqual([])
   })
   it('every mapped link points at a section, a task number and a title the practice page really has', () => {
     for (const m of mappedDbmsTopics()) {

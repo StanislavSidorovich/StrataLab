@@ -1,5 +1,6 @@
 // "What to review" on the result page of a mock exam: the topics the wrong, skipped and blank answers belong to, most points
 // lost first, and where in Lab to practise each. Pure: the page passes what scorePaper gave.
+import { courseHash } from './courseLink'
 import type { ItemResult } from './examBank'
 
 export interface ReviewTopic {
@@ -107,9 +108,10 @@ const DBMS_TOPICS: Record<string, Where> = {
   'sql-view-aggregation-rewrite': DBMS.views,
 }
 
-/** The practice-page links that train a topic of a mock exam: the section first, then two or three tasks. Empty for a topic with no mapping, and for every Data Mining topic. */
+/** The practice-page links that train a topic of a mock exam: the section first, then two or three tasks. Empty for a topic with no mapping, and for a Data Mining topic only the course page's link. */
 export function reviewLinks(course: string, topicId: string): ReviewLink[] {
-  // TODO(lab-dm-cards): Data Mining has no practice page yet; when the cards course lands, map its topics here (same {label, href} shape).
+  // Data Mining: the topic's page of the course (`#course=dm&topic=`), which holds its study card; a topic with no questions has the card too.
+  if (course === 'dm') return /^[a-z0-9-]{1,40}$/i.test(topicId) ? [{ label: 'Study card and questions on this topic', href: courseHash({ course: 'dm', topic: topicId }) }] : []
   if (course !== 'dbms') return []
   const w = Object.hasOwn(DBMS_TOPICS, topicId) ? DBMS_TOPICS[topicId] : undefined
   if (!w) return []
