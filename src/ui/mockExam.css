@@ -89,6 +89,9 @@
 .mk-total b { margin-left: 12px; color: var(--accent); font-size: 26px; }
 .mk-topicbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .mk-topicbars li { display: grid; grid-template-columns: minmax(8rem, 15rem) minmax(6rem, 1fr) auto auto; align-items: center; gap: 4px 12px; }
+.mk-review-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+.mk-rv-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.mk-rv-links { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
 .mk-bartrack { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .mk-bartrack i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
 .mk-bartrack i[data-low] { background: var(--danger); }

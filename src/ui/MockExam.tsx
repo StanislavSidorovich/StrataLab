@@ -17,9 +17,11 @@ import {
   type BankExam,
   type BankOption,
   type BankQuestion,
+  type BankTopic,
   type ExamBank,
   type Paper,
 } from '../core/examBank'
+import { reviewLinks, reviewTopics, type ReviewTopic } from '../core/mockReview'
 import { attemptKey, bestsKey, clock, parseAttempt, parseBests, remainingMs, unansweredNumbers, withBest, type Attempt, type Best } from '../core/mockAttempt'
 import { mockHash, type MockRoute } from '../core/mockLink'
 import { safeStore } from '../core/voteStorage'
@@ -613,6 +615,7 @@ function ResultView(p: {
   const qOf = new Map(bank.questions.map((q) => [q.id, q] as const))
   const pct = result.max ? Math.round((100 * Math.max(0, result.total)) / result.max) : 0
   const missed = result.items.filter((r) => (r.state === 'wrong' || r.state === 'skipped' || r.state === 'blank') && qOf.get(r.id)?.kind !== 'essay').length
+  const review = reviewTopics(result.items)
   const used = a.submittedAt ? Math.max(0, a.submittedAt - a.startedAt) : 0
   return (
     <div className="mk-result" data-testid="mock-result">
@@ -630,6 +633,9 @@ function ResultView(p: {
           <button type="button" className="mk-btn" onClick={p.onList} data-testid="mock-list">Back to the list</button>
         </div>
       </div>
+
+      <h2 className="mk-h2">What to review</h2>
+      <Review course={p.course} topics={review} topicOf={topicOf} />
 
       <h2 className="mk-h2">By topic, weakest first</h2>
       <ul className="mk-topicbars" data-testid="mock-topics">
@@ -676,6 +682,36 @@ function ResultView(p: {
         })}
       </ol>
     </div>
+  )
+}
+
+function Review({ course, topics, topicOf }: { course: string; topics: ReviewTopic[]; topicOf: Map<string, BankTopic> }) {
+  if (!topics.length) return <p className="mk-muted" data-testid="mock-review-none">Nothing to review: no wrong, skipped or unanswered question.</p>
+  const part = (n: number, w: string) => (n ? `${n} ${w}` : '')
+  // the second click of a double click on "Submit" lands on whatever the result page puts under it: a link must not take it
+  const shownAt = useRef(Date.now())
+  const early = (e: { preventDefault(): void }) => {
+    if (Date.now() - shownAt.current < 600) e.preventDefault()
+  }
+  return (
+    <ul className="mk-review-list" data-testid="mock-review">
+      {topics.map((t) => {
+        const links = reviewLinks(course, t.topic)
+        return (
+          <li key={t.topic} className="mk-card" data-topic={t.topic}>
+            <div className="mk-rv-head">
+              <b>{topicOf.get(t.topic)?.title ?? t.topic}</b>
+              <span className="mk-muted">{[part(t.wrong, 'wrong'), part(t.skipped, 'skipped'), part(t.blank, 'not answered')].filter(Boolean).join(' · ')} · {showPoints(t.lost)} point{t.lost === 1 ? '' : 's'} lost</span>
+            </div>
+            {links.length > 0 && (
+              <ul className="mk-rv-links">
+                {links.map((l) => <li key={l.href}><a href={l.href} onClick={early}>{l.label}</a></li>)}
+              </ul>
+            )}
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

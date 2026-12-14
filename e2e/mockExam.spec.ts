@@ -93,6 +93,11 @@ test('list → attempt → submit → result → retry wrong, with a reload and 
   expect(shares).toEqual([...shares].sort((a, b) => a - b))
   await expect(page.getByTestId('mock-rq').first()).toContainText('Why:')
   await expect(page.getByRole('link', { name: 'Practise this topic' }).first()).toHaveAttribute('href', /#practice=exam&at=/)
+  // what to review: the topics that cost points, each with links into the practice page, and no lesson numbers anywhere
+  await expect(page.getByTestId('mock-review').locator('li.mk-card').first()).toBeVisible()
+  await expect(page.getByTestId('mock-review').getByRole('link').first()).toHaveAttribute('href', /^#practice=exam&section=[a-z-]+$/)
+  await expect(page.getByTestId('mock-review').getByRole('link', { name: /^Task \d+\.\d+: / }).first()).toHaveAttribute('href', /&t=\d+$/)
+  await expect(page.getByTestId('mock-result').getByText(/lesson/i)).toHaveCount(0)
   await shot(page, 'mock-result')
 
   // Retry wrong only: a new, untimed attempt with the missed questions
@@ -202,6 +207,30 @@ test('#mock=dm: the Data Mining bank (several files merge for dbms), the full ex
   // the last question of the paper is the essay (self-graded after Submit)
   await chip(page, 22).click()
   await expect(page.getByTestId('mock-attempt')).toBeVisible()
+  expectNoErrors()
+})
+
+test('#mock=dm: the 2026 format is first: 30 questions, 45 min, out of 20; blanks cost nothing and every topic is to review', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.goto('/#mock=dm')
+  const first = page.getByTestId('mock-exam-card').first()
+  await expect(first).toHaveAttribute('data-exam', 'dm-2026')
+  await expect(first).toContainText('30 questions')
+  await expect(first).toContainText('45 min')
+  await expect(first).toContainText('wrong answer −25%')
+  await expect(page.locator('[data-exam="dm-full"]')).toContainText('Older format (2021–2024)')
+  await first.getByRole('button', { name: 'Variant A' }).click()
+  await expect(page.getByTestId('mock-chips').getByRole('button')).toHaveCount(30)
+  await expect(page.getByTestId('mock-timer')).toContainText(/4[45]:\d\d/)
+  // one right and one wrong answer on the first two questions: 0.67 earned, 0.17 taken
+  await page.getByRole('radiogroup', { name: 'Answers' }).getByRole('radio').first().click()
+  await page.getByTestId('mock-submit').click()
+  await page.getByTestId('mock-submit-final').click()
+  await expect(page.getByTestId('mock-total')).toContainText('/ 20')
+  await expect(page.getByTestId('mock-rq')).toHaveCount(30)
+  await expect(page.getByTestId('mock-review').locator('li.mk-card').first()).toBeVisible()
+  await expect(page.getByTestId('mock-result').getByText(/lesson/i)).toHaveCount(0)
+  await shot(page, 'mock-dm-2026-result')
   expectNoErrors()
 })
 
