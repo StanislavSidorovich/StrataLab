@@ -1689,7 +1689,7 @@ const PACK_TABLES_KEY = 'stratalab.lesson.pack-tables.open'
 let packTablesMemory = true // where sessionStorage is not available: kept for this page load
 
 /**
- * "Tables used: CONCERTS, ARTISTS" under a pack question: only the tables its text and its options name (at most 3),r each with its key and 2 rows of the
+ * "Tables used: LOANS, BOOKS" under a pack question: only the tables its text and its options name (at most 3),r each with its key and 2 rows of the
  * pack's schema (TablesList, as the Kaiyo and demo questions). Open by default, the teacher's choice is kept for the session; the
  * slide's fit (useFitScreen) folds it when the question and the options would not fit one screen with it. A question that names no
  * table shows nothing.
@@ -2221,7 +2221,7 @@ function PlanBuilder({ note, onOpen }: { note: string | null; onOpen: (items: Pl
   )
   const packHelp = (
     <p className="lesson-muted" data-testid="path-pack-help">
-      For a lecturer's dataset (for example Music Festivals): load the <span className="mono">*.lesson-pack.json</span> file, then build a quiz for the minutes you have. With a pack, phones answer A–D only (no fill or drag).
+      For a lecturer's dataset (for example a course case study): load the <span className="mono">*.lesson-pack.json</span> file, then build a quiz for the minutes you have. With a pack, phones answer A–D only (no fill or drag).
     </p>
   )
   const copy = async () => {

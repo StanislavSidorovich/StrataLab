@@ -8,7 +8,7 @@ import { quoteString } from './sql'
 
 /** A key a CREATE TABLE / ALTER TABLE of the script made (translate.py's fkActions). */
 export interface FkAction {
-  /** the child table as DuckDB SQL names it (FESTIVALS, music_festivals.EDITIONS) */
+  /** the child table as DuckDB SQL names it (BOOKS, library.LOANS) */
   childSql: string
   columns: string[]
   /** 'schema.table' of the parent, lower case */

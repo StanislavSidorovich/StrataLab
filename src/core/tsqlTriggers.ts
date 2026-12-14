@@ -34,7 +34,7 @@ export interface DmlShape {
 const isName = (t: Token | undefined) => !!t && (t.type === 'word' || t.type === 'name')
 
 /**
- * 'main.ORDERS' → 'orders'; 'music.EDITIONS' → 'music.editions'; '"Order Lines"' → 'order lines'. In a database
+ * 'main.ORDERS' → 'orders'; 'shop.ORDERS' → 'shop.orders'; '"Order Lines"' → 'order lines'. In a database
  * (`database`, after USE) a name without a schema, or with dbo, is that database's.
  */
 export function tableKey(name: string, database?: string | null): string {

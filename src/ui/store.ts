@@ -3004,7 +3004,7 @@ export async function runPracticeQuery(sql: string, tag: string, isStopped: () =
   const course = !!schema && schema !== 'demo' && schema !== 'quaera'
   if ((!demo && !course) || /\bquaera\./i.test(sql)) await ensureKaiyo()
   if (demo) await ensureDemo()
-  // ...and its unqualified names (`FROM festival`) are looked up in that schema first, as after loading the script; put back afterwards
+  // ...and its unqualified names (`FROM books`) are looked up in that schema first, as after loading the script; put back afterwards
   let pathBefore: string | null = null
   if (schema) {
     const r = await query(`SELECT current_setting('search_path') AS p`)

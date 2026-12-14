@@ -945,27 +945,27 @@
       "kind": "mcq",
       "level": "basic",
       "calc": true,
-      "stem": "Table `Artists` has 15 rows and table `Concerts` has 16 rows. How many rows does `SELECT * FROM Artists CROSS JOIN Concerts` return?",
+      "stem": "Table `members` has 11 rows and table `shelves` has 5 rows. How many rows does `SELECT * FROM exam.members CROSS JOIN exam.shelves` return?",
       "options": [
         {
-          "text": "31 rows",
-          "why": "`CROSS JOIN` multiplies the row counts (`15 × 16`), it does not add them."
-        },
-        {
           "text": "16 rows",
-          "why": "That would be an inner join when each concert has one main artist, not a `CROSS JOIN`."
+          "why": "`CROSS JOIN` multiplies the row counts (`11 × 5`), it does not add them."
         },
         {
-          "text": "15 rows",
-          "why": "`CROSS JOIN` pairs every artist with every concert, not one row per artist."
+          "text": "11 rows",
+          "why": "That would be one row per member, but `CROSS JOIN` pairs each member with every shelf."
         },
         {
-          "text": "240 rows",
+          "text": "5 rows",
+          "why": "`CROSS JOIN` pairs every member with every shelf, not one row per shelf."
+        },
+        {
+          "text": "55 rows",
           "right": true,
-          "why": "`CROSS JOIN` computes the Cartesian product: `15 × 16 = 240` rows."
+          "why": "`CROSS JOIN` computes the Cartesian product: `11 × 5 = 55` rows."
         }
       ],
-      "why": "`CROSS JOIN` pairs every row of the left table with every row of the right table (`15 × 16 = 240`).",
+      "why": "`CROSS JOIN` pairs every row of the left table with every row of the right table (`11 × 5 = 55`).",
       "source": "own",
       "sourceRef": "Class10_without_solutions (2).pdf, slide 3"
     },
@@ -1007,27 +1007,27 @@
       "kind": "mcq",
       "level": "core",
       "calc": true,
-      "stem": "Shortlist `Artists` has 7 artists, and `Concerts` has 4 concerts (each with 1 main artist from the shortlist). How many rows does `SELECT a.NAME, c.IDCONCERT FROM Artists a JOIN Concerts c ON a.IDARTIST = c.IDMAINARTIST` return?",
+      "stem": "Table `authors` has 8 rows and `books` has 16 rows (every book has exactly one author, and one author has no book yet). How many rows does `SELECT a.full_name, b.title FROM exam.authors a JOIN exam.books b ON a.author_id = b.author_id` return?",
       "options": [
         {
-          "text": "7 rows",
-          "why": "The 3 artists without a concert are dropped by the inner join."
+          "text": "8 rows",
+          "why": "The author without a book is dropped, and every other author appears once per book, not once."
         },
         {
-          "text": "4 rows",
+          "text": "16 rows",
           "right": true,
-          "why": "An inner join keeps only matched pairs: 1 row per concert, dropping the 3 unmatched artists."
+          "why": "An inner join keeps only matched pairs: 1 row per book, dropping the author who has no book."
         },
         {
-          "text": "11 rows",
+          "text": "24 rows",
           "why": "Inner join matches rows; it does not sum the table sizes."
         },
         {
-          "text": "28 rows",
-          "why": "28 is the `CROSS JOIN` size (`7 × 4`), not the inner join."
+          "text": "128 rows",
+          "why": "128 is the `CROSS JOIN` size (`8 × 16`), not the inner join."
         }
       ],
-      "why": "An inner join drops unmatched rows on both sides, returning one row per matched concert.",
+      "why": "An inner join drops unmatched rows on both sides, returning one row per matched book.",
       "source": "own",
       "sourceRef": "Class10_without_solutions (2).pdf, slides 9–10"
     },
@@ -1073,11 +1073,11 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "In `SELECT a.NAME, c.IDCONCERT FROM Artists a LEFT JOIN Concerts c ON a.IDARTIST = c.IDMAINARTIST`, what appears in `c.IDCONCERT` for an artist with no concert?",
+      "stem": "In `SELECT a.full_name, b.book_id FROM exam.authors a LEFT JOIN exam.books b ON a.author_id = b.author_id`, what appears in `b.book_id` for an author with no book?",
       "options": [
         {
           "text": "The row is omitted from the result",
-          "why": "`LEFT JOIN` preserves every row of the left table (`Artists`), even without a match."
+          "why": "`LEFT JOIN` preserves every row of the left table (`authors`), even without a match."
         },
         {
           "text": "`0`",
@@ -1085,7 +1085,7 @@
         },
         {
           "text": "An empty string `''`",
-          "why": "`IDCONCERT` is `NULL`, not an empty string."
+          "why": "`book_id` is `NULL`, not an empty string."
         },
         {
           "text": "`NULL`",
@@ -1139,27 +1139,27 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "There are 7 shortlisted artists and 4 concerts (2 concerts have an invited artist from the shortlist; 2 have `IDINVITEDARTIST = NULL`). How many rows does `Concerts c FULL OUTER JOIN Artists a ON a.IDARTIST = c.IDINVITEDARTIST` return?",
+      "stem": "`books` has 16 rows and `shelves` has 5. Two books have `shelf_id = NULL`, and shelf `C1` holds no book. How many rows does `exam.books b FULL OUTER JOIN exam.shelves s ON s.shelf_id = b.shelf_id` return?",
       "options": [
         {
-          "text": "7 rows",
-          "why": "7 ignores the 2 concerts that have no invited artist."
+          "text": "16 rows",
+          "why": "16 counts every book once but forgets shelf `C1`, which has no book."
         },
         {
-          "text": "9 rows",
+          "text": "17 rows",
           "right": true,
-          "why": "2 matched pairs + 2 unmatched concerts + 5 never-invited artists = 9 rows."
+          "why": "14 matched pairs + 2 books without a shelf + 1 shelf without a book = 17 rows."
         },
         {
-          "text": "11 rows",
-          "why": "The 2 matched artists are not duplicated as separate unmatched rows."
+          "text": "21 rows",
+          "why": "21 is `16 + 5`: the table sizes added up, as if no row matched."
         },
         {
-          "text": "28 rows",
-          "why": "28 is `4 × 7` (`CROSS JOIN`), not `FULL OUTER JOIN`."
+          "text": "80 rows",
+          "why": "80 is `16 × 5` (`CROSS JOIN`), not `FULL OUTER JOIN`."
         }
       ],
-      "why": "`FULL OUTER JOIN` returns matched pairs (2) plus unmatched rows from both the left (2) and right (5) tables, totaling 9.",
+      "why": "`FULL OUTER JOIN` returns the matched pairs (14) plus the unmatched rows of the left (2) and right (1) tables, totaling 17.",
       "source": "own",
       "sourceRef": "Class10_without_solutions (2).pdf, slides 20–22"
     },
@@ -1170,27 +1170,27 @@
       "kind": "mcq",
       "level": "core",
       "calc": true,
-      "stem": "Shortlist `Artists` has 7 artists and `Concerts` has 4 concerts (every concert's main artist is on the shortlist). How many rows does `Artists a RIGHT JOIN Concerts c ON a.IDARTIST = c.IDMAINARTIST` return?",
+      "stem": "`books` has 16 rows and `shelves` has 5 (two books have `shelf_id = NULL`). How many rows does `exam.shelves s RIGHT JOIN exam.books b ON s.shelf_id = b.shelf_id` return?",
       "options": [
         {
-          "text": "7 rows",
-          "why": "`RIGHT JOIN` preserves the right table (`Concerts`), not `Artists`."
+          "text": "5 rows",
+          "why": "`RIGHT JOIN` preserves the right table (`books`), not `shelves`."
         },
         {
-          "text": "11 rows",
-          "why": "Unmatched artists on the left are dropped by `RIGHT JOIN`."
+          "text": "14 rows",
+          "why": "14 is the inner join; `RIGHT JOIN` also keeps the 2 books without a shelf, with `NULL`s."
         },
         {
-          "text": "4 rows",
+          "text": "16 rows",
           "right": true,
-          "why": "`Concerts` is on the right, and every concert has a main artist, so 4 rows return."
+          "why": "`books` is on the right and every book matches at most one shelf, so each book appears once: 16 rows."
         },
         {
-          "text": "3 rows",
-          "why": "3 is the number of unmatched artists, which are dropped here."
+          "text": "21 rows",
+          "why": "21 is `16 + 5`: the table sizes added up, as if no row matched."
         }
       ],
-      "why": "`RIGHT JOIN` preserves all rows of the second (right) table; since every concert matches, it returns 4 rows.",
+      "why": "`RIGHT JOIN` preserves all rows of the second (right) table; each book matches at most one shelf, so it returns 16 rows.",
       "source": "own",
       "sourceRef": "Class10_without_solutions (2).pdf, slides 16–18"
     },
@@ -1201,25 +1201,25 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "Full database has 15 artists. Only 4 played at edition 3. How many rows does this query return?",
-      "code": "SELECT a.NAME, COUNT(c.IDCONCERT)\nFROM Artists a LEFT JOIN Concerts c\n  ON a.IDARTIST = c.IDMAINARTIST\nWHERE c.IDEDITION = 3\nGROUP BY a.IDARTIST, a.NAME;",
+      "stem": "The full database has 8 authors. Only 5 of them have a book published in 2020 or later (7 such books in all). How many rows does this query return?",
+      "code": "SELECT a.full_name, COUNT(b.book_id)\nFROM exam.authors a LEFT JOIN exam.books b\n  ON a.author_id = b.author_id\nWHERE b.published_year >= 2020\nGROUP BY a.author_id, a.full_name;",
       "options": [
         {
-          "text": "15 rows, with 0 for artists who did not play edition 3",
-          "why": "Because `c.IDEDITION = 3` is in `WHERE`, it runs after the join and removes all `NULL`-padded rows."
+          "text": "8 rows, with 0 for authors without such a book",
+          "why": "Because `b.published_year >= 2020` is in `WHERE`, it runs after the join and removes all `NULL`-padded rows."
         },
         {
           "text": "0 rows, because `LEFT JOIN` and `WHERE` conflict",
           "why": "The query runs without error, but `WHERE` filters out the unmatched rows."
         },
         {
-          "text": "11 rows",
-          "why": "11 is the number of artists who did not play edition 3, which `WHERE` removes."
+          "text": "3 rows",
+          "why": "3 is the number of authors without such a book, which `WHERE` removes."
         },
         {
-          "text": "4 rows",
+          "text": "5 rows",
           "right": true,
-          "why": "Filtering the optional (right) table in `WHERE` turns the `LEFT JOIN` into an `INNER JOIN`, keeping only the 4 artists."
+          "why": "Filtering the optional (right) table in `WHERE` turns the `LEFT JOIN` into an `INNER JOIN`, keeping only the 5 authors."
         }
       ],
       "why": "A condition on the optional (right) table in `WHERE` eliminates `NULL`-padded rows; it belongs in `ON`.",
@@ -1233,24 +1233,24 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "In `SELECT a.NAME, COUNT(*) AS Rows, COUNT(c.IDCONCERT) AS Concerts FROM Artists a LEFT JOIN Concerts c ON a.IDARTIST = c.IDMAINARTIST GROUP BY a.IDARTIST, a.NAME`, what does an artist with 0 concerts show?",
+      "stem": "In `SELECT a.full_name, COUNT(*) AS Lines, COUNT(b.book_id) AS Books FROM exam.authors a LEFT JOIN exam.books b ON a.author_id = b.author_id GROUP BY a.author_id, a.full_name`, what does an author with 0 books show?",
       "options": [
         {
-          "text": "`Rows = 1, Concerts = 0`",
+          "text": "`Lines = 1, Books = 0`",
           "right": true,
-          "why": "`COUNT(*)` counts the `NULL`-padded row as `1`, while `COUNT(c.IDCONCERT)` ignores `NULL` and returns `0`."
+          "why": "`COUNT(*)` counts the `NULL`-padded row as `1`, while `COUNT(b.book_id)` ignores `NULL` and returns `0`."
         },
         {
-          "text": "`Rows = 0, Concerts = 0`",
-          "why": "`LEFT JOIN` produces one `NULL`-padded row for the artist, so `COUNT(*)` is `1`."
+          "text": "`Lines = 0, Books = 0`",
+          "why": "`LEFT JOIN` produces one `NULL`-padded row for the author, so `COUNT(*)` is `1`."
         },
         {
-          "text": "`Rows = 1, Concerts = NULL`",
+          "text": "`Lines = 1, Books = NULL`",
           "why": "`COUNT(column)` returns `0` (not `NULL`) when all values in the group are `NULL`."
         },
         {
-          "text": "`Rows = 1, Concerts = 1`",
-          "why": "`COUNT(c.IDCONCERT)` skips `NULL` values, so it does not count the `NULL`-padded row."
+          "text": "`Lines = 1, Books = 1`",
+          "why": "`COUNT(b.book_id)` skips `NULL` values, so it does not count the `NULL`-padded row."
         }
       ],
       "why": "`COUNT(*)` counts every row including `NULL`-padded outer join rows, whereas `COUNT(col)` skips `NULL`s.",
@@ -1396,27 +1396,27 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Are `SELECT A.IDARTIST, A.NAME FROM Artists A WHERE A.IDARTIST IN (SELECT C.IDMAINARTIST FROM Concerts C ...)` and `SELECT DISTINCT A.IDARTIST, A.NAME FROM Artists A, Concerts C ... WHERE A.IDARTIST = C.IDMAINARTIST ...` equivalent?",
+      "stem": "Are `SELECT A.author_id, A.full_name FROM exam.authors A WHERE A.author_id IN (SELECT B.author_id FROM exam.books B ...)` and `SELECT DISTINCT A.author_id, A.full_name FROM exam.authors A, exam.books B ... WHERE A.author_id = B.author_id ...` equivalent?",
       "options": [
         {
-          "text": "No: the `IN` subquery returns duplicates for artists who played multiple times",
-          "why": "`IN` tests membership on `Artists`, so each artist row is returned at most once."
+          "text": "No: the `IN` subquery returns duplicates for authors with several books",
+          "why": "`IN` tests membership on `authors`, so each author row is returned at most once."
         },
         {
           "text": "Yes: `DISTINCT` removes the duplicates that the join would otherwise produce",
           "right": true,
-          "why": "`IN` evaluates once per artist, and `DISTINCT` on the join removes the extra rows from multiple concerts."
+          "why": "`IN` evaluates once per author, and `DISTINCT` on the join removes the extra rows from several books."
         },
         {
-          "text": "No: `IN` misses artists who played more than once",
+          "text": "No: `IN` misses authors with more than one book",
           "why": "`IN` returns `TRUE` as long as at least one match exists in the subquery."
         },
         {
           "text": "Yes, even without `DISTINCT` on the join",
-          "why": "Without `DISTINCT`, the join lists an artist once per concert they played."
+          "why": "Without `DISTINCT`, the join lists an author once per book they wrote."
         }
       ],
-      "why": "An `IN` subquery over `Artists` and a `JOIN` with `DISTINCT` on `(IDARTIST, NAME)` return the exact same rows.",
+      "why": "An `IN` subquery over `authors` and a `JOIN` with `DISTINCT` on `(author_id, full_name)` return the exact same rows.",
       "source": "own",
       "sourceRef": "Class10_without_solutions (2).pdf, slides 35–36"
     },
@@ -1458,24 +1458,24 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "In SQL Server, `Concerts.DURATION` is an integer column (`SMALLINT`). The average of all 16 durations is mathematically `73.75`. What does `SELECT AVG(DURATION) FROM Concerts` return?",
+      "stem": "In SQL Server, `books.pages` is an `INT` column. The average of all 16 page counts is mathematically `270.625`. What does `SELECT AVG(pages) FROM exam.books` return?",
       "options": [
         {
-          "text": "`73.75`",
+          "text": "`270.625`",
           "why": "In SQL Server, `AVG` of an integer column returns an integer."
         },
         {
-          "text": "`74`",
+          "text": "`271`",
           "why": "SQL Server truncates the integer average toward zero rather than rounding."
         },
         {
-          "text": "`73.8`",
-          "why": "No decimal digits are returned unless the input is converted (e.g., `AVG(DURATION * 1.0)`)."
+          "text": "`270.6`",
+          "why": "No decimal digits are returned unless the input is converted (e.g., `AVG(pages * 1.0)`)."
         },
         {
-          "text": "`73`",
+          "text": "`270`",
           "right": true,
-          "why": "`AVG` on an integer column in SQL Server returns an integer (`73`); use `AVG(DURATION * 1.0)` to get `73.75`."
+          "why": "`AVG` on an integer column in SQL Server returns an integer (`270`); use `AVG(pages * 1.0)` to get `270.625`."
         }
       ],
       "why": "SQL Server's `AVG` preserves integer type on integer columns, truncating fractional parts.",
@@ -1586,10 +1586,10 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "Two artists tie for the most concerts as main artist. What happens if you run `SELECT TOP 1 A.IDARTIST, A.NAME FROM ARTISTS A, CONCERTS C WHERE A.IDARTIST = C.IDMAINARTIST GROUP BY A.IDARTIST, A.NAME ORDER BY COUNT(*) DESC`?",
+      "stem": "Two authors tie for the most books (3 each). What happens if you run `SELECT TOP 1 A.author_id, A.full_name FROM exam.authors A, exam.books B WHERE A.author_id = B.author_id GROUP BY A.author_id, A.full_name ORDER BY COUNT(*) DESC`?",
       "options": [
         {
-          "text": "It returns both tied artists, because `TOP 1` keeps ties by default",
+          "text": "It returns both tied authors, because `TOP 1` keeps ties by default",
           "why": "`TOP 1` without `WITH TIES` returns at most one row."
         },
         {
@@ -1598,10 +1598,10 @@
         },
         {
           "text": "It returns zero rows",
-          "why": "It returns one row, hiding the other tied artist(s)."
+          "why": "It returns one row, hiding the other tied author."
         },
         {
-          "text": "It returns only one of the tied artists, hiding the tie",
+          "text": "It returns only one of the tied authors, hiding the tie",
           "right": true,
           "why": "`TOP 1` cuts off after 1 row; use `TOP 1 WITH TIES`, `>= ALL`, or `MAX` over a derived table to keep ties."
         }
@@ -1617,10 +1617,10 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Which `HAVING` clause correctly returns ALL main artists who share the maximum number of concerts?",
+      "stem": "Which `HAVING` clause correctly returns ALL authors who share the maximum number of books?",
       "options": [
         {
-          "text": "`HAVING COUNT(*) >= ALL (SELECT COUNT(*) FROM CONCERTS GROUP BY IDMAINARTIST)`",
+          "text": "`HAVING COUNT(*) >= ALL (SELECT COUNT(*) FROM exam.books GROUP BY author_id)`",
           "right": true,
           "why": "`>= ALL` keeps every group whose count is greater than or equal to every group's count, preserving ties."
         },
@@ -1629,12 +1629,12 @@
           "why": "SQL Server forbids nesting aggregate functions directly like `MAX(COUNT(*))`."
         },
         {
-          "text": "`HAVING COUNT(*) > ALL (SELECT COUNT(*) FROM CONCERTS GROUP BY IDMAINARTIST)`",
+          "text": "`HAVING COUNT(*) > ALL (SELECT COUNT(*) FROM exam.books GROUP BY author_id)`",
           "why": "No group is strictly greater than itself, so `> ALL` returns 0 rows."
         },
         {
-          "text": "`HAVING COUNT(*) = (SELECT MAX(IDCONCERT) FROM CONCERTS)`",
-          "why": "Comparing a concert count to the maximum `IDCONCERT` is meaningless."
+          "text": "`HAVING COUNT(*) = (SELECT MAX(book_id) FROM exam.books)`",
+          "why": "Comparing a book count to the maximum `book_id` is meaningless."
         }
       ],
       "why": "`HAVING COUNT(*) >= ALL (SELECT COUNT(*) FROM ... GROUP BY ...)` compares each group's count to all group counts and keeps ties.",
@@ -1683,25 +1683,25 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "In `Artists` (15 rows), 2 artists never played a concert. `Concerts.IDINVITEDARTIST` is `NULL` in 11 rows. How many rows does this `DELETE` remove?",
-      "code": "DELETE FROM ARTISTS\nWHERE IDARTIST NOT IN (SELECT IDMAINARTIST FROM CONCERTS)\n  AND IDARTIST NOT IN (SELECT IDINVITEDARTIST FROM CONCERTS);",
+      "stem": "`exam.shelves` has 5 rows, and shelf `C1` holds no book. `exam.books.shelf_id` is `NULL` in 2 rows. How many rows does this `DELETE` remove?",
+      "code": "DELETE FROM exam.shelves\nWHERE shelf_id NOT IN (SELECT shelf_id FROM exam.books);",
       "options": [
         {
-          "text": "2 rows",
-          "why": "Because `IDINVITEDARTIST` contains `NULL`, the second `NOT IN` is never `TRUE`."
+          "text": "1 row",
+          "why": "Only `C1` looks empty, but because `books.shelf_id` contains `NULL`, the `NOT IN` is never `TRUE`, even for `C1`."
         },
         {
-          "text": "4 rows",
-          "why": "Even artists who were never main artist fail the second `NOT IN` when `NULL` is present."
+          "text": "2 rows",
+          "why": "2 is the number of `NULL`s in `books.shelf_id`, not a number of shelves; the `NULL` makes the condition `UNKNOWN`."
         },
         {
           "text": "0 rows",
           "right": true,
-          "why": "`x NOT IN (6, 14, NULL)` expands to `x <> 6 AND x <> 14 AND x <> NULL`, which is `UNKNOWN` (never `TRUE`)."
+          "why": "`shelf_id NOT IN (1, 2, 3, 4, NULL)` expands to `... AND shelf_id <> NULL`, which is `UNKNOWN` (never `TRUE`)."
         },
         {
-          "text": "13 rows",
-          "why": "13 would mean every artist who played was deleted; the `NULL` makes the condition `UNKNOWN` for every row, so nothing is deleted."
+          "text": "4 rows",
+          "why": "4 would mean every shelf in use was deleted; the `NULL` makes the condition `UNKNOWN` for every row, so nothing is deleted."
         }
       ],
       "why": "If a `NOT IN` subquery returns even one `NULL`, `x <> NULL` is `UNKNOWN`, making the entire `NOT IN` never `TRUE`.",
@@ -1750,16 +1750,16 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "How do you fix `WHERE IDARTIST NOT IN (SELECT IDINVITEDARTIST FROM CONCERTS)` when `IDINVITEDARTIST` can be `NULL`?",
+      "stem": "How do you fix `WHERE shelf_id NOT IN (SELECT shelf_id FROM exam.books)` when `books.shelf_id` can be `NULL`?",
       "options": [
         {
-          "text": "Add `WHERE IDINVITEDARTIST IS NOT NULL` inside the subquery",
+          "text": "Add `WHERE shelf_id IS NOT NULL` inside the subquery",
           "right": true,
           "why": "Filtering out `NULL`s inside the subquery ensures `NOT IN` only compares against non-NULL values."
         },
         {
-          "text": "Add `AND IDARTIST IS NOT NULL` to the outer `WHERE` clause only",
-          "why": "The `NULL`s are inside the subquery result, not in `IDARTIST`."
+          "text": "Add `AND shelf_id IS NOT NULL` to the outer `WHERE` clause only",
+          "why": "The `NULL`s are inside the subquery result, not in the `shelf_id` of `shelves`."
         },
         {
           "text": "Replace `NOT IN` with `<> ALL`",
@@ -1781,10 +1781,10 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "You insert a new row into `EDITIONS` (which has an `IDENTITY` column `IDEDITION`) and immediately want to use that generated ID in an `INSERT INTO CONCERTS`. What should you use?",
+      "stem": "You insert a new row into `exam.members` (which has an `IDENTITY` column `member_id`) and immediately want to use that generated id in an `INSERT INTO exam.loans`. What should you use?",
       "options": [
         {
-          "text": "`(SELECT MAX(IDEDITION) + 1 FROM EDITIONS)`",
+          "text": "`(SELECT MAX(member_id) + 1 FROM exam.members)`",
           "why": "Another session could insert concurrently, and `+ 1` would be wrong after the row was already inserted."
         },
         {
@@ -1793,7 +1793,7 @@
           "why": "`SCOPE_IDENTITY()` returns the last `IDENTITY` value generated by your session in the current scope."
         },
         {
-          "text": "`IDENT_CURRENT('EDITIONS')`",
+          "text": "`IDENT_CURRENT('exam.members')`",
           "why": "`IDENT_CURRENT` returns the last `IDENTITY` across *all* sessions, which is unsafe under concurrency."
         },
         {
@@ -1812,18 +1812,18 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "In `INSERT INTO CONCERTS (IDEDITION, IDMAINARTIST, STARTDATETIME, DURATION) VALUES (5, 16, '2024-08-11 18:00', 60)`, what happens to omitted columns `IDSTAGE` (nullable, no default) and a `NOT NULL` column with no default?",
+      "stem": "In `INSERT INTO exam.books (title, author_id, pages) VALUES (N'Atlas', 3, 120)`, what happens to the omitted columns `shelf_id` (nullable, no default) and `price` (`NOT NULL`, no default)?",
       "options": [
         {
-          "text": "`IDSTAGE` gets `0`, and the `NOT NULL` column gets an empty string `''` automatically",
-          "why": "SQL Server never invents `0` or `''` for omitted columns."
+          "text": "`shelf_id` gets `0`, and `price` gets `0.00` automatically",
+          "why": "SQL Server never invents `0` or `0.00` for omitted columns."
         },
         {
           "text": "Both get `NULL`, so the `INSERT` succeeds silently",
           "why": "A `NOT NULL` column without a `DEFAULT` cannot receive `NULL`, so omitting it fails."
         },
         {
-          "text": "`IDSTAGE` gets `NULL`; the `NOT NULL` column without a `DEFAULT` raises an error",
+          "text": "`shelf_id` gets `NULL`; `price`, `NOT NULL` without a `DEFAULT`, raises an error",
           "right": true,
           "why": "Omitted columns receive their `DEFAULT` or `NULL`; if `NOT NULL` with no `DEFAULT`, `INSERT` fails."
         },
@@ -1843,14 +1843,14 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "What is true about `SELECT * INTO CONCERTS_BACKUP FROM CONCERTS` in SQL Server?",
+      "stem": "What is true about `SELECT * INTO exam.books_backup FROM exam.books` in SQL Server?",
       "options": [
         {
           "text": "It copies all rows, primary keys, and foreign keys",
           "why": "`SELECT ... INTO` does not copy keys, foreign keys, or indexes."
         },
         {
-          "text": "It silently appends the new rows to `CONCERTS_BACKUP` if that table already exists",
+          "text": "It silently appends the new rows to `books_backup` if that table already exists",
           "why": "`SELECT ... INTO` creates a new table and fails if the table already exists."
         },
         {
@@ -1905,27 +1905,27 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "`CONCERTS` has an `IDENTITY` primary key (`IDCONCERT`) currently at `16`. Compare `DELETE FROM CONCERTS` (no `WHERE`) vs `TRUNCATE TABLE CONCERTS`. What `IDCONCERT` does the next inserted concert get?",
+      "stem": "`exam.log` has an `IDENTITY` primary key (`log_id`), and five rows have been logged so far (the last `log_id` is `5`). Compare `DELETE FROM exam.log` (no `WHERE`) vs `TRUNCATE TABLE exam.log`. What `log_id` does the next logged row get?",
       "options": [
         {
-          "text": "`1` after `DELETE`; `17` after `TRUNCATE`",
+          "text": "`1` after `DELETE`; `6` after `TRUNCATE`",
           "why": "It is the opposite: `TRUNCATE` resets `IDENTITY`, while `DELETE` preserves the counter."
         },
         {
-          "text": "`17` after `DELETE`; `1` after `TRUNCATE`",
+          "text": "`6` after `DELETE`; `1` after `TRUNCATE`",
           "right": true,
-          "why": "`DELETE` carries on the `IDENTITY` counter (`17`), whereas `TRUNCATE TABLE` restarts `IDENTITY` (`1`)."
+          "why": "`DELETE` carries on the `IDENTITY` counter (`6`), whereas `TRUNCATE TABLE` restarts `IDENTITY` (`1`)."
         },
         {
           "text": "`1` after both `DELETE` and `TRUNCATE`",
           "why": "`DELETE` does not reset the `IDENTITY` seed."
         },
         {
-          "text": "`17` after both `DELETE` and `TRUNCATE`",
+          "text": "`6` after both `DELETE` and `TRUNCATE`",
           "why": "`TRUNCATE TABLE` resets the `IDENTITY` counter back to its seed."
         }
       ],
-      "why": "`DELETE` preserves the `IDENTITY` counter (`17`), while `TRUNCATE TABLE` resets it (`1`).",
+      "why": "`DELETE` preserves the `IDENTITY` counter (`6`), while `TRUNCATE TABLE` resets it (`1`).",
       "source": "own",
       "sourceRef": "Class11.pdf, slide 31"
     },
@@ -1967,22 +1967,22 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "Which SQL Server syntax deletes rows from `CONCERTS` by joining directly to `EDITIONS` and `CITIES`?",
+      "stem": "Which SQL Server syntax deletes rows from `exam.loans` by joining directly to `exam.books` and `exam.authors`?",
       "options": [
         {
-          "text": "`DELETE FROM CONCERTS JOIN EDITIONS ... WHERE ...`",
+          "text": "`DELETE FROM exam.loans JOIN exam.books ... WHERE ...`",
           "why": "In SQL Server, the target table appears after `DELETE` and the joined tables go in a `FROM` clause."
         },
         {
-          "text": "`DELETE WHERE CI.CITY = 'Lisboa' FROM CONCERTS C JOIN ...`",
+          "text": "`DELETE WHERE A.country = N'Sweden' FROM exam.loans L JOIN ...`",
           "why": "`WHERE` must come after `FROM`."
         },
         {
-          "text": "`DELETE CONCERTS C JOIN EDITIONS E ... WHERE CI.CITY = 'Lisboa'`",
+          "text": "`DELETE exam.loans L JOIN exam.books B ... WHERE A.country = N'Sweden'`",
           "why": "The `FROM` keyword is required before the joined tables."
         },
         {
-          "text": "`DELETE C FROM CONCERTS C JOIN EDITIONS E ON C.IDEDITION = E.IDEDITION JOIN CITIES CI ON E.IDCITY = CI.IDCITY WHERE CI.CITY = 'Lisboa'`",
+          "text": "`DELETE L FROM exam.loans L JOIN exam.books B ON L.book_id = B.book_id JOIN exam.authors A ON B.author_id = A.author_id WHERE A.country = N'Sweden'`",
           "right": true,
           "why": "SQL Server supports `DELETE <alias> FROM <tables> WHERE <condition>` for joined deletes."
         }
@@ -1998,19 +1998,19 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "Concert 11 has `IDMAINARTIST = 1` and `IDINVITEDARTIST = 14`. After running `UPDATE CONCERTS SET IDMAINARTIST = IDINVITEDARTIST, IDINVITEDARTIST = IDMAINARTIST WHERE IDCONCERT = 11`, what are the new values?",
+      "stem": "In a table `t(id, a, b)`, the row with `id = 11` has `a = 1` and `b = 14`. After running `UPDATE t SET a = b, b = a WHERE id = 11`, what are the new values?",
       "options": [
         {
-          "text": "`IDMAINARTIST = 14, IDINVITEDARTIST = 1`",
+          "text": "`a = 14, b = 1`",
           "right": true,
           "why": "All expressions in `SET` read the row's values from *before* the update, so the two columns swap cleanly."
         },
         {
-          "text": "`IDMAINARTIST = 14, IDINVITEDARTIST = 14`",
+          "text": "`a = 14, b = 14`",
           "why": "SQL `UPDATE` evaluates all right-hand expressions simultaneously using pre-update values, not sequentially."
         },
         {
-          "text": "`IDMAINARTIST = 1, IDINVITEDARTIST = 1`",
+          "text": "`a = 1, b = 1`",
           "why": "Neither column keeps `1` for both; they swap values."
         },
         {
@@ -2029,7 +2029,7 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Why use a single `UPDATE CONCERTS SET DURATION = DURATION + CASE WHEN DURATION > 80 THEN 20 ELSE 10 END` instead of two separate `UPDATE` statements (`> 80` then `<= 80`)?",
+      "stem": "Why use a single `UPDATE exam.books SET pages = pages + CASE WHEN pages > 300 THEN 20 ELSE 10 END` instead of two separate `UPDATE` statements (`pages <= 300` first, then `pages > 300`)?",
       "options": [
         {
           "text": "Because SQL Server only allows one `UPDATE` per transaction",
@@ -2038,11 +2038,11 @@
         {
           "text": "Because a row changed by the first `UPDATE` could also match the second one",
           "right": true,
-          "why": "If a 70-min concert becomes 80 or a 75-min concert becomes 85, the second `UPDATE` could add to it again; `CASE` evaluates once per row."
+          "why": "A 300-page book becomes 310 after the first `UPDATE` and then matches `pages > 300`, so it would get 20 more; `CASE` evaluates once per row."
         },
         {
           "text": "Because `UPDATE` without `CASE` cannot refer to the old value of a column in `SET`",
-          "why": "`SET DURATION = DURATION + 10` works fine without `CASE`."
+          "why": "`SET pages = pages + 10` works fine without `CASE`."
         },
         {
           "text": "Because `CASE` automatically wraps the update in a `TRY/CATCH`",
@@ -2091,18 +2091,18 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "In `UPDATE CONCERTS SET IDINVITEDARTIST = (SELECT IDARTIST FROM ARTISTS WHERE NAME = 'Ana Lua Caiano') WHERE IDINVITEDARTIST IS NULL`, what happens if the subquery in `SET` returns more than one row?",
+      "stem": "In `UPDATE exam.loans SET member_id = (SELECT member_id FROM exam.members WHERE city = N'Lisbon') WHERE member_id IS NULL`, what happens if the subquery in `SET` returns more than one row?",
       "options": [
         {
           "text": "SQL Server picks the first row",
           "why": "A scalar subquery in `SET` does not silently pick one row."
         },
         {
-          "text": "`IDINVITEDARTIST` is set to `NULL`",
+          "text": "`member_id` is set to `NULL`",
           "why": "`NULL` is used when the subquery returns 0 rows, not multiple rows."
         },
         {
-          "text": "Each matched concert gets a different artist",
+          "text": "Each matched loan gets a different member",
           "why": "A scalar subquery must return a single value."
         },
         {
@@ -2122,7 +2122,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "An `INSERT INTO CONCERTS ... SELECT ...` attempts to insert 4 rows: 2 rows have valid `IDMAINARTIST` values (11, 15) and 2 rows have non-existent `IDMAINARTIST` values (17, 19). How many rows are added to `CONCERTS`?",
+      "stem": "An `INSERT INTO exam.loans ... SELECT ...` attempts to insert 4 rows: 2 rows have valid `book_id` values (11, 15) and 2 rows have non-existent `book_id` values (17, 19). How many rows are added to `loans`?",
       "options": [
         {
           "text": "0 rows",
@@ -2135,11 +2135,11 @@
         },
         {
           "text": "4 rows",
-          "why": "Foreign key `FK_CONCERTS_MAIN` rejects artists 17 and 19."
+          "why": "Foreign key `FK_loans_books` rejects books 17 and 19, so those rows cannot be added."
         },
         {
-          "text": "2 rows, with `IDMAINARTIST` set to `NULL` for the other 2",
-          "why": "SQL Server does not alter invalid foreign keys to `NULL` on insert."
+          "text": "2 rows, with `book_id` set to `NULL` for the other 2",
+          "why": "SQL Server does not alter invalid foreign keys to `NULL` on insert (and `loans.book_id` is `NOT NULL`)."
         }
       ],
       "why": "Every DML statement in SQL Server is atomic: if one row breaks a constraint, the whole statement is rolled back.",
@@ -2184,7 +2184,7 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "Why does SQL Server reject adding `ON DELETE CASCADE` to a second foreign key between `CONCERTS` and `ARTISTS` (`FK_CONCERTS_MAIN` and `FK_CONCERTS_INVITED`)?",
+      "stem": "Suppose `exam.loans` also had a `guarantor_id` column, with two foreign keys to `exam.members` (`FK_loans_member` and `FK_loans_guarantor`). Why does SQL Server reject giving `ON DELETE CASCADE` to both?",
       "options": [
         {
           "text": "SQL Server does not support `ON DELETE CASCADE` on integer columns",
@@ -2215,15 +2215,15 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "In SQL Server, `CITIES.CITY` allows `NULL` and has `CONSTRAINT UQ_CITIES_CITY UNIQUE (CITY)`. You insert `(1, NULL)`, which succeeds. What happens if you run `INSERT INTO CITIES (IDCOUNTRY, CITY) VALUES (1, NULL)` a second time?",
+      "stem": "In SQL Server, `exam.members.email` allows `NULL` and has `CONSTRAINT UQ_members_email UNIQUE (email)`. One member already has `email = NULL`. What happens if you insert a second member with `email = NULL`?",
       "options": [
         {
           "text": "Inserted: `NULL` is never equal to another `NULL`, so there is no duplicate key",
           "why": "Standard SQL allows multiple `NULL`s in a `UNIQUE` column, but SQL Server does not."
         },
         {
-          "text": "Rejected: `CITY` cannot be `NULL` in a `UNIQUE` column",
-          "why": "The first `(1, NULL)` succeeded; `UNIQUE` allows one `NULL`."
+          "text": "Rejected: `email` cannot be `NULL` in a `UNIQUE` column",
+          "why": "The first `NULL` row is already stored; `UNIQUE` allows one `NULL`."
         },
         {
           "text": "Inserted, and the first `NULL` row is overwritten",
@@ -2232,7 +2232,7 @@
         {
           "text": "Rejected: SQL Server allows at most one `NULL` per `UNIQUE` constraint",
           "right": true,
-          "why": "Unlike the SQL standard, SQL Server treats a second `NULL` as a duplicate key unless you use a filtered unique index (`WHERE CITY IS NOT NULL`)."
+          "why": "Unlike the SQL standard, SQL Server treats a second `NULL` as a duplicate key unless you use a filtered unique index (`WHERE email IS NOT NULL`)."
         }
       ],
       "why": "SQL Server allows only one `NULL` in a `UNIQUE` constraint; use a filtered unique index (`WHERE col IS NOT NULL`) to allow multiple `NULL`s.",
@@ -2246,15 +2246,15 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "Table `CONCERTS` has `CHECK (IDINVITEDARTIST <> IDMAINARTIST)`. What happens when you insert a concert with `IDINVITEDARTIST = NULL` and `IDMAINARTIST = 7`?",
+      "stem": "Table `exam.loans` has `CHECK (returned_at >= loaned_at)`. What happens when you insert a loan with `returned_at = NULL` and `loaned_at = '2026-07-01'`?",
       "options": [
         {
-          "text": "Accepted: `NULL <> 7` is `UNKNOWN`, and `CHECK` only rejects `FALSE`",
+          "text": "Accepted: `NULL >= '2026-07-01'` is `UNKNOWN`, and `CHECK` only rejects `FALSE`",
           "right": true,
           "why": "Unlike `WHERE` (which requires `TRUE`), a `CHECK` constraint only rejects rows where the condition evaluates to `FALSE`."
         },
         {
-          "text": "Rejected: `NULL <> 7` is not `TRUE`, so the `CHECK` condition is not satisfied",
+          "text": "Rejected: `NULL >= '2026-07-01'` is not `TRUE`, so the `CHECK` condition is not satisfied",
           "why": "`WHERE` drops `UNKNOWN`, but `CHECK` accepts both `TRUE` and `UNKNOWN`."
         },
         {
@@ -2262,8 +2262,8 @@
           "why": "`WITH NOCHECK` only skips checking existing rows on `ALTER TABLE`, not new `INSERT`s."
         },
         {
-          "text": "Accepted only if `IDMAINARTIST` is also `NULL`",
-          "why": "Any `UNKNOWN` result passes `CHECK`, even when `IDMAINARTIST = 7`."
+          "text": "Accepted only if `loaned_at` is also `NULL`",
+          "why": "Any `UNKNOWN` result passes `CHECK`, whatever `loaned_at` holds."
         }
       ],
       "why": "A `CHECK` constraint rejects only `FALSE`; `UNKNOWN` (from `NULL`) is accepted unless `NOT NULL` is also declared.",
@@ -2308,29 +2308,30 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "In `FESTIVALS <- EDITIONS <- CONCERTS`, `EDITIONS` has `ON DELETE CASCADE` to `FESTIVALS`, while `CONCERTS` has `ON DELETE NO ACTION` to `EDITIONS`. You run `DELETE FROM FESTIVALS WHERE NAME = 'Rock in Rio'` (which has 1 edition and 3 concerts). What happens?",
+      "stem": "In the chain below, `imprints` has `ON DELETE CASCADE` to `publishers`, while `titles` has `ON DELETE NO ACTION` to `imprints`. You run `DELETE FROM publishers WHERE publisher_id = 1` (publisher 1 has 1 imprint with 3 titles). What happens?",
       "options": [
         {
-          "text": "The festival and its edition are deleted; the 3 concerts remain",
-          "why": "That would leave orphan concerts pointing to a deleted edition, violating referential integrity."
+          "text": "The publisher and its imprint are deleted; the 3 titles remain",
+          "why": "That would leave orphan titles pointing to a deleted imprint, violating referential integrity."
         },
         {
-          "text": "The festival, edition, and all 3 concerts are deleted",
-          "why": "`CONCERTS` has `ON DELETE NO ACTION`, so it does not cascade."
+          "text": "The publisher, imprint, and all 3 titles are deleted",
+          "why": "`titles` has `ON DELETE NO ACTION`, so it does not cascade."
         },
         {
           "text": "Error: nothing is deleted (the entire statement is rolled back)",
           "right": true,
-          "why": "The `DELETE` and its cascades form one atomic statement; when the cascade hits `NO ACTION` on `CONCERTS`, everything rolls back."
+          "why": "The `DELETE` and its cascades form one atomic statement; when the cascade hits `NO ACTION` on `titles`, everything rolls back."
         },
         {
-          "text": "The festival is deleted, and `EDITIONS.IDFESTIVAL` is set to `NULL`",
-          "why": "`EDITIONS` has `ON DELETE CASCADE`, not `SET NULL`."
+          "text": "The publisher is deleted, and `imprints.publisher_id` is set to `NULL`",
+          "why": "`imprints` has `ON DELETE CASCADE`, not `SET NULL`."
         }
       ],
       "why": "A `DELETE` and all its cascades execute as one atomic statement; if any step hits `NO ACTION`, the whole statement rolls back.",
       "source": "own",
-      "sourceRef": "Class12_without_solutions.pdf, slides 23–25"
+      "sourceRef": "Class12_without_solutions.pdf, slides 23–25",
+      "code": "CREATE TABLE publishers (publisher_id INT PRIMARY KEY);\nCREATE TABLE imprints (\n  imprint_id INT PRIMARY KEY,\n  publisher_id INT REFERENCES publishers ON DELETE CASCADE);\nCREATE TABLE titles (\n  title_id INT PRIMARY KEY,\n  imprint_id INT REFERENCES imprints ON DELETE NO ACTION);"
     },
     {
       "id": "dbms-l12-005",
@@ -2433,25 +2434,25 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "Before the loop below, `AVG(DURATION) = 73` and `MAX(DURATION) = 120`. What is `MAX(DURATION)` after the loop finishes?",
-      "code": "WHILE (SELECT AVG(DURATION) FROM CONCERTS) < 90\nBEGIN\n  UPDATE CONCERTS SET DURATION = DURATION + 10;\n  IF (SELECT MAX(DURATION) FROM CONCERTS) > 130\n    BREAK;\n  ELSE\n    CONTINUE;\nEND",
+      "stem": "Before the loop below, `AVG(pages) = 270` and `MAX(pages) = 410` in `exam.books`. What is `MAX(pages)` after the loop finishes?",
+      "code": "WHILE (SELECT AVG(pages) FROM exam.books) < 300\nBEGIN\n  UPDATE exam.books SET pages = pages + 10;\n  IF (SELECT MAX(pages) FROM exam.books) > 420\n    BREAK;\n  ELSE\n    CONTINUE;\nEND",
       "options": [
         {
-          "text": "`130` (because `BREAK` undoes the second `UPDATE`)",
+          "text": "`420` (because `BREAK` undoes the second `UPDATE`)",
           "why": "`BREAK` exits the loop; it does not roll back any `UPDATE` already executed."
         },
         {
-          "text": "`120` (because the loop never runs)",
-          "why": "`AVG` is `73 < 90`, so the loop enters."
+          "text": "`410` (because the loop never runs)",
+          "why": "`AVG` is `270 < 300`, so the loop enters."
         },
         {
-          "text": "`140`",
+          "text": "`430`",
           "right": true,
-          "why": "Iteration 1: `AVG=73 -> 83`, `MAX=130` (not `> 130`). Iteration 2: `AVG=83 -> 93`, `MAX=140 > 130`, then `BREAK`."
+          "why": "Iteration 1: `AVG=270 -> 280`, `MAX=420` (not `> 420`). Iteration 2: `AVG=280 -> 290`, `MAX=430 > 420`, then `BREAK`."
         },
         {
-          "text": "`150`",
-          "why": "The loop breaks as soon as `MAX` reaches `140` (`> 130`)."
+          "text": "`440`",
+          "why": "The loop breaks as soon as `MAX` reaches `430` (`> 420`), although `AVG` is still below `300`."
         }
       ],
       "why": "`BREAK` leaves the `WHILE` loop without rolling back DML statements executed in that iteration.",
@@ -2496,10 +2497,10 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "You want to write `SELECT NAME, <routine>(IDARTIST) AS LEVEL FROM ARTISTS ORDER BY LEVEL` in a single query. What must `<routine>` be?",
+      "stem": "You want to write `SELECT full_name, <routine>(member_id) AS LEVEL FROM exam.members ORDER BY LEVEL` in a single query. What must `<routine>` be?",
       "options": [
         {
-          "text": "A scalar function (called with its schema, e.g. `dbo.ArtistLevel(IDARTIST)`)",
+          "text": "A scalar function (called with its schema, e.g. `dbo.MemberLevel(member_id)`)",
           "right": true,
           "why": "Only functions can be called inline inside `SELECT`, `WHERE`, or `ORDER BY`; procedures are called with `EXEC`."
         },
@@ -2512,7 +2513,7 @@
           "why": "Stored procedures can only be called with `EXEC`, not inside `SELECT`."
         },
         {
-          "text": "An `AFTER SELECT` trigger attached to `ARTISTS`",
+          "text": "An `AFTER SELECT` trigger attached to `members`",
           "why": "SQL Server has no `SELECT` triggers; triggers only fire on `INSERT`, `UPDATE`, or `DELETE`."
         }
       ],
@@ -2558,23 +2559,23 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Given `CREATE PROCEDURE CountConcerts @Festival nvarchar(50), @Total int OUTPUT AS ...`, how do you call it and capture `@Total` into `@n`?",
+      "stem": "Given `CREATE PROCEDURE CountLoans @City nvarchar(50), @Total int OUTPUT AS ...`, how do you call it and capture `@Total` into `@n`?",
       "options": [
         {
-          "text": "`EXEC CountConcerts N'Bons Sons', @n;`",
+          "text": "`EXEC CountLoans N'Lisbon', @n;`",
           "why": "Omitting `OUTPUT` in the `EXEC` call leaves `@n` unchanged (`NULL`)."
         },
         {
-          "text": "`SELECT @n = CountConcerts(N'Bons Sons');`",
+          "text": "`SELECT @n = CountLoans(N'Lisbon');`",
           "why": "Procedures cannot be called as functions in `SELECT`."
         },
         {
-          "text": "`EXEC CountConcerts N'Bons Sons', @n OUTPUT;`",
+          "text": "`EXEC CountLoans N'Lisbon', @n OUTPUT;`",
           "right": true,
           "why": "`OUTPUT` must be written both in the procedure definition and in the `EXEC` call."
         },
         {
-          "text": "`CALL CountConcerts(N'Bons Sons', OUT @n);`",
+          "text": "`CALL CountLoans(N'Lisbon', OUT @n);`",
           "why": "T-SQL uses `EXEC` and `OUTPUT`, not `CALL` or `OUT`."
         }
       ],
@@ -2682,7 +2683,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "`CONCERTS` has an `AFTER UPDATE` trigger. You run `UPDATE CONCERTS SET DURATION = DURATION + 10 WHERE IDEDITION = 3` (which matches 4 concerts). How many times does the trigger execute?",
+      "stem": "`exam.loans` has an `AFTER UPDATE` trigger. You run `UPDATE exam.loans SET due_on = DATEADD(day, 7, due_on) WHERE member_id = 1` (which matches 4 loans). How many times does the trigger execute?",
       "options": [
         {
           "text": "4 times, once per updated row",
@@ -2713,11 +2714,11 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "Edition 4 has 3 concerts. What happens when `UPDATE CONCERTS SET DURATION = DURATION + 10 WHERE IDEDITION = 4` fires this trigger?",
-      "code": "CREATE OR ALTER TRIGGER tr_concerts_log ON CONCERTS AFTER UPDATE AS\nBEGIN\n  DECLARE @id numeric, @old smallint, @new smallint;\n  SELECT @id = IDCONCERT, @new = DURATION FROM inserted;\n  SELECT @old = DURATION FROM deleted WHERE IDCONCERT = @id;\n  INSERT INTO CONCERT_CHANGES (IDCONCERT, OLD_DURATION, NEW_DURATION)\n  VALUES (@id, @old, @new);\nEND;",
+      "stem": "Member 3 has 3 loans. What happens when `UPDATE exam.loans SET due_on = DATEADD(day, 7, due_on) WHERE member_id = 3` fires this trigger?",
+      "code": "CREATE OR ALTER TRIGGER tr_loans_log ON exam.loans AFTER UPDATE AS\nBEGIN\n  DECLARE @id int, @old date, @new date;\n  SELECT @id = loan_id, @new = due_on FROM inserted;\n  SELECT @old = due_on FROM deleted WHERE loan_id = @id;\n  INSERT INTO exam.log (event, note)\n  VALUES ('due_on', CONCAT('loan ', @id, ': ', @old, ' -> ', @new));\nEND;",
       "options": [
         {
-          "text": "It logs all 3 concerts",
+          "text": "It logs all 3 loans",
           "why": "Assigning columns to scalar variables (`SELECT @id = ... FROM inserted`) only keeps one row."
         },
         {
@@ -2726,12 +2727,12 @@
         },
         {
           "text": "It logs 0 rows",
-          "why": "It inserts 1 row into `CONCERT_CHANGES`, missing the other 2 concerts."
+          "why": "It inserts 1 row into `exam.log`, missing the other 2 loans."
         },
         {
-          "text": "It silently logs only 1 of the 3 concerts",
+          "text": "It silently logs only 1 of the 3 loans",
           "right": true,
-          "why": "`SELECT @var = col FROM inserted` overwrites the scalar variable per row and keeps only one arbitrary concert."
+          "why": "`SELECT @var = col FROM inserted` overwrites the scalar variable per row and keeps only one arbitrary loan."
         }
       ],
       "why": "Using scalar variables (`SELECT @id = ... FROM inserted`) in a trigger is a silent bug on multi-row statements; use `INSERT ... SELECT` over `inserted`/`deleted`.",
@@ -2841,21 +2842,21 @@
       "stem": "Which business rule MUST be enforced with a trigger rather than a `CHECK` or `FOREIGN KEY` constraint?",
       "options": [
         {
-          "text": "A concert lasts between 15 and 240 minutes",
-          "why": "This checks columns of a single row, which is a `CHECK` constraint."
+          "text": "A fine is never negative",
+          "why": "This checks one column of a single row, which is a `CHECK` constraint."
         },
         {
-          "text": "Every concert's `IDEDITION` must exist in the `EDITIONS` table of the festival",
+          "text": "Every loan's `book_id` must exist in the `books` table",
           "why": "This is a `FOREIGN KEY` constraint."
         },
         {
-          "text": "Every artist must have a unique name",
+          "text": "Every shelf must have a unique label",
           "why": "Uniqueness is enforced by a `UNIQUE` constraint."
         },
         {
-          "text": "An artist plays at most 2 concerts in the same edition",
+          "text": "A member has at most 3 loans out (not yet returned) at the same time",
           "right": true,
-          "why": "Counting other rows in `CONCERTS` spans multiple rows, so a constraint cannot express it and a trigger is needed."
+          "why": "Counting other rows in `loans` spans multiple rows, so a constraint cannot express it and a trigger is needed."
         }
       ],
       "why": "Use constraints for single-row rules, uniqueness, and FKs; use triggers for multi-row/multi-table rules, derived values, logs, and manual cascades.",
@@ -3024,19 +3025,19 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "`RECURSIVE_TRIGGERS` is `OFF` (SQL Server default). An `AFTER INSERT` trigger splits any concert `> 120` minutes into `120` minutes and inserts the remainder as a new concert. You insert a `400`-minute concert. What ends up in `CONCERTS`?",
+      "stem": "`RECURSIVE_TRIGGERS` is `OFF` (SQL Server default). An `AFTER INSERT` trigger on `exam.books` splits any book of more than `300` pages into `300` pages and inserts the remainder as a new book (same title, author and price). You insert a `700`-page book. What ends up in `books` for that title?",
       "options": [
         {
-          "text": "One concert of `400` minutes",
+          "text": "One book of `700` pages",
           "why": "The trigger still runs once for the user's `INSERT`."
         },
         {
-          "text": "Two concerts: `120` and `280` minutes",
+          "text": "Two books: `300` and `400` pages",
           "right": true,
-          "why": "The trigger runs once (cutting 400 to 120 and inserting 280), and because `RECURSIVE_TRIGGERS` is `OFF`, the 280-min `INSERT` does not fire the trigger again."
+          "why": "The trigger runs once (cutting 700 to 300 and inserting 400), and because `RECURSIVE_TRIGGERS` is `OFF`, the 400-page `INSERT` does not fire the trigger again."
         },
         {
-          "text": "Four concerts: `120`, `120`, `120`, and `40` minutes",
+          "text": "Three books: `300`, `300`, and `100` pages",
           "why": "That only happens when `RECURSIVE_TRIGGERS` is `ON`."
         },
         {
@@ -3117,10 +3118,10 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Which SQL statement enables recursive triggers on database `music_festivals`?",
+      "stem": "Which SQL statement enables recursive triggers on database `library`?",
       "options": [
         {
-          "text": "`ALTER DATABASE music_festivals SET RECURSIVE_TRIGGERS ON;`",
+          "text": "`ALTER DATABASE library SET RECURSIVE_TRIGGERS ON;`",
           "right": true,
           "why": "`RECURSIVE_TRIGGERS` is a database option (`OFF` by default), enabled via `ALTER DATABASE ... SET RECURSIVE_TRIGGERS ON`."
         },
@@ -3161,7 +3162,7 @@
         },
         {
           "text": "A virtual view cannot join tables; a materialized view can",
-          "why": "Virtual views can join multiple tables (e.g., `v_artists_festivals`)."
+          "why": "Virtual views can join multiple tables (e.g., `v_member_books`)."
         },
         {
           "text": "A virtual view is dropped automatically after one query",
@@ -3222,7 +3223,7 @@
         },
         {
           "text": "It cannot be used with `GROUP BY` or aggregate functions",
-          "why": "CTEs commonly contain `GROUP BY` and aggregates (e.g., `TotalFestivals`, `AvgFestivals`)."
+          "why": "CTEs commonly contain `GROUP BY` and aggregates (e.g., `TotalLoans`, `AvgLoans`)."
         },
         {
           "text": "It exists for one query only, and a later `WITH` view can use an earlier one",
@@ -3241,10 +3242,10 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "In `v_artists_festivals` (which uses `UNION` between main-artist concerts and invited-artist concerts), why does an artist who played both roles at the same festival appear only once?",
+      "stem": "In `v_member_books` (which uses `UNION` between the books a member borrowed and the books a member reviewed), why does a member who borrowed and reviewed the same book appear only once?",
       "options": [
         {
-          "text": "`UNION` eliminates duplicate `(ARTIST, FESTIVAL)` rows",
+          "text": "`UNION` eliminates duplicate `(MEMBER, BOOK)` rows",
           "right": true,
           "why": "`UNION` uses set semantics and removes duplicates; `UNION ALL` would keep them."
         },
@@ -3272,24 +3273,24 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "View `v_lineup_bons_sons` joins `CONCERTS`, `ARTISTS`, `STAGES`, `EDITIONS`, and `FESTIVALS` (all columns, no `DISTINCT` or `GROUP BY`). Why does `UPDATE v_lineup_bons_sons SET DURATION = 80 WHERE IDCONCERT = 1` succeed while `DELETE FROM v_lineup_bons_sons WHERE EDITIONNR = 1` fails with Msg 4405?",
+      "stem": "View `v_loan_details` joins `exam.loans`, `exam.members`, `exam.books` and `exam.authors` (every column renamed so none repeats, no `DISTINCT` or `GROUP BY`). Why does `UPDATE v_loan_details SET fine = 5 WHERE loan_id = 1` succeed while `DELETE FROM v_loan_details WHERE title = N'The Salt Road'` fails with Msg 4405?",
       "options": [
         {
           "text": "`DELETE` is never allowed on any view in SQL Server, whatever its definition is",
           "why": "`DELETE` works on single-table updatable views, or any view with an `INSTEAD OF DELETE` trigger."
         },
         {
-          "text": "The `UPDATE` touches one base table (`CONCERTS`); the `DELETE` touches several",
+          "text": "The `UPDATE` touches one base table (`loans`); the `DELETE` touches several",
           "right": true,
           "why": "Without an `INSTEAD OF` trigger, a view modification is only allowed when it affects a single base table."
         },
         {
-          "text": "`EDITIONNR` is not in the `CONCERTS` table, so `WHERE` fails",
-          "why": "`EDITIONNR` is in the view; the error is specifically that `DELETE` affects multiple base tables."
+          "text": "`title` is not in the `loans` table, so `WHERE` fails",
+          "why": "`title` is in the view; the error is specifically that `DELETE` affects multiple base tables."
         },
         {
-          "text": "`UPDATE` only works because `DURATION` is an integer",
-          "why": "Data type is irrelevant; it works because only `CONCERTS` is modified."
+          "text": "`UPDATE` only works because `fine` is numeric",
+          "why": "Data type is irrelevant; it works because only `loans` is modified."
         }
       ],
       "why": "A modification through a view without an `INSTEAD OF` trigger is only permitted if it affects a single base table (and has no `DISTINCT`, `GROUP BY`, aggregates, or `UNION`).",
@@ -3303,18 +3304,18 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "You create an `INSTEAD OF DELETE` trigger on view `v_edition_summary (IDEDITION, FESTIVAL, EDITIONNR, NR_CONCERTS, TOTAL_MINUTES)` to delete all concerts of that edition. Inside the trigger, what columns does the `deleted` table have?",
+      "stem": "You create an `INSTEAD OF DELETE` trigger on view `v_book_summary (book_id, title, author, loan_count, total_fines)` to delete all loans of that book. Inside the trigger, what columns does the `deleted` table have?",
       "options": [
         {
-          "text": "Only `IDEDITION`, because it is the primary key of the underlying base table",
+          "text": "Only `book_id`, because it is the primary key of the underlying base table",
           "why": "`deleted` has all columns of the view, not just the key."
         },
         {
-          "text": "All columns of `CONCERTS`",
-          "why": "The trigger is attached to the view `v_edition_summary`, not to `CONCERTS`."
+          "text": "All columns of `loans`",
+          "why": "The trigger is attached to the view `v_book_summary`, not to `loans`."
         },
         {
-          "text": "The columns of `v_edition_summary`, not those of the base tables",
+          "text": "The columns of `v_book_summary`, not those of the base tables",
           "right": true,
           "why": "In an `INSTEAD OF` trigger on a view, `inserted` and `deleted` have the exact columns of the view."
         },

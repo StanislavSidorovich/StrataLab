@@ -1128,7 +1128,7 @@ def _db_fk(fk):
 
 
 def _key(table):
-    """'main.concerts' for a Table node (dbo, or no schema, is the current database: main unless USE chose one)."""
+    """'main.books' for a Table node (dbo, or no schema, is the current database: main unless USE chose one)."""
     db = table.db.lower() if isinstance(table, exp.Table) else ""
     if db in ("", "dbo"):
         db = (_STATE["database"] or "main").lower()

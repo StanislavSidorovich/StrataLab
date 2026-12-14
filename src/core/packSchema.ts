@@ -1,4 +1,4 @@
-// The schema slide of a question pack (Jorge's Music Festivals and the like): the tables of the pack's schema as the database has them
+// The schema slide of a question pack (a lecturer's dataset): the tables of the pack's schema as the database has them
 // (columns, primary key, foreign keys), read from DuckDB's catalog by the UI and shaped here. Pure: no DuckDB, no React.
 
 export interface PackColumn {
@@ -63,7 +63,7 @@ export function staticCards(
   }))
 }
 
-/** "CONCERTS.IDFESTIVAL → FESTIVALS" (the target column only when its name differs). */
+/** "LOANS.BOOK_ID → BOOKS" (the target column only when its name differs). */
 export function packLinkText(table: string, l: PackLink): string {
   const from = l.columns.join(', ')
   const to = l.toColumns.join(', ')

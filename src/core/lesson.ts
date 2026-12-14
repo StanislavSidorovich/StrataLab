@@ -32,7 +32,7 @@ export interface LessonRoute {
 export const WARMUP_SET = 'warmup'
 
 /** The question keys of the demo shop plan (`d3`, `f1`, and its schema slide `s:shop`): what tells a phone to list the demo tables, not Kaiyo's. */
-/** A step of a question pack (`p:music-festivals:3`): the phone has no answer key for it and shows its own letter and "see the board". */
+/** A step of a question pack (`p:my-quiz:3`): the phone has no answer key for it and shows its own letter and "see the board". */
 export const isPackKey = (key: string | null | undefined): boolean => !!key && /^p:[a-z0-9-]{1,32}:\d{1,4}$/.test(key)
 
 export const isShopKey = (key: string | null | undefined): boolean => !!key && /^(?:d\d{1,4}|f\d{1,4}|x\d{1,4}|s:shop)$/.test(key)

@@ -34,7 +34,7 @@ export interface LessonPack {
   id: string
   title: string
   author?: string
-  /** the schema the questions run on (`music_festivals`, `demo`); absent: Lab's own tables or names the queries qualify */
+  /** the schema the questions run on (`library`, `demo`); absent: Lab's own tables or names the queries qualify */
   schema?: string
   /** a T-SQL script that creates and fills the tables (run like a course script) */
   setup?: string
@@ -69,13 +69,13 @@ export function readPack(text: string): PackRead {
   const errors: string[] = []
   if (raw.version !== PACK_VERSION) errors.push(`"version" should be ${PACK_VERSION}.`)
   const id = str(raw.id) ? raw.id.trim().toLowerCase() : ''
-  if (!PACK_ID_RE.test(id)) errors.push('"id" should be 1 to 32 characters: letters a-z, digits and "-" (for example "music-festivals").')
+  if (!PACK_ID_RE.test(id)) errors.push('"id" should be 1 to 32 characters: letters a-z, digits and "-" (for example "my-quiz").')
   const title = str(raw.title) ? raw.title.trim() : ''
   if (!title) errors.push('"title" is missing.')
   else if (title.length > 120) errors.push('"title" is longer than 120 characters.')
   if (raw.author !== undefined && !str(raw.author)) errors.push('"author" should be text.')
   const schema = str(raw.schema) ? raw.schema.trim().toLowerCase() : undefined
-  if (raw.schema !== undefined && !(schema && SCHEMA_RE.test(schema))) errors.push('"schema" should be a schema name: letters, digits and "_" (for example "music_festivals").')
+  if (raw.schema !== undefined && !(schema && SCHEMA_RE.test(schema))) errors.push('"schema" should be a schema name: letters, digits and "_" (for example "library").')
   if (raw.setup !== undefined && !str(raw.setup)) errors.push('"setup" should be the text of a T-SQL script.')
   const unused: string[] = []
   const tasks = raw.tasks
