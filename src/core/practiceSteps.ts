@@ -28,6 +28,33 @@ export function startTask(taskIds: readonly string[], solved: readonly string[],
   return taskIds.find((t) => !solved.includes(t)) ?? taskIds[0] ?? null
 }
 
+export interface ContinueTarget {
+  /** start: nothing solved yet; continue: the next unsolved task; review: everything is solved */
+  kind: 'start' | 'continue' | 'review'
+  /** the section and the task to open (the first section with tasks, its first task, when kind is review) */
+  sectionId: string
+  taskId: string
+  /** 1-based place of the task in its section */
+  taskNumber: number
+}
+
+/**
+ * The big button on All topics. The first unsolved task of the section the learner touched last; with none touched (or that
+ * section is solved, gone or has no tasks), of the first section that has unsolved tasks. Sections with no tasks are skipped;
+ * a solved id that no task has any more is ignored, because only the sections' own task ids are looked at.
+ */
+export function continueTarget(sections: readonly { id: string; taskIds: readonly string[] }[], solved: readonly string[], lastAt?: string | null): ContinueTarget | null {
+  const withTasks = sections.filter((s) => s.taskIds.length > 0)
+  if (!withTasks.length) return null
+  const open = (s: { id: string; taskIds: readonly string[] }) => s.taskIds.some((t) => !solved.includes(t))
+  const nothingSolved = !withTasks.some((s) => s.taskIds.some((t) => solved.includes(t)))
+  const touched = lastAt && !nothingSolved ? withTasks.find((s) => s.id === lastAt && open(s)) : undefined
+  const target = touched ?? withTasks.find(open)
+  if (!target) return { kind: 'review', sectionId: withTasks[0].id, taskId: withTasks[0].taskIds[0], taskNumber: 1 }
+  const i = target.taskIds.findIndex((t) => !solved.includes(t))
+  return { kind: nothingSolved ? 'start' : 'continue', sectionId: target.id, taskId: target.taskIds[i], taskNumber: i + 1 }
+}
+
 export const solvedIn = (taskIds: readonly string[], solved: readonly string[]) => taskIds.filter((t) => solved.includes(t)).length
 
 /** Tasks to solve in a section before moving on: the line under the section's title asks for this many. */

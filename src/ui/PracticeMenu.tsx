@@ -1,4 +1,4 @@
-// The top bar's Practice menu: where to practise, in three groups (guided books task by task, free sheets on the workbench,
+// The top bar's Practice menu: where to practise, in four groups (exam prep, guided books task by task, free sheets on the workbench,
 // projects), with a first row that goes back to the practice opened last. It opens under the button; Help > Practice opens it
 // too (the button is not on a phone). The worked examples on the demo shop are their own dialog (src/ui/Practice.tsx).
 import { useMemo, useRef } from 'react'
@@ -13,10 +13,10 @@ import { SECTION_TASKS as SQL_TASKS } from '../data/sqlPractice'
 import { SECTION_TASKS as PY_TASKS } from '../data/pyPractice'
 import { SHEETS } from '../data/starterSheets'
 
-/** `#mock=dbms`: timed mock exams over the page; the practice page underneath is closed, as for the other full pages. */
-const openMockExam = () => {
+/** `#mock=dbms` / `#mock=dm`: timed mock exams over the page; the practice page underneath is closed, as for the other full pages. */
+const openMockExam = (course: 'dbms' | 'dm') => {
   useLab.setState({ practiceBook: null, pipeline: null, build: null })
-  location.hash = '#mock=dbms'
+  location.hash = `#mock=${course}`
 }
 
 const count = (sections: { taskIds: readonly string[] }[]) => sections.reduce((n, s) => n + s.taskIds.length, 0)
@@ -34,12 +34,15 @@ export function PracticeMenu() {
   }
   const items: MenuItem[] = [
     ...(last ? ([[`Continue: ${last.label}`, last.open], 'separator'] as MenuItem[]) : []),
+    { heading: 'Exam prep' },
+    [PRACTICE_NAMES.exam, () => chooseSqlPractice('exam'), { keys: tasks(count(EXAM_TASKS)) }],
+    ['Mock exam: DBMS (beta)', () => openMockExam('dbms')],
+    ['Mock exam: Data Mining (beta)', () => openMockExam('dm')],
+    'separator',
     { heading: 'Guided, task by task' },
     [PRACTICE_NAMES.sql, () => openPracticeBook('sql'), { keys: tasks(count(SQL_TASKS)) }],
-    [PRACTICE_NAMES.exam, () => chooseSqlPractice('exam'), { keys: tasks(count(EXAM_TASKS)) }],
     [PRACTICE_NAMES.python, () => openPracticeBook('python'), { keys: tasks(count(PY_TASKS)) }],
     [PRACTICE_NAMES.powerbi, () => openPracticeBook('powerbi')],
-    ['Mock exam (beta)', openMockExam],
     'separator',
     { heading: 'Free practice on the workbench' },
     ['Library sheet', () => void openSheet('library'), { disabled: !ready, keys: tasks(SHEETS.library.tasks.length) }],

@@ -213,7 +213,7 @@ test('the line counts what is solved, and is gone once two are solved, and for a
   expectNoErrors()
 })
 
-test('All topics has the same switch; a section opens in the chosen view from its Start / Continue', async ({ page }) => {
+test('All topics: a small switch says how a section opens; the big button says where to go', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.goto('/#practice=sql')
   // SQL for Analysis opens as a list by default; the switch on All topics sets how a section opens
@@ -229,7 +229,9 @@ test('All topics has the same switch; a section opens in the chosen view from it
   await expect(title(page)).toContainText('· 1 /')
   // the header is as tall in a section as on All topics
   expect(Math.abs((await header.boundingBox())!.height - startBox.height)).toBeLessThan(4)
+  // the big button: a fresh visit starts at section 1; the switch alone moves nowhere
   await page.getByRole('button', { name: 'All topics' }).first().click()
+  await expect(page.getByTestId('continue-big')).toHaveText(/^Start: section 1/)
   // the other way: a section opens as a list
   await page.getByRole('group', { name: 'How a section opens' }).getByRole('button', { name: 'All tasks in section' }).click()
   await page.getByTestId('section-start').nth(1).click()
@@ -429,4 +431,31 @@ test('a book whose sections have no coverage shows no Course coverage button', a
   await page.goto('/#practice=sql')
   await expect(page.getByTestId('section-head')).toBeVisible()
   await expect(page.getByTestId('coverage-overview-button')).toHaveCount(0)
+})
+
+test('the big button continues in the section touched last, and opens that task', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.addInitScript((ids) => localStorage.setItem('stratalab.exam-practice.v1', JSON.stringify({ solved: ids.slice(0, 1) })), JOIN_TASKS)
+  await page.goto('/#practice=exam&section=joins&t=1')
+  await expect(title(page)).toContainText('JOINs')
+  await page.getByRole('button', { name: 'All topics' }).first().click()
+  const big = page.getByTestId('continue-big')
+  await expect(big).toHaveText(/^Continue: section \d+, task 2\s*$/)
+  await big.click()
+  await expect(title(page)).toContainText('JOINs')
+  await expect(title(page)).toContainText('· 2 /')
+  expectNoErrors()
+})
+
+test('a phone with no localStorage: the big button says Start: section 1 and fits 375 px', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.setViewportSize({ width: 375, height: 700 })
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked') } }))
+  await page.goto('/#practice=exam')
+  const big = page.getByTestId('continue-big')
+  await expect(big).toHaveText(/^Start: section 1/)
+  const box = (await big.boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(375)
+  expectNoErrors()
 })

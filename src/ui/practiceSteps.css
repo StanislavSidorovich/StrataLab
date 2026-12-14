@@ -122,3 +122,7 @@
   .gd .gd-tab { min-width: 40px; height: 40px; }
   .gd .gd-toggle { min-height: 40px; }
 }
+
+/* All topics: the one big call to action; the One by one / All tasks switch above it is the quiet secondary control */
+.ps-continue { display: flex; width: 100%; max-width: 28rem; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.9rem 1.25rem; font-size: 1.1rem; font-weight: 600; min-height: 3.25rem; text-align: left; }
+.ps-continue span { min-width: 0; overflow-wrap: anywhere; }

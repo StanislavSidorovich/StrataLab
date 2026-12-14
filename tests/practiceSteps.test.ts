@@ -1,6 +1,6 @@
 // "One by one" on the practice pages: what a step holds, where a section opens, its address, and the tip about solving a couple before moving on.
 import { describe, expect, it } from 'vitest'
-import { readMode, saveMode, solvedIn, startTask, stepsOf, lockInTip } from '../src/core/practiceSteps'
+import { continueTarget, readMode, saveMode, solvedIn, startTask, stepsOf, lockInTip } from '../src/core/practiceSteps'
 import { hashWithStep, hashWithoutPractice, practiceFromHash, practiceView, stepFromHash } from '../src/core/sqlPractice'
 import { SECTIONS } from '../src/data/examPrep'
 import { tasksOf } from '../src/data/practiceBook'
@@ -103,5 +103,31 @@ describe('what is remembered, with no storage', () => {
     expect(readMode('sql')).toBe('list')
     expect(readMode('python')).toBe('list')
     expect(() => saveMode('exam', 'list')).not.toThrow()
+  })
+})
+
+describe('the big Continue button on All topics', () => {
+  const S = [
+    { id: 'notes', taskIds: [] },
+    { id: 'a', taskIds: ['a1', 'a2'] },
+    { id: 'b', taskIds: ['b1', 'b2', 'b3'] },
+  ]
+  it('starts at the first section with tasks when nothing is solved, skipping a section with none', () => {
+    expect(continueTarget(S, [], null)).toEqual({ kind: 'start', sectionId: 'a', taskId: 'a1', taskNumber: 1 })
+    expect(continueTarget(S, [], 'b')).toMatchObject({ kind: 'start', sectionId: 'a' })
+  })
+  it('goes to the first unsolved task of the section touched last', () => {
+    expect(continueTarget(S, ['a1', 'b1'], 'b')).toEqual({ kind: 'continue', sectionId: 'b', taskId: 'b2', taskNumber: 2 })
+  })
+  it('falls back to the first section with unsolved tasks when none is touched, or the touched one is solved, gone or without tasks', () => {
+    expect(continueTarget(S, ['a1'], null)).toMatchObject({ sectionId: 'a', taskId: 'a2' })
+    expect(continueTarget(S, ['a1', 'a2', 'b1'], 'a')).toMatchObject({ sectionId: 'b', taskId: 'b2' })
+    expect(continueTarget(S, ['a1'], 'gone')).toMatchObject({ sectionId: 'a' })
+    expect(continueTarget(S, ['a1'], 'notes')).toMatchObject({ sectionId: 'a' })
+  })
+  it('says review when everything is solved, ignores a removed task id, and has nothing without tasks', () => {
+    expect(continueTarget(S, ['a1', 'a2', 'b1', 'b2', 'b3'], 'b')).toMatchObject({ kind: 'review', sectionId: 'a', taskId: 'a1' })
+    expect(continueTarget(S, ['removed-id'], null)).toMatchObject({ kind: 'start' })
+    expect(continueTarget([{ id: 'notes', taskIds: [] }], [], null)).toBeNull()
   })
 })

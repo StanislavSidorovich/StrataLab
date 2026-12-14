@@ -16,7 +16,7 @@ import { GoDeeper } from './GoDeeper'
 import { useDeeper } from './deeperState'
 import { deepTheoryOf } from '../data/deepTheory'
 import { CoverageButton, CoverageOverview, ExampleButton, FinishCard, LevelTag, SplitHandle, StepHeader, ViewSwitch, useStepSplit, type StepNav } from './PracticeSteps'
-import { readMode, saveMode, lockInTip, solvedIn, startTask, stepsOf, type PracticeMode } from '../core/practiceSteps'
+import { continueTarget, readMode, saveMode, lockInTip, solvedIn, startTask, stepsOf, type PracticeMode } from '../core/practiceSteps'
 import { ExpectedRows, ResultCompare } from './ResultCompare'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
 import type { Output } from '../core/ipynb'
@@ -1697,6 +1697,13 @@ function Page() {
   const [view, setView] = useState<View>(() => resolve(first, mode))
   const topic = view.topic
   // the Practice menu's Continue row: this book, and the section the learner is in
+  // The section touched last, kept before the line below overwrites it with null on All topics; the big Continue button reads it.
+  const touchedLast = useRef<string | null | undefined>(undefined)
+  if (touchedLast.current === undefined) {
+    const last = readLastPractice()
+    touchedLast.current = last && last.kind === book.kind ? last.at : null
+  }
+  if (topic) touchedLast.current = topic
   useEffect(() => writeLastPractice(book.kind, topic), [book.kind, topic])
   const topicIds = idsOf(topic)
   const stepping = mode === 'step' && topicIds.length > 0
@@ -1742,7 +1749,8 @@ function Page() {
     setMode(m)
     // One by one has nothing to show on All topics or on a topic without tasks (the first chapters are reading): go to the first section
     // that has tasks not yet solved, rather than leaving a button that seems to do nothing.
-    if (m === 'step' && !idsOf(topic).length) {
+    // On All topics the switch only sets how a section opens: the big Continue button is what goes there.
+    if (m === 'step' && topic !== null && !idsOf(topic).length) {
       const solvedNow = useProgress.getState().solved
       const target = SECTION_TASKS.find((s) => s.taskIds.some((id) => !solvedNow.includes(id))) ?? SECTION_TASKS.find((s) => s.taskIds.length)
       if (target) {
@@ -1754,6 +1762,15 @@ function Page() {
     }
     setView((v) => resolve({ ...v, anchor: undefined, done: false, moved: true }, m))
   }
+  // All topics: one big button to where the learner left off
+  const continueGo = useMemo(() => {
+    const t = continueTarget(SECTION_TASKS, progress.solved, touchedLast.current)
+    if (!t) return null
+    const n = SECTIONS.find((x) => x.id === t.sectionId)?.n
+    const label = t.kind === 'review' ? 'All solved, review' : t.kind === 'start' ? `Start: section ${n}` : `Continue: section ${n}, task ${t.taskNumber}`
+    return { ...t, label }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [SECTION_TASKS, SECTIONS, progress.solved, topic])
   const toStep = (i: number) => go(i >= topicIds.length ? { topic, done: true } : { topic, task: topicIds[Math.max(0, i)] })
   const toTask = (id: string) => {
     const home = sectionWith(id)
@@ -1963,7 +1980,7 @@ function Page() {
           ) : (
             // All topics: the same row (the switch says how a section opens, the book, how much is solved), so the header is as tall as in a section
             <div className="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0" data-testid="section-head">
-              <ViewSwitch mode={mode} onMode={switchMode} overview idle />
+              <ViewSwitch mode={mode} onMode={switchMode} overview />
               <span style={{ color: 'var(--muted)', fontSize: 12.5 }} data-testid="practice-counter" title={`All topics ${counts.solved} / ${total} solved · ${counts.known} known · ${counts.left} left`}>
                 {counts.solved} / {total} solved · {counts.known} known
               </span>
@@ -2043,6 +2060,11 @@ function Page() {
           {!stepping && <RecallSearch id="narrow" />}
         </div>
         <div className={stepping ? 'ps-fill max-w-7xl mx-auto px-3 py-2' : 'max-w-5xl mx-auto px-4 py-4 space-y-8'}>
+          {!topic && continueGo && (
+            <button type="button" className="btn btn-primary ps-continue" onClick={() => go({ topic: continueGo.sectionId, task: continueGo.taskId })} data-testid="continue-big">
+              <span>{continueGo.label}</span> <ArrowRight size={18} className="shrink-0" />
+            </button>
+          )}
           {/* the two SQL books name themselves in the cards above; the title is not in the header, so that it stays one row like a section's */}
           {!topic && book.kind !== 'sql' && book.kind !== 'exam' && <h1 className="m-0 text-lg font-semibold">{book.title}</h1>}
           {!topic && book.subtitle && (

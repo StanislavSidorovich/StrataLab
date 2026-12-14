@@ -17,17 +17,18 @@ const menu = (page: Page) => page.getByRole('menu', { name: 'Practice' })
 
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1')))
 
-test('the menu: three groups, no Continue before anything was opened', async ({ page }) => {
+test('the menu: four groups, no Continue before anything was opened', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.goto('/')
   await expect(button(page)).toBeEnabled()
   await button(page).click()
   await expect(button(page)).toHaveAttribute('aria-expanded', 'true')
   const m = menu(page)
+  await expect(m.getByText('Exam prep')).toBeVisible()
   await expect(m.getByText('Guided, task by task')).toBeVisible()
   await expect(m.getByText('Free practice on the workbench')).toBeVisible()
   await expect(m.getByText('Projects')).toBeVisible()
-  for (const name of [/^SQL for Analysis/, /^Database Development \(T-SQL\)/, /^Python \(Kaiyo Trading\)/, /^Power BI \(Kaiyo Trading\)/, /^Library sheet/, /^Demo shop sheet/, /^Restore library tables/, /^Reset this sheet/, /^Build it by hand/, /^Worked examples: demo shop/]) {
+  for (const name of [/^SQL for Analysis/, /^Database Development \(T-SQL\)/, /^Python \(Kaiyo Trading\)/, /^Power BI \(Kaiyo Trading\)/, /^Mock exam: DBMS/, /^Mock exam: Data Mining/, /^Library sheet/, /^Demo shop sheet/, /^Restore library tables/, /^Reset this sheet/, /^Build it by hand/, /^Worked examples: demo shop/]) {
     await expect(m.getByRole('menuitem', { name })).toBeVisible()
   }
   await expect(m.getByRole('menuitem', { name: /^Continue:/ })).toHaveCount(0)
@@ -79,7 +80,7 @@ test('keyboard: the down arrow opens, arrows move, Esc closes and the focus retu
   await page.keyboard.press('ArrowDown')
   const items = menu(page).getByRole('menuitem')
   await expect(items.first()).toBeFocused()
-  await expect(items.first()).toHaveText(/^SQL for Analysis/)
+  await expect(items.first()).toHaveText(/^Database Development \(T-SQL\)/)
   await page.keyboard.press('ArrowDown')
   await expect(items.nth(1)).toBeFocused()
   await page.keyboard.press('ArrowUp')
@@ -94,7 +95,7 @@ test('keyboard: the down arrow opens, arrows move, Esc closes and the focus retu
   await page.keyboard.press('Enter')
   await expect(items.first()).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/#practice=sql/)
+  await expect(page).toHaveURL(/#practice=exam/)
   // a click outside
   await page.getByRole('button', { name: 'Close the practice' }).click()
   await button(page).click()
@@ -157,5 +158,15 @@ test('the first-visit welcome names Database Development and its button opens it
   await dialog.getByTestId('welcome-exam').click()
   await expect(page).toHaveURL(/#practice=exam/)
   await expect(page.getByTestId('sql-practice')).toBeVisible()
+  expectNoErrors()
+})
+
+test('Exam prep holds the T-SQL practice and both mock exams, by their own links', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.goto('/')
+  await expect(button(page)).toBeEnabled()
+  await button(page).click()
+  await menu(page).getByRole('menuitem', { name: /^Mock exam: Data Mining/ }).click()
+  await expect(page).toHaveURL(/#mock=dm/)
   expectNoErrors()
 })
