@@ -35,8 +35,8 @@ const COURSES: { id: string; name: string }[] = [
 ]
 const PART_NAMES: Record<string, string> = {
   full: 'Full exams',
-  modeling: 'Modeling (lessons 1–5)',
-  sql: 'SQL (lessons 9–13)',
+  modeling: 'Modeling',
+  sql: 'SQL',
   intro: 'Introduction', vis: 'Visualisation', prep: 'Data preparation', assoc: 'Association rules', rfm: 'RFM', clust: 'Clustering', som: 'Self-organising maps', reduct: 'Dimension reduction', crm: 'CRM', superv: 'Supervised learning',
 }
 const L = (i: number) => 'ABCD'[i]
@@ -426,7 +426,7 @@ function BankList(p: { course: string; bests: Record<string, Best>; onStart: (ke
       {!exams.length && (
         <div className="mk-card">
           <p className="mk-muted">No exams in this bank yet: {bank.questions.length} question{bank.questions.length === 1 ? '' : 's'} on these topics.</p>
-          <ul className="mk-topics">{bank.topics.map((t) => <li key={t.id}>{t.title}{t.lesson ? <span className="mk-muted"> · lesson {t.lesson}</span> : null}</li>)}</ul>
+          <ul className="mk-topics">{bank.topics.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
         </div>
       )}
       {order.map((g) => (

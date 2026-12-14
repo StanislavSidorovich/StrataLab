@@ -3456,7 +3456,7 @@
   "exams": [
     {
       "id": "dbms-l9-10",
-      "title": "Lessons 9–10: SELECT, NULL, joins, subqueries & aggregations",
+      "title": "SELECT, NULL, joins, subqueries & aggregations",
       "minutes": 20,
       "draw": [
         {
@@ -3478,7 +3478,7 @@
     },
     {
       "id": "dbms-l11-12",
-      "title": "Lessons 11–12: Modifications, constraints, procedures & triggers",
+      "title": "Modifications, constraints, procedures & triggers",
       "minutes": 20,
       "draw": [
         {
@@ -3500,7 +3500,7 @@
     },
     {
       "id": "dbms-l13",
-      "title": "Lesson 13: Cursors, recursive triggers & views",
+      "title": "Cursors, recursive triggers & views",
       "minutes": 20,
       "draw": [
         {

@@ -2043,7 +2043,7 @@
   "exams": [
     {
       "id": "dbms-model",
-      "title": "Lessons 1–5: Conceptual, Logical & Physical Modeling",
+      "title": "Conceptual, Logical & Physical Modeling",
       "minutes": 20,
       "draw": [
         {
