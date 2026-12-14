@@ -304,8 +304,8 @@ interface State {
   demoHidden: boolean
   /** the practice dialog (examples and tasks on the demo shop) is open */
   practiceOpen: boolean
-  /** the Practice menu in the top bar is open (Help > Practice opens it too) */
-  practiceMenu: boolean
+  /** which of the top bar's practice menus is open: one of the three, or 'all' (the folded one; Help > Practice opens it too) */
+  practiceMenu: false | 'practice' | 'courses' | 'projects' | 'all'
   /** a sample dataset's guide (src/ui/Guide.tsx): its id, or null when closed */
   guide: string | null
   practice: PracticeProgress
@@ -3063,8 +3063,8 @@ export function openPractice(open = true) {
   set({ practiceOpen: open })
 }
 
-export function openPracticeMenu(open = true) {
-  set({ practiceMenu: open })
+export function openPracticeMenu(open: boolean | 'practice' | 'courses' | 'projects' | 'all' = true) {
+  set({ practiceMenu: open === true ? 'all' : open })
 }
 
 /** The demo shop's tables must be there for examples and tasks (hidden is fine: queries work). */

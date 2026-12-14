@@ -29,8 +29,8 @@ const chip = (page: Page, n: number) => page.getByTestId('mock-chips').getByRole
 test('list → attempt → submit → result → retry wrong, with a reload and Back on the way', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Practice', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^Mock exam \(beta\)/ }).click()
+  await page.getByRole('button', { name: 'Courses', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^Mock exam: DBMS/ }).click()
   await expect(page).toHaveURL(/#mock=dbms$/)
   await expect(card(page)).toBeVisible()
   await expect(card(page).getByTestId('mock-best')).toHaveText('Not taken yet')

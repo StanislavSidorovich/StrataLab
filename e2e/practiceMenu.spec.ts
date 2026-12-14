@@ -1,4 +1,4 @@
-// The Practice menu in the top bar (src/ui/PracticeMenu.tsx): three groups, a Continue row for the practice opened last (none when
+// The practice menus in the top bar (src/ui/PracticeMenu.tsx): Practice, Courses and Projects (folded into one where they do not fit), a Continue row for the practice opened last (none when
 // nothing was opened or storage is blocked), the keyboard (arrows, Esc, focus back), a click outside, a phone (Help > Practice), the
 // worked examples as their own dialog; and the first-visit welcome that names Database Development. Fails on any console error.
 import { expect, test, type Page } from '@playwright/test'
@@ -12,44 +12,73 @@ function watchErrors(page: Page) {
   return () => expect(errors, 'console errors and page errors').toEqual([])
 }
 
-const button = (page: Page) => page.getByRole('button', { name: 'Practice', exact: true })
-const menu = (page: Page) => page.getByRole('menu', { name: 'Practice' })
+const button = (page: Page, name = 'Practice') => page.getByRole('button', { name, exact: true })
+const menu = (page: Page, name = 'Practice') => page.getByRole('menu', { name })
+/** the header holds nothing wider than itself */
+const headerFits = (page: Page) => page.evaluate(() => { const h = document.querySelector('header')!; return h.scrollWidth <= h.clientWidth + 1 })
 
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1')))
 
-test('the menu: four groups, no Continue before anything was opened', async ({ page }) => {
+test('three menus by what the learner is after, and no Continue before anything was opened', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
+  await page.setViewportSize({ width: 1920, height: 1000 })
   await page.goto('/')
   await expect(button(page)).toBeEnabled()
-  await button(page).click()
-  await expect(button(page)).toHaveAttribute('aria-expanded', 'true')
-  const m = menu(page)
-  await expect(m.getByText('Exam prep')).toBeVisible()
-  await expect(m.getByText('Guided, task by task')).toBeVisible()
-  await expect(m.getByText('Free practice on the workbench')).toBeVisible()
-  await expect(m.getByText('Projects')).toBeVisible()
-  for (const name of [/^SQL for Analysis/, /^Database Development \(T-SQL\)/, /^Python \(Kaiyo Trading\)/, /^Power BI \(Kaiyo Trading\)/, /^Mock exam: DBMS/, /^Mock exam: Data Mining/, /^Library sheet/, /^Demo shop sheet/, /^Restore library tables/, /^Reset this sheet/, /^Build it by hand/, /^Worked examples: demo shop/]) {
-    await expect(m.getByRole('menuitem', { name })).toBeVisible()
+  const items: Record<string, RegExp[]> = {
+    Practice: [/^SQL for Analysis/, /^Library sheet/, /^Demo shop sheet/, /^Restore library tables/, /^Reset this sheet/, /^Python \(Kaiyo Trading\)/, /^Power BI \(Kaiyo Trading\)/],
+    Courses: [/^Database Development \(T-SQL\)/, /^Mock exam: DBMS/, /^Mock exam: Data Mining/],
+    Projects: [/^Build it by hand/, /^Data pipeline: an overview/, /^Worked examples: demo shop/],
   }
-  await expect(m.getByRole('menuitem', { name: /^Continue:/ })).toHaveCount(0)
-  // it fits the window, at the default text size and at the biggest
-  const box = (await m.boundingBox())!
-  expect(box.y + box.height).toBeLessThanOrEqual(768)
+  for (const [name, list] of Object.entries(items)) {
+    await button(page, name).click()
+    await expect(button(page, name)).toHaveAttribute('aria-expanded', 'true')
+    for (const n of list) await expect(menu(page, name).getByRole('menuitem', { name: n })).toBeVisible()
+    await expect(menu(page, name).getByRole('menuitem', { name: /^Continue:/ })).toHaveCount(0)
+    // it fits the window
+    const box = (await menu(page, name).boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(1000)
+    await page.keyboard.press('Escape')
+    await expect(menu(page, name)).toHaveCount(0)
+  }
+  // the items do not leak between menus
+  await button(page, 'Practice').click()
+  await expect(menu(page).getByRole('menuitem', { name: /^Mock exam/ })).toHaveCount(0)
+  await expect(menu(page).getByRole('menuitem', { name: /^Build it by hand/ })).toHaveCount(0)
   expectNoErrors()
 })
 
-test('Continue goes back to the last practice and its section', async ({ page }) => {
+test('one menu at a time: opening another closes the first', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1000 })
+  await page.goto('/')
+  await expect(button(page)).toBeEnabled()
+  await button(page, 'Practice').click()
+  await expect(menu(page, 'Practice')).toBeVisible()
+  await button(page, 'Courses').click()
+  await expect(menu(page, 'Courses')).toBeVisible()
+  await expect(menu(page, 'Practice')).toHaveCount(0)
+})
+
+test('Continue goes back to the last practice and its section; a course page shows it under Courses', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
+  await page.setViewportSize({ width: 1920, height: 1000 })
   await page.goto('/#practice=exam&at=joins')
   await expect(page.getByTestId('sql-practice')).toBeVisible()
   await page.getByRole('button', { name: 'Close the practice' }).click()
-  await expect(button(page)).toBeEnabled()
-  await button(page).click()
-  const cont = menu(page).getByRole('menuitem', { name: /^Continue:/ })
+  await expect(button(page, 'Courses')).toBeEnabled()
+  await button(page, 'Practice').click()
+  await expect(menu(page).getByRole('menuitem', { name: /^Continue:/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await button(page, 'Courses').click()
+  const cont = menu(page, 'Courses').getByRole('menuitem', { name: /^Continue:/ })
   await expect(cont).toHaveText(/^Continue: Database Development \(T-SQL\) · JOINs 0\/\d+$/)
   await cont.click()
   await expect(page).toHaveURL(/#practice=exam&section=joins&t=1$/)
   await expect(page.getByTestId('step-title')).toContainText('JOINs')
+  // a skill practice shows it under Practice
+  await page.goto('/#practice=sql')
+  await page.getByRole('button', { name: 'Close the practice' }).click()
+  await button(page, 'Practice').click()
+  await expect(menu(page).getByRole('menuitem', { name: /^Continue: SQL for Analysis/ })).toBeVisible()
   expectNoErrors()
 })
 
@@ -63,6 +92,7 @@ test('without localStorage the menu works and has no Continue row', async ({ pag
       throw new Error('blocked')
     }
   })
+  await page.setViewportSize({ width: 1920, height: 1000 })
   await page.goto('/#practice=sql')
   await page.getByRole('button', { name: 'Close the practice' }).click()
   await expect(button(page)).toBeEnabled()
@@ -74,13 +104,14 @@ test('without localStorage the menu works and has no Continue row', async ({ pag
 
 test('keyboard: the down arrow opens, arrows move, Esc closes and the focus returns; a click outside closes', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
+  await page.setViewportSize({ width: 1920, height: 1000 })
   await page.goto('/')
   await expect(button(page)).toBeEnabled()
   await button(page).focus()
   await page.keyboard.press('ArrowDown')
   const items = menu(page).getByRole('menuitem')
   await expect(items.first()).toBeFocused()
-  await expect(items.first()).toHaveText(/^Database Development \(T-SQL\)/)
+  await expect(items.first()).toHaveText(/^SQL for Analysis/)
   await page.keyboard.press('ArrowDown')
   await expect(items.nth(1)).toBeFocused()
   await page.keyboard.press('ArrowUp')
@@ -95,7 +126,7 @@ test('keyboard: the down arrow opens, arrows move, Esc closes and the focus retu
   await page.keyboard.press('Enter')
   await expect(items.first()).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/#practice=exam/)
+  await expect(page).toHaveURL(/#practice=sql/)
   // a click outside
   await page.getByRole('button', { name: 'Close the practice' }).click()
   await button(page).click()
@@ -105,25 +136,26 @@ test('keyboard: the down arrow opens, arrows move, Esc closes and the focus retu
   expectNoErrors()
 })
 
-test('the worked examples are their own dialog with their own title; the sheets and projects open from the menu', async ({ page }) => {
+test('the worked examples are their own dialog with their own title; the sheets and projects open from their menus', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
+  await page.setViewportSize({ width: 1920, height: 1000 })
   await page.goto('/')
   await expect(button(page)).toBeEnabled()
-  await button(page).click()
-  await menu(page).getByRole('menuitem', { name: /^Worked examples: demo shop/ }).click()
+  await button(page, 'Projects').click()
+  await menu(page, 'Projects').getByRole('menuitem', { name: /^Worked examples: demo shop/ }).click()
   const dialog = page.getByRole('dialog', { name: 'Worked examples on the demo shop' })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByText('Worked examples on the demo shop').first()).toBeVisible()
   // the guided books are no longer in it
   await expect(dialog.getByText('Database Development (T-SQL)')).toHaveCount(0)
   await dialog.getByRole('button', { name: 'Close' }).click()
-  await button(page).click()
-  await menu(page).getByRole('menuitem', { name: /^Build it by hand/ }).click()
+  await button(page, 'Projects').click()
+  await menu(page, 'Projects').getByRole('menuitem', { name: /^Build it by hand/ }).click()
   await expect(page).toHaveURL(/#build=kaiyo-sales/)
   expectNoErrors()
 })
 
-test('on a phone the button is not in the header: Help > Practice opens the menu inside the window', async ({ page }) => {
+test('on a phone the buttons are not in the header: Help > Practice opens the folded menu inside the window', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.setViewportSize({ width: 375, height: 700 })
   await page.goto('/')
@@ -134,12 +166,37 @@ test('on a phone the button is not in the header: Help > Practice opens the menu
   await page.getByRole('menuitem', { name: 'Practice…' }).click()
   const m = menu(page)
   await expect(m).toBeVisible()
+  for (const h of ['Practice', 'Courses', 'Projects']) await expect(m.getByText(h, { exact: true }).first()).toBeVisible()
   const box = (await m.boundingBox())!
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.x + box.width).toBeLessThanOrEqual(375)
   expect(box.y + box.height).toBeLessThanOrEqual(700)
   await m.getByRole('menuitem', { name: /^Database Development \(T-SQL\)/ }).click()
   await expect(page).toHaveURL(/#practice=exam/)
+  expectNoErrors()
+})
+
+test('the header never overflows: three menus where they fit, one folded menu where they do not (375, 768, 1024, 1366, bigger text)', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  const cases: [number, number | null][] = [[375, null], [768, null], [1024, null], [1366, null], [1366, 1.92], [1920, null], [1920, 2.4]]
+  for (const [width, zoom] of cases) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.addInitScript((z) => { if (z) localStorage.setItem('stratalab.practiceZoom.v2', String(z)) }, zoom)
+    await page.goto('/')
+    await expect.poll(() => page.evaluate(() => document.body.innerText.includes('DuckDB'))).toBe(true)
+    await page.waitForTimeout(300)
+    expect(await headerFits(page), `header at ${width}px, text ${zoom ?? 'default'}`).toBe(true)
+    const three = await page.locator('[data-menu-button="Courses"]').isVisible()
+    if (width >= 1920 && !zoom) expect(three, 'three menus on a wide screen').toBe(true)
+    if (width === 1920 && zoom === 2.4) expect(three, 'folded at the biggest text').toBe(false)
+    console.log('HEADER', width, zoom ?? 'default', three ? 'three' : width < 640 ? 'phone' : 'folded')
+    // whichever it is, the way to every menu item exists
+    if (width >= 640) {
+      await button(page, 'Practice').click()
+      await expect(menu(page)).toBeVisible()
+      await page.keyboard.press('Escape')
+    }
+  }
   expectNoErrors()
 })
 
@@ -161,12 +218,13 @@ test('the first-visit welcome names Database Development and its button opens it
   expectNoErrors()
 })
 
-test('Exam prep holds the T-SQL practice and both mock exams, by their own links', async ({ page }) => {
+test('Courses holds the T-SQL practice and both mock exams, by their own links', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
+  await page.setViewportSize({ width: 1920, height: 1000 })
   await page.goto('/')
   await expect(button(page)).toBeEnabled()
-  await button(page).click()
-  await menu(page).getByRole('menuitem', { name: /^Mock exam: Data Mining/ }).click()
+  await button(page, 'Courses').click()
+  await menu(page, 'Courses').getByRole('menuitem', { name: /^Mock exam: Data Mining/ }).click()
   await expect(page).toHaveURL(/#mock=dm/)
   expectNoErrors()
 })

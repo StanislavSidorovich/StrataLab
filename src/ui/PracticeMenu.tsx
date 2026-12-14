@@ -1,8 +1,10 @@
-// The top bar's Practice menu: where to practise, in four groups (exam prep, guided books task by task, free sheets on the workbench,
-// projects), with a first row that goes back to the practice opened last. It opens under the button; Help > Practice opens it
-// too (the button is not on a phone). The worked examples on the demo shop are their own dialog (src/ui/Practice.tsx).
-import { useMemo, useRef } from 'react'
-import { ChevronDown, GraduationCap } from 'lucide-react'
+// The top bar's practice menus, split by what the learner is after: Practice (by skill: SQL, Python, Power BI), Courses (by
+// university exam: DBMS, Data Mining) and Projects. Where the three buttons do not fit the header they fold into one "Practice"
+// menu with the same three groups. A first row goes back to the practice opened last (a course page's one shows under Courses).
+// Help > Practice opens the folded menu (the buttons are not on a phone). The worked examples on the demo shop are their own
+// dialog (src/ui/Practice.tsx).
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { BookOpen, ChevronDown, FolderKanban, GraduationCap } from 'lucide-react'
 import { Menu, type MenuItem } from './Menu'
 import { practiceContinue } from './PracticeBook'
 import { openSheet, resetSheet, restoreLibraryTables } from './starterSheets'
@@ -22,62 +24,143 @@ const openMockExam = (course: 'dbms' | 'dm') => {
 const count = (sections: { taskIds: readonly string[] }[]) => sections.reduce((n, s) => n + s.taskIds.length, 0)
 const tasks = (n: number) => (n ? `${n} task${n === 1 ? '' : 's'}` : undefined)
 
-export function PracticeMenu() {
-  const open = useLab((s) => s.practiceMenu)
-  const ready = useLab((s) => s.engine.status === 'ready')
-  const button = useRef<HTMLButtonElement>(null)
-  // what Continue says is read when the menu opens: the progress may have moved since
-  const last = useMemo(() => (open ? practiceContinue() : null), [open])
-  const close = () => {
-    openPracticeMenu(false)
-    button.current?.focus({ preventScroll: true })
-  }
-  const items: MenuItem[] = [
-    ...(last ? ([[`Continue: ${last.label}`, last.open], 'separator'] as MenuItem[]) : []),
-    { heading: 'Exam prep' },
-    [PRACTICE_NAMES.exam, () => chooseSqlPractice('exam'), { keys: tasks(count(EXAM_TASKS)) }],
-    ['Mock exam: DBMS (beta)', () => openMockExam('dbms')],
-    ['Mock exam: Data Mining (beta)', () => openMockExam('dm')],
-    'separator',
-    { heading: 'Guided, task by task' },
+type Name = 'practice' | 'courses' | 'projects'
+
+function groups(ready: boolean) {
+  const practice: MenuItem[] = [
+    { heading: 'SQL' },
     [PRACTICE_NAMES.sql, () => openPracticeBook('sql'), { keys: tasks(count(SQL_TASKS)) }],
-    [PRACTICE_NAMES.python, () => openPracticeBook('python'), { keys: tasks(count(PY_TASKS)) }],
-    [PRACTICE_NAMES.powerbi, () => openPracticeBook('powerbi')],
-    'separator',
-    { heading: 'Free practice on the workbench' },
     ['Library sheet', () => void openSheet('library'), { disabled: !ready, keys: tasks(SHEETS.library.tasks.length) }],
     ['Demo shop sheet', () => void openSheet('demo'), { disabled: !ready, keys: tasks(SHEETS.demo.tasks.length) }],
     ['Restore library tables', () => void restoreLibraryTables(), { disabled: !ready }],
     ['Reset this sheet…', resetSheet],
     'separator',
-    { heading: 'Projects' },
+    { heading: 'Python and Power BI' },
+    [PRACTICE_NAMES.python, () => openPracticeBook('python'), { keys: tasks(count(PY_TASKS)) }],
+    [PRACTICE_NAMES.powerbi, () => openPracticeBook('powerbi')],
+  ]
+  const courses: MenuItem[] = [
+    { heading: 'DBMS' },
+    [PRACTICE_NAMES.exam, () => chooseSqlPractice('exam'), { keys: tasks(count(EXAM_TASKS)) }],
+    ['Mock exam: DBMS (beta)', () => openMockExam('dbms')],
+    'separator',
+    { heading: 'Data Mining' },
+    ['Mock exam: Data Mining (beta)', () => openMockExam('dm')],
+  ]
+  const projects: MenuItem[] = [
     ['Build it by hand', () => openBuild('kaiyo-sales')],
     ['Data pipeline: an overview', () => openPipeline('kaiyo-sellout')],
     ['Worked examples: demo shop', () => openPractice()],
   ]
+  return { practice, courses, projects }
+}
 
+const TITLES: Record<Name, string> = {
+  practice: 'Practice: by skill (SQL, Python, Power BI)',
+  courses: 'Courses: by university exam (DBMS, Data Mining)',
+  projects: 'Projects: build and read a whole data flow',
+}
+
+/** One header button with its menu under it. */
+function MenuButton({ label, icon, open, onToggle, onOpenKey, ready, title, children }: { label: string; icon: ReactNode; open: boolean; onToggle: () => void; onOpenKey: () => void; ready: boolean; title: string; children: ReactNode }) {
+  const button = useRef<HTMLButtonElement>(null)
   return (
-    <div className="relative" data-testid="practice-menu">
-      <span className="hidden sm:contents">
+    <div className="relative">
       <button
         ref={button}
         className="btn btn-ghost"
-        onClick={() => openPracticeMenu(!open)}
+        onClick={onToggle}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' && ready) {
             e.preventDefault()
-            openPracticeMenu(true)
+            onOpenKey()
           }
         }}
         disabled={!ready}
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Practice: guided books, free sheets on the workbench, projects"
+        title={title}
+        data-menu-button={label}
       >
-        <GraduationCap size={15} /> Practice <ChevronDown size={13} aria-hidden="true" />
+        {icon} {label} <ChevronDown size={13} aria-hidden="true" />
       </button>
+      {open && children}
+    </div>
+  )
+}
+
+export function PracticeMenu() {
+  const open = useLab((s) => s.practiceMenu)
+  const ready = useLab((s) => s.engine.status === 'ready')
+  const root = useRef<HTMLDivElement>(null)
+  const [three, setThree] = useState(true)
+  // Three buttons while the header holds them, else one. Measured on the header itself (its own pixels, so the text size under Aa
+  // counts): when the three overflow it, fold and remember how wide it needed to be; unfold once it is that wide.
+  const need = useRef(0)
+  useLayoutEffect(() => {
+    const header = root.current?.closest('header')
+    if (!header || typeof ResizeObserver === 'undefined') return
+    const fit = () => {
+      if (root.current?.querySelector('[data-menu-button="Courses"]')) {
+        if (header.scrollWidth > header.clientWidth + 1) {
+          need.current = header.scrollWidth
+          setThree(false)
+        }
+      } else if (need.current && header.clientWidth >= need.current) setThree(true)
+    }
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(header)
+    for (const child of Array.from(header.children)) watch.observe(child)
+    return () => watch.disconnect()
+  }, [three])
+  // what Continue says is read when a menu opens: the progress may have moved since
+  const last = useMemo(() => (open ? practiceContinue() : null), [open])
+  const focus = (name: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-menu-button="${name}"]`)?.focus({ preventScroll: true }))
+  const g = groups(ready)
+  const cont = (c: NonNullable<typeof last>): MenuItem[] => [[`Continue: ${c.label}`, c.open], 'separator']
+  const close = (name: string) => () => {
+    openPracticeMenu(false)
+    focus(name)
+  }
+  // folded: one menu, the three groups under their own headings (the sub-headings drop, the item names say it)
+  const plain = (items: MenuItem[]) => items.filter((i) => !(typeof i === 'object' && !Array.isArray(i)))
+  const folded: MenuItem[] = [
+    ...(last ? cont(last) : []),
+    { heading: 'Practice' },
+    ...plain(g.practice),
+    'separator',
+    { heading: 'Courses' },
+    ...plain(g.courses),
+    'separator',
+    { heading: 'Projects' },
+    ...g.projects,
+  ]
+  const wide = (name: Name, icon: ReactNode, label: string) => {
+    const mine = last && (name === 'courses' ? last.kind === 'exam' : name === 'practice' && last.kind !== 'exam')
+    return (
+      <MenuButton key={name} label={label} icon={icon} open={open === name} onToggle={() => openPracticeMenu(open === name ? false : name)} onOpenKey={() => openPracticeMenu(name)} ready={ready} title={TITLES[name]}>
+        <Menu items={[...(mine ? cont(last!) : []), ...g[name]]} close={close(label)} label={label} align="left" scroll focusFirst />
+      </MenuButton>
+    )
+  }
+  return (
+    <div className="relative flex items-center gap-1 sm:gap-3" data-testid="practice-menu" ref={root}>
+      <span className="hidden sm:contents">
+        {three ? (
+          <>
+            {wide('practice', <GraduationCap size={15} />, 'Practice')}
+            {wide('courses', <BookOpen size={15} />, 'Courses')}
+            {wide('projects', <FolderKanban size={15} />, 'Projects')}
+          </>
+        ) : (
+          <MenuButton label="Practice" icon={<GraduationCap size={15} />} open={open === 'all'} onToggle={() => openPracticeMenu(open === 'all' ? false : 'all')} onOpenKey={() => openPracticeMenu('all')} ready={ready} title="Practice, courses and projects">
+            {null}
+          </MenuButton>
+        )}
       </span>
-      {open && <Menu items={items} close={close} label="Practice" align="left" scroll focusFirst />}
+      {/* The folded menu hangs from the whole group: under the single button, or, from Help > Practice, where the buttons are not shown (a phone) */}
+      {open === 'all' && <Menu items={folded} close={close('Practice')} label="Practice" align="left" scroll focusFirst />}
     </div>
   )
 }

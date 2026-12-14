@@ -54,7 +54,7 @@ import { CourseScriptStrip, openCourseScript } from './CourseScriptDialog'
 import { StartOver } from './StartOver'
 import { hintSeen, markHintSeen } from '../core/onceHint'
 import { COURSE_COVERAGE, COVERAGE_DOC_URL, COVERAGE_RULE } from '../data/examCoverage'
-import { PRACTICE_NAMES, readLastPractice, writeLastPractice } from '../core/practiceLast'
+import { PRACTICE_NAMES, readLastPractice, writeLastPractice, type PracticeKindName } from '../core/practiceLast'
 import { TsqlSupportPanel, UnsupportedLink } from './TsqlSupport'
 
 const LINE = 20
@@ -279,22 +279,22 @@ const EXAM_ENGINE: BookEngine = {
 const ENGINES: Record<BookKind, BookEngine> = { sql: SQL_ENGINE, python: PY_ENGINE, exam: EXAM_ENGINE }
 
 /** The first row of the Practice menu: the practice opened last, with the section it was left in and how much of it is solved. */
-export function practiceContinue(): { label: string; open: () => void } | null {
+export function practiceContinue(): { label: string; open: () => void; kind: PracticeKindName } | null {
   const last = readLastPractice()
   if (!last) return null
   const name = PRACTICE_NAMES[last.kind]
-  if (last.kind === 'powerbi') return { label: name, open: () => openPracticeBook('powerbi') }
+  if (last.kind === 'powerbi') return { label: name, kind: last.kind, open: () => openPracticeBook('powerbi') }
   const engine = ENGINES[last.kind]
   const section = engine.tasks.find((s) => s.id === last.at)
   const solved = engine.useProgress.getState().solved
   // a section that is gone (renamed, removed) or the overview: the book as a whole
   if (!section) {
     const all = engine.tasks.flatMap((s) => s.taskIds)
-    return { label: `${name} · ${solvedIn(all, solved)}/${all.length}`, open: () => openPracticeBook(last.kind) }
+    return { label: `${name} · ${solvedIn(all, solved)}/${all.length}`, kind: last.kind, open: () => openPracticeBook(last.kind) }
   }
   const title = engine.sections.find((s) => s.id === section.id)?.title ?? section.id
   const count = section.taskIds.length ? ` ${solvedIn(section.taskIds, solved)}/${section.taskIds.length}` : ''
-  return { label: `${name} · ${title}${count}`, open: () => openPracticeBook(last.kind, section.id) }
+  return { label: `${name} · ${title}${count}`, kind: last.kind, open: () => openPracticeBook(last.kind, section.id) }
 }
 
 const BookContext = createContext<BookEngine>(SQL_ENGINE)

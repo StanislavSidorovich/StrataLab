@@ -55,7 +55,7 @@ export function openSheet(id: SheetId): Promise<void> {
 export function resetSheet() {
   const { tabs, activeTab } = useLab.getState()
   const tab = tabs.find((t) => t.id === activeTab)
-  if (!tab?.sheet) return say('The active tab is not a free-practice sheet. Open one from Practice > Free practice on the workbench, then reset it.')
+  if (!tab?.sheet) return say('The active tab is not a free-practice sheet. Open one from Practice > SQL, then reset it.')
   const original = sheetText(tab.sheet)
   if (tab.sql !== original && !confirm('Put the original text of this sheet back? What you wrote in this tab is lost.')) return
   setActiveText(original)

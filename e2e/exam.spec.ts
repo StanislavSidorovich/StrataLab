@@ -38,7 +38,9 @@ test('T-SQL practice: in the Practice menu, a switch between the two books, the 
   await page.goto('/')
   // the engine is ready once Practice works: the address listener (Back) is in place from then on
   await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeEnabled()
-  await page.getByRole('button', { name: 'Practice', exact: true }).click()
+  // Help > Practice is the folded menu, with every entry whatever the width
+  await page.getByRole('button', { name: 'Help', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Practice…' }).click()
   const menu = page.getByRole('menu', { name: 'Practice' })
   await expect(menu.getByRole('menuitem', { name: /^SQL for Analysis/ })).toBeVisible()
   await menu.getByRole('menuitem', { name: /^Database Development \(T-SQL\)/ }).click()
@@ -94,7 +96,8 @@ test('each SQL practice entry opens its own book, also after the other one', asy
   const fromMenu = async (name: RegExp) => {
     await page.goto('/')
     await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeEnabled()
-    await page.getByRole('button', { name: 'Practice', exact: true }).click()
+    await page.getByRole('button', { name: 'Help', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Practice…' }).click()
     await page.getByRole('menu', { name: 'Practice' }).getByRole('menuitem', { name }).click()
   }
   await fromMenu(/^Database Development \(T-SQL\)/)
