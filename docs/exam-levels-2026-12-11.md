@@ -1,6 +1,6 @@
 # Exam practice: difficulty levels (2026-12-11)
 
-For review: the level of each of the 106 tasks on `#practice=exam`. To change one, edit `level` / `trap` on the task in `src/data/examPrep/`.
+For review: the level of each of the 110 tasks on `#practice=exam`. To change one, edit `level` / `trap` on the task in `src/data/examPrep/`.
 
 ## The rule
 
@@ -21,9 +21,9 @@ These are judgements by this rule, not measured: compare later with first-try so
 | 4. GROUP BY and HAVING | 2 | 4 | 2 | 8 |
 | 5. INSERT, UPDATE and DELETE | 2 | 7 | 4 | 13 |
 | 6. Constraints | 2 | 5 | 3 | 10 |
-| 7. Procedures and triggers | 3 | 10 | 9 | 22 |
-| 8. Triggers, cursors and views | 2 | 8 | 7 | 17 |
-| **Total** | **21** (20%) | **49** (46%) | **36** (34%) | **106** |
+| 7. Procedures and triggers | 3 | 13 | 9 | 25 |
+| 8. Triggers, cursors and views | 2 | 9 | 7 | 18 |
+| **Total** | **21** (19%) | **53** (48%) | **36** (33%) | **110** |
 
 ## 1. Selection and NULL
 
@@ -148,6 +148,9 @@ These are judgements by this rule, not measured: compare later with first-try so
 | `ex7-no-before` | BEFORE INSERT in SQL Server | Exam+ | SQL Server has no BEFORE trigger | obvious `BEFORE INSERT` is a syntax error |
 | `ex7-read-only` | Changing inserted | Exam+ | inserted and deleted are read-only | obvious `UPDATE inserted` is refused |
 | `ex7-empty-update` | One line per UPDATE, none for nothing | Exam+ | it also runs when no row changed | obvious trigger logs `0 books` for an UPDATE that changed nothing |
+| `ex7-fix-one-row` | Fix the trigger: three reviews, one log row | Core |  | one known bug to find (one row read into variables), the fix is the pattern of the note |
+| `ex7-fix-deleted` | Fix the trigger: it logs nothing | Core |  | one known bug (`deleted` on INSERT), the fix is one word |
+| `ex7-fix-output` | Fix the call: the answer does not come back | Core |  | one known bug (OUTPUT missing at the call), the procedure is given |
 
 ## 8. Triggers, cursors and views
 
@@ -170,3 +173,4 @@ These are judgements by this rule, not measured: compare later with first-try so
 | `ex8-identity-instead` | No free books, and the ids stay automatic | Exam+ | leave the IDENTITY column out | obvious INSERT from `inserted` names `book_id` and fails |
 | `ex8-summary-counts` | A summary that follows every change | Exam+ | INSERT alone is not enough | obvious AFTER INSERT trigger goes wrong at the first UPDATE or DELETE |
 | `ex8-scope-identity` | The new id, with a trigger in the way | Exam+ | @@IDENTITY sees the trigger's id | obvious `@@IDENTITY` gives the log's id, not the member's |
+| `ex8-fix-instead` | Fix the trigger: new members vanish | Core |  | one known bug (INSTEAD OF without its own INSERT), plus trimming and lower case |

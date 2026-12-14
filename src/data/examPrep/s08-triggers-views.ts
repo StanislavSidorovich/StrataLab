@@ -5,6 +5,17 @@
 // Each answer was compared with SQL Server 2025 (scripts/mssql-compare.ps1).
 import type { PracticeSection } from '../practiceBook'
 
+// "Fix the trigger" task: the broken code is the cell's starting text.
+const FIX_TIDY = `CREATE OR ALTER TRIGGER exam.trg_members_tidy ON exam.members INSTEAD OF INSERT
+AS
+BEGIN
+  DECLARE @rows INT = (SELECT COUNT(*) FROM inserted);
+  PRINT CONCAT(@rows, ' member(s) tidied');
+END`
+const FIX_TIDY_THEN = `INSERT INTO exam.members (full_name, email, city, joined_on) VALUES
+  (N'  Rui Pinto ', 'RUI.PINTO@Mail.PT', N'Porto', '2026-07-02'),
+  (N'Eva Lund ', 'EVA.LUND@Mail.PT', NULL, '2026-07-02');`
+
 export const TRIGGERS_VIEWS: PracticeSection = {
   id: 'triggers-views',
   n: 8,
@@ -17,6 +28,22 @@ export const TRIGGERS_VIEWS: PracticeSection = {
       text: 'Five jobs come up again and again. Keep only the good rows: `INSTEAD OF INSERT`, then insert what passes. Change another table: `AFTER`, and read `inserted`. Compare old and new: join `inserted` with `deleted` on the key. Delete what points at a row first: `INSTEAD OF DELETE`. Refuse the whole statement: `AFTER`, then `ROLLBACK TRANSACTION`.',
       syntax: 'CREATE OR ALTER TRIGGER exam.trg ON exam.books AFTER UPDATE\nAS\nBEGIN\n  -- before: deleted, after: inserted\n  SELECT d.book_id, d.price AS old_price, i.price AS new_price\n  FROM inserted i\n  JOIN deleted d ON d.book_id = i.book_id;\nEND',
       trap: 'One statement can touch many rows, or none, and the trigger runs once either way. Write it with `inserted` and `deleted` as tables, and print a message only when there is something to say.',
+      tryIt: [
+        {
+          id: 'try-instead-of',
+          title: 'INSTEAD OF: the trigger decides which rows go in',
+          code: 'CREATE OR ALTER TRIGGER exam.trg_try_good ON exam.reviews INSTEAD OF INSERT\nAS\nBEGIN\n  INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on)\n  SELECT member_id, book_id, stars, reviewed_on FROM inserted WHERE stars >= 3;\nEND\nGO\nINSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on) VALUES\n  (2, 1, 5, \'2026-07-01\'), (2, 2, 1, \'2026-07-01\');\nSELECT member_id, book_id, stars FROM exam.reviews WHERE member_id = 2 AND book_id IN (1, 2) ORDER BY book_id;',
+          sees: 'Two rows were offered, one was stored: the 1-star row never reached the table, and no error was raised. The trigger replaced the INSERT with its own.',
+          expect: { rows: [[2, 1, 5]], fired: ['trg_try_good'] },
+        },
+        {
+          id: 'try-after-rollback',
+          title: 'AFTER: the rows are already in; ROLLBACK refuses them all',
+          code: 'CREATE OR ALTER TRIGGER exam.trg_try_refuse ON exam.reviews AFTER INSERT\nAS\nBEGIN\n  DECLARE @n INT = (SELECT COUNT(*) FROM exam.reviews);\n  PRINT CONCAT(\'inside the trigger the table already has \', @n, \' reviews\');\n  IF EXISTS (SELECT 1 FROM inserted WHERE stars = 1)\n  BEGIN\n    RAISERROR(\'No one-star reviews.\', 16, 1);\n    ROLLBACK TRANSACTION;\n  END\nEND\nGO\nINSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on) VALUES\n  (2, 1, 4, \'2026-07-01\'), (2, 2, 1, \'2026-07-01\');\nGO\nSELECT COUNT(*) AS reviews FROM exam.reviews;',
+          sees: 'Inside the trigger the table already had 17 rows (15 and the 2 new ones). One of them was bad, so ROLLBACK undid the whole INSERT: afterwards the table has its 15 reviews again, the good row too.',
+          expect: { rows: [[15]], prints: ['inside the trigger the table already has 17 reviews', 'No one-star reviews.', 'The transaction ended in the trigger. The batch has been aborted.'], error: 'Msg 50000', fired: ['trg_try_refuse'] },
+        },
+      ],
     },
     {
       kind: 'example',
@@ -234,7 +261,23 @@ END`,
       topic: 'Views',
       text: 'A view is a SELECT with a name: `CREATE VIEW v AS SELECT …`. It stores no rows; every query on it runs the SELECT again, so it always shows the data as it is now. `ALTER VIEW v AS …` changes it, `CREATE OR ALTER VIEW` does either, `DROP VIEW v` removes it. CREATE VIEW must be the first statement of its batch, and its SELECT takes no ORDER BY (without TOP).',
       syntax: 'CREATE OR ALTER VIEW exam.v_name AS\nSELECT …\nFROM …;\nGO\nSELECT * FROM exam.v_name;',
-      trap: "Lab runs queries on a view, but not INSERT, UPDATE or DELETE on it, and no trigger on a view: practise those two in SQL Server.",
+      trap: "A view of one table takes INSERT, UPDATE and DELETE (the base table changes). A view over a join does not, unless an INSTEAD OF trigger on the view says where each change goes.",
+      tryIt: [
+        {
+          id: 'try-view-update',
+          title: 'A simple view can be updated: the base table changes',
+          code: 'CREATE OR ALTER VIEW exam.v_try_novels AS\nSELECT book_id, title, price FROM exam.books WHERE genre = \'Novel\';\nGO\nUPDATE exam.v_try_novels SET price = price + 1 WHERE book_id = 1;\nSELECT CAST(price AS VARCHAR(10)) AS price FROM exam.books WHERE book_id = 1;',
+          sees: 'The UPDATE named the view, and the row changed in `exam.books` (18.90 to 19.90): a view of one table stores nothing, it is a window on its table.',
+          expect: { rows: [['19.90']] },
+        },
+        {
+          id: 'try-view-instead',
+          title: 'INSTEAD OF on a view with a join: you say where the change goes',
+          code: 'CREATE OR ALTER VIEW exam.v_try_titles AS\nSELECT b.book_id, b.title, a.full_name AS author\nFROM exam.books b JOIN exam.authors a ON a.author_id = b.author_id;\nGO\nCREATE OR ALTER TRIGGER exam.trg_try_titles ON exam.v_try_titles INSTEAD OF UPDATE\nAS\nBEGIN\n  UPDATE b SET title = i.title\n  FROM exam.books b JOIN inserted i ON i.book_id = b.book_id;\nEND\nGO\nUPDATE exam.v_try_titles SET title = N\'The Salt Road (2nd ed.)\' WHERE book_id = 1;\nSELECT title FROM exam.books WHERE book_id = 1;',
+          sees: 'A view over two tables cannot be updated by itself. With the INSTEAD OF trigger, the UPDATE is handed to it in `inserted`, and the trigger writes the new title into `exam.books`.',
+          expect: { rows: [['The Salt Road (2nd ed.)']], fired: ['trg_try_titles'] },
+        },
+      ],
     },
     {
       kind: 'example',
@@ -506,6 +549,31 @@ GO
 INSERT INTO exam.members (full_name, email, joined_on) VALUES (N'Nina Costa', 'nina@mail.pt', '2026-07-01');
 INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on) VALUES (2, SCOPE_IDENTITY(), '2026-07-01 10:00', '2026-07-15');`,
       why: 'Nina is member 12 and her loan belongs to 12. With `@@IDENTITY` the loan would go to member 1: the trigger\'s INSERT into `exam.log` made id 1 after yours, and `@@IDENTITY` reports the last one made in the session, whatever scope made it. The same goes for a table with a trigger that writes anywhere else.',
+    },
+    {
+      kind: 'task',
+      id: 'ex8-fix-instead',
+      title: 'Fix the trigger: new members vanish',
+      level: 'core',
+      question:
+        "Each new member must be stored with the name trimmed (no spaces at either end) and the email in lower case. This `INSTEAD OF INSERT` trigger is meant to do that, but after an INSERT no member is added, and the only sign is a line in Messages. Fix the trigger in the cell. Check inserts two members with one INSERT and compares `exam.members` with the answer's.",
+      ordered: false,
+      start: FIX_TIDY,
+      writes: ['members'],
+      hints: [
+        'An INSTEAD OF trigger replaces the INSERT. Who stores the rows now?',
+        'The trigger must run its own INSERT, from `inserted`, with the tidied values.',
+        '`INSERT INTO exam.members (full_name, email, city, joined_on, referred_by) SELECT LTRIM(RTRIM(full_name)), LOWER(email), city, joined_on, referred_by FROM inserted;` Leave `member_id` out: IDENTITY numbers the rows.',
+      ],
+      solution: `CREATE OR ALTER TRIGGER exam.trg_members_tidy ON exam.members INSTEAD OF INSERT
+AS
+BEGIN
+  INSERT INTO exam.members (full_name, email, city, joined_on, referred_by)
+  SELECT LTRIM(RTRIM(full_name)), LOWER(email), city, joined_on, referred_by FROM inserted;
+END`,
+      then: FIX_TIDY_THEN,
+      traps: [{ code: `${FIX_TIDY}\nGO\n${FIX_TIDY_THEN}`, says: 'The trigger never runs the INSERT it replaced: no member is stored.' }],
+      why: 'An INSTEAD OF trigger takes the place of the statement. If its body does not insert the rows, nothing is inserted, and no error is raised. The INSERT inside the trigger does not fire the trigger again, so it goes straight in. Leave the IDENTITY column out of it; the table makes the new ids.',
     },
   ],
 }

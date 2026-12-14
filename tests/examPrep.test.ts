@@ -109,7 +109,8 @@ describe('the examples', () => {
 })
 
 describe('Fix the query', () => {
-  const fixes = SECTIONS.flatMap((s) => tasksOf(s)).filter((t) => t.start)
+  // the SELECT fixes; the trigger and procedure fixes (they write, or print) have their own tests below
+  const fixes = SECTIONS.flatMap((s) => tasksOf(s)).filter((t) => t.start && !t.writes && !t.prints)
   it('is there for DISTINCT, LEFT JOIN, GROUP BY and HAVING', () => {
     expect(fixes.map((t) => t.id)).toEqual(['ex1-fix-distinct', 'ex2-fix-left-join', 'ex4-fix-group-by', 'ex4-fix-having'])
   })
@@ -133,6 +134,25 @@ describe('Fix the query', () => {
       else expect(start.said).toMatch(t.id === 'ex4-fix-group-by' ? /^Msg 8120, Level 16: Column 'city'/ : /^Msg 147, Level 15: An aggregate may not appear/)
       const tail = await attempt(`${t.solution.replace(/;?$/, ';')}\nGO\n`)
       expect(tail.data).toEqual(t.expected)
+    })
+})
+
+describe('Fix the trigger or procedure', () => {
+  const fixes = SECTIONS.flatMap((s) => tasksOf(s)).filter((t) => t.start && (t.writes || t.prints))
+  it('is there for the one-row trigger, `deleted` on INSERT, the missing OUTPUT and the INSTEAD OF that stores nothing', () => {
+    expect(fixes.map((t) => t.id)).toEqual(['ex7-fix-one-row', 'ex7-fix-deleted', 'ex7-fix-output', 'ex8-fix-instead'])
+  })
+  for (const t of fixes)
+    it(`${t.id}: the starting code runs without an error and gives other tables or other Messages than the answer`, async () => {
+      db.restore()
+      const right = await db.run(withThen(t.solution, t.then))
+      expect(right.messages, t.id).toEqual([])
+      const rightStates = db.states(t.writes ?? [])
+      db.restore()
+      const start = await db.run(withThen(t.start!, t.then))
+      expect(start.messages, `${t.id}: the broken code must run, not fail`).toEqual([])
+      if (t.writes) expect(compareStates(db.states(t.writes), rightStates, t.writes).ok, t.id).toBe(false)
+      if (t.prints) expect(comparePrints(printedLines(start.output), printedLines(right.output)).ok, t.id).toBe(false)
     })
 })
 

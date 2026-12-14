@@ -124,6 +124,8 @@ The same numbers per section of the page are in the data (`coverage` on each sec
 | No BEFORE trigger in SQL Server | `ex7-no-before` (pick one) | covered | |
 | `inserted` and `deleted` are read-only | `ex7-read-only` (pick one) | covered | Lab's error text differs from Msg 286; the task does not show it |
 | A trigger that runs on zero rows | `ex7-empty-update`, `ex7-instead-insert` | covered | |
+| Find the bug in given trigger and procedure code | `ex7-fix-one-row`, `ex7-fix-deleted`, `ex7-fix-output` (Fix the trigger / call) | covered | Added 2026-12-14; each checked on SQL Server 2025 |
+| Hands-on `inserted` / `deleted` / OUTPUT | Try it blocks under the Triggers and Stored procedures notes (`try-trg-*`, `try-proc-output`) | covered | Run in the topic card, 9 scripts checked on SQL Server 2025 |
 
 ## Lesson 13
 

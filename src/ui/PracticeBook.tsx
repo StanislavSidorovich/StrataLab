@@ -638,6 +638,9 @@ function NoteBlock({ block, afterWork, anchor, children }: { block: PracticeNote
         </p>
       )}
       {children}
+      {block.tryIt?.map((t) => (
+        <ExampleBlock key={t.id} tryIt block={{ kind: 'example', id: t.id, title: t.title, code: t.code, sees: t.sees }} />
+      ))}
     </div>
   )
 }
@@ -744,7 +747,12 @@ export function RunButton({ run, exec, stop }: { run: Run; exec: () => void; sto
   )
 }
 
-function ExampleBlock({ block, marks }: { block: PracticeExampleCell; marks?: string[] }) {
+/**
+ * An example of the page, or (`tryIt`) a "Try it" under a note: the same cell, but it starts from the tables as Restore
+ * makes them (what a task of yours left behind is put away first) and puts them back after the run, so it can be run again and
+ * again with the same result.
+ */
+function ExampleBlock({ block, marks, tryIt = false }: { block: PracticeExampleCell; marks?: string[]; tryIt?: boolean }) {
   const [text, setText] = useState(block.code)
   const { run, exec, stop } = useCellRun(block.id)
   const book = useBook()
@@ -752,6 +760,7 @@ function ExampleBlock({ block, marks }: { block: PracticeExampleCell; marks?: st
   const restores = book.kind === 'exam' && CHANGES_DATA.test(text)
   const go = () =>
     void (async () => {
+      if (tryIt && book.kind === 'exam' && useExamTables.getState().changed) await restoreExam().catch(() => {})
       await exec(text)
       if (restores) await restoreExam().catch(() => {})
     })()
@@ -763,19 +772,24 @@ function ExampleBlock({ block, marks }: { block: PracticeExampleCell; marks?: st
     ['Open in Lab', () => (leavePracticeForCanvas(), book.openInLab(text, block.title)), { disabled: !text.trim() }],
   ])
   return (
-    <div id={exampleAnchor(block.id)} className="space-y-2" style={{ scrollMarginTop: 72 }} {...menu}>
+    <div id={exampleAnchor(block.id)} className={tryIt ? 'space-y-2 pn-try' : 'space-y-2'} data-testid={tryIt ? 'try-it' : undefined} style={{ scrollMarginTop: 72 }} {...menu}>
       <div className="flex items-center gap-2 flex-wrap">
         <span className="font-semibold flex-1 min-w-[12rem]">
-          <span style={{ color: 'var(--muted)', fontWeight: 500 }}>Example · </span>
+          <span style={{ color: tryIt ? 'var(--accent)' : 'var(--muted)', fontWeight: tryIt ? 700 : 500 }}>{tryIt ? 'Try it' : 'Example'} · </span>
           {block.title}
         </span>
+        {tryIt && !ready && (
+          <span role="status" style={{ color: 'var(--muted)', fontSize: 12.5 }}>
+            The engine is loading…
+          </span>
+        )}
         <RunButton run={run} exec={go} stop={stop} />
         <OpenInLab code={text} title={block.title} />
       </div>
       <CellEditor value={block.code} onChange={setText} onRun={go} minLines={1} label={`Example: ${block.title}`} marks={marks} />
       {restores && (
         <p className="m-0" style={{ color: 'var(--muted)', fontSize: 12.5 }}>
-          This one changes data: the tables are put back as they were after the run.
+          {tryIt ? 'Starts from the usual tables and puts them back after the run: run it as often as you like.' : 'This one changes data: the tables are put back as they were after the run.'}
         </p>
       )}
       <RunResult run={run} />

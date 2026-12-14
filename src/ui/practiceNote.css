@@ -5,3 +5,6 @@
 .pn-new .pn-label { color: var(--text); font-weight: 700; }
 .pn-new .pn-topic { color: var(--text); font-weight: 600; }
 .pn-new pre { max-width: 100%; overflow-x: auto; background: var(--bg) !important; border: 1px solid var(--line); }
+/* "Try it" under a note (exam prep page): a card of its own, so it reads as something to press, not as more theory. */
+.pn-try { min-width: 0; max-width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px; background: var(--panel); }
+.pn-try pre, .pn-try .cm-editor { max-width: 100%; }

@@ -20,6 +20,34 @@ export interface PracticeNote {
   syntax?: string
   /** the mistake to watch for, in a line */
   trap?: string
+  /** Exam prep page only: ready queries under the note, each with its own Run ("Try it"); see PracticeTry */
+  tryIt?: PracticeTry[]
+}
+
+/**
+ * A "Try it" under a note: a short, ready script on the page's tables with a Run button; the result (and the trigger
+ * trace, where a trigger fires) shows right under it. It runs on a fresh copy of the tables and puts them back, so it
+ * can be run again and again. `expect` is what tests/tryIt.test.ts holds the run to.
+ */
+export interface PracticeTry {
+  /** unique over the page, `try-<what>` */
+  id: string
+  /** the one idea, as a short phrase */
+  title: string
+  /** ready to run, in the schema `exam` */
+  code: string
+  /** one line on what to look at, shown under the result */
+  sees: string
+  expect: {
+    /** the rows of the last SELECT (DECIMAL values are not used) */
+    rows?: (string | number | null)[][]
+    /** the PRINT lines, in order, trigger PRINTs included */
+    prints?: string[]
+    /** the error shown, as the source of a regular expression */
+    error?: string
+    /** triggers that fire during the run, by name, in order (the trace under the result) */
+    fired?: string[]
+  }
 }
 
 export interface PracticeTable {

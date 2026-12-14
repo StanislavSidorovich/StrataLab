@@ -4,6 +4,27 @@
 // Each answer was compared with SQL Server 2025 (scripts/mssql-compare.ps1; ROADMAP has the results).
 import type { PracticeSection } from '../practiceBook'
 
+// "Fix the trigger / procedure" tasks (the broken code is the cell's starting text; `traps` are what it does before the fix).
+const FIX_ONE_ROW = `CREATE OR ALTER TRIGGER exam.trg_reviews_log ON exam.reviews AFTER INSERT
+AS
+BEGIN
+  DECLARE @book INT, @member INT;
+  SELECT @book = book_id, @member = member_id FROM inserted;
+  INSERT INTO exam.log (event, book_id, member_id) VALUES ('review', @book, @member);
+END`
+const FIX_ONE_ROW_THEN = `INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on) VALUES
+  (2, 1, 4, '2026-07-01'), (2, 2, 3, '2026-07-01'), (2, 3, 5, '2026-07-01');`
+const FIX_DELETED = `CREATE OR ALTER TRIGGER exam.trg_loans_lend ON exam.loans AFTER INSERT
+AS
+BEGIN
+  INSERT INTO exam.log (event, book_id, member_id)
+  SELECT 'lend', book_id, member_id FROM deleted;
+END`
+const FIX_DELETED_THEN = `INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on) VALUES
+  (4, 5, '2026-07-01 10:00', '2026-07-15'),
+  (6, 7, '2026-07-01 11:00', '2026-07-15'),
+  (14, 11, '2026-07-02 09:30', '2026-07-16');`
+
 export const PROCEDURES: PracticeSection = {
   id: 'procedures',
   n: 7,
@@ -75,6 +96,15 @@ END`,
       text: '`CREATE PROCEDURE name @p type, @out type OUTPUT AS BEGIN … END` keeps a batch under a name; `EXEC name @p = 1, @out = @v OUTPUT` runs it. `OUTPUT` hands a value back through a variable of the caller; `RETURN n` ends the procedure with a whole number, read with `EXEC @rc = name …`. CREATE PROCEDURE must be the only statement in its batch: put `GO` before what follows.',
       syntax: 'CREATE OR ALTER PROCEDURE exam.p @id INT, @name NVARCHAR(60) OUTPUT AS\nBEGIN\n  SELECT @name = full_name FROM exam.members WHERE member_id = @id;\n  IF @name IS NULL RETURN 1;\n  RETURN 0;\nEND',
       trap: 'Run CREATE PROCEDURE twice and the second time says Msg 2714 "There is already an object named …". `CREATE OR ALTER` replaces it instead; Check starts from a fresh copy, without your procedure.',
+      tryIt: [
+        {
+          id: 'try-proc-output',
+          title: 'OUTPUT hands a value back, but only if the call says OUTPUT too',
+          code: 'CREATE OR ALTER PROCEDURE exam.try_count_loans @member INT, @n INT OUTPUT\nAS\nBEGIN\n  SELECT @n = COUNT(*) FROM exam.loans WHERE member_id = @member;\nEND\nGO\nDECLARE @a INT, @b INT;\nEXEC exam.try_count_loans @member = 1, @n = @a OUTPUT;\nEXEC exam.try_count_loans @member = 1, @n = @b;\nPRINT CONCAT(\'with OUTPUT: \', @a);\nPRINT CONCAT(\'without OUTPUT: \', ISNULL(CAST(@b AS VARCHAR(10)), \'NULL\'));',
+          sees: 'Both calls ran the same procedure with the same member. Only the first call carries the answer back; the second forgot the word OUTPUT, so `@b` stays NULL, and no error says so.',
+          expect: { prints: ['with OUTPUT: 4', 'without OUTPUT: NULL'] },
+        },
+      ],
     },
     {
       kind: 'example',
@@ -227,6 +257,36 @@ PRINT 'Done';`,
       text: 'A trigger runs by itself after (`AFTER INSERT`, `AFTER UPDATE`, `AFTER DELETE`) or instead of (`INSTEAD OF …`) a statement on its table, once per statement, however many rows it touched (even none). Inside it, `inserted` holds the new rows and `deleted` the old ones (an UPDATE has both). Write it for many rows: join or select from `inserted`, never read one value of it into a variable.',
       syntax: 'CREATE OR ALTER TRIGGER exam.trg ON exam.loans AFTER INSERT\nAS\nBEGIN\n  INSERT INTO exam.log (event, book_id, member_id)\n  SELECT \'lend\', book_id, member_id FROM inserted;\nEND',
       trap: 'A trigger stays after your script: it fires on every later statement, in any task. Restore tables drops the triggers, procedures and functions made on this page.',
+      tryIt: [
+        {
+          id: 'try-trg-insert',
+          title: 'INSERT: inserted has the new row, deleted is empty',
+          code: 'CREATE OR ALTER TRIGGER exam.trg_try_counts ON exam.reviews AFTER INSERT, UPDATE, DELETE\nAS\nBEGIN\n  DECLARE @i INT = (SELECT COUNT(*) FROM inserted), @d INT = (SELECT COUNT(*) FROM deleted);\n  PRINT CONCAT(\'inserted: \', @i, \', deleted: \', @d);\nEND\nGO\nINSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on) VALUES (2, 1, 4, \'2026-07-01\');\nSELECT member_id, book_id, stars FROM exam.reviews WHERE member_id = 2 AND book_id = 1;',
+          sees: 'Messages says `inserted: 1, deleted: 0`, and the trace under it shows the new row in `inserted` and nothing in `deleted`.',
+          expect: { rows: [[2, 1, 4]], prints: ['inserted: 1, deleted: 0'], fired: ['trg_try_counts'] },
+        },
+        {
+          id: 'try-trg-update',
+          title: 'UPDATE: deleted has the old row, inserted the new one',
+          code: 'CREATE OR ALTER TRIGGER exam.trg_try_change ON exam.reviews AFTER UPDATE\nAS\nBEGIN\n  DECLARE @old INT = (SELECT stars FROM deleted), @new INT = (SELECT stars FROM inserted);\n  PRINT CONCAT(\'stars: \', @old, \' -> \', @new);\nEND\nGO\nUPDATE exam.reviews SET stars = 5 WHERE member_id = 3 AND book_id = 6;',
+          sees: 'An UPDATE has both tables: the row as it was (2 stars) in `deleted` and as it is now (5 stars) in `inserted`. Messages says `stars: 2 -> 5`.',
+          expect: { prints: ['stars: 2 -> 5'], fired: ['trg_try_change'] },
+        },
+        {
+          id: 'try-trg-delete',
+          title: 'DELETE: only deleted holds the row',
+          code: 'CREATE OR ALTER TRIGGER exam.trg_try_counts ON exam.reviews AFTER INSERT, UPDATE, DELETE\nAS\nBEGIN\n  DECLARE @i INT = (SELECT COUNT(*) FROM inserted), @d INT = (SELECT COUNT(*) FROM deleted);\n  PRINT CONCAT(\'inserted: \', @i, \', deleted: \', @d);\nEND\nGO\nDELETE FROM exam.reviews WHERE member_id = 1 AND book_id = 1;\nSELECT COUNT(*) AS reviews FROM exam.reviews;',
+          sees: 'The review is gone from the table, but its last values are in `deleted`: `inserted` is empty. Messages says `inserted: 0, deleted: 1`.',
+          expect: { rows: [[14]], prints: ['inserted: 0, deleted: 1'], fired: ['trg_try_counts'] },
+        },
+        {
+          id: 'try-trg-once',
+          title: 'Once per statement, not once per row',
+          code: 'CREATE OR ALTER TRIGGER exam.trg_try_counts ON exam.reviews AFTER INSERT, UPDATE, DELETE\nAS\nBEGIN\n  DECLARE @i INT = (SELECT COUNT(*) FROM inserted), @d INT = (SELECT COUNT(*) FROM deleted);\n  PRINT CONCAT(\'inserted: \', @i, \', deleted: \', @d);\nEND\nGO\nINSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on) VALUES\n  (2, 1, 4, \'2026-07-01\'), (2, 2, 3, \'2026-07-01\'), (2, 3, 5, \'2026-07-01\');\nUPDATE exam.reviews SET stars = 1 WHERE stars = 99;\nSELECT * FROM exam.reviews WHERE stars = 99;',
+          sees: 'Three new rows, but one line `inserted: 3, deleted: 0`: the trigger ran once. The UPDATE found no row and the trigger still ran once, with both tables empty (`inserted: 0, deleted: 0`). The last query has no rows: 0 rows.',
+          expect: { rows: [], prints: ['inserted: 3, deleted: 0', 'inserted: 0, deleted: 0'], fired: ['trg_try_counts', 'trg_try_counts'] },
+        },
+      ],
     },
     {
       kind: 'example',
@@ -630,6 +690,82 @@ END`,
 UPDATE exam.books SET price = price + 1 WHERE book_id = 999;
 UPDATE exam.books SET price = price + 1 WHERE genre = 'Crime';`,
       why: 'Two rows: `2 books` (Nature) and `3 books` (Crime). The middle UPDATE fired the trigger with an empty `inserted`; without the guard the aggregate COUNT(*) would still return one row and log `0 books`. `IF @@ROWCOUNT = 0 RETURN;` as the very first statement does the same: it holds the number of rows of the statement that fired the trigger.',
+    },
+    {
+      kind: 'task',
+      id: 'ex7-fix-one-row',
+      title: 'Fix the trigger: three reviews, one log row',
+      level: 'core',
+      question:
+        "This trigger should write one row in `exam.log` for every new review (`event` 'review', with its `book_id` and `member_id`). One INSERT adds three reviews, and the log gets only one row. Fix the trigger in the cell so that every review is logged. Check adds three reviews with one INSERT and compares `exam.log` and `exam.reviews` with the answer's.",
+      ordered: false,
+      start: FIX_ONE_ROW,
+      writes: ['log', 'reviews'],
+      hints: [
+        'What does `SELECT @book = book_id FROM inserted` do when `inserted` has three rows?',
+        'A variable holds one value. Read `inserted` as a table instead, in an `INSERT … SELECT`.',
+        "`INSERT INTO exam.log (event, book_id, member_id) SELECT 'review', book_id, member_id FROM inserted;`",
+      ],
+      solution: `CREATE OR ALTER TRIGGER exam.trg_reviews_log ON exam.reviews AFTER INSERT
+AS
+BEGIN
+  INSERT INTO exam.log (event, book_id, member_id)
+  SELECT 'review', book_id, member_id FROM inserted;
+END`,
+      then: FIX_ONE_ROW_THEN,
+      traps: [{ code: `${FIX_ONE_ROW}\nGO\n${FIX_ONE_ROW_THEN}`, says: 'The trigger still reads one row of `inserted` into variables: two of the three reviews are not logged.' }],
+      why: '`SELECT @x = col FROM inserted` over three rows assigns three times and keeps the last value it read: one log row, no error. A test with a single review would have passed. A trigger runs once per statement, so write it for many rows: `INSERT … SELECT … FROM inserted`.',
+    },
+    {
+      kind: 'task',
+      id: 'ex7-fix-deleted',
+      title: 'Fix the trigger: it logs nothing',
+      level: 'core',
+      question:
+        "This trigger should log every new loan in `exam.log` (`event` 'lend', with the loan's `book_id` and `member_id`). After an INSERT the log stays empty and no error is shown. Fix the trigger in the cell. Check adds three loans with one INSERT and compares `exam.log` and `exam.loans` with the answer's.",
+      ordered: false,
+      start: FIX_DELETED,
+      writes: ['log', 'loans'],
+      hints: ['Which of the two tables, `inserted` or `deleted`, holds the rows of an INSERT?', 'Only the table name after FROM is wrong.'],
+      solution: `CREATE OR ALTER TRIGGER exam.trg_loans_lend ON exam.loans AFTER INSERT
+AS
+BEGIN
+  INSERT INTO exam.log (event, book_id, member_id)
+  SELECT 'lend', book_id, member_id FROM inserted;
+END`,
+      then: FIX_DELETED_THEN,
+      traps: [{ code: `${FIX_DELETED}\nGO\n${FIX_DELETED_THEN}`, says: 'The trigger reads `deleted`, which is empty on an INSERT: nothing is logged.' }],
+      why: 'INSERT fills only `inserted`, DELETE only `deleted`, UPDATE both (the old row in `deleted`, the new one in `inserted`). Reading the empty one gives zero rows, so the INSERT … SELECT inside the trigger runs and does nothing, and SQL Server says nothing.',
+    },
+    {
+      kind: 'task',
+      id: 'ex7-fix-output',
+      title: 'Fix the call: the answer does not come back',
+      level: 'core',
+      question:
+        "The procedure `exam.loan_count` counts the loans of one member and hands the number back through `@n OUTPUT`. The script calls it and prints the answer, but Messages says `Member 1 has  loans.` with the number missing. Fix the script in the cell so that Messages says `Member 1 has 4 loans.` Checked by Messages.",
+      ordered: true,
+      start: `CREATE OR ALTER PROCEDURE exam.loan_count @member INT, @n INT OUTPUT
+AS
+BEGIN
+  SELECT @n = COUNT(*) FROM exam.loans WHERE member_id = @member;
+END
+GO
+DECLARE @loans INT;
+EXEC exam.loan_count @member = 1, @n = @loans;
+PRINT CONCAT('Member 1 has ', @loans, ' loans.');`,
+      prints: true,
+      hints: ['The procedure is right. Look at the line that calls it.', 'What word marks a parameter as one that hands a value back?', '`EXEC exam.loan_count @member = 1, @n = @loans OUTPUT;`'],
+      solution: `CREATE OR ALTER PROCEDURE exam.loan_count @member INT, @n INT OUTPUT
+AS
+BEGIN
+  SELECT @n = COUNT(*) FROM exam.loans WHERE member_id = @member;
+END
+GO
+DECLARE @loans INT;
+EXEC exam.loan_count @member = 1, @n = @loans OUTPUT;
+PRINT CONCAT('Member 1 has ', @loans, ' loans.');`,
+      why: 'OUTPUT is written twice: in the procedure\'s parameter list and again in the call. Without it at the call, `@loans` is only passed in (as NULL) and nothing is copied back. No error is raised, and CONCAT turns the NULL into an empty string, so the line looks merely odd. `PRINT \'Member 1 has \' + CAST(@loans AS VARCHAR(5))` would print nothing at all, because a NULL makes the whole text NULL.',
     },
   ],
 }

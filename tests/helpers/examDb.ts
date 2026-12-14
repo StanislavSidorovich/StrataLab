@@ -13,13 +13,14 @@ import { examRoutinesWhere, examSeedSql, restoreSql, runExamScript, snapshotSql,
 import { dmlNeedsInterpreter, ROUTINES_TABLE, runTsqlScript, type QueryResult, type TsqlMessage } from '../../src/core/tsqlRun'
 import { EXAM_NOT_COMPARED, EXAM_SCHEMA, EXAM_SCRIPT, type ExamTable } from '../../src/data/examPrep/schema'
 import type { ResultData } from '../../src/core/check'
+import type { TriggerTrace } from '../../src/core/triggerTrace'
 
 const require = createRequire(import.meta.url)
 type Duck = { query: (sql: string) => Table }
 
 export interface ExamDb {
   /** runs a learner's script as the page does */
-  run: (code: string) => Promise<{ data: ResultData | null; messages: string[]; notes: string[]; output?: TsqlMessage[] }>
+  run: (code: string) => Promise<{ data: ResultData | null; messages: string[]; notes: string[]; output?: TsqlMessage[]; trace?: TriggerTrace }>
   restore: () => void
   states: (tables: string[]) => TableStates
   rows: (sql: string) => Record<string, unknown>[]
@@ -120,7 +121,7 @@ export async function openExamDb(): Promise<ExamDb> {
   }
   const runIt = async (code: string) => {
     const r = await runExamScript(code, io, sqlServerError)
-    return { data: r.table && r.table.numCols > 0 ? asData(r.table) : null, messages: r.messages, notes: r.notes, output: r.output }
+    return { data: r.table && r.table.numCols > 0 ? asData(r.table) : null, messages: r.messages, notes: r.notes, output: r.output, trace: r.trace }
   }
   return {
     run: async (code) => {
