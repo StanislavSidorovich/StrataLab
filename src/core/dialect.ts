@@ -96,15 +96,50 @@ export function pythonFileHint(evalue: string, tables: readonly NamedTable[]): s
 }
 
 /**
- * DuckDB's "Table with name X does not exist" where X is a table of a loaded dataset: names the
- * schema-qualified table, unless DuckDB's own "Did you mean" already does.
+ * "Table with name X does not exist" (DuckDB) or "Invalid object name 'X'" (SQL Server's words) where X is a table of a
+ * loaded dataset or schema: names every schema-qualified table of that name (case does not matter), unless DuckDB's own
+ * "Did you mean" already does. Null when X is written with a schema or is a table nowhere: no guessing.
  */
 export function sqlNameHint(error: string, tables: readonly NamedTable[]): string | null {
-  const word = /Table with name "?([^"\s]+)"? does not exist/.exec(error)?.[1]?.toLowerCase()
-  if (!word) return null
-  const t = tables.find((x) => x.schema !== 'main' && x.name.toLowerCase() === word)
-  if (!t || error.toLowerCase().includes(`${t.schema}.${t.name}`.toLowerCase())) return null
-  return `Did you mean ${t.schema}.${t.name}? That table is in the ${t.schema} dataset: write its schema before the name.`
+  const word = (/Table with name "?([^"\s]+)"? does not exist/.exec(error)?.[1] ?? /Invalid object name '([^'.]+)'/.exec(error)?.[1])?.toLowerCase()
+  if (!word || word.includes('.')) return null
+  const found = new Map<string, NamedTable>()
+  for (const t of tables) if (t.schema !== 'main' && t.name.toLowerCase() === word) found.set(`${t.schema}.${t.name}`.toLowerCase(), t)
+  const list = [...found.values()]
+  if (!list.length || list.some((t) => error.toLowerCase().includes(`${t.schema}.${t.name}`.toLowerCase()))) return null
+  const names = list.map((t) => `${t.schema}.${t.name}`)
+  if (list.length === 1) return `Did you mean ${names[0]}? That table is in the ${list[0].schema} dataset: write its schema before the name.`
+  const schemas = [...new Set(list.map((t) => t.schema))]
+  return `Did you mean ${names.slice(0, -1).join(', ')} or ${names.at(-1)}? Tables with that name are in the ${schemas.join(' and ')} datasets: write the schema before the name.`
+}
+
+/** The clause order of a query, for the hint below. */
+export const CLAUSE_ORDER = 'SELECT … FROM … WHERE … GROUP BY … HAVING … ORDER BY'
+
+/**
+ * `SELECT … ORDER BY x WHERE …`: WHERE, GROUP BY or HAVING written after ORDER BY (the commonest slip of the exam),
+ * which both DuckDB and SQL Server answer with a bare syntax error. Looks at the statement, not at the error's words;
+ * returns a plain hint after a syntax error, null otherwise. Subqueries and OVER (ORDER BY …) are inside brackets and
+ * do not count, and a new statement (a semicolon, or a keyword that starts one) clears the ORDER BY it follows.
+ */
+export function clauseOrderHint(error: string, statement: string): string | null {
+  if (!/syntax|parser error|could not be read|incorrect/i.test(error)) return null
+  const code = statement
+    .replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/'(?:[^']|'')*'|"[^"]*"|\[[^\]]*\]/g, ' ')
+  const stack = [false]
+  for (const m of code.matchAll(/[();]|\b(?:order\s+by|group\s+by|where|having|select|insert|update|delete|with|merge|create|drop|alter|exec|execute|declare|set|print|truncate|use|if|go)\b/gi)) {
+    const w = m[0].toLowerCase().replace(/\s+/g, ' ')
+    if (w === '(') stack.push(false)
+    else if (w === ')') {
+      if (stack.length > 1) stack.pop()
+    } else if (w === ';') stack[stack.length - 1] = false
+    else if (w === 'order by') stack[stack.length - 1] = true
+    else if (w === 'where' || w === 'group by' || w === 'having') {
+      if (stack[stack.length - 1]) return `${w.toUpperCase()} comes after ORDER BY, and a query has to keep this order: ${CLAUSE_ORDER}. Move ${w.toUpperCase()} before ORDER BY.`
+    } else stack[stack.length - 1] = false
+  }
+  return null
 }
 
 /**

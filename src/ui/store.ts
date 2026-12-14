@@ -6,7 +6,7 @@ import { applyUpdate } from '../pwa/register'
 import { ROW_LIMIT } from '../core/rowLimit'
 import { loadCatalog, type TableInfo } from '../db/catalog'
 import { closeSource, createTable, openSource, type ImportSource } from '../db/importer'
-import { constraintHint, dialectHints, sqlNameHint, sqlServerError, type DialectHint } from '../core/dialect'
+import { clauseOrderHint, constraintHint, dialectHints, sqlNameHint, sqlServerError, type DialectHint } from '../core/dialect'
 import { fkCommentSql } from '../core/fkActions'
 import { qualifiedName, quoteIdent, quoteString, sqlName, uniqueName } from '../core/sql'
 import { noteCatalogChange, noteRun, renameSchemaInPrefs, renameTableInPrefs, used } from './sidebarPrefs'
@@ -909,8 +909,8 @@ async function runSqlIn(tabId: string, sql: string, limit?: number) {
       return
     }
     const raw = String(e instanceof Error ? e.message : e)
-    const nameHint = sqlNameHint(raw, get().tables)
     const failedSql = typeof failedAt === 'number' ? statements[failedAt - 1] : sql
+    const nameHint = [sqlNameHint(raw, get().tables), clauseOrderHint(raw, failedSql)].filter(Boolean).join('\n') || null
     const keyHint = constraintHint(raw, failedSql)
     const server = dialect === 'tsql' ? sqlServerError(raw, failedSql) : null
     const wasInTransaction = dialect === 'tsql' && statements.length > 1 && typeof failedAt === 'number' && failedAt < statements.length && (await inTransaction().catch(() => false))
@@ -3041,7 +3041,7 @@ async function runPracticeStatements(sql: string, tag: string, isStopped: () => 
   } catch (e) {
     if (isCancelled(e)) throw new Error(STOPPED)
     const raw = readableError(String(e instanceof Error ? e.message : e))
-    const hint = sqlNameHint(raw, get().tables)
+    const hint = [sqlNameHint(raw, get().tables), clauseOrderHint(raw, sql)].filter(Boolean).join('\n')
     throw new Error(hint ? `${raw}\n${hint}` : raw)
   } finally {
     if (WRITES.test(duckdbScript(translated))) {

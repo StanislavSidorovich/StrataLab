@@ -6,7 +6,7 @@ import { create } from 'zustand'
 import { checkpoint, inTransaction, isCancelled, query, queryLimited, rollback, withCaseInsensitive } from '../db/engine'
 import { resultRows } from '../db/export'
 import { translateTsql, translateWith, tsqlContext, type TranslatorProgress } from '../dialects/tsql'
-import { sqlServerError } from '../core/dialect'
+import { clauseOrderHint, sqlNameHint, sqlServerError, type NamedTable } from '../core/dialect'
 import { CHANGES_DATA, printedLines, examRoutinesWhere, examSeedSql, restoreSql, routinesMade, runExamScript, snapshotSql, type TableStates } from '../core/examPrep'
 import type { TriggerTrace } from '../core/triggerTrace'
 import { dmlNeedsInterpreter, ROUTINES_TABLE, runTsqlScript, type QueryResult, type TsqlMessage } from '../core/tsqlRun'
@@ -200,7 +200,7 @@ async function runExamIn(code: string, tag: string, isStopped: () => boolean, on
     return { ...r, more }
   } catch (e) {
     if (isCancelled(e)) throw new Error(STOPPED)
-    throw e
+    throw await withHints(e, code)
   } finally {
     if (CHANGES_DATA.test(code)) {
       useExamTables.setState({ changed: true })
@@ -208,6 +208,19 @@ async function runExamIn(code: string, tag: string, isStopped: () => boolean, on
       await refreshCatalog().catch(() => {})
     }
   }
+}
+
+/** The error with Lab's hints after it: a table of another schema ("Did you mean exam.books?") and a clause out of order. */
+async function withHints(e: unknown, code: string): Promise<unknown> {
+  const raw = String(e instanceof Error ? e.message : e)
+  let tables: NamedTable[] = []
+  try {
+    tables = (await query(`SELECT table_schema AS s, table_name AS n FROM information_schema.tables`)).toArray().map((r) => ({ schema: String(r.s), name: String(r.n) }))
+  } catch {
+    /* no catalog (a transaction the error doomed): the clause hint needs none */
+  }
+  const hints = [sqlNameHint(raw, tables), clauseOrderHint(raw, code)].filter(Boolean)
+  return hints.length ? new Error(`${raw}\n${hints.join('\n')}`) : e
 }
 
 /** The rows of each table now, or null for a table that is not there. */
