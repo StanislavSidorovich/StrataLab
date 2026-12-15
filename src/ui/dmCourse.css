@@ -53,3 +53,23 @@
 .dc-root .dc-total { max-width: 28rem; }
 .dc-root .ps-continue { white-space: normal; height: auto; margin: 14px 0 4px; box-sizing: border-box; }
 .dc-root .ps-continue span { text-align: left; }
+/* calculation generators (src/ui/DmGenerators.tsx) */
+.dc-gsum { font-weight: 400; display: block; font-size: 13.5px; }
+.dc-seedrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 8px 0 12px; }
+.dc-seedin { display: inline-flex; align-items: center; gap: 6px; }
+.dc-seedin input, .dc-field input { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); min-width: 0; }
+.dc-seedin input { width: 8ch; }
+.dc-gtask { margin: 0 0 12px; overflow-wrap: anywhere; }
+.dc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 10px; margin: 12px 0 6px; }
+.dc-field { display: grid; gap: 4px; align-content: start; }
+.dc-field input { width: 100%; box-sizing: border-box; }
+.dc-field[data-verdict='right'] input { border-color: #2e8b57; }
+.dc-field[data-verdict='wrong'] input, .dc-field[data-verdict='nan'] input, .dc-field[data-verdict='empty'] input { border-color: var(--danger); }
+.dc-tol { font-size: 12.5px; margin: 0; }
+.dc-fv { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 13px; }
+.dc-fv.right { color: #2e8b57; }
+.dc-fv.wrong { color: var(--danger); }
+.dc-gsteps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.dc-answers { margin: 10px 0 0; }
+.dc-practice { margin-top: 12px; }
+.dc-root .mk-table { font-variant-numeric: tabular-nums; }

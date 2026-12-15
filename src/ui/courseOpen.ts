@@ -3,7 +3,7 @@
 import { courseHash } from '../core/courseLink'
 import { useLab } from './store'
 
-export function openCoursePage(course: 'dm', topic?: string | null) {
+export function openCoursePage(course: 'dm', topic?: string | null, gen?: string | null) {
   useLab.setState({ practiceBook: null, pipeline: null, build: null })
-  location.hash = courseHash({ course, topic })
+  location.hash = courseHash({ course, topic, gen })
 }

@@ -47,6 +47,7 @@ function groups(ready: boolean) {
     'separator',
     { heading: 'Data Mining' },
     ['Study cards and questions: Data Mining', () => openCoursePage('dm'), { keys: '79 topics' }],
+    ['Calculation practice: Data Mining', () => openCoursePage('dm', null, 'all'), { keys: '6 generators' }],
     ['Mock exam: Data Mining (beta)', () => openMockExam('dm')],
   ]
   const projects: MenuItem[] = [

@@ -17,6 +17,8 @@ import { checkMap, courseParts, topicQuestions, type CoursePart as BasePart } fr
 import { mockHash } from '../core/mockLink'
 import { loadPublicBank } from '../data/examBanks'
 import { CARD_TOPIC, DM_CARDS, type DmCard } from '../data/dmCards'
+import { generatorsForTopic, GENERATORS } from '../core/dmGen'
+import { GeneratorList, GeneratorTask } from './DmGenerators'
 
 type CoursePart = Omit<BasePart, 'topics'> & { topics: (BasePart['topics'][number] & { ids: string[] })[] }
 const L = (i: number) => 'ABCD'[i]
@@ -252,6 +254,14 @@ function TopicSteps({ cur, qs, prev, next, route }: { cur: FlatTopic; qs: BankQu
           <div className="ps-card" data-open={exampleOpen || undefined} data-testid="topic-card">
             <h3 className="ps-card-title">{cur.title}</h3>
             {cur.card ? <Card card={cur.card} bare /> : <p className="mk-note">This topic has no study card yet; the questions still work.</p>}
+            {generatorsForTopic(cur.topic.id).length > 0 && (
+              <div className="dc-practice" data-testid="gen-practice">
+                <h3 className="mk-h3">Practice the calculation</h3>
+                <ul className="dc-remember">
+                  {generatorsForTopic(cur.topic.id).map((g) => <li key={g.id}><a href={courseHash({ course: 'dm', gen: g.id })} data-gen-link={g.id}>{g.title}</a> <span className="mk-muted">new numbers each time</span></li>)}
+                </ul>
+              </div>
+            )}
           </div>
           {total === 0 && (
             <div className="ps-task" ref={taskBox}>
@@ -361,6 +371,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
   }, [flat, progress])
 
   const stepping = !!cur
+  const topicTitle = (id: string) => bank?.topics.find((t) => t.id === id)?.title.replace(/\$/g, '') ?? id
   return (
     <div className="mk-root dc-root" data-testid="course-page" data-step={stepping || undefined} ref={root}>
       <header className="mk-top">
@@ -374,7 +385,9 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
         <button type="button" className="mk-btn mk-close" onClick={closeCourse} aria-label="Close the course page" title="Close"><X size={16} /></button>
       </header>
       <div className="mk-wrap">
-        {bank === undefined ? (
+        {route.gen ? (
+          route.gen === 'all' ? <GeneratorList topicTitle={topicTitle} /> : <GeneratorTask key={`${route.gen}:${route.seed ?? ''}`} id={route.gen} seed={route.seed} topicTitle={topicTitle} />
+        ) : bank === undefined ? (
           <p className="mk-muted">Loading the course…</p>
         ) : bank === null ? (
           <p className="mk-warn">The Data Mining questions could not be loaded. Reload the page, or try again with a network.</p>
@@ -396,6 +409,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
               <div className="ps-bar" role="progressbar" aria-label="Questions answered correctly" aria-valuemin={0} aria-valuemax={all} aria-valuenow={allDone}><div style={{ width: `${all ? (100 * allDone) / all : 0}%` }} /></div>
               <span>{allDone} of {all} questions answered correctly</span>
             </div>
+            <p className="mk-muted"><a href={courseHash({ course: 'dm', gen: 'all' })} data-testid="gen-entry">Calculation practice</a>: {GENERATORS.length} generators (scaling, association rules, SOM, Lie Factor, imputation) with new numbers every time.</p>
             <PartList parts={parts} />
           </>
         )}

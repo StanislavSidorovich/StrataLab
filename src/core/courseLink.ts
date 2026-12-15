@@ -6,6 +6,10 @@ export interface CourseRoute {
   topic: string | null
   /** 1-based question number inside the topic; null: where the learner left off */
   q: number | null
+  /** a calculation generator page: `all` (the list) or a generator id; topic and q are null then */
+  gen: string | null
+  /** the generator's seed (1 to 9 digits); null: a new one is drawn */
+  seed: number | null
 }
 
 export const COURSE_PAGES = ['dm']
@@ -17,12 +21,21 @@ export function courseFromHash(hash: string): CourseRoute | null {
   const topic = p.get('topic') ?? ''
   const q = /^[1-9][0-9]{0,2}$/.test(p.get('q') ?? '') ? Number(p.get('q')) : null
   const okTopic = /^[a-z0-9-]{1,40}$/i.test(topic) ? topic : null
-  return { course, topic: okTopic, q: okTopic ? q : null }
+  const g = p.get('gen') ?? ''
+  const gen = /^[a-z0-9-]{1,30}$/i.test(g) ? g.toLowerCase() : null
+  const sd = /^[0-9]{1,9}$/.test(p.get('seed') ?? '') ? Number(p.get('seed')) : null
+  if (gen) return { course, topic: null, q: null, gen, seed: gen === 'all' || !sd ? null : sd }
+  return { course, topic: okTopic, q: okTopic ? q : null, gen: null, seed: null }
 }
 
-export function courseHash(r: { course: string; topic?: string | null; q?: number | null }): string {
+export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null }): string {
   const p = new URLSearchParams()
   p.set('course', r.course)
+  if (r.gen) {
+    p.set('gen', r.gen)
+    if (r.seed && r.gen !== 'all') p.set('seed', String(Math.floor(r.seed)))
+    return '#' + p.toString()
+  }
   if (r.topic) p.set('topic', r.topic)
   if (r.topic && r.q && r.q > 0) p.set('q', String(Math.floor(r.q)))
   return '#' + p.toString()

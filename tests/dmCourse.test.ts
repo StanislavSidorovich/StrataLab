@@ -75,21 +75,29 @@ describe('plainTitle', () => {
 
 describe('course address', () => {
   it('reads and writes #course=dm&topic=<id>', () => {
-    expect(courseFromHash('#course=dm&topic=kmeans-01')).toEqual({ course: 'dm', topic: 'kmeans-01', q: null })
-    expect(courseFromHash('#course=DM')).toEqual({ course: 'dm', topic: null, q: null })
+    expect(courseFromHash('#course=dm&topic=kmeans-01')).toEqual({ course: 'dm', topic: 'kmeans-01', q: null, gen: null, seed: null })
+    expect(courseFromHash('#course=DM')).toEqual({ course: 'dm', topic: null, q: null, gen: null, seed: null })
     expect(courseHash({ course: 'dm', topic: 'prep-07' })).toBe('#course=dm&topic=prep-07')
     expect(courseHash({ course: 'dm' })).toBe('#course=dm')
-    expect(courseFromHash('#course=dm&topic=prep-07&q=3')).toEqual({ course: 'dm', topic: 'prep-07', q: 3 })
+    expect(courseFromHash('#course=dm&topic=prep-07&q=3')).toEqual({ course: 'dm', topic: 'prep-07', q: 3, gen: null, seed: null })
     expect(courseHash({ course: 'dm', topic: 'prep-07', q: 3 })).toBe('#course=dm&topic=prep-07&q=3')
     // a question number alone, or a bad one, means nothing
     expect(courseFromHash('#course=dm&q=3')?.q).toBeNull()
     for (const bad of ['0', '-1', 'x', '1.5', '1000']) expect(courseFromHash(`#course=dm&topic=prep-07&q=${bad}`)?.q).toBeNull()
     expect(courseHash({ course: 'dm', q: 3 })).toBe('#course=dm')
   })
+  it('reads and writes the calculation generators: #course=dm&gen=<id>&seed=<n>', () => {
+    expect(courseFromHash('#course=dm&gen=scaling&seed=4821')).toEqual({ course: 'dm', topic: null, q: null, gen: 'scaling', seed: 4821 })
+    expect(courseHash({ course: 'dm', gen: 'scaling', seed: 4821 })).toBe('#course=dm&gen=scaling&seed=4821')
+    expect(courseHash({ course: 'dm', gen: 'all', seed: 5 })).toBe('#course=dm&gen=all')
+    expect(courseFromHash('#course=dm&gen=all&seed=5')?.seed).toBeNull()
+    for (const bad of ['0', '-3', 'x', '1.5', '1234567890', '']) expect(courseFromHash(`#course=dm&gen=lie-factor&seed=${bad}`)?.seed, bad).toBeNull()
+    expect(courseFromHash('#course=dm&gen=a b<x>')?.gen).toBeNull()
+  })
   it('refuses another course, nothing and a odd topic', () => {
     expect(courseFromHash('#course=xyz')).toBeNull()
     expect(courseFromHash('#mock=dm')).toBeNull()
     expect(courseFromHash('')).toBeNull()
-    expect(courseFromHash('#course=dm&topic=a b<script>')).toEqual({ course: 'dm', topic: null, q: null })
+    expect(courseFromHash('#course=dm&topic=a b<script>')).toEqual({ course: 'dm', topic: null, q: null, gen: null, seed: null })
   })
 })
