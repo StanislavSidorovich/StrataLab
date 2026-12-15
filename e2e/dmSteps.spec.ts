@@ -89,16 +89,26 @@ test('deep links: &q= lands on that question, a number past the end clamps, the 
   expectNoErrors()
 })
 
-test('a topic with no questions: the card and "Questions coming"; Next moves on', async ({ page }) => {
+test('the ten topics added by the second bank pass have questions in every level; calc and true/false questions render; nothing says "Questions coming"', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.setViewportSize({ width: 1366, height: 768 })
-  await page.goto('/#course=dm&topic=clust-05')
-  await expect(page.getByTestId('topic-card')).toBeVisible()
-  await expect(page.getByTestId('course-noquestions')).toContainText('Questions coming')
-  await expect(page.getByTestId('course-question')).toHaveCount(0)
-  await shot(page, 'dm-no-questions-1366')
-  await page.getByTestId('step-next').click()
-  await expect(page).toHaveURL(/#course=dm&topic=(?!clust-05)[a-z0-9-]+$/)
+  for (const id of ['intro-06', 'intro-08', 'intro-09', 'vis-07', 'rfm-04', 'clust-05', 'clust-06', 'clust-09', 'eval-04', 'sup-02']) {
+    await page.goto(`/#course=dm&topic=${id}`)
+    await expect(page.getByTestId('step-title')).toContainText('1 / 5')
+    await expect(page.getByTestId('course-question')).toHaveCount(1)
+    await expect(page.getByTestId('course-noquestions')).toHaveCount(0)
+    await expect(page.locator('.ps-chip .ps-mark[data-level]')).toHaveCount(5)
+  }
+  // all five questions of clust-05 (calc with a table, true/false, multiple choice) open one by one and can be checked
+  for (let n = 1; n <= 5; n++) {
+    await page.goto(`/#course=dm&topic=clust-05&q=${n}`)
+    await page.reload()
+    await expect(page.getByTestId('course-question')).toHaveCount(1)
+    if (n === 1) await shot(page, 'dm-clust-05-1366')
+    await page.getByTestId('course-option').first().click()
+    await page.getByTestId('course-check-btn').click()
+    await expect(page.getByTestId('course-review')).toBeVisible()
+  }
   expectNoErrors()
 })
 

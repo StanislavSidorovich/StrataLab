@@ -66,12 +66,12 @@ test('the deep link opens a topic, also followed while Lab is open; Quartile met
   expectNoErrors()
 })
 
-test('a topic with no question shows its card only; an unknown topic shows the list with a note', async ({ page }) => {
+test('every topic has questions (none says "questions coming"); an unknown topic shows the list with a note', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.goto('/#course=dm&topic=clust-05')
   await expect(page.getByTestId('course-card')).toBeVisible()
-  await expect(page.getByTestId('course-noquestions')).toBeVisible()
-  await expect(page.getByTestId('course-question')).toHaveCount(0)
+  await expect(page.getByTestId('course-noquestions')).toHaveCount(0)
+  await expect(page.getByTestId('course-question')).toHaveCount(1)
   await page.goto('/#course=dm&topic=nope-99')
   await page.reload()
   await expect(page.getByTestId('course-unknown')).toContainText('nope-99')

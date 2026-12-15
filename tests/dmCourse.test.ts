@@ -18,10 +18,14 @@ describe('card to topic map', () => {
   })
   it('maps every card to an existing topic', () => expect(r.badCards).toEqual([]))
   it('leaves no topic of the bank without a card', () => expect(r.topicsWithoutCard).toEqual([]))
-  it('knows which cards have no question (card only on the page)', () => {
-    // reported, not a failure: a topic with no question shows its card alone
-    expect(r.cardsWithoutQuestions.length).toBeLessThan(15)
-    console.info('cards without questions:', r.cardsWithoutQuestions.join(' '))
+  it('has questions for every card', () => {
+    // since v0.133.0 every card has questions (the ten topics of the second bank pass included); a topic that loses all of them shows its card alone
+    expect(r.cardsWithoutQuestions).toEqual([])
+    for (const id of ['intro-06', 'intro-08', 'intro-09', 'vis-07', 'rfm-04', 'clust-05', 'clust-06', 'clust-09', 'eval-04', 'sup-02']) {
+      const qs = topicQuestions(bank, id)
+      expect(qs.length, id).toBe(5)
+      expect(new Set(qs.map((q) => q.level)).size, `${id} levels`).toBe(3)
+    }
   })
   it('lists each card under a part, in the bank order', () => {
     const parts = courseParts(bank, DM_CARDS, CARD_TOPIC)

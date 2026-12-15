@@ -7647,6 +7647,1251 @@
       "why": "Highlights the exploratory, pre-modeling purpose of EDA in uncovering data issues, distributions, and relationships before algorithm fitting.",
       "source": "own",
       "sourceRef": "01_Introduction to Data Mining I_MGIDMI2526.pdf, pp. 27, 53–54 (_digest/01-theory.md INTRO-10)"
+    },
+    {
+      "id": "dm-intro-06-001",
+      "topic": "intro-06",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "According to the 2020 industry poll on data mining methodologies, which framework held the largest share of surveyed teams at 49%?",
+      "options": [
+        {
+          "text": "CRISP-DM, accounting for nearly half of surveyed teams",
+          "right": true,
+          "why": "Correct: in the 2020 industry poll, CRISP-DM led adoption with 49% of surveyed teams."
+        },
+        {
+          "text": "Scrum, adopted as the primary project standard across teams",
+          "why": "Incorrect: Scrum ranked second in the 2020 poll at 18%, well behind CRISP-DM (49%)."
+        },
+        {
+          "text": "SEMMA, widely used as SAS Institute's default workflow",
+          "why": "Incorrect: SEMMA accounted for only 1% of teams in the 2020 industry poll."
+        },
+        {
+          "text": "Kanban, preferred by almost half of analytics practitioners",
+          "why": "Incorrect: Kanban was used by 12% of teams in the 2020 poll, not nearly half."
+        }
+      ],
+      "why": "In the 2020 industry poll, CRISP-DM led methodology adoption at 49%, followed by Scrum (18%), Kanban (12%), My Own (12%), TDSP (4%), Other (3%), None (2%), and SEMMA (1%).",
+      "source": "own",
+      "sourceRef": "card intro-06"
+    },
+    {
+      "id": "dm-intro-06-002",
+      "topic": "intro-06",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the 2020 data mining methodology poll, how did agile approaches such as Scrum and Kanban compare with SEMMA?",
+      "options": [
+        {
+          "text": "SEMMA led both agile approaches combined with a 25% share",
+          "why": "Incorrect: SEMMA stood at only 1%, far below both Scrum and Kanban."
+        },
+        {
+          "text": "Scrum (18%) and Kanban (12%) each far exceeded SEMMA (1%)",
+          "right": true,
+          "why": "Correct: Scrum at 18% and Kanban at 12% were both used much more widely than SEMMA at 1%."
+        },
+        {
+          "text": "Scrum and Kanban were absent while SEMMA held 18% share",
+          "why": "Incorrect: Scrum (18%) and Kanban (12%) were both reported, while SEMMA was 1%."
+        },
+        {
+          "text": "SEMMA tied with Scrum at 12% behind Kanban's 18% share",
+          "why": "Incorrect: My Own and Kanban were each 12%, Scrum was 18%, and SEMMA was 1%."
+        }
+      ],
+      "why": "The 2020 poll shows agile workflows gaining traction alongside CRISP-DM (49%): Scrum reached 18% and Kanban 12%, whereas SEMMA accounted for 1%.",
+      "source": "own",
+      "sourceRef": "card intro-06"
+    },
+    {
+      "id": "dm-intro-06-003",
+      "topic": "intro-06",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A project manager locks each data mining methodology phase after sign-off and forbids returning to earlier steps. What mistake does this reflect?",
+      "options": [
+        {
+          "text": "Confusing a data mining workflow with an unsupervised pipeline",
+          "why": "Incorrect: methodology iteration applies to all projects regardless of supervised or unsupervised tasks."
+        },
+        {
+          "text": "Skipping model assessment in favor of direct business deployment",
+          "why": "Incorrect: the flaw described is disallowing backward iteration, not omitting evaluation."
+        },
+        {
+          "text": "Treating phases as a rigid one-way waterfall without feedback loops",
+          "right": true,
+          "why": "Correct: data mining methodologies are iterative, and data discoveries routinely require revisiting earlier phases."
+        },
+        {
+          "text": "Replacing CRISP-DM documentation with Kanban boards during modeling",
+          "why": "Incorrect: switching tracking tools is not the conceptual error; forbidding backward feedback is."
+        }
+      ],
+      "why": "A core principle across data mining methodologies is iteration: findings during data exploration or modeling often reshape earlier business questions and preparation choices.",
+      "source": "own",
+      "sourceRef": "card intro-06"
+    },
+    {
+      "id": "dm-intro-06-004",
+      "topic": "intro-06",
+      "kind": "tf",
+      "level": "basic",
+      "calc": false,
+      "stem": "In the 2020 industry methodology poll, SEMMA was the second most popular framework behind CRISP-DM with roughly one third of respondents.",
+      "answer": false,
+      "why": "In the 2020 poll, CRISP-DM led at 49%, followed by Scrum (18%), Kanban (12%), and My Own (12%), while SEMMA was used by only 1% of teams.",
+      "source": "own",
+      "sourceRef": "card intro-06"
+    },
+    {
+      "id": "dm-intro-06-005",
+      "topic": "intro-06",
+      "kind": "tf",
+      "level": "exam",
+      "calc": false,
+      "stem": "When modeling uncovers unexpected data quality issues or missing business context, a data mining methodology expects teams to loop back to earlier phases.",
+      "answer": true,
+      "why": "Methodology stages are iterative rather than a strict one-way waterfall; new data findings regularly trigger feedback loops to refine business questions or data preparation.",
+      "source": "own",
+      "sourceRef": "card intro-06"
+    },
+    {
+      "id": "dm-intro-08-001",
+      "topic": "intro-08",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What are the five stages of SAS Institute's SEMMA methodology in their standard order?",
+      "options": [
+        {
+          "text": "Select, Clean, Transform, Mine, Evaluate",
+          "why": "Incorrect: those correspond to the five stages of KDD (Selection, Preprocessing, Transformation, Data Mining, Interpretation/Evaluation)."
+        },
+        {
+          "text": "Scope, Explore, Model, Monitor, Assess",
+          "why": "Incorrect: Scope and Monitor are not part of the SEMMA acronym."
+        },
+        {
+          "text": "Sample, Encode, Merge, Model, Apply",
+          "why": "Incorrect: Encode, Merge, and Apply are not the SEMMA stage names."
+        },
+        {
+          "text": "Sample, Explore, Modify, Model, Assess",
+          "right": true,
+          "why": "Correct: SEMMA stands for Sample, Explore, Modify, Model, and Assess."
+        }
+      ],
+      "why": "SEMMA is SAS Institute's five-stage statistical modeling cycle: Sample, Explore, Modify, Model, and Assess.",
+      "source": "own",
+      "sourceRef": "card intro-08"
+    },
+    {
+      "id": "dm-intro-08-002",
+      "topic": "intro-08",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "An analyst draws a 10% stratified subset, plots feature histograms, and applies a log transform to skewed revenue. Which three SEMMA stages match these actions?",
+      "options": [
+        {
+          "text": "Sample, Explore, and Modify",
+          "right": true,
+          "why": "Correct: drawing a 10% subset is Sample, plotting histograms is Explore, and log-transforming skew is Modify."
+        },
+        {
+          "text": "Explore, Modify, and Assess",
+          "why": "Incorrect: Assess evaluates fitted models (e.g., validation lift), whereas drawing a subset is Sample."
+        },
+        {
+          "text": "Sample, Modify, and Model",
+          "why": "Incorrect: plotting histograms belongs to Explore, before Modify and Model."
+        },
+        {
+          "text": "Business, Explore, and Modify",
+          "why": "Incorrect: SEMMA has no Business Understanding stage; drawing a subset is Sample."
+        }
+      ],
+      "why": "In SEMMA, Sample extracts a representative subset, Explore inspects distributions visually, Modify transforms features, Model fits algorithms, and Assess checks validation performance.",
+      "source": "own",
+      "sourceRef": "card intro-08"
+    },
+    {
+      "id": "dm-intro-08-003",
+      "topic": "intro-08",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A team still needs structured phases to define unclear business objectives and plan production rollout. Why is SEMMA by itself insufficient here?",
+      "options": [
+        {
+          "text": "SEMMA omits exploratory plotting and feature transformation steps",
+          "why": "Incorrect: Explore and Modify explicitly cover visual exploration and feature transformations."
+        },
+        {
+          "text": "SEMMA omits explicit Business Understanding and Deployment phases",
+          "right": true,
+          "why": "Correct: SEMMA focuses on the statistical modeling cycle when goals are already fixed and leaves out Business Understanding and Deployment."
+        },
+        {
+          "text": "SEMMA prohibits using stratified sampling or validation lift checks",
+          "why": "Incorrect: stratified sampling (Sample) and validation lift checks (Assess) are core SEMMA activities."
+        },
+        {
+          "text": "SEMMA can only be applied to unsupervised clustering algorithms",
+          "why": "Incorrect: SEMMA supports statistical and predictive modeling workflows broadly, not only clustering."
+        }
+      ],
+      "why": "Unlike CRISP-DM, SEMMA assumes business goals are already fixed and focuses on statistical modeling, omitting explicit Business Understanding and Deployment phases.",
+      "source": "own",
+      "sourceRef": "card intro-08"
+    },
+    {
+      "id": "dm-intro-08-004",
+      "topic": "intro-08",
+      "kind": "tf",
+      "level": "basic",
+      "calc": false,
+      "stem": "The SEMMA methodology explicitly includes Business Understanding as its initial phase and Deployment as its final phase.",
+      "answer": false,
+      "why": "SEMMA (Sample, Explore, Modify, Model, Assess) omits explicit Business Understanding and Deployment phases, focusing instead on the statistical modeling cycle.",
+      "source": "own",
+      "sourceRef": "card intro-08"
+    },
+    {
+      "id": "dm-intro-08-005",
+      "topic": "intro-08",
+      "kind": "tf",
+      "level": "core",
+      "calc": false,
+      "stem": "SEMMA is best suited to projects where business objectives are already established and the team's primary focus is statistical modeling.",
+      "answer": true,
+      "why": "Because SEMMA covers Sample through Assess without Business Understanding or Deployment stages, it fits best when business goals are fixed beforehand.",
+      "source": "own",
+      "sourceRef": "card intro-08"
+    },
+    {
+      "id": "dm-intro-09-001",
+      "topic": "intro-09",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In the five-stage KDD (Knowledge Discovery in Databases) pipeline, which stage involves extracting the target customer table from raw databases?",
+      "options": [
+        {
+          "text": "Transformation, where raw tables are scaled for analysis",
+          "why": "Incorrect: Transformation converts cleaned data into suitable representations (such as scaling), after extraction and preprocessing."
+        },
+        {
+          "text": "Data Mining, where patterns are extracted via algorithms",
+          "why": "Incorrect: Data Mining is Step 4, applying modeling or clustering algorithms to prepared features."
+        },
+        {
+          "text": "Selection, the opening step that retrieves target data",
+          "right": true,
+          "why": "Correct: Selection is Step 1 of KDD and extracts the target dataset or table from source databases."
+        },
+        {
+          "text": "Preprocessing, where missing values are imputed before mining",
+          "why": "Incorrect: Preprocessing is Step 2, cleaning noise and imputing nulls after Selection."
+        }
+      ],
+      "why": "The KDD pipeline runs Selection -> Preprocessing -> Transformation -> Data Mining -> Interpretation and Evaluation; extracting the target table belongs to Selection.",
+      "source": "own",
+      "sourceRef": "card intro-09"
+    },
+    {
+      "id": "dm-intro-09-002",
+      "topic": "intro-09",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In a KDD workflow, an analyst extracts a table, imputes nulls, scales numeric columns, runs K-Means, and profiles clusters. Which stage is running K-Means?",
+      "options": [
+        {
+          "text": "Step 2, Preprocessing",
+          "why": "Incorrect: Step 2 (Preprocessing) handles cleaning tasks such as imputing nulls."
+        },
+        {
+          "text": "Step 3, Transformation",
+          "why": "Incorrect: Step 3 (Transformation) performs feature scaling and representation changes."
+        },
+        {
+          "text": "Step 5, Interpretation and Evaluation",
+          "why": "Incorrect: Step 5 evaluates and profiles the discovered clusters after mining."
+        },
+        {
+          "text": "Step 4, Data Mining",
+          "right": true,
+          "why": "Correct: running K-Means to discover patterns is specifically Step 4 (Data Mining) inside KDD."
+        }
+      ],
+      "why": "Within KDD's five stages, Data Mining is specifically Step 4, occurring after Selection (1), Preprocessing (2), and Transformation (3), and before Interpretation and Evaluation (5).",
+      "source": "own",
+      "sourceRef": "card intro-09"
+    },
+    {
+      "id": "dm-intro-09-003",
+      "topic": "intro-09",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A technical report uses the terms KDD and Data Mining as exact synonyms for the entire database-to-knowledge pipeline. Why is this usage inaccurate?",
+      "options": [
+        {
+          "text": "Data Mining is only Step 4 inside the five-stage KDD process",
+          "right": true,
+          "why": "Correct: KDD spans the full five-stage pipeline, whereas Data Mining refers specifically to Step 4 where patterns are extracted."
+        },
+        {
+          "text": "KDD only covers business deployment governance while Data Mining covers SQL queries",
+          "why": "Incorrect: KDD focuses on the technical data pipeline rather than business deployment governance."
+        },
+        {
+          "text": "Data Mining precedes Selection and Preprocessing inside the KDD workflow",
+          "why": "Incorrect: Selection and Preprocessing occur in Steps 1 and 2 before Data Mining (Step 4)."
+        },
+        {
+          "text": "KDD applies solely to unstructured text while Data Mining handles tabular data",
+          "why": "Incorrect: KDD is a general database-to-knowledge pipeline and is not restricted to unstructured text."
+        }
+      ],
+      "why": "KDD and Data Mining are not synonyms: KDD is the full 5-stage technical pipeline, and Data Mining is specifically Step 4 within it.",
+      "source": "own",
+      "sourceRef": "card intro-09"
+    },
+    {
+      "id": "dm-intro-09-004",
+      "topic": "intro-09",
+      "kind": "tf",
+      "level": "core",
+      "calc": false,
+      "stem": "In the KDD pipeline, the Transformation stage scales and formats features after Preprocessing and before the Data Mining step.",
+      "answer": true,
+      "why": "The KDD sequence is Selection -> Preprocessing -> Transformation -> Data Mining -> Interpretation and Evaluation, so Transformation prepares scaled features right before Data Mining.",
+      "source": "own",
+      "sourceRef": "card intro-09"
+    },
+    {
+      "id": "dm-intro-09-005",
+      "topic": "intro-09",
+      "kind": "tf",
+      "level": "exam",
+      "calc": false,
+      "stem": "The KDD process is designed primarily around business deployment governance rather than the technical database-to-knowledge data pipeline.",
+      "answer": false,
+      "why": "KDD focuses on the technical data pipeline (Selection through Interpretation and Evaluation) rather than business deployment governance.",
+      "source": "own",
+      "sourceRef": "card intro-09"
+    },
+    {
+      "id": "dm-vis-07-001",
+      "topic": "vis-07",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which group consists of formal statistical hypothesis tests used to check whether a variable follows a normal or reference distribution?",
+      "options": [
+        {
+          "text": "Min-Max, Z-score, and Robust scaling",
+          "why": "Incorrect: those are feature scaling methods, not normality hypothesis tests."
+        },
+        {
+          "text": "Shapiro-Wilk, Jarque-Bera, and Kolmogorov-Smirnov",
+          "right": true,
+          "why": "Correct: Shapiro-Wilk, Jarque-Bera, and Kolmogorov-Smirnov are formal normality and distribution tests."
+        },
+        {
+          "text": "Silhouette, Davies-Bouldin, and Calinski-Harabasz",
+          "why": "Incorrect: those are internal cluster evaluation metrics, not distribution tests."
+        },
+        {
+          "text": "Support, Confidence, and Lift metrics",
+          "why": "Incorrect: those are association rule interestingness measures, not normality tests."
+        }
+      ],
+      "why": "Shapiro-Wilk, Jarque-Bera, and Kolmogorov-Smirnov are formal hypothesis tests for checking whether data follows a normal or reference distribution.",
+      "source": "own",
+      "sourceRef": "card vis-07"
+    },
+    {
+      "id": "dm-vis-07-002",
+      "topic": "vis-07",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A Shapiro-Wilk normality test on customer spend yields p = 0.002 at significance level alpha = 0.05. What is the correct conclusion?",
+      "options": [
+        {
+          "text": "Accept H0 because p is close to zero, confirming exact normality",
+          "why": "Incorrect: this reverses the null hypothesis; a small p-value is evidence against H0 (normality)."
+        },
+        {
+          "text": "Retain H0 because p = 0.002 is smaller than the 0.05 threshold",
+          "why": "Incorrect: when p < alpha, the decision is to reject H0, not retain it."
+        },
+        {
+          "text": "Reject H0 and conclude the spend data is not normally distributed",
+          "right": true,
+          "why": "Correct: under H0 the data is normal, and since p = 0.002 < 0.05, we reject H0 and reject normality."
+        },
+        {
+          "text": "Conclude the test failed because Shapiro-Wilk requires p below 0.001",
+          "why": "Incorrect: decision compares p against the chosen alpha (0.05), so 0.002 clearly rejects H0."
+        }
+      ],
+      "why": "For normality tests, H0 states that the data follows the normal distribution. Because p = 0.002 < alpha = 0.05, H0 is rejected.",
+      "source": "own",
+      "sourceRef": "card vis-07"
+    },
+    {
+      "id": "dm-vis-07-003",
+      "topic": "vis-07",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "During routine Exploratory Data Analysis, why are formal normality tests such as Shapiro-Wilk rarely needed in practice?",
+      "options": [
+        {
+          "text": "Normality tests cannot run on datasets larger than fifty rows",
+          "why": "Incorrect: tests like Jarque-Bera and Kolmogorov-Smirnov run on large samples; visual tools are simply more practical."
+        },
+        {
+          "text": "Formal tests measure linear correlation rather than distribution shape",
+          "why": "Incorrect: normality tests do check distribution fit, whereas Pearson r measures linear correlation."
+        },
+        {
+          "text": "Exploratory Data Analysis forbids computing p-values on continuous columns",
+          "why": "Incorrect: nothing forbids p-values; they are just rarely necessary for routine shape assessment."
+        },
+        {
+          "text": "Visual plots together with skewness and kurtosis moments usually suffice",
+          "right": true,
+          "why": "Correct: routine EDA relies on visual plots and skewness/kurtosis moments rather than formal distribution tests."
+        }
+      ],
+      "why": "Formal distribution tests are rarely needed in routine EDA because histograms/boxplots and skewness/kurtosis moments give sufficient practical guidance.",
+      "source": "own",
+      "sourceRef": "card vis-07"
+    },
+    {
+      "id": "dm-vis-07-004",
+      "topic": "vis-07",
+      "kind": "tf",
+      "level": "exam",
+      "calc": false,
+      "stem": "If a Shapiro-Wilk test returns p = 0.003 at significance level alpha = 0.05, the result proves that the feature follows a normal distribution.",
+      "answer": false,
+      "why": "The null hypothesis H0 states that the data is normally distributed. Because p = 0.003 < 0.05, we reject H0 and reject normality rather than confirming it.",
+      "source": "own",
+      "sourceRef": "card vis-07"
+    },
+    {
+      "id": "dm-vis-07-005",
+      "topic": "vis-07",
+      "kind": "tf",
+      "level": "basic",
+      "calc": false,
+      "stem": "In formal distribution tests such as Kolmogorov-Smirnov and Jarque-Bera, the null hypothesis H0 assumes the data follows the reference distribution.",
+      "answer": true,
+      "why": "All three distribution tests (Shapiro-Wilk, Jarque-Bera, Kolmogorov-Smirnov) test H0: the sample comes from the normal or reference distribution.",
+      "source": "own",
+      "sourceRef": "card vis-07"
+    },
+    {
+      "id": "dm-rfm-04-001",
+      "topic": "rfm-04",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "How does Monetary score tiering fit alongside the 10-cluster RFM behavioral segmentation grid?",
+      "options": [
+        {
+          "text": "It stratifies spending outside the 2D R-F grid to guide retention budgets",
+          "right": true,
+          "why": "Correct: Monetary tiers (Platinum, Gold, Silver, Bronze) sit outside the 2D R-F grid and pair with R-F segments to allocate retention budgets."
+        },
+        {
+          "text": "It replaces both Recency and Frequency to form a single 1D ranking",
+          "why": "Incorrect: Monetary tiering supplements the 2D R-F grid; it does not discard Recency and Frequency."
+        },
+        {
+          "text": "It acts as the third axis inside the 10-cluster behavioral grid definition",
+          "why": "Incorrect: the 10-cluster behavioral grid uses only R and F, while Monetary tiers are layered outside it."
+        },
+        {
+          "text": "It automatically deletes low-spending Bronze accounts before clustering begins",
+          "why": "Incorrect: Monetary tiering classifies customers into spending tiers for budget prioritization rather than deleting records."
+        }
+      ],
+      "why": "Monetary score tiering groups customers into Platinum, Gold, Silver, and Bronze tiers outside the 2D R-F grid, pairing spend level with behavioral segment for retention allocation.",
+      "source": "own",
+      "sourceRef": "card rfm-04"
+    },
+    {
+      "id": "dm-rfm-04-002",
+      "topic": "rfm-04",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Two customers both sit in the Hibernating segment (R = 1, F = 2). Customer X is Platinum (M = 5) while Customer Y is Bronze (M = 1). Who receives retention priority?",
+      "options": [
+        {
+          "text": "Neither customer, because Hibernating accounts are excluded from tiers",
+          "why": "Incorrect: Monetary tiering specifically differentiates high-value vs low-value customers within an R-F segment."
+        },
+        {
+          "text": "Customer X, because Platinum spend signals higher value worth recovering",
+          "right": true,
+          "why": "Correct: pairing the Hibernating R-F segment with Platinum (M=5) prioritizes Customer X over a Bronze (M=1) peer."
+        },
+        {
+          "text": "Customer Y, because Bronze accounts need deeper discounts to return",
+          "why": "Incorrect: retention budgets prioritize higher-spending Platinum customers over low-spending Bronze customers."
+        },
+        {
+          "text": "Both receive equal priority because the 10-cluster grid ignores Monetary",
+          "why": "Incorrect: even though the 10-cluster grid uses R and F, Monetary tiers are paired with it to differentiate budget priority."
+        }
+      ],
+      "why": "When two customers share the same R-F behavioral segment (such as Hibernating, R=1, F=2), Monetary tiering prioritizes Platinum (M=5) over Bronze (M=1) for retention spend.",
+      "source": "own",
+      "sourceRef": "card rfm-04"
+    },
+    {
+      "id": "dm-rfm-04-003",
+      "topic": "rfm-04",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A retention team plans to distribute all campaign vouchers solely by sorting customers from Platinum to Bronze Monetary tier, ignoring R and F scores. Why is this flawed?",
+      "options": [
+        {
+          "text": "Monetary tiers cannot distinguish Platinum customers from Bronze customers",
+          "why": "Incorrect: Monetary tiers cleanly separate spending levels from Bronze to Platinum."
+        },
+        {
+          "text": "High Monetary tiers always correspond to customers with zero churn risk",
+          "why": "Incorrect: a high-spending customer can still be Hibernating (low Recency) and at high churn risk."
+        },
+        {
+          "text": "Monetary alone ignores Recency and Frequency engagement and churn signals",
+          "right": true,
+          "why": "Correct: retention spend must pair Monetary tier with Recency and Frequency rather than relying on Monetary alone."
+        },
+        {
+          "text": "The 10-cluster RFM model prohibits offering incentives to Platinum buyers",
+          "why": "Incorrect: Platinum customers are often top retention priorities when their Recency drops."
+        }
+      ],
+      "why": "Retention allocation requires pairing Monetary tiers with Recency and Frequency: spending alone misses whether a customer is active (Champion) or lapsing (Hibernating).",
+      "source": "own",
+      "sourceRef": "card rfm-04"
+    },
+    {
+      "id": "dm-rfm-04-004",
+      "topic": "rfm-04",
+      "kind": "tf",
+      "level": "exam",
+      "calc": false,
+      "stem": "Because the 10-cluster behavioral RFM grid uses only Recency and Frequency, Monetary scores are discarded and play no role in retention budgeting.",
+      "answer": false,
+      "why": "Monetary score tiering operates outside the 2D R-F grid (Platinum, Gold, Silver, Bronze) and is paired with the R-F segment specifically to prioritize retention budgets.",
+      "source": "own",
+      "sourceRef": "card rfm-04"
+    },
+    {
+      "id": "dm-rfm-04-005",
+      "topic": "rfm-04",
+      "kind": "tf",
+      "level": "basic",
+      "calc": false,
+      "stem": "Monetary score tiering stratifies customers into spending levels such as Platinum, Gold, Silver, and Bronze outside the 2D R-F segmentation grid.",
+      "answer": true,
+      "why": "Monetary tiering categorizes spending outside the 2D Recency-Frequency grid so teams can combine behavioral segments with financial value.",
+      "source": "own",
+      "sourceRef": "card rfm-04"
+    },
+    {
+      "id": "dm-clust-05-001",
+      "topic": "clust-05",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "Compute the Pearson correlation coefficient r between features X and Y using the five observations in the table below (exact value).",
+      "table": {
+        "caption": "Five observations for features X and Y",
+        "columns": [
+          "Obs",
+          "X",
+          "Y"
+        ],
+        "rows": [
+          [
+            "P1",
+            1,
+            5
+          ],
+          [
+            "P2",
+            2,
+            2
+          ],
+          [
+            "P3",
+            3,
+            3
+          ],
+          [
+            "P4",
+            4,
+            4
+          ],
+          [
+            "P5",
+            5,
+            1
+          ]
+        ]
+      },
+      "options": [
+        {
+          "text": "0.60",
+          "why": "Incorrect: 0.60 drops the negative sign; the cross-product sum is -6, not +6."
+        },
+        {
+          "text": "-0.06",
+          "why": "Incorrect: -0.06 omits the square roots in the denominator, dividing -6 by 10 * 10 = 100."
+        },
+        {
+          "text": "-0.30",
+          "why": "Incorrect: -0.30 divides by the sum 10 + 10 = 20 instead of sqrt(10) * sqrt(10) = 10."
+        },
+        {
+          "text": "-0.60",
+          "right": true,
+          "why": "Correct: mean(X) = 3, mean(Y) = 3; numerator = -4 + 1 + 0 + 1 - 4 = -6; denominator = sqrt(10) * sqrt(10) = 10; r = -6 / 10 = -0.60."
+        }
+      ],
+      "why": "Step 1: Means are x_bar = 3 and y_bar = 3. Step 2: Deviations are dx = [-2, -1, 0, 1, 2] and dy = [2, -1, 0, 1, -2]. Step 3: Numerator = (-2)(2) + (-1)(-1) + 0 + (1)(1) + (2)(-2) = -6. Step 4: Sum of squared deviations are 10 and 10, so denominator = sqrt(10) * sqrt(10) = 10, giving r = -6 / 10 = -0.60.",
+      "source": "own",
+      "sourceRef": "card clust-05"
+    },
+    {
+      "id": "dm-clust-05-002",
+      "topic": "clust-05",
+      "kind": "tf",
+      "level": "core",
+      "calc": true,
+      "stem": "For the five observations of features X and Y in the table below, the Pearson correlation coefficient r equals 0.00.",
+      "table": {
+        "caption": "Symmetric observations for features X and Y",
+        "columns": [
+          "Obs",
+          "X",
+          "Y"
+        ],
+        "rows": [
+          [
+            "P1",
+            -2,
+            4
+          ],
+          [
+            "P2",
+            -1,
+            1
+          ],
+          [
+            "P3",
+            0,
+            0
+          ],
+          [
+            "P4",
+            1,
+            1
+          ],
+          [
+            "P5",
+            2,
+            4
+          ]
+        ]
+      },
+      "answer": true,
+      "why": "Step 1: x_bar = 0 and y_bar = (4+1+0+1+4)/5 = 2. Step 2: dx = [-2, -1, 0, 1, 2] and dy = [2, -1, -2, -1, 2]. Step 3: Numerator = (-2)(2) + (-1)(-1) + 0(-2) + (1)(-1) + (2)(2) = -4 + 1 + 0 - 1 + 4 = 0. Step 4: Since denominator = sqrt(10) * sqrt(14) > 0, r = 0.00.",
+      "source": "own",
+      "sourceRef": "card clust-05"
+    },
+    {
+      "id": "dm-clust-05-003",
+      "topic": "clust-05",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "When evaluating feature similarity in cluster analysis with Pearson correlation, what does r = +1.0 indicate?",
+      "options": [
+        {
+          "text": "The two features move together in exact positive linear lockstep",
+          "right": true,
+          "why": "Correct: r = +1.0 means all pairs lie on an upward straight line with perfect positive linear similarity."
+        },
+        {
+          "text": "The two features follow an exact symmetric U-shaped parabola",
+          "why": "Incorrect: a symmetric U-shaped parabola yields r = 0.0, not +1.0."
+        },
+        {
+          "text": "The two features share identical means and equal sample variances",
+          "why": "Incorrect: r = +1.0 holds under any positive linear rescaling y = ax + b (a > 0), regardless of different means or variances."
+        },
+        {
+          "text": "The two features are independent and safe to keep without redundancy",
+          "why": "Incorrect: r = +1.0 signals total linear redundancy, whereas independence implies r = 0."
+        }
+      ],
+      "why": "Pearson correlation measures linear feature similarity on [-1, +1]; r = +1.0 occurs when two features move in lockstep along a positively sloped straight line.",
+      "source": "own",
+      "sourceRef": "card clust-05"
+    },
+    {
+      "id": "dm-clust-05-004",
+      "topic": "clust-05",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "During feature screening for clustering, an analyst finds Pearson r = 0.0 between two continuous features and concludes they have no relationship at all. What is wrong with this conclusion?",
+      "options": [
+        {
+          "text": "Pearson r can only equal 0.0 when both features have zero variance",
+          "why": "Incorrect: Pearson r is undefined for zero-variance features and equals 0.0 whenever covariance is zero."
+        },
+        {
+          "text": "A strong non-linear pattern such as a U-shaped curve can yield r = 0.0",
+          "right": true,
+          "why": "Correct: Pearson r captures linear association only, so a symmetric non-linear curve gives r = 0.0 despite a strong link."
+        },
+        {
+          "text": "Pearson r ranges from 0 to +1, so 0.0 actually means negative correlation",
+          "why": "Incorrect: Pearson r ranges from -1 to +1, where -1.0 is perfect negative linear correlation."
+        },
+        {
+          "text": "Pearson r must be squared before checking if two features are linearly related",
+          "why": "Incorrect: squaring r = 0.0 still gives 0.0; the issue is non-linearity, not squaring."
+        }
+      ],
+      "why": "Reading r = 0 as 'no relationship' is a classic trap because Pearson correlation detects linear association only and returns 0.0 on symmetric U-shaped curves.",
+      "source": "own",
+      "sourceRef": "card clust-05"
+    },
+    {
+      "id": "dm-clust-05-005",
+      "topic": "clust-05",
+      "kind": "tf",
+      "level": "basic",
+      "calc": false,
+      "stem": "Because Pearson correlation centers features by their means and divides by standard deviations, it is robust against extreme outliers.",
+      "answer": false,
+      "why": "Pearson correlation uses sample means and squared deviations, making it sensitive to extreme outliers that can strongly inflate or distort r.",
+      "source": "own",
+      "sourceRef": "card clust-05"
+    },
+    {
+      "id": "dm-clust-06-001",
+      "topic": "clust-06",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "Using the five observations for features X and Y in the table below, what is the Spearman rank correlation coefficient rho (exact value)?",
+      "table": {
+        "caption": "Five observations for features X and Y",
+        "columns": [
+          "Obs",
+          "X",
+          "Y"
+        ],
+        "rows": [
+          [
+            "A",
+            10,
+            4
+          ],
+          [
+            "B",
+            20,
+            12
+          ],
+          [
+            "C",
+            35,
+            18
+          ],
+          [
+            "D",
+            60,
+            9
+          ],
+          [
+            "E",
+            100,
+            30
+          ]
+        ]
+      },
+      "options": [
+        {
+          "text": "0.30",
+          "why": "Incorrect: 0.30 equals 6 * sum(d_i^2) / (n(n^2 - 1)), forgetting to subtract from 1."
+        },
+        {
+          "text": "0.95",
+          "why": "Incorrect: 0.95 = 1 - 6 / 120 omits the factor of 6 in the numerator of the formula."
+        },
+        {
+          "text": "0.70",
+          "right": true,
+          "why": "Correct: Rank(X) = [1, 2, 3, 4, 5], Rank(Y) = [1, 3, 4, 2, 5], d = [0, -1, -1, 2, 0], sum(d^2) = 6, so rho = 1 - (6 * 6) / (5 * 24) = 1 - 0.30 = 0.70."
+        },
+        {
+          "text": "1.00",
+          "why": "Incorrect: 1.00 results from forgetting to square d_i before summing, since sum(d_i) = 0."
+        }
+      ],
+      "why": "Step 1: Rank each feature from smallest to largest: Rank(X) = [1, 2, 3, 4, 5] and Rank(Y) = [1, 3, 4, 2, 5]. Step 2: Rank differences d_i = [0, -1, -1, 2, 0], so sum(d_i^2) = 0 + 1 + 1 + 4 + 0 = 6. Step 3: With n = 5, rho = 1 - (6 * 6) / (5 * (25 - 1)) = 1 - 36 / 120 = 0.70.",
+      "source": "own",
+      "sourceRef": "card clust-06"
+    },
+    {
+      "id": "dm-clust-06-002",
+      "topic": "clust-06",
+      "kind": "tf",
+      "level": "core",
+      "calc": true,
+      "stem": "Given n = 4 observations with rank differences d = [1, -1, 1, -1] between features X and Y, the Spearman rank correlation coefficient rho equals 0.60.",
+      "answer": true,
+      "why": "Step 1: Square and sum rank differences: sum(d_i^2) = 1^2 + (-1)^2 + 1^2 + (-1)^2 = 4. Step 2: Compute denominator: n(n^2 - 1) = 4 * (16 - 1) = 60. Step 3: rho = 1 - (6 * 4) / 60 = 1 - 0.40 = 0.60.",
+      "source": "own",
+      "sourceRef": "card clust-06"
+    },
+    {
+      "id": "dm-clust-06-003",
+      "topic": "clust-06",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which type of relationship between two continuous or ordinal features is Spearman's rank correlation coefficient designed to measure?",
+      "options": [
+        {
+          "text": "Strictly straight-line linear associations between normal features",
+          "why": "Incorrect: straight-line linear association is what Pearson correlation measures."
+        },
+        {
+          "text": "Non-monotonic symmetric curves such as U-shaped parabolas",
+          "why": "Incorrect: Spearman rho returns ~0.0 on symmetric U-shapes because they reverse direction."
+        },
+        {
+          "text": "Conditional independence among unordered nominal categories",
+          "why": "Incorrect: nominal categories lack natural rank order, which Spearman requires."
+        },
+        {
+          "text": "Monotonic rank associations, whether linear or curved",
+          "right": true,
+          "why": "Correct: Spearman rho measures monotonic similarity using ranks, handling both linear and curved monotonic trends."
+        }
+      ],
+      "why": "Spearman correlation is a non-parametric rank statistic that measures monotonic association between continuous or ordinal features and resists outliers on monotonic trends.",
+      "source": "own",
+      "sourceRef": "card clust-06"
+    },
+    {
+      "id": "dm-clust-06-004",
+      "topic": "clust-06",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "An analyst inserts raw income in EUR and raw age in years directly into Spearman's formula 1 - 6 sum(d_i^2) / (n(n^2 - 1)) without ranking either column. Why is the result invalid?",
+      "options": [
+        {
+          "text": "The differences d_i must compare observation ranks, not raw values",
+          "right": true,
+          "why": "Correct: Spearman's formula defines d_i = Rank(x_i) - Rank(y_i), so substituting raw values produces meaningless numbers."
+        },
+        {
+          "text": "Spearman's formula requires converting both features to Z-scores first",
+          "why": "Incorrect: Spearman uses integer observation ranks, not Z-score standardization."
+        },
+        {
+          "text": "The formula divides by n instead of n(n^2 - 1) when income is in EUR",
+          "why": "Incorrect: the denominator n(n^2 - 1) does not depend on currency units once values are converted to ranks."
+        },
+        {
+          "text": "Spearman correlation applies only to binary flags and cannot handle age",
+          "why": "Incorrect: Spearman works on continuous and ordinal features such as income and age once ranked."
+        }
+      ],
+      "why": "A frequent exam slip is plugging raw values into d_i instead of converting each feature to ranks first.",
+      "source": "own",
+      "sourceRef": "card clust-06"
+    },
+    {
+      "id": "dm-clust-06-005",
+      "topic": "clust-06",
+      "kind": "tf",
+      "level": "exam",
+      "calc": false,
+      "stem": "Because Spearman's rank correlation captures non-linear trends, it yields rho = +1.0 on a noise-free symmetric U-shaped parabola.",
+      "answer": false,
+      "why": "Spearman rho detects monotonic trends only. A symmetric U-shaped parabola decreases then increases (non-monotonic), so Spearman rho evaluates near 0.0.",
+      "source": "own",
+      "sourceRef": "card clust-06"
+    },
+    {
+      "id": "dm-clust-09-001",
+      "topic": "clust-09",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "During Expectation-Maximization (EM) fitting of a Gaussian Mixture Model, what do the E-step and M-step compute?",
+      "options": [
+        {
+          "text": "E-step removes noise points; M-step merges closest dendrogram branches",
+          "why": "Incorrect: noise points belong to DBSCAN and dendrogram merging belongs to hierarchical clustering."
+        },
+        {
+          "text": "E-step finds posterior cluster probabilities; M-step updates means and covariances",
+          "right": true,
+          "why": "Correct: in GMM EM, the E-step computes posterior cluster probabilities per point, and the M-step updates Gaussian parameters (mu, Sigma)."
+        },
+        {
+          "text": "E-step assigns hard nearest centroids; M-step shifts neuron grid neighbors",
+          "why": "Incorrect: hard centroids belong to K-Means and grid neighbor shifts belong to SOM."
+        },
+        {
+          "text": "E-step chooses the cluster count k; M-step runs PCA on each component",
+          "why": "Incorrect: k is selected via criteria such as BIC/AIC outside EM, and M-step updates (mu, Sigma) directly."
+        }
+      ],
+      "why": "Gaussian Mixture Models alternate between the E-step (computing soft posterior probabilities per point) and the M-step (updating Gaussian means mu and covariances Sigma).",
+      "source": "own",
+      "sourceRef": "card clust-09"
+    },
+    {
+      "id": "dm-clust-09-002",
+      "topic": "clust-09",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A dataset contains two clusters shaped like diagonal ellipses tilted at 45 degrees. Which GMM covariance setting should be used to fit their orientation?",
+      "options": [
+        {
+          "text": "Spherical covariance, which stretches clusters along diagonal axes",
+          "why": "Incorrect: spherical covariance constrains each cluster to a circular shape with equal variance in all directions."
+        },
+        {
+          "text": "Diagonal covariance, which aligns ellipses at arbitrary tilt angles",
+          "why": "Incorrect: diagonal covariance restricts ellipses to stay aligned with the coordinate axes, not tilted at 45 degrees."
+        },
+        {
+          "text": "Full covariance, which fits unconstrained tilted elliptical shapes",
+          "right": true,
+          "why": "Correct: full covariance estimates off-diagonal covariances, allowing each Gaussian ellipse to tilt to match the data angle."
+        },
+        {
+          "text": "Zero covariance, which forces hard Voronoi boundaries around centroids",
+          "why": "Incorrect: zero covariance is not a GMM covariance setting and would collapse Gaussian densities."
+        }
+      ],
+      "why": "Among GMM covariance options (full, diag, spherical), only full covariance models feature correlations so clusters can fit tilted elliptical orientations.",
+      "source": "own",
+      "sourceRef": "card clust-09"
+    },
+    {
+      "id": "dm-clust-09-003",
+      "topic": "clust-09",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "Even with full covariance enabled, why does a two-component Gaussian Mixture Model struggle to separate two concentric ring-shaped clusters?",
+      "options": [
+        {
+          "text": "EM training cannot run when two clusters share the same sample size",
+          "why": "Incorrect: GMM handles clusters of equal or varying sizes smoothly."
+        },
+        {
+          "text": "Full covariance forces every cluster in the model to become circular",
+          "why": "Incorrect: spherical forces circles, whereas full covariance allows tilted ellipses."
+        },
+        {
+          "text": "GMM provides hard boundaries only and ignores point density variations",
+          "why": "Incorrect: GMM actually provides soft probabilistic memberships and models density via Gaussians."
+        },
+        {
+          "text": "GMM assumes unimodal Gaussian clusters that cannot wrap around rings",
+          "right": true,
+          "why": "Correct: concentric rings are non-Gaussian geometries that a single Gaussian component per ring cannot model."
+        }
+      ],
+      "why": "GMM represents each cluster as an elliptical Gaussian distribution, so it handles varying sizes and tilted ellipses well but fails on non-Gaussian ring or moon shapes.",
+      "source": "own",
+      "sourceRef": "card clust-09"
+    },
+    {
+      "id": "dm-clust-09-004",
+      "topic": "clust-09",
+      "kind": "tf",
+      "level": "basic",
+      "calc": false,
+      "stem": "A Gaussian Mixture Model provides soft probabilistic cluster memberships rather than strictly hard binary assignments.",
+      "answer": true,
+      "why": "In the EM E-step, a GMM computes posterior probabilities of belonging to each Gaussian component, giving soft probabilistic memberships.",
+      "source": "own",
+      "sourceRef": "card clust-09"
+    },
+    {
+      "id": "dm-clust-09-005",
+      "topic": "clust-09",
+      "kind": "tf",
+      "level": "exam",
+      "calc": false,
+      "stem": "Configuring a Gaussian Mixture Model with spherical covariance allows its clusters to tilt diagonally to match correlated features.",
+      "answer": false,
+      "why": "Spherical covariance forces circular clusters; fitting tilted elliptical clusters requires full covariance.",
+      "source": "own",
+      "sourceRef": "card clust-09"
+    },
+    {
+      "id": "dm-eval-04-001",
+      "topic": "eval-04",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "A GMM has natural log-likelihood ln(L) = -200, k = 12 parameters, and ln(n) = 5. Using BIC = -2 ln(L) + k ln(n) and AIC = 2k - 2 ln(L), what are BIC and AIC?",
+      "options": [
+        {
+          "text": "BIC = 460, AIC = 424",
+          "right": true,
+          "why": "Correct: -2 ln(L) = 400, so BIC = 400 + (12 * 5) = 460 and AIC = (2 * 12) + 400 = 424."
+        },
+        {
+          "text": "BIC = 340, AIC = 376",
+          "why": "Incorrect: 340 and 376 subtract the complexity penalties (60 and 24) instead of adding them."
+        },
+        {
+          "text": "BIC = -340, AIC = -376",
+          "why": "Incorrect: -340 and -376 omit the negative sign on -2 ln(L), starting from -400 instead of +400."
+        },
+        {
+          "text": "BIC = 260, AIC = 224",
+          "why": "Incorrect: 260 and 224 omit the factor of 2 in -2 ln(L), starting from 200 instead of 400."
+        }
+      ],
+      "why": "Step 1: Compute -2 ln(L) = -2 * (-200) = 400. Step 2: BIC = 400 + k * ln(n) = 400 + 12 * 5 = 460. Step 3: AIC = 2k - 2 ln(L) = 2 * 12 + 400 = 424.",
+      "source": "own",
+      "sourceRef": "card eval-04"
+    },
+    {
+      "id": "dm-eval-04-002",
+      "topic": "eval-04",
+      "kind": "tf",
+      "level": "exam",
+      "calc": true,
+      "stem": "Using BIC = -2 ln(L) + k ln(n) with ln(n) = 6, Model A (ln(L) = -150, k = 10) is preferred over Model B (ln(L) = -140, k = 15).",
+      "answer": true,
+      "why": "Step 1: BIC(A) = -2(-150) + 10 * 6 = 300 + 60 = 360. Step 2: BIC(B) = -2(-140) + 15 * 6 = 280 + 90 = 370. Step 3: Under the -2 ln(L) convention, lower BIC is better (360 < 370), so Model A is preferred despite Model B's higher log-likelihood.",
+      "source": "own",
+      "sourceRef": "card eval-04"
+    },
+    {
+      "id": "dm-eval-04-003",
+      "topic": "eval-04",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "When comparing candidate Gaussian Mixture Models across component counts k using BIC = -2 log(L) + k log(n), how should the best k be chosen?",
+      "options": [
+        {
+          "text": "Pick the model with the highest BIC to maximize likelihood fit",
+          "why": "Incorrect: under -2 log(L), higher BIC indicates worse penalized fit; BIC should be minimized."
+        },
+        {
+          "text": "Pick the minimum BIC, or the BIC elbow if values fall gradually",
+          "right": true,
+          "why": "Correct: lower BIC is better, and when BIC keeps decreasing smoothly, the BIC elbow balances fit and complexity."
+        },
+        {
+          "text": "Always pick the largest k tested so log-likelihood reaches its peak",
+          "why": "Incorrect: maximizing log-likelihood alone ignores complexity penalties and leads to overfitting."
+        },
+        {
+          "text": "Pick the model whose BIC equals zero regardless of sample size",
+          "why": "Incorrect: BIC depends on likelihood, parameters, and sample size and is not expected to equal zero."
+        }
+      ],
+      "why": "Under BIC = -2 log(L) + k log(n), lower values indicate better trade-off between likelihood and complexity; choose the minimum BIC or the BIC elbow when decay is gradual.",
+      "source": "own",
+      "sourceRef": "card eval-04"
+    },
+    {
+      "id": "dm-eval-04-004",
+      "topic": "eval-04",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Why do BIC and AIC apply to Gaussian Mixture Models but not directly to standard K-Means or DBSCAN?",
+      "options": [
+        {
+          "text": "K-Means and DBSCAN never allow changing cluster hyperparameters",
+          "why": "Incorrect: K-Means uses k and DBSCAN uses epsilon and minPts."
+        },
+        {
+          "text": "BIC and AIC can only evaluate models with two or fewer features",
+          "why": "Incorrect: BIC and AIC apply to multivariate GMMs across any feature dimension."
+        },
+        {
+          "text": "BIC and AIC require a likelihood L, which non-probabilistic models lack",
+          "right": true,
+          "why": "Correct: BIC and AIC rely on model log-likelihood log(L), which probabilistic GMMs compute unlike K-Means or DBSCAN."
+        },
+        {
+          "text": "K-Means and DBSCAN already optimize BIC internally at every step",
+          "why": "Incorrect: K-Means minimizes SSE and DBSCAN groups dense regions; neither computes or optimizes BIC."
+        }
+      ],
+      "why": "BIC and AIC are likelihood-based model selection criteria; they apply to probabilistic models like GMM that define log(L), not non-probabilistic K-Means or DBSCAN.",
+      "source": "own",
+      "sourceRef": "card eval-04"
+    },
+    {
+      "id": "dm-eval-04-005",
+      "topic": "eval-04",
+      "kind": "tf",
+      "level": "exam",
+      "calc": false,
+      "stem": "Under the standard formulas BIC = -2 log(L) + k log(n) and AIC = 2k - 2 log(L), a higher BIC or AIC score indicates a better model.",
+      "answer": false,
+      "why": "Under the -2 log(L) convention, higher likelihood produces a smaller -2 log(L) term and complexity adds positive penalties, so lower BIC and AIC are better.",
+      "source": "own",
+      "sourceRef": "card eval-04"
+    },
+    {
+      "id": "dm-sup-02-001",
+      "topic": "sup-02",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What is the correct sequence of stages in a cluster-then-predict workflow for scoring new unseen observations?",
+      "options": [
+        {
+          "text": "Supervised Classifier -> Unlabeled Data -> Clustering -> Predict IDs",
+          "why": "Incorrect: a supervised classifier cannot train before clustering generates target labels."
+        },
+        {
+          "text": "Unlabeled Data -> Supervised Classifier -> Clustering -> Predict IDs",
+          "why": "Incorrect: supervised training requires labels first, which come from the clustering step."
+        },
+        {
+          "text": "Clustering -> Predict IDs -> Supervised Classifier -> Unlabeled Data",
+          "why": "Incorrect: you cannot predict IDs for new points before training the supervised classifier."
+        },
+        {
+          "text": "Unlabeled Data -> Clustering -> Supervised Classifier -> Predict IDs",
+          "right": true,
+          "why": "Correct: clustering assigns cluster IDs to unlabeled data, and a supervised classifier learns those IDs to score new points."
+        }
+      ],
+      "why": "The cluster-then-predict pipeline runs: Unlabeled Data -> Clustering (assigns cluster IDs) -> Supervised Classifier -> Predict cluster ID for new points.",
+      "source": "own",
+      "sourceRef": "card sup-02"
+    },
+    {
+      "id": "dm-sup-02-002",
+      "topic": "sup-02",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "After clustering 1,000 customers into four segments with DBSCAN, why would a team train a KNN or Decision Tree on those cluster labels?",
+      "options": [
+        {
+          "text": "To assign new future signups automatically into the four segments",
+          "right": true,
+          "why": "Correct: DBSCAN does not natively classify unseen points, so a downstream supervised classifier predicts cluster IDs for new signups."
+        },
+        {
+          "text": "To recompute DBSCAN epsilon and minPts values without distance metrics",
+          "why": "Incorrect: KNN and Decision Trees predict cluster labels for new inputs; they do not tune DBSCAN parameters."
+        },
+        {
+          "text": "To convert the four cluster labels back into unlabeled raw data",
+          "why": "Incorrect: the goal is to keep the cluster labels as supervised targets for scoring new records."
+        },
+        {
+          "text": "To guarantee that zero clustering errors appear in the original dataset",
+          "why": "Incorrect: training a downstream classifier does not fix past clustering errors; those errors actually propagate."
+        }
+      ],
+      "why": "Training a supervised classifier such as KNN or a Decision Tree on DBSCAN cluster IDs lets the system score new unseen customers automatically.",
+      "source": "own",
+      "sourceRef": "card sup-02"
+    },
+    {
+      "id": "dm-sup-02-003",
+      "topic": "sup-02",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "When deploying a cluster-then-predict pipeline, what major reliability risk must the data scientist keep in mind?",
+      "options": [
+        {
+          "text": "Supervised classifiers cannot accept integer cluster IDs as target classes",
+          "why": "Incorrect: integer cluster IDs are standard categorical class targets for classifiers like Decision Trees or KNN."
+        },
+        {
+          "text": "Errors made during clustering propagate directly into the downstream classifier",
+          "right": true,
+          "why": "Correct: because cluster IDs become the training targets, any clustering mistakes carry forward into the supervised model."
+        },
+        {
+          "text": "Downstream classifiers automatically overwrite the original unlabeled feature values",
+          "why": "Incorrect: classifiers predict target labels from features without altering the original feature columns."
+        },
+        {
+          "text": "Cluster-then-predict works only when original records already have true labels",
+          "why": "Incorrect: the whole purpose of cluster-then-predict is starting from unlabeled data."
+        }
+      ],
+      "why": "Because the supervised model learns directly from generated cluster IDs, clustering errors propagate into the downstream classifier.",
+      "source": "own",
+      "sourceRef": "card sup-02"
+    },
+    {
+      "id": "dm-sup-02-004",
+      "topic": "sup-02",
+      "kind": "tf",
+      "level": "exam",
+      "calc": false,
+      "stem": "Hierarchical clustering and DBSCAN can natively classify new unseen observations into existing clusters without a downstream supervised model.",
+      "answer": false,
+      "why": "Algorithms like Hierarchical Clustering and DBSCAN partition the training sample only; classifying new unseen points requires a downstream supervised classifier (cluster-then-predict).",
+      "source": "own",
+      "sourceRef": "card sup-02"
+    },
+    {
+      "id": "dm-sup-02-005",
+      "topic": "sup-02",
+      "kind": "tf",
+      "level": "basic",
+      "calc": false,
+      "stem": "In a cluster-then-predict pipeline, cluster IDs generated by an unsupervised algorithm serve as target class labels for a supervised classifier.",
+      "answer": true,
+      "why": "Cluster-then-predict runs clustering on unlabeled data first to create cluster IDs, then uses those IDs as target labels to train a supervised classifier.",
+      "source": "own",
+      "sourceRef": "card sup-02"
     }
   ],
   "exams": [
