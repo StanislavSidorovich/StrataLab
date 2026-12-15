@@ -5,6 +5,8 @@ Windows authentication. Lab side: the exam page's own engine (`tests/helpers/exa
 DuckDB-WASM). Every case ran on **its own fresh copy** of the library (a scratch database `lab_check_run`, dropped and
 rebuilt for each case, loaded from `docs/sqlserver/library-sqlserver.sql`), so no case saw another's leftovers.
 
+How the engine under test is built: [tsql-engine.md](tsql-engine.md).
+
 How to rerun (local only, about 8 minutes): `node scripts/mssql-full-check.mjs`. Pieces: `scripts/make-library-sql.mjs`
 (library file from `schema.ts`), `tests/helpers/sqlserverCases.ts` (the case list), `tests/sqlserverCheck.test.ts` (Lab's
 side, skipped unless `MSSQL_CHECK_OUT` is set), `scripts/mssql-full-check.ps1` (SQL Server's side). Verdict per case:
