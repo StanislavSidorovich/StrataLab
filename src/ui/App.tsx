@@ -27,6 +27,8 @@ import { LessonPage } from './LessonPage'
 import { HomeworkPage } from './HomeworkPage'
 import { MockHost } from './MockHost'
 import { CourseHost } from './CourseHost'
+import { SqlServerHost } from './SqlServerHost'
+import { openSqlServerCheck } from './sqlserverOpen'
 import { PipelinePage } from './PipelinePage'
 import { BuildPage } from './build/BuildPage'
 import { GuideDialog } from './Guide'
@@ -218,6 +220,7 @@ export function App() {
         <HomeworkPage />
         <MockHost />
         <CourseHost />
+        <SqlServerHost />
         <div className="shrink-0 hidden md:block relative" style={{ width: sideW }}>
           <Sidebar />
           <div
@@ -459,6 +462,7 @@ function HelpMenu() {
     ['Practice…', () => openPracticeMenu(), { disabled: engineNotReady }],
     ['Load your course script (T-SQL)…', () => openCourseScript()],
     ["What works in Lab's T-SQL", () => openTsqlSupport()],
+    ['Checked against SQL Server 2025', () => openSqlServerCheck()],
     'separator',
     ['AI helper (optional)…', () => openAiSettings(true)],
     ['Check for updates', () => void runUpdateCheck()],

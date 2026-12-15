@@ -2,6 +2,7 @@
 // to run, a task to solve, and so on. It lies over the workbench and shares its engines. Only the
 // editors on screen exist; the rest show their text, so a page of 70 cells stays light.
 import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { openSqlServerCheck } from './sqlserverOpen'
 import { EditorView, basicSetup } from 'codemirror'
 import { Decoration, keymap, placeholder, ViewPlugin, type DecorationSet } from '@codemirror/view'
 import { Compartment, Prec, type Extension } from '@codemirror/state'
@@ -2257,6 +2258,14 @@ function Page() {
           {!topic && book.subtitle && (
             <p className={`m-0 ${READABLE}`} style={{ fontSize: 14, marginBottom: 6 }} data-testid="practice-subtitle">
               {book.subtitle}
+            </p>
+          )}
+          {!topic && book.kind === 'exam' && (
+            <p className={`m-0 ${READABLE}`} style={{ fontSize: 13, marginTop: -4 }}>
+              <a href="#sqlserver=check" onClick={(e) => { e.preventDefault(); openSqlServerCheck() }} style={{ color: 'var(--accent)' }} className="underline" data-testid="sqlserver-link">
+                Checked against SQL Server 2025
+              </a>
+              <span style={{ color: 'var(--muted)' }}>: 410 scripts compared with a real server</span>
             </p>
           )}
           {!topic && (

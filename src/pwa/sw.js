@@ -39,6 +39,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url)
   // Range requests (a partial read) go to the network as they are.
   if (req.method !== 'GET' || url.origin !== self.location.origin || req.headers.has('range')) return
+  // A download link (<a download> to a .sql file) arrives as a navigation too: serve the file itself, from the cache when offline, never the page.
+  if (req.mode === 'navigate' && /\.sql$/.test(url.pathname)) {
+    event.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true, ignoreVary: true }).then((hit) => hit ?? Response.error())))
+    return
+  }
   if (req.mode === 'navigate') {
     // The page itself: network first so a new deploy is noticed, the cached shell when offline.
     event.respondWith(fetch(req).catch(() => caches.match('./index.html', { ignoreSearch: true, ignoreVary: true })))

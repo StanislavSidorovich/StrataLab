@@ -49,6 +49,7 @@ import { hashWithPractice, hashWithoutPractice, practiceFromHash, readableError,
 import { buildFromHash, hashWithBuild, hashWithoutBuild } from '../core/build'
 import { courseFromHash } from '../core/courseLink'
 import { mockFromHash } from '../core/mockLink'
+import { sqlserverFromHash } from '../core/sqlserverLink'
 import { lessonFromHash } from '../core/lesson'
 import { isHomeHash } from '../core/homeLink'
 import { hashWithPipeline, hashWithoutPipeline, pipelineFromHash } from '../core/pipeline'
@@ -521,7 +522,7 @@ export const useLab = create<State>(() => ({
   dataset: null,
   catalogOpen: false,
   generate: null,
-  welcomeOpen: !lessonFromHash(location.hash) && !isHomeHash(location.hash) && !practiceFromHash(location.hash) && !pipelineFromHash(location.hash) && !buildFromHash(location.hash) && firstVisit(),
+  welcomeOpen: !lessonFromHash(location.hash) && !isHomeHash(location.hash) && !practiceFromHash(location.hash) && !pipelineFromHash(location.hash) && !buildFromHash(location.hash) && !sqlserverFromHash(location.hash) && firstVisit(),
   practiceBook: practiceFromHash(location.hash)?.kind ?? null,
   practiceReturn: null,
   pipeline: practiceFromHash(location.hash) ? null : pipelineFromHash(location.hash),
@@ -2901,7 +2902,7 @@ export function replaceAiSqlStatement(code: string) {
 // ------------------------------------------------------------------ full pages over the workbench
 
 /** `#course=` and `#mock=` pages are drawn over everything and follow the address alone. */
-const fullPageOn = (hash: string) => !!courseFromHash(hash) || !!mockFromHash(hash)
+const fullPageOn = (hash: string) => !!courseFromHash(hash) || !!mockFromHash(hash) || sqlserverFromHash(hash)
 
 /** The address without a course or mock page's own parts (they carry nothing else), so a practice address is built on a clean base. */
 const withoutFullPage = (hash: string) => (fullPageOn(hash) ? '' : hash)
