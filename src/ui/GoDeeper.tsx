@@ -4,10 +4,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react'
 import { deepSummary, markDeeperSeen, opensFirst, readDeeperSeen } from '../core/deeper'
-import type { DeepCell, DeepSection, DeepStep, DeepTable } from '../data/deepTheory'
+import type { DeepCell, DeepFlow, DeepQuiz, DeepSection, DeepStep, DeepTable } from '../data/deepTheory'
 import type { PracticeExampleCell } from '../data/practiceBook'
 import { useDeeper } from './deeperState'
 import { Prose } from './Prose'
+import { AnnotatedCode } from './AnnotatedCode'
 import './goDeeper.css'
 
 const Cell = ({ v }: { v: DeepCell }) => (v === null ? <i className="gd-null">NULL</i> : <>{String(v)}</>)
@@ -53,6 +54,53 @@ function Picture({ label, table }: { label: string; table: DeepTable }) {
   )
 }
 
+/** The order of events: numbered boxes, read from the top. */
+function Flow({ flow }: { flow: DeepFlow }) {
+  return (
+    <figure className="gd-fig gd-flow" data-testid="gd-flow">
+      <figcaption>
+        <b>{flow.caption}</b>
+      </figcaption>
+      <ol>
+        {flow.steps.map((s, i) => (
+          <li key={i}>
+            <b>{s.title}</b>
+            <span>
+              <Prose text={s.text} />
+            </span>
+          </li>
+        ))}
+      </ol>
+    </figure>
+  )
+}
+
+/** "Find the bug" / "What will it output": the code, and the answer behind a button. */
+function Quiz({ quiz }: { quiz: DeepQuiz }) {
+  const [shown, setShown] = useState(false)
+  return (
+    <div className="gd-quiz" data-testid="gd-quiz">
+      <div className="gd-quiz-kind">{quiz.kind === 'bug' ? 'Find the bug' : 'What will it output?'}</div>
+      <p className="gd-p">
+        <Prose text={quiz.ask} />
+      </p>
+      <AnnotatedCode code={quiz.code} notes={quiz.notes} copy={false} />
+      <button type="button" className="btn btn-ghost gd-answer-btn" aria-expanded={shown} onClick={() => setShown(!shown)} data-testid="gd-quiz-toggle">
+        {shown ? 'Hide answer' : 'Show answer'}
+      </button>
+      {shown && (
+        <div className="gd-answer" data-testid="gd-quiz-answer">
+          {quiz.answer.map((p, i) => (
+            <p key={i} className="gd-p">
+              <Prose text={p} />
+            </p>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** The words `inserted` and `deleted` in a caption, or what the caption says, as the label of a virtual table. */
 const virtualLabel = (t: DeepTable) => (/^`?(inserted|deleted)`?\b/i.exec(t.caption)?.[1] ?? t.caption).toLowerCase()
 
@@ -68,10 +116,12 @@ function StepBody({ step, taskLabel, onTask, example }: { step: DeepStep; taskLa
           <Prose text={p} />
         </p>
       ))}
-      {step.code && <pre className="mono gd-code">{step.code}</pre>}
+      {step.code && <AnnotatedCode code={step.code} notes={step.notes} />}
+      {step.flow && <Flow flow={step.flow} />}
       {pictures.length > 0 && <div className="gd-pair">{pictures}</div>}
       {virtual.length > 0 && <div className="gd-pair">{virtual}</div>}
-      {step.example && example({ kind: 'example', id: step.example.id, title: step.example.title, code: step.example.sql, sees: step.example.sees })}
+      {step.example && example({ kind: 'example', id: step.example.id, title: step.example.title, code: step.example.sql, notes: step.example.notes, sees: step.example.sees })}
+      {step.quizzes?.map((q, i) => <Quiz key={i} quiz={q} />)}
       {step.mistakes && step.mistakes.length > 0 && (
         <div className="gd-mistakes" data-testid="go-deeper-mistakes">
           <div className="gd-mistakes-title">

@@ -1,0 +1,16 @@
+/* Annotated code (src/ui/AnnotatedCode.tsx). The container decides the layout, not the window: the topic column is narrow even on a wide screen. */
+.ac { container-type: inline-size; min-width: 0; }
+.ac-bar { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-bottom: 3px; font-size: 12px; color: var(--muted); }
+.ac-hint { margin-right: auto; }
+.ac-btn { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); font-size: 12px; }
+.ac-btn:hover { background: var(--accent-soft); }
+.ac-grid { border-radius: 6px; background: var(--panel); padding: 4px 0; font-size: 12.5px; }
+.ac-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 14px; padding: 1px 10px; align-items: baseline; }
+.ac-row[data-noted]:hover { background: var(--accent-soft); }
+.ac-code { white-space: pre-wrap; overflow-wrap: anywhere; font-size: inherit; }
+.ac-note { color: var(--muted); font-size: 12.5px; line-height: 1.4; user-select: none; border-left: 2px solid var(--line); padding-left: 8px; }
+@container (max-width: 30rem) { .ac-hint { display: none; } .ac-bar { justify-content: flex-end; } }
+@container (max-width: 44rem) {
+  .ac-row { grid-template-columns: minmax(0, 1fr); }
+  .ac-note { margin: 0 0 3px 14px; padding: 0 0 0 8px; }
+}

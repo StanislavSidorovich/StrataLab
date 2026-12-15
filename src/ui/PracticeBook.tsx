@@ -13,6 +13,9 @@ import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, Che
 import { create } from 'zustand'
 import { PracticeNav } from './PracticeNav'
 import { GoDeeper } from './GoDeeper'
+import { AnnotatedCode, NotesToggle } from './AnnotatedCode'
+import { notesOf } from '../core/annotated'
+import { useNotes } from './notesState'
 import { useDeeper } from './deeperState'
 import { deepTheoryOf } from '../data/deepTheory'
 import { CoverageButton, CoverageOverview, ExampleButton, FinishCard, LevelTag, SplitHandle, StepHeader, ViewSwitch, useStepSplit, type StepNav } from './PracticeSteps'
@@ -624,10 +627,14 @@ function NoteBlock({ block, afterWork, anchor, children }: { block: PracticeNote
       <p className={`m-0 ${READABLE}`} style={{ fontSize: 15, lineHeight: 1.55 }}>
         <Prose text={block.text} newTerms={!!block.topic} />
       </p>
-      {block.syntax && (
-        <pre className="mono m-0 px-3 py-2 rounded-md overflow-x-auto" style={{ background: 'var(--panel-2)', fontSize: 13 }}>
-          {block.syntax}
-        </pre>
+      {block.syntax && block.syntaxNotes && notesOf(block.syntax, block.syntaxNotes) ? (
+        <AnnotatedCode code={block.syntax} notes={block.syntaxNotes} />
+      ) : (
+        block.syntax && (
+          <pre className="mono m-0 px-3 py-2 rounded-md overflow-x-auto" style={{ background: 'var(--panel-2)', fontSize: 13 }}>
+            {block.syntax}
+          </pre>
+        )
       )}
       {block.trap && (
         <p className={`m-0 flex gap-2 ${READABLE}`} style={{ color: 'var(--warn-text)' }}>
@@ -754,6 +761,11 @@ export function RunButton({ run, exec, stop }: { run: Run; exec: () => void; sto
  */
 function ExampleBlock({ block, marks, tryIt = false }: { block: PracticeExampleCell; marks?: string[]; tryIt?: boolean }) {
   const [text, setText] = useState(block.code)
+  // Notes belong to the code as written: they show while it is untouched, and "Edit the code" trades them for the editor
+  const [editing, setEditing] = useState(false)
+  const notesHidden = useNotes((s) => s.hidden)
+  const noted = !!notesOf(block.code, block.notes)
+  const readThrough = noted && !editing && !notesHidden
   const { run, exec, stop } = useCellRun(block.id)
   const book = useBook()
   // The library page: an example that changes data is put back after its run, so the tasks after it meet the usual tables.
@@ -786,7 +798,28 @@ function ExampleBlock({ block, marks, tryIt = false }: { block: PracticeExampleC
         <RunButton run={run} exec={go} stop={stop} />
         <OpenInLab code={text} title={block.title} />
       </div>
-      <CellEditor value={block.code} onChange={setText} onRun={go} minLines={1} label={`Example: ${block.title}`} marks={marks} />
+      {readThrough ? (
+        <div className="space-y-1">
+          <AnnotatedCode code={block.code} notes={block.notes} />
+          <button type="button" className="btn btn-ghost" style={{ padding: '1px 8px', fontSize: 12.5 }} onClick={() => setEditing(true)} data-testid="edit-annotated">
+            Edit the code (notes go away)
+          </button>
+        </div>
+      ) : (
+        <>
+          {noted && (
+            <div className="flex gap-2 justify-end">
+              <NotesToggle />
+              {editing && (
+                <button type="button" className="ac-btn" onClick={() => { setEditing(false); setText(block.code) }}>
+                  Back to the notes
+                </button>
+              )}
+            </div>
+          )}
+          <CellEditor value={block.code} onChange={setText} onRun={go} minLines={1} label={`Example: ${block.title}`} marks={marks} />
+        </>
+      )}
       {restores && (
         <p className="m-0" style={{ color: 'var(--muted)', fontSize: 12.5 }}>
           {tryIt ? 'Starts from the usual tables and puts them back after the run: run it as often as you like.' : 'This one changes data: the tables are put back as they were after the run.'}

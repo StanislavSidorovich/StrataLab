@@ -1,5 +1,14 @@
 // Go deeper, section 1: selection and NULL (lesson 9).
+import { annotate } from '../../core/annotated'
 import type { DeepSection } from './types'
+
+const UNKNOWN = annotate([
+  ['SELECT', null],
+  ["  (SELECT COUNT(*) FROM exam.members WHERE city = 'Lisbon') AS lisbon,", 'Members whose city is Lisbon.'],
+  ["  (SELECT COUNT(*) FROM exam.members WHERE city <> 'Lisbon') AS not_lisbon,", 'Members whose city is anything else. A member with no city is not counted: NULL <> \'Lisbon\' is UNKNOWN.'],
+  ['  (SELECT COUNT(*) FROM exam.members WHERE city IS NULL) AS no_city,', 'The members the line above lost.'],
+  ['  (SELECT COUNT(*) FROM exam.members) AS everyone;', 'All members. The first three do not add up to this, and `no_city` is why.'],
+])
 
 export const DEEP_SELECT_NULL: DeepSection = {
   sectionId: 'select-null',
@@ -30,7 +39,8 @@ export const DEEP_SELECT_NULL: DeepSection = {
       example: {
         id: 'dt-select-null-unknown',
         title: 'Lisbon, not Lisbon, no city',
-        sql: "SELECT\n  (SELECT COUNT(*) FROM exam.members WHERE city = 'Lisbon') AS lisbon,\n  (SELECT COUNT(*) FROM exam.members WHERE city <> 'Lisbon') AS not_lisbon,\n  (SELECT COUNT(*) FROM exam.members WHERE city IS NULL) AS no_city,\n  (SELECT COUNT(*) FROM exam.members) AS everyone;",
+        sql: UNKNOWN.code,
+        notes: UNKNOWN.notes,
         expect: { rows: [[4, 5, 2, 11]] },
         sees: '4 + 5 is 9, not 11: the two members with no city are in neither of the first two counts.',
       },

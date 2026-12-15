@@ -9,7 +9,7 @@ import { DEEP_CONSTRAINTS } from './s06-constraints'
 import { DEEP_PROCEDURES } from './s07-procedures'
 import { DEEP_TRIGGERS_VIEWS } from './s08-triggers-views'
 
-export type { DeepSection, DeepStep, DeepTable, DeepExample, DeepMistake, DeepCell } from './types'
+export type { DeepSection, DeepStep, DeepTable, DeepExample, DeepMistake, DeepCell, DeepFlow, DeepQuiz } from './types'
 
 export const DEEP_THEORY: DeepSection[] = [DEEP_SELECT_NULL, DEEP_JOINS, DEEP_SUBQUERIES, DEEP_GROUP_BY, DEEP_CHANGE, DEEP_CONSTRAINTS, DEEP_PROCEDURES, DEEP_TRIGGERS_VIEWS]
 

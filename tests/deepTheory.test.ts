@@ -6,6 +6,7 @@ import { DEEP_THEORY, deepStepById, deepTheoryOf } from '../src/data/deepTheory'
 import type { DeepCell, DeepStep, DeepTable } from '../src/data/deepTheory'
 import { SECTIONS, SECTION_TASKS } from '../src/data/examPrep'
 import { printedLines } from '../src/core/examPrep'
+import { codeLines, notesFit } from '../src/core/annotated'
 
 let db: ExamDb
 beforeAll(async () => {
@@ -16,6 +17,13 @@ beforeEach(() => db.restore())
 const steps: { sectionId: string; step: DeepStep }[] = DEEP_THEORY.flatMap((s) => s.steps.map((step) => ({ sectionId: s.sectionId, step })))
 const taskIds = new Set(SECTION_TASKS.flatMap((s) => s.taskIds))
 const tables = (step: DeepStep): DeepTable[] => [step.before, step.after, ...(step.virtual ?? [])].filter((t): t is DeepTable => !!t)
+/** The writing of the newer parts of a step: flow boxes, quiz questions and answers, and every note. */
+const proseOf = (step: DeepStep): string[] => [
+  ...(step.flow ? [step.flow.caption, ...step.flow.steps.flatMap((x) => [x.title, x.text])] : []),
+  ...(step.quizzes ?? []).flatMap((q) => [q.ask, ...q.answer, ...(q.notes ?? []).filter((n): n is string => !!n)]),
+  ...(step.notes ?? []).filter((n): n is string => !!n),
+  ...(step.example?.notes ?? []).filter((n): n is string => !!n),
+]
 const BANNED = /[—–]|\s-\s|<-+>/ // em and en dashes, and a spaced hyphen used as a dash
 
 describe('the shape of the content', () => {
@@ -28,9 +36,9 @@ describe('the shape of the content', () => {
     expect(hard).toEqual(['select-null', 'joins', 'group-by', 'change', 'procedures', 'triggers-views'])
     for (const s of DEEP_THEORY) expect(s.hard === s.steps.some((st) => st.hard), s.sectionId).toBe(true)
   })
-  it('has 3 to 6 steps a section, 6 to 8 where the triggers are, and a reading time', () => {
+  it('has 3 to 6 steps a section, 6 to 14 in sections 7 and 8 (they go from the smallest code up), and a reading time', () => {
     for (const s of DEEP_THEORY) {
-      const [lo, hi] = ['procedures', 'triggers-views'].includes(s.sectionId) ? [6, 8] : [3, 6]
+      const [lo, hi] = ['procedures', 'triggers-views'].includes(s.sectionId) ? [6, 14] : [3, 6]
       expect(s.steps.length, s.sectionId).toBeGreaterThanOrEqual(lo)
       expect(s.steps.length, s.sectionId).toBeLessThanOrEqual(hi)
       expect(s.minutes, s.sectionId).toBeGreaterThan(0)
@@ -49,7 +57,7 @@ describe('the shape of the content', () => {
   })
   it('keeps the writing rules: no dashes as punctuation, a body, short paragraphs', () => {
     for (const { step } of steps) {
-      const texts = [step.title, ...step.body, ...(step.mistakes ?? []).map((m) => m.text), step.example?.sees ?? '', ...tables(step).map((t) => t.caption)]
+      const texts = [step.title, ...step.body, ...(step.mistakes ?? []).map((m) => m.text), step.example?.sees ?? '', ...tables(step).map((t) => t.caption), ...proseOf(step)]
       for (const t of texts) expect(t, `${step.id}: ${t}`).not.toMatch(BANNED)
       expect(step.body.length, step.id).toBeGreaterThan(0)
       expect(step.body.length, step.id).toBeLessThanOrEqual(5)
@@ -57,7 +65,31 @@ describe('the shape of the content', () => {
     }
   })
   it('closes every `code` span', () => {
-    for (const { step } of steps) for (const t of [step.title, ...step.body, ...(step.mistakes ?? []).map((m) => m.text), step.example?.sees ?? '']) expect((t.match(/`/g) ?? []).length % 2, `${step.id}: ${t.slice(0, 50)}`).toBe(0)
+    for (const { step } of steps) for (const t of [step.title, ...step.body, ...(step.mistakes ?? []).map((m) => m.text), step.example?.sees ?? '', ...proseOf(step)]) expect((t.match(/`/g) ?? []).length % 2, `${step.id}: ${t.slice(0, 50)}`).toBe(0)
+  })
+  it('keeps notes in line with their code: one entry per line, at least one note, short', () => {
+    for (const { step } of steps) {
+      const pairs: [string, string, (string | null)[] | undefined][] = [
+        [step.id, step.code ?? '', step.notes],
+        ...(step.example ? [[step.example.id, step.example.sql, step.example.notes] as [string, string, (string | null)[] | undefined]] : []),
+        ...(step.quizzes ?? []).map((q, i): [string, string, (string | null)[] | undefined] => [`${step.id} quiz ${i + 1}`, q.code, q.notes]),
+      ]
+      for (const [what, code, notes] of pairs) {
+        if (!notes) continue
+        expect(notes.length, `${what}: ${notes.length} notes for ${codeLines(code)} lines`).toBe(codeLines(code))
+        expect(notesFit(code, notes), what).toBe(true)
+        for (const n of notes) if (n) expect(n.length, `${what}: ${n}`).toBeLessThan(200)
+      }
+      if (step.notes) expect(step.code, step.id).toBeTruthy()
+    }
+  })
+  it('gives every quiz an answer, and an expectation where the code runs', () => {
+    for (const { step } of steps)
+      for (const q of step.quizzes ?? []) {
+        expect(q.answer.length, step.id).toBeGreaterThan(0)
+        if (q.kind === 'output') expect(q.expect, `${step.id}: ${q.ask}`).toBeTruthy()
+        if (q.fixed) expect(q.kind, step.id).toBe('bug')
+      }
   })
   it('only names tasks that exist', () => {
     for (const { step } of steps) for (const m of step.mistakes ?? []) for (const id of m.taskIds) expect(taskIds.has(id), `${step.id}: ${id}`).toBe(true)
@@ -103,4 +135,30 @@ describe('the pictures agree with the library and with the examples', () => {
           expect(r.data!.header).toEqual(t.columns)
         }
       })
+})
+
+describe('the mini tasks run and give what the answer says', () => {
+  const quizzes = steps.flatMap(({ step }) => (step.quizzes ?? []).map((q, i) => ({ step, q, i })))
+  for (const { step, q, i } of quizzes) {
+    if (q.expect)
+      it(`${step.id} quiz ${i + 1}: the code`, { timeout: 30_000 }, async () => {
+        const r = await db.run(q.code)
+        if (process.env.EXAM_SHOW) console.log(step.id, i + 1, JSON.stringify(r.data?.rows), JSON.stringify(printedLines(r.output)), r.messages)
+        const said = [...r.messages, ...(r.output ?? []).filter((m) => m.kind === 'error').map((m) => m.text)].join('\n')
+        if (q.expect!.error) expect(said).toMatch(new RegExp(q.expect!.error))
+        else expect(said).toBe('')
+        if (q.expect!.rows) expect(rowsOf(r.data)).toEqual(q.expect!.rows)
+        if (q.expect!.prints) expect(printedLines(r.output)).toEqual(q.expect!.prints)
+      })
+    if (q.fixed)
+      it(`${step.id} quiz ${i + 1}: the fixed code`, { timeout: 30_000 }, async () => {
+        const r = await db.run(q.fixed!.sql)
+        if (process.env.EXAM_SHOW) console.log(step.id, i + 1, 'fixed', JSON.stringify(r.data?.rows), JSON.stringify(printedLines(r.output)), r.messages)
+        const said = [...r.messages, ...(r.output ?? []).filter((m) => m.kind === 'error').map((m) => m.text)].join('\n')
+        if (q.fixed!.expect.error) expect(said).toMatch(new RegExp(q.fixed!.expect.error))
+        else expect(said).toBe('')
+        if (q.fixed!.expect.rows) expect(rowsOf(r.data)).toEqual(q.fixed!.expect.rows)
+        if (q.fixed!.expect.prints) expect(printedLines(r.output)).toEqual(q.fixed!.expect.prints)
+      })
+  }
 })

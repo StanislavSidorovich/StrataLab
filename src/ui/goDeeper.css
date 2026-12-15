@@ -38,3 +38,15 @@
 .gd-task { display: inline; margin: 0 4px 0 0; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; text-align: left; font-size: 13px; }
 .gd-nav { display: flex; justify-content: space-between; gap: 6px; }
 .gd-nav .btn { padding: 2px 8px; }
+
+/* The order of events, and the mini tasks */
+.gd-flow ol { margin: 0; padding: 0; list-style: none; counter-reset: gd-flow; display: flex; flex-direction: column; gap: 0; }
+.gd-flow li { counter-increment: gd-flow; position: relative; display: flex; flex-direction: column; gap: 1px; padding: 5px 10px 5px 34px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: 13.5px; line-height: 1.4; }
+.gd-flow li + li { margin-top: 14px; }
+.gd-flow li + li::after { content: '\2193'; position: absolute; left: 11px; top: -15px; color: var(--muted); font-size: 13px; }
+.gd-flow li::before { content: counter(gd-flow); position: absolute; left: 8px; top: 6px; width: 18px; height: 18px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-size: 11.5px; font-weight: 700; text-align: center; line-height: 18px; }
+.gd-flow li span { color: var(--muted); }
+.gd-quiz { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 6px; }
+.gd-quiz-kind { font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.03em; }
+.gd-answer-btn { align-self: flex-start; padding: 2px 8px; }
+.gd-answer { padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 6px 6px 0; display: flex; flex-direction: column; gap: 6px; }

@@ -18,6 +18,8 @@ export interface PracticeNote {
   text: string
   /** one line of syntax, shown as code */
   syntax?: string
+  /** one note per line of `syntax` (null = none) */
+  syntaxNotes?: (string | null)[]
   /** the mistake to watch for, in a line */
   trap?: string
   /** Exam prep page only: ready queries under the note, each with its own Run ("Try it"); see PracticeTry */
@@ -73,6 +75,8 @@ export interface PracticeExampleCell {
   title: string
   /** ready to run */
   code: string
+  /** one note per line of `code` (null = none), shown beside the lines (src/core/annotated.ts); Run and Copy still get the plain code */
+  notes?: (string | null)[]
   /** one line on what the result shows, said under it once the cell has run ("What you see:") */
   sees?: string
 }

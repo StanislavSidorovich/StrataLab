@@ -1,5 +1,23 @@
 // Go deeper, section 2: JOINs (lesson 10).
+import { annotate } from '../../core/annotated'
 import type { DeepSection } from './types'
+
+const LEFT_JOIN = annotate([
+  ['SELECT m.full_name, l.loan_id', 'Two columns: the member, and the loan if there is one.'],
+  ['FROM exam.members m', 'The left table: every row of it stays in the result.'],
+  ['LEFT JOIN exam.loans l ON l.member_id = m.member_id', 'Match loans to members. A member with no loan still appears, with NULL in the loan columns.'],
+  ['WHERE m.member_id >= 9', 'Keep the result short: members 9 and up.'],
+  ['ORDER BY m.member_id, l.loan_id;', null],
+])
+
+const COUNT_STAR = annotate([
+  ['SELECT m.full_name, COUNT(*) AS star, COUNT(l.loan_id) AS real_loans', '`COUNT(*)` counts rows. `COUNT(l.loan_id)` counts only rows where a loan exists, because it skips NULL.'],
+  ['FROM exam.members m', null],
+  ['LEFT JOIN exam.loans l ON l.member_id = m.member_id', 'A member with no loans still gets one row, with NULL in the loan columns.'],
+  ['WHERE m.member_id IN (9, 10)', null],
+  ['GROUP BY m.full_name', null],
+  ['ORDER BY m.full_name;', 'The member with no loans shows 1 in `star` and 0 in `real_loans`.'],
+])
 
 export const DEEP_JOINS: DeepSection = {
   sectionId: 'joins',
@@ -30,7 +48,8 @@ export const DEEP_JOINS: DeepSection = {
       example: {
         id: 'dt-joins-left',
         title: 'LEFT JOIN: the members with no loans stay',
-        sql: 'SELECT m.full_name, l.loan_id\nFROM exam.members m\nLEFT JOIN exam.loans l ON l.member_id = m.member_id\nWHERE m.member_id >= 9\nORDER BY m.member_id, l.loan_id;',
+        sql: LEFT_JOIN.code,
+        notes: LEFT_JOIN.notes,
         expect: { rows: [['Irene Lopes', 13], ['Irene Lopes', 22], ['João Faria', null], ['Kátia Reis', null]] },
         sees: 'João and Kátia have a NULL where the loan should be. Change LEFT JOIN to JOIN and they vanish.',
       },
@@ -66,7 +85,8 @@ export const DEEP_JOINS: DeepSection = {
       example: {
         id: 'dt-joins-count',
         title: 'Loans per member, zeros included',
-        sql: 'SELECT m.full_name, COUNT(*) AS star, COUNT(l.loan_id) AS real_loans\nFROM exam.members m\nLEFT JOIN exam.loans l ON l.member_id = m.member_id\nWHERE m.member_id IN (9, 10)\nGROUP BY m.full_name\nORDER BY m.full_name;',
+        sql: COUNT_STAR.code,
+        notes: COUNT_STAR.notes,
         expect: { rows: [['Irene Lopes', 2, 2], ['João Faria', 1, 0]] },
         sees: 'João has no loans: `COUNT(*)` says 1, `COUNT(l.loan_id)` says 0.',
       },
