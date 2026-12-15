@@ -671,6 +671,15 @@ export function openFromHistory(e: HistoryEntry) {
 
 export async function initEngine() {
   try {
+    // Which page is open follows the address from the first moment: a link taken while the engine is still loading (after a reload on a
+    // mock page, say) must open its page too. The openers below need the engine and are listened for once it is ready.
+    window.addEventListener('hashchange', () => {
+      if (lessonFromHash(location.hash) || isHomeHash(location.hash)) set({ practiceBook: null, pipeline: null, build: null, practiceReturn: null, ...(isHomeHash(location.hash) ? { welcomeOpen: false } : {}) })
+      else if (practiceFromHash(location.hash)) set({ practiceBook: practiceFromHash(location.hash)!.kind, pipeline: null, build: null })
+      else if (get().practiceReturn) set({ practiceReturn: null }) // the user went somewhere else by address: no way back to offer
+      else if (pipelineFromHash(location.hash)) set({ pipeline: pipelineFromHash(location.hash), practiceBook: null, build: null })
+      else if (buildFromHash(location.hash)) set({ build: buildFromHash(location.hash), practiceBook: null, pipeline: null })
+    })
     const e = await getEngine((progress) =>
       set((s) => (s.engine.status === 'loading' ? { engine: { ...s.engine, progress } } : {})),
     )
@@ -686,11 +695,6 @@ export async function initEngine() {
     const fromTask = await openTaskFromHash()
     const fromShare = await openShareFromHash()
     window.addEventListener('hashchange', () => {
-      if (lessonFromHash(location.hash) || isHomeHash(location.hash)) set({ practiceBook: null, pipeline: null, build: null, practiceReturn: null, ...(isHomeHash(location.hash) ? { welcomeOpen: false } : {}) })
-      else if (practiceFromHash(location.hash)) set({ practiceBook: practiceFromHash(location.hash)!.kind, pipeline: null, build: null })
-      else if (get().practiceReturn) set({ practiceReturn: null }) // the user went somewhere else by address: no way back to offer
-      else if (pipelineFromHash(location.hash)) set({ pipeline: pipelineFromHash(location.hash), practiceBook: null, build: null })
-      else if (buildFromHash(location.hash)) set({ build: buildFromHash(location.hash), practiceBook: null, pipeline: null })
       void openDdlFromHash()
       void openDatasetFromHash()
       void openTaskFromHash()
