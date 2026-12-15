@@ -47,6 +47,8 @@ import { identitySyncSql } from '../core/identitySync'
 import { settleTransaction, TRANSACTION_OPEN_NOTE, type Settled } from '../core/transaction'
 import { hashWithPractice, hashWithoutPractice, practiceFromHash, readableError, type PracticeKind } from '../core/sqlPractice'
 import { buildFromHash, hashWithBuild, hashWithoutBuild } from '../core/build'
+import { courseFromHash } from '../core/courseLink'
+import { mockFromHash } from '../core/mockLink'
 import { lessonFromHash } from '../core/lesson'
 import { isHomeHash } from '../core/homeLink'
 import { hashWithPipeline, hashWithoutPipeline, pipelineFromHash } from '../core/pipeline'
@@ -2896,13 +2898,31 @@ export function replaceAiSqlStatement(code: string) {
   applyAiCodeEdit(code, (text, pos, c) => replaceCurrentStatement(text, pos, c, activeSelection()))
 }
 
+// ------------------------------------------------------------------ full pages over the workbench
+
+/** `#course=` and `#mock=` pages are drawn over everything and follow the address alone. */
+const fullPageOn = (hash: string) => !!courseFromHash(hash) || !!mockFromHash(hash)
+
+/** The address without a course or mock page's own parts (they carry nothing else), so a practice address is built on a clean base. */
+const withoutFullPage = (hash: string) => (fullPageOn(hash) ? '' : hash)
+
+/**
+ * Whatever opens another page or the workbench closes a course / mock page that is on top of it. Call it after the address has
+ * been changed (replaceState and pushState fire no hashchange, which is how the two pages learn of it).
+ */
+function notifyFullPageClosed(was: boolean) {
+  if (was) window.dispatchEvent(new HashChangeEvent('hashchange'))
+}
+
 // ------------------------------------------------------------------ practice pages on Kaiyo
 
 export function openPracticeBook(kind: PracticeKind | null, at: string | null = null) {
-  const base = hashWithoutBuild(hashWithoutPipeline(location.hash))
+  const was = fullPageOn(location.hash)
+  const base = hashWithoutBuild(hashWithoutPipeline(withoutFullPage(location.hash)))
   const hash = kind ? hashWithPractice(base, at, kind) : hashWithoutPractice(base)
   history.replaceState(null, '', location.pathname + location.search + hash)
   set({ practiceBook: kind, ...(kind ? { pipeline: null, build: null } : {}) })
+  notifyFullPageClosed(was)
 }
 
 /**
@@ -2910,6 +2930,10 @@ export function openPracticeBook(kind: PracticeKind | null, at: string | null = 
  * for the "Back to ... practice" button, and pushes the canvas as its own history entry so the browser's Back returns to the page too.
  */
 export function leavePracticeForCanvas() {
+  if (fullPageOn(location.hash)) {
+    history.pushState(null, '', location.pathname + location.search)
+    notifyFullPageClosed(true)
+  }
   const kind = get().practiceBook
   if (!kind) return
   const scroller = document.querySelector('[data-practice-scroll]')
@@ -2950,28 +2974,34 @@ export function clearPracticeReturn() {
  * where the learner came from. Every entry names its own book; nothing is remembered.
  */
 export function chooseSqlPractice(choice: 'sql' | 'exam') {
-  if (get().practiceBook === choice) return
-  const base = hashWithoutBuild(hashWithoutPipeline(location.hash))
+  const was = fullPageOn(location.hash)
+  if (get().practiceBook === choice && !was) return
+  const base = hashWithoutBuild(hashWithoutPipeline(withoutFullPage(location.hash)))
   history.pushState(null, '', location.pathname + location.search + hashWithPractice(base, null, choice))
   set({ practiceBook: choice, pipeline: null, build: null })
+  notifyFullPageClosed(was)
 }
 
 // ------------------------------------------------------------------ data pipeline on Kaiyo
 
 export function openPipeline(id: string | null) {
-  const base = hashWithoutBuild(hashWithoutPractice(location.hash))
+  const was = fullPageOn(location.hash)
+  const base = hashWithoutBuild(hashWithoutPractice(withoutFullPage(location.hash)))
   const hash = id ? hashWithPipeline(base, id) : hashWithoutPipeline(base)
   history.replaceState(null, '', location.pathname + location.search + hash)
   set({ pipeline: id, ...(id ? { practiceBook: null, build: null, practiceReturn: null } : {}) })
+  notifyFullPageClosed(was)
 }
 
 // ------------------------------------------------------------------ build by hand on Kaiyo sales
 
 export function openBuild(id: string | null) {
-  const base = hashWithoutPipeline(hashWithoutPractice(location.hash))
+  const was = fullPageOn(location.hash)
+  const base = hashWithoutPipeline(hashWithoutPractice(withoutFullPage(location.hash)))
   const hash = id ? hashWithBuild(base, id) : hashWithoutBuild(base)
   history.replaceState(null, '', location.pathname + location.search + hash)
   set({ build: id, ...(id ? { practiceBook: null, pipeline: null, practiceReturn: null } : {}) })
+  notifyFullPageClosed(was)
 }
 
 /** The dataset the page's queries read; loaded with the usual progress card the first time. */
@@ -3060,6 +3090,10 @@ export async function runPracticePython(code: string) {
 // ------------------------------------------------------------------ practice (stage 5)
 
 export function openPractice(open = true) {
+  if (open && fullPageOn(location.hash)) {
+    history.pushState(null, '', location.pathname + location.search)
+    notifyFullPageClosed(true)
+  }
   set({ practiceOpen: open })
 }
 
