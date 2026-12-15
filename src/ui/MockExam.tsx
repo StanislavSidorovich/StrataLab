@@ -24,6 +24,9 @@ import {
 import { reviewLinks, reviewTopics, type ReviewTopic } from '../core/mockReview'
 import { attemptKey, bestsKey, clock, parseAttempt, parseBests, remainingMs, unansweredNumbers, withBest, type Attempt, type Best } from '../core/mockAttempt'
 import { mockHash, type MockRoute } from '../core/mockLink'
+import { partTitleOf, sectionOfExam, sectionPageHash, sectionReviewLinks, withSectionTests } from '../core/sectionTest'
+import { SectionTestBar } from './SectionTestBar'
+import { useLab } from './store'
 import { safeStore } from '../core/voteStorage'
 import { listPrivate, removePrivate, savePrivate, type PrivateBank } from './mockPrivate'
 import './mockExam.css'
@@ -39,6 +42,7 @@ const PART_NAMES: Record<string, string> = {
   full: 'Full exams',
   modeling: 'Modeling',
   sql: 'SQL',
+  sections: 'Section tests',
   intro: 'Introduction', vis: 'Visualisation', prep: 'Data preparation', assoc: 'Association rules', rfm: 'RFM', clust: 'Clustering', som: 'Self-organising maps', reduct: 'Dimension reduction', crm: 'CRM', superv: 'Supervised learning',
 }
 const L = (i: number) => 'ABCD'[i]
@@ -118,6 +122,9 @@ export default function MockExam({ route }: { route: MockRoute }) {
   const [fileError, setFileError] = useState<string | null>(null)
   const [fileNote, setFileNote] = useState<string | null>(null)
   const submitting = useRef(false)
+  // an end-of-section test (`exam=sect-<section>`): the same page, with its own strip, and "back" goes to the section
+  const sectionId = sectionOfExam(route.exam)
+  const leave = () => (sectionId ? void (useLab.setState({ practiceBook: 'exam' }), (location.hash = sectionPageHash(sectionId))) : closeMock())
 
   const adopt = useCallback((a: Attempt | null) => {
     attemptRef.current = a
@@ -137,6 +144,7 @@ export default function MockExam({ route }: { route: MockRoute }) {
     let pub: ExamBank | null = null
     // Lab's own bank of the course: its files merged, loaded only when this page is open ("coming soon" when there is none)
     pub = await (await import('../data/examBanks')).loadPublicBank(course)
+    if (pub && course === 'dbms') pub = withSectionTests(pub) // the end-of-section tests are exams of the bank (src/core/sectionTest.ts)
     let priv: PrivateBank[] = []
     let privNote: string | null = null
     try {
@@ -172,7 +180,7 @@ export default function MockExam({ route }: { route: MockRoute }) {
     if (route.retry || !bank || !exam || !examPlayable(bank, exam)) {
       console.warn(`[mock] ${route.exam} is not available in ${key}`)
       adopt(null)
-      setMissing(route.retry ? 'That retry is no longer here. Start the exam again from the list.' : 'This exam is not in the bank (the link may be old, or its bank is not opened in this browser).')
+      setMissing(route.retry ? 'That retry is no longer here. Start the exam again from the list.' : sectionOfExam(route.exam) ? 'This section has no test questions yet.' : 'This exam is not in the bank (the link may be old, or its bank is not opened in this browser).')
       return
     }
     const a = freshAttempt(course, key, exam, route.seed)
@@ -277,20 +285,24 @@ export default function MockExam({ route }: { route: MockRoute }) {
   return (
     <div className="mk-root" data-testid="mock-exam">
       <header className="mk-top">
-        <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); closeMock() }}>Quaera Lab</a>
-        <span className="mk-muted">Mock exam (beta)</span>
-        <span className="mk-courses" role="group" aria-label="Course">
-          {COURSES.map((c) => (
-            <a key={c.id} className="mk-course" href={mockHash({ course: c.id })} aria-current={c.id === course ? 'page' : undefined}>{c.name}</a>
-          ))}
-        </span>
-        <button type="button" className="mk-btn mk-close" onClick={closeMock} aria-label="Close the mock exam" title="Close"><X size={16} /></button>
+        <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); leave() }}>Quaera Lab</a>
+        <span className="mk-muted">{sectionId ? 'Section test' : 'Mock exam (beta)'}</span>
+        {!sectionId && (
+          <span className="mk-courses" role="group" aria-label="Course">
+            {COURSES.map((c) => (
+              <a key={c.id} className="mk-course" href={mockHash({ course: c.id })} aria-current={c.id === course ? 'page' : undefined}>{c.name}</a>
+            ))}
+          </span>
+        )}
+        <button type="button" className="mk-btn mk-close" onClick={leave} aria-label={sectionId ? 'Close the section test' : 'Close the mock exam'} title="Close"><X size={16} /></button>
       </header>
       <div className="mk-wrap">
         {!loaded ? (
           <p className="mk-muted">Loading the bank…</p>
         ) : attempt && bank && exam && paper ? (
-          submitted && result ? (
+          <>
+          {sectionId && <SectionTestBar sectionId={sectionId} bank={bank} paper={paper} seed={attempt.seed} />}
+          {submitted && result ? (
             <ResultView
               course={course}
               bank={bank}
@@ -300,7 +312,9 @@ export default function MockExam({ route }: { route: MockRoute }) {
               result={result}
               onTick={(id, ticks) => save((a) => ({ ...a, ticks: { ...a.ticks, [id]: ticks } }))}
               onRetry={startRetry}
-              onList={() => go(mockHash({ course }))}
+              onList={sectionId ? leave : () => go(mockHash({ course }))}
+              listLabel={sectionId ? 'Back to the section' : undefined}
+              sectionId={sectionId}
               memory={!local.persistent()}
             />
           ) : (
@@ -316,7 +330,8 @@ export default function MockExam({ route }: { route: MockRoute }) {
               save={save}
               onList={() => go(mockHash({ course }))}
             />
-          )
+          )}
+          </>
         ) : (
           <ListView
             course={course}
@@ -339,6 +354,20 @@ export default function MockExam({ route }: { route: MockRoute }) {
       </div>
     </div>
   )
+}
+
+/** The title of a "Go deeper" step by its id; the theory is loaded when a section test's result is on screen. */
+function useStepTitles(on: boolean): (id: string) => string | undefined {
+  const [find, setFind] = useState<((id: string) => string | undefined) | null>(null)
+  useEffect(() => {
+    if (!on) return
+    let off = false
+    void import('../data/deepTheory').then((m) => !off && setFind(() => (id: string) => m.deepStepById(id)?.step.title))
+    return () => {
+      off = true
+    }
+  }, [on])
+  return find ?? (() => undefined)
 }
 
 function freshAttempt(course: string, key: string, exam: BankExam, seed: number): Attempt {
@@ -608,9 +637,12 @@ function ResultView(p: {
   onTick: (id: string, ticks: number[]) => void
   onRetry: () => void
   onList: () => void
+  listLabel?: string
+  sectionId?: string | null
   memory: boolean
 }) {
   const { bank, exam, attempt: a, paper, result } = p
+  const steps = useStepTitles(!!p.sectionId)
   const topicOf = new Map(bank.topics.map((t) => [t.id, t] as const))
   const qOf = new Map(bank.questions.map((q) => [q.id, q] as const))
   const pct = result.max ? Math.round((100 * Math.max(0, result.total)) / result.max) : 0
@@ -630,12 +662,12 @@ function ResultView(p: {
         {a.picks && <p className="mk-note">A retry is practice: it does not change the best score.</p>}
         <div className="mk-row">
           <button type="button" className="mk-btn primary" disabled={!missed} onClick={p.onRetry} data-testid="mock-retry">Retry wrong only{missed ? ` (${missed})` : ''}</button>
-          <button type="button" className="mk-btn" onClick={p.onList} data-testid="mock-list">Back to the list</button>
+          <button type="button" className="mk-btn" onClick={p.onList} data-testid="mock-list">{p.listLabel ?? 'Back to the list'}</button>
         </div>
       </div>
 
       <h2 className="mk-h2">What to review</h2>
-      <Review course={p.course} topics={review} topicOf={topicOf} />
+      <Review course={p.course} topics={review} topicOf={topicOf} sectionId={p.sectionId ?? null} stepTitle={steps} />
 
       <h2 className="mk-h2">By topic, weakest first</h2>
       <ul className="mk-topicbars" data-testid="mock-topics">
@@ -676,6 +708,12 @@ function ResultView(p: {
               )}
               {q.kind === 'essay' && <EssayReview q={q} text={a.essays[q.id] ?? ''} ticks={a.ticks[q.id] ?? []} points={it.points} onTick={(t) => p.onTick(q.id, t)} />}
               {q.why && <p className="mk-why"><b>Why:</b> <Rich text={q.why} /></p>}
+              {p.sectionId && r.state !== 'right' && (
+                <p className="mk-rv-q" data-testid="section-review-q">
+                  Review:{' '}
+                  {sectionReviewLinks(p.sectionId, q.topic, partTitleOf, steps).map((l, k) => <span key={l.href}>{k ? ' · ' : ''}<a href={l.href}>{l.label}</a></span>)}
+                </p>
+              )}
               {p.course === 'dm' && <p><a href={reviewLinks('dm', q.topic)[0]?.href} data-testid="mock-study">Study this topic</a></p>}
               {q.tryIn && <p><a href={q.tryIn} target="_blank" rel="noreferrer">Try it in the app</a></p>}
             </li>
@@ -686,7 +724,7 @@ function ResultView(p: {
   )
 }
 
-function Review({ course, topics, topicOf }: { course: string; topics: ReviewTopic[]; topicOf: Map<string, BankTopic> }) {
+function Review({ course, topics, topicOf, sectionId = null, stepTitle }: { course: string; topics: ReviewTopic[]; topicOf: Map<string, BankTopic>; sectionId?: string | null; stepTitle?: (id: string) => string | undefined }) {
   if (!topics.length) return <p className="mk-muted" data-testid="mock-review-none">Nothing to review: no wrong, skipped or unanswered question.</p>
   const part = (n: number, w: string) => (n ? `${n} ${w}` : '')
   // the second click of a double click on "Submit" lands on whatever the result page puts under it: a link must not take it
@@ -697,7 +735,7 @@ function Review({ course, topics, topicOf }: { course: string; topics: ReviewTop
   return (
     <ul className="mk-review-list" data-testid="mock-review">
       {topics.map((t) => {
-        const links = reviewLinks(course, t.topic)
+        const links = sectionId ? sectionReviewLinks(sectionId, t.topic, partTitleOf, stepTitle ?? (() => undefined)) : reviewLinks(course, t.topic)
         return (
           <li key={t.topic} className="mk-card" data-topic={t.topic}>
             <div className="mk-rv-head">

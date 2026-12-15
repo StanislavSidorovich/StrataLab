@@ -1,0 +1,154 @@
+// The end-of-section test (src/core/sectionTest.ts, data in src/data/examPrep/sectionTests.ts): which questions a section draws, the
+// shortage cases, the class quiz pack, and that every id the data names exists.
+import { describe, expect, it } from 'vitest'
+import { readFileSync, readdirSync } from 'node:fs'
+import { drawPaper, mergeBanks, type ExamBank } from '../src/core/examBank'
+import { readPack } from '../src/core/lessonPack'
+import { SECTION_NAMES } from '../src/core/mockReview'
+import { classPackId, classPackText, classQuizHash, sectionOfExam, sectionReviewLinks, sectionTest, sectionTestFromHash, sectionTestHash, shareQuestions, testSectionOf, withSectionTests, partTitleOf, deeperFromHash } from '../src/core/sectionTest'
+import { SECTION_TESTS } from '../src/data/examPrep/sectionTests'
+import { SUBSECTION_DEFS } from '../src/data/examPrep/subsectionDefs'
+import { deepStepById } from '../src/data/deepTheory'
+
+const dir = 'src/data/examBanks'
+const bank: ExamBank = mergeBanks(readdirSync(dir).filter((f) => /^dbms(-.*)?\.bank\.json$/.test(f)).map((f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')))).bank
+
+describe('shareQuestions', () => {
+  it('shares one at a time, never above what a topic has', () => {
+    expect(shareQuestions(7, [3, 3, 4, 3, 3])).toEqual([2, 2, 1, 1, 1])
+    expect(shareQuestions(7, [1, 0, 1])).toEqual([1, 0, 1])
+    expect(shareQuestions(5, [0, 9])).toEqual([0, 5])
+    expect(shareQuestions(3, [])).toEqual([])
+    expect(shareQuestions(0, [4])).toEqual([0])
+  })
+})
+
+describe('the data', () => {
+  it('names real sections, parts, steps and bank topics', () => {
+    const topics = new Set(bank.topics.map((t) => t.id))
+    for (const [section, def] of Object.entries(SECTION_TESTS)) {
+      expect(SECTION_NAMES[section], section).toBeTruthy()
+      for (const t of def.topics) {
+        expect(topics.has(t.topic), t.topic).toBe(true)
+        const parts = (SUBSECTION_DEFS[section] ?? []).map((d) => d.id)
+        expect(parts.length ? parts.includes(t.part) : t.part === section, `${t.topic} part ${t.part}`).toBe(true)
+        if (t.step) {
+          expect(deepStepById(t.step)?.section.sectionId, `${t.topic} step ${t.step}`).toBe(section)
+          const part = SUBSECTION_DEFS[section]?.find((d) => d.id === t.part)
+          if (part) expect(part.stepIds, `${t.step} is a step of ${t.part}`).toContain(t.step)
+        }
+      }
+    }
+  })
+})
+
+describe('section 7', () => {
+  const info = sectionTest(bank, 'procedures')
+  it('has 7 questions from five topics, every part asked', () => {
+    expect(info.count).toBe(7)
+    expect(info.note).toBeNull()
+    expect(info.shares.map((s) => s.take)).toEqual([2, 2, 1, 1, 1])
+    expect(info.shares.every((s) => s.available >= s.take)).toBe(true)
+    const paper = drawPaper(bank, info.exam!, 1)
+    expect(paper.items).toHaveLength(7)
+    expect(paper.short).toBe(0)
+    const parts = new Set(paper.items.map((it) => SECTION_TESTS.procedures.topics.find((t) => t.topic === bank.questions.find((q) => q.id === it.id)!.topic)!.part))
+    expect(parts.size).toBe(4)
+  })
+  it('is the same for the same seed and differs for another', () => {
+    const a = drawPaper(bank, info.exam!, 1).items.map((i) => i.id)
+    expect(drawPaper(bank, info.exam!, 1).items.map((i) => i.id)).toEqual(a)
+    const others = [2, 3, 4, 5].map((s) => drawPaper(bank, info.exam!, s).items.map((i) => i.id).join())
+    expect(others.some((o) => o !== a.join())).toBe(true)
+  })
+  it('is added to the bank as an exam, once', () => {
+    const b = withSectionTests(bank)
+    expect(b.exams.filter((e) => e.id === 'sect-procedures')).toHaveLength(1)
+    expect(withSectionTests(b).exams.filter((e) => e.id === 'sect-procedures')).toHaveLength(1)
+  })
+})
+
+describe('a thin bank', () => {
+  const thin: ExamBank = { ...bank, questions: bank.questions.filter((q) => q.topic === 'trg-after-vs-instead-of').slice(0, 2) }
+  it('gives what there is and says so', () => {
+    const i = sectionTest(thin, 'procedures')
+    expect(i.count).toBe(2)
+    expect(i.note).toMatch(/Only 2 test questions/)
+    expect(drawPaper(thin, i.exam!, 1).items).toHaveLength(2)
+  })
+  it('gives no exam when there is nothing', () => {
+    const i = sectionTest({ ...bank, questions: [] }, 'procedures')
+    expect(i.exam).toBeNull()
+    expect(i.note).toMatch(/no test questions/)
+    expect(withSectionTests({ ...bank, questions: [] }).exams).toHaveLength(bank.exams.length)
+  })
+  it('a section with no test is empty, not an error', () => {
+    expect(sectionTest(bank, 'joins').exam).toBeNull()
+  })
+})
+
+describe('addresses', () => {
+  it('reads and writes them', () => {
+    expect(sectionTestHash('procedures', 3)).toBe('#mock=dbms&exam=sect-procedures&seed=3')
+    expect(sectionOfExam('sect-procedures')).toBe('procedures')
+    expect(sectionOfExam('dbms-sample')).toBeNull()
+    expect(sectionOfExam(null)).toBeNull()
+    expect(sectionTestFromHash('#practice=exam&section=procedures&test=1')).toBe('procedures')
+    expect(sectionTestFromHash('#practice=exam&at=procedures&test=1')).toBe('procedures')
+    expect(sectionTestFromHash('#practice=exam&section=procedures')).toBeNull()
+    expect(sectionTestFromHash('#practice=sql&section=procedures&test=1')).toBeNull()
+    expect(deeperFromHash('#practice=exam&at=x&deeper=procedures-4-inserted-deleted')).toBe('procedures-4-inserted-deleted')
+    expect(deeperFromHash('#practice=exam&deeper=<script>')).toBeNull()
+    expect(testSectionOf('procedures-vars')).toBe('procedures')
+    expect(testSectionOf('procedures')).toBe('procedures')
+    expect(testSectionOf('joins')).toBeNull()
+  })
+  it('links a missed question to its part and its Go deeper step', () => {
+    const l = sectionReviewLinks('procedures', 'trg-inserted-deleted-sets', partTitleOf, (id) => deepStepById(id)?.step.title)
+    expect(l).toHaveLength(2)
+    expect(l[0].href).toBe('#practice=exam&at=procedures-trigger-basics')
+    expect(l[0].label).toBe('Part: Trigger basics')
+    expect(l[1].href).toBe('#practice=exam&at=procedures-trigger-basics&deeper=procedures-4-inserted-deleted')
+    expect(sectionReviewLinks('procedures', 'nope', partTitleOf, () => undefined)).toEqual([])
+  })
+})
+
+describe('the class quiz', () => {
+  const info = sectionTest(bank, 'procedures')
+  const paper = drawPaper(bank, info.exam!, 1)
+  const pack = classPackText(bank, paper, 'procedures', 1)
+  it('is a lesson pack Lab opens, in the order and letters of the test', () => {
+    const r = readPack(pack.text)
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.pack.id).toBe('sect-procedures-1')
+    expect(r.pack.questions).toHaveLength(7)
+    r.pack.questions.forEach((q, i) => {
+      const src = bank.questions.find((b) => b.id === paper.items[i].id)!
+      const order = paper.items[i].order
+      expect(q.options.map((o) => o.text)).toEqual(order.map((oi) => src.options![oi].text.trim()))
+      expect(q.options[q.right].text).toBe(src.options!.find((o) => o.right)!.text.trim())
+    })
+  })
+  it('keeps the pack id and the room key short enough', () => {
+    expect(classPackId('triggers-views', 9999).length).toBeLessThanOrEqual(32)
+    expect(classPackId('x'.repeat(60), 1).length).toBeLessThanOrEqual(32)
+    const h = classQuizHash(pack.id, pack.count)
+    expect(h).toBe('#lesson=sql&plan=' + Array.from({ length: 7 }, (_, i) => `p:sect-procedures-1:${i + 1}`).join(',') + ',r')
+    for (const k of h.split('plan=')[1].split(',')) expect(k.length).toBeLessThanOrEqual(40)
+  })
+  it('is the same text for the same test (one plan, one room)', () => {
+    expect(classPackText(bank, drawPaper(bank, info.exam!, 1), 'procedures', 1).text).toBe(pack.text)
+  })
+})
+
+describe('code in a class quiz question', () => {
+  it('a T-SQL block (WHILE, PRINT, BREAK) is one code block under the question', async () => {
+    const { stemParts } = await import('../src/core/lesson')
+    const q = 'Which numbers does this loop print?\n\nDECLARE @i int = 1;\nWHILE @i <= 5\nBEGIN\n  SET @i += 1;\n  IF @i = 3 CONTINUE;\n  IF @i = 5 BREAK;\n  PRINT @i;\nEND'
+    const parts = stemParts(q)
+    expect(parts.map((p) => p.kind)).toEqual(['text', 'code'])
+    expect(parts[1].text.startsWith('DECLARE @i int = 1;\nWHILE @i <= 5')).toBe(true)
+    expect(parts[1].text.endsWith('END')).toBe(true)
+  })
+})

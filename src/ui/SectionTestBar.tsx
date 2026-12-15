@@ -1,0 +1,80 @@
+// The strip over a section test (`#mock=dbms&exam=sect-<section>`): back to the section, the same questions as a class quiz in lesson
+// mode (QR, phones, Reveal with shares: the existing room, src/ui/LessonRoom.tsx; the questions go in as a lesson question pack), and
+// another set of questions. Logic: src/core/sectionTest.ts.
+import { useCallback, useRef, useState } from 'react'
+import { ArrowLeft, QrCode, RefreshCw } from 'lucide-react'
+import type { ExamBank, Paper } from '../core/examBank'
+import { classPackText, classQuizHash, sectionPageHash, sectionTest, sectionTestHash } from '../core/sectionTest'
+import { ApiError, roomState } from '../core/voteApi'
+import { openPack } from './lessonPackStore'
+import { useLab } from './store'
+
+/** Can phones' room be reached? A question about a room that does not exist is answered `null` by a working server. */
+export async function roomReachable(): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false
+  try {
+    await roomState('QQQQQ')
+    return true
+  } catch (e) {
+    return !(e instanceof ApiError && (e.kind === 'network' || e.kind === 'not-set-up'))
+  }
+}
+
+/** "Run as class quiz (QR)": the test's questions open in lesson mode as a question pack, one plan, so one room (the lesson page's Start button makes it). */
+export function ClassQuizButton({ sectionId, seed, load, className = 'mk-btn', onProblem }: { sectionId: string; seed: number; load: () => Promise<{ bank: ExamBank; paper: Paper } | null>; className?: string; onProblem?: (text: string | null) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const [force, setForce] = useState(false)
+  const going = useRef(false)
+  const say = (t: string | null) => {
+    setProblem(t)
+    onProblem?.(t)
+  }
+  // one click, one room: a second click while the first is working does nothing, and the same test is the same plan, so the same room
+  const run = async () => {
+    if (going.current) return
+    going.current = true
+    setBusy(true)
+    say(null)
+    try {
+      if (!force && !(await roomReachable())) {
+        say('Cannot reach the quiz room (no connection to the voting service). The test itself still works. You can open the questions anyway and count hands.')
+        setForce(true)
+        return
+      }
+      const got = await load()
+      if (!got || got.paper.items.length === 0) return say('There are no test questions for this section yet.')
+      const pack = classPackText(got.bank, got.paper, sectionId, seed)
+      const opened = openPack(pack.text, (o) => window.confirm(`The question pack "${o.title}" is open. Replace it with this section test? One pack at a time.`))
+      if (opened) location.hash = classQuizHash(pack.id, pack.count)
+    } finally {
+      going.current = false
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <button type="button" className={className} onClick={run} disabled={busy} data-testid="section-test-class" title="Show the questions on the projector; students answer from their phones, anonymously (QR code)">
+        <QrCode size={15} /> {force && problem ? 'Open as class quiz anyway' : 'Run as class quiz (QR)'}
+      </button>
+      {problem && !onProblem && <span className="mk-warn" role="alert" data-testid="section-test-room-problem">{problem}</span>}
+    </>
+  )
+}
+
+export function SectionTestBar({ sectionId, bank, paper, seed }: { sectionId: string; bank: ExamBank; paper: Paper; seed: number }) {
+  const info = sectionTest(bank, sectionId)
+  const [problem, setProblem] = useState<string | null>(null)
+  const load = useCallback(async () => ({ bank, paper }), [bank, paper])
+  return (
+    <div className="mk-card mk-sectionbar" data-testid="section-test-bar">
+      <div className="mk-row">
+        <a className="mk-btn" href={sectionPageHash(sectionId)} onClick={() => useLab.setState({ practiceBook: 'exam' })} data-testid="section-test-back"><ArrowLeft size={15} /> Back to the section</a>
+        <ClassQuizButton sectionId={sectionId} seed={seed} load={load} onProblem={setProblem} />
+        <a className="mk-btn" href={sectionTestHash(sectionId, seed + 1)} data-testid="section-test-other"><RefreshCw size={15} /> Another set</a>
+      </div>
+      {info.note && <p className="mk-note" role="status" data-testid="section-test-note">{info.note}</p>}
+      {problem && <p className="mk-warn" role="alert" data-testid="section-test-room-problem">{problem}</p>}
+    </div>
+  )
+}

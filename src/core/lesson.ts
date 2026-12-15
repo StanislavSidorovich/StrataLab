@@ -225,8 +225,8 @@ export const warmOptions = (q: WarmQuestion): QuizOption[] => q.options.map((o, 
 
 export const voteOptions = (q: VoteQuestion, index: number): QuizOption[] => arrange(q, index).map((o) => ({ letter: o.letter, text: o.sql, code: true, sql: o.sql, why: o.why, right: o.right, ...(q.dialect ? { dialect: q.dialect } : {}) }))
 
-/** A line of a question's text that reads as SQL: it starts with an upper-case keyword, or it is indented under such a line or starts with a blank (`____ COUNT(*) > 1`) right after one. */
-const CODE_LINE_RE = /^\s*(?:SELECT|FROM|WHERE|GROUP BY|HAVING|ORDER BY|(?:(?:LEFT|RIGHT|FULL|INNER|CROSS)(?: OUTER)? )?JOIN|ON|AND|OR|INSERT|UPDATE|DELETE|SET|VALUES|WITH|UNION|EXCEPT|INTERSECT|CASE|WHEN|ELSE|END|TOP|INTO|BEGIN|COMMIT|ROLLBACK|CREATE|ALTER|DROP|DECLARE|EXEC|IF|GO)\b|^\s*\)/
+/** A line of a question's text that reads as SQL (T-SQL too: WHILE, PRINT, cursors): it starts with an upper-case keyword or a `--` comment, or it is indented under such a line or starts with a blank (`____ COUNT(*) > 1`) right after one. */
+const CODE_LINE_RE = /^\s*(?:SELECT|FROM|WHERE|GROUP BY|HAVING|ORDER BY|(?:(?:LEFT|RIGHT|FULL|INNER|CROSS)(?: OUTER)? )?JOIN|ON|AND|OR|INSERT|UPDATE|DELETE|SET|VALUES|WITH|UNION|EXCEPT|INTERSECT|CASE|WHEN|ELSE|END|TOP|INTO|BEGIN|COMMIT|ROLLBACK|CREATE|ALTER|DROP|DECLARE|EXEC|IF|GO|WHILE|PRINT|BREAK|CONTINUE|RETURN|RETURNS|FETCH|OPEN|CLOSE|DEALLOCATE|RAISERROR|THROW|TRUNCATE|MERGE|OUTPUT|FOR|AS)\b|^\s*(?:\)|--)/
 
 /** A question's text with Windows line ends made plain and the spaces at line ends dropped (a pack written in Notepad). */
 export const plainLines = (text: string): string =>

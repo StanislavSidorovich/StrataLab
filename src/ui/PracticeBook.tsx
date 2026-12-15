@@ -1,7 +1,7 @@
 // One long page of practice on Kaiyo Trading (`#practice=sql`, `#practice=python`): a note, an example
 // to run, a task to solve, and so on. It lies over the workbench and shares its engines. Only the
 // editors on screen exist; the rest show their text, so a page of 70 cells stays light.
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { EditorView, basicSetup } from 'codemirror'
 import { Decoration, keymap, placeholder, ViewPlugin, type DecorationSet } from '@codemirror/view'
 import { Compartment, Prec, type Extension } from '@codemirror/state'
@@ -9,7 +9,7 @@ import { MSSQL, sql as sqlLang } from '@codemirror/lang-sql'
 import { python } from '@codemirror/lang-python'
 import { oneDark } from '@codemirror/theme-one-dark'
 import type { Table } from 'apache-arrow'
-import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ClipboardCheck, ChevronDown, ChevronRight, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
 import { create } from 'zustand'
 import { PracticeNav } from './PracticeNav'
 import { GoDeeper } from './GoDeeper'
@@ -17,6 +17,8 @@ import { AnnotatedCode, NotesToggle } from './AnnotatedCode'
 import { notesOf } from '../core/annotated'
 import { useNotes } from './notesState'
 import { useDeeper } from './deeperState'
+import { SectionTestCard, openSectionTest } from './SectionTestCard'
+import { deeperFromHash, lastPartOf, sectionTestFromHash, sectionTestHash, testSectionOf } from '../core/sectionTest'
 import { deepTheoryOf } from '../data/deepTheory'
 import { CoverageButton, CoverageOverview, ExampleButton, FinishCard, LevelTag, SplitHandle, StepHeader, ViewSwitch, useStepSplit, type StepNav } from './PracticeSteps'
 import { continueTarget, readMode, saveMode, lockInTip, solvedIn, startTask, stepsOf, type PracticeMode } from '../core/practiceSteps'
@@ -1641,6 +1643,7 @@ function SectionView({ section, onNext, chosen, step, tables, onStart }: { secti
           <TablesPane tables={tables} text={taskText(section.blocks[current.task])} />
         </div>
       )}
+      {book.kind === 'exam' && (step ? step.index >= steps.length : open && !!chosen) && testSectionOf(section.id) && lastPartOf(testSectionOf(section.id)!) === section.id && <SectionTestCard sectionId={testSectionOf(section.id)!} />}
       {step && step.index >= steps.length && <FinishCard solved={solved} total={steps.length} nextSection={step.nextSection} onUnsolved={step.onUnsolved} onAll={step.onAll} freeSheet={freeSheet} />}
     </section>
   )
@@ -1836,6 +1839,33 @@ function Page() {
     history.replaceState(null, '', location.pathname + location.search + addressOf(view, mode))
     if (stepping && view.task) leftAt.set(`${book.kind}:${view.topic}`, view.task)
   }, [view, mode])
+
+  // `&test=1` on a section address opens that section's end-of-section test; `&deeper=<step>` opens the part at that "Go deeper" step (the test's "What to review" links).
+  useEffect(() => {
+    if (book.kind !== 'exam') return
+    const act = () => {
+      const asked = sectionTestFromHash(location.hash)
+      const testFor = asked && testSectionOf(asked) // a part's id (the address was rewritten to one) names its section
+      if (testFor) {
+        // the address with `test=1` is replaced, so Back does not come here again
+        history.replaceState(null, '', location.pathname + location.search + sectionTestHash(testFor))
+        useLab.setState({ practiceBook: null, pipeline: null, build: null })
+        setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange')), 0) // after the page's other listeners are on
+        return
+      }
+      const step = deeperFromHash(location.hash)
+      if (!step || practiceFromHash(location.hash)?.kind !== 'exam') return
+      const part = practiceView(location.hash, SECTION_TASKS, book.whole).topic
+      const at = part ? deepTheoryOf(part)?.steps.findIndex((x) => x.id === step) ?? -1 : -1
+      if (part && at >= 0) {
+        useDeeper.getState().request(part, at)
+        history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/&deeper=[^&]*/, ''))
+      }
+    }
+    act()
+    window.addEventListener('hashchange', act)
+    return () => window.removeEventListener('hashchange', act)
+  }, [])
 
   // Back, Forward, or a second link opened in the same tab.
   useEffect(() => {
@@ -2035,7 +2065,15 @@ function Page() {
                 </li>
               )
             }
-            if (!g.parent) return row(g.items[0], true)
+            // "Test this section": the end-of-section test, a row under the section (or under its parts)
+            const testRow = (sectionId: string) =>
+              book.kind === 'exam' && testSectionOf(sectionId) === sectionId ? (
+                <button type="button" className="w-full text-left flex items-baseline gap-1.5 px-2 py-1.5 rounded-md" style={{ paddingLeft: 22, color: 'var(--accent)' }} onClick={() => openSectionTest(sectionId)} data-testid="rail-test" data-section={sectionId}>
+                  <span className="w-7 shrink-0"><ClipboardCheck size={13} aria-hidden="true" /></span>
+                  <span className="flex-1 min-w-0 break-words">Test this section</span>
+                </button>
+              ) : null
+            if (!g.parent) return <Fragment key={g.items[0].id}>{row(g.items[0], true)}{testRow(g.items[0].id) && <li>{testRow(g.items[0].id)}</li>}</Fragment>
             // a section cut into parts: its row folds and unfolds them; its count is the parts' together
             const first = g.items[0]
             const sts = g.items.map(statusOf)
@@ -2077,7 +2115,7 @@ function Page() {
                     </span>
                   )}
                 </button>
-                {open && <ul className="m-0 p-0 list-none">{g.items.map((x) => row(x, false))}</ul>}
+                {open && <ul className="m-0 p-0 list-none">{g.items.map((x) => row(x, false))}{testRow(g.parent.id) && <li>{testRow(g.parent.id)}</li>}</ul>}
               </li>
             )
           })}

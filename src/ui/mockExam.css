@@ -130,3 +130,9 @@
   .mk-practise { grid-column: 1 / -1; }
   .mk-total { font-size: 30px; }
 }
+
+/* the strip over an end-of-section test */
+.mk-sectionbar { margin-bottom: 0.75rem; }
+.mk-sectionbar .mk-row { flex-wrap: wrap; }
+.mk-sectionbar p { margin: 0.5rem 0 0; }
+.mk-rv-q { font-size: 0.9rem; margin: 0.4rem 0 0; }
