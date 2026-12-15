@@ -67,8 +67,8 @@ test('free practice: #sheet=demo opens the demo sheet and its first task gives 3
 test('free practice: the last card of the T-SQL practice offers the sheet, and the click opens it', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1'))
-  // 18 tasks (six added in v0.123.0, one more in v0.127.0) in the last section; past the last one the finish card shows
-  await page.goto('/#practice=exam&section=triggers-views&t=18')
+  // 6 tasks in the last part of section 8; past the last one the finish card shows
+  await page.goto('/#practice=exam&section=triggers-views-views&t=6')
   await page.getByTestId('step-next').click()
   const finish = page.getByTestId('step-finish')
   await expect(finish).toBeVisible()

@@ -150,8 +150,19 @@ export interface PracticeSection {
   introduces?: string[]
   /** Exam prep page only: how much of the course's topics here has a task, and what is left (docs/exam-coverage-2026-12-11.md) */
   coverage?: { percent: number; note: string }
+  /**
+   * Set on a subsection: a part of a long section shown as a topic of its own (7.1, 7.2 …). `id` and `title` are the part's own,
+   * `n` stays the section's number, `parent` is the section's id and `sub` the part's number in it. Made by `expandSubsections`
+   * (src/data/examPrep/subsections.ts); a section without parts has none of the three.
+   */
+  parent?: string
+  parentTitle?: string
+  sub?: number
   blocks: PracticeBlock[]
 }
+
+/** The number a section or subsection goes by on the page: "7", or "7.2" for the second part of section 7. */
+export const sectionLabel = (s: Pick<PracticeSection, 'n' | 'sub'>) => (s.sub ? `${s.n}.${s.sub}` : String(s.n))
 
 export const tasksOf = (s: PracticeSection) => s.blocks.filter((b): b is PracticeTaskCell => b.kind === 'task')
 export const examplesOf = (s: PracticeSection) => s.blocks.filter((b): b is PracticeExampleCell => b.kind === 'example')
@@ -160,5 +171,5 @@ export const sectionTasks = (sections: PracticeSection[]) => sections.map((s) =>
 
 /** A task's number on the page: 7.2 is the second task of section 7. */
 export function taskNumber(s: PracticeSection, t: PracticeTaskCell): string {
-  return `${s.n}.${tasksOf(s).indexOf(t) + 1}`
+  return `${sectionLabel(s)}.${tasksOf(s).indexOf(t) + 1}`
 }

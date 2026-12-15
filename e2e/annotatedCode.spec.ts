@@ -18,6 +18,12 @@ async function shot(page: Page, name: string) {
   mkdirSync(dir, { recursive: true })
   await page.screenshot({ path: `${dir}/${name}.png` })
 }
+/** 7.1 is not a hard topic: its block starts folded, so open it. */
+const openDeep = async (page: Page) => {
+  const t = page.getByTestId('go-deeper-toggle')
+  await expect(t).toBeVisible()
+  if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click()
+}
 const tab = (page: Page, n: number) => page.getByTestId(`go-deeper-tab-${n}`).click()
 const step = (page: Page) => page.getByTestId('go-deeper-step')
 
@@ -29,7 +35,8 @@ test.beforeEach(async ({ page }) => {
 test('a note sits beside its line; Hide notes is remembered; the plain code is what Copy gives', async ({ page, browserName }) => {
   const expectNoErrors = watchErrors(page)
   await page.goto('/#practice=exam&section=procedures&t=1')
-  await expect(page.getByTestId('go-deeper-title')).toContainText('Step 1 of 13')
+  await openDeep(page)
+  await expect(page.getByTestId('go-deeper-title')).toContainText('Step 1 of 3')
   const code = step(page).getByTestId('annotated-code').first()
   await expect(code).toBeVisible()
   const row = code.locator('.ac-row[data-noted]').first()
@@ -69,6 +76,7 @@ test('without localStorage the notes still show and the toggle works for the vis
   })
   const expectNoErrors = watchErrors(page)
   await page.goto('/#practice=exam&section=procedures&t=1')
+  await openDeep(page)
   await expect(step(page).locator('.ac-note').first()).toBeVisible()
   await step(page).getByTestId('notes-toggle').first().click()
   await expect(step(page).locator('.ac-note')).toHaveCount(0)
@@ -79,6 +87,7 @@ test('Run gives the result of the plain code; a mini task hides its answer until
   const expectNoErrors = watchErrors(page)
   await page.goto('/#practice=exam&section=procedures&t=1')
   await expect(page.getByText(/^DuckDB \d/)).toBeVisible({ timeout: 120_000 })
+  await openDeep(page)
   await tab(page, 2) // WHILE
   await step(page).getByRole('button', { name: /^Run/ }).first().click()
   await expect(step(page).getByText('What you see')).toBeVisible()
@@ -93,8 +102,8 @@ test('Run gives the result of the plain code; a mini task hides its answer until
 
 test('the order of events is a numbered list of boxes', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
-  await page.goto('/#practice=exam&section=procedures&t=1')
-  await tab(page, 8)
+  await page.goto('/#practice=exam&section=procedures-trigger-basics&t=1')
+  await tab(page, 2)
   const flow = step(page).getByTestId('gd-flow')
   await expect(flow).toBeVisible()
   await expect(flow.locator('li')).toHaveCount(6)
@@ -109,7 +118,7 @@ test('section 8 at 1366x768: an annotated trigger, one step at a time', async ({
   await expect(step(page).getByTestId('annotated-code').first()).toBeVisible()
   await step(page).getByTestId('annotated-code').first().scrollIntoViewIfNeeded()
   await shot(page, 'triggers-views-step1')
-  await tab(page, 3)
+  await tab(page, 2)
   await step(page).getByTestId('annotated-code').first().scrollIntoViewIfNeeded()
   await shot(page, 'triggers-views-step3')
   await step(page).getByTestId('annotated-code').first().evaluate((e) => e.scrollIntoView({ block: 'start' }))

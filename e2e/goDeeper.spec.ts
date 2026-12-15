@@ -32,12 +32,12 @@ test.beforeEach(async ({ page }) => {
 
 test('a hard section opens the block on the first visit with a band; the next visit finds it folded; a normal section is folded', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
-  await page.goto('/#practice=exam&section=triggers-views&t=1')
+  await page.goto('/#practice=exam&section=triggers-views-instead&t=1')
   await expect(block(page)).toBeVisible()
   await expect(page.getByTestId('go-deeper-band')).toHaveText('Hard topic · read this first')
   await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
-  await expect(toggle(page)).toContainText(/Go deeper\s*· 8 steps · \d+ min/)
-  await expect(stepTitle(page)).toContainText('Step 1 of 8')
+  await expect(toggle(page)).toContainText(/Go deeper\s*· 2 steps · \d+ min/)
+  await expect(stepTitle(page)).toContainText('Step 1 of 2')
   await shot(page, 'hard-open')
   // seen once: remembered in this browser, so a new visit starts folded (the band stays: it is the flag)
   await page.reload()
@@ -67,15 +67,15 @@ test('without localStorage the hard sections open and the others fold', async ({
 
 test('steps: tabs, Prev and Next, Before and After side by side, inserted and deleted, a runnable example', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
-  await page.goto('/#practice=exam&section=triggers-views&t=1')
-  await expect(stepTitle(page)).toContainText('Step 1 of 8')
+  await page.goto('/#practice=exam&section=procedures-trigger-basics&t=1')
+  await expect(stepTitle(page)).toContainText('Step 1 of 5')
   await expect(page.getByTestId('go-deeper-prev')).toBeDisabled()
   await page.getByTestId('go-deeper-next').click()
-  await expect(stepTitle(page)).toContainText('Step 2 of 8')
-  await page.getByTestId('go-deeper-tab-8').click()
-  await expect(stepTitle(page)).toContainText('Step 8 of 8')
+  await expect(stepTitle(page)).toContainText('Step 2 of 5')
+  await page.getByTestId('go-deeper-tab-5').click()
+  await expect(stepTitle(page)).toContainText('Step 5 of 5')
   await expect(page.getByTestId('go-deeper-next')).toBeDisabled()
-  await page.getByTestId('go-deeper-tab-2').click()
+  await page.getByTestId('go-deeper-tab-3').click()
   // the step with inserted and deleted: both tables, labelled by what they are
   const tables = page.getByTestId('gd-table')
   await expect(tables.first()).toBeVisible()
@@ -83,7 +83,7 @@ test('steps: tabs, Prev and Next, Before and After side by side, inserted and de
   expect(labels.some((l) => /inserted|deleted|before|after/i.test(l))).toBe(true)
   await shot(page, 'step-2')
   // the step with an example: Run it
-  await page.getByTestId('go-deeper-tab-3').click()
+  await page.getByTestId('go-deeper-tab-4').click()
   const run = page.getByTestId('go-deeper-step').getByRole('button', { name: /^Run/ }).first()
   await expect(run).toBeVisible()
   await run.click()
@@ -95,27 +95,27 @@ test('steps: tabs, Prev and Next, Before and After side by side, inserted and de
 
 test('a mistake lists its tasks as links that jump to the task; the block stays as it was', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
-  await page.goto('/#practice=exam&section=triggers-views&t=1')
+  await page.goto('/#practice=exam&section=triggers-views-summary&t=1')
   // the column is long and the example cells below settle as the engine starts (seconds on WebKit): click when it has
   await expect(page.getByText(/^DuckDB \d/)).toBeVisible({ timeout: 120_000 })
-  await page.getByTestId('go-deeper-tab-3').click()
+  await page.getByTestId('go-deeper-tab-1').click()
   const link = page.getByTestId('go-deeper-task-ex8-summary-counts').first()
   await expect(link).toBeVisible()
   await link.click()
-  await expect(page).toHaveURL(/section=triggers-views&t=\d+$/)
+  await expect(page).toHaveURL(/section=triggers-views-summary&t=\d+$/)
   await expect(page.locator('#task-ex8-summary-counts')).toBeVisible()
-  await expect(stepTitle(page)).toContainText('Step 3 of 8')
+  await expect(stepTitle(page)).toContainText('Step 1 of 3')
   // a link to a task of another section goes there
-  await page.getByTestId('go-deeper-tab-1').click()
+  await page.getByTestId('go-deeper-tab-2').click()
   await expect(page.getByTestId('go-deeper-mistakes')).toBeVisible()
   expectNoErrors()
 })
 
 test('a long example stays the height it is while the column is scrolled past it (no editor swapping with its placeholder)', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
-  await page.goto('/#practice=exam&section=triggers-views&t=1')
+  await page.goto('/#practice=exam&section=triggers-views-summary&t=1')
   await expect(page.getByText(/^DuckDB \d/)).toBeVisible({ timeout: 120_000 })
-  await page.getByTestId('go-deeper-tab-3').click()
+  await page.getByTestId('go-deeper-tab-1').click()
   await page.getByTestId('go-deeper-task-ex8-summary-counts').first().scrollIntoViewIfNeeded()
   const heights = async () => page.locator('.ps-card').first().evaluate((c) => c.scrollHeight)
   await page.waitForTimeout(1500)
@@ -131,8 +131,8 @@ test('a long example stays the height it is while the column is scrolled past it
 test('"Read why" on an Exam+ task opens the block at the step that lists it', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   // fold the block first, so the click has something to open
-  await page.addInitScript(() => localStorage.setItem('stratalab.deeper-seen', JSON.stringify(['triggers-views'])))
-  await page.goto('/#practice=exam&section=triggers-views&t=17')
+  await page.addInitScript(() => localStorage.setItem('stratalab.deeper-seen', JSON.stringify(['triggers-views-instead'])))
+  await page.goto('/#practice=exam&section=triggers-views-instead&t=7')
   await expect(page.locator('#task-ex8-scope-identity')).toBeVisible()
   await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false')
   await page.locator('#task-ex8-scope-identity').getByTestId('read-why').click()
@@ -141,15 +141,15 @@ test('"Read why" on an Exam+ task opens the block at the step that lists it', as
   await expect(page.getByTestId('go-deeper-task-ex8-scope-identity').first()).toBeVisible()
   await shot(page, 'read-why')
   // a task with no step that lists it has no link
-  await page.goto('/#practice=exam&section=triggers-views&t=1')
+  await page.goto('/#practice=exam&section=triggers-views-instead&t=1')
   await expect(page.locator('#task-ex8-valid-loans').getByTestId('read-why')).toHaveCount(0)
   expectNoErrors()
 })
 
 test('All tasks: the block is at the top of the section, and Read why scrolls to it', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
-  await page.addInitScript(() => localStorage.setItem('stratalab.deeper-seen', JSON.stringify(['procedures'])))
-  await page.goto('/#practice=exam&at=procedures')
+  await page.addInitScript(() => localStorage.setItem('stratalab.deeper-seen', JSON.stringify(['procedures-trigger-basics'])))
+  await page.goto('/#practice=exam&at=procedures-trigger-basics')
   await page.getByRole('button', { name: 'All tasks in section' }).click()
   await expect(block(page)).toBeVisible()
   await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false')
@@ -168,9 +168,9 @@ for (const [name, zoom, dark] of [['text 100%, light', '1.2', false], ['text 1.5
       localStorage.setItem('stratalab.practiceZoom.v2', z)
       localStorage.setItem('stratalab.theme', d ? 'dark' : 'light')
     }, [zoom, dark] as const)
-    await page.goto('/#practice=exam&section=triggers-views&t=3')
+    await page.goto('/#practice=exam&section=triggers-views-instead&t=3')
     await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
-    await page.getByTestId('go-deeper-tab-3').click()
+    await page.getByTestId('go-deeper-tab-1').click()
     const task = page.locator('#task-ex8-keep-old')
     await expect(task).toBeVisible()
     const before = (await task.boundingBox())!
@@ -188,7 +188,7 @@ for (const [name, zoom, dark] of [['text 100%, light', '1.2', false], ['text 1.5
 test('under 900 px the card is behind Show example and the block is in it; Before and After stack', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.setViewportSize({ width: 600, height: 800 })
-  await page.goto('/#practice=exam&section=triggers-views&t=1')
+  await page.goto('/#practice=exam&section=triggers-views-instead&t=1')
   await page.getByTestId('show-example').click()
   await expect(block(page)).toBeVisible()
   await page.getByTestId('go-deeper-tab-2').click()

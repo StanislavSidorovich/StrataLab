@@ -17,7 +17,7 @@ const section = (page: Page, id: string) => page.locator(`#section-${id}`)
 const shown = (page: Page) => page.locator('[data-section]:visible').evaluateAll((els) => els.map((el) => el.getAttribute('data-section')))
 const counter = (page: Page) => page.getByTestId('practice-counter')
 const item = (page: Page, title: string) => page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: title })
-const EVERY = ['library', 'select-null', 'joins', 'subqueries', 'group-by', 'change', 'constraints', 'procedures', 'triggers-views']
+const EVERY = ['library', 'select-null', 'joins', 'subqueries', 'group-by', 'change', 'constraints', 'procedures-vars', 'procedures-procs', 'procedures-trigger-basics', 'procedures-trigger-rules', 'triggers-views-instead', 'triggers-views-summary', 'triggers-views-cursors', 'triggers-views-views']
 
 // These walks are of a section as a list; "One by one", the default on this page, is e2e/stepMode.spec.ts.
 test.beforeEach(({ page }) => page.addInitScript(() => {
@@ -80,7 +80,9 @@ test('a topic from the list: only it, in the address, counted; All topics and Ba
   await item(page, 'The library').click()
   await expect(page.getByTestId('prev-topic')).toHaveCount(0)
   await expect(counter(page)).toHaveText('no tasks')
+  // section 8 is a row that unfolds its parts: the last part has no next topic
   await item(page, 'Triggers, cursors and views').click()
+  await item(page, 'Views and WITH').click()
   await expect(page.getByTestId('next-topic')).toHaveCount(0)
   expectNoErrors()
 })

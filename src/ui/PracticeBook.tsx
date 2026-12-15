@@ -30,7 +30,7 @@ import { resultRows } from '../db/export'
 import { SECTIONS as SQL_SECTIONS, SECTION_TASKS as SQL_TASKS } from '../data/sqlPractice'
 import { SECTIONS as PY_SECTIONS, SECTION_TASKS as PY_TASKS } from '../data/pyPractice'
 import { aliasesIn, BOOK_TABLES } from '../data/pyPractice/tables'
-import { taskNumber, tasksOf, type PracticeBlock, type PracticeExampleCell, type PracticeNote, type PracticeSection, type PracticeTables, type PracticeTaskCell } from '../data/practiceBook'
+import { sectionLabel, taskNumber, tasksOf, type PracticeBlock, type PracticeExampleCell, type PracticeNote, type PracticeSection, type PracticeTables, type PracticeTaskCell } from '../data/practiceBook'
 import { DataGrid } from './DataGrid'
 import { Menu, useLongPress, type MenuItem } from './Menu'
 import { completionSchema, darkBackground, lightTheme } from './SqlEditor'
@@ -46,7 +46,7 @@ import { buildIndex, exampleAnchor, noteAnchor, type PracticeIndex, type TermInt
 import { dayOf, pickWarmUp } from '../core/practiceRecall'
 import { Hint, IndexContext, JumpContext, RecallSearch, jumpTo } from './PracticeRecall'
 import { PowerBiPracticePage } from './PowerBiPractice'
-import { SECTIONS as EXAM_SECTIONS, SECTION_TASKS as EXAM_TASKS } from '../data/examPrep'
+import { PAGE_SECTIONS as EXAM_SECTIONS, PAGE_TASKS as EXAM_PAGE_TASKS, SECTION_TASKS as EXAM_TASKS } from '../data/examPrep'
 import { EXAM_SCHEMA } from '../data/examPrep/schema'
 import { CHANGES_DATA, comparePrints, compareStates, describePrints, describeState, optionLetter, withThen, type PrintVerdict, type StateVerdict } from '../core/examPrep'
 import type { TsqlMessage } from '../core/tsqlRun'
@@ -112,6 +112,8 @@ interface BookEngine {
   subtitle?: string
   sections: PracticeSection[]
   tasks: SectionTasks[]
+  /** the sections before any was cut into parts: an old address (`section=procedures&t=14`) counts its tasks there */
+  whole?: SectionTasks[]
   useProgress: ReturnType<typeof progressStore>
   /** where each function or keyword is first taught: hint links and the search */
   index: PracticeIndex
@@ -247,7 +249,8 @@ const EXAM_ENGINE: BookEngine = {
   title: 'Database Development (T-SQL)',
   subtitle: 'Build tables and make the database enforce its own rules: constraints, procedures, triggers, views. Prep for the DBMS exam.',
   sections: EXAM_SECTIONS,
-  tasks: EXAM_TASKS,
+  tasks: EXAM_PAGE_TASKS,
+  whole: EXAM_TASKS,
   useProgress: progressStore('stratalab.exam-practice.v1'),
   index: buildIndex('sql', EXAM_SECTIONS),
   language: (tables) => sqlLang({ dialect: MSSQL, schema: completionSchema(tables, 'main'), upperCaseKeywords: false }),
@@ -297,7 +300,8 @@ export function practiceContinue(): { label: string; open: () => void; kind: Pra
   }
   const kind = last.kind
   const engine = ENGINES[kind]
-  const section = engine.tasks.find((s) => s.id === last.at)
+  // a section that was cut into parts since: its first part
+  const section = engine.tasks.find((s) => s.id === last.at) ?? engine.tasks.find((s) => s.parent === last.at)
   const solved = engine.useProgress.getState().solved
   // a section that is gone (renamed, removed) or the overview: the book as a whole
   if (!section) {
@@ -1560,7 +1564,7 @@ function SectionView({ section, onNext, chosen, step, tables, onStart }: { secti
               {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
             </button>
           )}
-          <span style={{ color: 'var(--muted)' }}>{section.n}</span> {section.title}
+          <span style={{ color: 'var(--muted)' }}>{sectionLabel(section)}</span> {section.title}
         </h2>
         {coverage}
         {onStart && tasks.length > 0 && (
@@ -1722,7 +1726,7 @@ function Page() {
     return () => watch.disconnect()
   }, [])
   // One topic or all of them, from the address (`&at=joins`, `&task=<id>`). `moved`: the learner was brought here, so scroll.
-  const [first] = useState(() => practiceView(location.hash, SECTION_TASKS))
+  const [first] = useState(() => practiceView(location.hash, SECTION_TASKS, book.whole))
   // One task per screen, or the section as a list. An address with `&section=` asks for the first, whatever was chosen before.
   const [mode, setMode] = useState<PracticeMode>(() => (first.step ? 'step' : readMode(book.kind)))
   const modeNow = useRef(mode)
@@ -1808,7 +1812,8 @@ function Page() {
   const continueGo = useMemo(() => {
     const t = continueTarget(SECTION_TASKS, progress.solved, touchedLast.current)
     if (!t) return null
-    const n = SECTIONS.find((x) => x.id === t.sectionId)?.n
+    const home = SECTIONS.find((x) => x.id === t.sectionId)
+    const n = home ? sectionLabel(home) : ''
     const label = t.kind === 'review' ? 'All solved, review' : t.kind === 'start' ? `Start: section ${n}` : `Continue: section ${n}, task ${t.taskNumber}`
     return { ...t, label }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1836,7 +1841,7 @@ function Page() {
   useEffect(() => {
     const follow = () => {
       if (practiceFromHash(location.hash)?.kind !== book.kind) return
-      const asked = practiceView(location.hash, SECTION_TASKS)
+      const asked = practiceView(location.hash, SECTION_TASKS, book.whole)
       const m = asked.step ? 'step' : modeNow.current
       const next = resolve({ ...asked, moved: true }, m)
       setMode(m)
@@ -1889,6 +1894,34 @@ function Page() {
   const statusOf = (s: PracticeSection) => {
     const ids = tasksOf(s).map((t) => t.id)
     return { known: progress.known.includes(s.id), done: ids.filter((t) => progress.solved.includes(t)).length, total: ids.length }
+  }
+  // The list: a section cut into parts (7.1, 7.2 …) is one row that folds and unfolds them; the part being read is always shown.
+  const railGroups = useMemo(
+    () =>
+      SECTIONS.reduce<{ parent: { id: string; n: number; title: string } | null; items: PracticeSection[] }[]>((all, s) => {
+        const last = all[all.length - 1]
+        if (s.parent && last?.parent?.id === s.parent) last.items.push(s)
+        else all.push({ parent: s.parent ? { id: s.parent, n: s.n, title: s.parentTitle ?? s.title } : null, items: [s] })
+        return all
+      }, []),
+    [SECTIONS],
+  )
+  const [openParents, setOpenParents] = useState<string[]>(() => {
+    const p = SECTIONS.find((s) => s.id === view.topic)?.parent
+    return p ? [p] : []
+  })
+  const topicParent = SECTIONS.find((s) => s.id === topic)?.parent
+  useEffect(() => {
+    if (topicParent) setOpenParents((o) => (o.includes(topicParent) ? o : [...o, topicParent]))
+  }, [topicParent])
+  const toggleParent = (id: string, parts: PracticeSection[]) => {
+    if (openParents.includes(id)) return setOpenParents(openParents.filter((x) => x !== id))
+    setOpenParents([...openParents, id])
+    // unfolding from outside goes to the first part with something left to solve
+    if (!parts.some((x) => x.id === topic)) {
+      const left = parts.find((x) => tasksOf(x).some((t) => !progress.solved.includes(t.id))) ?? parts[0]
+      goTopic(left.id)
+    }
   }
 
   // The menu is one for the whole page; a block says where and with what it opens.
@@ -1966,37 +1999,85 @@ function Page() {
               </span>
             </button>
           </li>
-          {SECTIONS.map((s) => {
-            const st = statusOf(s)
+          {railGroups.map((g) => {
+            const row = (s: PracticeSection, part: boolean) => {
+              const st = statusOf(s)
+              return (
+                <li key={s.id}>
+                  {part && s.part && (
+                    <div className="px-2 pt-3 pb-1 font-semibold" style={{ color: 'var(--muted)', fontSize: 11.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      {s.part}
+                    </div>
+                  )}
+                  <button
+                    {...sectionMenu(s, st.known)}
+                    className="w-full text-left flex items-baseline gap-1.5 px-2 py-1.5 rounded-md"
+                    style={{ ...(s.id === topic ? { background: 'var(--accent-soft)', fontWeight: 600 } : { color: st.known ? 'var(--muted)' : undefined }), ...(s.parent ? { paddingLeft: 22 } : {}) }}
+                    aria-current={s.id === topic ? 'true' : undefined}
+                    onClick={() => goTopic(s.id)}
+                    data-testid={s.parent ? 'rail-sub' : undefined}
+                  >
+                    <span className={`${s.parent ? 'w-7' : 'w-5'} shrink-0 tabular-nums`} style={{ color: 'var(--muted)' }}>
+                      {sectionLabel(s)}
+                    </span>
+                    <span className="flex-1 min-w-0 break-words">{s.title}</span>
+                    {coverageOn && !topic && s.coverage && !s.parent && (
+                      <span className="shrink-0 ps-rail-pct" data-testid="rail-coverage" title="Share of this section's course topics that have a task">
+                        {s.coverage.percent}%
+                      </span>
+                    )}
+                    {st.total > 0 && (
+                      <span className="shrink-0 tabular-nums" style={{ color: 'var(--muted)', fontSize: 12 }}>
+                        {st.done === st.total ? <CheckCircle2 size={13} style={{ color: 'var(--accent)' }} aria-label="All solved" /> : st.known ? 'known' : `${st.done}/${st.total}`}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              )
+            }
+            if (!g.parent) return row(g.items[0], true)
+            // a section cut into parts: its row folds and unfolds them; its count is the parts' together
+            const first = g.items[0]
+            const sts = g.items.map(statusOf)
+            const total = sts.reduce((n, x) => n + x.total, 0)
+            const done = sts.reduce((n, x) => n + x.done, 0)
+            const here = g.items.some((x) => x.id === topic)
+            const open = openParents.includes(g.parent.id)
+            const known = sts.every((x) => x.known)
             return (
-              <li key={s.id}>
-                {s.part && (
+              <li key={g.parent.id}>
+                {first.part && (
                   <div className="px-2 pt-3 pb-1 font-semibold" style={{ color: 'var(--muted)', fontSize: 11.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    {s.part}
+                    {first.part}
                   </div>
                 )}
                 <button
-                  {...sectionMenu(s, st.known)}
                   className="w-full text-left flex items-baseline gap-1.5 px-2 py-1.5 rounded-md"
-                  style={s.id === topic ? { background: 'var(--accent-soft)', fontWeight: 600 } : { color: st.known ? 'var(--muted)' : undefined }}
-                  aria-current={s.id === topic ? 'true' : undefined}
-                  onClick={() => goTopic(s.id)}
+                  style={here && !open ? { background: 'var(--accent-soft)', fontWeight: 600 } : { fontWeight: here ? 600 : undefined, color: known ? 'var(--muted)' : undefined }}
+                  aria-expanded={open}
+                  onClick={() => toggleParent(g.parent!.id, g.items)}
+                  data-testid="rail-parent"
+                  data-parent={g.parent.id}
                 >
-                  <span className="w-5 shrink-0 tabular-nums" style={{ color: 'var(--muted)' }}>
-                    {s.n}
+                  <span className="w-5 shrink-0 tabular-nums inline-flex items-center" style={{ color: 'var(--muted)' }}>
+                    {open ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />}
                   </span>
-                  <span className="flex-1 min-w-0 break-words">{s.title}</span>
-                  {coverageOn && !topic && s.coverage && (
+                  <span className="shrink-0 tabular-nums" style={{ color: 'var(--muted)' }}>
+                    {g.parent.n}
+                  </span>
+                  <span className="flex-1 min-w-0 break-words">{g.parent.title}</span>
+                  {coverageOn && !topic && first.coverage && (
                     <span className="shrink-0 ps-rail-pct" data-testid="rail-coverage" title="Share of this section's course topics that have a task">
-                      {s.coverage.percent}%
+                      {first.coverage.percent}%
                     </span>
                   )}
-                  {st.total > 0 && (
+                  {total > 0 && (
                     <span className="shrink-0 tabular-nums" style={{ color: 'var(--muted)', fontSize: 12 }}>
-                      {st.done === st.total ? <CheckCircle2 size={13} style={{ color: 'var(--accent)' }} aria-label="All solved" /> : st.known ? 'known' : `${st.done}/${st.total}`}
+                      {done === total ? <CheckCircle2 size={13} style={{ color: 'var(--accent)' }} aria-label="All solved" /> : known ? 'known' : `${done}/${total}`}
                     </span>
                   )}
                 </button>
+                {open && <ul className="m-0 p-0 list-none">{g.items.map((x) => row(x, false))}</ul>}
               </li>
             )
           })}
@@ -2027,7 +2108,7 @@ function Page() {
             <div className="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0" data-testid="section-head">
               <ViewSwitch mode={mode} onMode={switchMode} idle={!topicIds.length} />
               <span className="font-semibold min-w-0 break-words">
-                <span style={{ color: 'var(--muted)' }}>{inTopicSection?.n}</span> {inTopicSection?.title}
+                <span style={{ color: 'var(--muted)' }}>{inTopicSection ? sectionLabel(inTopicSection) : ''}</span> {inTopicSection?.title}
               </span>
               <span style={{ color: 'var(--muted)', fontSize: 12.5 }} data-testid="practice-counter" title={`All topics ${counts.solved} / ${total} solved · ${counts.known} known · ${counts.left} left`}>
                 {inTopic.taskIds.length ? `${practiceCounts([inTopic], progress).solved} / ${inTopic.taskIds.length} solved` : 'no tasks'}
@@ -2049,7 +2130,7 @@ function Page() {
               on={coverageOn}
               onToggle={() => setCoverageOn(!coverageOn)}
               lessons={book.kind === 'exam' ? COURSE_COVERAGE : null}
-              sections={SECTIONS.flatMap((s) => (s.coverage ? [{ n: s.n, title: s.title, percent: s.coverage.percent }] : []))}
+              sections={SECTIONS.flatMap((s) => (s.coverage && (s.sub ?? 1) === 1 ? [{ n: s.n, title: s.parentTitle ?? s.title, percent: s.coverage.percent }] : []))}
               rule={COVERAGE_RULE}
               docUrl={COVERAGE_DOC_URL}
             />
@@ -2107,11 +2188,23 @@ function Page() {
         <div className="md:hidden px-4 pt-3">
           <select className="field w-full" aria-label="Go to section" value={topic ?? ''} onChange={(e) => goTopic(e.target.value || null)}>
             <option value="">All topics</option>
-            {SECTIONS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.n} {s.title}
-              </option>
-            ))}
+            {railGroups.map((g) =>
+              g.parent ? (
+                <optgroup key={g.parent.id} label={`${g.parent.n} ${g.parent.title}`}>
+                  {g.items.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {sectionLabel(s)} {s.title}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : (
+                g.items.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.n} {s.title}
+                  </option>
+                ))
+              ),
+            )}
           </select>
           {!stepping && <RecallSearch id="narrow" />}
         </div>

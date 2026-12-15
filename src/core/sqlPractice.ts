@@ -127,6 +127,8 @@ export function hashWithPractice(hash: string, at: string | null, kind: Practice
 export interface SectionTasks {
   id: string
   taskIds: string[]
+  /** a subsection: the id of the section it is a part of (src/data/examPrep/subsections.ts) */
+  parent?: string
 }
 
 /** What a code book shows: one topic (a section) or, with `topic` null, the whole page; `task` is the one to go to. */
@@ -138,7 +140,7 @@ export interface PracticeView {
 }
 
 /** The view an address asks for. A task opens its own topic, whatever `at=` says; ids the page does not have are ignored, so a stale link shows all topics. */
-export function practiceView(hash: string, sections: readonly SectionTasks[]): PracticeView {
+export function practiceView(hash: string, sections: readonly SectionTasks[], whole: readonly SectionTasks[] = []): PracticeView {
   const task = linkedTaskFromHash(hash)
   const home = task ? sections.find((s) => s.taskIds.includes(task)) : undefined
   if (home) return { topic: home.id, task }
@@ -146,8 +148,27 @@ export function practiceView(hash: string, sections: readonly SectionTasks[]): P
   const section = step && sections.find((s) => s.id === step.s)
   // a number past either end goes to the nearest task
   if (section && section.taskIds.length) return { topic: section.id, task: step.t === null ? null : section.taskIds[Math.min(Math.max(step.t, 1), section.taskIds.length) - 1], step: true }
+  // An address from before a section was split into parts (`section=procedures&t=14`): `whole` lists the sections as they were, the
+  // task keeps its place there and its link lands on the part that has it.
+  const old = step && whole.find((s) => s.id === step.s)
+  if (old && old.taskIds.length && step.t !== null) {
+    const id = old.taskIds[Math.min(Math.max(step.t, 1), old.taskIds.length) - 1]
+    const part = sections.find((s) => s.taskIds.includes(id))
+    if (part) return { topic: part.id, task: id, step: true }
+  }
   const at = practiceFromHash(hash)?.at
-  return { topic: sections.find((s) => s.id === at)?.id ?? null, task: null }
+  const exact = sections.find((s) => s.id === at)
+  if (exact) return { topic: exact.id, task: null }
+  // the section itself, or a part of it the page does not have (`procedures`, `procedures-9`, `procedures-gone`): its first part, or the n-th when a number says so
+  const asked = step?.s ?? at
+  const parent = asked ? [...new Set(sections.flatMap((s) => (s.parent ? [s.parent] : [])))].filter((p) => asked === p || asked.startsWith(`${p}-`)).sort((a, b) => b.length - a.length)[0] : undefined
+  if (parent) {
+    const parts = sections.filter((s) => s.parent === parent)
+    const n = /^-(\d{1,2})$/.exec(asked!.slice(parent.length))?.[1]
+    const part = (n && parts[Number(n) - 1]) || parts[0]
+    return { topic: part.id, task: null, ...(step ? { step: true as const } : {}) }
+  }
+  return { topic: null, task: null }
 }
 
 /** The address of a view; what else the hash carries stays. */

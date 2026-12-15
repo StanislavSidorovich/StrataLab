@@ -290,7 +290,8 @@ test('on 1366x768 the page never scrolls, whichever task of the book is shown', 
     for (let t = 1; t <= total; t++) {
       await expect(title(page)).toContainText(`· ${t} / ${total}`)
       await expect(tasks(page)).toHaveCount(1)
-      await expect(next(page)).toBeInViewport()
+      // a part with one task has no Next, only the way to the next part
+      await expect(total === 1 ? page.getByTestId('step-next-section') : next(page)).toBeInViewport()
       await page.waitForTimeout(100)
       await expect(page.locator('.ps-task:visible').getByRole('button', { name: 'Check', exact: true }), `${id} ${t}: Check in sight`).toBeInViewport()
       const over = await overflow(page)
