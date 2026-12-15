@@ -7,6 +7,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { BookOpen, ChevronDown, FolderKanban, GraduationCap } from 'lucide-react'
 import { Menu, type MenuItem } from './Menu'
 import { practiceContinue } from './PracticeBook'
+import { openCoursePage } from './courseOpen'
 import { openSheet, resetSheet, restoreLibraryTables } from './starterSheets'
 import { chooseSqlPractice, openBuild, openPipeline, openPractice, openPracticeBook, openPracticeMenu, useLab } from './store'
 import { PRACTICE_NAMES } from '../core/practiceLast'
@@ -19,12 +20,6 @@ import { SHEETS } from '../data/starterSheets'
 const openMockExam = (course: 'dbms' | 'dm') => {
   useLab.setState({ practiceBook: null, pipeline: null, build: null })
   location.hash = `#mock=${course}`
-}
-
-/** `#course=dm`: the Data Mining course page (cards and self-check questions), a full page like the mock exam. */
-const openCourse = (course: 'dm') => {
-  useLab.setState({ practiceBook: null, pipeline: null, build: null })
-  location.hash = `#course=${course}`
 }
 
 const count = (sections: { taskIds: readonly string[] }[]) => sections.reduce((n, s) => n + s.taskIds.length, 0)
@@ -51,7 +46,7 @@ function groups(ready: boolean) {
     ['Mock exam: DBMS (beta)', () => openMockExam('dbms')],
     'separator',
     { heading: 'Data Mining' },
-    ['Study cards and questions: Data Mining', () => openCourse('dm'), { keys: '79 topics' }],
+    ['Study cards and questions: Data Mining', () => openCoursePage('dm'), { keys: '79 topics' }],
     ['Mock exam: Data Mining (beta)', () => openMockExam('dm')],
   ]
   const projects: MenuItem[] = [
@@ -144,7 +139,7 @@ export function PracticeMenu() {
     ...g.projects,
   ]
   const wide = (name: Name, icon: ReactNode, label: string) => {
-    const mine = last && (name === 'courses' ? last.kind === 'exam' : name === 'practice' && last.kind !== 'exam')
+    const mine = last && (name === 'courses' ? (last.kind === 'exam' || last.kind === 'dm') : name === 'practice' && last.kind !== 'exam' && last.kind !== 'dm')
     return (
       <MenuButton key={name} label={label} icon={icon} open={open === name} onToggle={() => openPracticeMenu(open === name ? false : name)} onOpenKey={() => openPracticeMenu(name)} ready={ready} title={TITLES[name]}>
         <Menu items={[...(mine ? cont(last!) : []), ...g[name]]} close={close(label)} label={label} align="left" scroll focusFirst />

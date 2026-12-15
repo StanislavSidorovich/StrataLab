@@ -236,7 +236,7 @@ test('#mock=dm: the 2026 format is first: 30 questions, 45 min, out of 20; blank
   await expect(toReview).toHaveAttribute('href', /^#course=dm&topic=/)
   await page.waitForTimeout(800)
   await toReview.click()
-  await expect(page.getByTestId('course-title')).toBeVisible()
+  await expect(page.getByTestId('step-title')).toBeVisible()
   await expect(page.getByTestId('course-card')).toBeVisible()
   await page.goBack()
   await expect(page.getByTestId('mock-result').getByText(/lesson/i)).toHaveCount(0)

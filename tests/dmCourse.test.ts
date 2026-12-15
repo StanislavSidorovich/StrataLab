@@ -71,15 +71,21 @@ describe('plainTitle', () => {
 
 describe('course address', () => {
   it('reads and writes #course=dm&topic=<id>', () => {
-    expect(courseFromHash('#course=dm&topic=kmeans-01')).toEqual({ course: 'dm', topic: 'kmeans-01' })
-    expect(courseFromHash('#course=DM')).toEqual({ course: 'dm', topic: null })
+    expect(courseFromHash('#course=dm&topic=kmeans-01')).toEqual({ course: 'dm', topic: 'kmeans-01', q: null })
+    expect(courseFromHash('#course=DM')).toEqual({ course: 'dm', topic: null, q: null })
     expect(courseHash({ course: 'dm', topic: 'prep-07' })).toBe('#course=dm&topic=prep-07')
     expect(courseHash({ course: 'dm' })).toBe('#course=dm')
+    expect(courseFromHash('#course=dm&topic=prep-07&q=3')).toEqual({ course: 'dm', topic: 'prep-07', q: 3 })
+    expect(courseHash({ course: 'dm', topic: 'prep-07', q: 3 })).toBe('#course=dm&topic=prep-07&q=3')
+    // a question number alone, or a bad one, means nothing
+    expect(courseFromHash('#course=dm&q=3')?.q).toBeNull()
+    for (const bad of ['0', '-1', 'x', '1.5', '1000']) expect(courseFromHash(`#course=dm&topic=prep-07&q=${bad}`)?.q).toBeNull()
+    expect(courseHash({ course: 'dm', q: 3 })).toBe('#course=dm')
   })
   it('refuses another course, nothing and a odd topic', () => {
     expect(courseFromHash('#course=xyz')).toBeNull()
     expect(courseFromHash('#mock=dm')).toBeNull()
     expect(courseFromHash('')).toBeNull()
-    expect(courseFromHash('#course=dm&topic=a b<script>')).toEqual({ course: 'dm', topic: null })
+    expect(courseFromHash('#course=dm&topic=a b<script>')).toEqual({ course: 'dm', topic: null, q: null })
   })
 })

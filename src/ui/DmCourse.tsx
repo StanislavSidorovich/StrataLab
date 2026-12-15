@@ -1,15 +1,24 @@
-// The Data Mining course page (`#course=dm`, `#course=dm&topic=<id>`): the parts and topics of the course; a topic shows its study
-// card (concept, formula as text, worked example, exam trap) and then "Check yourself": that topic's questions from the mock bank,
-// with no timer and no score, the right answer and every option's why shown after you answer. Rules: src/core/dmCourse.ts.
-import { useEffect, useMemo, useRef, useState } from 'react'
+// The Data Mining course page. `#course=dm` is All topics: the parts, how many questions of each are answered correctly, one big
+// Start / Continue. `#course=dm&topic=<id>[&q=<n>]` is One by one, as on the DBMS practice page (the same header, split, chips and
+// finish card from PracticeSteps.tsx): the topic's study card on the left, its questions one per screen on the right, each with Check,
+// then the right answer and every option's why. No timer, no score; progress per question is kept in this browser
+// (src/core/dmProgress.ts). Rules for the parts: src/core/dmCourse.ts.
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
+import { continueTarget, solvedIn } from '../core/practiceSteps'
+import { writeLastPractice } from '../core/practiceLast'
+import { isRight, startIndex } from '../core/dmProgress'
+import type { PracticeTaskCell } from '../data/practiceBook'
+import { ExampleButton, FinishCard, LevelTag, SplitHandle, StepHeader, useStepSplit, type StepNav } from './PracticeSteps'
+import { readLast, recordDm, useDmProgress, writeLast } from './dmProgressStore'
 import { optionOrder, type BankQuestion, type ExamBank } from '../core/examBank'
 import { courseHash, type CourseRoute } from '../core/courseLink'
-import { checkMap, courseParts, topicQuestions, type CoursePart } from '../core/dmCourse'
+import { checkMap, courseParts, topicQuestions, type CoursePart as BasePart } from '../core/dmCourse'
 import { mockHash } from '../core/mockLink'
 import { loadPublicBank } from '../data/examBanks'
 import { CARD_TOPIC, DM_CARDS, type DmCard } from '../data/dmCards'
 
+type CoursePart = Omit<BasePart, 'topics'> & { topics: (BasePart['topics'][number] & { ids: string[] })[] }
 const L = (i: number) => 'ABCD'[i]
 const LEVEL_NOTE: Record<DmCard['level'], string> = { 'Exam+': 'Most exam points', Core: 'Core idea', Basic: 'Background' }
 
@@ -24,12 +33,12 @@ function Rich({ text }: { text: string }) {
   return <>{parts.map((p, i) => (i % 2 ? <code key={i}>{p}</code> : <span key={i}>{p}</span>))}</>
 }
 
-function Card({ card }: { card: DmCard }) {
+function Card({ card, bare = false }: { card: DmCard; bare?: boolean }) {
   // the example: its first line sets it up, lines that start "1." are steps
   const [intro, ...rest] = card.example
   const isStep = (l: string) => /^\d+\.\s/.test(l)
   return (
-    <article className="mk-card dc-card" data-testid="course-card" data-card={card.id}>
+    <article className={bare ? 'dc-card dc-bare' : 'mk-card dc-card'} data-testid="course-card" data-card={card.id}>
       <div className="dc-cardhead">
         <span className={`mk-tag dc-level`} data-level={card.level} title={LEVEL_NOTE[card.level]}>{card.level}</span>
         <span className="mk-muted">{LEVEL_NOTE[card.level]}</span>
@@ -37,6 +46,7 @@ function Card({ card }: { card: DmCard }) {
       <p className="dc-lead">{card.oneLine}</p>
       <h3 className="mk-h3">Formula or rule</h3>
       <pre className="dc-formula">{card.formula.join('\n')}</pre>
+
       <h3 className="mk-h3">Worked example</h3>
       <p className="dc-ex"><Rich text={intro} /></p>
       {rest.length > 0 && (
@@ -56,22 +66,35 @@ function Card({ card }: { card: DmCard }) {
   )
 }
 
-/** One question to answer on the spot: pick, then see which was right and why. Nothing is scored or stored. */
-function Check1({ q, n }: { q: BankQuestion; n: number }) {
+interface Answer {
+  picked: number | boolean | null
+  checked: boolean
+}
+/** The step header and the level tag read a practice task cell; a question has only the id and the level of it. */
+const cellOf = (q: BankQuestion) => ({ kind: 'task', id: q.id, title: '', level: q.level }) as PracticeTaskCell
+const BLANK: Answer = { picked: null, checked: false }
+
+/** One question on its own screen: pick, press Check, then see which was right and why. */
+function QuestionView({ q, n, total, st, onChange, onCheck }: { q: BankQuestion; n: number; total: number; st: Answer; onChange: (a: Answer) => void; onCheck: (right: boolean) => void }) {
   const order = useMemo(() => optionOrder(q, 1), [q])
-  const [picked, setPicked] = useState<number | boolean | null>(null)
-  const [shown, setShown] = useState(false)
-  const done = picked !== null || shown
-  const right =
-    q.kind === 'tf' ? typeof picked === 'boolean' && picked === q.answer : q.kind === 'mcq' && typeof picked === 'number' ? q.options?.[order[picked]]?.right === true : false
-  const reset = () => {
-    setPicked(null)
-    setShown(false)
-  }
+  const { picked, checked } = st
+  const essay = q.kind === 'essay'
+  const right = q.kind === 'tf' ? typeof picked === 'boolean' && picked === q.answer : q.kind === 'mcq' && typeof picked === 'number' ? q.options?.[order[picked]]?.right === true : false
   const opts = q.kind === 'mcq' ? order.map((oi, pos) => ({ o: q.options![oi], pos })) : []
+  const done = checked
+  const check = (e: React.MouseEvent) => {
+    // a double click is one Check; Check on a checked question does nothing
+    if (e.detail > 1 || checked) return
+    onChange({ picked, checked: true })
+    onCheck(essay ? true : right)
+  }
+  const pick = (v: number | boolean) => !checked && onChange({ picked: v, checked: false })
   return (
-    <li className="mk-card dc-q" data-testid="course-question" data-q={q.id} data-state={!done ? 'open' : q.kind === 'essay' ? 'shown' : right ? 'right' : 'wrong'}>
-      <p className="mk-muted dc-qn">Question {n}{q.calc ? ' · calculation' : ''}</p>
+    <div className="mk-card dc-q" data-testid="course-question" data-q={q.id} data-state={!done ? 'open' : essay ? 'shown' : right ? 'right' : 'wrong'}>
+      <p className="mk-muted dc-qn">
+        Question {n} of {total}{q.calc ? ' · calculation' : ''}{' '}
+        <LevelTag task={cellOf(q)} />
+      </p>
       <p className="mk-stem"><Rich text={q.stem} /></p>
       {q.table && (
         <div className="mk-tablewrap">
@@ -87,7 +110,7 @@ function Check1({ q, n }: { q: BankQuestion; n: number }) {
       {q.kind === 'mcq' && !done && (
         <div className="mk-opts" role="group" aria-label="Options">
           {opts.map(({ o, pos }) => (
-            <button key={pos} type="button" className="mk-opt" data-testid="course-option" onClick={() => setPicked(pos)}>
+            <button key={pos} type="button" className="mk-opt" aria-pressed={picked === pos} data-testid="course-option" onClick={() => pick(pos)}>
               <span className="mk-letter">{L(pos)}</span>
               <span className="mk-opttext"><Rich text={o.text} /></span>
             </button>
@@ -114,16 +137,15 @@ function Check1({ q, n }: { q: BankQuestion; n: number }) {
 
       {q.kind === 'tf' && !done && (
         <div className="mk-opts mk-tf" role="group" aria-label="True or false">
-          <button type="button" className="mk-opt" data-testid="course-option" onClick={() => setPicked(true)}>True</button>
-          <button type="button" className="mk-opt" data-testid="course-option" onClick={() => setPicked(false)}>False</button>
+          <button type="button" className="mk-opt" aria-pressed={picked === true} data-testid="course-option" onClick={() => pick(true)}>True</button>
+          <button type="button" className="mk-opt" aria-pressed={picked === false} data-testid="course-option" onClick={() => pick(false)}>False</button>
         </div>
       )}
       {q.kind === 'tf' && done && (
         <p className="mk-ans" data-testid="course-review">You said <b>{picked ? 'True' : 'False'}</b>. The statement is <b>{q.answer ? 'true' : 'false'}</b>.</p>
       )}
 
-      {q.kind === 'essay' && !shown && <button type="button" className="mk-btn" data-testid="course-show" onClick={() => setShown(true)}>Show the model answer</button>}
-      {q.kind === 'essay' && shown && (
+      {essay && done && (
         <div className="mk-essayreview" data-testid="course-review">
           <h4>Model answer</h4>
           <p className="mk-essaytext">{q.modelAnswer}</p>
@@ -136,35 +158,157 @@ function Check1({ q, n }: { q: BankQuestion; n: number }) {
         </div>
       )}
 
-      {done && q.kind !== 'essay' && (
-        <p className={`dc-verdict ${right ? 'right' : 'wrong'}`} data-testid="course-verdict" role="status">
-          {right ? <><Check size={14} /> Right.</> : <><X size={14} /> Not quite.</>}
-        </p>
-      )}
+      <div className="task-actions dc-actions">
+        {!done && (
+          <button type="button" className="btn btn-primary" disabled={!essay && picked === null} onClick={check} data-testid={essay ? 'course-show' : 'course-check-btn'}>
+            {essay ? 'Show the model answer' : 'Check'}
+          </button>
+        )}
+        {done && !essay && (
+          <p className={`dc-verdict ${right ? 'right' : 'wrong'}`} data-testid="course-verdict" role="status">
+            {right ? <><Check size={14} /> Right.</> : <><X size={14} /> Not quite.</>}
+          </p>
+        )}
+        {done && <button type="button" className="btn btn-ghost" onClick={() => onChange(BLANK)}>Try again</button>}
+      </div>
       {done && q.why && <p className="mk-why" data-testid="course-why"><b>Why: </b><Rich text={q.why} /></p>}
-      {done && <button type="button" className="mk-link" onClick={reset}>Try again</button>}
-    </li>
+    </div>
   )
 }
 
-function PartList({ parts, current }: { parts: CoursePart[]; current?: string }) {
+type FlatTopic = CoursePart['topics'][number] & { part: CoursePart }
+
+/** One topic, one by one: the card on the left, the questions on the right. Remounted (key) for each topic and each `&q=` in the address. */
+function TopicSteps({ cur, qs, prev, next, route }: { cur: FlatTopic; qs: BankQuestion[]; prev: FlatTopic | null; next: FlatTopic | null; route: CourseRoute }) {
+  const progress = useDmProgress()
+  const [split, setSplit] = useStepSplit()
+  const grid = useRef<HTMLDivElement>(null)
+  const taskBox = useRef<HTMLDivElement>(null)
+  const ids = useMemo(() => qs.map((q) => q.id), [qs])
+  const total = qs.length
+  const [index, setIndex] = useState(() => {
+    if (!total) return 0
+    if (route.q) return Math.min(route.q, total) - 1
+    return startIndex(ids, progress) ?? 0
+  })
+  const [answers, setAnswers] = useState<Record<string, Answer>>({})
+  const [exampleOpen, setExampleOpen] = useState(false)
+
+  useEffect(() => {
+    writeLastPractice('dm', cur.topic.id)
+    writeLast({ topic: cur.topic.id, title: cur.title, ids })
+  }, [cur, ids])
+  // the address follows the question (replaced, not pushed: Back leaves the topic)
+  const to = (i: number) => {
+    const at = Math.max(0, Math.min(i, total))
+    setIndex(at)
+    history.replaceState(null, '', courseHash({ course: 'dm', topic: cur.topic.id, q: at < total ? at + 1 : null }))
+    taskBox.current?.scrollTo({ top: 0 })
+  }
+  const goTopic = (t: FlatTopic) => {
+    location.hash = courseHash({ course: 'dm', topic: t.topic.id })
+  }
+  const nextSection = next ? { title: next.title, go: () => goTopic(next) } : null
+  const nav: StepNav = {
+    index,
+    back: () => to(index - 1),
+    forward: () => to(index + 1),
+    to,
+    nextSection,
+  }
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+      e.preventDefault()
+      if (e.key === 'ArrowLeft' && index > 0) to(index - 1)
+      if (e.key === 'ArrowRight' && index < total) to(index + 1)
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+
+  const cells = qs.map(cellOf)
+  const solved = ids.map((id) => isRight(progress[id]))
+  const q = qs[index]
+  return (
+    <div className="ps-fill" data-testid="dm-steps">
+      <section className="ps-section" data-section={cur.topic.id}>
+        <div ref={grid} className="ps-grid" style={{ '--ps-split': split } as CSSProperties}>
+          <SplitHandle grid={grid} split={split} onSplit={setSplit} />
+          {total > 0 ? (
+            <StepHeader title={cur.title} index={index} tasks={cells} solved={solved} onTask={to} nav={nav} />
+          ) : (
+            <div className="ps-head" data-testid="step-header">
+              <div className="ps-row">
+                <h2 className="m-0 text-base font-semibold" data-testid="step-title">{cur.title}</h2>
+                <div className="ps-nav">
+                  {prev && <button type="button" className="btn" onClick={() => goTopic(prev)} data-testid="step-prev"><ArrowLeft size={14} /> Prev topic</button>}
+                  {next && <button type="button" className="btn btn-primary" onClick={() => goTopic(next)} data-testid="step-next">Next topic <ArrowRight size={14} /></button>}
+                </div>
+              </div>
+            </div>
+          )}
+          <ExampleButton open={exampleOpen} onToggle={() => setExampleOpen(!exampleOpen)} />
+          <div className="ps-card" data-open={exampleOpen || undefined} data-testid="topic-card">
+            <h3 className="ps-card-title">{cur.title}</h3>
+            {cur.card ? <Card card={cur.card} bare /> : <p className="mk-note">This topic has no study card yet; the questions still work.</p>}
+          </div>
+          {total === 0 && (
+            <div className="ps-task" ref={taskBox}>
+              <p className="mk-card dc-soon" data-testid="course-noquestions">Questions coming. Read the card, then go on to the next topic or try the <a href={mockHash({ course: 'dm' })}>mock exam</a>.</p>
+            </div>
+          )}
+          {total > 0 && index < total && q && (
+            <div className="ps-task" ref={taskBox}>
+              <QuestionView
+                key={q.id}
+                q={q}
+                n={index + 1}
+                total={total}
+                st={answers[q.id] ?? BLANK}
+                onChange={(a) => setAnswers((m) => ({ ...m, [q.id]: a }))}
+                onCheck={(right) => recordDm(q.id, right)}
+              />
+            </div>
+          )}
+          {total > 0 && index >= total && (
+            <FinishCard
+              unit="topic"
+              solved={solvedIn(ids, ids.filter((id) => isRight(progress[id])))}
+              total={total}
+              nextSection={nextSection}
+              onUnsolved={() => to(Math.max(0, solved.findIndex((x) => !x)))}
+              onAll={() => (location.hash = courseHash({ course: 'dm' }))}
+            />
+          )}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function PartList({ parts }: { parts: CoursePart[] }) {
+  const progress = useDmProgress()
   return (
     <div data-testid="course-parts">
       {parts.map((p) => (
         <section key={p.id} className="dc-part" data-part={p.id}>
           <h2 className="mk-h2">{p.name} <span className="mk-muted">{p.topics.length} topic{p.topics.length === 1 ? '' : 's'}</span></h2>
           <ul className="dc-topics">
-            {p.topics.map((t) => (
-              <li key={t.topic.id}>
-                <a className="dc-topic" href={courseHash({ course: 'dm', topic: t.topic.id })} aria-current={t.topic.id === current ? 'page' : undefined} data-topic={t.topic.id}>
-                  <span className="dc-ttitle">{t.title}</span>
-                  <span className="dc-tmeta">
-                    {t.card && <span className="mk-tag dc-level" data-level={t.card.level}>{t.card.level}</span>}
-                    <span className="mk-muted">{t.questions ? `${t.questions} question${t.questions === 1 ? '' : 's'}` : 'card only'}</span>
-                  </span>
-                </a>
-              </li>
-            ))}
+            {p.topics.map((t) => {
+              const done = t.ids.filter((id) => isRight(progress[id])).length
+              return (
+                <li key={t.topic.id}>
+                  <a className="dc-topic" href={courseHash({ course: 'dm', topic: t.topic.id })} data-topic={t.topic.id} data-complete={(t.questions > 0 && done === t.questions) || undefined}>
+                    <span className="dc-ttitle">{t.title}</span>
+                    <span className="dc-tmeta">
+                      {t.card && <span className="mk-tag dc-level" data-level={t.card.level}>{t.card.level}</span>}
+                      <span className="mk-muted" data-testid="topic-count">{t.questions ? `${done} / ${t.questions} answered` : 'questions coming'}</span>
+                    </span>
+                  </a>
+                </li>
+              )
+            })}
           </ul>
         </section>
       ))}
@@ -175,6 +319,7 @@ function PartList({ parts, current }: { parts: CoursePart[]; current?: string })
 export default function DmCourse({ route }: { route: CourseRoute }) {
   const [bank, setBank] = useState<ExamBank | null | undefined>(undefined)
   const root = useRef<HTMLDivElement>(null)
+  const progress = useDmProgress()
   useEffect(() => {
     let live = true
     loadPublicBank('dm').then((b) => live && setBank(b), () => live && setBank(null))
@@ -186,15 +331,38 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
     root.current?.scrollTo({ top: 0 })
   }, [route.topic])
 
-  const parts = useMemo(() => (bank ? courseParts(bank, DM_CARDS, CARD_TOPIC) : []), [bank])
+  const parts = useMemo(() => (bank ? courseParts(bank, DM_CARDS, CARD_TOPIC).map((p) => ({ ...p, topics: p.topics.map((t) => ({ ...t, ids: topicQuestions(bank, t.topic.id).map((q) => q.id) })) })) : []), [bank])
   const flat = useMemo(() => parts.flatMap((p) => p.topics.map((t) => ({ ...t, part: p }))), [parts])
   const at = route.topic ? flat.findIndex((t) => t.topic.id === route.topic) : -1
   const cur = at >= 0 ? flat[at] : null
   const qs = useMemo(() => (bank && cur ? topicQuestions(bank, cur.topic.id) : []), [bank, cur])
   const unmapped = useMemo(() => (bank ? checkMap(bank, DM_CARDS, CARD_TOPIC).badCards.length : 0), [bank])
+  const overview = bank !== undefined && bank !== null && !cur
+  useEffect(() => {
+    if (!overview) return
+    writeLastPractice('dm', null)
+    writeLast({ topic: null, title: '', ids: [] })
+  }, [overview])
 
+  const all = flat.reduce((n, t) => n + t.ids.length, 0)
+  const allDone = flat.reduce((n, t) => n + t.ids.filter((id) => isRight(progress[id])).length, 0)
+  const go = useMemo(() => {
+    if (!flat.length) return null
+    const solvedList = Object.keys(progress).filter((k) => isRight(progress[k]))
+    // the topic left last comes first while it has a question not answered correctly, even if the only answers so far were wrong
+    const lastTopic = flat.find((x) => x.topic.id === readLast()?.topic)
+    const lastAt = lastTopic ? startIndex(lastTopic.ids, progress) : null
+    const touched = lastTopic && lastAt !== null && lastTopic.ids.some((id) => !isRight(progress[id])) && lastTopic.ids.some((id) => progress[id])
+    const t = touched ? { kind: 'continue' as const, sectionId: lastTopic.topic.id, taskNumber: lastAt + 1 } : continueTarget(flat.map((x) => ({ id: x.topic.id, taskIds: x.ids })), solvedList, null)
+    if (!t) return null
+    const topic = flat.find((x) => x.topic.id === t.sectionId)!
+    const label = t.kind === 'start' ? `Start: ${topic.title}` : t.kind === 'continue' ? `Continue: ${topic.title} · question ${t.taskNumber}` : `All answered. Review from the start: ${topic.title}`
+    return { kind: t.kind, href: courseHash({ course: 'dm', topic: t.sectionId, q: t.taskNumber }), label }
+  }, [flat, progress])
+
+  const stepping = !!cur
   return (
-    <div className="mk-root dc-root" data-testid="course-page" ref={root}>
+    <div className="mk-root dc-root" data-testid="course-page" data-step={stepping || undefined} ref={root}>
       <header className="mk-top">
         <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); closeCourse() }}>Quaera Lab</a>
         <span className="mk-muted">Course</span>
@@ -202,6 +370,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
           <a className="mk-course" href={courseHash({ course: 'dm' })} aria-current="page">Data Mining</a>
           <a className="mk-course" href={mockHash({ course: 'dm' })}>Mock exam</a>
         </span>
+        {cur && <a className="mk-link" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>}
         <button type="button" className="mk-btn mk-close" onClick={closeCourse} aria-label="Close the course page" title="Close"><X size={16} /></button>
       </header>
       <div className="mk-wrap">
@@ -210,30 +379,23 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
         ) : bank === null ? (
           <p className="mk-warn">The Data Mining questions could not be loaded. Reload the page, or try again with a network.</p>
         ) : cur ? (
-          <>
-            <nav className="dc-crumbs" aria-label="Where you are">
-              <a href={courseHash({ course: 'dm' })}>Data Mining</a> <span aria-hidden="true">›</span> <span>{cur.part.name}</span>
-            </nav>
-            <h1 className="mk-h1" data-testid="course-title">{cur.title}</h1>
-            {cur.card ? <Card card={cur.card} /> : <p className="mk-note">This topic has no study card yet; the questions below still work.</p>}
-            <h2 className="mk-h2" data-testid="course-check">Check yourself {qs.length > 0 && <span className="mk-muted">{qs.length} question{qs.length === 1 ? '' : 's'} · no timer, no score</span>}</h2>
-            {qs.length === 0 ? (
-              <p className="mk-muted" data-testid="course-noquestions">No questions on this topic yet: read the card, then try the mock exam.</p>
-            ) : (
-              <ol className="dc-qs">{qs.map((q, i) => <Check1 key={q.id} q={q} n={i + 1} />)}</ol>
-            )}
-            <div className="mk-row mk-foot">
-              {at > 0 ? <a className="mk-btn" href={courseHash({ course: 'dm', topic: flat[at - 1].topic.id })}><ArrowLeft size={14} /> {flat[at - 1].title}</a> : <span />}
-              {at < flat.length - 1 ? <a className="mk-btn primary" href={courseHash({ course: 'dm', topic: flat[at + 1].topic.id })}>{flat[at + 1].title} <ArrowRight size={14} /></a> : <span />}
-            </div>
-          </>
+          <TopicSteps key={`${cur.topic.id}:${route.q ?? ''}`} cur={cur} qs={qs} prev={at > 0 ? flat[at - 1] : null} next={at < flat.length - 1 ? flat[at + 1] : null} route={route} />
         ) : (
           <>
             <h1 className="mk-h1">Data Mining</h1>
-            <p className="mk-muted">Study cards and self-check questions, topic by topic. Open a topic: its card first (idea, formula, worked example, the usual exam trap), then its questions from the mock exam bank, with no timer and no score. For a timed paper use the <a href={mockHash({ course: 'dm' })}>mock exam</a>.</p>
+            <p className="mk-muted">Study cards and self-check questions, topic by topic. Open a topic: its card on the left (idea, formula, worked example, the usual exam trap), its questions one per screen on the right, with no timer and no score. For a timed paper use the <a href={mockHash({ course: 'dm' })}>mock exam</a>.</p>
             <p className="mk-muted"><b>Exam+</b> topics carry the most exam points, <b>Core</b> are the ideas they build on, <b>Basic</b> is background.</p>
-            {route.topic && <p className="mk-warn" data-testid="course-unknown">There is no topic “{route.topic}” in this course. Pick one below.</p>}
+            {route.topic && <p className="mk-warn" data-testid="course-unknown">There is no topic “{route.topic}” in this course. Pick one below, or press the big button.</p>}
             {unmapped > 0 && <p className="mk-warn">{unmapped} study card{unmapped === 1 ? '' : 's'} could not be matched to a topic.</p>}
+            {go && (
+              <a className="btn btn-primary ps-continue" href={go.href} data-testid="continue-big" data-kind={go.kind}>
+                <span>{go.label}</span> <ArrowRight size={18} className="shrink-0" />
+              </a>
+            )}
+            <div className="ps-progress dc-total" data-testid="course-progress">
+              <div className="ps-bar" role="progressbar" aria-label="Questions answered correctly" aria-valuemin={0} aria-valuemax={all} aria-valuenow={allDone}><div style={{ width: `${all ? (100 * allDone) / all : 0}%` }} /></div>
+              <span>{allDone} of {all} questions answered correctly</span>
+            </div>
             <PartList parts={parts} />
           </>
         )}

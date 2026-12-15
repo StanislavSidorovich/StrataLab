@@ -1,0 +1,167 @@
+// The Data Mining course as the DBMS practice works (`#course=dm`): All topics with counts and one big Start / Continue, a topic
+// One by one (card on the left, one question per screen on the right, chips by level, Check, answer and why, Prev / Next, x of n),
+// progress in localStorage per question, a double click on Check counting once, deep links with &q=, topics with no questions,
+// no localStorage, the Practice menu's Continue, and a phone. Chromium; run with E2E_PORT=4832. Fails on any console or page error.
+import { mkdirSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+
+function watchErrors(page: Page) {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`console.error: ${m.text()}`)
+  })
+  return () => expect(errors, 'console errors and page errors').toEqual([])
+}
+async function shot(page: Page, name: string) {
+  const dir = process.env.SHOTS
+  if (!dir) return
+  mkdirSync(dir, { recursive: true })
+  await page.screenshot({ path: `${dir}/${name}.png` })
+}
+
+test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1')))
+
+const progress = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('stratalab.dm-progress') ?? '{}') as Record<string, string>)
+
+test('All topics → Start → One by one: answer with Check (double click counts once), Prev / Next, reload keeps it', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Courses', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^Study cards and questions: Data Mining/ }).click()
+  await expect(page.getByTestId('course-parts')).toBeVisible()
+  await expect(page.getByTestId('course-progress')).toContainText('0 of')
+  const big = page.getByTestId('continue-big')
+  await expect(big).toContainText('Start:')
+  await shot(page, 'dm-all-topics-1366')
+  await page.locator('[data-topic="kmeans-01"]').click()
+  await expect(page).toHaveURL(/#course=dm&topic=kmeans-01$/)
+  await expect(page.getByTestId('step-title')).toContainText('1 / 9')
+  await expect(page.getByTestId('topic-card')).toBeVisible()
+  await expect(page.locator('.ps-chip')).toHaveCount(9)
+  await expect(page.locator('.ps-chip .ps-mark[data-level]').first()).toBeVisible()
+  await expect(page.getByTestId('step-solved')).toHaveText('0 of 9 solved')
+
+  const q = page.getByTestId('course-question')
+  await expect(q).toHaveCount(1)
+  await expect(page.getByTestId('course-check-btn')).toBeDisabled()
+  await q.getByTestId('course-option').first().click()
+  await page.getByTestId('course-check-btn').dblclick()
+  await expect(q.getByTestId('course-verdict')).toBeVisible()
+  await expect(q.getByTestId('course-why')).toBeVisible()
+  const saved = await progress(page)
+  expect(Object.keys(saved)).toHaveLength(1)
+  await shot(page, 'dm-step-answered-1366')
+
+  await page.getByTestId('step-next').click()
+  await expect(page).toHaveURL(/topic=kmeans-01&q=2$/)
+  await expect(page.getByTestId('step-title')).toContainText('2 / 9')
+  await page.getByTestId('step-prev').click()
+  await expect(page).toHaveURL(/q=1$/)
+  // the answer is still there after Prev
+  await expect(page.getByTestId('course-verdict')).toBeVisible()
+
+  await page.reload()
+  await expect(page.getByTestId('step-title')).toContainText('1 / 9')
+  expect(await progress(page)).toEqual(saved)
+  // Alt+→ goes on too
+  await page.keyboard.press('Alt+ArrowRight')
+  await expect(page.getByTestId('step-title')).toContainText('2 / 9')
+  expectNoErrors()
+})
+
+test('deep links: &q= lands on that question, a number past the end clamps, the last Next is the finish card', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.goto('/#course=dm&topic=kmeans-03&q=3')
+  await expect(page.getByTestId('step-title')).toContainText('3 / 4')
+  await page.goto('/#course=dm&topic=kmeans-03&q=99')
+  await page.reload()
+  await expect(page.getByTestId('step-title')).toContainText('4 / 4')
+  await page.getByTestId('step-next').click()
+  await expect(page.getByTestId('step-finish')).toContainText('End of the topic: 0 of 4 solved')
+  await page.getByTestId('finish-next-section').click()
+  await expect(page).toHaveURL(/#course=dm&topic=[a-z0-9-]+$/)
+  // the link from the mock exam result still lands on a topic's page
+  await page.goto('/#course=dm&topic=nope-99')
+  await page.reload()
+  await expect(page.getByTestId('course-unknown')).toContainText('nope-99')
+  expectNoErrors()
+})
+
+test('a topic with no questions: the card and "Questions coming"; Next moves on', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/#course=dm&topic=clust-05')
+  await expect(page.getByTestId('topic-card')).toBeVisible()
+  await expect(page.getByTestId('course-noquestions')).toContainText('Questions coming')
+  await expect(page.getByTestId('course-question')).toHaveCount(0)
+  await shot(page, 'dm-no-questions-1366')
+  await page.getByTestId('step-next').click()
+  await expect(page).toHaveURL(/#course=dm&topic=(?!clust-05)[a-z0-9-]+$/)
+  expectNoErrors()
+})
+
+test('without localStorage the course still works (progress in memory)', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.addInitScript(() => {
+    const boom = () => {
+      throw new DOMException('blocked', 'SecurityError')
+    }
+    const real = Storage.prototype.getItem
+    Storage.prototype.getItem = function (k: string) {
+      return k.startsWith('stratalab.dm') || k === 'stratalab.practice-last' ? boom() : real.call(this, k)
+    }
+    const set = Storage.prototype.setItem
+    Storage.prototype.setItem = function (k: string, v: string) {
+      return k.startsWith('stratalab.dm') || k === 'stratalab.practice-last' ? boom() : set.call(this, k, v)
+    }
+  })
+  await page.goto('/#course=dm&topic=kmeans-03')
+  const q = page.getByTestId('course-question')
+  await q.getByTestId('course-option').first().click()
+  await page.getByTestId('course-check-btn').click()
+  await expect(q.getByTestId('course-verdict')).toBeVisible()
+  await page.getByTestId('step-next').click()
+  await expect(page.getByTestId('step-title')).toContainText('2 / 4')
+  expectNoErrors()
+})
+
+test('the Practice menu Continue knows the last Data Mining topic; the big button continues there', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/#course=dm&topic=kmeans-03')
+  await page.getByTestId('course-option').first().click()
+  await page.getByTestId('course-check-btn').click()
+  await page.getByTestId('course-all-topics').click()
+  // the first topic touched by an answer is where Continue goes
+  await expect(page.getByTestId('continue-big')).toContainText(/Continue: .* · question \d/)
+  await page.getByRole('button', { name: 'Close the course page' }).click()
+  await page.getByRole('button', { name: 'Courses', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: /^Continue: Data Mining/ })).toBeVisible()
+  expectNoErrors()
+})
+
+test('phone width: a question with a table does not run off the screen; chips are thumb-sized', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/#course=dm&topic=kmeans-01&q=1')
+  await expect(page.getByTestId('course-question')).toBeVisible()
+  await expect(page.getByTestId('show-example')).toBeVisible()
+  await shot(page, 'dm-step-375')
+  await page.getByTestId('show-example').click()
+  await expect(page.getByTestId('topic-card')).toBeVisible()
+  await shot(page, 'dm-step-card-375')
+  const over = await page.evaluate(() => {
+    const root = document.querySelector<HTMLElement>('[data-testid="course-page"]')!
+    return Math.max(root.scrollWidth - root.clientWidth, document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  })
+  expect(over).toBeLessThanOrEqual(0)
+  const chip = await page.locator('.ps-chip').first().boundingBox()
+  expect(chip!.height).toBeGreaterThanOrEqual(38)
+  await page.goto('/#course=dm')
+  await page.reload()
+  await expect(page.getByTestId('course-parts')).toBeVisible()
+  await shot(page, 'dm-all-topics-375')
+  expectNoErrors()
+})

@@ -2,7 +2,7 @@
 // only; the progress itself is each book's own. With no localStorage (private mode, blocked) nothing is remembered and the menu
 // has no Continue row.
 
-export type PracticeKindName = 'sql' | 'exam' | 'python' | 'powerbi'
+export type PracticeKindName = 'sql' | 'exam' | 'python' | 'powerbi' | 'dm'
 
 /** How the menu names each practice. */
 export const PRACTICE_NAMES: Record<PracticeKindName, string> = {
@@ -10,6 +10,7 @@ export const PRACTICE_NAMES: Record<PracticeKindName, string> = {
   exam: 'Database Development (T-SQL)',
   python: 'Python (Kaiyo Trading)',
   powerbi: 'Power BI (Kaiyo Trading)',
+  dm: 'Data Mining',
 }
 
 export const PRACTICE_LAST_KEY = 'stratalab.practice-last'

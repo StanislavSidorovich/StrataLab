@@ -36,11 +36,12 @@ test('Courses → Data Mining study page → a topic: card, then a question answ
   await expect(page).toHaveURL(/#course=dm&topic=clust-01$/)
   await expect(page.getByTestId('course-card')).toBeVisible()
   await expect(page.getByTestId('course-trap')).not.toBeEmpty()
-  await expect(page.getByTestId('course-question').first()).toBeVisible()
+  await expect(page.getByTestId('course-question')).toHaveCount(1)
   await shot(page, 'course-topic-1366')
 
   const q = page.getByTestId('course-question').first()
   await q.getByTestId('course-option').first().click()
+  await q.getByTestId('course-check-btn').click()
   await expect(q.getByTestId('course-verdict')).toBeVisible()
   await expect(q.getByTestId('course-why')).toBeVisible()
   // Try again goes back to the unanswered question
@@ -52,13 +53,15 @@ test('Courses → Data Mining study page → a topic: card, then a question answ
 test('the deep link opens a topic, also followed while Lab is open; Quartile method shows on prep-07', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.goto('/#course=dm&topic=prep-07')
-  await expect(page.getByTestId('course-title')).toHaveText(/Outliers/)
+  await expect(page.getByTestId('step-title')).toHaveText(/Outliers/)
   await expect(page.getByTestId('course-card')).toContainText('IQR = 6')
   await page.evaluate(() => (location.hash = '#course=dm&topic=vis-13'))
-  await expect(page.getByTestId('course-title')).toHaveText(/Titanic/)
+  await expect(page.getByTestId('step-title')).toHaveText(/Titanic/)
   await expect(page.getByTestId('course-card')).toContainText('taken from the course lectures')
-  // Next goes on to the next topic of the course
-  await page.locator('.mk-foot a.primary').click()
+  // past the last question the finish card goes on to the next topic of the course
+  // (a topic of one question has no Next, only the next topic's button)
+  for (let i = 0; i < 40 && (await page.getByTestId('step-next').count()) && !(await page.getByTestId('step-finish').isVisible()); i++) await page.getByTestId('step-next').click()
+  await (await page.getByTestId('step-finish').isVisible() ? page.getByTestId('finish-next-section') : page.getByTestId('step-next-section')).click()
   await expect(page).toHaveURL(/topic=prep-01$/)
   expectNoErrors()
 })
@@ -80,6 +83,8 @@ test('phone width: nothing runs off the screen', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.setViewportSize({ width: 375, height: 800 })
   await page.goto('/#course=dm&topic=prep-08')
+  // on a phone the card is behind "Show example", above the question
+  await page.getByTestId('show-example').click()
   await expect(page.getByTestId('course-card')).toBeVisible()
   await shot(page, 'course-topic-375')
   const over = await page.evaluate(() => {
