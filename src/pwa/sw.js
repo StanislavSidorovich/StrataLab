@@ -44,6 +44,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true, ignoreVary: true }).then((hit) => hit ?? Response.error())))
     return
   }
+  // lab.quaera.app/class is a page of its own (public/class/index.html): offline it must not get the app's page, whose files are one level up.
+  if (req.mode === 'navigate' && /\/class(\/(index\.html)?)?$/i.test(url.pathname)) {
+    event.respondWith(fetch(req).catch(() => caches.match('./class/index.html', { ignoreSearch: true, ignoreVary: true }).then((hit) => hit ?? Response.error())))
+    return
+  }
   if (req.mode === 'navigate') {
     // The page itself: network first so a new deploy is noticed, the cached shell when offline.
     event.respondWith(fetch(req).catch(() => caches.match('./index.html', { ignoreSearch: true, ignoreVary: true })))

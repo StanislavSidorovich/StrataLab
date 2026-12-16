@@ -13,6 +13,7 @@ import type { Table } from 'apache-arrow'
 import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ClipboardCheck, ChevronDown, ChevronRight, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
 import { create } from 'zustand'
 import { PracticeNav } from './PracticeNav'
+import { ClassPage } from './ClassPage'
 import { GoDeeper } from './GoDeeper'
 import { AnnotatedCode, NotesToggle } from './AnnotatedCode'
 import { notesOf } from '../core/annotated'
@@ -108,7 +109,7 @@ interface BookRun {
 }
 
 /** A page's language: how it runs a cell and what it says. */
-interface BookEngine {
+export interface BookEngine {
   kind: BookKind
   title: string
   /** one line under the title: what the book is for */
@@ -139,6 +140,8 @@ interface BookEngine {
   columnRef: (t: BookTable, column: string) => string
   /** two earlier tasks before a section (default on) */
   warmUp?: boolean
+  /** never offer to mark a section as known (class mode) */
+  noSkip?: boolean
 }
 
 type BookTable = PracticeTables['tables'][number]
@@ -316,13 +319,13 @@ export function practiceContinue(): { label: string; open: () => void; kind: Pra
   return { label: `${name} · ${title}${count}`, kind, open: () => openPracticeBook(kind, section.id) }
 }
 
-const BookContext = createContext<BookEngine>(SQL_ENGINE)
+export const BookContext = createContext<BookEngine>(SQL_ENGINE)
 /** One task per screen: its cell starts a line shorter, so more tasks fit without scrolling. */
-const OneByOne = createContext(false)
+export const OneByOne = createContext(false)
 const useBook = () => useContext(BookContext)
 
 /** The page's one right-click menu: any block asks for it to open at a point, with its own items. */
-const MenuContext = createContext<(at: { x: number; y: number }, items: MenuItem[]) => void>(() => {})
+export const MenuContext = createContext<(at: { x: number; y: number }, items: MenuItem[]) => void>(() => {})
 
 const copy = (text: string) => void navigator.clipboard?.writeText(text).catch(() => {})
 
@@ -634,7 +637,7 @@ function Question({ text }: { text: string }) {
   )
 }
 
-function NoteBlock({ block, afterWork, anchor, children }: { block: PracticeNote; afterWork: boolean; anchor: string; children?: ReactNode }) {
+export function NoteBlock({ block, afterWork, anchor, children }: { block: PracticeNote; afterWork: boolean; anchor: string; children?: ReactNode }) {
   return (
     <div id={anchor} data-testid={block.topic ? 'note-new' : undefined} className={`${block.topic ? 'pn-new space-y-2' : afterWork ? 'space-y-2 pt-5 mt-2' : 'space-y-2'}`} style={{ scrollMarginTop: 72, ...(afterWork && !block.topic ? { borderTop: '1px solid var(--line)' } : {}) }}>
       <div className="font-semibold" style={block.topic ? undefined : { color: 'var(--muted)', fontWeight: 500 }}>
@@ -713,7 +716,7 @@ function TableItem({ table: t, first }: { table: BookTable; first: boolean }) {
   )
 }
 
-function TablesBlock({ block }: { block: PracticeTables }) {
+export function TablesBlock({ block }: { block: PracticeTables }) {
   return (
     <>
       <ul className="m-0 p-0 list-none rounded-lg overflow-hidden" style={{ border: '1px solid var(--line)' }}>
@@ -775,7 +778,7 @@ export function RunButton({ run, exec, stop }: { run: Run; exec: () => void; sto
  * makes them (what a task of yours left behind is put away first) and puts them back after the run, so it can be run again and
  * again with the same result.
  */
-function ExampleBlock({ block, marks, tryIt = false }: { block: PracticeExampleCell; marks?: string[]; tryIt?: boolean }) {
+export function ExampleBlock({ block, marks, tryIt = false }: { block: PracticeExampleCell; marks?: string[]; tryIt?: boolean }) {
   const [text, setText] = useState(block.code)
   // Notes belong to the code as written: they show while it is untouched, and "Edit the code" trades them for the editor
   const [editing, setEditing] = useState(false)
@@ -936,7 +939,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
     if (!ok) return useProgress.setState((p) => ({ failedAt: { ...p.failedAt, [block.id]: Date.now() } }))
     const p = useProgress.getState()
     const section_ = book.tasks.find((s) => s.id === section.id)!
-    if (!warm) setOffer(offersKnown(section_, block.id, p))
+    if (!warm && !book.noSkip) setOffer(offersKnown(section_, block.id, p))
     const { [block.id]: _gone, ...stillFailed } = p.failedAt
     useProgress.setState({ solved: p.solved.includes(block.id) ? p.solved : [...p.solved, block.id], solvedAt: { ...p.solvedAt, [block.id]: Date.now() }, failedAt: stillFailed })
   }
@@ -986,7 +989,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
       } else {
         const p = useProgress.getState()
         const section_ = book.tasks.find((s) => s.id === section.id)!
-        if (!warm) setOffer(offersKnown(section_, block.id, p))
+        if (!warm && !book.noSkip) setOffer(offersKnown(section_, block.id, p))
         // A task solved twice is still one solved task; only the time of the last pass moves.
         const { [block.id]: _gone, ...stillFailed } = p.failedAt
         useProgress.setState({ solved: p.solved.includes(block.id) ? p.solved : [...p.solved, block.id], solvedAt: { ...p.solvedAt, [block.id]: Date.now() }, failedAt: stillFailed })
@@ -1155,7 +1158,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
 }
 
 /** Puts the exam page's library back as it was. In the header it stands out once the tables were changed. */
-function RestoreButton({ header = false }: { header?: boolean }) {
+export function RestoreButton({ header = false }: { header?: boolean }) {
   const changed = useExamTables((s) => s.changed)
   const restoring = useExamTables((s) => s.restoring)
   const ready = useLab((s) => s.engine.status === 'ready')
@@ -1375,7 +1378,7 @@ function ChoiceTask({ section, block, onNext }: { section: PracticeSection; bloc
   )
 }
 
-function Block({ section, block, index, afterWork, onNext }: { section: PracticeSection; block: PracticeBlock; index: number; afterWork: boolean; onNext: (id: string) => void }) {
+export function Block({ section, block, index, afterWork, onNext }: { section: PracticeSection; block: PracticeBlock; index: number; afterWork: boolean; onNext: (id: string) => void }) {
   switch (block.kind) {
     case 'note':
       return <NoteBlock block={block} afterWork={afterWork} anchor={noteAnchor(section.id, index)} />
@@ -1662,12 +1665,15 @@ interface View extends PracticeView {
 
 export function PracticeBookPage() {
   const kind = useLab((s) => s.practiceBook)
+  const inClass = useLab((s) => s.examClass)
   // the Practice menu's Continue row: the book, and below (in Page) the section
   useEffect(() => {
     if (kind === 'powerbi') writeLastPractice('powerbi', null)
   }, [kind])
   if (!kind) return null
   if (kind === 'powerbi') return <PowerBiPracticePage />
+  // class mode: the lesson's tasks only (lab.quaera.app/class)
+  if (kind === 'exam' && inClass) return <ClassPage base={EXAM_ENGINE} />
   return (
     <BookContext.Provider value={ENGINES[kind]}>
       <IndexContext.Provider value={ENGINES[kind].index}>

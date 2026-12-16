@@ -45,6 +45,7 @@ import { runGeneration, type GenOutcome } from '../db/generate'
 import { runOrder } from '../core/pdScript'
 import { identitySyncSql } from '../core/identitySync'
 import { settleTransaction, TRANSACTION_OPEN_NOTE, type Settled } from '../core/transaction'
+import { classFromHash } from '../core/classLesson'
 import { hashWithPractice, hashWithoutPractice, practiceFromHash, readableError, type PracticeKind } from '../core/sqlPractice'
 import { buildFromHash, hashWithBuild, hashWithoutBuild } from '../core/build'
 import { courseFromHash } from '../core/courseLink'
@@ -266,8 +267,10 @@ interface State {
   welcomeOpen: boolean
   /** the practice page on Kaiyo that is open (`#practice=sql`, `#practice=python`, src/ui/PracticeBook.tsx) */
   practiceBook: PracticeKind | null
+  /** the exam practice page is in class mode (`&class=1`, lab.quaera.app/class): src/ui/ClassPage.tsx */
+  examClass: boolean
   /** where a practice cell's "Open in Lab" came from, while the canvas shows what it opened: the button back to that section and scroll position */
-  practiceReturn: { kind: PracticeKind; at: string | null; scroll: number; label: string } | null
+  practiceReturn: { kind: PracticeKind; at: string | null; scroll: number; label: string; /** left from class mode: the class page's address */ classAt?: string } | null
   /** the data pipeline page that is open (`#pipeline=kaiyo-sellout`, src/ui/PipelinePage.tsx) */
   pipeline: string | null
   /** the build page that is open (`#build=kaiyo-sales`, src/ui/build/BuildPage.tsx) */
@@ -524,6 +527,7 @@ export const useLab = create<State>(() => ({
   generate: null,
   welcomeOpen: !lessonFromHash(location.hash) && !isHomeHash(location.hash) && !practiceFromHash(location.hash) && !pipelineFromHash(location.hash) && !buildFromHash(location.hash) && !sqlserverFromHash(location.hash) && firstVisit(),
   practiceBook: practiceFromHash(location.hash)?.kind ?? null,
+  examClass: classFromHash(location.hash),
   practiceReturn: null,
   pipeline: practiceFromHash(location.hash) ? null : pipelineFromHash(location.hash),
   build: practiceFromHash(location.hash) || pipelineFromHash(location.hash) ? null : buildFromHash(location.hash),
@@ -675,7 +679,7 @@ export async function initEngine() {
     // mock page, say) must open its page too. The openers below need the engine and are listened for once it is ready.
     window.addEventListener('hashchange', () => {
       if (lessonFromHash(location.hash) || isHomeHash(location.hash)) set({ practiceBook: null, pipeline: null, build: null, practiceReturn: null, ...(isHomeHash(location.hash) ? { welcomeOpen: false } : {}) })
-      else if (practiceFromHash(location.hash)) set({ practiceBook: practiceFromHash(location.hash)!.kind, pipeline: null, build: null })
+      else if (practiceFromHash(location.hash)) set({ practiceBook: practiceFromHash(location.hash)!.kind, examClass: classFromHash(location.hash), pipeline: null, build: null })
       else if (get().practiceReturn) set({ practiceReturn: null }) // the user went somewhere else by address: no way back to offer
       else if (pipelineFromHash(location.hash)) set({ pipeline: pipelineFromHash(location.hash), practiceBook: null, build: null })
       else if (buildFromHash(location.hash)) set({ build: buildFromHash(location.hash), practiceBook: null, pipeline: null })
@@ -2926,7 +2930,7 @@ export function openPracticeBook(kind: PracticeKind | null, at: string | null = 
   const base = hashWithoutBuild(hashWithoutPipeline(withoutFullPage(location.hash)))
   const hash = kind ? hashWithPractice(base, at, kind) : hashWithoutPractice(base)
   history.replaceState(null, '', location.pathname + location.search + hash)
-  set({ practiceBook: kind, ...(kind ? { pipeline: null, build: null } : {}) })
+  set({ practiceBook: kind, examClass: false, ...(kind ? { pipeline: null, build: null } : {}) })
   notifyFullPageClosed(was)
 }
 
@@ -2955,9 +2959,10 @@ export function leavePracticeForCanvas() {
   // with one topic shown the button names it, scrolled to its heading or not
   const named = kind !== 'powerbi' && at ? (scroller?.querySelector(`[data-section="${at}"]`) ?? section) : section
   const label = named?.querySelector('h2')?.textContent?.trim() ?? ''
+  const classAt = kind === 'exam' && classFromHash(location.hash) ? location.hash : undefined
   const base = hashWithoutBuild(hashWithoutPipeline(hashWithoutPractice(location.hash)))
   history.pushState(null, '', location.pathname + location.search + base)
-  set({ practiceBook: null, practiceReturn: { kind, at, scroll, label } })
+  set({ practiceBook: null, practiceReturn: { kind, at, scroll, label: classAt ? 'Class' : label, classAt } })
 }
 
 /** The "Back to ... practice" button: the same book and section; the page puts the scroll position back when it opens. */
@@ -2965,8 +2970,8 @@ export function returnToPractice() {
   const r = get().practiceReturn
   if (!r) return
   const base = hashWithoutBuild(hashWithoutPipeline(location.hash))
-  history.pushState(null, '', location.pathname + location.search + hashWithPractice(base, r.at, r.kind))
-  set({ practiceBook: r.kind, pipeline: null, build: null })
+  history.pushState(null, '', location.pathname + location.search + (r.classAt ?? hashWithPractice(base, r.at, r.kind)))
+  set({ practiceBook: r.kind, examClass: !!r.classAt, pipeline: null, build: null })
 }
 
 /** The page has put the scroll position back (or the learner opened another page): the button is not offered again. */
@@ -2980,10 +2985,10 @@ export function clearPracticeReturn() {
  */
 export function chooseSqlPractice(choice: 'sql' | 'exam') {
   const was = fullPageOn(location.hash)
-  if (get().practiceBook === choice && !was) return
+  if (get().practiceBook === choice && !get().examClass && !was) return
   const base = hashWithoutBuild(hashWithoutPipeline(withoutFullPage(location.hash)))
   history.pushState(null, '', location.pathname + location.search + hashWithPractice(base, null, choice))
-  set({ practiceBook: choice, pipeline: null, build: null })
+  set({ practiceBook: choice, examClass: false, pipeline: null, build: null })
   notifyFullPageClosed(was)
 }
 

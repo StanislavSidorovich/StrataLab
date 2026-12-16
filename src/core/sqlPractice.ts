@@ -114,7 +114,7 @@ export function sameQuery(a: string, b: string): boolean {
 
 export function hashWithoutPractice(hash: string): string {
   // `task=` goes only with a practice address: alone it names a demo-shop task, and in a lesson address its own number.
-  const own = practiceFromHash(hash) ? /^(practice|at|task|section|t)=/i : /^(practice|at)=/i
+  const own = practiceFromHash(hash) ? /^(practice|at|task|section|t|class)=/i : /^(practice|at)=/i
   const rest = hash.replace(/^#/, '').split('&').filter((p) => p && !own.test(p))
   return rest.length ? '#' + rest.join('&') : ''
 }

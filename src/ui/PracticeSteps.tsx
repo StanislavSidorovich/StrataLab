@@ -203,7 +203,7 @@ export function FinishCard({ solved, total, nextSection, onUnsolved, onAll, free
     <div className="ps-finish rounded-lg p-4 space-y-3" style={{ background: 'var(--panel)', border: `1px solid ${done ? 'var(--accent)' : 'var(--line)'}` }} data-testid="step-finish">
       <div className="font-semibold flex items-center gap-2 text-lg">
         {done && <CheckCircle2 size={20} style={{ color: 'var(--accent)' }} />}
-        {done ? `${unit === 'section' ? 'Section' : 'Topic'} done: ${solved} / ${total}` : `End of the ${unit}: ${solved} of ${total} solved`}
+        {done ? `${unit === 'section' ? 'Section' : unit === 'topic' ? 'Topic' : 'Class practice'} done: ${solved} / ${total}` : `End of the ${unit}: ${solved} of ${total} solved`}
       </div>
       <div className="flex flex-wrap gap-2">
         {!done && (

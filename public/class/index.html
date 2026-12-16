@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Quaera Lab: class practice</title>
+    <!-- lab.quaera.app/class: a short address to type in class. Which lesson it shows is set in the app
+         (src/data/examPrep/classLesson.ts), not here, so a cached copy of this page never shows an old one. -->
+    <script>
+      var base = location.pathname.replace(/class(\/(index\.html)?)?$/i, '')
+      location.replace(base + '#practice=exam&class=1')
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=../#practice=exam&amp;class=1" /></noscript>
+  </head>
+  <body>
+    <p style="font: 16px system-ui, sans-serif; padding: 16px">Opening the class practice… <a href="../#practice=exam&amp;class=1">Open it here</a> if nothing happens.</p>
+  </body>
+</html>

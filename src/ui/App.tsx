@@ -392,7 +392,8 @@ function TopBar() {
       {/* The sidebar (with its catalog button) is hidden on a phone. */}
       <span className="contents md:hidden">
         <button className="btn btn-ghost" onClick={() => openTables()} aria-label="Tables" title="Your tables and sample datasets">
-          <Table2 size={16} /> Tables
+          {/* the word steps aside on a 360 px phone: the header was 14 px wider than the screen */}
+          <Table2 size={16} /> <span className="max-[374px]:hidden">Tables</span>
         </button>
       </span>
       {/* Only while a new version waits (src/pwa/register.ts). */}

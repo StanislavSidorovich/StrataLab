@@ -8,6 +8,7 @@ import { classPackText, classQuizHash, sectionPageHash, sectionTest, sectionTest
 import { ApiError, roomState } from '../core/voteApi'
 import { openPack } from './lessonPackStore'
 import { useLab } from './store'
+import { classOrigin } from './classOrigin'
 
 /** Can phones' room be reached? A question about a room that does not exist is answered `null` by a working server. */
 export async function roomReachable(): Promise<boolean> {
@@ -69,7 +70,7 @@ export function SectionTestBar({ sectionId, bank, paper, seed }: { sectionId: st
   return (
     <div className="mk-card mk-sectionbar" data-testid="section-test-bar">
       <div className="mk-row">
-        <a className="mk-btn" href={sectionPageHash(sectionId)} onClick={() => useLab.setState({ practiceBook: 'exam' })} data-testid="section-test-back"><ArrowLeft size={15} /> Back to the section</a>
+        <a className="mk-btn" href={classOrigin() ?? sectionPageHash(sectionId)} onClick={() => useLab.setState({ practiceBook: 'exam' })} data-testid="section-test-back"><ArrowLeft size={15} /> {classOrigin() ? 'Back to the class' : 'Back to the section'}</a>
         <ClassQuizButton sectionId={sectionId} seed={seed} load={load} onProblem={setProblem} />
         <a className="mk-btn" href={sectionTestHash(sectionId, seed + 1)} data-testid="section-test-other"><RefreshCw size={15} /> Another set</a>
       </div>

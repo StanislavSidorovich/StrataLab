@@ -158,16 +158,16 @@ test('every example of the book runs', async ({ page }) => {
   await expect(page.getByTestId('sql-practice')).toBeVisible()
   const examples = page.locator('[id^="example-"]')
   const count = await examples.count()
-  expect(count).toBe(34)
+  expect(count).toBe(43)
   for (let i = 0; i < count; i++) {
     const example = examples.nth(i)
     const id = (await example.getAttribute('id'))!.replace('example-', '')
     await example.scrollIntoViewIfNeeded()
     await example.getByRole('button', { name: 'Run', exact: true }).click()
     await expect(example.getByText(/^What you see:/), id).toBeVisible()
-    // 2627 on purpose: a second shelf A1
+    // 2627 on purpose: a second shelf A1; 50000 on purpose: the trigger of try-after-rollback refuses the rows
     await expect(example.getByTestId('run-messages'), id).toHaveCount(id === 'ex-con-unique' ? 1 : 0)
-    await expect(example.getByTestId('run-output').filter({ hasText: /Msg \d+/ }), id).toHaveCount(0)
+    await expect(example.getByTestId('run-output').filter({ hasText: /Msg \d+/ }), id).toHaveCount(id === 'try-after-rollback' ? 1 : 0)
   }
   expectNoErrors()
 })
