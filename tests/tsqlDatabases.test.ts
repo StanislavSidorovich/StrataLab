@@ -125,6 +125,7 @@ beforeAll(async () => {
   await db.instantiate()
   duck = db.connect()
   duck.query('CREATE SCHEMA demo')
+  duck.query('CREATE SCHEMA exam')
   duck.query(searchPathSql(null))
 }, 120_000)
 
