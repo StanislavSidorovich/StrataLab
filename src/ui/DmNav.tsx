@@ -90,7 +90,7 @@ export function DmRail({ bank, chapters, progress, topic, test }: DmNavProps) {
       </ul>
       <div className="dc-rail-foot">
         <button type="button" className="btn w-full justify-start" onClick={() => go(testHash('pick'))} data-testid="dm-rail-mix"><ListChecks size={14} /> Test several chapters</button>
-        <button type="button" className="btn btn-primary w-full justify-start" onClick={() => go(mockHash({ course: 'dm' }))} data-testid="dm-rail-mock"><GraduationCap size={14} /> Mock exam</button>
+        <button type="button" className="btn btn-primary w-full justify-start" onClick={() => go(mockHash({ course: 'dm' }))} data-testid="dm-rail-mock"><GraduationCap size={14} className="shrink-0" /> <span className="leading-tight text-left">Mock exam<small className="block font-normal" style={{ fontSize: 11 }}>10, 20 or 30 questions</small></span></button>
       </div>
     </PracticeNav>
   )

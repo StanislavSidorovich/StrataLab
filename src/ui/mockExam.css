@@ -136,3 +136,23 @@
 .mk-sectionbar .mk-row { flex-wrap: wrap; }
 .mk-sectionbar p { margin: 0.5rem 0 0; }
 .mk-rv-q { font-size: 0.9rem; margin: 0.4rem 0 0; }
+
+/* the start card: three one-click papers, the topic filter under them */
+.mk-start { margin: 12px 0 4px; }
+.mk-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mk-preset { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 14px; border: 2px solid var(--accent); border-radius: 12px; background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
+.mk-preset:hover:not(:disabled) { background: var(--accent-soft); }
+.mk-preset:disabled { opacity: 0.45; cursor: not-allowed; }
+.mk-preset b { font-size: 18px; color: var(--accent); }
+.mk-preset-go { margin-top: auto; align-self: stretch; text-align: center; padding: 5px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.mk-preset-last { font-size: 11px; font-weight: 600; color: var(--muted); }
+.mk-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.mk-pick .mk-btn[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+.mk-pick label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.mk-units { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 12px; margin-top: 8px; }
+.mk-units label { display: flex; align-items: baseline; gap: 6px; font-size: 13.5px; }
+.mk-units label[data-empty] { color: var(--muted); }
+.mk-alltests { margin-top: 18px; }
+.mk-alltests > summary { cursor: pointer; font-weight: 600; color: var(--accent); padding: 6px 0; }
+.mk-rv-ref { margin: 4px 0 0; font-size: 13.5px; }
+@media (max-width: 640px) { .mk-presets { grid-template-columns: 1fr; } }

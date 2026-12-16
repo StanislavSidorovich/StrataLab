@@ -183,8 +183,11 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numb
                     <BookOpen size={13} aria-hidden="true" /> Go deeper
                   </button>
                 )}
-                <button type="button" className="ps-extra" onClick={groups.onMock} data-testid="group-mock">
-                  <GraduationCap size={13} aria-hidden="true" /> Mock exam
+                <button type="button" className="ps-extra ps-mock" onClick={groups.onMock} data-testid="group-mock">
+                  <GraduationCap size={15} aria-hidden="true" />
+                  <span>
+                    Mock exam<small>10, 20 or 30 questions</small>
+                  </span>
                 </button>
               </div>
             </div>

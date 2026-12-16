@@ -24,6 +24,8 @@ test.use({ viewport: { width: 1280, height: 800 } })
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1')))
 
 const card = (page: Page) => page.locator('[data-exam="dbms-sample"]')
+// the list of all the exams of the bank is folded under "All tests", below the three one-click papers
+const openAll = (page: Page) => page.getByTestId('mock-all').locator('summary').click()
 const chip = (page: Page, n: number) => page.getByTestId('mock-chips').getByRole('button', { name: new RegExp(`^Question ${n}(,|$)`) })
 
 test('list → attempt → submit → result → retry wrong, with a reload and Back on the way', async ({ page }) => {
@@ -32,6 +34,7 @@ test('list → attempt → submit → result → retry wrong, with a reload and 
   await page.getByRole('button', { name: 'Courses', exact: true }).click()
   await page.getByRole('menuitem', { name: /^Mock exam: DBMS/ }).click()
   await expect(page).toHaveURL(/#mock=dbms$/)
+  await openAll(page)
   await expect(card(page)).toBeVisible()
   await expect(card(page).getByTestId('mock-best')).toHaveText('Not taken yet')
   await expect(card(page)).toContainText('15 min')
@@ -137,6 +140,7 @@ test('a link with a seed opens the same paper; another seed is another paper', a
   await page.goto('/#mock=dbms&exam=nope&seed=1')
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('not in the bank')
+  await openAll(page)
   await expect(card(page)).toBeVisible()
   expectNoErrors()
 })
@@ -188,6 +192,7 @@ test('a private bank: opened from a file, marked private, replaced and not doubl
   await expect(page.getByTestId('mock-file-error')).toContainText('not a Quaera exam bank')
   await expect(page.getByTestId('mock-bank').filter({ hasText: 'private' })).toHaveCount(1)
   // the public bank takes no past questions: a past bank is private only (the checker); Lab's own never lists a private mark
+  await openAll(page)
   await expect(page.locator('[data-exam="dbms-sample"]')).toBeVisible()
   expectNoErrors()
 })
@@ -196,6 +201,7 @@ test('#mock=dm: the Data Mining bank (several files merge for dbms), the full ex
   const expectNoErrors = watchErrors(page)
   await page.goto('/#mock=dm')
   await expect(page.getByTestId('mock-soon')).toHaveCount(0)
+  await openAll(page)
   const full = page.locator('[data-exam="dm-full"]')
   await expect(full).toBeVisible()
   await expect(full).toContainText('120 min')
@@ -213,6 +219,7 @@ test('#mock=dm: the Data Mining bank (several files merge for dbms), the full ex
 test('#mock=dm: the 2026 format is first: 30 questions, 45 min, out of 20; blanks cost nothing and every topic is to review', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.goto('/#mock=dm')
+  await openAll(page)
   const first = page.getByTestId('mock-exam-card').first()
   await expect(first).toHaveAttribute('data-exam', 'dm-2026')
   await expect(first).toContainText('30 questions')
@@ -247,6 +254,7 @@ test('#mock=dm: the 2026 format is first: 30 questions, 45 min, out of 20; blank
 test('#mock=dbms: the starter bank and the slides bank are one list', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.goto('/#mock=dbms')
+  await openAll(page)
   await expect(card(page)).toBeVisible()
   await expect(page.locator('[data-exam="dbms-l9-10"]')).toBeVisible()
   await expect(page.locator('[data-exam="dbms-l13"]')).toBeVisible()
@@ -267,6 +275,7 @@ test('without localStorage the attempt still works and says scores are not kept'
   })
   await page.goto('/#mock=dbms')
   await expect(page.getByTestId('mock-memory-note')).toBeVisible()
+  await openAll(page)
   await card(page).getByRole('button', { name: 'Variant B' }).click()
   await expect(page.getByTestId('mock-attempt')).toBeVisible()
   await page.getByTestId('mock-submit').click()

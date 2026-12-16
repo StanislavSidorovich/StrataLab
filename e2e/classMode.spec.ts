@@ -208,6 +208,7 @@ test.describe('class mode', () => {
     await page.getByTestId('mock-list').click()
     await onClassPage(page)
     await page.goto('/#mock=dbms')
+    await page.getByTestId('mock-all').first().locator('summary').click() // the list of all tests is folded under the presets
     await expect(page.getByTestId('mock-exam-card').first()).toBeVisible()
     await expect(page.locator('[data-testid="mock-exam-card"][data-exam^="class-"]')).toHaveCount(0)
     expect(errors).toEqual([])

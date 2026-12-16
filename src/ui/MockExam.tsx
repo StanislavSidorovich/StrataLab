@@ -27,6 +27,9 @@ import { mockHash, type MockRoute } from '../core/mockLink'
 import { CLASS_REVIEW, classSectionOf, isClassExam, partTitleOf, sectionOfExam, sectionPageHash, sectionReviewLinks, withSectionTests } from '../core/sectionTest'
 import { classHash } from '../core/classLesson'
 import { classOrigin } from './classOrigin'
+import { presetExam, parsePresetExamId, PRESET_COUNT } from '../core/mockPreset'
+import { slideRefs } from '../core/slideRefs'
+import { MockStart } from './MockStart'
 import { SectionTestBar } from './SectionTestBar'
 import { useLab } from './store'
 import { safeStore } from '../core/voteStorage'
@@ -59,6 +62,8 @@ interface Loaded {
 
 const bankKey = (privTitle: string | null) => (privTitle ? `private:${privTitle}` : PUBLIC_KEY)
 const bankTitleOf = (key: string) => (key === PUBLIC_KEY ? null : key.slice('private:'.length))
+/** The exam an id stands for: one of the bank's, or a one-click paper drawn from it (public bank only). */
+const examOf = (bank: ExamBank, id: string, seed: number): BankExam | null => bank.exams.find((e) => e.id === id) ?? presetExam(bank, id, seed)
 const findBank = (l: Loaded | null, key: string): ExamBank | null => (!l ? null : key === PUBLIC_KEY ? l.pub : (l.priv.find((p) => p.title === bankTitleOf(key))?.bank ?? null))
 
 /** `inline code` between backticks, line breaks kept. */
@@ -181,20 +186,20 @@ export default function MockExam({ route }: { route: MockRoute }) {
       return
     }
     const bank = findBank(loaded, key)
-    const exam = bank?.exams.find((e) => e.id === route.exam)
+    const exam = bank ? examOf(bank, route.exam, route.seed) : null
     if (route.retry || !bank || !exam || !examPlayable(bank, exam)) {
       console.warn(`[mock] ${route.exam} is not available in ${key}`)
       adopt(null)
       setMissing(route.retry ? 'That retry is no longer here. Start the exam again from the list.' : sectionOfExam(route.exam) ? 'This section has no test questions yet.' : 'This exam is not in the bank (the link may be old, or its bank is not opened in this browser).')
       return
     }
-    const a = freshAttempt(course, key, exam, route.seed)
+    const a = freshAttempt(course, key, exam, route.seed, route.untimed)
     session.set(attemptKey(course), JSON.stringify(a))
     adopt(a)
-  }, [loaded, route.exam, route.seed, route.bank, route.retry, course, adopt])
+  }, [loaded, route.exam, route.seed, route.bank, route.retry, route.untimed, course, adopt])
 
   const bank = attempt ? findBank(loaded, attempt.bank) : null
-  const exam = bank?.exams.find((e) => e.id === attempt?.examId) ?? null
+  const exam = useMemo(() => (bank && attempt ? examOf(bank, attempt.examId, attempt.seed) : null), [bank, attempt?.examId, attempt?.seed]) // eslint-disable-line react-hooks/exhaustive-deps
   const paper: Paper | null = useMemo(() => {
     if (!attempt || !bank || !exam) return null
     return attempt.picks ? paperOf(bank, exam.id, attempt.seed, attempt.picks) : drawPaper(bank, exam, attempt.seed)
@@ -240,13 +245,13 @@ export default function MockExam({ route }: { route: MockRoute }) {
     setBests(next)
   }, [result?.total, result?.max, attempt?.submittedAt]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const start = (key: string, ex: BankExam, seed: number) => {
+  const start = (key: string, ex: BankExam, seed: number, untimed?: boolean) => {
     const cur = parseAttempt(session.get(attemptKey(course)))
     if (cur && cur.submittedAt == null && !window.confirm('You have an exam in progress. Start another one and drop it?')) return
-    const a = freshAttempt(course, key, ex, seed)
+    const a = freshAttempt(course, key, ex, seed, untimed)
     session.set(attemptKey(course), JSON.stringify(a))
     adopt(a)
-    go(mockHash({ course, exam: ex.id, seed, bank: bankTitleOf(key) }))
+    go(mockHash({ course, exam: ex.id, seed, bank: bankTitleOf(key), untimed }))
   }
 
   const startRetry = () => {
@@ -350,6 +355,11 @@ export default function MockExam({ route }: { route: MockRoute }) {
             onFile={openFile}
             onDrop={drop}
             onStart={start}
+            onPreset={(examId, untimed) => {
+              const seed = newSeed()
+              const ex = loaded.pub ? examOf(loaded.pub, examId, seed) : null
+              if (ex) start(PUBLIC_KEY, ex, seed, untimed)
+            }}
             onResume={(a) => {
               adopt(a)
               go(mockHash({ course, exam: a.examId, seed: a.seed, bank: bankTitleOf(a.bank), retry: !!a.picks }))
@@ -375,8 +385,8 @@ function useStepTitles(on: boolean): (id: string) => string | undefined {
   return find ?? (() => undefined)
 }
 
-function freshAttempt(course: string, key: string, exam: BankExam, seed: number): Attempt {
-  return { bank: key, course, examId: exam.id, seed, startedAt: Date.now(), minutes: exam.minutes ?? 0, answers: {}, essays: {}, flags: [], index: 0, ticks: {} }
+function freshAttempt(course: string, key: string, exam: BankExam, seed: number, untimed?: boolean): Attempt {
+  return { bank: key, course, examId: exam.id, seed, startedAt: Date.now(), minutes: untimed ? 0 : (exam.minutes ?? 0), answers: {}, essays: {}, flags: [], index: 0, ticks: {} }
 }
 
 // ------------------------------------------------------------------ the list
@@ -393,6 +403,7 @@ function ListView(p: {
   onFile: (f: File | undefined) => void
   onDrop: (b: PrivateBank) => void
   onStart: (key: string, exam: BankExam, seed: number) => void
+  onPreset: (examId: string, untimed: boolean) => void
   onResume: (a: Attempt) => void
 }) {
   const { loaded } = p
@@ -404,7 +415,7 @@ function ListView(p: {
   return (
     <>
       <h1 className="mk-h1">Mock exams: {courseName}</h1>
-      <p className="mk-muted">Timed pick-one questions in the style of the course exam. Everything stays in this browser.</p>
+      <p className="mk-muted">Pick-one questions in the style of the course exam. Everything stays in this browser.</p>
       {p.missing && <p className="mk-warn" role="alert">{p.missing}</p>}
       {p.resumable && (
         <div className="mk-card mk-resume" data-testid="mock-resume">
@@ -420,7 +431,14 @@ function ListView(p: {
           <p>There is no question bank for this course yet. If you have a file of this format, open it below: it stays private, in this browser.</p>
         </div>
       )}
-      {banks.map((b) => (
+      {loaded.pub && <MockStart course={p.course} bank={loaded.pub} onPreset={p.onPreset} onExam={(ex) => p.onStart(PUBLIC_KEY, ex, newSeed())} />}
+      {banks.filter((b) => !b.priv).map((b) => (
+        <details key={b.key} className="mk-alltests" data-testid="mock-all">
+          <summary>All tests</summary>
+          <BankList {...p} entry={b} />
+        </details>
+      ))}
+      {banks.filter((b) => b.priv).map((b) => (
         <BankList key={b.key} {...p} entry={b} />
       ))}
       <div className="mk-row mk-open">
@@ -515,6 +533,8 @@ function AttemptView(p: {
   const total = qs.length
   const index = Math.min(Math.max(a.index, 0), total - 1)
   const { it, q } = qs[index]
+  const presetId = parsePresetExamId(exam.id)?.preset
+  const wanted = presetId ? PRESET_COUNT[presetId] : 0
   const answered = (id: string, kind: string) => (kind === 'essay' ? !!a.essays[id]?.trim() : a.answers[id] !== undefined)
   const missing = unansweredNumbers(paper, a, (id) => bank.questions.find((x) => x.id === id)!.kind)
   const flagged = qs.map((x, i) => (a.flags.includes(x.q.id) ? i + 1 : 0)).filter(Boolean)
@@ -541,6 +561,7 @@ function AttemptView(p: {
       <div className="mk-bar">
         <div>
           <h1 className="mk-h1" data-testid="mock-title">{exam.title}</h1>
+          {!a.picks && total < wanted && <p className="mk-note" data-testid="mock-short">Only {total} questions for these topics.</p>}
           <span className="mk-muted">{a.picks ? 'Retry of missed questions · ' : ''}Seed {a.seed}: <a href={mockHash({ course: a.course, exam: a.examId, seed: a.seed, bank: bankTitleOf(a.bank), retry: !!a.picks })}>this link opens the same paper</a></span>
         </div>
         {left !== null && (
@@ -673,7 +694,14 @@ function ResultView(p: {
       </div>
 
       <h2 className="mk-h2">What to review</h2>
-      <Review course={p.course} topics={review} topicOf={topicOf} sectionId={p.sectionId ?? null} stepTitle={steps} />
+      <Review
+        course={p.course}
+        topics={review}
+        topicOf={topicOf}
+        sectionId={p.sectionId ?? null}
+        stepTitle={steps}
+        refsOf={(topic) => slideRefs(result.items.filter((r) => r.topic === topic && r.state !== 'right' && r.state !== 'graded').map((r) => qOf.get(r.id)!.sourceRef))}
+      />
 
       <h2 className="mk-h2">By topic, weakest first</h2>
       <ul className="mk-topicbars" data-testid="mock-topics">
@@ -730,7 +758,7 @@ function ResultView(p: {
   )
 }
 
-function Review({ course, topics, topicOf, sectionId = null, stepTitle }: { course: string; topics: ReviewTopic[]; topicOf: Map<string, BankTopic>; sectionId?: string | null; stepTitle?: (id: string) => string | undefined }) {
+function Review({ course, topics, topicOf, sectionId = null, stepTitle, refsOf }: { refsOf: (topic: string) => string[]; course: string; topics: ReviewTopic[]; topicOf: Map<string, BankTopic>; sectionId?: string | null; stepTitle?: (id: string) => string | undefined }) {
   if (!topics.length) return <p className="mk-muted" data-testid="mock-review-none">Nothing to review: no wrong, skipped or unanswered question.</p>
   const part = (n: number, w: string) => (n ? `${n} ${w}` : '')
   // the second click of a double click on "Submit" lands on whatever the result page puts under it: a link must not take it
@@ -748,6 +776,7 @@ function Review({ course, topics, topicOf, sectionId = null, stepTitle }: { cour
               <b>{topicOf.get(t.topic)?.title ?? t.topic}</b>
               <span className="mk-muted">{[part(t.wrong, 'wrong'), part(t.skipped, 'skipped'), part(t.blank, 'not answered')].filter(Boolean).join(' · ')} · {showPoints(t.lost)} point{t.lost === 1 ? '' : 's'} lost</span>
             </div>
+            {refsOf(t.topic).map((ref) => <p key={ref} className="mk-rv-ref" data-testid="mock-slides">{ref}</p>)}
             {links.length > 0 && (
               <ul className="mk-rv-links">
                 {links.map((l) => <li key={l.href}><a href={l.href} onClick={early}>{l.label}</a></li>)}

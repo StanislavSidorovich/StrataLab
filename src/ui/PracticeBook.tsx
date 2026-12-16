@@ -2059,6 +2059,20 @@ function Page() {
       {/* 320: the Tables panel (md:w-80), when it is open beside the text */}
       {/* one by one has two columns of its own: the list starts narrower */}
       <PracticeNav reserved={tablesOpen && tablesBlock && !stepping ? 320 : 0} fallback={stepping ? 200 : undefined}>
+        {book.kind === 'exam' && (
+          // a way to the mock exam without going back to the Practice menu; on top, so it is never under the list
+          <button
+            type="button"
+            className="btn btn-primary w-full justify-start text-left shrink-0 mb-1"
+            data-testid="rail-mock"
+            onClick={openMockExam}
+          >
+            <GraduationCap size={14} className="shrink-0" />
+            <span className="leading-tight">
+              Mock exam<small className="block font-normal" style={{ fontSize: 11 }}>10, 20 or 30 questions</small>
+            </span>
+          </button>
+        )}
         <ul className="m-0 p-0 list-none flex-1">
           <li>
             <button
@@ -2166,17 +2180,6 @@ function Page() {
             )
           })}
         </ul>
-        {book.kind === 'exam' && (
-          // a way to the mock exam without going back to the Practice menu
-          <button
-            type="button"
-            className="btn btn-ghost w-full justify-start"
-            data-testid="rail-mock"
-            onClick={openMockExam}
-          >
-            <GraduationCap size={14} /> Mock exam: DBMS (beta)
-          </button>
-        )}
         <label className="flex items-center gap-2 px-2 py-2" style={{ fontSize: 12 }}>
           <input type="checkbox" checked={progress.hideKnown} onChange={(e) => useProgress.setState({ hideKnown: e.target.checked })} /> Hide known sections
         </label>
@@ -2267,8 +2270,9 @@ function Page() {
         {book.kind === 'exam' && !stepping && <CourseScriptStrip />}
         {(book.kind === 'sql' || book.kind === 'exam') && !stepping && <SqlSwitch current={book.kind} />}
         <div className="md:hidden px-4 pt-3">
-          <select className="field w-full" aria-label="Go to section" value={topic ?? ''} onChange={(e) => pickTopic(e.target.value)}>
+          <select className="field w-full" aria-label="Go to section" value={topic ?? ''} onChange={(e) => (e.target.value === 'mock' ? openMockExam() : pickTopic(e.target.value))}>
             <option value="">All topics</option>
+            {book.kind === 'exam' && <option value="mock">Mock exam: 10, 20 or 30 questions</option>}
             {railGroups.map((g) =>
               g.parent ? (
                 <optgroup key={g.parent.id} label={`${g.parent.n} ${g.parent.title}`}>

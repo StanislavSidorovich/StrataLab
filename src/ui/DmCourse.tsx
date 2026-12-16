@@ -424,7 +424,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
         <span className="mk-courses" role="group" aria-label="Page">
           <a className="mk-course" href={courseHash({ course: 'dm' })} aria-current="page">Data Mining</a>
         </span>
-        <a className="mk-btn" href={mockHash({ course: 'dm' })} data-testid="dm-mock">Mock exam</a>
+        <a className="mk-btn primary" href={mockHash({ course: 'dm' })} data-testid="dm-mock">Mock exam</a>
         {(cur || test || route.gen) && <a className="mk-link" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>}
         <button type="button" className="mk-btn mk-close" onClick={closeCourse} aria-label="Close the course page" title="Close"><X size={16} /></button>
       </header>
@@ -459,7 +459,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
               </a>
             )}
             <div className="mk-row dc-actionsrow">
-              <a className="mk-btn primary" href={mockHash({ course: 'dm' })} data-testid="list-mock">Mock exam</a>
+              <a className="mk-btn primary" href={mockHash({ course: 'dm' })} data-testid="list-mock"><span className="leading-tight">Mock exam<small className="block font-normal" style={{ fontSize: 11 }}>10, 20 or 30 questions</small></span></a>
               <a className="mk-btn" href={courseHash({ course: 'dm', test: 'pick' })} data-testid="list-mix">Test several chapters</a>
             </div>
             <div className="ps-progress dc-total" data-testid="course-progress">
