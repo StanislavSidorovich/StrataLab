@@ -3,6 +3,8 @@
 // finish card from PracticeSteps.tsx): the topic's study card on the left, its questions one per screen on the right, each with Check,
 // then the right answer and every option's why. No timer, no score; progress per question is kept in this browser
 // (src/core/dmProgress.ts). Rules for the parts: src/core/dmCourse.ts.
+// As on the DBMS exam page the chapters and topics are a list on the left (src/ui/DmNav.tsx, a select on a phone); a topic's
+// calculations are tasks in its right column; chapter, topic and several-chapter tests are `&test=…` (src/ui/DmTest.tsx).
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
 import { continueTarget, solvedIn } from '../core/practiceSteps'
@@ -12,27 +14,25 @@ import type { PracticeTaskCell } from '../data/practiceBook'
 import { ExampleButton, FinishCard, LevelTag, SplitHandle, StepHeader, useStepSplit, type StepNav } from './PracticeSteps'
 import { readLast, recordDm, useDmProgress, writeLast } from './dmProgressStore'
 import { optionOrder, type BankQuestion, type ExamBank } from '../core/examBank'
-import { courseHash, type CourseRoute } from '../core/courseLink'
-import { checkMap, courseParts, topicQuestions, type CoursePart as BasePart } from '../core/dmCourse'
+import { courseFromHash, courseHash, type CourseRoute } from '../core/courseLink'
+import { checkMap, courseParts, topicQuestions } from '../core/dmCourse'
 import { mockHash } from '../core/mockLink'
+import { chapterHasTest, partOfTopic, topicHasTest } from '../core/dmTest'
+import { DmRail, DmSelect } from './DmNav'
+import { PracticeNav } from './PracticeNav'
+import { DmTestView } from './DmTest'
+import { QuestionStem, Rich, LETTER as L, type CourseChapter } from './DmParts'
 import { loadPublicBank } from '../data/examBanks'
 import { CARD_TOPIC, DM_CARDS, type DmCard } from '../data/dmCards'
 import { generatorsForTopic, GENERATORS } from '../core/dmGen'
 import { GeneratorList, GeneratorTask } from './DmGenerators'
 
-type CoursePart = Omit<BasePart, 'topics'> & { topics: (BasePart['topics'][number] & { ids: string[] })[] }
-const L = (i: number) => 'ABCD'[i]
+type CoursePart = CourseChapter
 const LEVEL_NOTE: Record<DmCard['level'], string> = { 'Exam+': 'Most exam points', Core: 'Core idea', Basic: 'Background' }
 
 export const closeCourse = () => {
   history.pushState(null, '', location.pathname + location.search)
   window.dispatchEvent(new HashChangeEvent('hashchange'))
-}
-
-/** `inline code` between backticks. */
-function Rich({ text }: { text: string }) {
-  const parts = text.split(/`([^`]+)`/)
-  return <>{parts.map((p, i) => (i % 2 ? <code key={i}>{p}</code> : <span key={i}>{p}</span>))}</>
 }
 
 function Card({ card, bare = false }: { card: DmCard; bare?: boolean }) {
@@ -97,17 +97,7 @@ function QuestionView({ q, n, total, st, onChange, onCheck }: { q: BankQuestion;
         Question {n} of {total}{q.calc ? ' · calculation' : ''}{' '}
         <LevelTag task={cellOf(q)} />
       </p>
-      <p className="mk-stem"><Rich text={q.stem} /></p>
-      {q.table && (
-        <div className="mk-tablewrap">
-          <table className="mk-table">
-            {q.table.caption && <caption>{q.table.caption}</caption>}
-            <thead><tr>{q.table.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-            <tbody>{q.table.rows.map((r, i) => <tr key={i}>{r.map((v, j) => (v === null ? <td key={j} className="mk-null">NULL</td> : <td key={j}>{String(v)}</td>))}</tr>)}</tbody>
-          </table>
-        </div>
-      )}
-      {q.code && <pre className="mk-code">{q.code}</pre>}
+      <QuestionStem q={q} />
 
       {q.kind === 'mcq' && !done && (
         <div className="mk-opts" role="group" aria-label="Options">
@@ -181,7 +171,7 @@ function QuestionView({ q, n, total, st, onChange, onCheck }: { q: BankQuestion;
 type FlatTopic = CoursePart['topics'][number] & { part: CoursePart }
 
 /** One topic, one by one: the card on the left, the questions on the right. Remounted (key) for each topic and each `&q=` in the address. */
-function TopicSteps({ cur, qs, prev, next, route }: { cur: FlatTopic; qs: BankQuestion[]; prev: FlatTopic | null; next: FlatTopic | null; route: CourseRoute }) {
+function TopicSteps({ bank, cur, qs, prev, next, route }: { bank: ExamBank; cur: FlatTopic; qs: BankQuestion[]; prev: FlatTopic | null; next: FlatTopic | null; route: CourseRoute }) {
   const progress = useDmProgress()
   const [split, setSplit] = useStepSplit()
   const grid = useRef<HTMLDivElement>(null)
@@ -195,6 +185,36 @@ function TopicSteps({ cur, qs, prev, next, route }: { cur: FlatTopic; qs: BankQu
   })
   const [answers, setAnswers] = useState<Record<string, Answer>>({})
   const [exampleOpen, setExampleOpen] = useState(false)
+  const gens = generatorsForTopic(cur.topic.id)
+  // the calculation on screen instead of the questions; the address (`&gen=`) sets it, the tabs change it without a new history entry
+  const genOf = (id: string | null | undefined) => (gens.some((g) => g.id === id) ? id! : null)
+  const [calc, setCalc] = useState<string | null>(() => genOf(route.gen))
+  // only a change of the address moves the tab: a re-render of the app around the page must not undo a press
+  useEffect(() => {
+    const follow = () => {
+      const r = courseFromHash(location.hash)
+      if (r?.topic === cur.topic.id) setCalc(genOf(r.gen))
+    }
+    window.addEventListener('hashchange', follow)
+    return () => window.removeEventListener('hashchange', follow)
+  }, [cur.topic.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const toCalc = (id: string | null) => {
+    setCalc(id)
+    history.replaceState(null, '', courseHash({ course: 'dm', topic: cur.topic.id, gen: id, q: id || index >= total ? null : index + 1 }))
+    taskBox.current?.scrollTo({ top: 0 })
+  }
+  const tabs = gens.length > 0 && (
+    <div role="group" aria-label="Tasks of this topic" className="ps-switch dc-tabs">
+      <button type="button" aria-pressed={!calc} onClick={() => toCalc(null)} data-testid="tab-questions">Questions</button>
+      {gens.map((g) => (
+        <button key={g.id} type="button" aria-pressed={calc === g.id} onClick={() => toCalc(g.id)} data-testid="tab-calc" data-calc={g.id} title={g.title}>
+          Calculation{gens.length > 1 ? `: ${g.title.replace(/^Imputation: /, '')}` : ''}
+        </button>
+      ))}
+    </div>
+  )
+  const chapter = partOfTopic(bank, cur.topic.id)!
+  const lastOfChapter = !next || next.part.id !== cur.part.id
 
   useEffect(() => {
     writeLastPractice('dm', cur.topic.id)
@@ -220,7 +240,7 @@ function TopicSteps({ cur, qs, prev, next, route }: { cur: FlatTopic; qs: BankQu
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+      if (calc || !e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
       e.preventDefault()
       if (e.key === 'ArrowLeft' && index > 0) to(index - 1)
       if (e.key === 'ArrowRight' && index < total) to(index + 1)
@@ -237,8 +257,15 @@ function TopicSteps({ cur, qs, prev, next, route }: { cur: FlatTopic; qs: BankQu
       <section className="ps-section" data-section={cur.topic.id}>
         <div ref={grid} className="ps-grid" style={{ '--ps-split': split } as CSSProperties}>
           <SplitHandle grid={grid} split={split} onSplit={setSplit} />
-          {total > 0 ? (
-            <StepHeader title={cur.title} index={index} tasks={cells} solved={solved} onTask={to} nav={nav} />
+          {calc ? (
+            <div className="ps-head" data-testid="step-header">
+              <div className="ps-row">
+                <h2 className="m-0 text-base font-semibold" data-testid="step-title">{cur.title}</h2>
+                {tabs}
+              </div>
+            </div>
+          ) : total > 0 ? (
+            <StepHeader title={cur.title} index={index} tasks={cells} solved={solved} onTask={to} nav={nav}>{tabs}</StepHeader>
           ) : (
             <div className="ps-head" data-testid="step-header">
               <div className="ps-row">
@@ -254,21 +281,26 @@ function TopicSteps({ cur, qs, prev, next, route }: { cur: FlatTopic; qs: BankQu
           <div className="ps-card" data-open={exampleOpen || undefined} data-testid="topic-card">
             <h3 className="ps-card-title">{cur.title}</h3>
             {cur.card ? <Card card={cur.card} bare /> : <p className="mk-note">This topic has no study card yet; the questions still work.</p>}
-            {generatorsForTopic(cur.topic.id).length > 0 && (
+            {gens.length > 0 && (
               <div className="dc-practice" data-testid="gen-practice">
                 <h3 className="mk-h3">Practice the calculation</h3>
                 <ul className="dc-remember">
-                  {generatorsForTopic(cur.topic.id).map((g) => <li key={g.id}><a href={courseHash({ course: 'dm', gen: g.id })} data-gen-link={g.id}>{g.title}</a> <span className="mk-muted">new numbers each time</span></li>)}
+                  {gens.map((g) => <li key={g.id}><a href={courseHash({ course: 'dm', topic: cur.topic.id, gen: g.id })} data-gen-link={g.id}>{g.title}</a> <span className="mk-muted">new numbers each time</span></li>)}
                 </ul>
               </div>
             )}
           </div>
-          {total === 0 && (
+          {calc && (
+            <div className="ps-task" ref={taskBox}>
+              <GeneratorTask key={`${calc}:${route.gen === calc ? (route.seed ?? '') : ''}`} id={calc} seed={route.gen === calc ? route.seed : null} topic={cur.topic.id} topicTitle={(id) => id} />
+            </div>
+          )}
+          {!calc && total === 0 && (
             <div className="ps-task" ref={taskBox}>
               <p className="mk-card dc-soon" data-testid="course-noquestions">Questions coming. Read the card, then go on to the next topic or try the <a href={mockHash({ course: 'dm' })}>mock exam</a>.</p>
             </div>
           )}
-          {total > 0 && index < total && q && (
+          {!calc && total > 0 && index < total && q && (
             <div className="ps-task" ref={taskBox}>
               <QuestionView
                 key={q.id}
@@ -281,15 +313,21 @@ function TopicSteps({ cur, qs, prev, next, route }: { cur: FlatTopic; qs: BankQu
               />
             </div>
           )}
-          {total > 0 && index >= total && (
-            <FinishCard
-              unit="topic"
-              solved={solvedIn(ids, ids.filter((id) => isRight(progress[id])))}
-              total={total}
-              nextSection={nextSection}
-              onUnsolved={() => to(Math.max(0, solved.findIndex((x) => !x)))}
-              onAll={() => (location.hash = courseHash({ course: 'dm' }))}
-            />
+          {!calc && total > 0 && index >= total && (
+            <div className="ps-task dc-finish">
+              <FinishCard
+                unit="topic"
+                solved={solvedIn(ids, ids.filter((id) => isRight(progress[id])))}
+                total={total}
+                nextSection={nextSection}
+                onUnsolved={() => to(Math.max(0, solved.findIndex((x) => !x)))}
+                onAll={() => (location.hash = courseHash({ course: 'dm' }))}
+              />
+              <div className="dc-tests" data-testid="finish-tests">
+                {topicHasTest(bank, cur.topic.id) && <a className="btn" href={courseHash({ course: 'dm', test: cur.topic.id })} data-testid="topic-test">Test this topic</a>}
+                {chapterHasTest(bank, chapter) && <a className={`btn${lastOfChapter ? ' btn-primary' : ''}`} href={courseHash({ course: 'dm', test: chapter })} data-testid="chapter-test">Test this chapter</a>}
+              </div>
+            </div>
           )}
         </div>
       </section>
@@ -297,7 +335,7 @@ function TopicSteps({ cur, qs, prev, next, route }: { cur: FlatTopic; qs: BankQu
   )
 }
 
-function PartList({ parts }: { parts: CoursePart[] }) {
+function PartList({ bank, parts }: { bank: ExamBank; parts: CoursePart[] }) {
   const progress = useDmProgress()
   return (
     <div data-testid="course-parts">
@@ -320,6 +358,11 @@ function PartList({ parts }: { parts: CoursePart[] }) {
               )
             })}
           </ul>
+          {chapterHasTest(bank, p.id) ? (
+            <a className="btn dc-ctest" href={courseHash({ course: 'dm', test: p.id })} data-testid="list-chapter-test" data-chapter={p.id}>Test this chapter</a>
+          ) : (
+            <p className="mk-muted">Chapter test: questions coming.</p>
+          )}
         </section>
       ))}
     </div>
@@ -328,7 +371,7 @@ function PartList({ parts }: { parts: CoursePart[] }) {
 
 export default function DmCourse({ route }: { route: CourseRoute }) {
   const [bank, setBank] = useState<ExamBank | null | undefined>(undefined)
-  const root = useRef<HTMLDivElement>(null)
+  const main = useRef<HTMLDivElement>(null)
   const progress = useDmProgress()
   useEffect(() => {
     let live = true
@@ -338,8 +381,8 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
     }
   }, [])
   useEffect(() => {
-    root.current?.scrollTo({ top: 0 })
-  }, [route.topic])
+    main.current?.scrollTo({ top: 0 })
+  }, [route.topic, route.test])
 
   const parts = useMemo(() => (bank ? courseParts(bank, DM_CARDS, CARD_TOPIC).map((p) => ({ ...p, topics: p.topics.map((t) => ({ ...t, ids: topicQuestions(bank, t.topic.id).map((q) => q.id) })) })) : []), [bank])
   const flat = useMemo(() => parts.flatMap((p) => p.topics.map((t) => ({ ...t, part: p }))), [parts])
@@ -347,7 +390,8 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
   const cur = at >= 0 ? flat[at] : null
   const qs = useMemo(() => (bank && cur ? topicQuestions(bank, cur.topic.id) : []), [bank, cur])
   const unmapped = useMemo(() => (bank ? checkMap(bank, DM_CARDS, CARD_TOPIC).badCards.length : 0), [bank])
-  const overview = bank !== undefined && bank !== null && !cur
+  const test = route.test ?? null
+  const overview = bank !== undefined && bank !== null && !cur && !test && !route.gen
   useEffect(() => {
     if (!overview) return
     writeLastPractice('dm', null)
@@ -370,33 +414,42 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
     return { kind: t.kind, href: courseHash({ course: 'dm', topic: t.sectionId, q: t.taskNumber }), label }
   }, [flat, progress])
 
-  const stepping = !!cur
+  const stepping = !!cur && !test
   const topicTitle = (id: string) => bank?.topics.find((t) => t.id === id)?.title.replace(/\$/g, '') ?? id
   return (
-    <div className="mk-root dc-root" data-testid="course-page" data-step={stepping || undefined} ref={root}>
+    <div className="mk-root dc-root" data-testid="course-page" data-step={stepping || undefined}>
       <header className="mk-top">
         <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); closeCourse() }}>Quaera Lab</a>
         <span className="mk-muted">Course</span>
         <span className="mk-courses" role="group" aria-label="Page">
           <a className="mk-course" href={courseHash({ course: 'dm' })} aria-current="page">Data Mining</a>
-          <a className="mk-course" href={mockHash({ course: 'dm' })}>Mock exam</a>
         </span>
-        {cur && <a className="mk-link" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>}
+        <a className="mk-btn" href={mockHash({ course: 'dm' })} data-testid="dm-mock">Mock exam</a>
+        {(cur || test || route.gen) && <a className="mk-link" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>}
         <button type="button" className="mk-btn mk-close" onClick={closeCourse} aria-label="Close the course page" title="Close"><X size={16} /></button>
       </header>
+      <div className="dc-body">
+      {bank === undefined && <PracticeNav reserved={0} fallback={232}>{null}</PracticeNav>}
+      {bank && <DmRail bank={bank} chapters={parts} progress={progress} topic={test ? null : (cur?.topic.id ?? null)} test={test} />}
+      <div className="dc-main" ref={main}>
+      {bank === undefined && <div className="dc-select"><select className="field w-full" aria-label="Go to topic" disabled /></div>}
+      {bank && <DmSelect bank={bank} chapters={parts} topic={test ? null : (cur?.topic.id ?? null)} test={test} />}
       <div className="mk-wrap">
-        {route.gen ? (
+        {route.gen && !(route.topic && route.gen !== 'all' && (bank === undefined || cur)) ? (
           route.gen === 'all' ? <GeneratorList topicTitle={topicTitle} /> : <GeneratorTask key={`${route.gen}:${route.seed ?? ''}`} id={route.gen} seed={route.seed} topicTitle={topicTitle} />
         ) : bank === undefined ? (
           <p className="mk-muted">Loading the course…</p>
         ) : bank === null ? (
           <p className="mk-warn">The Data Mining questions could not be loaded. Reload the page, or try again with a network.</p>
+        ) : test ? (
+          <DmTestView bank={bank} chapters={parts} route={route} />
         ) : cur ? (
-          <TopicSteps key={`${cur.topic.id}:${route.q ?? ''}`} cur={cur} qs={qs} prev={at > 0 ? flat[at - 1] : null} next={at < flat.length - 1 ? flat[at + 1] : null} route={route} />
+          <TopicSteps key={`${cur.topic.id}:${route.q ?? ''}`} bank={bank} cur={cur} qs={qs} prev={at > 0 ? flat[at - 1] : null} next={at < flat.length - 1 ? flat[at + 1] : null} route={route} />
         ) : (
           <>
             <h1 className="mk-h1">Data Mining</h1>
-            <p className="mk-muted">Study cards and self-check questions, topic by topic. Open a topic: its card on the left (idea, formula, worked example, the usual exam trap), its questions one per screen on the right, with no timer and no score. For a timed paper use the <a href={mockHash({ course: 'dm' })}>mock exam</a>.</p>
+            <p className="mk-muted">Study cards and self-check questions, topic by topic. Open a topic: its card on the left (idea, formula, worked example, the usual exam trap), its questions one per screen on the right, with no timer and no score. Each chapter ends with a short test; for a timed paper use the <a href={mockHash({ course: 'dm' })}>mock exam</a>.</p>
+            <p className="mk-muted" data-testid="course-source">The questions are written from the course slides and lectures, in the format the lecturer described.</p>
             <p className="mk-muted"><b>Exam+</b> topics carry the most exam points, <b>Core</b> are the ideas they build on, <b>Basic</b> is background.</p>
             {route.topic && <p className="mk-warn" data-testid="course-unknown">There is no topic “{route.topic}” in this course. Pick one below, or press the big button.</p>}
             {unmapped > 0 && <p className="mk-warn">{unmapped} study card{unmapped === 1 ? '' : 's'} could not be matched to a topic.</p>}
@@ -405,14 +458,20 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
                 <span>{go.label}</span> <ArrowRight size={18} className="shrink-0" />
               </a>
             )}
+            <div className="mk-row dc-actionsrow">
+              <a className="mk-btn primary" href={mockHash({ course: 'dm' })} data-testid="list-mock">Mock exam</a>
+              <a className="mk-btn" href={courseHash({ course: 'dm', test: 'pick' })} data-testid="list-mix">Test several chapters</a>
+            </div>
             <div className="ps-progress dc-total" data-testid="course-progress">
               <div className="ps-bar" role="progressbar" aria-label="Questions answered correctly" aria-valuemin={0} aria-valuemax={all} aria-valuenow={allDone}><div style={{ width: `${all ? (100 * allDone) / all : 0}%` }} /></div>
               <span>{allDone} of {all} questions answered correctly</span>
             </div>
             <p className="mk-muted"><a href={courseHash({ course: 'dm', gen: 'all' })} data-testid="gen-entry">Calculation practice</a>: {GENERATORS.length} generators (scaling, association rules, SOM, Lie Factor, imputation) with new numbers every time.</p>
-            <PartList parts={parts} />
+            <PartList bank={bank} parts={parts} />
           </>
         )}
+      </div>
+      </div>
       </div>
     </div>
   )

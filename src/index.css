@@ -455,3 +455,8 @@ button[aria-disabled='true'] {
   color: var(--warn-text);
   font-weight: 600;
 }
+
+/* a 360 px phone: the header was 14 px wider than the screen, and the whole page could be panned sideways */
+@media (max-width: 379px) {
+  .app-head { gap: 0; padding-left: 4px; padding-right: 4px; }
+}

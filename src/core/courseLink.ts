@@ -8,8 +8,14 @@ export interface CourseRoute {
   q: number | null
   /** a calculation generator page: `all` (the list) or a generator id; topic and q are null then */
   gen: string | null
-  /** the generator's seed (1 to 9 digits); null: a new one is drawn */
+  /** the generator's (or a test's) seed (1 to 9 digits); null: a new one is drawn (a test: set 1) */
   seed: number | null
+  /** a test: a chapter id, a topic id, `mix` or `pick` (the chooser of chapters); only set on a test address */
+  test?: string
+  /** the chapters of a `mix` */
+  parts?: string[]
+  /** the number of questions of a `mix` */
+  n?: number | null
 }
 
 export const COURSE_PAGES = ['dm']
@@ -24,14 +30,29 @@ export function courseFromHash(hash: string): CourseRoute | null {
   const g = p.get('gen') ?? ''
   const gen = /^[a-z0-9-]{1,30}$/i.test(g) ? g.toLowerCase() : null
   const sd = /^[0-9]{1,9}$/.test(p.get('seed') ?? '') ? Number(p.get('seed')) : null
-  if (gen) return { course, topic: null, q: null, gen, seed: gen === 'all' || !sd ? null : sd }
+  const t = p.get('test') ?? ''
+  if (/^[a-z0-9-]{1,40}$/i.test(t)) {
+    const parts = [...new Set((p.get('parts') ?? '').split(',').filter((x) => /^[a-z]{1,20}$/.test(x)))]
+    const n = /^[1-9][0-9]{0,2}$/.test(p.get('n') ?? '') ? Number(p.get('n')) : null
+    return { course, topic: null, q: null, gen: null, seed: sd || null, test: t, ...(t === 'mix' || t === 'pick' ? { parts, n } : {}) }
+  }
+  // `&topic=<id>&gen=<id>`: the calculation as a task of that topic's page
+  if (gen) return { course, topic: gen === 'all' ? null : okTopic, q: null, gen, seed: gen === 'all' || !sd ? null : sd }
   return { course, topic: okTopic, q: okTopic ? q : null, gen: null, seed: null }
 }
 
-export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null }): string {
+export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null }): string {
   const p = new URLSearchParams()
   p.set('course', r.course)
+  if (r.test) {
+    p.set('test', r.test)
+    if (r.parts?.length) p.set('parts', r.parts.join(','))
+    if (r.n) p.set('n', String(Math.floor(r.n)))
+    if (r.seed) p.set('seed', String(Math.floor(r.seed)))
+    return '#' + p.toString().replace(/%2C/g, ',')
+  }
   if (r.gen) {
+    if (r.topic && r.gen !== 'all') p.set('topic', r.topic)
     p.set('gen', r.gen)
     if (r.seed && r.gen !== 'all') p.set('seed', String(Math.floor(r.seed)))
     return '#' + p.toString()

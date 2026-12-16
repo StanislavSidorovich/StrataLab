@@ -30,9 +30,8 @@
 .dc-total { margin: 10px 0 4px; }
 .dc-topic[data-complete] .dc-ttitle::after { content: ' ✓'; color: var(--accent); }
 /* One by one: the page fills the window and the two columns scroll inside themselves, as on the practice page */
-.dc-root[data-step] { display: flex; flex-direction: column; overflow: hidden; }
+.dc-root[data-step] .dc-main { display: flex; flex-direction: column; }
 .dc-root[data-step] .mk-wrap { flex: 1; min-height: 0; width: 100%; max-width: 1280px; padding: 8px 12px; display: flex; flex-direction: column; overflow-y: auto; }
-.dc-root[data-step] .mk-top { position: static; flex: none; }
 .dc-root .ps-chip, .dc-root .ps-switch button { font: inherit; font-size: 12.5px; }
 .dc-root .mk-tablewrap { max-width: 100%; overflow-x: auto; }
 .dc-q[data-state='right'] { border-left-color: #2e8b57; }
@@ -73,3 +72,40 @@
 .dc-answers { margin: 10px 0 0; }
 .dc-practice { margin-top: 12px; }
 .dc-root .mk-table { font-variant-numeric: tabular-nums; }
+/* the header, then the chapter list and the page beside it; the page scrolls, the header and the list stay */
+.dc-root { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+.dc-root .mk-top { position: static; flex: none; }
+.dc-body { flex: 1; min-height: 0; display: flex; align-items: stretch; }
+.dc-main { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; }
+.dc-main > .mk-wrap { box-sizing: border-box; }
+.dc-select { padding: 8px 12px 0; }
+@media (min-width: 768px) { .dc-select { display: none; } }
+.dc-rail { list-style: none; margin: 0; padding: 0; }
+.dc-rail-row { display: flex; align-items: baseline; gap: 6px; width: 100%; margin: 0; padding: 5px 8px; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; font-size: 13.5px; text-align: left; line-height: 1.35; }
+button.dc-rail-row { cursor: pointer; }
+button.dc-rail-row:hover { background: var(--panel-2); }
+.dc-rail-sub { padding-left: 16px; }
+.dc-rail-n { flex: none; min-width: 1.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dc-rail-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dc-rail-c { flex: none; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dc-root button.dc-rail-test { color: var(--accent); }
+.dc-rail-foot { margin-top: auto; display: grid; gap: 6px; padding-top: 10px; }
+.dc-root .dc-tabs button { font: inherit; font-size: 12.5px; }
+.dc-tabs { flex-wrap: wrap; }
+.dc-finish { display: grid; gap: 10px; align-content: start; }
+.dc-tests { display: flex; flex-wrap: wrap; gap: 8px; }
+.dc-ctest { margin-top: 8px; }
+.dc-root a.btn { text-decoration: none; }
+.dc-gtitle { margin: 0 0 4px; }
+.dc-pick { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 4px; }
+.dc-pick .dc-topic { cursor: pointer; }
+.dc-pick input { margin-right: 6px; }
+.dc-sizes { display: flex; flex-wrap: wrap; gap: 16px; border: 0; padding: 0; margin: 0 0 12px; }
+.dc-pickhint { margin-left: 8px; }
+.dc-actionsrow { margin: 8px 0; }
+.dc-testnav { margin-top: 12px; }
+.dc-score { font-size: 28px; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; }
+.dc-answered { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+@media (max-width: 767px) {
+  .dc-testnav .mk-btn, .dc-root .ps-chip { min-height: 40px; }
+}

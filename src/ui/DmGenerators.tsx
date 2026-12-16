@@ -26,12 +26,12 @@ export function GeneratorList({ topicTitle }: { topicTitle: (id: string) => stri
   )
 }
 
-export function GeneratorTask({ id, seed: seedIn, topicTitle }: { id: string; seed: number | null; topicTitle: (id: string) => string }) {
+export function GeneratorTask({ id, seed: seedIn, topicTitle, topic = null }: { id: string; seed: number | null; topicTitle: (id: string) => string; /** shown as a task of this topic's page: no page heading, and the address keeps the topic */ topic?: string | null }) {
   const g = generatorById(id)
   const [seed, setSeed] = useState(() => {
     const s = seedIn ?? newSeed()
     // a link without a seed gets one in the address at once, so a reload shows the same task
-    if (g) history.replaceState(null, '', courseHash({ course: 'dm', gen: id, seed: s }))
+    if (g) history.replaceState(null, '', courseHash({ course: 'dm', topic, gen: id, seed: s }))
     return s
   })
   const [draft, setDraft] = useState(String(seed))
@@ -49,7 +49,7 @@ export function GeneratorTask({ id, seed: seedIn, topicTitle }: { id: string; se
   }
   const p = gen.problem
   const go = (s: number) => {
-    history.replaceState(null, '', courseHash({ course: 'dm', gen: id, seed: s }))
+    history.replaceState(null, '', courseHash({ course: 'dm', topic, gen: id, seed: s }))
     setSeed(s)
     setDraft(String(s))
     setTyped({})
@@ -68,9 +68,15 @@ export function GeneratorTask({ id, seed: seedIn, topicTitle }: { id: string; se
   const allRight = checked && p.fields.every((f) => checked[f.id] === 'right')
   return (
     <div data-testid="gen-task" data-gen={id} data-seed={seed}>
-      <p className="dc-crumbs"><a href={courseHash({ course: 'dm', gen: 'all' })}>All calculations</a></p>
-      <h1 className="mk-h1">{g.title}</h1>
-      <p className="mk-muted">Practises: {g.topics.map((t) => <span key={t}><a href={courseHash({ course: 'dm', topic: t })}>{topicTitle(t)}</a>{' · '}</span>)}</p>
+      {topic ? (
+        <h3 className="mk-h3 dc-gtitle">{g.title}</h3>
+      ) : (
+        <>
+          <p className="dc-crumbs"><a href={courseHash({ course: 'dm', gen: 'all' })}>All calculations</a></p>
+          <h1 className="mk-h1">{g.title}</h1>
+          <p className="mk-muted">Practises: {g.topics.map((t) => <span key={t}><a href={courseHash({ course: 'dm', topic: t })}>{topicTitle(t)}</a>{' · '}</span>)}</p>
+        </>
+      )}
 
       <div className="dc-seedrow">
         <span className="mk-muted">Seed <b data-testid="gen-seed">{seed}</b></span>

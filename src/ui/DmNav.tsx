@@ -1,0 +1,129 @@
+// The chapters and topics of the Data Mining course on the left of its page, as the sections of the DBMS exam page: a chapter folds
+// its topics out, each with a progress mark, then "Test this chapter". Under 768 px a select takes the list's place.
+import { useEffect, useState } from 'react'
+import { CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, GraduationCap, ListChecks } from 'lucide-react'
+import { courseHash } from '../core/courseLink'
+import { chapterHasTest } from '../core/dmTest'
+import { isRight, type DmProgress } from '../core/dmProgress'
+import { mockHash } from '../core/mockLink'
+import type { ExamBank } from '../core/examBank'
+import { PracticeNav } from './PracticeNav'
+import type { CourseChapter } from './DmParts'
+
+export interface DmNavProps {
+  bank: ExamBank
+  chapters: CourseChapter[]
+  progress: DmProgress
+  /** the topic on screen, or null */
+  topic: string | null
+  /** the test on screen: a chapter id, a topic id, `mix` or `pick`, or null */
+  test: string | null
+}
+
+const go = (hash: string) => {
+  location.hash = hash
+}
+const topicHash = (id: string) => courseHash({ course: 'dm', topic: id })
+const testHash = (test: string) => courseHash({ course: 'dm', test })
+const doneOf = (ids: string[], p: DmProgress) => ids.filter((id) => isRight(p[id])).length
+const Done = () => <CheckCircle2 size={13} style={{ color: 'var(--accent)' }} aria-label="All answered" />
+
+export function DmRail({ bank, chapters, progress, topic, test }: DmNavProps) {
+  const here = chapters.find((c) => c.id === test || c.topics.some((t) => t.topic.id === topic || t.topic.id === test))?.id ?? null
+  const [open, setOpen] = useState<string[]>(() => (here ? [here] : []))
+  useEffect(() => {
+    if (here) setOpen((o) => (o.includes(here) ? o : [...o, here]))
+  }, [here])
+  const all = chapters.flatMap((c) => c.topics.flatMap((t) => t.ids))
+  const lit = { background: 'var(--accent-soft)', fontWeight: 600 }
+  return (
+    <PracticeNav reserved={0} fallback={232}>
+      <ul className="dc-rail" data-testid="dm-rail">
+        <li>
+          <button type="button" className="dc-rail-row" style={!topic && !test ? lit : undefined} aria-current={!topic && !test ? 'true' : undefined} onClick={() => go(courseHash({ course: 'dm' }))} data-testid="dm-rail-all">
+            <span className="dc-rail-n" />
+            <span className="dc-rail-t">All topics</span>
+            <span className="dc-rail-c">{doneOf(all, progress)}/{all.length}</span>
+          </button>
+        </li>
+        {chapters.map((c, ci) => {
+          const ids = c.topics.flatMap((t) => t.ids)
+          const done = doneOf(ids, progress)
+          const isOpen = open.includes(c.id)
+          return (
+            <li key={c.id}>
+              <button type="button" className="dc-rail-row" style={here === c.id ? (isOpen ? { fontWeight: 600 } : lit) : undefined} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? open.filter((x) => x !== c.id) : [...open, c.id])} data-testid="dm-rail-chapter" data-chapter={c.id}>
+                <span className="dc-rail-n">{isOpen ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />}</span>
+                <span className="dc-rail-t">{ci + 1}. {c.name}</span>
+                <span className="dc-rail-c">{ids.length > 0 && done === ids.length ? <Done /> : `${done}/${ids.length}`}</span>
+              </button>
+              {isOpen && (
+                <ul className="dc-rail">
+                  {c.topics.map((t, ti) => {
+                    const n = doneOf(t.ids, progress)
+                    const on = t.topic.id === topic || t.topic.id === test
+                    return (
+                      <li key={t.topic.id}>
+                        <button type="button" className="dc-rail-row dc-rail-sub" style={on ? lit : undefined} aria-current={on ? 'true' : undefined} onClick={() => go(topicHash(t.topic.id))} data-testid="dm-rail-topic" data-topic-id={t.topic.id}>
+                          <span className="dc-rail-n">{ci + 1}.{ti + 1}</span>
+                          <span className="dc-rail-t">{t.title}</span>
+                          <span className="dc-rail-c">{t.ids.length > 0 && n === t.ids.length ? <Done /> : t.ids.length ? `${n}/${t.ids.length}` : ''}</span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                  <li>
+                    {chapterHasTest(bank, c.id) ? (
+                      <button type="button" className="dc-rail-row dc-rail-sub dc-rail-test" style={test === c.id ? lit : undefined} aria-current={test === c.id ? 'true' : undefined} onClick={() => go(testHash(c.id))} data-testid="dm-rail-test" data-chapter={c.id}>
+                        <span className="dc-rail-n"><ClipboardCheck size={13} aria-hidden="true" /></span>
+                        <span className="dc-rail-t">Test this chapter</span>
+                      </button>
+                    ) : (
+                      <p className="dc-rail-row dc-rail-sub mk-muted" data-testid="dm-rail-soon">Chapter test: questions coming</p>
+                    )}
+                  </li>
+                </ul>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <div className="dc-rail-foot">
+        <button type="button" className="btn w-full justify-start" onClick={() => go(testHash('pick'))} data-testid="dm-rail-mix"><ListChecks size={14} /> Test several chapters</button>
+        <button type="button" className="btn btn-primary w-full justify-start" onClick={() => go(mockHash({ course: 'dm' }))} data-testid="dm-rail-mock"><GraduationCap size={14} /> Mock exam</button>
+      </div>
+    </PracticeNav>
+  )
+}
+
+export function DmSelect({ bank, chapters, topic, test }: Omit<DmNavProps, 'progress'>) {
+  const value = topic ?? (test === 'pick' || test === 'mix' ? 'test:pick' : test ? (chapters.some((c) => c.id === test) ? `test:${test}` : test) : '')
+  return (
+    <div className="dc-select">
+      <select
+        className="field w-full"
+        aria-label="Go to topic"
+        data-testid="dm-select"
+        value={value}
+        onChange={(e) => {
+          const v = e.target.value
+          if (v === 'mock') go(mockHash({ course: 'dm' }))
+          else if (v.startsWith('test:')) go(testHash(v.slice(5)))
+          else go(v ? topicHash(v) : courseHash({ course: 'dm' }))
+        }}
+      >
+        <option value="">All topics</option>
+        {chapters.map((c, ci) => (
+          <optgroup key={c.id} label={`${ci + 1}. ${c.name}`}>
+            {c.topics.map((t, ti) => (
+              <option key={t.topic.id} value={t.topic.id}>{ci + 1}.{ti + 1} {t.title}</option>
+            ))}
+            {chapterHasTest(bank, c.id) && <option value={`test:${c.id}`}>Test chapter {ci + 1}</option>}
+          </optgroup>
+        ))}
+        <option value="test:pick">Test several chapters</option>
+        <option value="mock">Mock exam</option>
+      </select>
+    </div>
+  )
+}

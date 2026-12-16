@@ -382,7 +382,7 @@ function TablesSheet() {
 function TopBar() {
   const updateReady = useUpdateReady()
   return (
-    <header className="h-12 shrink-0 flex items-center gap-1 sm:gap-3 px-2 sm:px-3" style={{ background: 'var(--panel)', borderBottom: '1px solid var(--line)' }}>
+    <header className="app-head h-12 shrink-0 flex items-center gap-1 sm:gap-3 px-2 sm:px-3" style={{ background: 'var(--panel)', borderBottom: '1px solid var(--line)' }}>
       <quaera-switcher app="lab" />
       <FileMenu />
       {/* The button is not on a phone (its header is full): Help > Practice opens the same menu there. */}
