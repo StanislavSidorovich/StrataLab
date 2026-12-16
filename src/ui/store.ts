@@ -12,7 +12,7 @@ import { qualifiedName, quoteIdent, quoteString, sqlName, uniqueName } from '../
 import { noteCatalogChange, noteRun, renameSchemaInPrefs, renameTableInPrefs, used } from './sidebarPrefs'
 import { DatabaseError, lastDatabaseAfter, listDatabases, newTabDatabase, parseDatabaseOp, runDatabaseOp, searchPathSql, type DatabaseEngine, type DbSession } from '../core/databases'
 import { looksLikeTable } from '../core/editorFiles'
-import { DEMO_SCHEMA, DEMO_SQL, DEMO_TABLES, SEARCH_PATH_SQL, WELCOME_SQL } from '../data/demo'
+import { DEMO_SCHEMA, DEMO_SQL, DEMO_TABLES, EXAM_SCHEMA_SQL, SEARCH_PATH_SQL, WELCOME_SQL } from '../data/demo'
 import { prepareDemoSchema } from '../db/demo'
 import { sheetFromHash } from '../core/starterSheets'
 import { ddlDataFromHash, decodeDdl, hashWithoutDdl } from '../core/ddlLink'
@@ -724,7 +724,7 @@ export async function initEngine() {
 export async function refreshCatalog() {
   const [tables, schemas, databases] = await Promise.all([loadCatalog(), listSchemas(), listDatabases(databaseEngine)])
   // The demo shop has its own group in the tree, not a place among the datasets.
-  const next = { tables, schemas: schemas.filter((x) => x !== DEMO_SCHEMA), databases: databases.map((d) => d.name) }
+  const next = { tables, schemas: schemas.filter((x) => x !== DEMO_SCHEMA && (x !== 'exam' || tables.some((t) => t.schema === x))), databases: databases.map((d) => d.name) }
   // The first reading is not a change: nothing was made or removed.
   if (catalogRead) noteCatalogChange(get(), next)
   set(next)
@@ -839,6 +839,8 @@ async function runSqlIn(tabId: string, sql: string, limit?: number) {
     into = answer
     if (into) statements = statements.map((st) => qualifyReferences(qualifyDrops(st, into!), into!))
   }
+  // A script that makes its own `loans` in My tables must not DROP the practice library's exam.loans on the way.
+  if (!into && made.length) statements = statements.map((st) => qualifyDrops(st, 'main', made))
   const t0 = performance.now()
   const isStopped = () => stopped.has(tabId)
   // The statement that is running (1-based; 'unknown' when the script goes to DuckDB in one piece), for the transaction note.
@@ -1984,6 +1986,8 @@ export async function dropDataset(id: string) {
       set({ notice: `${id} was not removed: ${String(e instanceof Error ? e.message : e)}` })
     }
   } else await removeDataset(id)
+  // The search path names exam: an empty one (not shown in the tree) takes the removed one's place.
+  if (id === 'exam') await query(EXAM_SCHEMA_SQL).catch(() => undefined)
   await refreshCatalog()
   addLog({ sql: database ? `DROP DATABASE ${id}` : `DROP SCHEMA ${id} CASCADE`, ok: true, text: `${datasetById(id)?.title ?? id} removed` })
 }

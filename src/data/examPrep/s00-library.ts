@@ -8,7 +8,7 @@ export const LIBRARY: PracticeSection = {
   blocks: [
     {
       kind: 'note',
-      text: 'Six small tables and an empty log, all in the schema `exam`. A book has one author and maybe a shelf; a loan is one book lent to one member, with `returned_at` NULL while it is out; a review is one member\'s stars for one book. The log is where the triggers of sections 7 and 8 write.',
+      text: 'Six small tables and an empty log, all in the schema `exam`, which plays the part of `dbo` in SQL Server: `books` and `exam.books` both work when you use a table, and the answers write `exam.`, as Microsoft recommends naming the schema (a new table, view or procedure needs `exam.` here, or it goes to `main`). A book has one author and maybe a shelf; a loan is one book lent to one member, with `returned_at` NULL while it is out; a review is one member\'s stars for one book. The log is where the triggers of sections 7 and 8 write.',
     },
     {
       kind: 'tables',

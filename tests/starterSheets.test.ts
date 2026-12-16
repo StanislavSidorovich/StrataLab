@@ -2,7 +2,7 @@
 // shop through the T-SQL translator) and must give the row count the sheet states, so a sheet cannot drift from its data.
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { openExamDb, type ExamDb } from './helpers/examDb'
-import { DEMO_SQL, SEARCH_PATH_SQL } from '../src/data/demo'
+import { DEMO_SQL, EXAM_SCHEMA_SQL, SEARCH_PATH_SQL } from '../src/data/demo'
 import { SHEETS, SHEET_IDS, type SheetTask } from '../src/data/starterSheets'
 import { sheetText, answerBlock, SHEET_HEADER_LINES } from '../src/core/starterSheets'
 import { statementRanges } from '../src/core/statementAt'
@@ -11,6 +11,7 @@ let db: ExamDb
 beforeAll(async () => {
   db = await openExamDb()
   db.rows(DEMO_SQL)
+  db.rows(EXAM_SCHEMA_SQL)
   db.rows(SEARCH_PATH_SQL)
 }, 120_000)
 beforeEach(() => db.restore())

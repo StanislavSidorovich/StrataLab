@@ -65,3 +65,9 @@ it('the same tables in the same tab are the same script', () => {
   expect(choiceKey('t1', ['b', 'a'])).toBe(choiceKey('t1', ['a', 'b']))
   expect(choiceKey('t1', ['a'])).not.toBe(choiceKey('t2', ['a']))
 })
+
+describe('qualifyDrops for the names a script creates', () => {
+  it('leaves other DROPs as written', () => {
+    expect(qualifyDrops('DROP TABLE IF EXISTS "Loans", other', 'main', ['loans'])).toBe('DROP TABLE IF EXISTS main."Loans", other')
+  })
+})

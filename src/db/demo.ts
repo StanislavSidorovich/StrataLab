@@ -3,7 +3,7 @@
 import { checkpoint, query } from './engine'
 import { moveTables } from './ownDatasets'
 import { demoToMigrate, type CatalogTable } from '../core/demoMigration'
-import { DEMO_SCHEMA, SEARCH_PATH_SQL } from '../data/demo'
+import { DEMO_SCHEMA, EXAM_SCHEMA_SQL, SEARCH_PATH_SQL } from '../data/demo'
 import { quoteIdent } from '../core/sql'
 
 async function mainAndDemoTables(): Promise<CatalogTable[]> {
@@ -46,6 +46,11 @@ export async function prepareDemoSchema(): Promise<string | null> {
     note = `The demo shop could not be moved to the demo schema and stays where it was: ${String(e instanceof Error ? e.message : e).split('\n')[0]}`
   }
   try {
+    const e = await query(`SELECT count(*)::INTEGER AS n FROM duckdb_schemas() WHERE database_name = current_database() AND schema_name = 'exam'`)
+    if (Number(e.get(0)?.n ?? 0) === 0) {
+      await query(EXAM_SCHEMA_SQL)
+      await checkpoint()
+    }
     await query(SEARCH_PATH_SQL)
   } catch {
     /* no demo schema to look in: bare names then need their schema */

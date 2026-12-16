@@ -7,7 +7,7 @@ import { sqlServerError } from '../core/dialect'
 import { readableError } from '../core/sqlPractice'
 import { runOrder } from '../core/pdScript'
 import { needsTranslator, straightQuotes } from '../core/lessonFix'
-import { DEMO_SQL, SEARCH_PATH_SQL } from '../data/demo'
+import { DEMO_SQL, EXAM_SCHEMA_SQL, SEARCH_PATH_SQL } from '../data/demo'
 
 const TAG = 'lesson-fix'
 /** rows read back: enough to compare, not enough to freeze a phone */
@@ -20,6 +20,7 @@ export function prepareFix(onProgress: (p: EngineProgress) => void): Promise<voi
     keepInMemory()
     await getEngine(onProgress)
     await query(DEMO_SQL)
+    await query(EXAM_SCHEMA_SQL)
     await query(SEARCH_PATH_SQL)
   })().catch((e) => {
     ready = null

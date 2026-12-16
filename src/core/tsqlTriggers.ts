@@ -35,20 +35,22 @@ const isName = (t: Token | undefined) => !!t && (t.type === 'word' || t.type ===
 
 /**
  * 'main.ORDERS' → 'orders'; 'shop.ORDERS' → 'shop.orders'; '"Order Lines"' → 'order lines'. In a database
- * (`database`, after USE) a name without a schema, or with dbo, is that database's.
+ * (`database`, after USE) a name without a schema, or with dbo, is that database's. Outside one, `homes` says which
+ * default schema beyond main a bare name is found in ('books' → 'exam').
  */
-export function tableKey(name: string, database?: string | null): string {
+export function tableKey(name: string, database?: string | null, homes?: ReadonlyMap<string, string>): string {
   const parts = lex(name)
     .filter((t) => t.text !== '.')
     .map((t) => unquote(t.text).toLowerCase())
   const table = parts[parts.length - 1] ?? ''
   let schema = parts.length > 1 ? parts[parts.length - 2] : ''
   if (schema === 'dbo' || !schema) schema = parts.length > 2 ? parts[parts.length - 3] : (database?.toLowerCase() ?? '')
+  if (!schema) schema = homes?.get(table) ?? ''
   return schema && !['main', 'master', 'temp'].includes(schema) ? `${schema}.${table}` : table
 }
 
 /** The shape of a DuckDB INSERT / UPDATE / DELETE, or null for anything else (a CTE before it, MERGE, …). */
-export function dmlShape(sql: string, database?: string | null): DmlShape | null {
+export function dmlShape(sql: string, database?: string | null, homes?: ReadonlyMap<string, string>): DmlShape | null {
   const t = lex(sql)
   const verb = t[0]?.up
   let i = 1
@@ -65,7 +67,7 @@ export function dmlShape(sql: string, database?: string | null): DmlShape | null
   i++
   while (t[i]?.text === '.' && isName(t[i + 1])) i += 2
   const target = sql.slice(t[s].start, t[i - 1].end)
-  const shape: DmlShape = { verb: verb as DmlVerb, target, targetStart: t[s].start, targetEnd: t[i - 1].end, key: tableKey(target, database), alias: null, sets: [], from: '', where: '' }
+  const shape: DmlShape = { verb: verb as DmlVerb, target, targetStart: t[s].start, targetEnd: t[i - 1].end, key: tableKey(target, database, homes), alias: null, sets: [], from: '', where: '' }
   if (verb === 'INSERT') return shape
   if (t[i]?.up === 'AS' && isName(t[i + 1])) {
     shape.alias = t[i + 1].text

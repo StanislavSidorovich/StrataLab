@@ -49,8 +49,10 @@ const DROP = new RegExp(String.raw`\b(drop\s+(?:table|view|sequence|index)\s+(?:
  * dataset would drop an `orders` in My tables when the dataset has none yet. Naming the dataset in
  * every unqualified DROP keeps the script away from tables that are not its own.
  */
-export function qualifyDrops(sql: string, schema: string): string {
-  return sql.replace(DROP, (_all, head: string, names: string) => head + names.split(',').map((n) => `${schema}.${n.trim()}`).join(', '))
+export function qualifyDrops(sql: string, schema: string, only?: readonly string[]): string {
+  // `only` (lower case): the other names are left as written.
+  const own = (n: string) => !only || only.includes(n.replace(/^"|"$/g, '').toLowerCase())
+  return sql.replace(DROP, (_all, head: string, names: string) => head + names.split(',').map((n) => (own(n.trim()) ? `${schema}.${n.trim()}` : n.trim())).join(', '))
 }
 
 const REFERENCES = new RegExp(String.raw`\b(references\s+)(${IDENT})(?![\w$"]|\s*\.)`, 'gi')

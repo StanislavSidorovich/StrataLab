@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { DEMO_COLUMNS, DEMO_SCHEMA, DEMO_SQL, DEMO_TABLES, PYTHON_STARTER, SEARCH_PATH_SQL, WELCOME_SQL } from '../src/data/demo'
+import { DEMO_COLUMNS, DEMO_SCHEMA, DEMO_SQL, DEMO_TABLES, EXAM_SCHEMA_SQL, PYTHON_STARTER, SEARCH_PATH_SQL, WELCOME_SQL } from '../src/data/demo'
 import { demoToMigrate, type CatalogTable } from '../src/core/demoMigration'
 
 const shop = (schema: string): CatalogTable[] => DEMO_TABLES.map((name) => ({ schema, name, kind: 'table', columns: DEMO_COLUMNS[name] }))
@@ -24,7 +24,7 @@ describe('Demo shop: its own schema', () => {
     expect(DEMO_SQL).not.toMatch(/(CREATE TABLE|DROP TABLE IF EXISTS|INSERT INTO|REFERENCES|FROM) (?!demo\.|range|\()\w/)
     expect(WELCOME_SQL).toContain('FROM demo.orders')
     expect(PYTHON_STARTER).toContain('lab.table("demo.orders")')
-    expect(SEARCH_PATH_SQL).toBe("SET search_path = 'main,demo'")
+    expect(SEARCH_PATH_SQL).toBe("SET search_path = 'main,demo,exam'")
   })
 })
 
@@ -59,6 +59,7 @@ describe('Demo shop: bare names still work (search_path, in a real DuckDB)', () 
     await db.instantiate()
     conn = db.connect()
     conn.query(DEMO_SQL)
+    conn.query(EXAM_SCHEMA_SQL)
     conn.query(SEARCH_PATH_SQL)
   }, 60_000)
   const n = (sql: string) => Number(conn.query(sql).get(0)?.n)

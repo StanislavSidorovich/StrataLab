@@ -321,9 +321,9 @@ def _children(key):
 
 
 def _parent_key(table):
-    """The 'schema.table' a DELETE target names, looking where DuckDB looks (main, then demo) for a name without a schema."""
+    """The 'schema.table' a DELETE target names, looking where DuckDB looks (main, demo, exam) for a name without a schema."""
     key = _key(table)
-    if table.args.get("db"):
+    if table.args.get("db") or _home(table.name):
         return key
     known = {fk["parent"] for fk in _STATE["fks"] + _STATE["db_fks"]} | set(_STATE["pks"])
     for schema in _default_schemas():
@@ -1127,17 +1127,28 @@ def _db_fk(fk):
     }
 
 
+def _home(name):
+    """The default schema that has a table of this name, looked for in DuckDB's order; None when none is known."""
+    for schema in _default_schemas():
+        k = f"{schema}.{name.lower()}"
+        if k in _STATE["tables"] or k in _STATE["columns"]:
+            return schema
+    return None
+
+
 def _key(table):
-    """'main.books' for a Table node (dbo, or no schema, is the current database: main unless USE chose one)."""
+    """'main.books' for a Table node. No schema (or dbo) is the current database after USE; else the default schema
+    that has the table (exam.books for a bare books); else main, which is also where a CREATE puts a new one."""
     db = table.db.lower() if isinstance(table, exp.Table) else ""
     if db in ("", "dbo"):
-        db = (_STATE["database"] or "main").lower()
+        created = isinstance(table.parent, exp.Create) or (isinstance(table.parent, exp.Schema) and isinstance(table.parent.parent, exp.Create))
+        db = (_STATE["database"] or (None if created else _home(table.name)) or "main").lower()
     return f"{db}.{table.name.lower()}"
 
 
 def _default_schemas():
     """Where DuckDB looks for a name without a schema."""
-    return (_STATE["database"].lower(),) if _STATE["database"] else ("main", "demo")
+    return (_STATE["database"].lower(),) if _STATE["database"] else ("main", "demo", "exam")
 
 
 INT_KINDS = ("INTEGER", "BIGINT")
@@ -1445,6 +1456,9 @@ def _remember_insert(tree):
 def _lookup_identity(table):
     """The last value of the sequence behind a table's IDENTITY column, found at run time."""
     schema = table.db.lower() if table.args.get("db") and table.db.lower() != "dbo" else None
+    if schema is None and not _STATE["database"]:
+        home = _home(table.name)
+        schema = home if home != "main" else None
     where = f"lower(c.table_name) = '{table.name.lower()}'" + (f" AND lower(c.schema_name) = '{schema}'" if schema else " AND c.schema_name = current_schema()")
     return sqlglot.parse_one(
         "(SELECT max(s.last_value) FROM duckdb_columns() AS c JOIN duckdb_sequences() AS s "
@@ -1505,11 +1519,7 @@ def _identity_of(table):
     key = _key(table)
     if key in _STATE["identity"]:
         return _STATE["identity"][key]
-    if table.args.get("db") or key in _STATE["columns"]:
-        return None
-    if _STATE["database"]:
-        return None
-    return _STATE["identity"].get(f"demo.{table.name.lower()}")  # where DuckDB looks after main
+    return None
 
 
 def _altered_columns(tree):
@@ -1790,8 +1800,6 @@ def _source_column(src, name):
         if sel is None:
             key = _key(src)
             cols = _STATE["tables"][key] if key in _STATE["tables"] else _STATE["columns"].get(key)
-            if cols is None and not src.args.get("db"):
-                cols = None if _STATE["database"] else _STATE["columns"].get(f"demo.{src.name.lower()}")  # DuckDB's search path: main, then demo
             if cols is None:
                 return None
             return cols.get(name, _MISSING)

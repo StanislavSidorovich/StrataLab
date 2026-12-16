@@ -19,10 +19,17 @@ export const DEMO_COLUMNS: Record<string, string[]> = {
 }
 
 /**
- * Bare names keep working: `orders` finds `demo.orders` when main has no `orders` of its own.
- * Run once per connection, after the schema exists (src/db/demo.ts).
+ * Where a name without a schema is looked up: the user's own tables first, so a loaded `books.csv` wins over the
+ * practice library; then the demo shop; then the exam practice library (`FROM books` is `exam.books`, as `dbo` is
+ * in SQL Server). A new table still goes to main.
  */
-export const SEARCH_PATH_SQL = `SET search_path = 'main,${DEMO_SCHEMA}'`
+export const DEFAULT_SCHEMAS = ['main', DEMO_SCHEMA, 'exam'] as const
+
+/** DuckDB refuses a path with a schema that is not there, so `exam` is made (empty) before the path is set. */
+export const EXAM_SCHEMA_SQL = 'CREATE SCHEMA IF NOT EXISTS exam'
+
+/** Run once per connection, after both schemas exist (src/db/demo.ts). */
+export const SEARCH_PATH_SQL = `SET search_path = '${DEFAULT_SCHEMAS.join(',')}'`
 
 export const DEMO_SQL = `
 CREATE SCHEMA IF NOT EXISTS demo;

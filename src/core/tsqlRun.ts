@@ -6,6 +6,7 @@
 import type { TranslatedStatement } from '../dialects/tsql'
 import { databaseId, DatabaseError, listDatabases, parseDatabaseOp, runDatabaseOp, searchPathSql, type DatabaseEngine, type DatabaseOp, type DbSession } from './databases'
 import { sqlServerError } from './dialect'
+import { DEFAULT_SCHEMAS } from '../data/demo'
 import { fkCommentSql } from './fkActions'
 import { identitySequence } from './identityColumns'
 import { identitySyncSql } from './identitySync'
@@ -265,7 +266,27 @@ export class TsqlRunner {
   }
 
   private tableKey(name: string): string {
-    return tableKey(name, this.session.current)
+    return tableKey(name, this.session.current, this.homes ?? undefined)
+  }
+
+  /** Bare names that DuckDB finds in demo or exam (main has none of that name); read again after CREATE / DROP. */
+  private homes: Map<string, string> | null = null
+
+  private async loadHomes() {
+    if (this.homes) return
+    const homes = new Map<string, string>()
+    try {
+      const r = await this.engine.query(
+        "SELECT lower(schema_name), lower(table_name) FROM duckdb_tables() WHERE NOT temporary AND database_name = current_database() AND lower(schema_name) IN ('main', 'demo', 'exam') " +
+          "UNION ALL SELECT lower(schema_name), lower(view_name) FROM duckdb_views() WHERE NOT internal AND NOT temporary AND database_name = current_database() AND lower(schema_name) IN ('main', 'demo', 'exam')",
+      )
+      const rows = Array.from({ length: r.rowCount }, (_, i) => [String(r.get(i, 0)), String(r.get(i, 1))])
+      const rank = (s: string) => DEFAULT_SCHEMAS.indexOf(s as (typeof DEFAULT_SCHEMAS)[number])
+      for (const [schema, name] of rows.sort((a, b) => rank(b[0]) - rank(a[0]))) homes.set(name, schema)
+    } catch {
+      /* no catalog: bare names stay as they are */
+    }
+    this.homes = homes
   }
 
   private databaseEngine(): DatabaseEngine {
@@ -288,6 +309,7 @@ export class TsqlRunner {
     this.cache.clear()
     this.columnsCache.clear()
     this.viewsRead = null
+    this.homes = null
     this.functions = null
     this.trigs = null
     this.recursive = null
@@ -1035,7 +1057,8 @@ export class TsqlRunner {
     // interpreter keeps the INSERT's table, for its scope (SCOPE_IDENTITY) and for any (@@IDENTITY, set before the
     // statement runs, so that an INSERT its trigger makes comes after it). A failed INSERT counts too: SQL Server would
     // keep the earlier value, a corner Lab skips.
-    const target = /^\s*INSERT\b/i.test(text) ? dmlShape((await this.translate(text, frame, true).catch(() => [] as string[]))[0] ?? '', this.session.current) : null
+    await this.loadHomes()
+    const target = /^\s*INSERT\b/i.test(text) ? dmlShape((await this.translate(text, frame, true).catch(() => [] as string[]))[0] ?? '', this.session.current, this.homes ?? undefined) : null
     if (target?.verb === 'INSERT') this.identityTable = target.target
     try {
       await this.statementOnly(text, frame)
@@ -1053,7 +1076,7 @@ export class TsqlRunner {
     const acc: Acc = { last: null, count: null }
     const trigs = /^(INSERT|UPDATE|DELETE)$/.test(verb) ? (await this.triggerList()).filter((t) => !t.disabled) : []
     const fires = trigs.length > 0 && pieces.some((p) => {
-      const s = dmlShape(p, this.session.current)
+      const s = dmlShape(p, this.session.current, this.homes ?? undefined)
       return !!s && trigs.some((t) => t.table === s.key && t.events.includes(s.verb))
     })
     if (fires) await this.withTriggers(verb, pieces, text, frame, acc, trigs)
@@ -1069,7 +1092,9 @@ export class TsqlRunner {
       this.cache.clear()
       this.columnsCache.clear()
       this.viewsRead = null
+      // Before the homes are read again: DROP TABLE loans is still exam.loans here.
       if ((words[1]?.up === 'TABLE' || words[1]?.up === 'VIEW') && verb !== 'ALTER') await this.forgetTriggersOf(words, verb)
+      this.homes = null
     }
     if (acc.last) {
       this.results.push(acc.last)
@@ -1209,7 +1234,7 @@ export class TsqlRunner {
     if (!views.size) return pieces
     const out: string[] = []
     for (const piece of pieces) {
-      const s = dmlShape(piece, this.session.current)
+      const s = dmlShape(piece, this.session.current, this.homes ?? undefined)
       const view = s ? views.get(s.key) : undefined
       if (!s || !view) {
         out.push(piece)
@@ -1224,7 +1249,7 @@ export class TsqlRunner {
       const cols = new Map<string, string[]>()
       const load = async (name: string, depth: number): Promise<void> => {
         if (cols.has(name) || depth > 32) return
-        const v = views.get(tableKey(name, this.session.current))
+        const v = views.get(this.tableKey(name))
         if (v) {
           const d = parseView(v.sql)
           defs.set(name, d)
@@ -1296,7 +1321,7 @@ export class TsqlRunner {
     const [schema, table] = key.includes('.') ? key.split('.') : ['', key]
     const r = await this.engine.query(
       `SELECT schema_name, table_name, column_name, column_default FROM duckdb_columns() WHERE database_name = current_database() AND lower(table_name) = ${sqlString(table)}` +
-        `${schema ? ` AND lower(schema_name) = ${sqlString(schema)}` : " AND schema_name IN ('main', 'demo')"} ORDER BY schema_name <> 'main', column_index`,
+        `${schema ? ` AND lower(schema_name) = ${sqlString(schema)}` : " AND schema_name IN ('main', 'demo', 'exam')"} ORDER BY schema_name <> 'main', schema_name <> 'demo', column_index`,
     )
     if (!r.rowCount) throw new TsqlError(`Cannot find a table or object with the name "${name}". Check the system catalog.`, 2501, 16, 45)
     const found = String(r.get(0, 0))
@@ -1398,6 +1423,7 @@ export class TsqlRunner {
     const h = r.trigger!
     const key = this.routineKey(node.name)
     const shown = node.name
+    await this.loadHomes()
     const parent = this.tableKey(h.table)
     await this.ensureStore()
     const old = await this.stored(key)
@@ -1430,6 +1456,7 @@ export class TsqlRunner {
 
   /** ENABLE / DISABLE TRIGGER {name, … | ALL} ON t, and ALTER TABLE t ENABLE / DISABLE TRIGGER … */
   private async triggerState(node: Extract<Node, { k: 'triggerState' }>) {
+    await this.loadHomes()
     const parent = node.table ? this.tableKey(node.table) : null
     let rows: { key: string; parent: string }[] = []
     try {
@@ -1566,7 +1593,7 @@ export class TsqlRunner {
   }
 
   private async fireAround(wrap: boolean, verb: string, pieces: string[], text: string, frame: Frame, acc: Acc, trigs: Trig[]) {
-    const shapes = pieces.map((p) => dmlShape(p, this.session.current))
+    const shapes = pieces.map((p) => dmlShape(p, this.session.current, this.homes ?? undefined))
     let mainAt = -1
     shapes.forEach((s, i) => {
       if (s && s.verb === verb) mainAt = i

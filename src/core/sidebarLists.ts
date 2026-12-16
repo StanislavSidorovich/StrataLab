@@ -145,8 +145,8 @@ export function usedBySql<T extends NamedTable>(sql: string, tables: T[], schema
     const name = parts[parts.length - 1]
     let schema = parts.length > 1 ? parts[0] : undefined
     if (schema && same(schema, 'dbo')) schema = undefined
-    // Without a schema: the database in use, else the user's own tables, then the demo shop.
-    const places = schema ? [schema] : current ? [current] : ['main', 'demo']
+    // Without a schema: the database in use, else the user's own tables, then the demo shop, then the exam library.
+    const places = schema ? [schema] : current ? [current] : ['main', 'demo', 'exam']
     const found = places.flatMap((p) => tables.filter((t) => same(t.schema, p) && same(t.name, name)))[0]
     if (!found) continue
     usedTables.add(found)
