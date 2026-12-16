@@ -20,6 +20,7 @@ import { notesOf } from '../core/annotated'
 import { useNotes } from './notesState'
 import { useDeeper } from './deeperState'
 import { SectionTestCard, openSectionTest } from './SectionTestCard'
+import { classHomeIds, classHomeOrder } from '../core/classHome'
 import { deeperFromHash, lastPartOf, sectionTestFromHash, sectionTestHash, testSectionOf } from '../core/sectionTest'
 import { deepTheoryOf } from '../data/deepTheory'
 import { CoverageButton, CoverageOverview, ExampleButton, FinishCard, LevelTag, SplitHandle, StepHeader, ViewSwitch, useStepSplit, type StepNav } from './PracticeSteps'
@@ -1512,7 +1513,14 @@ function SectionView({ section, onNext, chosen, step, tables, onStart }: { secti
   }, [chosen])
   const tasks = tasksOf(section)
   const open = !!step || !known || opened
-  const steps = useMemo(() => stepsOf(section.blocks), [section])
+  // the exam page walks the class tasks first (Basic, Core), then the at-home ones (Exam+): src/core/classHome.ts
+  const place = useMemo(() => (book.kind === 'exam' ? classHomeOrder(tasksOf(section).map((t) => t.level)) : null), [book.kind, section])
+  const steps = useMemo(() => {
+    const all = stepsOf(section.blocks)
+    return place ? place.order.map((i) => all[i]) : all
+  }, [section, place])
+  const walked = place ? place.order.map((i) => tasks[i]) : tasks
+  const testId = book.kind === 'exam' ? testSectionOf(section.id) : null
   const solvedIds = useProgress((p) => p.solved)
   const solved = solvedIn(tasks.map((t) => t.id), solvedIds)
   const current = step ? steps[step.index] : undefined
@@ -1559,7 +1567,23 @@ function SectionView({ section, onNext, chosen, step, tables, onStart }: { secti
     <section ref={grid} id={`section-${section.id}`} data-section={section.id} className={step ? 'ps-grid' : 'space-y-4'} style={step ? ({ scrollMarginTop: 64, '--ps-split': split } as CSSProperties) : { scrollMarginTop: 64 }}>
       {step && <SplitHandle grid={grid} split={split} onSplit={setSplit} />}
       {step ? (
-        <StepHeader title={section.title} index={step.index} tasks={tasks} solved={tasks.map((t) => solvedIds.includes(t.id))} onTask={step.to} nav={step} tip={lockInTip(tasks.map((t) => t.id), solvedIds, known)}>
+        <StepHeader
+          title={section.title}
+          index={step.index}
+          tasks={walked}
+          solved={walked.map((t) => solvedIds.includes(t.id))}
+          numbers={place?.order.map((i) => i + 1)}
+          groups={
+            place
+              ? {
+                  inClass: place.inClass,
+                  onTest: testId && lastPartOf(testId) === section.id ? () => openSectionTest(testId) : undefined,
+                  onDeeper: deep ? () => useDeeper.getState().request(section.id, 0) : undefined,
+                  onMock: openMockExam,
+                }
+              : undefined
+          }
+          onTask={step.to} nav={step} tip={lockInTip(tasks.map((t) => t.id), solvedIds, known)}>
           {coverage}
         </StepHeader>
       ) : (
@@ -1653,6 +1677,12 @@ function SectionView({ section, onNext, chosen, step, tables, onStart }: { secti
   )
 }
 
+/** The DBMS mock exam, over the practice page. */
+function openMockExam() {
+  useLab.setState({ practiceBook: null, pipeline: null, build: null })
+  location.hash = '#mock=dbms'
+}
+
 /** The task each section was left on, for this visit: coming back (from another topic, or from the workbench) opens it. */
 const leftAt = new Map<string, string>()
 
@@ -1742,13 +1772,18 @@ function Page() {
   const modeNow = useRef(mode)
   modeNow.current = mode
   const idsOf = (id: string | null) => SECTION_TASKS.find((s) => s.id === id)?.taskIds ?? []
+  /** The order the tasks are walked in (the exam page: in class, then at home). Addresses keep the section's own numbers. */
+  const walkOf = (id: string | null) => {
+    const section = book.kind === 'exam' ? SECTIONS.find((s) => s.id === id) : undefined
+    return section ? classHomeIds(tasksOf(section)) : idsOf(id)
+  }
   /** One task per screen needs to know which: the one asked for, the one with the note asked for, or where the section opens. */
   const resolve = (v: View, m: PracticeMode): View => {
     const ids = idsOf(v.topic)
     if (m !== 'step' || !ids.length || v.task || v.done) return v
     const section = SECTIONS.find((s) => s.id === v.topic)!
     const noted = v.anchor ? stepsOf(section.blocks).findIndex((s) => s.theory.some((i) => v.anchor === noteAnchor(section.id, i) || v.anchor === exampleAnchor((section.blocks[i] as PracticeExampleCell).id))) : -1
-    return { ...v, task: ids[noted] ?? startTask(ids, useProgress.getState().solved, leftAt.get(`${book.kind}:${v.topic}`)) }
+    return { ...v, task: ids[noted] ?? startTask(walkOf(v.topic), useProgress.getState().solved, leftAt.get(`${book.kind}:${v.topic}`)) }
   }
   const [view, setView] = useState<View>(() => resolve(first, mode))
   const topic = view.topic
@@ -1761,7 +1796,7 @@ function Page() {
   }
   if (topic) touchedLast.current = topic
   useEffect(() => writeLastPractice(book.kind, topic), [book.kind, topic])
-  const topicIds = idsOf(topic)
+  const topicIds = walkOf(topic)
   const stepping = mode === 'step' && topicIds.length > 0
   const stepIndex = view.done ? topicIds.length : Math.max(0, topicIds.indexOf(view.task ?? ''))
   const [tablesOpen, setTablesOpen] = useState(false)
@@ -1800,6 +1835,10 @@ function Page() {
   }
   /** To another topic by the list or the arrows. Never held back: the tip in the section's header only says how much to solve. */
   const goTopic = (id: string | null) => go({ topic: id })
+  /** The phone's section list has the section tests too (`test:<section>`): picking one opens it. */
+  const pickTopic = (value: string) => (value.startsWith('test:') ? openSectionTest(value.slice(5)) : goTopic(value || null))
+  const testOption = (sectionId: string, n: number) =>
+    book.kind === 'exam' && testSectionOf(sectionId) === sectionId ? <option value={`test:${sectionId}`}>{n} Test this section</option> : null
   const switchMode = (m: PracticeMode) => {
     saveMode(book.kind, m)
     setMode(m)
@@ -1820,11 +1859,11 @@ function Page() {
   }
   // All topics: one big button to where the learner left off
   const continueGo = useMemo(() => {
-    const t = continueTarget(SECTION_TASKS, progress.solved, touchedLast.current)
+    const t = continueTarget(SECTION_TASKS.map((s) => ({ ...s, taskIds: walkOf(s.id) })), progress.solved, touchedLast.current)
     if (!t) return null
     const home = SECTIONS.find((x) => x.id === t.sectionId)
     const n = home ? sectionLabel(home) : ''
-    const label = t.kind === 'review' ? 'All solved, review' : t.kind === 'start' ? `Start: section ${n}` : `Continue: section ${n}, task ${t.taskNumber}`
+    const label = t.kind === 'review' ? 'All solved, review' : t.kind === 'start' ? `Start: section ${n}` : `Continue: section ${n}, task ${idsOf(t.sectionId).indexOf(t.taskId) + 1}`
     return { ...t, label }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [SECTION_TASKS, SECTIONS, progress.solved, topic])
@@ -2133,10 +2172,7 @@ function Page() {
             type="button"
             className="btn btn-ghost w-full justify-start"
             data-testid="rail-mock"
-            onClick={() => {
-              useLab.setState({ practiceBook: null, pipeline: null, build: null })
-              location.hash = '#mock=dbms'
-            }}
+            onClick={openMockExam}
           >
             <GraduationCap size={14} /> Mock exam: DBMS (beta)
           </button>
@@ -2231,7 +2267,7 @@ function Page() {
         {book.kind === 'exam' && !stepping && <CourseScriptStrip />}
         {(book.kind === 'sql' || book.kind === 'exam') && !stepping && <SqlSwitch current={book.kind} />}
         <div className="md:hidden px-4 pt-3">
-          <select className="field w-full" aria-label="Go to section" value={topic ?? ''} onChange={(e) => goTopic(e.target.value || null)}>
+          <select className="field w-full" aria-label="Go to section" value={topic ?? ''} onChange={(e) => pickTopic(e.target.value)}>
             <option value="">All topics</option>
             {railGroups.map((g) =>
               g.parent ? (
@@ -2241,12 +2277,16 @@ function Page() {
                       {sectionLabel(s)} {s.title}
                     </option>
                   ))}
+                  {testOption(g.parent.id, g.parent.n)}
                 </optgroup>
               ) : (
                 g.items.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.n} {s.title}
-                  </option>
+                  <Fragment key={s.id}>
+                    <option value={s.id}>
+                      {s.n} {s.title}
+                    </option>
+                    {testOption(s.id, s.n)}
+                  </Fragment>
                 ))
               ),
             )}

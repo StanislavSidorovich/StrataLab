@@ -42,6 +42,12 @@
 .ps-chip { display: inline-flex; align-items: center; justify-content: center; gap: 1px; min-width: 26px; height: 24px; padding: 0 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .ps-chip[data-solved] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .ps-chip[aria-current='step'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+/* the exam page: "In class" and "At home" groups of task numbers, with the test, Go deeper and the mock exam beside them */
+.ps-groups { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 16px; width: 100%; min-width: 0; }
+.ps-group { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
+.ps-group-name { color: var(--muted); font-size: 12px; font-weight: 600; line-height: 24px; white-space: nowrap; }
+.ps-extra { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--accent); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+
 /* difficulty: 1, 2 or 3 bars under a number and beside a task's label */
 .ps-chips[data-levels] { row-gap: 9px; padding-bottom: 5px; }
 .ps-chip { position: relative; }
@@ -118,6 +124,8 @@
 @media (max-width: 767px) {
   .ps-chips { gap: 6px; }
   .ps-chip { min-width: 40px; height: 40px; }
+  .ps-extra { height: 40px; }
+  .ps-group-name { flex-basis: 100%; line-height: 18px; }
   .ps-chips[data-levels] { row-gap: 12px; padding-bottom: 8px; }
   .ps-nav .btn, .ps-grid .ps-task .btn, .ps-switch button { min-height: 40px; }
   .gd .gd-tab { min-width: 40px; height: 40px; }

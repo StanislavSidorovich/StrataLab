@@ -73,10 +73,10 @@ test.describe('section test', () => {
     await page.goto('/#practice=exam&at=procedures-trigger-rules')
     // the card sits at the end of the last part of the section; the list has a row too
     await expect(page.getByTestId('section-test-card')).toBeVisible()
-    await expect(page.getByTestId('rail-test')).toBeVisible()
+    await expect(page.getByTestId('rail-test')).toHaveCount(7) // sections 1-6, and 7 (unfolded; 8 is folded)
     await page.goto('/#practice=exam&at=procedures-vars')
     await expect(page.getByTestId('section-test-card')).toHaveCount(0) // not in the first part
-    await page.getByTestId('rail-test').click()
+    await page.locator('[data-testid="rail-test"][data-section="procedures"]').click()
     await expect(page).toHaveURL(/#mock=dbms&exam=sect-procedures&seed=1$/)
     await expect(page.getByTestId('mock-attempt')).toBeVisible()
     await expect(page.getByTestId('section-test-bar')).toBeVisible()
@@ -150,7 +150,7 @@ test.describe('section test', () => {
 
   test('a section with no test or an unknown test link says so and does not crash', async ({ page }) => {
     const errors = errorsOf(page)
-    await page.goto('/#mock=dbms&exam=sect-joins&seed=1')
+    await page.goto('/#mock=dbms&exam=sect-library&seed=1')
     await expect(page.getByText('This section has no test questions yet.')).toBeVisible()
     expect(errors).toEqual([])
   })
@@ -217,6 +217,99 @@ test.describe('class quiz', () => {
     await page.getByTestId('section-test-class').click()
     await expect(page).toHaveURL(/#lesson=sql&plan=p:sect-procedures-1:1/)
     await expect(page.getByTestId('lesson-position')).toBeVisible()
+    expect(errors).toEqual([])
+  })
+})
+
+test.describe('every section', () => {
+  test.use({ viewport: { width: 1366, height: 768 } })
+  const SECTIONS = ['select-null', 'joins', 'subqueries', 'group-by', 'change', 'constraints', 'procedures', 'triggers-views']
+
+  test('each test opens with 7 questions and reviews link to the section', async ({ page }) => {
+    const errors = errorsOf(page)
+    for (const id of SECTIONS) {
+      await page.goto(`/#mock=dbms&exam=sect-${id}&seed=1`)
+      await expect(page.getByTestId('section-test-bar')).toBeVisible()
+      await expect(page.getByTestId('mock-chips').getByRole('button')).toHaveCount(7)
+      await expect(page.getByTestId('section-test-note')).toHaveCount(0)
+    }
+    await page.goto('/#mock=dbms&exam=sect-joins&seed=1')
+    for (let i = 0; i < 7; i++) {
+      await page.keyboard.press('a')
+      if (i < 6) await page.keyboard.press('Alt+ArrowRight')
+    }
+    await page.getByTestId('mock-submit').click()
+    await page.getByTestId('mock-submit-final').click().catch(() => {})
+    await expect(page.getByTestId('mock-result')).toBeVisible()
+    await expect(page.getByTestId('mock-review').locator('a[href="#practice=exam&at=joins"]').first()).toBeVisible()
+    expect(errors).toEqual([])
+  })
+
+  test('a test left half way: reload keeps it; another section starts its own (one attempt per course, as in the mock exam)', async ({ page }) => {
+    const errors = errorsOf(page)
+    await page.goto('/#mock=dbms&exam=sect-joins&seed=1')
+    await expect(page.getByTestId('mock-attempt')).toBeVisible()
+    await page.keyboard.press('a')
+    await page.reload()
+    await expect(page.getByTestId('mock-chips').getByRole('button', { name: /^Question 1,/ })).toHaveAttribute('aria-label', /, answered/)
+    await page.goto('/#mock=dbms&exam=sect-change&seed=1')
+    await expect(page.getByTestId('section-test-back')).toHaveAttribute('href', '#practice=exam&at=change')
+    await expect(page.getByTestId('mock-chips').getByRole('button')).toHaveCount(7)
+    await expect(page.getByTestId('mock-chips').getByRole('button', { name: /, answered/ })).toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+
+  test('one by one: class tasks first, then at home; numbers stay the section\'s', async ({ page }) => {
+    const errors = errorsOf(page)
+    await page.addInitScript(() => localStorage.setItem('stratalab.practice-view.exam', 'step'))
+    await page.goto('/#practice=exam&section=joins')
+    await expect(page.getByTestId('group-class')).toBeVisible()
+    await expect(page.getByTestId('group-home')).toBeVisible()
+    const nums = async (id: string) => (await page.getByTestId(id).locator('.ps-chip').allInnerTexts()).map((t) => Number(t.trim()))
+    const inClass = await nums('group-class')
+    const home = await nums('group-home')
+    expect([...inClass, ...home].sort((a, b) => a - b)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1))
+    expect(home).toHaveLength(4)
+    // the section opens on the first class task, and Next walks in class order
+    await expect(page.getByTestId('group-class').locator('.ps-chip[aria-current="step"]')).toHaveText(String(inClass[0]))
+    await expect(page).toHaveURL(new RegExp(`[&]t=${inClass[0]}(&|$)`))
+    await page.getByTestId('step-next').click()
+    await expect(page).toHaveURL(new RegExp(`[&]t=${inClass[1]}(&|$)`))
+    await expect(page.getByTestId('step-title')).toContainText(`· ${inClass[1]} / 12`)
+    // a task's own address is the section's number
+    await page.goto(`/#practice=exam&section=joins&t=${home[0]}`)
+    await expect(page.getByTestId('group-home').locator('.ps-chip[aria-current="step"]')).toHaveText(String(home[0]))
+    await shot(page, 'groups-1366')
+    await page.getByTestId('group-deeper').click()
+    await expect(page.getByTestId('go-deeper-toggle').first()).toHaveAttribute('aria-expanded', 'true')
+    await page.getByTestId('group-test').click()
+    await expect(page).toHaveURL(/#mock=dbms&exam=sect-joins&seed=1$/)
+    await page.goBack()
+    await page.getByTestId('group-mock').click()
+    await expect(page.getByTestId('mock-exam')).toBeVisible()
+    expect(errors).toEqual([])
+  })
+
+  test('a phone: the section list has the tests, and the groups fit 360 px', async ({ page }) => {
+    const errors = errorsOf(page)
+    await page.setViewportSize({ width: 360, height: 780 })
+    await page.addInitScript(() => localStorage.setItem('stratalab.practice-view.exam', 'step'))
+    for (const id of SECTIONS.slice(0, 6)) {
+      await page.goto(`/#practice=exam&section=${id}`)
+      await expect(page.getByTestId('task-groups')).toBeVisible()
+      // the practice page itself (at 360 px the app's own top bar behind it is 14 px too wide, as before this test)
+      const wide = await page.evaluate(() => Array.from(document.querySelectorAll('[data-testid="sql-practice"] [data-testid="task-groups"] *, [data-testid="sql-practice"] select')).filter((e) => e.getBoundingClientRect().right > window.innerWidth).length)
+      expect(wide, id).toBe(0)
+    }
+    await page.setViewportSize({ width: 375, height: 800 })
+    await page.goto('/#practice=exam&section=joins')
+    await expect(page.getByTestId('task-groups')).toBeVisible()
+    await shot(page, 'groups-375')
+    const select = page.getByLabel('Go to section')
+    await expect(select.locator('option[value^="test:"]')).toHaveCount(8)
+    await select.selectOption('test:subqueries')
+    await expect(page).toHaveURL(/#mock=dbms&exam=sect-subqueries&seed=1$/)
+    await expect(page.getByTestId('mock-attempt')).toBeVisible()
     expect(errors).toEqual([])
   })
 })

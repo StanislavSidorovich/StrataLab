@@ -9,6 +9,9 @@ import { classPackId, classPackText, classQuizHash, sectionOfExam, sectionReview
 import { SECTION_TESTS } from '../src/data/examPrep/sectionTests'
 import { SUBSECTION_DEFS } from '../src/data/examPrep/subsectionDefs'
 import { deepStepById } from '../src/data/deepTheory'
+import { PAGE_SECTIONS, SECTIONS } from '../src/data/examPrep'
+import { tasksOf } from '../src/data/practiceBook'
+import { classHomeIds, classHomeOrder } from '../src/core/classHome'
 
 const dir = 'src/data/examBanks'
 const bank: ExamBank = mergeBanks(readdirSync(dir).filter((f) => /^dbms(-.*)?\.bank\.json$/.test(f)).map((f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')))).bank
@@ -70,11 +73,18 @@ describe('section 7', () => {
 
 describe('a thin bank', () => {
   const thin: ExamBank = { ...bank, questions: bank.questions.filter((q) => q.topic === 'trg-after-vs-instead-of').slice(0, 2) }
-  it('gives what there is and says so', () => {
+  it('offers nothing under 5 questions', () => {
     const i = sectionTest(thin, 'procedures')
     expect(i.count).toBe(2)
-    expect(i.note).toMatch(/Only 2 test questions/)
-    expect(drawPaper(thin, i.exam!, 1).items).toHaveLength(2)
+    expect(i.exam).toBeNull()
+    expect(withSectionTests(thin).exams).toHaveLength(thin.exams.length)
+  })
+  it('from 5 up it gives what there is and says so', () => {
+    const five: ExamBank = { ...bank, questions: bank.questions.filter((q) => ['trg-after-vs-instead-of', 'trg-reject-nest-vs-constraint'].includes(q.topic)).slice(0, 5) }
+    const i = sectionTest(five, 'procedures')
+    expect(i.count).toBe(5)
+    expect(i.note).toMatch(/Only 5 test questions/)
+    expect(drawPaper(five, i.exam!, 1).items).toHaveLength(5)
   })
   it('gives no exam when there is nothing', () => {
     const i = sectionTest({ ...bank, questions: [] }, 'procedures')
@@ -83,7 +93,7 @@ describe('a thin bank', () => {
     expect(withSectionTests({ ...bank, questions: [] }).exams).toHaveLength(bank.exams.length)
   })
   it('a section with no test is empty, not an error', () => {
-    expect(sectionTest(bank, 'joins').exam).toBeNull()
+    expect(sectionTest(bank, 'library').exam).toBeNull()
   })
 })
 
@@ -101,7 +111,7 @@ describe('addresses', () => {
     expect(deeperFromHash('#practice=exam&deeper=<script>')).toBeNull()
     expect(testSectionOf('procedures-vars')).toBe('procedures')
     expect(testSectionOf('procedures')).toBe('procedures')
-    expect(testSectionOf('joins')).toBeNull()
+    expect(testSectionOf('library')).toBeNull()
   })
   it('links a missed question to its part and its Go deeper step', () => {
     const l = sectionReviewLinks('procedures', 'trg-inserted-deleted-sets', partTitleOf, (id) => deepStepById(id)?.step.title)
@@ -150,5 +160,43 @@ describe('code in a class quiz question', () => {
     expect(parts.map((p) => p.kind)).toEqual(['text', 'code'])
     expect(parts[1].text.startsWith('DECLARE @i int = 1;\nWHILE @i <= 5')).toBe(true)
     expect(parts[1].text.endsWith('END')).toBe(true)
+  })
+})
+
+describe('every section with tasks', () => {
+  const withTasks = SECTIONS.filter((s) => tasksOf(s).length > 0)
+  it.each(withTasks.map((s) => s.id))('%s has a test of 5 to 8 different questions that are in the banks', (id) => {
+    expect(SECTION_TESTS[id], id).toBeTruthy()
+    const info = sectionTest(bank, id)
+    expect(info.note, id).toBeNull()
+    const known = new Set(bank.questions.map((q) => q.id))
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const ids = drawPaper(bank, info.exam!, seed).items.map((i) => i.id)
+      expect(ids.length).toBeGreaterThanOrEqual(5)
+      expect(ids.length).toBeLessThanOrEqual(8)
+      expect(new Set(ids).size).toBe(ids.length)
+      expect(ids.every((q) => known.has(q))).toBe(true)
+    }
+    expect(new Set(SECTION_TESTS[id].topics.map((t) => t.topic)).size).toBe(SECTION_TESTS[id].topics.length)
+    expect(classPackText(bank, drawPaper(bank, info.exam!, 1), id, 1).count).toBe(info.count)
+    expect(readPack(classPackText(bank, drawPaper(bank, info.exam!, 1), id, 1).text).ok).toBe(true)
+  })
+  it('has no test without tasks', () => {
+    for (const s of SECTIONS.filter((x) => !tasksOf(x).length)) expect(SECTION_TESTS[s.id]).toBeUndefined()
+  })
+})
+
+describe('in class and at home', () => {
+  it('puts Basic then Core first, Exam+ last, keeping the order inside a level', () => {
+    expect(classHomeOrder(['core', 'exam', 'basic', undefined, 'basic', 'exam'])).toEqual({ order: [2, 4, 0, 3, 1, 5], inClass: 4 })
+    expect(classHomeOrder([])).toEqual({ order: [], inClass: 0 })
+    expect(classHomeOrder(['exam'])).toEqual({ order: [0], inClass: 0 })
+    expect(classHomeOrder(['basic', 'core'])).toEqual({ order: [0, 1], inClass: 2 })
+  })
+  it('walks every task of every exam section once', () => {
+    for (const s of PAGE_SECTIONS) {
+      const ids = tasksOf(s).map((t) => t.id)
+      expect([...classHomeIds(tasksOf(s))].sort()).toEqual([...ids].sort())
+    }
   })
 })

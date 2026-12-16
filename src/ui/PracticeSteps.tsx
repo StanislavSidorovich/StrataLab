@@ -3,7 +3,7 @@
 // task, the switch between the two views, the tip about solving a couple before moving on, and "Course coverage".
 // Rules in src/core/practiceSteps.ts.
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, PieChart } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ClipboardCheck, GraduationCap, PieChart } from 'lucide-react'
 import type { PracticeMode } from '../core/practiceSteps'
 import { SPLIT_DEFAULT, SPLIT_KEY, SPLIT_MAX, SPLIT_MIN, clampSplit, keySplit, parseSplit, splitAt } from '../core/stepSplit'
 import { LEVEL_NAMES, levelLabel, type PracticeLevel, type PracticeTaskCell } from '../data/practiceBook'
@@ -118,16 +118,37 @@ const once = (go: () => void) => (e: React.MouseEvent) => {
   if (e.detail <= 1) go()
 }
 
+/** The exam page: the tasks in two groups, the first `inClass` of them in class, the rest at home, with what goes with each. */
+export interface StepGroups {
+  inClass: number
+  /** the section's test, after the class tasks */
+  onTest?: () => void
+  onDeeper?: () => void
+  onMock: () => void
+}
+
 /** "Joins · 3 / 8", the tasks by number (solved ones ticked), and how many are solved. */
-export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, children }: { title: string; index: number; tasks: PracticeTaskCell[]; /** one per task */ solved: boolean[]; onTask: (i: number) => void; nav: StepNav; /** the quiet line under the title while fewer than the needed are solved; never blocks anything */ tip?: { need: number; done: number } | null; children?: React.ReactNode }) {
+export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numbers, groups, children }: { title: string; index: number; tasks: PracticeTaskCell[]; /** one per task */ solved: boolean[]; onTask: (i: number) => void; nav: StepNav; /** the quiet line under the title while fewer than the needed are solved; never blocks anything */ tip?: { need: number; done: number } | null; /** the number of the task at each place (they are not in order when grouped) */ numbers?: number[]; groups?: StepGroups; children?: React.ReactNode }) {
   const total = solved.length
   const levels = tasks.some((t) => t.level)
   const done = solved.filter(Boolean).length
+  const chip = (i: number) => {
+    const { level, trap } = tasks[i]
+    const ok = solved[i]
+    const n = numbers?.[i] ?? i + 1
+    return (
+      <button key={i} type="button" className="ps-chip" data-solved={ok || undefined} aria-current={i === index ? 'step' : undefined} aria-label={`Task ${n}${ok ? ', solved' : ''}`} title={level && levelLabel({ level, trap })} onClick={() => i !== index && onTask(i)}>
+        {n}
+        {ok && <Check size={11} strokeWidth={3} />}
+        {level && <LevelMark level={level} />}
+      </button>
+    )
+  }
   return (
     <div className="ps-head" data-testid="step-header">
       <div className="ps-row">
         <h2 className="m-0 text-base font-semibold" data-testid="step-title">
-          {title} · {Math.min(index + 1, total)} / {total}
+          {title} · {numbers && index < total ? numbers[index] : Math.min(index + 1, total)} / {total}
         </h2>
         {children}
         {tip && (
@@ -138,18 +159,41 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, chil
         {levels && <LevelLegend />}
       </div>
       <div className="ps-row">
-        <div role="group" aria-label="Tasks in this section" className="ps-chips" data-levels={levels || undefined}>
-          {solved.map((ok, i) => {
-            const { level, trap } = tasks[i]
-            return (
-              <button key={i} type="button" className="ps-chip" data-solved={ok || undefined} aria-current={i === index ? 'step' : undefined} aria-label={`Task ${i + 1}${ok ? ', solved' : ''}`} title={level && levelLabel({ level, trap })} onClick={() => i !== index && onTask(i)}>
-                {i + 1}
-                {ok && <Check size={11} strokeWidth={3} />}
-                {level && <LevelMark level={level} />}
-              </button>
-            )
-          })}
-        </div>
+        {groups ? (
+          <div className="ps-groups" data-testid="task-groups">
+            {(groups.inClass > 0 || groups.onTest) && (
+              <div role="group" aria-label="In class" className="ps-group" data-testid="group-class">
+                <span className="ps-group-name">In class</span>
+                <div className="ps-chips" data-levels={levels || undefined}>
+                  {solved.slice(0, groups.inClass).map((_, i) => chip(i))}
+                  {groups.onTest && (
+                    <button type="button" className="ps-extra" onClick={groups.onTest} title="Test this section: after the class tasks" data-testid="group-test">
+                      <ClipboardCheck size={13} aria-hidden="true" /> Test
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+            <div role="group" aria-label="At home" className="ps-group" data-testid="group-home">
+              <span className="ps-group-name">At home</span>
+              <div className="ps-chips" data-levels={levels || undefined}>
+                {solved.slice(groups.inClass).map((_, i) => chip(groups.inClass + i))}
+                {groups.onDeeper && (
+                  <button type="button" className="ps-extra" onClick={groups.onDeeper} data-testid="group-deeper">
+                    <BookOpen size={13} aria-hidden="true" /> Go deeper
+                  </button>
+                )}
+                <button type="button" className="ps-extra" onClick={groups.onMock} data-testid="group-mock">
+                  <GraduationCap size={13} aria-hidden="true" /> Mock exam
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div role="group" aria-label="Tasks in this section" className="ps-chips" data-levels={levels || undefined}>
+            {solved.map((_, i) => chip(i))}
+          </div>
+        )}
         <div className="ps-progress">
           <div className="ps-bar" role="progressbar" aria-label="Tasks solved in this section" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
             <div style={{ width: `${(100 * done) / total}%` }} />

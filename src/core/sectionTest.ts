@@ -8,6 +8,8 @@ import { packItemKey } from './lessonPack'
 import { SECTION_TESTS, type SectionTestDef } from '../data/examPrep/sectionTests'
 import { SUBSECTION_DEFS } from '../data/examPrep/subsectionDefs'
 
+/** A test with fewer questions than this is not offered at all. */
+export const MIN_TEST_QUESTIONS = 5
 export const SECTION_TEST_PREFIX = 'sect-'
 export const SECTION_TEST_PART = 'sections'
 
@@ -42,7 +44,7 @@ export interface TopicShare {
 
 export interface SectionTestInfo {
   exam: BankExam | null
-  /** how many questions the test has (0 = none to ask) */
+  /** how many questions the banks can give (under MIN_TEST_QUESTIONS there is no exam) */
   count: number
   wanted: number
   shares: TopicShare[]
@@ -85,8 +87,9 @@ export function sectionTest(bank: ExamBank, sectionId: string, def: SectionTestD
     part: SECTION_TEST_PART,
     draw: shares.filter((s) => s.take > 0).map((s) => ({ kind: 'mcq' as const, count: s.take, points: 1, topics: [s.topic] })),
   }
-  const note = count === 0 ? 'There are no test questions for this section yet.' : count < def.count ? `Only ${count} test question${count === 1 ? '' : 's'} for this section so far (${def.count} are planned).` : null
-  return { exam: count > 0 ? exam : null, count, wanted: def.count, shares, note }
+  const enough = count >= MIN_TEST_QUESTIONS
+  const note = !enough ? 'There are no test questions for this section yet.' : count < def.count ? `Only ${count} test questions for this section so far (${def.count} are planned).` : null
+  return { exam: enough ? exam : null, count, wanted: def.count, shares, note }
 }
 
 /** The bank with the tests of every section that has one added to its exams (the page's bank; the files stay as they are). */
@@ -107,7 +110,7 @@ export interface SectionReviewLink {
 export function sectionReviewLinks(sectionId: string, topic: string, partTitle: (partId: string) => string | undefined, stepTitle: (stepId: string) => string | undefined): SectionReviewLink[] {
   const t = SECTION_TESTS[sectionId]?.topics.find((x) => x.topic === topic)
   if (!t) return []
-  const out: SectionReviewLink[] = [{ label: `Part: ${partTitle(t.part) ?? t.part}`, href: `#practice=exam&at=${t.part}` }]
+  const out: SectionReviewLink[] = [{ label: `${t.part === sectionId ? 'Section' : 'Part'}: ${partTitle(t.part) ?? t.part}`, href: `#practice=exam&at=${t.part}` }]
   if (t.step) out.push({ label: `Go deeper: ${stepTitle(t.step) ?? t.step}`, href: `#practice=exam&at=${t.part}&deeper=${t.step}` })
   return out
 }
