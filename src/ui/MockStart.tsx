@@ -1,4 +1,4 @@
-// The start card of the mock page: three one-click papers and the topic filter. The draws are src/core/mockPreset.ts.
+// The start card of the mock page: the topic filter, then three one-click papers. The draws are src/core/mockPreset.ts.
 import { useState } from 'react'
 import type { BankExam, ExamBank } from '../core/examBank'
 import {
@@ -54,6 +54,28 @@ export function MockStart({ course, bank, onPreset, onExam }: { course: string; 
 
   return (
     <section className="mk-card mk-start" data-testid="mock-start" aria-label="Start a mock exam">
+      <div className="mk-pick">
+        <h2 className="mk-step">1. Topics <span>(optional)</span></h2>
+        <button type="button" className="mk-btn" data-testid="topics-all" aria-pressed={all} onClick={() => keep({ units: null })}>All</button>
+        <button type="button" className="mk-btn" data-testid="topics-choose" aria-expanded={open} onClick={() => setOpen(!open)}>Choose…</button>
+        {!all && <span className="mk-muted" data-testid="topics-count">{chosen.length} chosen</span>}
+        <p className="mk-muted mk-pickhint" data-testid="topics-hint">
+          {course === 'dbms' ? 'For example, only the lectures from Lecture 9 on.' : 'For example, only the chapters you want to repeat.'} Your choice applies to Quick check and Standard; Exam-like always uses all topics.
+        </p>
+      </div>
+      {chosen.length === 0 && <p className="mk-warn" role="alert" data-testid="topics-none">Choose at least one topic for Quick check and Standard.</p>}
+      {open && (
+        <div className="mk-units" data-testid="mock-units" role="group" aria-label="Topics">
+          {units.map((u) => (
+            <label key={u.id} data-empty={!u.count || undefined}>
+              <input type="checkbox" disabled={!u.count} checked={chosen.includes(u.id)} onChange={() => toggle(u.id)} />
+              <span>{u.label} <span className="mk-muted">{u.count ? `(${u.count})` : 'coming'}</span></span>
+            </label>
+          ))}
+          <button type="button" className="mk-link" onClick={() => keep({ units: [] })} data-testid="topics-clear">Clear all</button>
+        </div>
+      )}
+      <h2 className="mk-step mk-step2">2. Pick a paper</h2>
       <div className="mk-presets">
         {PRESET_IDS.map((id) => {
           const n = id === 'exam' && real ? PRESET_COUNT.exam : presetSize(units, id, chosen)
@@ -70,27 +92,11 @@ export function MockStart({ course, bank, onPreset, onExam }: { course: string; 
           )
         })}
       </div>
-      <div className="mk-pick">
-        <b>Topics:</b>
-        <button type="button" className="mk-btn" data-testid="topics-all" aria-pressed={all} onClick={() => keep({ units: null })}>All</button>
-        <button type="button" className="mk-btn" data-testid="topics-choose" aria-expanded={open} onClick={() => setOpen(!open)}>Choose…</button>
-        {!all && <span className="mk-muted" data-testid="topics-count">{chosen.length} chosen</span>}
+      <div className="mk-row">
         <label>
           <input type="checkbox" checked={choice.timer} onChange={(e) => keep({ timer: e.target.checked })} data-testid="standard-timer" /> Timer on Standard
         </label>
       </div>
-      {chosen.length === 0 && <p className="mk-warn" role="alert" data-testid="topics-none">Choose at least one topic for Quick check and Standard.</p>}
-      {open && (
-        <div className="mk-units" data-testid="mock-units" role="group" aria-label="Topics">
-          {units.map((u) => (
-            <label key={u.id} data-empty={!u.count || undefined}>
-              <input type="checkbox" disabled={!u.count} checked={chosen.includes(u.id)} onChange={() => toggle(u.id)} />
-              <span>{u.label} <span className="mk-muted">{u.count ? `(${u.count})` : 'coming'}</span></span>
-            </label>
-          ))}
-          <button type="button" className="mk-link" onClick={() => keep({ units: [] })} data-testid="topics-clear">Clear all</button>
-        </div>
-      )}
     </section>
   )
 }

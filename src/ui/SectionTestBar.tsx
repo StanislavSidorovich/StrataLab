@@ -11,6 +11,7 @@ import { ApiError, roomState } from '../core/voteApi'
 import { openPack } from './lessonPackStore'
 import { useLab } from './store'
 import { classOrigin } from './classOrigin'
+import { rememberQuizReturn } from './quizReturn'
 
 /** Can phones' room be reached? A question about a room that does not exist is answered `null` by a working server. */
 export async function roomReachable(): Promise<boolean> {
@@ -49,7 +50,9 @@ export function ClassQuizButton({ sectionId, seed, load, className = 'mk-btn', o
       if (!got || got.paper.items.length === 0) return say('There are no test questions for this section yet.')
       const pack = classPackText(got.bank, got.paper, sectionId, seed)
       const opened = openPack(pack.text, (o) => window.confirm(`The question pack "${o.title}" is open. Replace it with this test? One pack at a time.`))
-      if (opened) location.hash = classQuizHash(pack.id, pack.count)
+      if (!opened) return
+      rememberQuizReturn(pack.id, isClassExam(got.paper.examId) ? (classOrigin() ?? classHash(1)) : sectionPageHash(sectionId))
+      location.hash = classQuizHash(pack.id, pack.count)
     } finally {
       going.current = false
       setBusy(false)

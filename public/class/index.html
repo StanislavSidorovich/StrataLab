@@ -9,11 +9,13 @@
          (src/data/examPrep/classLesson.ts), not here, so a cached copy of this page never shows an old one. -->
     <script>
       var base = location.pathname.replace(/class(\/(index\.html)?)?$/i, '')
-      location.replace(base + '#practice=exam&class=1')
+      // The course is over: the whole exam prep page. To restore `&class=1` for a normal class, use
+      // base + '#practice=exam&class=1' here and the same address in the two links below.
+      location.replace(base + '#practice=exam')
     </script>
-    <noscript><meta http-equiv="refresh" content="0; url=../#practice=exam&amp;class=1" /></noscript>
+    <noscript><meta http-equiv="refresh" content="0; url=../#practice=exam" /></noscript>
   </head>
   <body>
-    <p style="font: 16px system-ui, sans-serif; padding: 16px">Opening the class practice… <a href="../#practice=exam&amp;class=1">Open it here</a> if nothing happens.</p>
+    <p style="font: 16px system-ui, sans-serif; padding: 16px">Opening the class practice… <a href="../#practice=exam">Open it here</a> if nothing happens.</p>
   </body>
 </html>

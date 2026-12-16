@@ -296,7 +296,7 @@ export default function MockExam({ route }: { route: MockRoute }) {
     <div className="mk-root" data-testid="mock-exam">
       <header className="mk-top">
         <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); leave() }}>Quaera Lab</a>
-        <span className="mk-muted">{forClass ? 'Class test' : sectionId ? 'Section test' : 'Mock exam (beta)'}</span>
+        {sectionId ? <span className="mk-muted">{forClass ? 'Class test' : 'Section test'}</span> : <h1 className="mk-title">Mock exam <span className="mk-muted">(beta)</span></h1>}
         {!sectionId && (
           <span className="mk-courses" role="group" aria-label="Course">
             {COURSES.map((c) => (
@@ -411,11 +411,8 @@ function ListView(p: {
     ...(loaded.pub ? [{ key: PUBLIC_KEY, label: loaded.pub.title, bank: loaded.pub }] : []),
     ...loaded.priv.map((b) => ({ key: bankKey(b.title), label: b.title, bank: b.bank, priv: b })),
   ]
-  const courseName = COURSES.find((c) => c.id === p.course)?.name ?? p.course
   return (
     <>
-      <h1 className="mk-h1">Mock exams: {courseName}</h1>
-      <p className="mk-muted">Pick-one questions in the style of the course exam. Everything stays in this browser.</p>
       {p.missing && <p className="mk-warn" role="alert">{p.missing}</p>}
       {p.resumable && (
         <div className="mk-card mk-resume" data-testid="mock-resume">

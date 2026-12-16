@@ -1,5 +1,5 @@
 // lab.quaera.app/class: the short address (public/class/index.html) and class mode on the exam page (src/ui/ClassPage.tsx).
-// The redirect with its noise, only the lesson's Basic and Core tasks, easiest first, the theory folded, the class test and
+// The /class redirect with its noise (the whole exam page since the course ended), class mode: only the lesson's Basic and Core tasks, easiest first, the theory folded, the class test and
 // class quiz (the class's topics only) after the last task (double clicks), progress shared with the practice, no localStorage, a phone, and the service worker.
 // Screenshots go to $SHOTS when it is set. Run with its own E2E_PORT.
 import { mkdirSync } from 'node:fs'
@@ -54,15 +54,25 @@ async function onClassPage(page: Page) {
   await expect(page.getByTestId('step-title')).toHaveText(new RegExp(`^Class (tasks · \\d+ / ${COUNT}|test)$`))
 }
 
+const CLASS = '/#practice=exam&class=1'
+
 test.describe('class mode', () => {
   test.use({ viewport: { width: 1093, height: 614 }, deviceScaleFactor: 1.25 }) // a 1366×768 laptop at 125%
 
-  test('/class, /class/ and noise all land on the first task; theory folded; only the lesson, easiest first', async ({ page }) => {
-    const errors = errorsOf(page)
+  // the course is over: the short address opens the whole exam page (public/class/index.html); class mode is at `&class=1`
+  test('/class, /class/ and noise all land on the whole exam page', async ({ page }) => {
     for (const path of ['/class', '/class/', '/class/index.html', '/class?utm_source=slide&x=1', '/class/#something', '/class/?a=b#practice=sql']) {
       await page.goto(path)
-      await onClassPage(page)
+      await expect(page).toHaveURL(/\/#practice=exam$/)
+      await expect(page.getByTestId('sql-practice')).toBeVisible()
+      await expect(classPage(page)).toHaveCount(0)
     }
+  })
+
+  test('class mode: the first task; theory folded; only the lesson, easiest first', async ({ page }) => {
+    const errors = errorsOf(page)
+    await page.goto(CLASS)
+    await onClassPage(page)
     await shot(page, 'class-first-1366x768-125')
     await expect(page.getByTestId('sql-practice')).toHaveCount(0)
     await expect(page.getByTestId('class-theory')).toHaveCount(0)
@@ -148,7 +158,7 @@ test.describe('class mode', () => {
   test('a task of the class runs as soon as the engine is up, however early the page opened', async ({ page }) => {
     const errors = errorsOf(page)
     const n = TASKS.findIndex((t) => !t.choice && !t.writes && !t.prints)
-    await page.goto('/class') // the page is up before DuckDB: the buttons wait for it, then work
+    await page.goto(CLASS) // the page is up before DuckDB: the buttons wait for it, then work
     await onClassPage(page)
     if (n >= 0) await page.getByRole('group', { name: 'Tasks in this section' }).getByRole('button').nth(n).click()
     await expect(page.getByTestId('restore-tables')).toBeEnabled()
@@ -165,7 +175,7 @@ test.describe('class mode', () => {
   test('the Test button, the class test and Back to the class; a double click makes one room', async ({ page, context }) => {
     const errors = errorsOf(page)
     const server = await fakeServer(context)
-    await page.goto('/class')
+    await page.goto(CLASS)
     await onClassPage(page)
     await page.getByTestId('class-to-test').click()
     await expect(page.getByTestId('section-test-card')).toBeVisible()
@@ -187,7 +197,7 @@ test.describe('class mode', () => {
 
   test('the result of the class test links its parts and goes back to the class; the mock list does not offer it', async ({ page }) => {
     const errors = errorsOf(page)
-    await page.goto('/class')
+    await page.goto(CLASS)
     await onClassPage(page)
     await page.getByTestId('class-to-test').click()
     await page.getByTestId('section-test-start').click()
@@ -217,7 +227,7 @@ test.describe('class mode', () => {
   for (const width of [1440, 375]) {
     test(`pictures at ${width} px: /class and the start of the class test`, async ({ page }) => {
       await page.setViewportSize({ width, height: width > 500 ? 900 : 812 })
-      await page.goto('/class')
+      await page.goto(CLASS)
       await onClassPage(page)
       await shot(page, `pic-class-${width}`)
       await page.getByTestId('class-to-test').click()
@@ -234,7 +244,7 @@ test.describe('class mode', () => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError') } }))
-    await page.goto('/class')
+    await page.goto(CLASS)
     await onClassPage(page)
     await page.getByTestId('step-next').click()
     await expect(onScreen(page)).toContainText(TASKS[1].title)
@@ -248,7 +258,7 @@ test.describe('class mode', () => {
   for (const width of [360, 375]) {
     test(`a phone, ${width} px: nothing sticks out`, async ({ page }) => {
       await page.setViewportSize({ width, height: 740 })
-      await page.goto('/class')
+      await page.goto(CLASS)
       await onClassPage(page)
       const widest = () => classPage(page).evaluate((root) => Math.max(...[...root.querySelectorAll('header *, .ps-head *, .class-theory-off *, .ps-task:not([hidden]) > *, .ps-finish *')].map((el) => el.getBoundingClientRect().right)))
       expect(await widest()).toBeLessThanOrEqual(width + 1)
@@ -277,13 +287,13 @@ test.describe('class address with the service worker (installed app, a laptop th
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
     await page.reload() // now under the worker
     await page.goto('/class/?from=slide')
-    await onClassPage(page)
-    await page.goto('/class')
+    await expect(page).toHaveURL(/\/#practice=exam$/)
+    await page.goto(CLASS)
     await onClassPage(page)
     test.skip(browserName !== 'chromium', 'offline with a service worker: only Chromium emulates it faithfully')
     await context.setOffline(true)
     await page.goto('/class/')
-    await onClassPage(page)
+    await expect(page).toHaveURL(/\/#practice=exam$/)
     await context.setOffline(false)
   })
 })

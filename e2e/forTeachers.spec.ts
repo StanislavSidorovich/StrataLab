@@ -14,7 +14,7 @@ async function shot(page: Page, name: string) {
 
 /** What each link must open (a test id, or text=…); a link with no entry fails the test. `class/` is added by the class page's own branch. */
 const OPENS: Record<string, string | null> = {
-  '../class/': null,
+  '../#practice=exam&class=1': 'class-practice',
   '../#practice=exam&task=ex7-fix-one-row': 'sql-practice',
   '../#practice=exam&section=procedures&test=1': 'mock-attempt',
   '../#practice=exam&at=procedures-trigger-basics&deeper=procedures-4-inserted-deleted': 'sql-practice',

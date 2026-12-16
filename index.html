@@ -10,7 +10,7 @@
     <title>Quaera Lab</title>
     <script>
       // lab.quaera.app/class without the slash: a server that answers it with this page instead of class/index.html.
-      if (/\/class$/i.test(location.pathname)) location.replace(location.pathname.slice(0, -5) + '#practice=exam&class=1')
+      if (/\/class$/i.test(location.pathname)) location.replace(location.pathname.slice(0, -5) + '#practice=exam') // the course is over; as in public/class/index.html
     </script>
     <meta name="description" content="Practise SQL in the browser on your own CSV and Excel files: drop a file, write a JOIN. Free, no install, your data never leaves the browser." />
     <meta property="og:type" content="website" />

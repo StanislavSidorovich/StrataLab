@@ -221,6 +221,62 @@ test.describe('class quiz', () => {
   })
 })
 
+test.describe('class quiz: the slide and the way out', () => {
+  test.use({ viewport: { width: 1366, height: 768 } })
+
+  test('long SQL is a block with a clause per line, and every slide fits', async ({ context, page }) => {
+    const errors = errorsOf(page)
+    await fakeServer(context)
+    page.on('dialog', (d) => void d.accept()) // the second section's pack replaces the first
+    let blocks = 0
+    for (const id of ['joins', 'group-by']) {
+      await page.goto(`/#mock=dbms&exam=sect-${id}&seed=1`)
+      await page.getByTestId('section-test-class').click()
+      await expect(page.getByTestId('lesson-position')).toContainText('of 8')
+      for (let q = 1; q <= 7; q++) {
+        await expect(page.getByTestId('lesson-position')).toContainText(`${q} of 8`)
+        const queries = page.getByTestId('opt-query')
+        if (await queries.count()) {
+          blocks += await queries.count()
+          for (const t of await queries.allInnerTexts()) if (t.startsWith('SELECT')) expect(t.split('\n').length).toBeGreaterThan(1)
+          await expect(queries.first().locator('.tok-keyword').first()).toBeVisible()
+        }
+        await page.waitForTimeout(600) // the fit settles
+        await shot(page, `quiz-${id}-${q}`)
+        const over = await page.getByTestId('lesson-fit').evaluate((el) => el.getBoundingClientRect().bottom - window.innerHeight)
+        expect.soft(over, `${id} question ${q} runs past the window`).toBeLessThanOrEqual(0)
+        await page.keyboard.press('ArrowRight')
+      }
+    }
+    expect(blocks).toBeGreaterThan(3)
+    expect(errors).toEqual([])
+  })
+
+  test('Exit lesson goes back to the section; a quiz link opened directly goes to the exam page', async ({ context, page }) => {
+    const errors = errorsOf(page)
+    await fakeServer(context)
+    await page.goto('/#practice=exam&at=procedures-trigger-rules')
+    await page.getByTestId('section-test-card').getByTestId('section-test-class').click()
+    await expect(page.getByTestId('lesson-position')).toBeVisible()
+    await page.reload() // the way back survives a reload (the pack stays open for the tab)
+    const exit = page.getByRole('button', { name: 'Exit lesson' })
+    await expect(exit).toHaveAttribute('title', 'Back to the topics')
+    await exit.click()
+    await expect(page).toHaveURL(/#practice=exam&at=procedures-trigger-rules$/)
+    await expect(page.getByTestId('sql-practice')).toBeVisible()
+    await expect(page.getByTestId('section-test-card')).toBeVisible()
+    // the same link with nothing noted
+    await page.getByTestId('section-test-card').getByTestId('section-test-class').click()
+    await expect(page.getByTestId('lesson-position')).toBeVisible()
+    await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('stratalab.quizReturn.')).forEach((k) => sessionStorage.removeItem(k)))
+    await page.reload()
+    await page.getByRole('button', { name: 'Exit lesson' }).click()
+    await expect(page).toHaveURL(/#practice=exam$/)
+    await expect(page.getByTestId('sql-practice')).toBeVisible()
+    expect(errors).toEqual([])
+  })
+})
+
 test.describe('every section', () => {
   test.use({ viewport: { width: 1366, height: 768 } })
   const SECTIONS = ['select-null', 'joins', 'subqueries', 'group-by', 'change', 'constraints', 'procedures', 'triggers-views']

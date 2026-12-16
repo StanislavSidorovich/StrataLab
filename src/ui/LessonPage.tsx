@@ -40,6 +40,9 @@ import { closePack, openPack, usePack } from './lessonPackStore'
 import { openCourseScript } from './CourseScriptDialog'
 import { PHONE_MAX_WIDTH, boardZoom } from '../core/boardZoom'
 import { takeLessonOrigin } from './lessonOrigin'
+import { quizReturnFor } from './quizReturn'
+import { clauseLines, optionSql, stemSql } from '../core/sqlSlide'
+import { SqlCode } from './SqlCode'
 import { packTablesLoaded, packTablesNeeded, questionTables } from '../core/packSchema'
 import { LabModel, PackSchema, usePackCards } from './PackSchema'
 import { currentPack } from './lessonPackStore'
@@ -186,7 +189,22 @@ export function LessonPage() {
     history.replaceState(null, '', location.pathname + location.search + planHash(location.hash, items, at))
     setHash(location.hash)
   }, [])
+  // a section test's class quiz goes back to its section (or the class), not to the lesson plan page
+  const quizBack = running && plan ? quizReturnFor(plan.items) : null
+  const leaveFor = (target: string) => {
+    const before = location.href
+    history.replaceState(null, '', location.pathname + location.search + target)
+    // replaceState fires no hashchange: tell the workbench (its root zoom and pages follow the hash)
+    window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: before, newURL: location.href }))
+    setHash(location.hash)
+    setBoard(false)
+  }
   const exit = () => {
+    if (quizBack) {
+      takeLessonOrigin()
+      useLab.setState({ practiceBook: 'exam', examClass: /[#&]class=1(&|$)/.test(quizBack) })
+      return leaveFor(quizBack)
+    }
     // a running plan goes back to its builder (pack open, the plan's items ticked; the origin stays remembered for the builder's Exit)
     if (running && plan) {
       planBackToBuilder = [...plan.items]
@@ -196,13 +214,7 @@ export function LessonPage() {
       return
     }
     // back to where the lesson was opened from (the exam page, a practice page), else the workbench
-    const from = takeLessonOrigin()
-    const before = location.href
-    history.replaceState(null, '', location.pathname + location.search + (from || hashWithoutLesson(location.hash)))
-    // replaceState fires no hashchange: tell the workbench (its root zoom and pages follow the hash)
-    window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: before, newURL: location.href }))
-    setHash(location.hash)
-    setBoard(false)
+    leaveFor(takeLessonOrigin() || hashWithoutLesson(location.hash))
   }
   // A plan runs on the projector: larger text, Lab's own frame hidden (the switch stays, the teacher may turn it off).
   useEffect(() => {
@@ -392,7 +404,7 @@ export function LessonPage() {
               }}
             />
           )}
-          <button className="btn btn-ghost" onClick={exit} title={running ? 'Back to the lesson plan (the pack stays open, the plan stays ticked)' : 'Back to the page the lesson was opened from (the workbench when none)'}>
+          <button className="btn btn-ghost" onClick={exit} title={quizBack ? 'Back to the topics' : running ? 'Back to the lesson plan (the pack stays open, the plan stays ticked)' : 'Back to the page the lesson was opened from (the workbench when none)'}>
             Exit lesson
           </button>
         </div>
@@ -1138,7 +1150,7 @@ function QuizView({ qkey, crumb, question, options, why, item, nav, tables, answ
       >
         {!revealed ? (
           <FitContext.Provider value={fit.api}>
-          <div ref={fit.box} className="lesson-fit" style={{ '--fit': fit.scale } as CSSProperties} data-fit={fit.scale} data-fit-last={fit.last || undefined} data-testid="lesson-fit">
+          <div ref={fit.box} className={`lesson-fit${item.kind === 'p' ? (question.length > 140 ? ' lesson-fit-pack lesson-fit-long' : ' lesson-fit-pack') : ''}`} style={{ '--fit': fit.scale } as CSSProperties} data-fit={fit.scale} data-fit-last={fit.last || undefined} data-testid="lesson-fit">
             <div className="lesson-q">
               <Stem text={question} />
             </div>
@@ -1271,20 +1283,28 @@ function VoteBody({ children, status }: { children: ReactNode; /** the vote coun
   )
 }
 
+/** A query as its own block on the slide: one clause per line, coloured like the editor. */
+function QueryBlock({ sql, className, testid }: { sql: string; className: string; testid?: string }) {
+  return (
+    <pre className={`mono ${className}`} data-testid={testid}>
+      <SqlCode code={clauseLines(sql)} />
+    </pre>
+  )
+}
+
 /**
  * A question's text: its line breaks kept, the lines that read as SQL in one code block (a short query in a pack question keeps the
- * shape it was written in), the rest as running text with `code` in backticks.
+ * shape it was written in), a long query inside a sentence taken out into a block of its own, the rest as running text with
+ * `code` in backticks.
  */
 function Stem({ text }: { text: string }) {
-  const parts = stemParts(text)
+  const parts = stemParts(text).flatMap((p) => (p.kind === 'code' ? [p] : stemSql(p.text).map((s) => ({ kind: s.kind === 'sql' ? ('code' as const) : ('text' as const), text: s.text }))))
   if (parts.length === 1 && parts[0].kind === 'text') return <Prose text={parts[0].text} />
   return (
     <>
       {parts.map((p, i) =>
         p.kind === 'code' ? (
-          <pre key={i} className="mono lesson-q-code" data-testid="stem-code">
-            {p.text}
-          </pre>
+          <QueryBlock key={i} sql={p.text} className="lesson-q-code" testid="stem-code" />
         ) : (
           <span key={i} className="lesson-q-line">
             <Prose text={p.text} />
@@ -1312,6 +1332,8 @@ function OptionBody({ option: o, answer = false }: { option: QuizOption; /** on 
       </pre>
     )
   }
+  const query = !o.sql ? optionSql(o.text) : null
+  if (query) return <QueryBlock sql={query} className="lesson-opt-query" testid="opt-query" />
   return (
     <>
       {o.code ? (
@@ -1332,6 +1354,7 @@ function OptionBody({ option: o, answer = false }: { option: QuizOption; /** on 
  */
 function OptionCard({ option: o, picked, onChoose, line = false, share, rightSql }: { option: QuizOption; picked: boolean; onChoose: (o: QuizOption) => void; line?: boolean; /** this option's votes, when anyone voted */ share?: HandShare; /** a wrong line that is a whole query shows only how it differs from this one */ rightSql?: string }) {
   const label = o.text === o.sql ? o.text.replace(/\s+/g, ' ') : o.text
+  const query = !o.sql ? optionSql(o.text) : null
   const mono = o.code || o.text === o.sql || !!sqlAround(o.sql, o.text)
   const diff = line && rightSql && o.sql && o.text === o.sql ? queryDiff(rightSql, o.sql) : null
   return (
@@ -1366,6 +1389,10 @@ function OptionCard({ option: o, picked, onChoose, line = false, share, rightSql
                   <b aria-label="with">+</b> {l}
                 </span>
               ))}
+            </span>
+          ) : query ? (
+            <span className="lesson-line-label mono">
+              <SqlCode code={query} />
             </span>
           ) : (
             <span className={`lesson-line-label${mono ? ' mono' : ''}`} title={o.sql && o.sql !== label ? o.sql : undefined}>

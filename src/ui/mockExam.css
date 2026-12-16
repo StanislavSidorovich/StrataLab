@@ -5,6 +5,8 @@
 .mk-top { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
 .mk-brand { font-weight: 700; color: var(--accent); text-decoration: none; }
 .mk-close { margin-left: auto; padding: 4px 8px; min-height: 0; }
+.mk-title { font-size: 15px; font-weight: 700; margin: 0; }
+@media (max-width: 420px) { .mk-top { gap: 8px; padding-inline: 10px; } .mk-title .mk-muted, .mk-brand { display: none; } }
 .mk-courses { display: inline-flex; gap: 4px; }
 .mk-course { padding: 2px 10px; border: 1px solid var(--line); border-radius: 99px; color: var(--text); text-decoration: none; font-size: 13px; }
 .mk-course[aria-current='page'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
@@ -137,8 +139,11 @@
 .mk-sectionbar p { margin: 0.5rem 0 0; }
 .mk-rv-q { font-size: 0.9rem; margin: 0.4rem 0 0; }
 
-/* the start card: three one-click papers, the topic filter under them */
-.mk-start { margin: 12px 0 4px; }
+/* the start card: step 1, the topic filter; step 2, three one-click papers */
+.mk-step { font-size: 16px; margin: 0; }
+.mk-step span { font-weight: 400; color: var(--muted); font-size: 13px; }
+.mk-step2 { margin: 16px 0 8px; }
+.mk-start { margin: 0 0 4px; }
 .mk-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .mk-preset { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 14px; border: 2px solid var(--accent); border-radius: 12px; background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
 .mk-preset:hover:not(:disabled) { background: var(--accent-soft); }
@@ -146,7 +151,8 @@
 .mk-preset b { font-size: 18px; color: var(--accent); }
 .mk-preset-go { margin-top: auto; align-self: stretch; text-align: center; padding: 5px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .mk-preset-last { font-size: 11px; font-weight: 600; color: var(--muted); }
-.mk-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.mk-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mk-pickhint { flex-basis: 100%; margin: 0; }
 .mk-pick .mk-btn[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
 .mk-pick label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .mk-units { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 12px; margin-top: 8px; }

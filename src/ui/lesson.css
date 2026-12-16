@@ -439,8 +439,8 @@
    wraps its long lines. The slide first steps its text down (useFitScreen); only at its smallest step does a block taller than 40% of
    the window scroll inside itself, so the slide still fits one screen. */
 .lesson-q-line { display: block; white-space: pre-wrap; }
-.lesson-q-code { margin: 6px 0; padding: 6px 12px; border-radius: 6px; background: var(--panel-2); font-size: 20px; font-weight: 500; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; }
-.lesson-fit .lesson-q-code { font-size: calc(20px * var(--fit, 1)); }
+.lesson-q-code { margin: 6px 0; padding: 6px 12px; border-radius: 6px; background: var(--panel-2); font-size: 17px; font-weight: 500; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; }
+.lesson-fit .lesson-q-code { font-size: calc(17px * var(--fit, 1)); }
 .lesson-fit[data-fit-last] .lesson-q-code { max-height: 40vh; }
 .lesson-revealed .lesson-q-small .lesson-q-code { font-size: calc(13px * var(--fit, 1)); margin: 4px 0; padding: 4px 10px; max-height: 40vh; }
 @media (max-width: 760px) { .lesson-q-code { font-size: 15px; } }
@@ -478,3 +478,23 @@
   .lesson-planbox { position: static; box-shadow: none; }
   .lesson-ready { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 }
+
+/* Pack questions (the section tests' class quiz): their sentences run long, so they are set a step smaller, their queries smaller still. */
+.lesson-fit-pack .lesson-q { font-size: calc(21px * var(--fit, 1)); }
+.lesson-fit-long .lesson-q { font-size: calc(18px * var(--fit, 1)); font-weight: 600; }
+.lesson-fit-pack .lesson-q-code { font-size: calc(14px * var(--fit, 1)); font-weight: 400; }
+.lesson-opt .lesson-opt-query { font-size: calc(13px * var(--fit, 1)); line-height: 1.4; }
+@media (max-width: 760px) { .lesson-fit-pack .lesson-q { font-size: 17px; } }
+/* token colours as in the editor: CodeMirror's default highlight style, One Dark on a dark slide */
+.sql-code { font-family: inherit; }
+.sql-code .tok-keyword { color: #708; }
+.sql-code .tok-string, .sql-code .tok-string2 { color: #a11; }
+.sql-code .tok-number { color: #164; }
+.sql-code .tok-bool, .sql-code .tok-atom { color: #219; }
+.sql-code .tok-comment { color: #940; }
+.sql-code .tok-typeName { color: #085; }
+.dark .sql-code .tok-keyword { color: #c678dd; }
+.dark .sql-code .tok-string, .dark .sql-code .tok-string2 { color: #98c379; }
+.dark .sql-code .tok-number, .dark .sql-code .tok-bool, .dark .sql-code .tok-atom { color: #d19a66; }
+.dark .sql-code .tok-comment { color: #7d8799; }
+.dark .sql-code .tok-typeName { color: #e5c07b; }
