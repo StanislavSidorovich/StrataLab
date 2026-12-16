@@ -5,6 +5,8 @@
   .ps-grid[data-theory='off'] > .class-theory-off { grid-column: 1; grid-row: 1 / 3; align-self: start; }
 }
 .class-theory-btn { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+/* folded: filled with the accent colour, so it is found from the back of the room */
+.class-theory-open { font-size: 15px; font-weight: 700; padding: 10px 14px; box-shadow: 0 0 0 3px var(--accent-soft); }
 @media (max-width: 767px) {
-  .class-theory-btn { min-height: 40px; }
+  .class-theory-btn, .class-theory-open { min-height: 44px; }
 }

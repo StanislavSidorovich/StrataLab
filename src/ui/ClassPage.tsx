@@ -12,7 +12,7 @@ import { SectionTestCard } from './SectionTestCard'
 import { setClassOrigin } from './classOrigin'
 import { Menu, type MenuItem } from './Menu'
 import { openPracticeBook, useLab } from './store'
-import { classHash, classSteps, classTaskFromHash } from '../core/classLesson'
+import { classHash, classSteps, classTaskFromHash, classTheory } from '../core/classLesson'
 import { newTermsOf } from '../core/terms'
 import { exampleAnchor, noteAnchor, type TermIntro } from '../core/practiceIndex'
 import { testSectionOf } from '../core/sectionTest'
@@ -112,14 +112,15 @@ export function ClassPage({ base }: { base: BookEngine }) {
     else location.hash = `#practice=exam&task=${id}`
   }
 
-  const theoryBlocks = current?.theory.map((i) => {
-    const s = current.section
+  const card = classTheory(steps, index)
+  const inCard = (s: PracticeSection, i: number) => card.some((c) => c.section === s && c.index === i)
+  const theoryBlocks = card.map(({ section: s, index: i }) => {
     const b = s.blocks[i]
     const prev = s.blocks[i - 1]
     const after = s.blocks[i + 1]
     // the example of a "New:" note sits inside its callout
-    if (b.kind === 'example' && prev?.kind === 'note' && prev.topic && current.theory.includes(i - 1)) return null
-    if (b.kind === 'note' && b.topic && after?.kind === 'example' && current.theory.includes(i + 1))
+    if (b.kind === 'example' && prev?.kind === 'note' && prev.topic && inCard(s, i - 1)) return null
+    if (b.kind === 'note' && b.topic && after?.kind === 'example' && inCard(s, i + 1))
       return (
         <NoteBlock key={`${s.id}-${i}`} block={b} afterWork={false} anchor={noteAnchor(s.id, i)}>
           <ExampleBlock block={after} marks={newTermsOf(b.text).map((t) => t.needle)} />
@@ -127,6 +128,12 @@ export function ClassPage({ base }: { base: BookEngine }) {
       )
     return <Block key={`${s.id}-${i}`} section={s} block={b} index={i} afterWork={false} onNext={toTask} />
   })
+
+  /** Opening the card shows the short theory; "Go deeper" is a second click, whatever the practice page left open. */
+  const openTheory = () => {
+    for (const id of CLASS_PARTS) useDeeper.getState().setOpen(id, false)
+    setTheory(true)
+  }
 
   return (
     <BookContext.Provider value={engine}>
@@ -174,13 +181,13 @@ export function ClassPage({ base }: { base: BookEngine }) {
                       <BookOpen size={15} /> Hide the theory
                     </button>
                     <h3 className="ps-card-title">{current.section.title}</h3>
-                    {deep && <GoDeeper key={current.section.id} section={deep} taskLabel={taskLabel} onTask={toTask} example={(ex) => <ExampleBlock block={ex} />} />}
                     {theoryBlocks}
+                    {deep && <GoDeeper key={current.section.id} folded section={deep} taskLabel={taskLabel} onTask={toTask} example={(ex) => <ExampleBlock block={ex} />} />}
                   </div>
                 ) : (
                   <div className="class-theory-off">
-                    <button type="button" className="btn class-theory-btn" aria-expanded={false} onClick={() => setTheory(true)} data-testid="theory-toggle">
-                      <BookOpen size={15} /> Need the theory?
+                    <button type="button" className="btn btn-primary class-theory-open" aria-expanded={false} onClick={openTheory} data-testid="theory-toggle">
+                      <BookOpen size={18} /> Need the theory?
                     </button>
                   </div>
                 ))}

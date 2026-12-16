@@ -159,9 +159,9 @@ function StepBody({ step, taskLabel, onTask, example }: { step: DeepStep; taskLa
  * step, Prev / Next. `example` draws a runnable example (the page's own Run component), `taskLabel` names a task for a
  * link and `onTask` goes to it.
  */
-export function GoDeeper({ section, taskLabel, onTask, example }: { section: DeepSection; taskLabel: (id: string) => string | null; onTask: (id: string) => void; example: (ex: PracticeExampleCell) => ReactNode }) {
+export function GoDeeper({ section, taskLabel, onTask, example, folded = false }: { /** starts folded even for a hard topic (class mode) */ folded?: boolean; section: DeepSection; taskLabel: (id: string) => string | null; onTask: (id: string) => void; example: (ex: PracticeExampleCell) => ReactNode }) {
   const id = section.sectionId
-  const [initial] = useState(() => opensFirst(section, readDeeperSeen()))
+  const [initial] = useState(() => !folded && opensFirst(section, readDeeperSeen()))
   const stored = useDeeper((s) => s.open[id])
   const open = stored ?? initial
   const at = Math.min(Math.max(0, useDeeper((s) => s.at[id] ?? 0)), section.steps.length - 1)
@@ -170,8 +170,8 @@ export function GoDeeper({ section, taskLabel, onTask, example }: { section: Dee
   // the first showing: remember the choice for this visit (the cards of a section are made again as the learner moves on), and that it was seen
   useEffect(() => {
     if (stored === undefined) useDeeper.getState().setOpen(id, initial)
-    markDeeperSeen(id)
-  }, [id, initial, stored])
+    if (!folded) markDeeperSeen(id)
+  }, [id, initial, stored, folded])
   // "Read why": bring the block into sight inside the column that scrolls
   useEffect(() => {
     if (focus?.sectionId === id) root.current?.scrollIntoView({ block: 'nearest' })

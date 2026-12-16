@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { classFromHash, classHash, classSteps, classTaskFromHash } from '../src/core/classLesson'
+import { classFromHash, classHash, classSteps, classTaskFromHash, classTheory } from '../src/core/classLesson'
 import { hashWithoutPractice, practiceFromHash } from '../src/core/sqlPractice'
 import { PAGE_SECTIONS } from '../src/data/examPrep'
 import { CLASS_PARTS } from '../src/data/examPrep/classLesson'
@@ -36,5 +36,15 @@ describe('class mode', () => {
     for (const level of ['basic', 'core', 'exam']) expect(tasks.filter((t) => t.level === level).map((t) => t.id)).toEqual(all.filter((t) => t.level === level).map((t) => t.id))
     expect(classSteps([...CLASS_PARTS, CLASS_PARTS[0], 'gone'], PAGE_SECTIONS)).toHaveLength(steps.length)
     expect(classSteps([], PAGE_SECTIONS)).toEqual([])
+  })
+
+  test('every step’s theory card has a note and a worked example', () => {
+    const steps = classSteps(CLASS_PARTS, PAGE_SECTIONS)
+    for (let i = 0; i < steps.length; i++) {
+      const kinds = classTheory(steps, i).map((c) => c.section.blocks[c.index].kind)
+      expect(kinds).toContain('note')
+      expect(kinds).toContain('example')
+    }
+    expect(classTheory(steps, steps.length)).toEqual([])
   })
 })

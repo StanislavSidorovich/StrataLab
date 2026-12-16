@@ -35,3 +35,23 @@ export function classSteps<S extends { id: string; blocks: readonly { kind: stri
   const rank = (s: ClassStep<S>) => RANK[(s.section.blocks[s.task] as { level?: string }).level ?? 'core'] ?? 1
   return steps.sort((a, b) => rank(a) - rank(b)) // stable
 }
+
+/** A note or an example of the class's theory card: the part it is in and its place there. */
+export interface ClassBlock<S> {
+  section: S
+  index: number
+}
+
+/**
+ * The theory card of a step: its own notes and examples. A step with no worked example (most of "Trigger rules") gets the
+ * lesson's first card that has one, in front, so the opened card always starts with a note and an example.
+ */
+export function classTheory<S extends { blocks: readonly { kind: string }[] }>(steps: readonly ClassStep<S>[], n: number): ClassBlock<S>[] {
+  const step = steps[n]
+  if (!step) return []
+  const of = (s: ClassStep<S>): ClassBlock<S>[] => s.theory.map((index) => ({ section: s.section, index }))
+  const worked = (s: ClassStep<S>) => s.theory.some((i) => s.section.blocks[i].kind === 'example')
+  if (worked(step)) return of(step)
+  const main = steps.find(worked)
+  return main ? [...of(main), ...of(step)] : of(step)
+}
