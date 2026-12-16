@@ -109,7 +109,10 @@ test('a phone gets one select with the parts grouped under their section', async
   const select = page.getByLabel('Go to section')
   await expect(select).toHaveValue('procedures-trigger-basics')
   await expect(select.locator('optgroup')).toHaveCount(2)
-  await expect(select.locator('optgroup').first().locator('option')).toHaveCount(4)
+  // four parts, and the test of the whole section after them
+  const first = select.locator('optgroup').first().locator('option')
+  await expect(first).toHaveCount(5)
+  await expect(first.last()).toHaveAttribute('value', 'test:procedures')
   await shot(page, 'sub-7-3-375')
   await select.selectOption('triggers-views-views')
   await expect(head(page)).toContainText('8.4')

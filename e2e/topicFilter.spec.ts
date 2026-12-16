@@ -14,7 +14,7 @@ function watchErrors(page: Page) {
 
 const section = (page: Page, id: string) => page.locator(`#section-${id}`)
 /** The sections on screen, by id. */
-const shown = (page: Page) => page.locator('[data-section]:visible').evaluateAll((els) => els.map((el) => el.getAttribute('data-section')))
+const shown = (page: Page) => page.locator('section[data-section]:visible').evaluateAll((els) => els.map((el) => el.getAttribute('data-section')))
 const counter = (page: Page) => page.getByTestId('practice-counter')
 const item = (page: Page, title: string) => page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: title })
 const EVERY = ['library', 'select-null', 'joins', 'subqueries', 'group-by', 'change', 'constraints', 'procedures-vars', 'procedures-procs', 'procedures-trigger-basics', 'procedures-trigger-rules', 'triggers-views-instead', 'triggers-views-summary', 'triggers-views-cursors', 'triggers-views-views']
@@ -153,9 +153,10 @@ test('a phone with no localStorage: the select filters, nothing reaches past the
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto('/#practice=exam')
   const select = page.getByRole('combobox', { name: 'Go to section' })
+  await expect(select.locator('option[value="test:joins"]')).toHaveText('2 Test this section')
   await select.selectOption('joins')
-  // nothing remembered: the section opens one task per screen
-  await expect(page).toHaveURL(/section=joins&t=1$/)
+  // nothing remembered: the section opens one task per screen, on the first class task (the Basic one, number 6)
+  await expect(page).toHaveURL(/section=joins&t=6$/)
   await expect.poll(() => shown(page)).toEqual(['joins'])
   const wide = await page.getByTestId('sql-practice').evaluate((root) => Math.max(...[...root.querySelectorAll('*')].map((el) => el.getBoundingClientRect().right)))
   expect(wide).toBeLessThanOrEqual(376)

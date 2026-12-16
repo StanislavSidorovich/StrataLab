@@ -10,6 +10,10 @@ import { tasksOf } from '../src/data/practiceBook'
 /** the tasks of the section most walks use, as the book has them, and the place of the one they solve */
 const JOIN_TASKS = tasksOf(JOINS).map((t) => t.id)
 const FIX = JOIN_TASKS.indexOf('ex2-fix-left-join') + 1
+// One by one walks the class tasks first (Basic, then Core), then the at-home ones (Exam+); a task keeps its number.
+const WALK = [6, 11, 1, 2, 5, 9, 10, 12, 3, 4, 7, 8]
+const FIRST = WALK[0]
+const LAST = WALK[WALK.length - 1]
 
 function watchErrors(page: Page) {
   const errors: string[] = []
@@ -24,7 +28,7 @@ const title = (page: Page) => page.getByTestId('step-title')
 const next = (page: Page) => page.getByTestId('step-next')
 const prev = (page: Page) => page.getByTestId('step-prev')
 const card = (page: Page) => page.getByTestId('topic-card')
-const chip = (page: Page, n: number) => page.getByRole('group', { name: 'Tasks in this section' }).getByRole('button', { name: new RegExp(`^Task ${n}(,|$)`) })
+const chip = (page: Page, n: number) => page.getByTestId('step-header').getByRole('button', { name: new RegExp(`^Task ${n}(,|$)`) })
 const tasks = (page: Page) => page.locator('[id^="task-"]:visible')
 const item = (page: Page, name: string) => page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name })
 /** How far the practice page scrolls: 0 when all of it is on screen. */
@@ -42,16 +46,19 @@ test.use({ viewport: { width: 1366, height: 768 } })
 test('two columns: the topic card stays while the tasks that share it change; chips, Prev, Next, Alt+arrows, the address', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.goto('/#practice=exam&at=joins')
-  await expect(title(page)).toHaveText(/^JOINs · 1 \/ \d+$/)
-  const total = Number((await title(page).innerText()).split('/')[1])
-  await expect(page).toHaveURL(/#practice=exam&section=joins&t=1$/)
+  await expect(title(page)).toHaveText(new RegExp(`^JOINs · ${FIRST} / \\d+$`))
+  const total = Number((await title(page).innerText()).split('/').pop())
+  await expect(page).toHaveURL(new RegExp(`#practice=exam&section=joins&t=${FIRST}$`))
   await expect(page.getByTestId('step-solved')).toHaveText(`0 of ${total} solved`)
-  await expect(page.getByRole('group', { name: 'Tasks in this section' }).getByRole('button')).toHaveCount(total)
+  // the numbers in two groups, in the order they are walked: 8 in class with the Basic ones first, 4 at home
+  await expect(page.getByRole('group', { name: 'In class' }).locator('.ps-chip')).toHaveText(WALK.slice(0, 8).map(String))
+  await expect(page.getByRole('group', { name: 'At home' }).locator('.ps-chip')).toHaveText(WALK.slice(8).map(String))
+  await expect(page.locator('.ps-chip:visible')).toHaveCount(total)
   await expect(tasks(page)).toHaveCount(1)
   await expect(prev(page)).toBeDisabled()
   // the card: the section, its note and an example to run, to the left of the task, both on screen
   await expect(card(page)).toContainText('JOINs')
-  await expect(card(page).locator('#example-ex-join-left')).toBeVisible()
+  await expect(card(page).locator('#example-ex-join-self')).toBeVisible()
   await expect(page.getByTestId('show-example')).toBeHidden()
   const left = (await card(page).boundingBox())!
   const right = (await tasks(page).boundingBox())!
@@ -62,19 +69,22 @@ test('two columns: the topic card stays while the tasks that share it change; ch
 
   // a double click is one step; tasks under the same note share the card, so it holds still
   await next(page).dblclick()
-  await expect(title(page)).toContainText('· 2 /')
-  await expect(page).toHaveURL(/section=joins&t=2$/)
+  await expect(title(page)).toContainText('· 11 /')
+  await expect(page).toHaveURL(/section=joins&t=11$/)
   await expect(tasks(page)).toHaveCount(1)
+  await expect(card(page).locator('#example-ex-join-full')).toBeVisible()
+  await next(page).click()
+  await expect(title(page)).toContainText('· 1 /')
   await expect(card(page).locator('#example-ex-join-left')).toBeVisible()
   await next(page).click()
-  await expect(title(page)).toContainText('· 3 /')
-  await expect(card(page).locator('#example-ex-join-count')).toBeVisible()
-  await next(page).click()
-  await expect(title(page)).toContainText('· 4 /')
-  await expect(card(page).locator('#example-ex-join-count')).toBeVisible()
-  await prev(page).click()
-  await prev(page).click()
   await expect(title(page)).toContainText('· 2 /')
+  await expect(card(page).locator('#example-ex-join-left')).toBeVisible()
+  await next(page).click()
+  await expect(title(page)).toContainText('· 5 /')
+  await expect(card(page).locator('#example-ex-join-count')).toBeVisible()
+  await prev(page).click()
+  await prev(page).click()
+  await expect(title(page)).toContainText('· 1 /')
 
   // a number jumps to its task
   await chip(page, 5).click()
@@ -91,13 +101,16 @@ test('two columns: the topic card stays while the tasks that share it change; ch
   await expect(title(page)).toContainText('· 2 /')
   await page.keyboard.press('Alt+ArrowLeft')
   await expect(title(page)).toContainText('· 1 /')
+  // nothing before the first task of the walk
+  await chip(page, FIRST).click()
+  await expect(prev(page)).toBeDisabled()
   await page.keyboard.press('Alt+ArrowLeft')
-  await expect(page).toHaveURL(/section=joins&t=1$/)
+  await expect(page).toHaveURL(new RegExp(`section=joins&t=${FIRST}$`))
 
   // a reload keeps the step
   await next(page).click()
   await page.reload()
-  await expect(title(page)).toContainText('· 2 /')
+  await expect(title(page)).toContainText('· 11 /')
 
   // old links, and a number past the end
   await chip(page, 1).click()
@@ -146,9 +159,9 @@ test('Check counts once; the list and back; the card after the last task', async
   await expect(tasks(page)).toHaveCount(1)
 
   // past the last task: the card, then the next section
-  const total = Number((await title(page).innerText()).split('/')[1])
-  await page.evaluate((t) => (location.hash = `#practice=exam&section=joins&t=${t}`), total)
-  await expect(title(page)).toHaveText(`JOINs · ${total} / ${total}`)
+  const total = Number((await title(page).innerText()).split('/').pop())
+  await page.evaluate((t) => (location.hash = `#practice=exam&section=joins&t=${t}`), LAST)
+  await expect(title(page)).toHaveText(`JOINs · ${LAST} / ${total}`)
   await next(page).click()
   const finish = page.getByTestId('step-finish')
   await expect(finish).toContainText(`End of the section: 1 of ${total} solved`)
@@ -159,7 +172,7 @@ test('Check counts once; the list and back; the card after the last task', async
 
   // on to the next section: one solved of two asked for, and nothing holds the learner back
   await finish.getByTestId('finish-next-section').click()
-  await expect(title(page)).toContainText('Subqueries · 1 /')
+  await expect(title(page)).toContainText(/Subqueries · \d+ \//)
   await expect(page.getByTestId('lock-in-tip')).toContainText('Tip: solve 2 here before moving on · 0/2')
   expectNoErrors()
 })
@@ -168,14 +181,14 @@ test('with every task solved the card says the section is done', async ({ page }
   const expectNoErrors = watchErrors(page)
   const n = JOIN_TASKS.length
   await page.addInitScript((ids) => localStorage.setItem('stratalab.exam-practice.v1', JSON.stringify({ solved: ids })), JOIN_TASKS)
-  await page.goto(`/#practice=exam&section=joins&t=${n}`)
+  await page.goto(`/#practice=exam&section=joins&t=${LAST}`)
   await expect(page.getByTestId('step-solved')).toHaveText(`${n} of ${n} solved`)
   await next(page).click()
   await expect(page.getByTestId('step-finish')).toContainText(`Section done: ${n} / ${n}`)
   await shot(page, 'step-finish')
   await page.getByTestId('finish-next-section').click()
   // the next section is not started: its own line says so, and the finished one has none
-  await expect(title(page)).toContainText('Subqueries · 1 /')
+  await expect(title(page)).toContainText(/Subqueries · \d+ \//)
   await expect(page.getByTestId('lock-in-tip')).toHaveText(/· 0\/2$/)
   expectNoErrors()
 })
@@ -282,13 +295,18 @@ test('on 1366x768 the page never scrolls, whichever task of the book is shown', 
   let seen = 0
   await page.goto('/#practice=exam')
   await expect(page.locator('#section-library')).toBeVisible()
-  const ids = await page.locator('[data-section]').evaluateAll((els) => els.map((el) => el.getAttribute('data-section')!))
+  const ids = await page.locator('section[data-section]').evaluateAll((els) => els.map((el) => el.getAttribute('data-section')!))
   for (const id of ids.filter((x) => x !== 'library')) {
     await page.goto(`/#practice=exam&section=${id}&t=1`)
     await expect(title(page)).toContainText('· 1 /')
-    const total = Number((await title(page).innerText()).split('/')[1])
+    const total = Number((await title(page).innerText()).split('/').pop())
+    // the numbers in the order they are walked, starting at the first of them
+    const chips = page.locator('.ps-chip:visible')
+    const walk = (await chips.allInnerTexts()).map(Number)
+    expect(walk).toHaveLength(total)
+    await chips.first().click()
     for (let t = 1; t <= total; t++) {
-      await expect(title(page)).toContainText(`· ${t} / ${total}`)
+      await expect(title(page)).toContainText(`· ${walk[t - 1]} / ${total}`)
       await expect(tasks(page)).toHaveCount(1)
       // a part with one task has no Next, only the way to the next part
       await expect(total === 1 ? page.getByTestId('step-next-section') : next(page)).toBeInViewport()
@@ -327,7 +345,7 @@ test('a phone with no localStorage: one column, the example on request, no note 
   })
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto('/#practice=exam&at=joins')
-  await expect(title(page)).toContainText('JOINs · 1 /')
+  await expect(title(page)).toContainText(`JOINs · ${FIRST} /`)
   const wide = () => page.getByTestId('sql-practice').evaluate((root) => Math.max(...[...root.querySelectorAll('[data-section] *')].filter((el) => !el.closest('.cm-editor, pre, .overflow-x-auto, .rc-scroll')).map((el) => el.getBoundingClientRect().right)))
   expect(await wide()).toBeLessThanOrEqual(376)
   await expect(card(page)).toBeHidden()
@@ -441,10 +459,10 @@ test('the big button continues in the section touched last, and opens that task'
   await expect(title(page)).toContainText('JOINs')
   await page.getByRole('button', { name: 'All topics' }).first().click()
   const big = page.getByTestId('continue-big')
-  await expect(big).toHaveText(/^Continue: section \d+, task 2\s*$/)
+  await expect(big).toHaveText(new RegExp(`^Continue: section \\d+, task ${FIRST}\\s*$`))
   await big.click()
   await expect(title(page)).toContainText('JOINs')
-  await expect(title(page)).toContainText('· 2 /')
+  await expect(title(page)).toContainText(`· ${FIRST} /`)
   expectNoErrors()
 })
 

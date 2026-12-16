@@ -72,7 +72,8 @@ test('Continue goes back to the last practice and its section; a course page sho
   const cont = menu(page, 'Courses').getByRole('menuitem', { name: /^Continue:/ })
   await expect(cont).toHaveText(/^Continue: Database Development \(T-SQL\) · JOINs 0\/\d+$/)
   await cont.click()
-  await expect(page).toHaveURL(/#practice=exam&section=joins&t=1$/)
+  // the section opens on its first class task, number 6
+  await expect(page).toHaveURL(/#practice=exam&section=joins&t=6$/)
   await expect(page.getByTestId('step-title')).toContainText('JOINs')
   // a skill practice shows it under Practice
   await page.goto('/#practice=sql')
