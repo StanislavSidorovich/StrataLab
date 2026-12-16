@@ -1,0 +1,64 @@
+// The walk page for teachers (public/for-teachers/): it loads with its pictures, every "Try it" link opens a real page of
+// the site, a phone width does not scroll sideways, and there are no em dashes. SHOTS=<dir> saves full-page pictures.
+import { mkdirSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+
+test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1')))
+
+async function shot(page: Page, name: string) {
+  const dir = process.env.SHOTS
+  if (!dir) return
+  mkdirSync(dir, { recursive: true })
+  await page.screenshot({ path: `${dir}/${name}.png`, fullPage: true })
+}
+
+/** What each link must open (a test id, or text=…); a link with no entry fails the test. `class/` is added by the class page's own branch. */
+const OPENS: Record<string, string | null> = {
+  '../class/': null,
+  '../#practice=exam&task=ex7-fix-one-row': 'sql-practice',
+  '../#practice=exam&section=procedures&test=1': 'mock-attempt',
+  '../#practice=exam&at=procedures-trigger-basics&deeper=procedures-4-inserted-deleted': 'sql-practice',
+  '../#mock=dbms': 'mock-exam',
+  '../#sqlserver=check': 'sqlserver-page',
+  '../#course=dm': 'text=Study cards and self-check questions',
+  '../#course=dm&gen=scaling&seed=7': 'text=z-score and min-max scaling',
+  '../#mock=dm': 'mock-exam',
+}
+
+async function load(page: Page) {
+  await page.goto('/for-teachers/')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Find the gap the same day')
+  const imgs = page.locator('img')
+  for (const img of await imgs.all()) {
+    await img.scrollIntoViewIfNeeded()
+    await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true)
+    expect((await img.getAttribute('alt'))!.length).toBeGreaterThan(10)
+  }
+  await page.evaluate(() => window.scrollTo(0, 0))
+}
+
+test('loads with its pictures and every Try it link opens its page', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await load(page)
+  await shot(page, 'for-teachers-1366')
+  expect(await page.locator('body').innerText()).not.toContain('—')
+  const hrefs = await page.locator('a.try').evaluateAll((l) => l.map((a) => a.getAttribute('href')!))
+  expect([...hrefs].sort()).toEqual(Object.keys(OPENS).sort())
+  for (const href of hrefs) {
+    const id = OPENS[href]
+    if (!id) continue
+    await page.goto('about:blank')
+    await page.goto(new URL(href, new URL('/for-teachers/', test.info().project.use.baseURL)).toString())
+    await expect(id.startsWith('text=') ? page.getByText(id.slice(5)).first() : page.getByTestId(id).first(), href).toBeVisible()
+  }
+})
+
+for (const [name, width, scheme] of [['375', 375, 'light'], ['375-dark', 375, 'dark']] as const) {
+  test(`a phone width, ${scheme}: no sideways scroll`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.setViewportSize({ width, height: 800 })
+    await load(page)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await shot(page, `for-teachers-${name}`)
+  })
+}

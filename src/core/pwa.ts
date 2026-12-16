@@ -4,7 +4,7 @@
 
 /** Files fetched only when a feature needs them: kept after their first download. */
 export const isOnDemand = (path: string) =>
-  /^(pyodide|sqlglot|datasets|duckdb-ext)\//.test(path) || /\.(wasm|data|parquet|whl|zip)$/.test(path) || path === 'third-party-licenses.txt'
+  /^(pyodide|sqlglot|datasets|duckdb-ext|for-teachers)\//.test(path) || /\.(wasm|data|parquet|whl|zip)$/.test(path) || path === 'third-party-licenses.txt'
 
 export interface SwFiles {
   /** Downloaded when the service worker installs: the page, its scripts and styles. */
