@@ -1189,7 +1189,7 @@ function QuizView({ qkey, crumb, question, options, why, item, nav, tables, answ
               <div className="lesson-answer-left">
                 <OptionCard option={rightOpt} picked={pick?.letter === rightOpt.letter} onChoose={choose} share={votes.of(rightOpt.letter)} />
                 <p className="lesson-why">
-                  <b>Why:</b> {why}
+                  <b>Why:</b> <Prose text={why} />
                 </p>
               </div>
               <div className="lesson-answer-result">
@@ -1399,7 +1399,7 @@ function OptionCard({ option: o, picked, onChoose, line = false, share, rightSql
               {label}
             </span>
           )}
-          <span className="lesson-line-why">{o.why}</span>
+          <span className="lesson-line-why">{o.why && <Prose text={o.why} />}</span>
           <ShareBadge share={share} right={o.right} />
         </>
       ) : (
