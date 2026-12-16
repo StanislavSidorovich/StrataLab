@@ -28,7 +28,7 @@ const OPENS: Record<string, string | null> = {
 async function load(page: Page) {
   await page.goto('/for-teachers/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Find the gap the same day')
-  const imgs = page.locator('img')
+  const imgs = page.locator('figure img')
   for (const img of await imgs.all()) {
     await img.scrollIntoViewIfNeeded()
     await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true)
@@ -38,9 +38,15 @@ async function load(page: Page) {
 }
 
 test('loads with its pictures and every Try it link opens its page', async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.setViewportSize({ width: 1920, height: 1080 })
   await load(page)
-  await shot(page, 'for-teachers-1366')
+  await shot(page, 'for-teachers-1920')
+  if (process.env.EXPORT_JPG === '1') {
+    await page.addStyleTag({ content: '.tools { display: none !important; }' })
+    await page.screenshot({ path: 'public/for-teachers/quaera-lab-for-teachers.jpg', fullPage: true, type: 'jpeg', quality: 90 })
+    await page.reload()
+    await load(page)
+  }
   expect(await page.locator('body').innerText()).not.toContain('—')
 
   // Two-column layout on desktop: 1|2, 3|4, 5|next
@@ -64,6 +70,13 @@ test('loads with its pictures and every Try it link opens its page', async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await shot(page, 'for-teachers-1366-120')
   await page.getByRole('button', { name: '100%' }).click()
+
+  // Click-to-zoom lightbox opens full-size screenshot and closes on Escape
+  await page.locator('#class figure img').first().click()
+  await expect(page.locator('#lightbox')).toHaveClass(/open/)
+  await expect(page.locator('#lightbox-img')).toHaveAttribute('src', /class\.webp/)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#lightbox')).not.toHaveClass(/open/)
 
   const hrefs = await page.locator('a.try').evaluateAll((l) => l.map((a) => a.getAttribute('href')!))
   expect([...hrefs].sort()).toEqual(Object.keys(OPENS).sort())
