@@ -129,6 +129,8 @@ test('Check counts once; the list and back; the card after the last task', async
   // the engine first: the editor is made again once the tables are there, and typed text would go to the old one
   await expect(task.getByRole('button', { name: 'Check', exact: true })).toBeEnabled()
   await expect(page.getByTestId('restore-tables')).toBeEnabled()
+  // on a short screen the editor is below the fold of the task's column, and is made only near the screen
+  await task.locator('.task-with-expected').evaluate((e) => e.scrollIntoView())
   await task.locator('.cm-content').click()
   await page.keyboard.press('ControlOrMeta+a')
   await page.keyboard.press('Delete')
@@ -142,7 +144,7 @@ test('Check counts once; the list and back; the card after the last task', async
   await expect(right).toBeVisible()
   await expect(page.getByTestId('step-solved')).toContainText(/^1 of \d+ solved$/)
   await expect(chip(page, FIX)).toHaveAttribute('data-solved', 'true')
-  await expect(chip(page, FIX)).toHaveAccessibleName(`Task ${FIX}, solved`)
+  await expect(chip(page, FIX)).toHaveAccessibleName(`Task ${FIX}, Fix, solved`)
   expect(await overflow(page)).toBeLessThanOrEqual(0)
   await shot(page, 'step-solved')
 
@@ -387,7 +389,8 @@ test('difficulty: a mark under each number, a label by the task, in both views; 
   await page.goto(`/#practice=exam&section=joins&t=${hard}`)
   await expect(page.getByTestId('level-legend')).toHaveText('BasicCoreExam+')
   await expect(page.locator('.ps-chip .ps-mark')).toHaveCount(all.length)
-  await expect(chip(page, hard)).toHaveAttribute('title', `Exam+: ${trap}`)
+  await expect(chip(page, hard)).toHaveAttribute('title', new RegExp(`· Exam\\+: `)) // the type first, then the level
+  await expect(chip(page, hard)).toHaveAttribute('title', new RegExp(trap!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
   await expect(chip(page, hard).locator('.ps-mark i')).toHaveCount(3)
   await expect(tasks(page).getByTestId('task-level')).toHaveText(`Exam+: ${trap}`)
   // every line of code in the card is inside its box

@@ -39,7 +39,7 @@
 .ps-head { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ps-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
 .ps-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.ps-chip { display: inline-flex; align-items: center; justify-content: center; gap: 1px; min-width: 26px; height: 24px; padding: 0 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ps-chip { display: inline-flex; align-items: center; justify-content: center; gap: 1px; min-width: 26px; height: 24px; white-space: nowrap; padding: 0 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .ps-chip[data-solved] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .ps-chip[aria-current='step'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
 /* the exam page: "In class" and "At home" groups of task numbers, with the test, Go deeper and the mock exam beside them */
@@ -54,6 +54,8 @@
 /* difficulty: 1, 2 or 3 bars under a number and beside a task's label */
 .ps-chips[data-levels] { row-gap: 9px; padding-bottom: 5px; }
 .ps-chip { position: relative; }
+/* the type's icon sits on the number's corner, outside the flow: a wider number pushes the rows down and the task off a short screen */
+.ps-chip-type { position: absolute; top: -6px; right: -4px; display: inline-flex; padding: 1px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); color: var(--text); pointer-events: none; }
 .ps-mark { display: inline-flex; gap: 2px; --level: #6b7a8f; }
 .ps-mark i { width: 5px; height: 3px; border-radius: 1px; background: var(--level); }
 .ps-mark[data-level='core'] { --level: #2f6fd0; }
@@ -63,6 +65,11 @@
 .dark .ps-mark[data-level='exam'] { --level: #ff9d4d; }
 .ps-chip .ps-mark { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); }
 .ps-level { display: inline-flex; align-items: center; gap: 5px; padding: 0 7px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); font-size: 12px; font-weight: 500; line-height: 18px; }
+.ps-type { white-space: nowrap; }
+@media (max-width: 767px) {
+  .ps-type { padding: 0 4px; }
+  .ps-type > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 .ps-legend { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; margin-left: auto; color: var(--muted); font-size: 12px; }
 .ps-legend > span { display: inline-flex; align-items: center; gap: 4px; }
 .ps-progress { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 9rem; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
@@ -107,6 +114,8 @@
 /* the practice header: where it is narrow (the bigger text), Start over and Tables keep their icons only, so the header stays one row */
 .practice-head { container-type: inline-size; container-name: hd; }
 @container hd (max-width: 900px) { .hd-label { display: none; } }
+/* Restore keeps its words longer: they give way only on a phone, where the Mock exam button needs the room */
+@container hd (max-width: 420px) { .ps-restore-label { display: none; } }
 
 /* Course coverage on All topics: the lesson table in a wider box, the percentage beside each section in the left list */
 .ps-pop.ps-pop-wide { width: min(32rem, 90vw); }

@@ -10,7 +10,7 @@ import { MSSQL, sql as sqlLang } from '@codemirror/lang-sql'
 import { python } from '@codemirror/lang-python'
 import { oneDark } from '@codemirror/theme-one-dark'
 import type { Table } from 'apache-arrow'
-import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ClipboardCheck, ChevronDown, ChevronRight, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ClipboardCheck, ChevronDown, ChevronRight, DatabaseBackup, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
 import { create } from 'zustand'
 import { PracticeNav } from './PracticeNav'
 import { ClassPage } from './ClassPage'
@@ -23,7 +23,7 @@ import { SectionTestCard, openSectionTest } from './SectionTestCard'
 import { classHomeIds, classHomeOrder } from '../core/classHome'
 import { deeperFromHash, lastPartOf, sectionTestFromHash, sectionTestHash, testSectionOf } from '../core/sectionTest'
 import { deepTheoryOf } from '../data/deepTheory'
-import { CoverageButton, CoverageOverview, ExampleButton, FinishCard, LevelTag, SplitHandle, StepHeader, ViewSwitch, useStepSplit, type StepNav } from './PracticeSteps'
+import { CoverageButton, CoverageOverview, ExampleButton, FinishCard, LevelTag, SplitHandle, StepHeader, TypeTag, ViewSwitch, useStepSplit, type StepNav } from './PracticeSteps'
 import { continueTarget, readMode, saveMode, lockInTip, solvedIn, startTask, stepsOf, type PracticeMode } from '../core/practiceSteps'
 import { ExpectedRows, ResultCompare } from './ResultCompare'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
@@ -749,7 +749,7 @@ function OpenInLab({ code, title }: { code: string; title: string }) {
     <button
       className="btn btn-ghost"
       disabled={!code.trim()}
-      title={book.openTitle}
+      title={code.trim() ? book.openTitle : 'Write some code first'}
       onClick={() => {
         leavePracticeForCanvas()
         book.openInLab(code, title)
@@ -1055,8 +1055,9 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
   return (
     <div ref={card} id={`${warm ? 'warm-' : ''}task-${block.id}`} className="rounded-lg p-3 space-y-2" {...menu} style={{ background: 'var(--panel)', border: `1px solid ${solved ? 'var(--accent)' : 'var(--line)'}`, scrollMarginTop: 72 }}>
       <div className="font-semibold flex items-center gap-x-2 gap-y-1 flex-wrap">
-        {solved ? <CheckCircle2 size={16} style={{ color: 'var(--accent)' }} aria-label="Solved" /> : block.start != null ? <Wrench size={16} style={{ color: 'var(--warn-text)' }} /> : <GraduationCap size={16} style={{ color: 'var(--muted)' }} />}
+        {solved ? <CheckCircle2 size={16} style={{ color: 'var(--accent)' }} aria-label="Solved" /> : block.start != null && book.kind !== 'exam' ? <Wrench size={16} style={{ color: 'var(--warn-text)' }} /> : <GraduationCap size={16} style={{ color: 'var(--muted)' }} />}
         Task {number} · {block.title}
+        {book.kind === 'exam' && <TypeTag task={block} />}
         <LevelTag task={block} sectionId={section.id} />
       </div>
       <Question text={block.question} />
@@ -1180,9 +1181,10 @@ export function RestoreButton({ header = false }: { header?: boolean }) {
       disabled={!ready || restoring}
       onClick={() => void go()}
       title={changed ? 'The tables were changed: put the library back as it was, every table and every row' : 'Put the library back as it was, every table and every row'}
+      aria-label={header ? (done ? 'Restored' : changed ? 'Tables changed · Restore' : 'Restore tables') : undefined}
       data-testid={header ? 'restore-tables' : undefined}
     >
-      {restoring ? <Loader2 size={14} className="animate-spin" /> : done ? <Check size={14} /> : <RotateCcw size={14} />} {done ? 'Restored' : header && changed ? 'Tables changed · Restore' : 'Restore tables'}
+      {restoring ? <Loader2 size={14} className="animate-spin" /> : done ? <Check size={14} /> : header ? <DatabaseBackup size={14} /> : <RotateCcw size={14} />} <span className={header ? 'ps-restore-label' : undefined}>{done ? 'Restored' : header && changed ? 'Tables changed · Restore' : 'Restore tables'}</span>
     </button>
   )
 }
@@ -1300,6 +1302,7 @@ function ChoiceTask({ section, block, onNext }: { section: PracticeSection; bloc
       <div className="font-semibold flex items-center gap-x-2 gap-y-1 flex-wrap">
         {solved ? <CheckCircle2 size={16} style={{ color: 'var(--accent)' }} aria-label="Solved" /> : <GraduationCap size={16} style={{ color: 'var(--muted)' }} />}
         Task {number} · {block.title}
+        {book.kind === 'exam' && <TypeTag task={block} />}
         <LevelTag task={block} sectionId={section.id} />
       </div>
       <Question text={block.question} />
@@ -1585,6 +1588,7 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
                 }
               : undefined
           }
+          types={book.kind === 'exam'}
           onTask={step.to} nav={step} tip={lockInTip(tasks.map((t) => t.id), solvedIds, known)}>
           {head}
           {coverage}
@@ -2221,6 +2225,11 @@ function Page() {
               rule={COVERAGE_RULE}
               docUrl={COVERAGE_DOC_URL}
             />
+          )}
+          {book.kind === 'exam' && (
+            <button type="button" className="btn btn-primary" onClick={openMockExam} title="Mock exam: 10, 20 or 30 questions" data-testid="head-mock">
+              <GraduationCap size={14} /> Mock exam
+            </button>
           )}
           {book.kind === 'exam' && <RestoreButton header />}
           <StartOver

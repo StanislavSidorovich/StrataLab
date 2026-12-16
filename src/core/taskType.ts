@@ -1,0 +1,18 @@
+// What a practice task asks for, read from its data: pick one option, repair a broken query, or write it from scratch.
+// A task with both `choice` and `start` is pick-one: that is the screen it gets.
+
+export type TaskType = 'write' | 'fix' | 'choose'
+
+export const TASK_TYPE_NAMES: Record<TaskType, string> = { write: 'Write', fix: 'Fix', choose: 'Choose' }
+
+export const TASK_TYPE_HELP: Record<TaskType, string> = {
+  write: 'Write: the query from scratch',
+  fix: 'Fix: repair a query that has a mistake',
+  choose: 'Choose: pick one option',
+}
+
+export function taskType(task: { choice?: readonly unknown[]; start?: string }): TaskType {
+  if (task.choice) return 'choose'
+  if (task.start != null) return 'fix'
+  return 'write'
+}
