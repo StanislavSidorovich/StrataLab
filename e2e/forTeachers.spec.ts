@@ -49,15 +49,23 @@ test('loads with its pictures and every Try it link opens its page', async ({ pa
   }
   expect(await page.locator('body').innerText()).not.toContain('—')
 
-  // Two-column layout on desktop: 1|2, 3|4, 5|next
+  // Two-column layout on desktop: 1|2, 3|mock, 4|5, next|about
   const box = async (id: string) => (await page.locator(`#${id}`).boundingBox())!
-  const [b1, b2, b3, b4, b5, bNext] = await Promise.all(['class', 'end', 'home', 'trust', 'dm', 'next'].map(box))
-  expect(b1.x).toBeLessThan(b2.x)
-  expect(Math.abs(b1.y - b2.y)).toBeLessThan(4)
-  expect(b3.x).toBeLessThan(b4.x)
-  expect(Math.abs(b3.y - b4.y)).toBeLessThan(4)
-  expect(b5.x).toBeLessThan(bNext.x)
-  expect(Math.abs(b5.y - bNext.y)).toBeLessThan(4)
+  const [b1, b2, b3, bMock, b4, b5, bNext, bAbout] = await Promise.all(
+    ['class', 'end', 'home', 'mock', 'trust', 'dm', 'next', 'about'].map(box),
+  )
+  for (const [l, r] of [[b1, b2], [b3, bMock], [b4, b5], [bNext, bAbout]]) {
+    expect(l.x).toBeLessThan(r.x)
+    expect(Math.abs(l.y - r.y)).toBeLessThan(4)
+    expect(Math.abs(l.height - r.height)).toBeLessThan(4)
+  }
+
+  // Accent switcher (Green <-> Mystic slate)
+  await page.getByRole('button', { name: 'Mystic' }).click()
+  expect(await page.evaluate(() => document.documentElement.dataset.accent)).toBe('slate')
+  await shot(page, 'for-teachers-1920-mystic')
+  await page.getByRole('button', { name: 'Green' }).click()
+  expect(await page.evaluate(() => document.documentElement.dataset.accent)).toBeUndefined()
 
   // Text size control (+10% / +20%) scales body font and never overflows
   const fontSize = () => page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize))

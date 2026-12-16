@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quaera Lab for teachers: practice and a short test in every class</title>
-<meta name="description" content="A free, unofficial student project: hands-on SQL tasks in class, a short phone test at the end, harder tasks and a mock exam at home. Read in 4 minutes and try it.">
+<meta name="description" content="An unofficial student project: hands-on SQL tasks in class, a short phone test at the end, harder tasks and a mock exam at home. Read in 4 minutes and try it.">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <style>
   /* Mystic blue-grey slate canvas with Quaera Lab green accent; dark follows the system */
@@ -21,6 +21,14 @@
       --ink:#0f1520; --bad:#f87171; --soft:#132d22;
       --shadow: 0 6px 22px rgba(0, 0, 0, .28);
       color-scheme: dark;
+    }
+  }
+  html[data-accent="slate"] {
+    --accent:#3b5b84; --soft:#dde8f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    html[data-accent="slate"] {
+      --accent:#7da6d8; --soft:#19283d; --ink:#0f1520;
     }
   }
   * { box-sizing: border-box; }
@@ -52,7 +60,7 @@
   .tool-btn { appearance:none; display:inline-flex; align-items:center; gap:5px; text-decoration:none; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:7px 13px; font:600 .82rem/1 inherit; cursor:pointer; box-shadow: var(--shadow); }
   .tool-btn:hover, .tool-btn:focus-visible { border-color:var(--accent); color:var(--accent); outline:2px solid var(--accent); outline-offset:1px; }
   .shot-wrap { position:relative; display:block; }
-  .callout { position:absolute; border:3px solid var(--accent); border-radius:10px; box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 4px 14px rgba(21,128,61,.3); pointer-events:none; }
+  .callout { position:absolute; border:3px solid var(--accent); border-radius:10px; box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 4px 14px rgba(15,23,42,.24); pointer-events:none; }
   .callout-tag { position:absolute; background:var(--accent); color:var(--ink); font-size:.72rem; font-weight:700; line-height:1.15; padding:4px 9px; border-radius:999px; white-space:nowrap; box-shadow: 0 3px 10px rgba(0,0,0,.22); }
   .callout-qr-btn { left:22.2%; top:5.2%; width:22.7%; height:8.8%; }
   .callout-qr-btn .callout-tag { left:0; top:calc(100% + 6px); }
@@ -65,17 +73,22 @@
   nav a.nav-test { border-color:var(--accent); background:var(--soft); }
   nav a:hover, nav a:focus-visible { border-color:var(--accent); }
   section { margin-top: 32px; scroll-margin-top: 16px; }
-  .steps-grid { display:grid; grid-template-columns: 1fr; gap:24px; margin-top:28px; align-items:start; }
-  .steps-grid > section { margin-top:0; }
-  .step { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:24px 26px; box-shadow: var(--shadow); }
+  .steps-grid { display:grid; grid-template-columns: 1fr; gap:24px; margin-top:28px; align-items:stretch; }
+  .steps-grid > section, .steps-grid > footer { margin-top:0; }
+  .step { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:24px 26px; box-shadow: var(--shadow); display:flex; flex-direction:column; }
+  .step .try-push { margin-top:auto; padding-top:14px; }
+  .step .try-push .try { margin-top:0; }
   .step.step-test { border-color:var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow); }
+  .about-card { background:var(--card2); border:1px solid var(--line); border-radius:16px; padding:24px 26px; color:var(--muted); font-size:.94rem; display:flex; flex-direction:column; justify-content:center; }
+  .about-card p { margin: 6px 0; }
+  .about-card b { color:var(--text); }
   .num { display:inline-block; min-width:1.85rem; height:1.85rem; border-radius:50%; background:var(--accent); color:var(--ink); text-align:center; line-height:1.85rem; font-weight:700; margin-right:10px; font-size:.92rem; vertical-align:2px; }
   .hl-test { display:inline-block; background:var(--soft); color:var(--accent); border:1px solid var(--accent); border-radius:7px; padding:0 .4em; font-weight:700; }
   .badge-test { display:inline-block; font-size:.76rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; background:var(--soft); color:var(--accent); border:1px solid var(--accent); border-radius:999px; padding:3px 11px; margin-bottom:10px; }
   figure { margin: 14px 0 0; }
   figure img { display:block; width:100%; max-width:100%; height:auto; border:1px solid var(--line); border-radius:10px; background:#fff; color:#1d2330; margin:0 auto; cursor:zoom-in; transition: transform .15s ease, box-shadow .15s ease; }
   figure img:hover { box-shadow: 0 6px 20px rgba(21, 32, 51, .14); }
-  figure img.tall { max-height:480px; width:auto; max-width:100%; }
+  figure img.tall { max-height:510px; width:auto; max-width:100%; }
   .lightbox { position:fixed; inset:0; z-index:999; background:rgba(15, 21, 32, .86); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; padding:24px; cursor:zoom-out; }
   .lightbox.open { display:flex; }
   .lightbox img { max-width:95vw; max-height:90vh; width:auto; height:auto; border-radius:12px; background:#fff; box-shadow: 0 20px 60px rgba(0,0,0,.5); cursor:default; }
@@ -83,7 +96,7 @@
   .lightbox-close:hover, .lightbox-close:focus-visible { background:var(--accent); border-color:var(--accent); outline:2px solid #fff; outline-offset:2px; }
   figcaption { color:var(--muted); font-size:.88rem; margin-top:7px; }
   .try-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
-  .try { display:inline-block; margin-top:14px; background:var(--accent); color:var(--ink); text-decoration:none; font-weight:700; font-size:.92rem; border-radius:10px; padding:9px 17px; }
+  .try { display:inline-block; align-self:flex-start; margin-top:14px; background:var(--accent); color:var(--ink); text-decoration:none; font-weight:700; font-size:.92rem; border-radius:10px; padding:9px 17px; }
   .try-row .try { margin-top:0; }
   .try:hover, .try:focus-visible { filter:brightness(1.1); outline:2px solid var(--text); outline-offset:2px; }
   .quiz { display:grid; grid-template-columns: minmax(0,3fr) minmax(0,1fr); gap:14px; align-items:start; }
@@ -144,18 +157,24 @@
       <button type="button" data-set-scale="110" aria-pressed="false">+10%</button>
       <button type="button" data-set-scale="120" aria-pressed="false">+20%</button>
     </div>
+    <div class="scale" role="group" aria-label="Accent colour">
+      <span class="scale-label">Accent</span>
+      <button type="button" data-set-accent="green" aria-pressed="true">Green</button>
+      <button type="button" data-set-accent="slate" aria-pressed="false">Mystic</button>
+    </div>
     <button type="button" class="tool-btn" id="btn-pdf">Save PDF</button>
     <a class="tool-btn" href="quaera-lab-for-teachers.jpg" download="quaera-lab-for-teachers.jpg">Save JPEG</a>
   </div>
 </div>
 <h1>Find the gap the same day, not at the exam</h1>
-<p class="lead">Quaera Lab is a free website where students practise SQL in the browser, with nothing to install. It is built around a database course: tasks in class, <span class="hl-test">a short test</span> on the phone at the end, harder work at home.</p>
+<p class="lead">Quaera Lab runs SQL practice right in the browser, with nothing to install. It is built around a database course: tasks in class, <span class="hl-test">a short test</span> on the phone at the end, harder work at home.</p>
 
 <nav aria-label="Steps">
   <a href="#idea"><b>0</b>The idea</a>
   <a href="#class"><b>1</b>In class</a>
   <a href="#end" class="nav-test"><b>2</b>End of class · short test</a>
   <a href="#home"><b>3</b>At home</a>
+  <a href="#mock"><b>3b</b>Mock exam</a>
   <a href="#trust"><b>4</b>Can you trust it</a>
   <a href="#dm"><b>5</b>Second course</a>
   <a href="#next">Next</a>
@@ -239,19 +258,25 @@
   </section>
 
   <section id="home" class="step">
-    <h2><span class="num">3</span>At home: go further, then rehearse the exam</h2>
-    <p>Difficult topics have <b>Go deeper</b>: short step-by-step explanations next to the tasks.</p>
+    <h2><span class="num">3</span>At home: go further with step-by-step explanations</h2>
+    <p>Difficult topics have <b>Go deeper</b>: short step-by-step explanations right next to the tasks, plus harder Exam+ tasks where students write full queries from scratch.</p>
     <figure>
       <img src="img/deeper.webp" width="1050" height="618" loading="lazy" alt="Go deeper step 3 of 5 explaining the inserted and deleted tables, next to a trigger task">
     </figure>
-    <a class="try" href="../#practice=exam&amp;at=procedures-trigger-basics&amp;deeper=procedures-4-inserted-deleted">Try it: a Go deeper step</a>
+    <div class="try-push">
+      <a class="try" href="../#practice=exam&amp;at=procedures-trigger-basics&amp;deeper=procedures-4-inserted-deleted">Try it: a Go deeper step</a>
+    </div>
+  </section>
 
-    <h3>Mock exam with "What to review"</h3>
-    <p>A <b>mock exam</b> is a timed practice paper. After it, the student sees the topics sorted by points lost, each with links to the tasks that train it. (The result shown here is from random answers.)</p>
+  <section id="mock" class="step">
+    <h2><span class="num">3b</span>At home: mock exam with "What to review"</h2>
+    <p>A <b>mock exam</b> is a timed practice paper. After it, the student sees the topics sorted by points lost, each with direct links to the tasks that train it. (The result shown here is from random answers.)</p>
     <figure>
       <img src="img/result.webp" width="1086" height="643" loading="lazy" alt="What to review: topics with the number of wrong answers and points lost, each with links to practice tasks">
     </figure>
-    <a class="try" href="../#mock=dbms">Try it: a mock exam</a>
+    <div class="try-push">
+      <a class="try" href="../#mock=dbms">Try it: a mock exam</a>
+    </div>
   </section>
 
   <section id="trust" class="step">
@@ -265,7 +290,9 @@
     <figure>
       <img src="img/sqlserver.webp" width="1166" height="643" loading="lazy" alt="Page Checked against SQL Server 2025 with the totals 410 scripts, 367 identical, 14 formatting, 3 undefined order, 26 differences">
     </figure>
-    <a class="try" href="../#sqlserver=check">Try it: the full comparison</a>
+    <div class="try-push">
+      <a class="try" href="../#sqlserver=check">Try it: the full comparison</a>
+    </div>
   </section>
 
   <section id="dm" class="step">
@@ -274,27 +301,30 @@
     <figure>
       <img src="img/dm.webp" width="1086" height="643" loading="lazy" alt="A generated scaling problem: a table of customer spend and two boxes for the z-score and min-max answers, with a New numbers button">
     </figure>
-    <div class="try-row">
-      <a class="try" href="../#course=dm">Try it: Data Mining cards</a>
-      <a class="try" href="../#course=dm&amp;gen=scaling&amp;seed=7">Try it: a calculation</a>
-      <a class="try" href="../#mock=dm">Try it: its mock exam</a>
+    <div class="try-push">
+      <div class="try-row">
+        <a class="try" href="../#course=dm">Try it: Data Mining cards</a>
+        <a class="try" href="../#course=dm&amp;gen=scaling&amp;seed=7">Try it: a calculation</a>
+        <a class="try" href="../#mock=dm">Try it: its mock exam</a>
+      </div>
     </div>
   </section>
 
   <section id="next" class="step soon">
-    <span class="tag">Direction · not built yet</span>
+    <div><span class="tag">Direction · not built yet</span></div>
     <h2 style="margin-top:10px">Lesson mode, class by class</h2>
     <p>The next idea: the teacher opens the tasks one stop at a time as the lesson goes, so the whole class works on the same point, and each lesson ends with its own test. Today students move through the tasks at their own pace.</p>
     <p>If you teach and would try this in a course, your view on what is missing is the most useful thing you can send back.</p>
   </section>
-</div>
 
-<footer>
-  <p><b>Unofficial student project</b> at NOVA IMS. Free to use, runs in the browser, on a laptop best (the phone is for the quiz).</p>
-  <p>A student's work stays in their own browser. The one exception is the phone quiz, which sends the votes (and a nickname, if the teacher asks for one) to a small voting service.</p>
-  <p>Questions or ideas? Reply to the person who sent you this page.</p>
-  <p><a href="../">Quaera Lab</a> · Part of <a href="https://quaera.app">Quaera</a></p>
-</footer>
+  <footer id="about" class="about-card">
+    <p><b>Unofficial student project</b> at NOVA IMS. Runs in the browser with nothing to install, on a laptop best (the phone is for the quiz).</p>
+    <p>Open self-study materials are available to students. Course-tailored task sets, live tests and mock exams are arranged per course or programme.</p>
+    <p>A student's work stays in their own browser. The one exception is the phone quiz, which sends the votes (and a nickname, if the teacher asks for one) to a small voting service.</p>
+    <p>Questions or ideas? Reply to the person who sent you this page.</p>
+    <p><a href="../">Quaera Lab</a> · Part of <a href="https://quaera.app">Quaera</a></p>
+  </footer>
+</div>
 
 </main>
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Full-size screenshot">
@@ -316,6 +346,21 @@
   try { saved = localStorage.getItem(key) || '100'; } catch {}
   apply(saved, false);
   for (const b of btns) b.addEventListener('click', () => apply(b.dataset.setScale, true));
+
+  const accentKey = 'quaera.teachers.accent';
+  const accentBtns = [...document.querySelectorAll('[data-set-accent]')];
+  const applyAccent = (val, save) => {
+    const v = val === 'slate' ? 'slate' : 'green';
+    if (v === 'green') delete document.documentElement.dataset.accent;
+    else document.documentElement.dataset.accent = v;
+    for (const b of accentBtns) b.setAttribute('aria-pressed', String(b.dataset.setAccent === v));
+    if (save) { try { localStorage.setItem(accentKey, v); } catch {} }
+  };
+  let savedAccent = 'green';
+  try { savedAccent = localStorage.getItem(accentKey) || 'green'; } catch {}
+  applyAccent(savedAccent, false);
+  for (const b of accentBtns) b.addEventListener('click', () => applyAccent(b.dataset.setAccent, true));
+
   const pdfBtn = document.getElementById('btn-pdf');
   if (pdfBtn) pdfBtn.addEventListener('click', () => window.print());
 
