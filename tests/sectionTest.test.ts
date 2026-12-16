@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { drawPaper, mergeBanks, type ExamBank } from '../src/core/examBank'
 import { readPack } from '../src/core/lessonPack'
 import { SECTION_NAMES } from '../src/core/mockReview'
-import { classPackId, classPackText, classQuizHash, sectionOfExam, sectionReviewLinks, sectionTest, sectionTestFromHash, sectionTestHash, shareQuestions, testSectionOf, withSectionTests, partTitleOf, deeperFromHash } from '../src/core/sectionTest'
+import { CLASS_REVIEW, classSectionOf, classTest, classTestExamId, classTopics, isClassExam, classPackId, classPackText, classQuizHash, sectionOfExam, sectionReviewLinks, sectionTest, sectionTestFromHash, sectionTestHash, shareQuestions, testSectionOf, withSectionTests, partTitleOf, deeperFromHash } from '../src/core/sectionTest'
 import { SECTION_TESTS } from '../src/data/examPrep/sectionTests'
 import { SUBSECTION_DEFS } from '../src/data/examPrep/subsectionDefs'
 import { deepStepById } from '../src/data/deepTheory'
@@ -198,5 +198,63 @@ describe('in class and at home', () => {
       const ids = tasksOf(s).map((t) => t.id)
       expect([...classHomeIds(tasksOf(s))].sort()).toEqual([...ids].sort())
     }
+  })
+})
+
+describe('the class test', () => {
+  const parts = ['procedures-trigger-basics', 'procedures-trigger-rules']
+  const topicOf = (id: string) => bank.questions.find((q) => q.id === id)!.topic
+
+  it('asks only about the class parts, 7 questions, under its own id', () => {
+    const info = classTest(bank, parts)
+    expect(info.count).toBe(7)
+    expect(info.note).toBeNull()
+    expect(info.exam!.title).toBe('Class test: Trigger basics, Trigger rules')
+    const own = classTopics(parts).map((t) => t.topic)
+    expect(own).toHaveLength(3)
+    for (const seed of [1, 2, 3]) {
+      const paper = drawPaper(bank, info.exam!, seed)
+      expect(paper.items).toHaveLength(7)
+      expect(paper.items.every((it) => own.includes(topicOf(it.id)))).toBe(true)
+    }
+    expect(info.exam!.id).toBe(classTestExamId(parts))
+    expect(isClassExam(info.exam!.id)).toBe(true)
+    expect(sectionOfExam(info.exam!.id)).toBeNull()
+    expect(classTestExamId(['procedures-vars'])).not.toBe(info.exam!.id)
+  })
+
+  it('leaves the section test as it was, and is added to the bank once', () => {
+    const b = withSectionTests(withSectionTests(bank))
+    expect(b.exams.filter((e) => isClassExam(e.id))).toHaveLength(1)
+    expect(b.exams.find((e) => e.id === 'sect-procedures')).toEqual(sectionTest(bank, 'procedures').exam)
+  })
+
+  it('falls back to the section’s test when the class topics have under 5 questions; no topics at all, the same', () => {
+    const own = new Set(classTopics(parts).map((t) => t.topic))
+    let kept = 0
+    const thin: ExamBank = { ...bank, questions: bank.questions.filter((q) => !own.has(q.topic) || kept++ < 4) }
+    const info = classTest(thin, parts)
+    expect(info.exam!.id).toBe(classTestExamId(parts))
+    expect(info.exam!.title).toBe(sectionTest(bank, 'procedures').exam!.title)
+    expect(info.exam!.draw).toEqual(sectionTest(thin, 'procedures').exam!.draw)
+    expect(classTest(bank, []).exam).toBeNull()
+    expect(classSectionOf([])).toBeNull()
+  })
+
+  it('is a lesson pack with its own short id and title, not the section test’s room', () => {
+    const b = withSectionTests(bank)
+    const paper = drawPaper(b, classTest(b, parts).exam!, 999999999)
+    const pack = classPackText(b, paper, 'procedures', 999999999)
+    expect(pack.id.startsWith('class-')).toBe(true)
+    expect(pack.id.length).toBeLessThanOrEqual(32)
+    const read = readPack(pack.text)
+    expect(read.ok).toBe(true)
+    expect(JSON.parse(pack.text).title).toBe('Class test: Trigger basics, Trigger rules')
+  })
+
+  it('links a missed question to the class part', () => {
+    const links = sectionReviewLinks(CLASS_REVIEW, 'trg-after-vs-instead-of', partTitleOf, (s) => s)
+    expect(links[0].href).toBe('#practice=exam&at=procedures-trigger-basics')
+    expect(links[0].label).toBe('Part: Trigger basics')
   })
 })

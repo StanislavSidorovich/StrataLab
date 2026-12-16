@@ -24,7 +24,9 @@ import {
 import { reviewLinks, reviewTopics, type ReviewTopic } from '../core/mockReview'
 import { attemptKey, bestsKey, clock, parseAttempt, parseBests, remainingMs, unansweredNumbers, withBest, type Attempt, type Best } from '../core/mockAttempt'
 import { mockHash, type MockRoute } from '../core/mockLink'
-import { partTitleOf, sectionOfExam, sectionPageHash, sectionReviewLinks, withSectionTests } from '../core/sectionTest'
+import { CLASS_REVIEW, classSectionOf, isClassExam, partTitleOf, sectionOfExam, sectionPageHash, sectionReviewLinks, withSectionTests } from '../core/sectionTest'
+import { classHash } from '../core/classLesson'
+import { classOrigin } from './classOrigin'
 import { SectionTestBar } from './SectionTestBar'
 import { useLab } from './store'
 import { safeStore } from '../core/voteStorage'
@@ -123,8 +125,11 @@ export default function MockExam({ route }: { route: MockRoute }) {
   const [fileNote, setFileNote] = useState<string | null>(null)
   const submitting = useRef(false)
   // an end-of-section test (`exam=sect-<section>`): the same page, with its own strip, and "back" goes to the section
-  const sectionId = sectionOfExam(route.exam)
-  const leave = () => (sectionId ? void (useLab.setState({ practiceBook: 'exam' }), (location.hash = sectionPageHash(sectionId))) : closeMock())
+  // (`class-…` is the class page's own test: the same page, "back" goes to the class)
+  const forClass = isClassExam(route.exam)
+  const sectionId = forClass ? classSectionOf() : sectionOfExam(route.exam)
+  const leave = () => (sectionId ? void (useLab.setState({ practiceBook: 'exam', examClass: forClass }), (location.hash = forClass ? (classOrigin() ?? classHash(1)) : sectionPageHash(sectionId))) : closeMock())
+  const testName = forClass ? 'class test' : 'section test'
 
   const adopt = useCallback((a: Attempt | null) => {
     attemptRef.current = a
@@ -286,7 +291,7 @@ export default function MockExam({ route }: { route: MockRoute }) {
     <div className="mk-root" data-testid="mock-exam">
       <header className="mk-top">
         <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); leave() }}>Quaera Lab</a>
-        <span className="mk-muted">{sectionId ? 'Section test' : 'Mock exam (beta)'}</span>
+        <span className="mk-muted">{forClass ? 'Class test' : sectionId ? 'Section test' : 'Mock exam (beta)'}</span>
         {!sectionId && (
           <span className="mk-courses" role="group" aria-label="Course">
             {COURSES.map((c) => (
@@ -294,7 +299,7 @@ export default function MockExam({ route }: { route: MockRoute }) {
             ))}
           </span>
         )}
-        <button type="button" className="mk-btn mk-close" onClick={leave} aria-label={sectionId ? 'Close the section test' : 'Close the mock exam'} title="Close"><X size={16} /></button>
+        <button type="button" className="mk-btn mk-close" onClick={leave} aria-label={sectionId ? `Close the ${testName}` : 'Close the mock exam'} title="Close"><X size={16} /></button>
       </header>
       <div className="mk-wrap">
         {!loaded ? (
@@ -313,8 +318,8 @@ export default function MockExam({ route }: { route: MockRoute }) {
               onTick={(id, ticks) => save((a) => ({ ...a, ticks: { ...a.ticks, [id]: ticks } }))}
               onRetry={startRetry}
               onList={sectionId ? leave : () => go(mockHash({ course }))}
-              listLabel={sectionId ? 'Back to the section' : undefined}
-              sectionId={sectionId}
+              listLabel={forClass ? 'Back to the class' : sectionId ? 'Back to the section' : undefined}
+              sectionId={forClass ? CLASS_REVIEW : sectionId}
               memory={!local.persistent()}
             />
           ) : (
@@ -435,6 +440,7 @@ function BankList(p: { course: string; bests: Record<string, Best>; onStart: (ke
   const { bank, key, priv } = p.entry
   // an exam whose draw finds no question is hidden (the checker catches it first)
   const exams = bank.exams.filter((e) => {
+    if (isClassExam(e.id)) return false // offered on the class page only
     const ok = examPlayable(bank, e)
     if (!ok) console.warn(`[mock] exam "${e.id}" draws no question and is hidden`)
     return ok

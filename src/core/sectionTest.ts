@@ -5,8 +5,9 @@
 import type { ExamBank, BankExam, BankQuestion, Paper } from './examBank'
 import { SECTION_NAMES } from './mockReview'
 import { packItemKey } from './lessonPack'
-import { SECTION_TESTS, type SectionTestDef } from '../data/examPrep/sectionTests'
+import { SECTION_TESTS, type SectionTestDef, type SectionTestTopic } from '../data/examPrep/sectionTests'
 import { SUBSECTION_DEFS } from '../data/examPrep/subsectionDefs'
+import { CLASS_PARTS } from '../data/examPrep/classLesson'
 
 /** A test with fewer questions than this is not offered at all. */
 export const MIN_TEST_QUESTIONS = 5
@@ -72,34 +73,74 @@ export function shareQuestions(count: number, available: readonly number[]): num
 
 const isPick = (q: BankQuestion) => q.kind === 'mcq' && !!q.options && q.options.length >= 2 && q.options.length <= 4
 
-/** The test of a section for a bank: an exam that draws each topic's share (no timer, one point each). Empty when the section has no test or the bank no question. */
-export function sectionTest(bank: ExamBank, sectionId: string, def: SectionTestDef | undefined = SECTION_TESTS[sectionId]): SectionTestInfo {
-  if (!def) return { exam: null, count: 0, wanted: 0, shares: [], note: null }
+/** An exam that draws each topic's share of `count` (no timer, one point each); null under MIN_TEST_QUESTIONS. */
+function testExam(bank: ExamBank, id: string, title: string, def: SectionTestDef, what: string): SectionTestInfo {
   const have = def.topics.map((t) => bank.questions.filter((q) => q.topic === t.topic && isPick(q)).length)
   const take = shareQuestions(def.count, have)
   const shares = def.topics.map((t, i) => ({ topic: t.topic, available: have[i], take: take[i] }))
   const count = take.reduce((a, b) => a + b, 0)
-  const name = SECTION_NAMES[sectionId]
   const exam: BankExam = {
-    id: sectionTestExamId(sectionId),
-    title: name ? `Test: section ${name[0]}, ${name[1]}` : `Test: ${sectionId}`,
+    id,
+    title,
     minutes: 0,
     part: SECTION_TEST_PART,
     draw: shares.filter((s) => s.take > 0).map((s) => ({ kind: 'mcq' as const, count: s.take, points: 1, topics: [s.topic] })),
   }
   const enough = count >= MIN_TEST_QUESTIONS
-  const note = !enough ? 'There are no test questions for this section yet.' : count < def.count ? `Only ${count} test questions for this section so far (${def.count} are planned).` : null
+  const note = !enough ? `There are no test questions for ${what} yet.` : count < def.count ? `Only ${count} test questions for ${what} so far (${def.count} are planned).` : null
   return { exam: enough ? exam : null, count, wanted: def.count, shares, note }
 }
 
-/** The bank with the tests of every section that has one added to its exams (the page's bank; the files stay as they are). */
-export function withSectionTests(bank: ExamBank): ExamBank {
-  const exams = Object.keys(SECTION_TESTS).flatMap((s) => {
-    const e = sectionTest(bank, s).exam
-    return e && !bank.exams.some((x) => x.id === e.id) ? [e] : []
-  })
+const NO_TEST: SectionTestInfo = { exam: null, count: 0, wanted: 0, shares: [], note: null }
+const sectionTitle = (sectionId: string) => {
+  const name = SECTION_NAMES[sectionId]
+  return name ? `Test: section ${name[0]}, ${name[1]}` : `Test: ${sectionId}`
+}
+
+/** The test of a section for a bank. Empty when the section has no test or the bank no question. */
+export function sectionTest(bank: ExamBank, sectionId: string, def: SectionTestDef | undefined = SECTION_TESTS[sectionId]): SectionTestInfo {
+  return def ? testExam(bank, sectionTestExamId(sectionId), sectionTitle(sectionId), def, 'this section') : NO_TEST
+}
+
+// ------------------------------------------------------------------ the class test: the same, for the topics of today's class only
+
+export const CLASS_TEST_PREFIX = 'class-'
+export const isClassExam = (examId: string | null | undefined): boolean => !!examId?.startsWith(CLASS_TEST_PREFIX)
+/** Stands for "the section" in What to review of a class test (its parts may be in two sections). */
+export const CLASS_REVIEW = 'class'
+/** One id per choice of parts (FNV-1a), so another class is another test, best score and room. */
+export function classTestExamId(parts: readonly string[] = CLASS_PARTS): string {
+  let h = 0x811c9dc5
+  for (const c of [...new Set(parts)].join(',')) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0
+  return CLASS_TEST_PREFIX + h.toString(36)
+}
+/** The section the class is in (of the last part that has one): where the fallback test comes from. */
+export const classSectionOf = (parts: readonly string[] = CLASS_PARTS): string | null => [...parts].reverse().map(testSectionOf).find(Boolean) ?? null
+/** The section tests' topics that are taught in one of `parts`, each once. */
+export function classTopics(parts: readonly string[] = CLASS_PARTS): SectionTestTopic[] {
+  const out = new Map<string, SectionTestTopic>()
+  for (const t of Object.values(SECTION_TESTS).flatMap((d) => d.topics)) if (parts.includes(t.part) && !out.has(t.topic)) out.set(t.topic, t)
+  return [...out.values()]
+}
+
+/** The class quiz's test: only the topics of the class parts; when the banks have too few of those, the whole section's test. */
+export function classTest(bank: ExamBank, parts: readonly string[] = CLASS_PARTS): SectionTestInfo {
+  const section = classSectionOf(parts)
+  const full = section ? SECTION_TESTS[section] : undefined
+  const id = classTestExamId(parts)
+  const names = [...new Set(parts)].flatMap((p) => partTitleOf(p)?.split(':')[0] ?? [])
+  const own = testExam(bank, id, `Class test: ${names.join(', ')}`, { count: full?.count ?? 7, topics: classTopics(parts) }, "today's topics")
+  if (own.exam || !full || !section) return own
+  return testExam(bank, id, sectionTitle(section), full, 'this section')
+}
+
+const addExams = (bank: ExamBank, found: (BankExam | null)[]): ExamBank => {
+  const exams = found.flatMap((e) => (e && !bank.exams.some((x) => x.id === e.id) ? [e] : []))
   return exams.length ? { ...bank, exams: [...bank.exams, ...exams] } : bank
 }
+
+/** The bank with the tests of every section that has one, and the class test, added to its exams (the page's bank; the files stay as they are). */
+export const withSectionTests = (bank: ExamBank): ExamBank => addExams(bank, [...Object.keys(SECTION_TESTS).map((s) => sectionTest(bank, s).exam), classTest(bank).exam])
 
 export interface SectionReviewLink {
   label: string
@@ -108,9 +149,11 @@ export interface SectionReviewLink {
 
 /** Where a missed question's topic is taught: its part of the section, then the "Go deeper" step. `stepTitle` finds a step's title. */
 export function sectionReviewLinks(sectionId: string, topic: string, partTitle: (partId: string) => string | undefined, stepTitle: (stepId: string) => string | undefined): SectionReviewLink[] {
-  const t = SECTION_TESTS[sectionId]?.topics.find((x) => x.topic === topic)
+  // a class test: the class's own topics first; then (its fallback) the section's
+  const topics = sectionId === CLASS_REVIEW ? [...classTopics(), ...(SECTION_TESTS[classSectionOf() ?? '']?.topics ?? [])] : SECTION_TESTS[sectionId]?.topics
+  const t = topics?.find((x) => x.topic === topic)
   if (!t) return []
-  const out: SectionReviewLink[] = [{ label: `${t.part === sectionId ? 'Section' : 'Part'}: ${partTitle(t.part) ?? t.part}`, href: `#practice=exam&at=${t.part}` }]
+  const out: SectionReviewLink[] = [{ label: `${testSectionOf(t.part) === t.part ? 'Section' : 'Part'}: ${partTitle(t.part) ?? t.part}`, href: `#practice=exam&at=${t.part}` }]
   if (t.step) out.push({ label: `Go deeper: ${stepTitle(t.step) ?? t.step}`, href: `#practice=exam&at=${t.part}&deeper=${t.step}` })
   return out
 }
@@ -153,8 +196,10 @@ export function classPackText(bank: ExamBank, paper: Paper, sectionId: string, s
       },
     ]
   })
-  const id = classPackId(sectionId, seed)
-  const text = JSON.stringify({ format: 'quaera-lesson-pack', version: 1, id, title: name ? `Section ${name[0]} test: ${name[1]}` : `Section test: ${sectionId}`, author: 'Quaera Lab', questions })
+  const own = isClassExam(paper.examId) // a class test keeps its own id and title: another room than the section's test
+  const id = own ? `${paper.examId}-${seed}`.slice(0, 32) : classPackId(sectionId, seed)
+  const title = own ? bank.exams.find((e) => e.id === paper.examId)?.title ?? 'Class test' : name ? `Section ${name[0]} test: ${name[1]}` : `Section test: ${sectionId}`
+  const text = JSON.stringify({ format: 'quaera-lesson-pack', version: 1, id, title, author: 'Quaera Lab', questions })
   return { id, text, count: questions.length }
 }
 

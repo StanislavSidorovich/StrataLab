@@ -10,3 +10,6 @@
 @media (max-width: 767px) {
   .class-theory-btn, .class-theory-open { min-height: 44px; }
 }
+/* the quiet line under the end card; a link never breaks inside */
+.class-home { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.9; }
+.class-home a { color: var(--accent); white-space: nowrap; text-decoration: underline; }

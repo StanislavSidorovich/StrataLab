@@ -12,19 +12,20 @@ import { SectionTestCard } from './SectionTestCard'
 import { setClassOrigin } from './classOrigin'
 import { Menu, type MenuItem } from './Menu'
 import { openPracticeBook, useLab } from './store'
-import { classHash, classSteps, classTaskFromHash, classTheory } from '../core/classLesson'
+import { classHash, classHomework, classSteps, classTaskFromHash, classTheory } from '../core/classLesson'
 import { newTermsOf } from '../core/terms'
 import { exampleAnchor, noteAnchor, type TermIntro } from '../core/practiceIndex'
 import { testSectionOf } from '../core/sectionTest'
 import { startTask } from '../core/practiceSteps'
-import { CLASS_PARTS } from '../data/examPrep/classLesson'
+import { CLASS_LEVELS, CLASS_PARTS } from '../data/examPrep/classLesson'
 import { deepTheoryOf } from '../data/deepTheory'
 import { sectionLabel, taskNumber, tasksOf, type PracticeExampleCell, type PracticeSection, type PracticeTables, type PracticeTaskCell } from '../data/practiceBook'
 import './practiceSteps.css'
 import './classPage.css'
 
 export function ClassPage({ base }: { base: BookEngine }) {
-  const steps = useMemo(() => classSteps(CLASS_PARTS, base.sections), [base])
+  const steps = useMemo(() => classSteps(CLASS_PARTS, base.sections, CLASS_LEVELS), [base])
+  const home = useMemo(() => classHomework(CLASS_PARTS, base.sections, CLASS_LEVELS), [base])
   const parts = useMemo(() => base.sections.filter((s) => CLASS_PARTS.includes(s.id)), [base])
   const tasks = useMemo(() => steps.map((s) => s.section.blocks[s.task] as PracticeTaskCell), [steps])
   const ids = tasks.map((t) => t.id)
@@ -173,7 +174,7 @@ export function ClassPage({ base }: { base: BookEngine }) {
           <div className="ps-section">
             <section ref={grid} className="ps-grid" data-theory={theory && current ? 'on' : 'off'} style={{ '--ps-split': split } as CSSProperties}>
               {theory && current && <SplitHandle grid={grid} split={split} onSplit={setSplit} />}
-              <StepHeader title="Class tasks" index={index} tasks={tasks} solved={solved} onTask={to} nav={nav} />
+              <StepHeader title={index >= count && testSection ? 'Class test' : 'Class tasks'} noCount={index >= count && !!testSection} index={index} tasks={tasks} solved={solved} onTask={to} nav={nav} />
               {current &&
                 (theory ? (
                   <div className="ps-card" data-open data-testid="class-theory">
@@ -201,8 +202,19 @@ export function ClassPage({ base }: { base: BookEngine }) {
               ))}
               {index >= count && (
                 <div className="ps-finish space-y-3">
-                  {testSection && <SectionTestCard sectionId={testSection} />}
+                  {testSection && <SectionTestCard sectionId={testSection} forClass />}
                   <FinishCard unit="class practice" solved={done} total={count} nextSection={null} onUnsolved={() => to(Math.max(0, solved.indexOf(false)))} onAll={() => openPracticeBook('exam')} />
+                  {home.parts.length > 0 && (
+                    <p className="class-home" data-testid="class-home">
+                      Harder tasks{home.examOnly ? ' (Exam+)' : ''} for home:{' '}
+                      {home.parts.map(({ section: s, count: n }, i) => (
+                        <span key={s.id}>
+                          {i > 0 && ' · '}
+                          <a href={`#practice=exam&at=${s.id}`}>{sectionLabel(s)} {s.title.split(':')[0]} ({n})</a>
+                        </span>
+                      ))}
+                    </p>
+                  )}
                 </div>
               )}
             </section>

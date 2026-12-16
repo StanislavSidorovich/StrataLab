@@ -26,14 +26,31 @@ export interface ClassStep<S> {
 
 const RANK: Record<string, number> = { basic: 0, core: 1, exam: 2 }
 
-/** The tasks of the lesson's parts as steps: Basic, then Core, then Exam+, in the parts' order within a level. A part the page lacks is skipped, one named twice counts once. */
-export function classSteps<S extends { id: string; blocks: readonly { kind: string }[] }>(parts: readonly string[], sections: readonly S[]): ClassStep<S>[] {
-  const steps = [...new Set(parts)].flatMap((id) => {
+const levelOf = <S extends { blocks: readonly { kind: string }[] }>(s: ClassStep<S>) => (s.section.blocks[s.task] as { level?: string }).level ?? 'core'
+
+/** The steps of each part: the ones of `levels` (all without it, or when the part has none of them), and the ones left out. */
+function cutByLevel<S extends { id: string; blocks: readonly { kind: string }[] }>(parts: readonly string[], sections: readonly S[], levels?: readonly string[]) {
+  return [...new Set(parts)].flatMap((id) => {
     const section = sections.find((s) => s.id === id)
-    return section ? stepsOf(section.blocks).map((s) => ({ section, ...s })) : []
+    if (!section) return []
+    const all: ClassStep<S>[] = stepsOf(section.blocks).map((s) => ({ section, ...s }))
+    const some = levels ? all.filter((s) => levels.includes(levelOf(s))) : all
+    const shown = some.length ? some : all
+    return [{ section, shown, hidden: all.filter((s) => !shown.includes(s)) }]
   })
-  const rank = (s: ClassStep<S>) => RANK[(s.section.blocks[s.task] as { level?: string }).level ?? 'core'] ?? 1
+}
+
+/** The tasks of the lesson's parts as steps: Basic, then Core, then Exam+, in the parts' order within a level. A part the page lacks is skipped, one named twice counts once. `levels` keeps only those. */
+export function classSteps<S extends { id: string; blocks: readonly { kind: string }[] }>(parts: readonly string[], sections: readonly S[], levels?: readonly string[]): ClassStep<S>[] {
+  const steps = cutByLevel(parts, sections, levels).flatMap((p) => p.shown)
+  const rank = (s: ClassStep<S>) => RANK[levelOf(s)] ?? 1
   return steps.sort((a, b) => rank(a) - rank(b)) // stable
+}
+
+/** What `levels` leaves for home: per part, how many tasks; `examOnly` says they are all Exam+. */
+export function classHomework<S extends { id: string; blocks: readonly { kind: string }[] }>(parts: readonly string[], sections: readonly S[], levels: readonly string[]) {
+  const cut = cutByLevel(parts, sections, levels).filter((p) => p.hidden.length)
+  return { examOnly: cut.every((p) => p.hidden.every((s) => levelOf(s) === 'exam')), parts: cut.map((p) => ({ section: p.section, count: p.hidden.length })) }
 }
 
 /** A note or an example of the class's theory card: the part it is in and its place there. */
@@ -43,15 +60,15 @@ export interface ClassBlock<S> {
 }
 
 /**
- * The theory card of a step: its own notes and examples. A step with no worked example (most of "Trigger rules") gets the
- * lesson's first card that has one, in front, so the opened card always starts with a note and an example.
+ * The theory card of a step: its own notes and examples. A step with neither a note nor a worked example of its own gets the
+ * lesson's first card that has an example, in front, so the opened card is never only half a page.
  */
 export function classTheory<S extends { blocks: readonly { kind: string }[] }>(steps: readonly ClassStep<S>[], n: number): ClassBlock<S>[] {
   const step = steps[n]
   if (!step) return []
   const of = (s: ClassStep<S>): ClassBlock<S>[] => s.theory.map((index) => ({ section: s.section, index }))
   const worked = (s: ClassStep<S>) => s.theory.some((i) => s.section.blocks[i].kind === 'example')
-  if (worked(step)) return of(step)
+  if (worked(step) || step.theory.some((i) => step.section.blocks[i].kind === 'note')) return of(step)
   const main = steps.find(worked)
   return main ? [...of(main), ...of(step)] : of(step)
 }

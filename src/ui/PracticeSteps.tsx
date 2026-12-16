@@ -128,7 +128,7 @@ export interface StepGroups {
 }
 
 /** "Joins · 3 / 8", the tasks by number (solved ones ticked), and how many are solved. */
-export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numbers, groups, children }: { title: string; index: number; tasks: PracticeTaskCell[]; /** one per task */ solved: boolean[]; onTask: (i: number) => void; nav: StepNav; /** the quiet line under the title while fewer than the needed are solved; never blocks anything */ tip?: { need: number; done: number } | null; /** the number of the task at each place (they are not in order when grouped) */ numbers?: number[]; groups?: StepGroups; children?: React.ReactNode }) {
+export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numbers, groups, noCount, children }: { /** the title stands alone, without "· 3 / 8" */ noCount?: boolean; title: string; index: number; tasks: PracticeTaskCell[]; /** one per task */ solved: boolean[]; onTask: (i: number) => void; nav: StepNav; /** the quiet line under the title while fewer than the needed are solved; never blocks anything */ tip?: { need: number; done: number } | null; /** the number of the task at each place (they are not in order when grouped) */ numbers?: number[]; groups?: StepGroups; children?: React.ReactNode }) {
   const total = solved.length
   const levels = tasks.some((t) => t.level)
   const done = solved.filter(Boolean).length
@@ -148,7 +148,7 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numb
     <div className="ps-head" data-testid="step-header">
       <div className="ps-row">
         <h2 className="m-0 text-base font-semibold" data-testid="step-title">
-          {title} · {numbers && index < total ? numbers[index] : Math.min(index + 1, total)} / {total}
+          {title}{noCount ? '' : ` · ${numbers && index < total ? numbers[index] : Math.min(index + 1, total)} / ${total}`}
         </h2>
         {children}
         {tip && (
