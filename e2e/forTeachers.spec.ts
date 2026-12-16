@@ -47,6 +47,9 @@ test('loads with its pictures and every Try it link opens its page', async ({ pa
     await page.reload()
     await load(page)
   }
+  if (process.env.EXPORT_PDF === '1') {
+    await page.pdf({ path: 'public/for-teachers/quaera-lab-for-teachers.pdf', format: 'A4', printBackground: true })
+  }
   expect(await page.locator('body').innerText()).not.toContain('—')
 
   // Two-column layout on desktop: 1|2, 3|mock, 4|5, next|about
