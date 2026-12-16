@@ -2,7 +2,7 @@
   "name": "stratalab",
   "private": true,
   "license": "Apache-2.0",
-  "version": "0.141.0",
+  "version": "0.142.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,7 +14,8 @@
     "typecheck": "tsc -p .",
     "extensions": "node scripts/fetch-duckdb-extensions.mjs",
     "python-packages": "node scripts/fetch-python-packages.mjs",
-    "bank:check": "node scripts/bank-check.mjs"
+    "bank:check": "node scripts/bank-check.mjs",
+    "dm-code": "node scripts/dm-code.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.3",

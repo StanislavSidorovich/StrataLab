@@ -5,10 +5,11 @@
 import type { Table } from 'apache-arrow'
 import { query } from '../db/engine'
 import { callKey, labCalls, tableSql, type LabCall } from '../core/pyCells'
+import { readsTable } from '../core/dmCode'
 import { sqlUrlRefusal } from '../core/sqlUrlGuard'
 import { EXTRA_WHEELS, PYODIDE_DIR, STARTUP_PACKAGES, pyodideCdn, type PackageSize } from '../core/python'
 import { arrowFromFrame, frameFromArrow, transferables, type PyFrame } from './columns'
-import type { CellResult, FromWorker, ToWorker } from './pythonWorker'
+import type { CellResult, FromWorker, Given, ToWorker } from './pythonWorker'
 
 /** Whether the site serves the packages under pyodide/ (all of them), and Pyodide's version (vite.config.ts). */
 declare const __OWN_PYTHON_PACKAGES__: boolean
@@ -123,7 +124,7 @@ export function stopKernel(tell = true) {
   worker = null
   started = null
   readyState = null
-  bookLoaded = false
+  sent.clear()
   for (const p of pending.values()) p.reject(new Error(STOPPED_PY))
   pending.clear()
   if (tell) say({ status: 'off' })
@@ -174,22 +175,32 @@ export function runCell(code: string, line: number, names: string[]): Promise<Ra
   return run(code, line, names)
 }
 
-let bookLoaded = false
+/** The variables of the practice books already in the session. */
+const sent = new Set<string>()
 let bookQueue: Promise<unknown> = Promise.resolve()
 
+/** A file of the site as a table's text: fetched once, when a cell first names it. */
+async function fileText(name: string, path: string): Promise<{ csv: string }> {
+  const res = await fetch(new URL(path, siteBase())).catch(() => null)
+  const csv = res?.ok ? await res.text() : ''
+  if (!csv) throw new Error(`The ${name} table could not be loaded. Connect to the internet once, then it also works offline.`)
+  return { csv }
+}
+
 /**
- * Runs a cell of the practice page on a clean start, with the book's tables (short name → table)
- * ready as variables. One at a time: a Check runs the learner's cell, then the answer's.
+ * Runs a cell of a practice page on a clean start, with the book's tables ready as variables: `tables` from
+ * DuckDB (short name → table), `files` from the site (name → path, only when the cell names it). One at a time:
+ * a Check runs the learner's cell, then the answer's.
  */
-export function runBookCell(code: string, tables: Record<string, string>, names: string[]): Promise<RanCell> {
+export function runBookCell(code: string, tables: Record<string, string>, names: string[], files: Record<string, string> = {}): Promise<RanCell> {
   const go = async () => {
     await startKernel()
-    const first = !bookLoaded
-    const given: Record<string, PyFrame | { error: string }> = {}
-    if (first) for (const [name, table] of Object.entries(tables)) given[name] = await fetchFrame({ kind: 'table', arg: table })
+    const given: Record<string, Given> = {}
+    for (const [name, table] of Object.entries(tables)) if (!sent.has(name)) given[name] = await fetchFrame({ kind: 'table', arg: table })
+    for (const [name, path] of Object.entries(files)) if (!sent.has(name) && readsTable(code)) given[name] = await fileText(name, path)
     const ran = await run(code, 1, names, given, true)
     // A cell that never ran left the tables unsent: they go with the next one.
-    if (!ran.result.skipped) bookLoaded = true
+    if (!ran.result.skipped) for (const [name, f] of Object.entries(given)) if (!('error' in f)) sent.add(name)
     return ran
   }
   const next = bookQueue.then(go, go)
@@ -197,17 +208,17 @@ export function runBookCell(code: string, tables: Record<string, string>, names:
   return next
 }
 
-async function run(code: string, line: number, names: string[], given: Record<string, PyFrame | { error: string }> = {}, practice = false): Promise<RanCell> {
+async function run(code: string, line: number, names: string[], given: Record<string, Given> = {}, practice = false): Promise<RanCell> {
   await startKernel()
   const w = worker!
-  const fetched: Record<string, PyFrame | { error: string }> = { ...given }
+  const fetched: Record<string, Given> = { ...given }
   for (const c of labCalls(code)) fetched[callKey(c)] = await fetchFrame(c)
   const id = ++nextId
   const n = ++count
   const result = await new Promise<CellResult>((resolve, reject) => {
     pending.set(id, { resolve, reject })
     const msg: ToWorker = { type: 'run', id, code, line, count: n, fetched, names, practice }
-    w.postMessage(msg, Object.values(fetched).flatMap((f) => ('error' in f ? [] : transferables(f))))
+    w.postMessage(msg, Object.values(fetched).flatMap((f) => ('error' in f || 'csv' in f ? [] : transferables(f))))
   })
   return {
     count: n,

@@ -26,6 +26,8 @@ import { loadPublicBank } from '../data/examBanks'
 import { CARD_TOPIC, DM_CARDS, type DmCard } from '../data/dmCards'
 import { generatorsForTopic, GENERATORS } from '../core/dmGen'
 import { GeneratorList, GeneratorTask } from './DmGenerators'
+import { DmCodeView, useDmCode } from './DmCode'
+import { chapterOfSection } from '../core/dmCode'
 
 type CoursePart = CourseChapter
 const LEVEL_NOTE: Record<DmCard['level'], string> = { 'Exam+': 'Most exam points', Core: 'Core idea', Basic: 'Background' }
@@ -170,8 +172,28 @@ function QuestionView({ q, n, total, st, onChange, onCheck }: { q: BankQuestion;
 
 type FlatTopic = CoursePart['topics'][number] & { part: CoursePart }
 
+/** Questions | Calculation… | Code: what the right column of a topic shows. `on`: 'questions', a generator id or 'code'. */
+function TaskTabs({ gens, hasCode, on, pick }: { gens: ReturnType<typeof generatorsForTopic>; hasCode: boolean; on: string; pick: (id: string) => void }) {
+  if (!gens.length && !hasCode) return null
+  return (
+    <div role="group" aria-label="Tasks of this topic" className="ps-switch dc-tabs">
+      <button type="button" aria-pressed={on === 'questions'} onClick={() => pick('questions')} data-testid="tab-questions">Questions</button>
+      {gens.map((g) => (
+        <button key={g.id} type="button" aria-pressed={on === g.id} onClick={() => pick(g.id)} data-testid="tab-calc" data-calc={g.id} title={g.title}>
+          Calculation{gens.length > 1 ? `: ${g.title.replace(/^Imputation: /, '')}` : ''}
+        </button>
+      ))}
+      {hasCode && (
+        <button type="button" aria-pressed={on === 'code'} onClick={() => pick('code')} data-testid="tab-code" title="Hands-on in Python: not asked on the exam">
+          Code
+        </button>
+      )}
+    </div>
+  )
+}
+
 /** One topic, one by one: the card on the left, the questions on the right. Remounted (key) for each topic and each `&q=` in the address. */
-function TopicSteps({ bank, cur, qs, prev, next, route }: { bank: ExamBank; cur: FlatTopic; qs: BankQuestion[]; prev: FlatTopic | null; next: FlatTopic | null; route: CourseRoute }) {
+function TopicSteps({ bank, cur, qs, prev, next, route, hasCode }: { bank: ExamBank; cur: FlatTopic; qs: BankQuestion[]; prev: FlatTopic | null; next: FlatTopic | null; route: CourseRoute; hasCode: boolean }) {
   const progress = useDmProgress()
   const [split, setSplit] = useStepSplit()
   const grid = useRef<HTMLDivElement>(null)
@@ -203,15 +225,13 @@ function TopicSteps({ bank, cur, qs, prev, next, route }: { bank: ExamBank; cur:
     history.replaceState(null, '', courseHash({ course: 'dm', topic: cur.topic.id, gen: id, q: id || index >= total ? null : index + 1 }))
     taskBox.current?.scrollTo({ top: 0 })
   }
-  const tabs = gens.length > 0 && (
-    <div role="group" aria-label="Tasks of this topic" className="ps-switch dc-tabs">
-      <button type="button" aria-pressed={!calc} onClick={() => toCalc(null)} data-testid="tab-questions">Questions</button>
-      {gens.map((g) => (
-        <button key={g.id} type="button" aria-pressed={calc === g.id} onClick={() => toCalc(g.id)} data-testid="tab-calc" data-calc={g.id} title={g.title}>
-          Calculation{gens.length > 1 ? `: ${g.title.replace(/^Imputation: /, '')}` : ''}
-        </button>
-      ))}
-    </div>
+  const tabs = (gens.length > 0 || hasCode) && (
+    <TaskTabs
+      gens={gens}
+      hasCode={hasCode}
+      on={calc ?? 'questions'}
+      pick={(id) => (id === 'code' ? (location.hash = courseHash({ course: 'dm', topic: cur.topic.id, code: cur.part.id })) : toCalc(id === 'questions' ? null : id))}
+    />
   )
   const chapter = partOfTopic(bank, cur.topic.id)!
   const lastOfChapter = !next || next.part.id !== cur.part.id
@@ -391,7 +411,14 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
   const qs = useMemo(() => (bank && cur ? topicQuestions(bank, cur.topic.id) : []), [bank, cur])
   const unmapped = useMemo(() => (bank ? checkMap(bank, DM_CARDS, CARD_TOPIC).badCards.length : 0), [bank])
   const test = route.test ?? null
-  const overview = bank !== undefined && bank !== null && !cur && !test && !route.gen
+  const chapterIds = useMemo(() => (bank ? [...new Set(bank.topics.flatMap((t) => t.part ?? []))] : []), [bank])
+  const codeBook = useDmCode(chapterIds)
+  const codeChapters = useMemo(() => new Set(codeBook?.sections.map((s) => chapterOfSection(s.id))), [codeBook])
+  // the Code tab: a chapter that has tasks; its topic is the one in the address, else the chapter's first
+  const code = route.code && !test && codeChapters.has(route.code) ? route.code : null
+  const codeSection = code ? codeBook!.sections.find((s) => chapterOfSection(s.id) === code)! : null
+  const codeTopic = code ? (cur?.part.id === code ? cur : flat.find((t) => t.part.id === code)!) : null
+  const overview = bank !== undefined && bank !== null && !cur && !test && !route.gen && !route.code
   useEffect(() => {
     if (!overview) return
     writeLastPractice('dm', null)
@@ -414,7 +441,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
     return { kind: t.kind, href: courseHash({ course: 'dm', topic: t.sectionId, q: t.taskNumber }), label }
   }, [flat, progress])
 
-  const stepping = !!cur && !test
+  const stepping = (!!cur || !!code) && !test
   const topicTitle = (id: string) => bank?.topics.find((t) => t.id === id)?.title.replace(/\$/g, '') ?? id
   return (
     <div className="mk-root dc-root" data-testid="course-page" data-step={stepping || undefined}>
@@ -425,15 +452,15 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
           <a className="mk-course" href={courseHash({ course: 'dm' })} aria-current="page">Data Mining</a>
         </span>
         <a className="mk-btn primary" href={mockHash({ course: 'dm' })} data-testid="dm-mock">Mock exam</a>
-        {(cur || test || route.gen) && <a className="mk-link" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>}
+        {(cur || test || route.gen || code) && <a className="mk-link" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>}
         <button type="button" className="mk-btn mk-close" onClick={closeCourse} aria-label="Close the course page" title="Close"><X size={16} /></button>
       </header>
       <div className="dc-body">
       {bank === undefined && <PracticeNav reserved={0} fallback={232}>{null}</PracticeNav>}
-      {bank && <DmRail bank={bank} chapters={parts} progress={progress} topic={test ? null : (cur?.topic.id ?? null)} test={test} />}
+      {bank && <DmRail bank={bank} chapters={parts} progress={progress} topic={test ? null : (codeTopic?.topic.id ?? cur?.topic.id ?? null)} test={test} />}
       <div className="dc-main" ref={main}>
       {bank === undefined && <div className="dc-select"><select className="field w-full" aria-label="Go to topic" disabled /></div>}
-      {bank && <DmSelect bank={bank} chapters={parts} topic={test ? null : (cur?.topic.id ?? null)} test={test} />}
+      {bank && <DmSelect bank={bank} chapters={parts} topic={test ? null : (codeTopic?.topic.id ?? cur?.topic.id ?? null)} test={test} />}
       <div className="mk-wrap">
         {route.gen && !(route.topic && route.gen !== 'all' && (bank === undefined || cur)) ? (
           route.gen === 'all' ? <GeneratorList topicTitle={topicTitle} /> : <GeneratorTask key={`${route.gen}:${route.seed ?? ''}`} id={route.gen} seed={route.seed} topicTitle={topicTitle} />
@@ -443,8 +470,31 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
           <p className="mk-warn">The Data Mining questions could not be loaded. Reload the page, or try again with a network.</p>
         ) : test ? (
           <DmTestView bank={bank} chapters={parts} route={route} />
+        ) : route.code && !codeBook ? (
+          <p className="mk-muted">Loading the tasks…</p>
+        ) : codeSection && codeTopic ? (
+          <DmCodeView
+            key={code}
+            sections={codeBook!.sections}
+            section={codeSection}
+            t={route.t ?? null}
+            tabs={
+              <TaskTabs
+                gens={generatorsForTopic(codeTopic.topic.id)}
+                hasCode
+                on="code"
+                pick={(id) => id !== 'code' && (location.hash = courseHash({ course: 'dm', topic: codeTopic.topic.id, gen: id === 'questions' ? null : id }))}
+              />
+            }
+            address={(t) => courseHash({ course: 'dm', topic: codeTopic.topic.id, code, t })}
+            nextChapter={(() => {
+              const nextCode = codeBook!.sections[codeBook!.sections.indexOf(codeSection) + 1]
+              return nextCode ? { title: nextCode.title, go: () => (location.hash = courseHash({ course: 'dm', code: chapterOfSection(nextCode.id) })) } : null
+            })()}
+            onAll={() => (location.hash = courseHash({ course: 'dm' }))}
+          />
         ) : cur ? (
-          <TopicSteps key={`${cur.topic.id}:${route.q ?? ''}`} bank={bank} cur={cur} qs={qs} prev={at > 0 ? flat[at - 1] : null} next={at < flat.length - 1 ? flat[at + 1] : null} route={route} />
+          <TopicSteps key={`${cur.topic.id}:${route.q ?? ''}`} bank={bank} cur={cur} qs={qs} prev={at > 0 ? flat[at - 1] : null} next={at < flat.length - 1 ? flat[at + 1] : null} route={route} hasCode={codeChapters.has(cur.part.id)} />
         ) : (
           <>
             <h1 className="mk-h1">Data Mining</h1>

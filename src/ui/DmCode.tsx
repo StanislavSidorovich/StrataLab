@@ -1,0 +1,180 @@
+// The Code tab of the Data Mining course page (`#course=dm&topic=<id>&code=<chapter>&t=<n>`): the chapter's Python
+// tasks on the practice page's own one-task-per-screen view (SectionView), with their own progress. Not on the exam.
+// The files are src/data/dmCode/*.json (read by src/core/dmCode.ts); a chapter without tasks has no tab.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { python } from '@codemirror/lang-python'
+import { BookContext, MenuContext, SectionView, progressStore, type BookEngine } from './PracticeBook'
+import { IndexContext, JumpContext, jumpTo } from './PracticeRecall'
+import { Menu, type MenuItem } from './Menu'
+import { resultRows } from '../db/export'
+import { addTab, restartPython, runDmPython } from './store'
+import { DM_CODE_LABEL, DM_COLUMNS, DM_SAMPLE_KEY, DM_TABLE, DM_TABLE_URL, SAMPLE_FILE, readCodeBook, readsTable, type DmCodeBook } from '../core/dmCode'
+import { buildIndex, exampleAnchor, noteAnchor, type TermIntro } from '../core/practiceIndex'
+import { startTask, stepsOf } from '../core/practiceSteps'
+import { tasksOf, sectionTasks, type PracticeExampleCell, type PracticeSection } from '../data/practiceBook'
+import './practiceSteps.css'
+
+const FILES = import.meta.glob<{ default: unknown }>('../data/dmCode/*.json')
+
+const sampleOn = () => {
+  try {
+    return localStorage.getItem(DM_SAMPLE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+/** The chapters that have code tasks, null while the files load. `order`: the course's chapter ids. */
+export function useDmCode(order: readonly string[]): DmCodeBook | null {
+  const [book, setBook] = useState<DmCodeBook | null>(null)
+  const key = order.join(',')
+  useEffect(() => {
+    if (!key) return
+    let live = true
+    const wanted = Object.entries(FILES)
+      .filter(([path]) => path.endsWith(`/${SAMPLE_FILE}`) === sampleOn())
+      .sort(([a], [b]) => a.localeCompare(b))
+    void Promise.all(wanted.map(async ([path, load]) => ({ name: path.split('/').pop()!, chapters: (await load()).default }))).then(
+      (files) => {
+        if (!live) return
+        const read = readCodeBook(files, key.split(','))
+        if (read.errors.length) console.warn(read.errors.join('\n'))
+        setBook(read)
+      },
+      () => live && setBook({ sections: [], errors: [] }),
+    )
+    return () => {
+      live = false
+    }
+  }, [key])
+  return book
+}
+
+const useCodeProgress = progressStore('stratalab.dm-code.v1')
+
+/** The cell as a Python tab of the workbench has to write it: there the table is not a variable yet. */
+function asPythonTab(code: string): string {
+  const read = readsTable(code) ? ['from pyodide.http import open_url', `${DM_TABLE} = pd.read_csv(open_url("${new URL(DM_TABLE_URL, document.baseURI).href}"))`] : []
+  return ['import numpy as np', 'import pandas as pd', ...read, '', code].join('\n')
+}
+
+function engineFor(sections: PracticeSection[]): BookEngine {
+  return {
+    kind: 'python',
+    title: 'Data Mining in Python',
+    sections,
+    tasks: sectionTasks(sections),
+    useProgress: useCodeProgress,
+    index: buildIndex('python', sections),
+    language: () => python(),
+    comment: '#',
+    writeHint: 'Write your code here. The last line is your answer.',
+    empty: 'There is no code to run yet.',
+    intro: null,
+    run: async (code) => {
+      const r = await runDmPython(code)
+      const error = r.result.outputs.some((o) => o.output_type === 'error')
+      return { table: r.answer, more: false, notes: [], outputs: r.result.outputs, frames: Object.fromEntries(r.frames.map((f) => [f.at, f.table])), failed: error }
+    },
+    rows: async (code) => {
+      const r = await runDmPython(code)
+      const failed = r.result.outputs.find((o) => o.output_type === 'error')
+      if (failed && failed.output_type === 'error') throw new Error(`${failed.ename}: ${failed.evalue}`)
+      if (!r.answer) throw new Error('The cell gave no answer.')
+      return resultRows(r.answer)
+    },
+    stop: () => restartPython(),
+    openInLab: (code, title) => void addTab(asPythonTab(code), title, 'python'),
+    openTitle: 'Open this code in a Python tab of the workbench',
+    tableRef: (t) => t.name,
+    peek: (t) => `${t.name}.head(100)`,
+    columnRef: (t, c) => `${t.name}["${c}"]`,
+    warmUp: false,
+    noSkip: true,
+  }
+}
+
+interface Props {
+  sections: PracticeSection[]
+  section: PracticeSection
+  /** `&t=` of the address, 1-based; null: the first task not solved */
+  t: number | null
+  /** the Questions / Calculation / Code switch of the page */
+  tabs: ReactNode
+  address: (t: number) => string
+  nextChapter: { title: string; go: () => void } | null
+  onAll: () => void
+}
+
+export function DmCodeView({ sections, section, t, tabs, address, nextChapter, onAll }: Props) {
+  const engine = useMemo(() => engineFor(sections), [sections])
+  const steps = useMemo(() => stepsOf(section.blocks), [section])
+  const ids = useMemo(() => tasksOf(section).map((x) => x.id), [section])
+  const count = steps.length
+  const clamp = (n: number) => Math.min(Math.max(n, 0), count)
+  const [index, setIndex] = useState(() => clamp(t !== null ? t - 1 : ids.indexOf(startTask(ids, useCodeProgress.getState().solved) ?? '')))
+  const box = useRef<HTMLDivElement>(null)
+  const to = (i: number) => {
+    setIndex(clamp(i))
+    box.current?.querySelectorAll('.ps-task, .ps-card').forEach((e) => e.scrollTo({ top: 0 }))
+  }
+  // the address follows the task (replaced, not pushed: Back leaves the tab)
+  useEffect(() => {
+    history.replaceState(null, '', address(Math.min(index + 1, count)))
+  }, [index]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (t !== null) setIndex(clamp(t - 1))
+  }, [t]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (!e.repeat) setIndex((i) => clamp(i + (e.key === 'ArrowLeft' ? -1 : 1)))
+    }
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
+  }, [count]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** A term's "where was it": the task whose theory has the note. */
+  const jump = (intro: TermIntro) => {
+    const anchorOf = (i: number) => (section.blocks[i].kind === 'note' ? noteAnchor(section.id, i) : exampleAnchor((section.blocks[i] as PracticeExampleCell).id))
+    const at = steps.findIndex((s) => intro.sectionId === section.id && s.theory.some((i) => anchorOf(i) === intro.anchor))
+    if (at < 0) return
+    setIndex(at)
+    setTimeout(() => jumpTo(intro), 100)
+  }
+  const [menu, setMenu] = useState<{ at: { x: number; y: number }; items: MenuItem[] } | null>(null)
+  const head = (
+    <>
+      {tabs}
+      <span className="dc-codelabel" data-testid="dm-code-label">{DM_CODE_LABEL}</span>
+      <details className="dc-columns">
+        <summary>
+          Table <code>{DM_TABLE}</code>: one row per student
+        </summary>
+        <p>{DM_COLUMNS.join(', ')}</p>
+      </details>
+    </>
+  )
+  return (
+    <BookContext.Provider value={engine}>
+      <IndexContext.Provider value={engine.index}>
+        <MenuContext.Provider value={(at, items) => setMenu({ at, items })}>
+          <JumpContext.Provider value={jump}>
+            <div className="ps-fill" data-testid="dm-code" ref={box}>
+              <SectionView
+                section={section}
+                chosen={section}
+                onNext={(id) => ids.includes(id) && to(ids.indexOf(id))}
+                head={head}
+                step={{ index, back: () => to(index - 1), forward: () => to(index + 1), to, nextSection: nextChapter, reveal: null, onUnsolved: () => to(Math.max(0, ids.findIndex((id) => !useCodeProgress.getState().solved.includes(id)))), onAll }}
+              />
+            </div>
+            {menu && <Menu items={menu.items} at={menu.at} close={() => setMenu(null)} />}
+          </JumpContext.Provider>
+        </MenuContext.Provider>
+      </IndexContext.Provider>
+    </BookContext.Provider>
+  )
+}

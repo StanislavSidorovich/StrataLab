@@ -1,1 +1,2 @@
 public/datasets/powerbi/*.csv -text
+public/datasets/dm/*.csv -text

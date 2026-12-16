@@ -19,8 +19,11 @@ import { bytesToLoad, fetchStdlib, loadFailedText, loadingText, DOWNLOAD_MANAGER
 
 export type ToWorker =
   | { type: 'init'; indexURL: string; packageBaseUrl: string; startup: string[]; imports: Record<string, string>; extra: { module: string; url: string; needs: string[] }[]; sizes: Record<string, PackageSize>; coreBytes: number }
-  | { type: 'run'; id: number; code: string; line: number; count: number; fetched: Record<string, PyFrame | { error: string }>; names: string[]; practice?: boolean }
+  | { type: 'run'; id: number; code: string; line: number; count: number; fetched: Record<string, Given>; names: string[]; practice?: boolean }
   | { type: 'fetched'; fid: number; frame: PyFrame | { error: string } }
+
+/** What a cell is given to work with: a table's columns, why it could not be had, or a file's text (a practice book's table). */
+export type Given = PyFrame | { error: string } | { csv: string }
 
 export interface CellResult {
   outputs: Output[]

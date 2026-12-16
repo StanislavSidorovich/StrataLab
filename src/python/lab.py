@@ -327,7 +327,8 @@ async def run_cell(code, line, count, fetched, names, fetch_js, practice=False):
             f = fetched.pop(name)
             if "error" in f:
                 raise LabError(f["error"])
-            _book[name] = _frame(f)
+            # a page may send a file's text (the Data Mining table) in place of columns
+            _book[name] = pd.read_csv(io.StringIO(f["csv"])) if "csv" in f else _frame(f)
     ns = _book_namespace() if practice else namespace
     value = None
     _fetched = fetched

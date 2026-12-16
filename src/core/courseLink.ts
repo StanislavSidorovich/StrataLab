@@ -14,6 +14,9 @@ export interface CourseRoute {
   test?: string
   /** the chapters of a `mix` */
   parts?: string[]
+  /** the Code tab of this chapter (`&code=prep`), and its task, 1-based (`&t=3`) */
+  code?: string
+  t?: number | null
   /** the number of questions of a `mix` */
   n?: number | null
 }
@@ -27,6 +30,11 @@ export function courseFromHash(hash: string): CourseRoute | null {
   const topic = p.get('topic') ?? ''
   const q = /^[1-9][0-9]{0,2}$/.test(p.get('q') ?? '') ? Number(p.get('q')) : null
   const okTopic = /^[a-z0-9-]{1,40}$/i.test(topic) ? topic : null
+  const c = p.get('code') ?? ''
+  if (/^[a-z]{1,20}$/.test(c)) {
+    const at = /^[1-9][0-9]{0,2}$/.test(p.get('t') ?? '') ? Number(p.get('t')) : null
+    return { course, topic: okTopic, q: null, gen: null, seed: null, code: c, t: at }
+  }
   const g = p.get('gen') ?? ''
   const gen = /^[a-z0-9-]{1,30}$/i.test(g) ? g.toLowerCase() : null
   const sd = /^[0-9]{1,9}$/.test(p.get('seed') ?? '') ? Number(p.get('seed')) : null
@@ -41,7 +49,7 @@ export function courseFromHash(hash: string): CourseRoute | null {
   return { course, topic: okTopic, q: okTopic ? q : null, gen: null, seed: null }
 }
 
-export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null }): string {
+export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null; code?: string | null; t?: number | null }): string {
   const p = new URLSearchParams()
   p.set('course', r.course)
   if (r.test) {
@@ -50,6 +58,12 @@ export function courseHash(r: { course: string; topic?: string | null; q?: numbe
     if (r.n) p.set('n', String(Math.floor(r.n)))
     if (r.seed) p.set('seed', String(Math.floor(r.seed)))
     return '#' + p.toString().replace(/%2C/g, ',')
+  }
+  if (r.code) {
+    if (r.topic) p.set('topic', r.topic)
+    p.set('code', r.code)
+    if (r.t && r.t > 0) p.set('t', String(Math.floor(r.t)))
+    return '#' + p.toString()
   }
   if (r.gen) {
     if (r.topic && r.gen !== 'all') p.set('topic', r.topic)

@@ -71,7 +71,7 @@ import { TsqlSupportPanel, UnsupportedLink } from './TsqlSupport'
 
 const LINE = 20
 
-function progressStore(key: string) {
+export function progressStore(key: string) {
   const load = () => {
     try {
       return readProgress(localStorage.getItem(key))
@@ -986,7 +986,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
             break
           }
         }
-        if (block.start && sameQuery(text.current, block.start)) trap = 'This is still the starting query. Compare your rows with the expected ones: what differs?'
+        if (block.start && sameQuery(text.current, block.start)) trap = book.kind === 'python' ? 'This is still the starting code. Compare your result with the expected one: what differs?' : 'This is still the starting query. Compare your rows with the expected ones: what differs?'
         useProgress.setState((p) => ({ failedAt: { ...p.failedAt, [block.id]: Date.now() } }))
       } else {
         const p = useProgress.getState()
@@ -999,7 +999,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
       setCheck({ verdict, trap, got, expected })
     } catch (e) {
       setCheck(null)
-      useLab.setState({ importError: `The answer could not be computed (were the ${book.kind === 'exam' ? EXAM_SCHEMA : 'quaera'} tables changed?${book.kind === 'exam' ? ' Restore tables puts them back.' : ''}): ${String(e instanceof Error ? e.message : e).split('\n')[0]}` })
+      useLab.setState({ importError: `The answer could not be computed ${book.kind === 'python' ? '' : `(were the ${book.kind === 'exam' ? EXAM_SCHEMA : 'quaera'} tables changed?${book.kind === 'exam' ? ' Restore tables puts them back.' : ''})`}: ${String(e instanceof Error ? e.message : e).split('\n')[0]}` })
     } finally {
       setChecking(false)
     }
@@ -1028,7 +1028,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
   const edited = block.start != null && saved !== block.start
   const resetToStart = () => {
     if (block.start == null) return
-    if (text.current.trim() && !sameQuery(text.current, block.start) && !confirm('Replace what you wrote with the starting query?')) return
+    if (text.current.trim() && !sameQuery(text.current, block.start) && !confirm(`Replace what you wrote with the starting ${book.kind === 'python' ? 'code' : 'query'}?`)) return
     useProgress.setState((p) => {
       const { [block.id]: _gone, ...drafts } = p.drafts
       return { drafts }
@@ -1047,7 +1047,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
     'separator',
     ['Copy my answer', () => copy(text.current), { disabled: !text.current.trim() }],
     ['Open in Lab', () => (leavePracticeForCanvas(), book.openInLab(text.current, `Task ${number}`)), { disabled: !text.current.trim() }],
-    block.start != null ? ['Reset to the starting query', resetToStart, { disabled: !edited }] : ['Clear my answer', clear],
+    block.start != null ? [`Reset to the starting ${book.kind === 'python' ? 'code' : 'query'}`, resetToStart, { disabled: !edited }] : ['Clear my answer', clear],
     ...(book.kind === 'exam' ? ([['Copy link to this task', () => copy(`${location.origin}${location.pathname}#practice=exam&task=${block.id}`)]] as MenuItem[]) : []),
   ])
   const editor = <CellEditor key={editorKey} value={initial} onChange={change} onRun={go} onCheck={() => void doCheck()} minLines={oneByOne ? 3 : 4} hint={book.writeHint} label={`Task ${number}: your answer`} />
@@ -1088,7 +1088,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
           <Eye size={14} /> Solution
         </button>
         {block.start != null && (
-          <button className="btn btn-ghost" disabled={!edited} onClick={resetToStart} title="Put the starting query back in the cell">
+          <button className="btn btn-ghost" disabled={!edited} onClick={resetToStart} title={`Put the starting ${book.kind === 'python' ? 'code' : 'query'} back in the cell`}>
             <RotateCcw size={14} /> Reset to start
           </button>
         )}
@@ -1249,15 +1249,16 @@ function PrintsSaid({ verdict, next, onNext }: { verdict: PrintVerdict; next: st
 /** One option's code run on the library, then the tables put back: trying an option changes nothing. */
 function OptionRun({ id, code, look }: { id: string; code: string; look?: string }) {
   const { run, exec, stop } = useCellRun(id)
+  const exam = useBook().kind === 'exam'
   const go = async () => {
     await exec(look ? `${code.trimEnd().replace(/;?$/, ';')}\n${look}` : code)
-    await restoreExam().catch(() => {})
+    if (exam) await restoreExam().catch(() => {})
   }
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-2 flex-wrap">
         <RunButton run={run} exec={() => void go()} stop={stop} />
-        <span style={{ color: 'var(--muted)', fontSize: 12 }}>{look ? 'Runs it, then the query below it to show the effect; the tables are put back after.' : 'Runs it; the tables are put back after.'}</span>
+        <span style={{ color: 'var(--muted)', fontSize: 12 }}>{look ? 'Runs it, then the query below it to show the effect; the tables are put back after.' : exam ? 'Runs it; the tables are put back after.' : 'Runs it on the table as it is.'}</span>
       </div>
       <RunResult run={run} onRetry={() => void go()} />
     </div>
@@ -1501,7 +1502,7 @@ function TablesPane({ tables: { block, open, toggle }, text }: { tables: { block
   )
 }
 
-function SectionView({ section, onNext, chosen, step, tables, onStart }: { section: PracticeSection; onNext: (id: string) => void; /** set while this is the one topic shown; a new object each time the learner is brought here */ chosen: object | null; /** one task per screen */ step?: StepView; /** one task per screen: the tables, in the topic's column */ tables?: { block: PracticeTables; open: boolean; toggle: () => void }; /** All topics: opens this section in the chosen view */ onStart?: () => void }) {
+export function SectionView({ section, onNext, chosen, step, tables, onStart, head }: { /** one task per screen: more for the step header (the Data Mining page's tabs) */ head?: ReactNode; section: PracticeSection; onNext: (id: string) => void; /** set while this is the one topic shown; a new object each time the learner is brought here */ chosen: object | null; /** one task per screen */ step?: StepView; /** one task per screen: the tables, in the topic's column */ tables?: { block: PracticeTables; open: boolean; toggle: () => void }; /** All topics: opens this section in the chosen view */ onStart?: () => void }) {
   const book = useBook()
   const sheet = sheetOfBook(book.kind)
   const freeSheet = sheet ? () => void openSheet(sheet) : undefined
@@ -1585,6 +1586,7 @@ function SectionView({ section, onNext, chosen, step, tables, onStart }: { secti
               : undefined
           }
           onTask={step.to} nav={step} tip={lockInTip(tasks.map((t) => t.id), solvedIds, known)}>
+          {head}
           {coverage}
         </StepHeader>
       ) : (

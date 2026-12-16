@@ -99,3 +99,12 @@ Source: https://quaera.app (repository StanislavSidorovich/Quaera, `scripts/buil
 A fictional company; the data is part of Quaera's learning content, licensed under
 Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0):
 https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+## Student Performance, adapted (`dm/student_por_study.csv`)
+
+For the Code tab of the Data Mining course page. Source: P. Cortez, *Student Performance*, UCI Machine Learning Repository,
+https://archive.ics.uci.edu/dataset/320/student+performance (the Portuguese language class, `student-por.csv`).
+Licence: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/.
+
+Changed for teaching, with a fixed seed: comma-separated; 18 values removed (`absences`, `studytime`, `Mjob`), 3 values of
+`Mjob` replaced by `?`, 2 rows repeated (651 rows × 33 columns).

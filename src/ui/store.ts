@@ -55,6 +55,7 @@ import { lessonFromHash } from '../core/lesson'
 import { isHomeHash } from '../core/homeLink'
 import { hashWithPipeline, hashWithoutPipeline, pipelineFromHash } from '../core/pipeline'
 import { BOOK_TABLES } from '../data/pyPractice/tables'
+import { DM_TABLE, DM_TABLE_URL } from '../core/dmCode'
 import { duckdbScript, translateTsql, translateWith, tsqlContext, type TranslatedStatement, type TranslateOptions, type TranslatorProgress } from '../dialects/tsql'
 import { needsInterpreter } from '../core/tsqlScript'
 import type { TriggerTrace } from '../core/triggerTrace'
@@ -3092,6 +3093,11 @@ async function runPracticeStatements(sql: string, tag: string, isStopped: () => 
 }
 
 /** Runs a cell of the Python practice page: a clean start, with Kaiyo's tables as variables. */
+/** A cell of the Data Mining page's Code tab: its own table, a file of the site; no dataset is loaded into DuckDB. */
+export function runDmPython(code: string) {
+  return runBookCell(code, {}, pythonNames(), { [DM_TABLE]: DM_TABLE_URL })
+}
+
 export async function runPracticePython(code: string) {
   await ensureKaiyo()
   return runBookCell(code, BOOK_TABLES, pythonNames())
