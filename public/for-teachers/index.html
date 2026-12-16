@@ -11,57 +11,99 @@
   :root { --bg:#f6f7f9; --card:#fff; --card2:#f1f3f6; --line:#c2c7d0; --text:#1d2330; --muted:#626a7c; --accent:#15803d; --ink:#fff; --bad:#b91c1c; --soft:#e3f1e8; }
   @media (prefers-color-scheme: dark) { :root { --bg:#14171d; --card:#1b1f27; --card2:#20252f; --line:#3f4757; --text:#e4e7ee; --muted:#98a0b3; --accent:#4ade80; --ink:#14171d; --bad:#f87171; --soft:#17301f; color-scheme: dark; } }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { margin:0; background:var(--bg); color:var(--text); font:17px/1.55 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; overflow-wrap: break-word; }
-  main { max-width: 860px; margin: 0 auto; padding: 0 20px 40px; }
+  html { scroll-behavior: smooth; font-size: 100%; }
+  html[data-scale="110"] { font-size: 110%; }
+  html[data-scale="120"] { font-size: 120%; }
+  body { margin:0; background:var(--bg); color:var(--text); font:1.0625rem/1.55 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; overflow-wrap: break-word; }
+  main { max-width: 1260px; margin: 0 auto; padding: 0 24px 48px; }
   a { color: var(--accent); }
-  h1 { font-size: clamp(28px, 6vw, 42px); line-height:1.12; margin: 36px 0 10px; letter-spacing:-.02em; }
-  h2 { font-size: clamp(21px, 4vw, 27px); line-height:1.2; margin: 0 0 8px; }
-  h3 { font-size: 18px; margin: 26px 0 6px; }
+  h1 { font-size: clamp(1.75rem, 4.2vw, 2.6rem); line-height:1.12; margin: 18px 0 10px; letter-spacing:-.02em; }
+  h2 { font-size: clamp(1.25rem, 2.4vw, 1.55rem); line-height:1.25; margin: 0 0 8px; }
+  h3 { font-size: 1.1rem; margin: 22px 0 6px; }
   p { margin: 8px 0 12px; }
-  .kicker { font-weight:700; color:var(--accent); font-size:14px; text-transform:uppercase; letter-spacing:.07em; margin-top:32px; }
-  .lead { color:var(--muted); font-size:19px; }
-  nav { display:flex; flex-wrap:wrap; gap:8px; margin:20px 0 8px; }
-  nav a { text-decoration:none; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:999px; padding:6px 14px; font-size:15px; font-weight:600; }
+  .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:26px; }
+  .kicker { font-weight:700; color:var(--accent); font-size:.875rem; text-transform:uppercase; letter-spacing:.07em; }
+  .scale { display:inline-flex; align-items:center; gap:4px; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:3px 4px 3px 12px; }
+  .scale-label { font-size:.82rem; font-weight:600; color:var(--muted); margin-right:4px; }
+  .scale button { appearance:none; border:0; background:transparent; color:var(--text); font:600 .85rem/1 inherit; padding:6px 10px; border-radius:999px; cursor:pointer; }
+  .scale button:hover, .scale button:focus-visible { background:var(--card2); outline:2px solid var(--accent); outline-offset:1px; }
+  .scale button[aria-pressed="true"] { background:var(--accent); color:var(--ink); }
+  .lead { color:var(--muted); font-size:1.15rem; max-width:72ch; }
+  nav { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 8px; }
+  nav a { text-decoration:none; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:999px; padding:6px 14px; font-size:.92rem; font-weight:600; }
   nav a b { color:var(--accent); margin-right:5px; }
+  nav a.nav-test { border-color:var(--accent); background:var(--soft); }
   nav a:hover, nav a:focus-visible { border-color:var(--accent); }
-  section { margin-top: 44px; scroll-margin-top: 16px; }
-  .step { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; }
-  .num { display:inline-block; min-width:30px; height:30px; border-radius:50%; background:var(--accent); color:var(--ink); text-align:center; line-height:30px; font-weight:700; margin-right:10px; font-size:16px; vertical-align:2px; }
+  section { margin-top: 34px; scroll-margin-top: 16px; }
+  .steps-grid { display:grid; grid-template-columns: 1fr; gap:22px; margin-top:32px; align-items:start; }
+  .steps-grid > section { margin-top:0; }
+  .step { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
+  .step.step-test { border-color:var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .num { display:inline-block; min-width:1.85rem; height:1.85rem; border-radius:50%; background:var(--accent); color:var(--ink); text-align:center; line-height:1.85rem; font-weight:700; margin-right:10px; font-size:.95rem; vertical-align:2px; }
+  .hl-test { display:inline-block; background:var(--soft); color:var(--accent); border:1px solid var(--accent); border-radius:7px; padding:0 .4em; font-weight:700; }
+  .badge-test { display:inline-block; font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; background:var(--soft); color:var(--accent); border:1px solid var(--accent); border-radius:999px; padding:3px 10px; margin-bottom:10px; }
   figure { margin: 14px 0 0; }
   figure img { display:block; max-width:100%; height:auto; border:1px solid var(--line); border-radius:10px; background:#fff; color:#1d2330; margin:0 auto; }
-  figcaption { color:var(--muted); font-size:15px; margin-top:6px; }
-  .try { display:inline-block; margin-top:12px; background:var(--accent); color:var(--ink); text-decoration:none; font-weight:700; border-radius:10px; padding:9px 18px; }
+  figure img.tall { max-height:420px; width:auto; max-width:100%; }
+  figcaption { color:var(--muted); font-size:.9rem; margin-top:6px; }
+  .try-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .try { display:inline-block; margin-top:12px; background:var(--accent); color:var(--ink); text-decoration:none; font-weight:700; font-size:.95rem; border-radius:10px; padding:9px 16px; }
+  .try-row .try { margin-top:0; }
   .try:hover, .try:focus-visible { filter:brightness(1.1); outline:2px solid var(--text); outline-offset:2px; }
-  .quiz { display:grid; grid-template-columns: minmax(0,3fr) minmax(0,1fr); gap:14px; align-items:start; }
+  .quiz { display:grid; grid-template-columns: minmax(0,3fr) minmax(0,1fr); gap:12px; align-items:start; }
   /* before -> after */
-  .flow { display:grid; gap:14px; margin-top:20px; }
+  .flow { display:grid; grid-template-columns: 1fr; gap:16px; margin-top:16px; }
   .lane { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
   .lane.new { border-color:var(--accent); background:var(--soft); }
   .lane strong { display:block; margin-bottom:8px; }
   .lessons { display:grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap:6px; align-items:end; height:96px; }
-  .lessons div { display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; height:100%; font-size:13px; color:var(--muted); text-align:center; }
+  .lessons div { display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; height:100%; font-size:.78rem; color:var(--muted); text-align:center; }
   .lessons i { display:block; width:100%; border-radius:6px 6px 0 0; background:var(--bad); opacity:.85; }
   .lessons .ok i { background:var(--accent); height:14px; }
   .lessons .exam { color:var(--text); font-weight:700; }
-  .lane p { margin:10px 0 0; font-size:16px; }
+  .lane p { margin:10px 0 0; font-size:.96rem; }
+  .stats { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:8px; margin:14px 0 4px; }
+  .stat { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .stat b { display:block; font-size:1.25rem; line-height:1.15; color:var(--text); }
+  .stat.ok b { color:var(--accent); }
+  .stat span { display:block; font-size:.8rem; color:var(--muted); margin-top:2px; }
   .soon { border-style:dashed; }
-  .tag { display:inline-block; font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; border:1px dashed var(--muted); color:var(--muted); border-radius:999px; padding:2px 10px; }
-  footer { margin-top:44px; border-top:1px solid var(--line); padding-top:16px; color:var(--muted); font-size:15px; }
-  @media (max-width: 560px) { body { font-size:16px; } .step { padding:14px; } .quiz { grid-template-columns: 1fr; } .quiz .phone img { max-width:210px; } }
+  .tag { display:inline-block; font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; border:1px dashed var(--muted); color:var(--muted); border-radius:999px; padding:2px 10px; }
+  footer { margin-top:44px; border-top:1px solid var(--line); padding-top:16px; color:var(--muted); font-size:.92rem; }
+  @media (min-width: 860px) {
+    .flow { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  }
+  @media (min-width: 960px) {
+    .steps-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap:24px; }
+  }
+  @media (max-width: 560px) {
+    main { padding: 0 14px 36px; }
+    .step { padding:14px; }
+    .quiz { grid-template-columns: 1fr; }
+    .quiz .phone img { max-width:210px; }
+    .stats { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
 <main>
 
-<div class="kicker">Quaera Lab · for teachers · 4 minute read</div>
+<div class="topbar">
+  <div class="kicker">Quaera Lab · for teachers · 4 minute read</div>
+  <div class="scale" role="group" aria-label="Text size">
+    <span class="scale-label">Text size</span>
+    <button type="button" data-set-scale="100" aria-pressed="true">100%</button>
+    <button type="button" data-set-scale="110" aria-pressed="false">+10%</button>
+    <button type="button" data-set-scale="120" aria-pressed="false">+20%</button>
+  </div>
+</div>
 <h1>Find the gap the same day, not at the exam</h1>
-<p class="lead">Quaera Lab is a free website where students practise SQL in the browser, with nothing to install. It is built around a database course: tasks in class, a short test on the phone at the end, harder work at home.</p>
+<p class="lead">Quaera Lab is a free website where students practise SQL in the browser, with nothing to install. It is built around a database course: tasks in class, <span class="hl-test">a short test</span> on the phone at the end, harder work at home.</p>
 
 <nav aria-label="Steps">
   <a href="#idea"><b>0</b>The idea</a>
   <a href="#class"><b>1</b>In class</a>
-  <a href="#end"><b>2</b>End of class</a>
+  <a href="#end" class="nav-test"><b>2</b>End of class · short test</a>
   <a href="#home"><b>3</b>At home</a>
   <a href="#trust"><b>4</b>Can you trust it</a>
   <a href="#dm"><b>5</b>Second course</a>
@@ -84,7 +126,7 @@
       <p>A misunderstanding from lesson 9 is carried into lessons 10 to 13 and grows. Student and teacher see it when it is too late to fix.</p>
     </div>
     <div class="lane new">
-      <strong>After: a small check in every class</strong>
+      <strong>After: <span class="hl-test">a short test</span> in every class</strong>
       <div class="lessons" role="img" aria-label="After each lesson there is a small check, so gaps stay small">
         <div class="ok"><i></i>Lesson 9 ✓</div>
         <div class="ok"><i></i>10 ✓</div>
@@ -93,92 +135,102 @@
         <div class="ok"><i></i>13 ✓</div>
         <div class="exam ok"><i></i>Exam</div>
       </div>
-      <p>15 to 20 minutes of hands-on tasks, then a short test. The student fixes a gap that day, and the teacher sees that day what share of the class chose each answer.</p>
+      <p>15 to 20 minutes of hands-on tasks, then <span class="hl-test">a short test</span>. The student fixes a gap that day, and the teacher sees that day what share of the class chose each answer.</p>
     </div>
   </div>
 </section>
 
-<section id="class" class="step">
-  <h2><span class="num">1</span>In class: today's tasks on one short address</h2>
-  <p>Students type <b>lab.quaera.app/class</b> and get the tasks for today's lesson, easiest first. The language is <b>T-SQL</b>, the version of SQL used by Microsoft SQL Server. If they are stuck, the theory is one click away ("Need the theory?").</p>
-  <figure>
-    <img src="img/class.webp" width="1366" height="668" loading="lazy" alt="Class practice page: 16 numbered tasks with levels Basic, Core and Exam+, a multiple-choice task, and a Need the theory button">
-    <figcaption>Today's set: 16 tasks on triggers (code that runs by itself when a table changes). <b>Basic</b>, <b>Core</b> and <b>Exam+</b> mark the difficulty; Exam+ is the hardest.</figcaption>
-  </figure>
-  <a class="try" href="../class/">Try it: today's class tasks</a>
-
-  <h3>One task type: "Fix the query"</h3>
-  <p>The task starts with code that is wrong on purpose. The student repairs it, presses <b>Check</b>, and the page compares the result with the expected one. Here a trigger logs only one of three new reviews.</p>
-  <figure>
-    <img src="img/fix.webp" width="606" height="790" loading="lazy" alt="A Fix the trigger task: the problem text, the broken T-SQL code in an editor, and Run, Check, Hint and Solution buttons" style="width:520px">
-  </figure>
-  <a class="try" href="../#practice=exam&amp;task=ex7-fix-one-row">Try it: fix a broken trigger</a>
-</section>
-
-<section id="end" class="step">
-  <h2><span class="num">2</span>End of class: a short test, run as a phone quiz</h2>
-  <p>Each section of the database practice ends with a short test (7 questions for "Procedures and triggers"). A student can take it alone, or the teacher presses <b>Run as class quiz (QR)</b>: a QR code (a square barcode) appears on the board, students scan it with their phones and tap A, B, C or D. No accounts.</p>
-  <figure>
-    <img src="img/test.webp" width="1086" height="643" loading="lazy" alt="Section test with the buttons Back to the section, Run as class quiz (QR) and Another set, and the first of seven questions">
-  </figure>
-  <a class="try" href="../#practice=exam&amp;section=procedures&amp;test=1">Try it: the section test</a>
-
-  <h3>After "Reveal": who chose what</h3>
-  <p>When the teacher presses <b>Reveal</b>, the board shows the right answer, why, and the share of votes for every option. These screens are from a real class on 9 December 2026: 5 phones voted, and 3 of them (60%) chose the right join.</p>
-  <div class="quiz">
+<div class="steps-grid">
+  <section id="class" class="step">
+    <h2><span class="num">1</span>In class: today's tasks on one short address</h2>
+    <p>Students type <b>lab.quaera.app/class</b> and get the tasks for today's lesson, easiest first. The language is <b>T-SQL</b>, the version of SQL used by Microsoft SQL Server. If they are stuck, the theory is one click away ("Need the theory?").</p>
     <figure>
-      <img src="img/quiz-reveal.webp" width="1100" height="820" loading="lazy" alt="Teacher's screen after Reveal: answer A marked right with 60 percent of 5 votes, options B and C with 20 percent each, D with none, and an explanation">
-      <figcaption>The board after Reveal.</figcaption>
+      <img src="img/class.webp" width="1366" height="668" loading="lazy" alt="Class practice page: 16 numbered tasks with levels Basic, Core and Exam+, a multiple-choice task, and a Need the theory button">
+      <figcaption>Today's set: 16 tasks on triggers (code that runs by itself when a table changes). <b>Basic</b>, <b>Core</b> and <b>Exam+</b> mark the difficulty; Exam+ is the hardest.</figcaption>
     </figure>
-    <figure class="phone">
-      <img src="img/quiz-phone.webp" width="420" height="501" loading="lazy" alt="Student's phone: four large buttons A, B, C and D">
-      <figcaption>A student's phone.</figcaption>
+    <a class="try" href="../class/">Try it: today's class tasks</a>
+
+    <h3>One task type: "Fix the query"</h3>
+    <p>The task starts with code that is wrong on purpose. The student repairs it, presses <b>Check</b>, and the page compares the result with the expected one. Here a trigger logs only one of three new reviews.</p>
+    <figure>
+      <img class="tall" src="img/fix.webp" width="606" height="790" loading="lazy" alt="A Fix the trigger task: the problem text, the broken T-SQL code in an editor, and Run, Check, Hint and Solution buttons">
     </figure>
-  </div>
-</section>
+    <a class="try" href="../#practice=exam&amp;task=ex7-fix-one-row">Try it: fix a broken trigger</a>
+  </section>
 
-<section id="home" class="step">
-  <h2><span class="num">3</span>At home: go further, then rehearse the exam</h2>
-  <p>Difficult topics have <b>Go deeper</b>: short step-by-step explanations next to the tasks.</p>
-  <figure>
-    <img src="img/deeper.webp" width="1050" height="618" loading="lazy" alt="Go deeper step 3 of 5 explaining the inserted and deleted tables, next to a trigger task">
-  </figure>
-  <a class="try" href="../#practice=exam&amp;at=procedures-trigger-basics&amp;deeper=procedures-4-inserted-deleted">Try it: a Go deeper step</a>
+  <section id="end" class="step step-test">
+    <span class="badge-test">Short test in every class</span>
+    <h2><span class="num">2</span>End of class: <span class="hl-test">a short test</span>, run as a phone quiz</h2>
+    <p>Each section of the database practice now ends with <span class="hl-test">a short test</span> (7 questions for "Procedures and triggers"). A student can take it alone, or the teacher presses <b>Run as class quiz (QR)</b>: a QR code (a square barcode) appears on the board, students scan it with their phones and tap A, B, C or D. No accounts.</p>
+    <figure>
+      <img src="img/test.webp" width="1086" height="643" loading="lazy" alt="Section test with the buttons Back to the section, Run as class quiz (QR) and Another set, and the first of seven questions">
+    </figure>
+    <a class="try" href="../#practice=exam&amp;section=procedures&amp;test=1">Try it: the section test</a>
 
-  <h3>Mock exam with "What to review"</h3>
-  <p>A <b>mock exam</b> is a timed practice paper. After it, the student sees the topics sorted by points lost, each with links to the tasks that train it. (The result shown here is from random answers.)</p>
-  <figure>
-    <img src="img/result.webp" width="1086" height="643" loading="lazy" alt="What to review: topics with the number of wrong answers and points lost, each with links to practice tasks">
-  </figure>
-  <a class="try" href="../#mock=dbms">Try it: a mock exam</a>
-</section>
+    <h3>After "Reveal": who chose what</h3>
+    <p>When the teacher presses <b>Reveal</b>, the board shows the right answer, why, and the share of votes for every option. These screens are from a real class on 9 December 2026: 5 phones voted, and 3 of them (60%) chose the right join.</p>
+    <div class="quiz">
+      <figure>
+        <img src="img/quiz-reveal.webp" width="1100" height="820" loading="lazy" alt="Teacher's screen after Reveal: answer A marked right with 60 percent of 5 votes, options B and C with 20 percent each, D with none, and an explanation">
+        <figcaption>The board after Reveal.</figcaption>
+      </figure>
+      <figure class="phone">
+        <img src="img/quiz-phone.webp" width="420" height="501" loading="lazy" alt="Student's phone: four large buttons A, B, C and D">
+        <figcaption>A student's phone.</figcaption>
+      </figure>
+    </div>
+  </section>
 
-<section id="trust" class="step">
-  <h2><span class="num">4</span>Can you trust the answers?</h2>
-  <p>Lab is not Microsoft SQL Server: it runs T-SQL inside the browser through its own translator. So 410 scripts (the answers, options, examples and exam queries, plus extra cases written to break it) were run on both. 367 gave an identical result, 14 differed only in formatting, 3 have no defined row order even in SQL Server, and 26 really differ. All 26 are in the extra cases, which the practice pages avoid.</p>
-  <figure>
-    <img src="img/sqlserver.webp" width="1166" height="643" loading="lazy" alt="Page Checked against SQL Server 2025 with the totals 410 scripts, 367 identical, 14 formatting, 3 undefined order, 26 differences">
-  </figure>
-  <a class="try" href="../#sqlserver=check">Try it: the full comparison</a>
-</section>
+  <section id="home" class="step">
+    <h2><span class="num">3</span>At home: go further, then rehearse the exam</h2>
+    <p>Difficult topics have <b>Go deeper</b>: short step-by-step explanations next to the tasks.</p>
+    <figure>
+      <img src="img/deeper.webp" width="1050" height="618" loading="lazy" alt="Go deeper step 3 of 5 explaining the inserted and deleted tables, next to a trigger task">
+    </figure>
+    <a class="try" href="../#practice=exam&amp;at=procedures-trigger-basics&amp;deeper=procedures-4-inserted-deleted">Try it: a Go deeper step</a>
 
-<section id="dm" class="step">
-  <h2><span class="num">5</span>The format also fits a second course</h2>
-  <p>A Data Mining course is there too: a study card for each topic with self-check questions, six <b>calculation generators</b> (the same kind of problem with new numbers every time, for example scaling a column), and its own mock exam.</p>
-  <figure>
-    <img src="img/dm.webp" width="1086" height="643" loading="lazy" alt="A generated scaling problem: a table of customer spend and two boxes for the z-score and min-max answers, with a New numbers button">
-  </figure>
-  <a class="try" href="../#course=dm">Try it: Data Mining cards</a>
-  <a class="try" href="../#course=dm&amp;gen=scaling&amp;seed=7">Try it: a calculation</a>
-  <a class="try" href="../#mock=dm">Try it: its mock exam</a>
-</section>
+    <h3>Mock exam with "What to review"</h3>
+    <p>A <b>mock exam</b> is a timed practice paper. After it, the student sees the topics sorted by points lost, each with links to the tasks that train it. (The result shown here is from random answers.)</p>
+    <figure>
+      <img src="img/result.webp" width="1086" height="643" loading="lazy" alt="What to review: topics with the number of wrong answers and points lost, each with links to practice tasks">
+    </figure>
+    <a class="try" href="../#mock=dbms">Try it: a mock exam</a>
+  </section>
 
-<section id="next" class="step soon">
-  <span class="tag">Direction · not built yet</span>
-  <h2 style="margin-top:10px">Lesson mode, class by class</h2>
-  <p>The next idea: the teacher opens the tasks one stop at a time as the lesson goes, so the whole class works on the same point, and each lesson ends with its own test. Today students move through the tasks at their own pace.</p>
-  <p>If you teach and would try this in a course, your view on what is missing is the most useful thing you can send back.</p>
-</section>
+  <section id="trust" class="step">
+    <h2><span class="num">4</span>Can you trust the answers?</h2>
+    <p>Lab is not Microsoft SQL Server: it runs T-SQL inside the browser through its own translator. So 410 scripts (the answers, options, examples and exam queries, plus extra cases written to break it) were run on both. 367 gave an identical result, 14 differed only in formatting, 3 have no defined row order even in SQL Server, and 26 really differ. All 26 are in the extra cases, which the practice pages avoid.</p>
+    <div class="stats" aria-label="Comparison totals">
+      <div class="stat ok"><b>367 / 410</b><span>identical to SQL Server</span></div>
+      <div class="stat"><b>14 + 3</b><span>formatting or row order</span></div>
+      <div class="stat"><b>26</b><span>edge cases avoided in practice</span></div>
+    </div>
+    <figure>
+      <img src="img/sqlserver.webp" width="1166" height="643" loading="lazy" alt="Page Checked against SQL Server 2025 with the totals 410 scripts, 367 identical, 14 formatting, 3 undefined order, 26 differences">
+    </figure>
+    <a class="try" href="../#sqlserver=check">Try it: the full comparison</a>
+  </section>
+
+  <section id="dm" class="step">
+    <h2><span class="num">5</span>The format also fits a second course</h2>
+    <p>A Data Mining course is there too: a study card for each topic with self-check questions, six <b>calculation generators</b> (the same kind of problem with new numbers every time, for example scaling a column), and its own mock exam.</p>
+    <figure>
+      <img src="img/dm.webp" width="1086" height="643" loading="lazy" alt="A generated scaling problem: a table of customer spend and two boxes for the z-score and min-max answers, with a New numbers button">
+    </figure>
+    <div class="try-row">
+      <a class="try" href="../#course=dm">Try it: Data Mining cards</a>
+      <a class="try" href="../#course=dm&amp;gen=scaling&amp;seed=7">Try it: a calculation</a>
+      <a class="try" href="../#mock=dm">Try it: its mock exam</a>
+    </div>
+  </section>
+
+  <section id="next" class="step soon">
+    <span class="tag">Direction · not built yet</span>
+    <h2 style="margin-top:10px">Lesson mode, class by class</h2>
+    <p>The next idea: the teacher opens the tasks one stop at a time as the lesson goes, so the whole class works on the same point, and each lesson ends with its own test. Today students move through the tasks at their own pace.</p>
+    <p>If you teach and would try this in a course, your view on what is missing is the most useful thing you can send back.</p>
+  </section>
+</div>
 
 <footer>
   <p><b>Unofficial student project</b> at NOVA IMS. Free to use, runs in the browser, on a laptop best (the phone is for the quiz).</p>
@@ -188,5 +240,22 @@
 </footer>
 
 </main>
+<script>
+(() => {
+  const key = 'quaera.teachers.scale';
+  const btns = [...document.querySelectorAll('[data-set-scale]')];
+  const apply = (val, save) => {
+    const v = val === '110' || val === '120' ? val : '100';
+    if (v === '100') delete document.documentElement.dataset.scale;
+    else document.documentElement.dataset.scale = v;
+    for (const b of btns) b.setAttribute('aria-pressed', String(b.dataset.setScale === v));
+    if (save) { try { localStorage.setItem(key, v); } catch {} }
+  };
+  let saved = '100';
+  try { saved = localStorage.getItem(key) || '100'; } catch {}
+  apply(saved, false);
+  for (const b of btns) b.addEventListener('click', () => apply(b.dataset.setScale, true));
+})();
+</script>
 </body>
 </html>

@@ -42,6 +42,29 @@ test('loads with its pictures and every Try it link opens its page', async ({ pa
   await load(page)
   await shot(page, 'for-teachers-1366')
   expect(await page.locator('body').innerText()).not.toContain('—')
+
+  // Two-column layout on desktop: 1|2, 3|4, 5|next
+  const box = async (id: string) => (await page.locator(`#${id}`).boundingBox())!
+  const [b1, b2, b3, b4, b5, bNext] = await Promise.all(['class', 'end', 'home', 'trust', 'dm', 'next'].map(box))
+  expect(b1.x).toBeLessThan(b2.x)
+  expect(Math.abs(b1.y - b2.y)).toBeLessThan(4)
+  expect(b3.x).toBeLessThan(b4.x)
+  expect(Math.abs(b3.y - b4.y)).toBeLessThan(4)
+  expect(b5.x).toBeLessThan(bNext.x)
+  expect(Math.abs(b5.y - bNext.y)).toBeLessThan(4)
+
+  // Text size control (+10% / +20%) scales body font and never overflows
+  const fontSize = () => page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize))
+  const fs100 = await fontSize()
+  await page.getByRole('button', { name: '+10%' }).click()
+  expect(await fontSize()).toBeGreaterThan(fs100 * 1.08)
+  await page.getByRole('button', { name: '+20%' }).click()
+  const fs120 = await fontSize()
+  expect(fs120).toBeGreaterThan(fs100 * 1.18)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await shot(page, 'for-teachers-1366-120')
+  await page.getByRole('button', { name: '100%' }).click()
+
   const hrefs = await page.locator('a.try').evaluateAll((l) => l.map((a) => a.getAttribute('href')!))
   expect([...hrefs].sort()).toEqual(Object.keys(OPENS).sort())
   for (const href of hrefs) {
