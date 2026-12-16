@@ -270,7 +270,8 @@ function AiHelperButton() {
 }
 
 export function pythonLoading(k: { text: string; bytes?: { loaded: number; total: number | null } }, slow: boolean) {
-  return slow && k.bytes ? pythonProgressLabel(k.text, k.bytes) : `${k.text}…`
+  if (slow && k.bytes) return pythonProgressLabel(k.text, k.bytes)
+  return k.text.endsWith('…') ? k.text : `${k.text}…`
 }
 
 /** A thin bar along the foot of the bar above the editor; pulses when the total is not known. */

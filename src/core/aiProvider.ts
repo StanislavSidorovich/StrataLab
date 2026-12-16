@@ -338,9 +338,9 @@ export function buildTutorSystemPrompt(dialect: AiDialect = 'python'): string {
     '- lab.table("table_name") or lab.table("schema.table_name") to load a DuckDB table as a DataFrame',
     '- lab.sql("SELECT ...") to run DuckDB SQL and get a DataFrame',
     '- lab.save(df, "name") to save a DataFrame back as a table in DuckDB',
-    'Environment constraint: ONLY pandas, numpy, matplotlib, seaborn, and Python\'s standard library are installed in browser Pyodide.',
-    'scikit-learn, scipy, statsmodels, mlxtend, and pip install are NOT available here.',
-    'If clustering, scaling, or association rules come up, give concise numpy/pandas code that runs directly in Quaera Lab without external ML packages.',
+    'Environment constraint: ONLY pandas, numpy, matplotlib, seaborn, scipy, scikit-learn, minisom and Python\'s standard library are available in browser Pyodide (scipy and scikit-learn download on their first import).',
+    'statsmodels, mlxtend, and pip install are NOT available here.',
+    'If association rules come up, give concise pandas code that runs directly in Quaera Lab without external packages.',
   ].join('\n')
 }
 

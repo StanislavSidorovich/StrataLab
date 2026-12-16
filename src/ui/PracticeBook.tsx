@@ -40,6 +40,7 @@ import { DataGrid } from './DataGrid'
 import { Menu, useLongPress, type MenuItem } from './Menu'
 import { completionSchema, darkBackground, lightTheme } from './SqlEditor'
 import { OutputView } from './PythonOutput'
+import { pythonLoading } from './DialectBar'
 import { openSheet } from './starterSheets'
 import { sheetOfBook } from '../core/starterSheets'
 import { addTab, chooseSqlPractice, clearPracticeReturn, leavePracticeForCanvas, openAndRun, openPracticeBook, restartPython, runPracticePython, runPracticeQuery, startPython, useLab } from './store'
@@ -527,14 +528,14 @@ function SingleValue({ text }: { text: string }) {
   )
 }
 
-export function RunResult({ run }: { run: Run }) {
+export function RunResult({ run, onRetry }: { run: Run; onRetry?: () => void }) {
   const book = useBook()
   const kernel = useLab((s) => s.python)
   if (run.status === 'idle') return null
   if (run.status === 'running')
     return (
       <div className="flex items-center gap-2 py-1" role="status" style={{ color: 'var(--muted)' }}>
-        <Loader2 size={14} className="animate-spin" /> {book.kind === 'python' && kernel.status === 'loading' ? 'Starting Python (once, about ten seconds)…' : run.message}
+        <Loader2 size={14} className="animate-spin" /> {book.kind === 'python' && kernel.status === 'loading' ? (kernel.text.startsWith('Loading ') ? pythonLoading(kernel, true) : 'Starting Python (once, about ten seconds)…') : run.message}
       </div>
     )
   if (run.status === 'error')
@@ -554,7 +555,7 @@ export function RunResult({ run }: { run: Run }) {
       {result.outputs ? (
         result.outputs.map((o, i) => {
           const single = !result.frames?.[i] && singleValue(o)
-          return single ? <SingleValue key={i} text={single} /> : <OutputView key={i} o={o} frame={result.frames?.[i] && <Grid table={result.frames[i]} />} />
+          return single ? <SingleValue key={i} text={single} /> : <OutputView key={i} o={o} onRetry={onRetry} frame={result.frames?.[i] && <Grid table={result.frames[i]} />} />
         })
       ) : result.table && result.table.numCols > 0 ? (
         <Grid table={result.table} />
@@ -845,7 +846,7 @@ export function ExampleBlock({ block, marks, tryIt = false }: { block: PracticeE
           {tryIt ? 'Starts from the usual tables and puts them back after the run: run it as often as you like.' : 'This one changes data: the tables are put back as they were after the run.'}
         </p>
       )}
-      <RunResult run={run} />
+      <RunResult run={run} onRetry={go} />
       {block.sees && run.status === 'done' && (
         <p className={`m-0 ${READABLE}`}>
           <span className="font-semibold">What you see: </span>
@@ -1109,7 +1110,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
           ))}
         </ol>
       )}
-      <RunResult run={run} />
+      <RunResult run={run} onRetry={go} />
       {solutionShown && block.pg && (
         <details>
           <summary className="cursor-pointer select-none" style={{ color: 'var(--muted)', fontSize: 12 }}>
@@ -1258,7 +1259,7 @@ function OptionRun({ id, code, look }: { id: string; code: string; look?: string
         <RunButton run={run} exec={() => void go()} stop={stop} />
         <span style={{ color: 'var(--muted)', fontSize: 12 }}>{look ? 'Runs it, then the query below it to show the effect; the tables are put back after.' : 'Runs it; the tables are put back after.'}</span>
       </div>
-      <RunResult run={run} />
+      <RunResult run={run} onRetry={() => void go()} />
     </div>
   )
 }

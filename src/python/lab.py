@@ -13,6 +13,8 @@ import traceback
 import warnings
 
 os.environ["MPLBACKEND"] = "module://lab_backend"
+# Pyodide 314 deprecated a call threadpoolctl (under scikit-learn) still makes: not the learner's business.
+warnings.filterwarnings("ignore", message=".*as_object_map.*")
 
 import numpy as np
 import pandas as pd
@@ -270,7 +272,7 @@ def _flush_figures():
     plt.close("all")
 
 
-MISSING_HINT = "Python tabs in Quaera Lab have pandas, numpy, matplotlib and seaborn (and Python's standard library); other packages can't be installed yet."
+MISSING_HINT = "Python tabs in Quaera Lab have pandas, numpy, matplotlib, seaborn, scipy, scikit-learn and minisom (and Python's standard library); other packages can't be installed yet."
 
 
 def _error(e):

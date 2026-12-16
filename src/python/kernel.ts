@@ -188,7 +188,8 @@ export function runBookCell(code: string, tables: Record<string, string>, names:
     const given: Record<string, PyFrame | { error: string }> = {}
     if (first) for (const [name, table] of Object.entries(tables)) given[name] = await fetchFrame({ kind: 'table', arg: table })
     const ran = await run(code, 1, names, given, true)
-    bookLoaded = true
+    // A cell that never ran left the tables unsent: they go with the next one.
+    if (!ran.result.skipped) bookLoaded = true
     return ran
   }
   const next = bookQueue.then(go, go)

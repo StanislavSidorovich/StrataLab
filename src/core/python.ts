@@ -2,8 +2,14 @@
 // copy without them takes them from. scripts/fetch-python-packages.mjs puts the files in
 // public/pyodide/ before a build (the deploy runs it); src/python/kernel.ts loads them.
 
+/**
+ * Downloaded only when a cell imports them (scikit-learn and SciPy, ≈19 MB): left out of the
+ * background warm-up, so a visit that never imports them never pays for them.
+ */
+export const LAZY_PACKAGES = ['scipy', 'scikit-learn'] as const
+
 /** What `import` can reach in a Python tab: these and the packages they need. */
-export const PYTHON_PACKAGES = ['numpy', 'pandas', 'matplotlib'] as const
+export const PYTHON_PACKAGES = ['numpy', 'pandas', 'matplotlib', 'scipy', 'scikit-learn'] as const
 
 /** Loaded with Python itself (`lab` needs them); matplotlib and seaborn wait for an import. */
 export const STARTUP_PACKAGES = ['numpy', 'pandas'] as const
@@ -90,6 +96,33 @@ export function packageClosure(lock: Lock, names: readonly string[]): LockPackag
 /** Every file to serve: Pyodide's wheels for PYTHON_PACKAGES, then the extra wheels. */
 export function pythonPackageFiles(lock: Lock): { file: string; sha256: string }[] {
   return [...packageClosure(lock, PYTHON_PACKAGES).map((p) => ({ file: p.file_name, sha256: p.sha256 })), ...EXTRA_WHEELS.map((w) => ({ file: w.file, sha256: w.sha256 }))]
+}
+
+/** The files fetched in the background once Python is up: all but what only LAZY_PACKAGES need. */
+export function warmFiles(lock: Lock): string[] {
+  const eager = PYTHON_PACKAGES.filter((n) => !(LAZY_PACKAGES as readonly string[]).includes(n))
+  return [...packageClosure(lock, eager).map((p) => p.file_name), ...EXTRA_WHEELS.map((w) => w.file)]
+}
+
+/**
+ * The line shown while packages download. The heavy ones are named with their size; `bytes` is what
+ * is left to fetch, null when unknown.
+ */
+export function loadingText(names: readonly string[], bytes: number | null): string {
+  const heavy = heavyName(names)
+  if (!heavy) return `Downloading ${names.join(', ')}`
+  const size = bytes === null ? '' : `≈${Math.max(1, Math.round(bytes / 1e6))} MB, `
+  return `Loading ${heavy} (${size}first time only)…`
+}
+
+const heavyName = (names: readonly string[]) => (names.includes('scikit-learn') ? 'scikit-learn' : names.includes('scipy') ? 'SciPy' : null)
+
+/** What a cell says when a package it imports would not download. */
+export function loadFailedText(names: readonly string[], offline: boolean): string {
+  const what = heavyName(names) ?? names.join(', ')
+  return offline
+    ? `${what} is not on this device yet. Connect to the internet and run it once; after that it works offline too.`
+    : `${what} could not be downloaded. Check your connection, then run it again.`
 }
 
 /**

@@ -115,7 +115,7 @@ function FrameView({ f, open, shown }: { f: ShownFrame; open: () => void; shown:
   )
 }
 
-export function OutputView({ o, frame }: { o: Output; frame?: ReactNode }) {
+export function OutputView({ o, frame, onRetry }: { o: Output; frame?: ReactNode; /** shown on a package that would not download */ onRetry?: () => void }) {
   if (o.output_type === 'stream')
     return (
       <pre className={pre} style={{ fontSize: 12.5, color: o.name === 'stderr' ? 'var(--warn-text)' : 'var(--text)' }}>
@@ -136,7 +136,13 @@ export function OutputView({ o, frame }: { o: Output; frame?: ReactNode }) {
               {o.traceback.slice(0, -1).join('\n')}
             </pre>
           )}
-          <AskAiErrorButton errorText={`${o.ename}: ${o.evalue}`} />
+          {o.ename === 'DownloadError' && onRetry ? (
+            <button className="btn mt-1.5" onClick={onRetry}>
+              Retry
+            </button>
+          ) : (
+            <AskAiErrorButton errorText={`${o.ename}: ${o.evalue}`} />
+          )}
         </div>
       </div>
     )

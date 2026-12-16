@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { Bool, Float64, Int32, Int64, Table, TimestampMicrosecond, Utf8, vectorFromArray, makeData, makeVector, DateDay, Decimal } from 'apache-arrow'
 import { cellAt, callKey, insertCellAfter, insertCellBefore, joinCells, labCalls, splitCells, tableSql } from '../src/core/pyCells'
-import { EXTRA_WHEELS, extraWheelsFor, hasOwnPackages, packageClosure, pyodideCdn, pythonPackageFiles, servedImports, type Lock } from '../src/core/python'
+import { EXTRA_WHEELS, extraWheelsFor, hasOwnPackages, packageClosure, pyodideCdn, pythonPackageFiles, servedImports, warmFiles, type Lock } from '../src/core/python'
 import { isOnDemand } from '../src/core/pwa'
 import { arrowFromFrame, frameFromArrow, uniqueNames } from '../src/python/columns'
 
@@ -92,6 +92,10 @@ describe('Python packages served with the site', () => {
     const names = packageClosure(lock, ['pandas', 'matplotlib']).map((p) => p.name)
     expect(names).toEqual(expect.arrayContaining(['numpy', 'pandas', 'python-dateutil', 'pytz', 'six', 'matplotlib', 'Pillow', 'fonttools', 'kiwisolver', 'contourpy', 'cycler', 'pyparsing', 'packaging']))
     expect(names).not.toContain('scipy')
+    // scikit-learn and SciPy are served too, but left out of the background warm-up
+    expect(packageClosure(lock, ['scikit-learn']).map((p) => p.name).sort()).toEqual(['joblib', 'numpy', 'scikit-learn', 'scipy', 'threadpoolctl'])
+    expect(warmFiles(lock).filter((f) => /scikit|scipy|joblib|threadpoolctl/.test(f))).toEqual([])
+    expect(warmFiles(lock).some((f) => f.startsWith('pandas'))).toBe(true)
     expect(names).not.toContain('pyarrow')
     expect(() => packageClosure(lock, ['no-such-package'])).toThrow(/not in Pyodide/)
   })
@@ -116,7 +120,8 @@ describe('Python packages served with the site', () => {
     expect(served.matplotlib).toBe('matplotlib')
     expect(served.PIL).toBe('Pillow')
     expect(served.dateutil).toBe('python-dateutil')
-    expect(served.sklearn).toBeUndefined()
+    expect(served.sklearn).toBe('scikit-learn')
+    expect(served.minisom).toBeUndefined()
     expect(extraWheelsFor(['pandas', 'seaborn']).map((w) => w.module)).toEqual(['seaborn'])
   })
 
@@ -216,6 +221,17 @@ describe('Python tabs: example, download bar, switching', () => {
     expect(inlineNumber(-Infinity)).toBe('-inf')
     expect(inlineNumber(1e-9)).toBe('1e-9')
     expect(frameShape(118449, 7)).toBe('118,449 × 7')
+  })
+
+  it('names a heavy download with its size, and words a failed one', async () => {
+    const { loadingText, loadFailedText } = await import('../src/core/python')
+    const { pythonProgressLabel } = await import('../src/core/progress')
+    expect(loadingText(['scikit-learn'], 18_700_000)).toBe('Loading scikit-learn (≈19 MB, first time only)…')
+    expect(loadingText(['scipy'], null)).toBe('Loading SciPy (first time only)…')
+    expect(loadingText(['matplotlib'], 5)).toBe('Downloading matplotlib')
+    expect(pythonProgressLabel('Loading SciPy (≈14 MB, first time only)…', { loaded: 7, total: 14 })).toBe('Loading SciPy (≈14 MB, first time only) · 50 %')
+    expect(loadFailedText(['scikit-learn'], true)).toMatch(/scikit-learn is not on this device yet. Connect to the internet/)
+    expect(loadFailedText(['scikit-learn'], false)).toMatch(/could not be downloaded/)
   })
 
   it('works out the bytes of a download from the package sizes, and is unsure without them', async () => {

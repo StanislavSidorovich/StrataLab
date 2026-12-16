@@ -1,5 +1,5 @@
 // Downloads the Python packages the site serves next to Pyodide (src/core/python.ts) into
-// public/pyodide/: pandas, matplotlib and what they need, as Pyodide's own build of the installed
+// public/pyodide/: pandas, matplotlib, scipy, scikit-learn and what they need, as Pyodide's own build of the installed
 // pyodide package has them, and seaborn's wheel from PyPI. Each file is checked against its sha256
 // (pyodide-lock.json, or the pin for seaborn). Run before a build (the deploy workflow does):
 //   npm run python-packages

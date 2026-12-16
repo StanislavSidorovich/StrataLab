@@ -10,10 +10,12 @@ import type { PyodideInterface } from 'pyodide'
 import type { PyProxy } from 'pyodide/ffi'
 import LAB_PY from './lab.py?raw'
 import BACKEND_PY from './lab_backend.py?raw'
+// MiniSom (MIT, its licence at the top of the file): `from minisom import MiniSom` with nothing to download.
+import MINISOM_PY from './vendor/minisom.py?raw'
 import type { PyFrame } from './columns'
 import type { Output } from '../core/ipynb'
 import { lockEval, lockNetwork } from '../core/networkLock'
-import { bytesToLoad, fetchStdlib, DOWNLOAD_MANAGER_NOTE, type PackageSize } from '../core/python'
+import { bytesToLoad, fetchStdlib, loadFailedText, loadingText, DOWNLOAD_MANAGER_NOTE, type PackageSize } from '../core/python'
 
 export type ToWorker =
   | { type: 'init'; indexURL: string; packageBaseUrl: string; startup: string[]; imports: Record<string, string>; extra: { module: string; url: string; needs: string[] }[]; sizes: Record<string, PackageSize>; coreBytes: number }
@@ -27,6 +29,8 @@ export interface CellResult {
   saves: { name: string; frame: PyFrame }[]
   /** on the practice page: the cell's last line as a table to compare, null when it gives none */
   answer?: PyFrame | null
+  /** the cell did not run (a package would not download): nothing changed in the session */
+  skipped?: boolean
 }
 
 export type FromWorker =
@@ -109,6 +113,7 @@ async function start(msg: Extract<ToWorker, { type: 'init' }>) {
   post({ type: 'progress', text: 'Starting pandas' })
   py.FS.writeFile('/home/pyodide/lab.py', LAB_PY)
   py.FS.writeFile('/home/pyodide/lab_backend.py', BACKEND_PY)
+  py.FS.writeFile('/home/pyodide/minisom.py', MINISOM_PY)
   const lab = py.pyimport('lab')
   runCell = lab.run_cell
   imports = lab.imports
@@ -119,16 +124,42 @@ async function start(msg: Extract<ToWorker, { type: 'init' }>) {
   post({ type: 'ready', version: py.runPython('import sys\nsys.version.split()[0]') as string, jspi })
 }
 
+/** A package that would not download, with what to tell the learner. */
+class PackageError extends Error {}
+
+/** `names` and what they need, by the site's size list (names unknown to it stay as they are). */
+function withDepends(names: string[]): string[] {
+  const all = new Set<string>()
+  const visit = (name: string) => {
+    if (all.has(name)) return
+    all.add(name)
+    init!.sizes[name.toLowerCase()]?.depends.forEach(visit)
+  }
+  names.forEach(visit)
+  return [...all]
+}
+
 /** Pyodide's packages (and what they need) not loaded yet, with a line for the page while they download. */
 async function loadPackages(names: string[], inPhase = false) {
   const todo = names.filter((n) => !loaded.has(n) && !(n in py!.loadedPackages))
   if (!todo.length) return
-  if (!inPhase) startPhase(`Downloading ${todo.join(', ')}`, bytesToLoad(init!.sizes, todo, new Set([...loaded, ...Object.keys(py!.loadedPackages)].map((n) => n.toLowerCase()))))
+  if (!inPhase) {
+    emptyFetch = false
+    const bytes = bytesToLoad(init!.sizes, todo, new Set([...loaded, ...Object.keys(py!.loadedPackages)].map((n) => n.toLowerCase())))
+    startPhase(loadingText(todo, bytes), bytes)
+  }
   try {
     await py!.loadPackage(todo, { messageCallback: () => {}, errorCallback: (e) => console.warn(e) })
+  } catch (e) {
+    console.warn(e)
   } finally {
     if (!inPhase) phase = null
   }
+  // loadPackage only logs a download that failed: what is really there decides.
+  // Names differ in case between the lock's lists (Pillow, pillow), so they are compared in lower case.
+  const there = new Set(Object.keys(py!.loadedPackages).map((n) => n.toLowerCase()))
+  const missing = withDepends(todo).filter((n) => !there.has(n.toLowerCase()))
+  if (missing.length) throw new PackageError(emptyFetch ? DOWNLOAD_MANAGER_NOTE : loadFailedText(todo, !navigator.onLine))
   todo.forEach((n) => loaded.add(n))
 }
 
@@ -183,8 +214,14 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
   try {
     await packagesFor(msg.code)
   } catch (err) {
-    // A package that would not download: the import fails in the cell with Python's own error.
     console.warn(err)
+    if (err instanceof PackageError) {
+      post({ type: 'progress', text: '' })
+      const error: Output = { output_type: 'error', ename: 'DownloadError', evalue: err.message, traceback: [`DownloadError: ${err.message}`] }
+      post({ type: 'result', id: msg.id, result: { outputs: [error], frames: [], saves: [], answer: null, skipped: true } })
+      return
+    }
+    // Anything else: the import fails in the cell with Python's own error.
   }
   post({ type: 'progress', text: '' })
   const fetched = py!.toPy(msg.fetched)

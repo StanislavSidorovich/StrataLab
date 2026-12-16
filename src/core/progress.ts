@@ -23,6 +23,11 @@ const mb = (bytes: number) => (bytes / 1e6).toFixed(1)
  * The percent stops at 99, as for DuckDB: the packages still have to start.
  */
 export function pythonProgressLabel(text: string, bytes: { loaded: number; total: number | null }): string {
+  // A line that already says what and how big ("Loading scikit-learn (≈19 MB, first time only)…"): add how far it is.
+  if (text.endsWith('…')) {
+    const line = text.slice(0, -1)
+    return bytes.total ? `${line} · ${Math.max(0, Math.min(99, Math.floor((bytes.loaded / bytes.total) * 100)))} %` : `${line} · ${mb(bytes.loaded)} MB`
+  }
   const what = text.replace(/^Downloading /, '')
   if (!bytes.total) return `${what} ${mb(bytes.loaded)} MB`
   const pct = Math.max(0, Math.min(99, Math.floor((bytes.loaded / bytes.total) * 100)))

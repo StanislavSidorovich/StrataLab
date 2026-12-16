@@ -23,6 +23,8 @@ const PARTS: [string, string, string, string][] = [
   ['Pyodide, CPython', 'Python in the browser: Python tabs and the T-SQL translator', 'MPL-2.0, PSF License', 'pyodide/LICENSE.txt'],
   ['sqlglot', 'the T-SQL → DuckDB translation', 'MIT', 'sqlglot/NOTICE.md'],
   ['pandas, NumPy, matplotlib, seaborn', 'Python tabs, with what they need (Pillow, fontTools, python-dateutil, pytz…)', 'BSD-3-Clause, matplotlib (PSF-based), MIT and others', 'pyodide/python-packages-NOTICE.txt'],
+  ['scikit-learn, SciPy, joblib, threadpoolctl', 'Python tabs, downloaded on the first import', 'BSD-3-Clause and the licences of what SciPy bundles', 'pyodide/python-packages-NOTICE.txt'],
+  ['MiniSom', 'self-organising maps in Python', 'MIT', 'https://github.com/JustGlowing/minisom'],
   ['Apache Arrow', 'results between the database and the page', 'Apache-2.0', 'https://arrow.apache.org'],
   ['SheetJS Community Edition', 'reading and writing Excel files', 'Apache-2.0', 'https://sheetjs.com'],
   ['CodeMirror', 'the SQL editor', 'MIT', 'https://codemirror.net'],

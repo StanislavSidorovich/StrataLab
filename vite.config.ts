@@ -8,7 +8,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { swFiles } from './src/core/pwa.ts'
 import { EXTENSIONS_DIR } from './src/core/extensions.ts'
-import { EXTRA_WHEELS, STDLIB_FILE, hasOwnPackages, packageClosure, PYODIDE_DIR as PY_DIR, PYTHON_PACKAGES, pythonPackageFiles, servedImports, type PackageSize } from './src/core/python.ts'
+import { EXTRA_WHEELS, STDLIB_FILE, hasOwnPackages, packageClosure, PYODIDE_DIR as PY_DIR, PYTHON_PACKAGES, servedImports, warmFiles, type PackageSize } from './src/core/python.ts'
 import { isLicenseFile, licenseOf, licensesText, packageOf, sourceUrl, type Notice } from './src/core/licenses.ts'
 
 // The .wasm is served gzip-compressed, so the browser can't tell how big it is
@@ -115,6 +115,7 @@ function thirdPartyLicenses(packages: Map<string, string>): string {
     ...(existsSync(join(pyDir, 'python-packages-NOTICE.txt'))
       ? [{ name: 'Python packages for Python tabs (pyodide/*.whl)', license: 'BSD-3-Clause, MIT, matplotlib License and others: see below', url: 'https://github.com/pyodide/pyodide', texts: [readFileSync(join(pyDir, 'python-packages-NOTICE.txt'), 'utf8')] }]
       : []),
+    { name: 'MiniSom (in Python: from minisom import MiniSom)', version: '2.3.6', license: 'MIT', url: 'https://github.com/JustGlowing/minisom', texts: [legal('minisom.txt')] },
     { name: 'Sample datasets (datasets/)', license: 'MIT, BSD-2-Clause, CC BY-NC-SA 4.0: see below', texts: [readFileSync('public/datasets/NOTICE.md', 'utf8')] },
   )
   return licensesText(
@@ -203,7 +204,7 @@ export default defineConfig({
     __PYTHON_IMPORTS__: JSON.stringify(servedImports(pyodideLock)),
     __PYTHON_SIZES__: JSON.stringify(pythonSizes),
     __PYTHON_CORE_BYTES__: JSON.stringify(pythonCoreBytes),
-    __PYTHON_FILES__: JSON.stringify(ownPython ? pythonPackageFiles(pyodideLock).map((f) => f.file) : []),
+    __PYTHON_FILES__: JSON.stringify(ownPython ? warmFiles(pyodideLock) : []),
     __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version),
   },
   build: { chunkSizeWarningLimit: 2000 },
