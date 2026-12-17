@@ -341,7 +341,7 @@ test.describe('every section', () => {
     await page.getByTestId('group-test').click()
     await expect(page).toHaveURL(/#mock=dbms&exam=sect-joins&seed=1$/)
     await page.goBack()
-    await page.getByTestId('group-mock').click()
+    await page.getByTestId('head-mock').click()
     await expect(page.getByTestId('mock-exam')).toBeVisible()
     expect(errors).toEqual([])
   })

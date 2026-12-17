@@ -7,6 +7,9 @@ import { expect, test, type Page } from '@playwright/test'
 import { JOINS } from '../src/data/examPrep/s02-joins'
 import { tasksOf } from '../src/data/practiceBook'
 
+/** These walks measure the two columns of a task. The "Why this topic" card (its own tests: whyCard.spec.ts) sits above them on the first task, so it starts folded here. */
+const foldWhy = (page: Page) => page.addInitScript(() => ['select-null', 'joins', 'subqueries', 'group-by', 'change', 'constraints', 'procedures', 'triggers-views'].forEach((id) => localStorage.setItem(`why.${id}`, 'hidden')))
+
 /** the tasks of the section most walks use, as the book has them, and the place of the one they solve */
 const JOIN_TASKS = tasksOf(JOINS).map((t) => t.id)
 const FIX = JOIN_TASKS.indexOf('ex2-fix-left-join') + 1
@@ -44,6 +47,7 @@ async function shot(page: Page, name: string) {
 test.use({ viewport: { width: 1366, height: 768 } })
 
 test('two columns: the topic card stays while the tasks that share it change; chips, Prev, Next, Alt+arrows, the address', async ({ page }) => {
+  await foldWhy(page)
   const expectNoErrors = watchErrors(page)
   await page.goto('/#practice=exam&at=joins')
   await expect(title(page)).toHaveText(new RegExp(`^JOINs · ${FIRST} / \\d+$`))
@@ -270,6 +274,7 @@ test('a started section says Continue; a section with no tasks has no Start', as
 })
 
 test('the expected rows and the task take their own height: no empty framed box under them', async ({ page }) => {
+  await foldWhy(page)
   const expectNoErrors = watchErrors(page)
   await page.setViewportSize({ width: 1600, height: 1200 })
   await page.goto('/#practice=exam&at=select-null')
@@ -290,6 +295,7 @@ test('the expected rows and the task take their own height: no empty framed box 
 })
 
 test('on 1366x768 the page never scrolls, whichever task of the book is shown', async ({ page }) => {
+  await foldWhy(page)
   test.setTimeout(300_000)
   const expectNoErrors = watchErrors(page)
   const scrolls: string[] = []

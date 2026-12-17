@@ -3,7 +3,7 @@
 // task, the switch between the two views, the tip about solving a couple before moving on, and "Course coverage".
 // Rules in src/core/practiceSteps.ts.
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ClipboardCheck, GraduationCap, ListChecks, Pencil, PieChart, Wrench } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ClipboardCheck, ListChecks, Pencil, PieChart, Wrench } from 'lucide-react'
 import type { PracticeMode } from '../core/practiceSteps'
 import { SPLIT_DEFAULT, SPLIT_KEY, SPLIT_MAX, SPLIT_MIN, clampSplit, keySplit, parseSplit, splitAt } from '../core/stepSplit'
 import { LEVEL_NAMES, levelLabel, type PracticeLevel, type PracticeTaskCell } from '../data/practiceBook'
@@ -139,7 +139,6 @@ export interface StepGroups {
   /** the section's test, after the class tasks */
   onTest?: () => void
   onDeeper?: () => void
-  onMock: () => void
 }
 
 /** "Joins · 3 / 8", the tasks by number (solved ones ticked), and how many are solved. */
@@ -206,12 +205,6 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numb
                     <BookOpen size={13} aria-hidden="true" /> Go deeper
                   </button>
                 )}
-                <button type="button" className="ps-extra ps-mock" onClick={groups.onMock} data-testid="group-mock">
-                  <GraduationCap size={15} aria-hidden="true" />
-                  <span>
-                    Mock exam<small>10, 20 or 30 questions</small>
-                  </span>
-                </button>
               </div>
             </div>
           </div>

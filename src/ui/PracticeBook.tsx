@@ -48,7 +48,8 @@ import { followQuaeraLink } from '../core/quaeraLink'
 import './practiceNote.css'
 import { Prose, TermChips } from './Prose'
 import { WhyCard } from './WhyCard'
-import { whyKey } from '../core/whyIntro'
+import { insideTargets, whyEstimateText, whyKey } from '../core/whyIntro'
+import { SUBSECTION_DEFS } from '../data/examPrep/subsectionDefs'
 import { newTermsOf, termRanges } from '../core/terms'
 import { buildIndex, exampleAnchor, noteAnchor, type PracticeIndex, type TermIntro } from '../core/practiceIndex'
 import { dayOf, pickWarmUp } from '../core/practiceRecall'
@@ -1572,7 +1573,20 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
   const onward = step ? () => step.forward() : onNext
   // "Why this topic" (exam page): one card per section. One task per screen: above the first task. The list: under the heading, once
   // (the first part of a long section; the parts share the card).
-  const why = book.kind === 'exam' && section.why ? <WhyCard why={section.why} storeKey={whyKey(section)} /> : null
+  // The whole section (every part of a long one): its time and count, its Inside links, and the tasks "I know this" skips over.
+  const sectionKey = section.parent ?? section.id
+  const wholeTasks = useMemo(() => (book.kind === 'exam' ? book.sections.filter((s) => (s.parent ?? s.id) === sectionKey).flatMap((s) => tasksOf(s)) : []), [book, sectionKey])
+  const why =
+    book.kind === 'exam' && section.why ? (
+      <WhyCard
+        why={section.why}
+        storeKey={whyKey(section)}
+        meta={whyEstimateText(wholeTasks.map((t) => t.level))}
+        links={insideTargets(section.why.inside, SUBSECTION_DEFS[sectionKey])}
+        onJump={onNext}
+        quick={{ sectionId: sectionKey, tasks: wholeTasks }}
+      />
+    ) : null
   const whyShown = !!why && (step ? step.index === 0 : open && (!section.parent || section.sub === 1))
   return (
     <>
@@ -1592,7 +1606,6 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
                   inClass: place.inClass,
                   onTest: testId && lastPartOf(testId) === section.id ? () => openSectionTest(testId) : undefined,
                   onDeeper: deep ? () => useDeeper.getState().request(section.id, 0) : undefined,
-                  onMock: openMockExam,
                 }
               : undefined
           }
@@ -1675,7 +1688,6 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
           return (
             <div key={first} className={step ? 'ps-card' : 'space-y-4'} hidden={!!step && !here} data-open={(step && exampleOpen) || undefined} data-testid={step && here ? 'topic-card' : undefined}>
               {step && <h3 className="ps-card-title">{section.title}</h3>}
-              {step && here && whyShown && <div className="why-slot-card">{why}</div>}
               {step && here && deepNode}
               {blocks}
               {step && here && tables && <TablesPane tables={tables} text={taskText(current && section.blocks[current.task])} />}
@@ -1684,7 +1696,6 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
         })}
       {step && tables && current && current.theory.length === 0 && (
         <div className="ps-card" data-open={exampleOpen || undefined}>
-          {whyShown && <div className="why-slot-card">{why}</div>}
           {deepNode}
           <TablesPane tables={tables} text={taskText(section.blocks[current.task])} />
         </div>
