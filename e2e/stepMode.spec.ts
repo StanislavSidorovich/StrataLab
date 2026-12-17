@@ -248,9 +248,9 @@ test('All topics: a small switch says how a section opens; the big button says w
   await expect(title(page)).toContainText('· 1 /')
   // the header is as tall in a section as on All topics
   expect(Math.abs((await header.boundingBox())!.height - startBox.height)).toBeLessThan(4)
-  // the big button: a fresh visit starts at section 0; the switch alone moves nowhere
+  // the big button: a fresh visit starts at section 1; the switch alone moves nowhere
   await page.getByRole('button', { name: 'All topics' }).first().click()
-  await expect(page.getByTestId('continue-big')).toHaveText(/^Start: section 0/)
+  await expect(page.getByTestId('continue-big')).toHaveText(/^Start: section 1/)
   // the other way: a section opens as a list
   await page.getByRole('group', { name: 'How a section opens' }).getByRole('button', { name: 'All tasks in section' }).click()
   await page.getByTestId('section-start').nth(1).click()
