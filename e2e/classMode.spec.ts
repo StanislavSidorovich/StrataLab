@@ -202,8 +202,8 @@ test.describe('class mode', () => {
     await page.getByTestId('class-to-test').click()
     await page.getByTestId('section-test-start').click()
     await expect(page.getByTestId('mock-attempt')).toBeVisible()
-    await page.reload() // the address alone brings the same test back (a first visit gets the welcome over it)
-    await page.getByRole('button', { name: 'Got it' }).click()
+    await page.reload() // the address alone brings the same test back (since v0.143.0 a first visit by a test link gets no welcome over it)
+    await expect(page.getByRole('button', { name: 'Got it' })).toHaveCount(0)
     await expect(page.getByTestId('mock-attempt')).toBeVisible()
     await expect(page.locator('.mk-top')).toContainText('Class test')
     for (let i = 0; i < 7; i++) {
