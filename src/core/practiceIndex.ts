@@ -170,6 +170,32 @@ export function hintParts(kind: BookKind, index: PracticeIndex, hint: string, se
   return parts
 }
 
+/** A hint piece with the `code spans` of its text marked: `code` is true inside a backtick pair (the backticks themselves are dropped). */
+export type HintSeg = ({ text: string } | { term: string; intro: TermIntro; bare: boolean }) & { code: boolean }
+
+/**
+ * Renders the backtick pairs of a hint. The cross-link pass cuts the text at every linked term, so a code span can
+ * be split over several parts (`INSERT INTO (section 5) exam.loans …`): the backticks are tracked across the parts, not per part.
+ * An odd number of backticks means no pairs, and they stay as written.
+ */
+export function hintSegments(parts: HintPart[]): HintSeg[] {
+  const ticks = parts.reduce((n, p) => n + (typeof p === 'string' ? p.split('`').length - 1 : 0), 0)
+  if (ticks % 2 === 1) return parts.map((p) => (typeof p === 'string' ? { text: p, code: false } : { ...p, code: false }))
+  const out: HintSeg[] = []
+  let code = false
+  for (const p of parts) {
+    if (typeof p !== 'string') {
+      out.push({ ...p, bare: p.bare && !code, code }) // inside code a term stays as typed: no "(section N)" in the middle of a query
+      continue
+    }
+    p.split('`').forEach((chunk, i) => {
+      if (i > 0) code = !code
+      if (chunk) out.push({ text: chunk, code })
+    })
+  }
+  return out
+}
+
 /** Terms a task's solution uses that its own section and the ones before it have not shown. */
 export function untaughtIn(index: PracticeIndex, sections: PracticeSection[]): string[] {
   const g = GRAMMARS[index.kind]

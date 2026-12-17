@@ -1,6 +1,6 @@
 // Recall on the practice pages: the jump to where something was taught, hint links, and the "where was it" search.
-import { createContext, useContext, useMemo, useRef, useState } from 'react'
-import { hintParts, sectionAnchor, type PracticeIndex, type TermIntro } from '../core/practiceIndex'
+import { Fragment, createContext, useContext, useMemo, useRef, useState } from 'react'
+import { hintParts, hintSegments, sectionAnchor, type PracticeIndex, type TermIntro } from '../core/practiceIndex'
 import './practiceRecall.css'
 
 /** Scrolls to a note or example, or to its section when that part is not on the page (a folded or hidden section). */
@@ -21,19 +21,27 @@ const label = (i: TermIntro) => `${i.term}, taught in section ${i.n}, ${i.title}
 export function Hint({ text, sectionN }: { text: string; sectionN: number }) {
   const index = useIndex()
   const jump = useContext(JumpContext)
-  const parts = useMemo(() => hintParts(index.kind, index, text, sectionN), [index, text, sectionN])
+  const segs = useMemo(() => hintSegments(hintParts(index.kind, index, text, sectionN)), [index, text, sectionN])
   return (
     <span>
-      {parts.map((p, i) =>
-        typeof p === 'string' ? (
-          p
+      {segs.map((p, i) => {
+        const inner =
+          'text' in p ? (
+            p.text
+          ) : (
+            <button type="button" className="recall-link" aria-label={label(p.intro)} title={`Taught in section ${p.intro.n}, ${p.intro.title}`} onClick={() => jump(p.intro)}>
+              {p.term}
+              {p.bare ? ` (section ${p.intro.n})` : ''}
+            </button>
+          )
+        return p.code ? (
+          <code key={i} className="mono prose-code">
+            {inner}
+          </code>
         ) : (
-          <button key={i} type="button" className="recall-link" aria-label={label(p.intro)} title={`Taught in section ${p.intro.n}, ${p.intro.title}`} onClick={() => jump(p.intro)}>
-            {p.term}
-            {p.bare ? ` (section ${p.intro.n})` : ''}
-          </button>
-        ),
-      )}
+          <Fragment key={i}>{inner}</Fragment>
+        )
+      })}
     </span>
   )
 }

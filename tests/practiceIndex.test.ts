@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { SECTIONS as PY_SECTIONS } from '../src/data/pyPractice'
 import { SECTIONS as SQL_SECTIONS } from '../src/data/sqlPractice'
 import { tasksOf } from '../src/data/practiceBook'
-import { buildIndex, hintParts, untaughtIn } from '../src/core/practiceIndex'
+import { buildIndex, hintParts, hintSegments, untaughtIn } from '../src/core/practiceIndex'
+import { SECTIONS as EXAM_SECTIONS } from '../src/data/examPrep'
 
 const sql = buildIndex('sql', SQL_SECTIONS)
 const py = buildIndex('python', PY_SECTIONS)
@@ -71,5 +72,42 @@ describe('hint links', () => {
     const hint = 'Then use .reset_index() and value_counts here.'
     const joined = hintParts('python', py, hint, 9).map((p) => (typeof p === 'string' ? p : p.term)).join('')
     expect(joined).toBe(hint)
+  })
+})
+
+describe('hint `code spans`', () => {
+  const flat = (hint: string, n: number) => hintSegments(hintParts('sql', sql, hint, n))
+  const plain = (segs: ReturnType<typeof flat>) => segs.map((s) => ('text' in s ? s.text : s.term)).join('')
+
+  it('a span the link pass cut in pieces is still one code run, without backticks', () => {
+    const hint = 'The good rows: `INSERT INTO exam.loans (book_id) SELECT book_id FROM inserted WHERE x IS NULL;` Then stop.'
+    const parts = hintParts('sql', sql, hint, 9)
+    expect(parts.some((p) => typeof p !== 'string')).toBe(true) // the cross-links did cut it
+    const segs = hintSegments(parts)
+    expect(plain(segs)).toBe(hint.replace(/`/g, ''))
+    expect(segs.some((s) => 'text' in s && s.text.includes('`'))).toBe(false)
+    const inside = segs.filter((s) => s.code).map((s) => ('text' in s ? s.text : s.term)).join('')
+    expect(inside).toBe('INSERT INTO exam.loans (book_id) SELECT book_id FROM inserted WHERE x IS NULL;')
+    expect(segs.find((s) => !('text' in s) && !s.code)).toBeUndefined() // every link here is inside the span
+    expect(segs.filter((s) => !('text' in s)).every((s) => !('bare' in s) || !s.bare)).toBe(true) // no "(section N)" inside code
+    expect(plain(segs.filter((s) => !s.code))).toBe('The good rows:  Then stop.')
+  })
+  it('text outside a span keeps its links, and a hint without backticks is unchanged', () => {
+    const segs = flat('Use GROUP BY here, then `COUNT(*)`.', 9)
+    expect(segs.filter((s) => s.code).map((s) => ('text' in s ? s.text : s.term)).join('')).toBe('COUNT(*)')
+    expect(flat('Use GROUP BY here.', 9).every((s) => !s.code)).toBe(true)
+  })
+  it('an odd backtick is left as written', () => {
+    expect(plain(flat('a ` b', 9))).toBe('a ` b')
+  })
+  it('no exam hint shows a backtick any more', () => {
+    for (const s of EXAM_SECTIONS)
+      for (const b of s.blocks)
+        if (b.kind === 'task')
+          for (const h of b.hints) {
+            const index = buildIndex('sql', EXAM_SECTIONS)
+            const segs = hintSegments(hintParts('sql', index, h, s.n))
+            expect(segs.filter((x) => 'text' in x && x.text.includes('`')), `${b.id}: ${h}`).toEqual([])
+          }
   })
 })
