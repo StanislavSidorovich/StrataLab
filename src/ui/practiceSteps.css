@@ -150,3 +150,17 @@
    workable height (vh grows with the text-size zoom), so the page column scrolls from the card to the task. */
 .why-slot-above { flex: none; margin-bottom: 8px; }
 .why-slot-above:not(:has(.why[data-folded])) + .ps-grid { min-height: 46vh; }
+
+/* Hide theory (exam page, one task per screen): the card folds into a rail; the task takes the width. */
+.ps-rail { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--accent); font-weight: 600; cursor: pointer; }
+.ps-rail-v { display: none; }
+.ps-grid[data-fold='on'] > .ps-card, .ps-grid[data-fold='on'] > .ps-card:not([data-open]), .ps-grid[data-fold='on'] > .ps-split { display: none; }
+.ps-under { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.ps-under > .ps-card { max-height: none; }
+.ps-need { align-self: flex-start; border-color: var(--accent); color: var(--accent); font-weight: 600; }
+@container (min-width: 35rem) {
+  .ps-grid[data-fold='on'] { grid-template-columns: 2.4rem minmax(0, 1fr); }
+  .ps-grid[data-fold='on'] > .ps-rail { grid-column: 1; grid-row: 1 / 3; align-self: stretch; flex-direction: column; padding: 10px 4px; }
+  .ps-rail-h { display: none; }
+  .ps-rail-v { display: inline; writing-mode: vertical-rl; transform: rotate(180deg); }
+}

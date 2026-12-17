@@ -16,3 +16,16 @@ export function taskType(task: { choice?: readonly unknown[]; start?: string }):
   if (task.start != null) return 'fix'
   return 'write'
 }
+
+/**
+ * What a task shows as its expected result before Run: `given` (written by hand in the task), `computed` (a Fix task: the rows of its
+ * solution, run by the page), `skip` (a Fix task checked by table state or printed messages: nothing to show), `none` (not a Fix task).
+ */
+export type ExpectedKind = 'given' | 'computed' | 'skip' | 'none'
+
+export function expectedKind(task: { choice?: readonly unknown[]; start?: string; expected?: unknown; then?: unknown; writes?: unknown; prints?: unknown }): ExpectedKind {
+  if (taskType(task) !== 'fix') return 'none'
+  if (task.expected) return 'given'
+  if (task.then || task.writes || task.prints) return 'skip'
+  return 'computed'
+}
