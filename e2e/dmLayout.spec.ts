@@ -120,17 +120,18 @@ test('chapter test: answers, a reload keeps them, another topic and back, score,
   done()
 })
 
-test('topic test only where there are 4 questions; the finish card offers both tests; unknown test says so', async ({ page }) => {
+test('every topic has a topic test since v0.146.0 (4 questions at least); the finish card offers both tests; unknown test says so', async ({ page }) => {
   const done = watchErrors(page)
   await page.goto('/#course=dm&topic=kmeans-03&q=4')
   await page.getByTestId('step-next').click()
   await page.getByTestId('topic-test').click()
   await expect(page).toHaveURL(/test=kmeans-03$/)
   await expect(page.locator('.ps-chip')).toHaveCount(3)
-  await page.goto('/#course=dm&topic=intro-04')
-  await page.getByTestId('step-next-section').waitFor()
-  await expect(page.getByTestId('topic-test')).toHaveCount(0)
-  await page.goto('/#course=dm&test=intro-04')
+  // intro-04 had too few questions for a test before v0.146.0 (the cases of a thin topic are in tests/dmTest.test.ts)
+  await page.goto('/#course=dm&topic=intro-04&q=5')
+  await page.getByTestId('step-next').click()
+  await expect(page.getByTestId('topic-test')).toHaveCount(1)
+  await page.goto('/#course=dm&test=nope')
   await expect(page.getByTestId('dm-test-none')).toContainText('questions coming')
   done()
 })

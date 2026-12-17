@@ -9,9 +9,6 @@ export const DM_TABLE = 'students'
 export const DM_TABLE_URL = 'datasets/dm/student_por_study.csv'
 /** its columns, shown under the tab (tests/dmCode.test.ts holds them to the file) */
 export const DM_COLUMNS = ['school', 'sex', 'age', 'address', 'famsize', 'Pstatus', 'Medu', 'Fedu', 'Mjob', 'Fjob', 'reason', 'guardian', 'traveltime', 'studytime', 'failures', 'schoolsup', 'famsup', 'paid', 'activities', 'nursery', 'higher', 'internet', 'romantic', 'famrel', 'freetime', 'goout', 'Dalc', 'Walc', 'health', 'absences', 'G1', 'G2', 'G3']
-/** A flag in this browser that shows the sample chapter instead of the real ones (to check the tab itself: e2e/dmCode.spec.ts). */
-export const DM_SAMPLE_KEY = 'stratalab.dm-code-sample'
-export const SAMPLE_FILE = 'sample.json'
 export const DM_CODE_LABEL = 'Hands-on: how it is done in Python (not asked on the exam)'
 
 interface RawChoice {

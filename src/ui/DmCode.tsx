@@ -8,21 +8,13 @@ import { IndexContext, JumpContext, jumpTo } from './PracticeRecall'
 import { Menu, type MenuItem } from './Menu'
 import { resultRows } from '../db/export'
 import { addTab, restartPython, runDmPython } from './store'
-import { DM_CODE_LABEL, DM_COLUMNS, DM_SAMPLE_KEY, DM_TABLE, DM_TABLE_URL, SAMPLE_FILE, readCodeBook, readsTable, type DmCodeBook } from '../core/dmCode'
+import { DM_CODE_LABEL, DM_COLUMNS, DM_TABLE, DM_TABLE_URL, readCodeBook, readsTable, type DmCodeBook } from '../core/dmCode'
 import { buildIndex, exampleAnchor, noteAnchor, type TermIntro } from '../core/practiceIndex'
 import { startTask, stepsOf } from '../core/practiceSteps'
 import { tasksOf, sectionTasks, type PracticeExampleCell, type PracticeSection } from '../data/practiceBook'
 import './practiceSteps.css'
 
 const FILES = import.meta.glob<{ default: unknown }>('../data/dmCode/*.json')
-
-const sampleOn = () => {
-  try {
-    return localStorage.getItem(DM_SAMPLE_KEY) === '1'
-  } catch {
-    return false
-  }
-}
 
 /** The chapters that have code tasks, null while the files load. `order`: the course's chapter ids. */
 export function useDmCode(order: readonly string[]): DmCodeBook | null {
@@ -32,7 +24,6 @@ export function useDmCode(order: readonly string[]): DmCodeBook | null {
     if (!key) return
     let live = true
     const wanted = Object.entries(FILES)
-      .filter(([path]) => path.endsWith(`/${SAMPLE_FILE}`) === sampleOn())
       .sort(([a], [b]) => a.localeCompare(b))
     void Promise.all(wanted.map(async ([path, load]) => ({ name: path.split('/').pop()!, chapters: (await load()).default }))).then(
       (files) => {
@@ -149,6 +140,7 @@ export function DmCodeView({ sections, section, t, tabs, address, nextChapter, o
     <>
       {tabs}
       <span className="dc-codelabel" data-testid="dm-code-label">{DM_CODE_LABEL}</span>
+      <span className="dc-codelabel dc-phone" data-testid="dm-code-phone">Typing code is easier on a laptop.</span>
       <details className="dc-columns">
         <summary>
           Table <code>{DM_TABLE}</code>: one row per student

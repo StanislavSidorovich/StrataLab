@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { Table } from 'apache-arrow'
 import { loadPyodide, type PyodideInterface } from 'pyodide'
 import { compareResults } from '../src/core/check'
-import { DM_COLUMNS, DM_TABLE, DM_TABLE_URL, SAMPLE_FILE, readCodeBook, type DmCodeFile } from '../src/core/dmCode'
+import { DM_COLUMNS, DM_TABLE, DM_TABLE_URL, readCodeBook, type DmCodeFile } from '../src/core/dmCode'
 import { resultRows } from '../src/db/export'
 import { arrowFromFrame } from '../src/python/columns'
 import type { CellResult } from '../src/python/pythonWorker'
@@ -19,8 +19,8 @@ const DIR = 'src/data/dmCode'
 const order = [...new Set(bank.topics.map((t) => t.part))]
 const extra = process.env.DMCODE_FILE
 const read = (path: string, name = basename(path)): DmCodeFile => ({ name, chapters: JSON.parse(readFileSync(path, 'utf8')) })
-// a batch being checked replaces the file of its name; the sample never counts against it
-const own = readdirSync(DIR).filter((f) => f.endsWith('.json') && !(extra && (f === basename(extra) || f === SAMPLE_FILE)))
+// a batch being checked replaces the file of its name
+const own = readdirSync(DIR).filter((f) => f.endsWith('.json') && f !== (extra && basename(extra)))
 const files = [...own.map((f) => read(join(DIR, f))), ...(extra ? [read(extra)] : [])]
 const tableFile = [extra && join(dirname(extra), 'student_por_study.csv'), join('public', DM_TABLE_URL)].find((p) => p && existsSync(p)) as string | undefined
 

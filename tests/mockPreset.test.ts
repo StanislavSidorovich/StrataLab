@@ -55,10 +55,12 @@ describe('the draw, topics', () => {
     expect(parts.filter((p) => p === 'som')).toHaveLength(10)
   })
   it('takes what there is when the units are small, and says so through the size', () => {
-    const units = presetUnits(dm)
+    // one topic of the chapter only: the whole chapter holds more than a quick check asks for
+    const small = { ...dm, questions: dm.questions.filter((x) => x.topic === 'assoc-01') }
+    const units = presetUnits(small)
     const have = units.find((u) => u.id === 'assoc')!.easy
     expect(have).toBeLessThan(10)
-    expect(drawPreset(dm, 'quick', ['assoc'], 1)).toHaveLength(have)
+    expect(drawPreset(small, 'quick', ['assoc'], 1)).toHaveLength(have)
     expect(presetSize(units, 'quick', ['assoc'])).toBe(have)
   })
   it('draws nothing for no unit', () => {
@@ -106,7 +108,11 @@ describe('slideRefs', () => {
   it('leaves out past papers, digests, scripts and cards', () => {
     expect(slideRefs(['_digest/03-exam-format.md §2–3 (exam 2024.pdf)', 'card rfm-04', 'DM Exam 2.pdf, p. 3', 'Triggers_Exercises.sql, lines 1–2', 'Lab #practice=exam, task ex1-not-lisbon; lesson 9 slides'])).toEqual([])
   })
-  it('finds a reference for most questions of both banks', () => {
-    for (const bank of [dbms, dm]) expect(bank.questions.filter((x) => slideRefs([x.sourceRef]).length).length / bank.questions.length).toBeGreaterThan(0.6)
+  it('finds a reference for most questions of both banks that cite a file', () => {
+    // the questions written from a study card (`card som-03`, AG-10 and AG-11) name no slide
+    for (const bank of [dbms, dm]) {
+      const cited = bank.questions.filter((x) => !/^card /.test(x.sourceRef))
+      expect(cited.filter((x) => slideRefs([x.sourceRef]).length).length / cited.length).toBeGreaterThan(0.6)
+    }
   })
 })

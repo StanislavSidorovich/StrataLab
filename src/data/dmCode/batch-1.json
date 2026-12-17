@@ -1,0 +1,502 @@
+[
+  {
+    "chapter": "vis",
+    "title": "Exploration and visualization",
+    "blocks": [
+      {
+        "kind": "note",
+        "topic": "First look at a table",
+        "text": "Exploratory Data Analysis (EDA) is the first audit you run before changing any value. Checking dimensions (shape), column data types (info), and a few sample rows reveals duplicates, wrong types, and missing entries early.",
+        "trap": "shape is a tuple, not a method — no ()"
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-vis-ex1",
+        "title": "Inspect shape, types, and top rows",
+        "code": "students.shape                                    # (rows, columns) tuple of the table\nstudents.dtypes.value_counts()                    # count how many columns have each dtype\nstudents.head(3)                                  # preview the first 3 student records",
+        "sees": "651 rows by 33 columns (16 numeric, 17 text/object), plus the first 3 rows of student records."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-01",
+        "title": "Count total rows",
+        "level": "basic",
+        "question": "Return the total number of rows currently in `students` as a single integer.",
+        "ordered": false,
+        "hints": [
+          "The first element of `.shape` is the row count, or you can use Python's `len()`.",
+          "Try `students.shape[0]` or `len(students)`.",
+          "students.shape[0]"
+        ],
+        "solution": "students.shape[0]",
+        "why": "Always check the row count before and after every cleaning step. Seeing 651 rows here immediately flags that 2 extra duplicate rows were appended to the 649 original Portuguese-class students."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-02",
+        "title": "Fix the column count check",
+        "level": "basic",
+        "question": "Fix the broken line so it returns the number of columns in `students` as a single integer.",
+        "ordered": false,
+        "start": "students.shape()[1]",
+        "hints": [
+          "Read the `TypeError`: a tuple cannot be called like a function.",
+          "Remove the parentheses after `shape` so you index the tuple directly.",
+          "students.shape[1]"
+        ],
+        "solution": "students.shape[1]",
+        "why": "In pandas, `.shape` is an attribute storing a `(rows, cols)` tuple, whereas `.info()` and `.describe()` are methods that require parentheses. Mixing the two is one of the most frequent first-day pandas errors."
+      },
+      {
+        "kind": "note",
+        "topic": "Numeric vs. categorical summaries",
+        "text": "Calling `describe()` with no arguments summarizes only numeric columns (count, mean, std, quartiles, max). Categorical columns (text labels such as `Mjob` or `higher`) need `select_dtypes(exclude='number').describe()` or `value_counts(dropna=False)` to surface hidden codes and missing values."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-vis-ex2",
+        "title": "Summarize numeric and categorical columns separately",
+        "code": "num_sum = students.describe().T[['count', 'mean', '50%', 'max']]  # numeric spread and medians\ncat_sum = students.select_dtypes(exclude='number').describe().T   # categorical cardinality and top label\nstudents['Mjob'].value_counts(dropna=False)                       # frequencies including NaN and '?'",
+        "sees": "`Mjob` shows 5 valid jobs plus `NaN` (5) and `'?'` (3) — a hidden placeholder that default `isna()` would miss."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-03",
+        "title": "Pick the line that exposes missing categories",
+        "level": "basic",
+        "question": "Which line counts every distinct label in `students['Mjob']` AND includes `NaN` missing entries in the output?",
+        "ordered": false,
+        "choice": [
+          {
+            "text": "Count values while keeping missing entries",
+            "code": "students['Mjob'].value_counts(dropna=False)",
+            "right": true,
+            "why": "`dropna=False` forces `value_counts` to show the `NaN` count alongside `'?'` and the valid job labels."
+          },
+          {
+            "text": "Default value counts",
+            "code": "students['Mjob'].value_counts()",
+            "right": false,
+            "why": "By default `dropna=True`, so `NaN` rows are silently omitted from the frequency table."
+          },
+          {
+            "text": "Count unique labels",
+            "code": "students['Mjob'].nunique()",
+            "right": false,
+            "why": "`nunique()` returns only a single integer count of distinct non-null categories, not a frequency breakdown."
+          },
+          {
+            "text": "Count only missing cells",
+            "code": "students['Mjob'].isna().sum()",
+            "right": false,
+            "why": "This counts only `NaN` values and hides both the category frequencies and sentinel strings like `'?'`."
+          }
+        ],
+        "hints": [
+          "You need both the frequency of every label and a row for `NaN`.",
+          "Check the `dropna` parameter of `Series.value_counts()`.",
+          "students['Mjob'].value_counts(dropna=False)"
+        ],
+        "solution": "",
+        "why": "Running `value_counts(dropna=False)` during EDA catches two data-quality problems in one glance: explicit `NaN` gaps and disguised missing strings like `'?'`."
+      },
+      {
+        "kind": "note",
+        "topic": "Distributions, skew, and boxplots",
+        "text": "Skewness measures asymmetry: a strong right tail pulls the mean above the median. A boxplot displays the interquartile range (IQR = Q3 - Q1), the median line, and whiskers extending up to 1.5 * IQR, making extreme values immediately visible."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-vis-ex3",
+        "title": "Plot grade histogram and absence boxplot side by side",
+        "code": "import matplotlib.pyplot as plt\nimport seaborn as sns\nfig, axes = plt.subplots(1, 2, figsize=(9, 3.5))   # create a 1x2 figure layout\nsns.histplot(data=students, x='G3', bins=20, ax=axes[0])  # histogram of final grades\nsns.boxplot(data=students, x='absences', ax=axes[1])      # horizontal boxplot of absences\nplt.tight_layout()                                        # prevent overlapping labels",
+        "sees": "`G3` clusters around 10–14 out of 20 with a small zero-grade spike, while `absences` is strongly right-skewed with outliers reaching 32."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-04",
+        "title": "Compare mean, median, and skewness",
+        "level": "core",
+        "question": "For columns `['G3', 'absences', 'studytime']` in that exact row order, return a DataFrame with columns `['mean', 'median', 'skew']` rounded to 2 decimal places.",
+        "ordered": true,
+        "hints": [
+          "Select the three columns and call `.agg(['mean', 'median', 'skew'])`.",
+          "Transpose with `.T` so features are rows and stats are columns, then call `.round(2)`.",
+          "students[['G3', 'absences', 'studytime']].agg(['mean', 'median', 'skew']).T.round(2)"
+        ],
+        "solution": "students[['G3', 'absences', 'studytime']].agg(['mean', 'median', 'skew']).T.round(2)",
+        "why": "Comparing mean, median, and skewness numerically confirms what the plots show: `absences` has a high positive skew (> 2) with its mean well above its median, whereas `G3` is slightly left-skewed."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-05",
+        "title": "Pick the right boxplot call",
+        "level": "core",
+        "question": "Which seaborn call correctly draws a horizontal boxplot of the `absences` column from `students`?",
+        "ordered": false,
+        "choice": [
+          {
+            "text": "Pass the DataFrame object and column name",
+            "code": "import seaborn as sns\nsns.boxplot(data=students, x='absences')",
+            "right": true,
+            "why": "`data=students` passes the DataFrame variable, and `x='absences'` places the numeric variable on the horizontal axis."
+          },
+          {
+            "text": "Pass the DataFrame name as a string",
+            "code": "import seaborn as sns\nsns.boxplot(data='students', x='absences')",
+            "right": false,
+            "why": "Wrapping `students` in quotes passes a string instead of the DataFrame and raises a `TypeError`."
+          },
+          {
+            "text": "Use countplot for a numeric variable",
+            "code": "import seaborn as sns\nsns.countplot(data=students, x='absences')",
+            "right": false,
+            "why": "`countplot` draws a bar chart of discrete category counts, not quartiles and IQR whiskers."
+          },
+          {
+            "text": "Use scatterplot with one axis",
+            "code": "import seaborn as sns\nsns.scatterplot(data=students, x='absences')",
+            "right": false,
+            "why": "A scatterplot compares two numeric variables (`x` and `y`) and does not compute quartiles or IQR fences."
+          }
+        ],
+        "hints": [
+          "The `data=` argument expects a DataFrame object, not a string.",
+          "Use `sns.boxplot` with `x=` for a horizontal layout.",
+          "sns.boxplot(data=students, x='absences')"
+        ],
+        "solution": "",
+        "why": "Passing `data='students'` as a string is a classic notebook typo. Always pass the DataFrame variable itself and use `x=` for a horizontal boxplot or `y=` for a vertical one."
+      },
+      {
+        "kind": "note",
+        "topic": "Subgroup comparisons and boolean filters",
+        "text": "Use `groupby(col)[target].agg(...)` to compare subgroups quantitatively. When filtering rows with multiple conditions in pandas, combine boolean Series with `&` (and) or `|` (or) and wrap each comparison in parentheses."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-vis-ex4",
+        "title": "Compare grades by higher-education goal and filter at-risk rows",
+        "code": "grp = students.groupby('higher')['G3'].agg(['count', 'mean', 'median']).round(2)  # G3 stats by higher-ed goal\nat_risk = students[(students['failures'] >= 2) & (students['G3'] < 10)]           # compound boolean mask with &\nlen(at_risk)                                                                      # count matching at-risk students",
+        "sees": "Students aiming for higher education (`higher == 'yes'`) average over 3 points higher in `G3` than `'no'`."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-06",
+        "title": "Fix the compound boolean filter",
+        "level": "core",
+        "question": "Fix the filter so it returns the integer count of rows in `students` where `failures >= 2` AND `G3 < 10`.",
+        "ordered": false,
+        "start": "len(students[(students['failures'] >= 2) and (students['G3'] < 10)])",
+        "hints": [
+          "Python's `and` cannot combine two pandas boolean Series.",
+          "Replace `and` with the element-wise bitwise operator `&` while keeping the parentheses.",
+          "len(students[(students['failures'] >= 2) & (students['G3'] < 10)])"
+        ],
+        "solution": "len(students[(students['failures'] >= 2) & (students['G3'] < 10)])",
+        "why": "Pandas requires `&` (and), `|` (or), and `~` (not) for element-wise Series masks. Because `&` has higher operator precedence than `>=` or `<`, each condition must stay inside parentheses."
+      },
+      {
+        "kind": "note",
+        "topic": "Correlation and redundant features",
+        "text": "Pearson correlation r measures linear association between -1 and +1. In clustering, keeping near-collinear columns such as `G1`, `G2`, and `G3` (r > 0.8) triple-weights academic grades inside Euclidean distance, so checking `.corr()` early guides feature pruning."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-vis-ex5",
+        "title": "Compute a Pearson correlation matrix",
+        "code": "cols = ['studytime', 'failures', 'absences', 'Walc', 'G1', 'G2', 'G3']  # subset of numeric columns\ncorr = students[cols].corr(method='pearson').round(2)                   # pairwise Pearson correlations\ncorr                                                                    # display the 7x7 correlation table",
+        "sees": "`G1`, `G2`, and `G3` correlate above 0.82 with each other, while `failures` correlates negatively with `G3` (~ -0.39)."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-07",
+        "title": "Fix correlation on a mixed-type table",
+        "level": "exam",
+        "trap": "corr() fails on text columns",
+        "question": "Fix the code to return a Series of the top 4 numeric columns most positively correlated with `G3` (sorted descending, rounded to 2 decimals).",
+        "ordered": true,
+        "start": "students.corr()['G3'].sort_values(ascending=False).head(4).round(2)",
+        "hints": [
+          "Modern pandas raises a `ValueError` when `.corr()` is called on string/object columns.",
+          "Pass `numeric_only=True` to `.corr()` (or call `students.select_dtypes(include='number').corr()`).",
+          "students.corr(numeric_only=True)['G3'].sort_values(ascending=False).head(4).round(2)"
+        ],
+        "solution": "students.corr(numeric_only=True)['G3'].sort_values(ascending=False).head(4).round(2)",
+        "why": "Since pandas 2.0, `.corr()` no longer silently drops text columns. Passing `numeric_only=True` fixes the crash and reveals `G3`, `G2`, `G1` as near-redundant features that must be pruned before distance-based clustering."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-08",
+        "title": "Group grades by higher-education goal",
+        "level": "exam",
+        "trap": "Keep exact column names and sort order",
+        "question": "Group `students` by `'higher'` and return a DataFrame of `G3` with columns `['count', 'mean', 'median']` rounded to 2 decimals, sorted by `'mean'` descending.",
+        "ordered": true,
+        "hints": [
+          "Use `students.groupby('higher')['G3'].agg(['count', 'mean', 'median'])`.",
+          "Chain `.round(2).sort_values('mean', ascending=False)` to match the required rounding and order.",
+          "students.groupby('higher')['G3'].agg(['count', 'mean', 'median']).round(2).sort_values('mean', ascending=False)"
+        ],
+        "solution": "students.groupby('higher')['G3'].agg(['count', 'mean', 'median']).round(2).sort_values('mean', ascending=False)",
+        "why": "Combining `groupby`, `agg`, and `sort_values` produces a clean subgroup summary table in one expression. Showing both `mean` and `median` checks whether subgroup differences are driven by outliers."
+      }
+    ]
+  },
+  {
+    "chapter": "prep",
+    "title": "Preprocessing",
+    "blocks": [
+      {
+        "kind": "note",
+        "topic": "Duplicates: inspect before dropping",
+        "text": "Exact duplicate rows double-count the same observation, biasing averages and pulling cluster centroids. Use `duplicated(keep=False)` to inspect every copy of a duplicated record before calling `drop_duplicates()`."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-prep-ex1",
+        "title": "Inspect all duplicate copies and deduplicate",
+        "code": "dups = students[students.duplicated(keep=False)]   # show both the original and duplicate copies\nclean = students.drop_duplicates().copy()          # keep one copy per unique row\nclean.shape                                        # verify row count drops from 651 to 649",
+        "sees": "`dups` has 4 rows (2 pairs of identical students), and `clean` has shape `(649, 33)`."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-01",
+        "title": "Fix the duplicate audit count",
+        "level": "basic",
+        "question": "Fix the line so it returns the total number of rows in `students` that belong to any duplicated pair (both original and copy, not just the extra copy).",
+        "ordered": false,
+        "start": "int(students.duplicated(keep='first').sum())",
+        "hints": [
+          "`keep='first'` marks only the second copy as `True`, hiding the original row.",
+          "Set `keep=False` so every copy of a duplicated row is flagged `True`.",
+          "int(students.duplicated(keep=False).sum())"
+        ],
+        "solution": "int(students.duplicated(keep=False).sum())",
+        "why": "Inspecting with `keep=False` lets you verify whether repeated rows are true accidental duplicates (4 rows = 2 pairs) or distinct records that merely share a subset of columns."
+      },
+      {
+        "kind": "note",
+        "topic": "Hidden missing placeholders",
+        "text": "Real tables often encode missing values as sentinel strings like `'?'` or `'unknown'`. Pandas treats those strings as ordinary categories until you convert them to `np.nan` with `.replace()`."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-prep-ex2",
+        "title": "Replace '?' placeholders with np.nan",
+        "code": "clean = students.drop_duplicates().copy()                  # start from deduplicated rows\nclean['Mjob'] = clean['Mjob'].replace('?', np.nan)         # turn sentinel '?' into real NaN\nint(clean['Mjob'].isna().sum())                            # recount missing values in Mjob",
+        "sees": "Missing values in `Mjob` rise from 5 to 8 once the 3 `'?'` entries become real `np.nan`."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-02",
+        "title": "Fix the '?' placeholder replacement",
+        "level": "basic",
+        "question": "Deduplicate `students`, convert `'?'` in `Mjob` to real missing values, and return the integer count of missing entries in `Mjob`.",
+        "ordered": false,
+        "start": "clean = students.drop_duplicates().copy()\nclean['Mjob'] = clean['Mjob'].replace('?', 'NaN')\nint(clean['Mjob'].isna().sum())",
+        "hints": [
+          "Look closely at the second argument to `.replace()`.",
+          "The string `'NaN'` is still text — replace it with `np.nan`.",
+          "clean = students.drop_duplicates().copy()\nclean['Mjob'] = clean['Mjob'].replace('?', np.nan)\nint(clean['Mjob'].isna().sum())"
+        ],
+        "solution": "clean = students.drop_duplicates().copy()\nclean['Mjob'] = clean['Mjob'].replace('?', np.nan)\nint(clean['Mjob'].isna().sum())",
+        "why": "Replacing `'?'` with the literal string `'NaN'` creates a new text category instead of a null, so `.isna()` and `.fillna()` completely ignore those 3 rows."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-03",
+        "title": "Build a missing-value audit table",
+        "level": "basic",
+        "question": "Deduplicate `students`, replace `'?'` with `np.nan`, and return a DataFrame of columns with at least 1 missing value, with columns `['missing', 'pct']` (`pct` = % of 649 rows rounded to 2 decimals), sorted by `'missing'` descending.",
+        "ordered": true,
+        "hints": [
+          "Compute `miss = clean.isna().sum()` and `pct = (miss / len(clean) * 100).round(2)`.",
+          "Combine them into `pd.DataFrame({'missing': miss, 'pct': pct})`, filter `missing > 0`, and sort descending.",
+          "clean = students.drop_duplicates().replace('?', np.nan)\nmiss = clean.isna().sum()\npct = (miss / len(clean) * 100).round(2)\npd.DataFrame({'missing': miss, 'pct': pct}).query('missing > 0').sort_values('missing', ascending=False)"
+        ],
+        "solution": "clean = students.drop_duplicates().replace('?', np.nan)\nmiss = clean.isna().sum()\npct = (miss / len(clean) * 100).round(2)\npd.DataFrame({'missing': miss, 'pct': pct}).query('missing > 0').sort_values('missing', ascending=False)",
+        "why": "Dividing by `len(clean)` (not `.count()`, which excludes nulls) gives the true missing percentage per column. Seeing `Mjob` (8), `absences` (7), and `studytime` (6) lets you decide between dropping and imputing on evidence."
+      },
+      {
+        "kind": "note",
+        "topic": "Fork 1: Drop vs. Impute",
+        "text": "Listwise deletion (`dropna()`) discards any row missing even a single column, causing compound row loss across columns. Imputing numeric columns with the median (robust to skew) and categoricals with the mode (`.mode().iloc[0]`) preserves all 649 students.",
+        "trap": "Always check how many rows dropna() loses"
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-prep-ex3",
+        "title": "Compare dropna row count side by side with median/mode imputation",
+        "code": "clean = students.drop_duplicates().replace('?', np.nan).copy()              # deduplicate and fix '?'\nrows_if_drop = len(clean.dropna())                                          # rows left if we drop nulls\nnum_cols = clean.select_dtypes(include='number').columns                    # numeric column names\nclean[num_cols] = clean[num_cols].fillna(clean[num_cols].median())          # median impute numeric cols\nfor col in clean.select_dtypes(exclude='number').columns:                   # loop over text columns\n    clean[col] = clean[col].fillna(clean[col].mode().iloc[0])               # mode impute each text col\npd.Series({'rows_if_drop': rows_if_drop, 'rows_after_impute': len(clean)})  # compare both branches",
+        "sees": "Dropping loses 21 rows (628 left, 3.24% loss), whereas median/mode imputation keeps all 649 rows with 0 remaining nulls."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-04",
+        "title": "Choose the right numeric imputer for skewed data",
+        "level": "core",
+        "question": "Why do we impute missing values in `absences` with the `.median()` instead of the `.mean()`?",
+        "ordered": false,
+        "choice": [
+          {
+            "text": "The median resists extreme right-tail outliers",
+            "right": true,
+            "why": "`absences` is strongly right-skewed (values up to 32), so the mean is pulled upward while the median reflects a typical student."
+          },
+          {
+            "text": "Pandas `.mean()` cannot run on floating-point columns",
+            "right": false,
+            "why": "`.mean()` works on any numeric column; the choice is statistical (robustness to skew), not a syntax limit."
+          },
+          {
+            "text": "The median automatically removes outlier rows",
+            "right": false,
+            "why": "Imputing fills `NaN` cells and never deletes rows; outliers require separate inspection or capping."
+          },
+          {
+            "text": "The mode is always preferred over both mean and median for counts",
+            "right": false,
+            "why": "Mode is standard for nominal categories; for skewed numeric variables, median is the standard robust fill."
+          }
+        ],
+        "hints": [
+          "Recall from `vis` that `absences` has strong right skewness (> 2).",
+          "Ask which centrality measure is pulled least by a few students with 20–32 absences.",
+          "The median resists extreme right-tail outliers."
+        ],
+        "solution": "",
+        "why": "Choosing median over mean for skewed numeric columns prevents extreme values from inflating imputed cells. For categorical columns like `Mjob`, `.mode().iloc[0]` fills with the most frequent category (`'other'`)."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-05",
+        "title": "Run Fork 1: dropna vs. median/mode impute",
+        "level": "core",
+        "question": "Deduplicate `students` and convert `'?'` to `np.nan`. Compute `rows_if_drop` (`len(clean.dropna())`), then impute numeric columns with median and non-numeric columns with mode. Return a Series indexed by `['rows_if_drop', 'rows_after_impute', 'remaining_nulls']` in that exact order.",
+        "ordered": true,
+        "hints": [
+          "Record `rows_if_drop = len(clean.dropna())` BEFORE filling missing values.",
+          "Fill `num_cols` with `.median()` and each non-numeric column with `clean[col].mode().iloc[0]`.",
+          "clean = students.drop_duplicates().replace('?', np.nan).copy()\nrows_if_drop = len(clean.dropna())\nnum_cols = clean.select_dtypes(include='number').columns\nclean[num_cols] = clean[num_cols].fillna(clean[num_cols].median())\nfor col in clean.select_dtypes(exclude='number').columns:\n    clean[col] = clean[col].fillna(clean[col].mode().iloc[0])\npd.Series({'rows_if_drop': rows_if_drop, 'rows_after_impute': len(clean), 'remaining_nulls': int(clean.isna().sum().sum())})"
+        ],
+        "solution": "clean = students.drop_duplicates().replace('?', np.nan).copy()\nrows_if_drop = len(clean.dropna())\nnum_cols = clean.select_dtypes(include='number').columns\nclean[num_cols] = clean[num_cols].fillna(clean[num_cols].median())\nfor col in clean.select_dtypes(exclude='number').columns:\n    clean[col] = clean[col].fillna(clean[col].mode().iloc[0])\npd.Series({'rows_if_drop': rows_if_drop, 'rows_after_impute': len(clean), 'remaining_nulls': int(clean.isna().sum().sum())})",
+        "why": "Printing the dropna count alongside the imputed result makes the trade-off explicit: you save 21 student records here while guaranteeing zero nulls before scaling and clustering."
+      },
+      {
+        "kind": "note",
+        "topic": "Outliers and the IQR fence",
+        "text": "The Tukey IQR rule flags upper outliers above Q3 + 1.5 * (Q3 - Q1). Capping extreme values with `.clip(upper=upper)` keeps all rows while stopping one extreme absence count from squashing Min-Max scaling."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-prep-ex4",
+        "title": "Cap extreme absences at the IQR upper fence",
+        "code": "clean = students.drop_duplicates().copy()                       # deduplicate first\ns = clean['absences'].fillna(clean['absences'].median())        # median-impute absences\nq1, q3 = s.quantile([0.25, 0.75])                               # first and third quartiles\nupper = q3 + 1.5 * (q3 - q1)                                    # Tukey upper fence\ns_capped = s.clip(upper=upper)                                  # cap values above the fence\nround(float(s_capped.max()), 2)                                 # verify new maximum equals upper",
+        "sees": "For `absences`, Q1 = 0, Q3 = 6, so the upper fence is 15.0; capping pulls the max down from 32.0 to 15.0 without dropping any student."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-06",
+        "title": "Count and cap IQR outliers in absences",
+        "level": "core",
+        "question": "Deduplicate `students` and median-impute `absences`. Using the IQR upper fence `q3 + 1.5 * (q3 - q1)`, return a Series indexed by `['upper_fence', 'n_above', 'max_after_clip']` (rounded to 2 decimals).",
+        "ordered": true,
+        "hints": [
+          "Compute `q1, q3 = s.quantile([0.25, 0.75])` and `upper = q3 + 1.5 * (q3 - q1)`.",
+          "Count rows strictly above `upper` with `(s > upper).sum()` and cap with `s.clip(upper=upper)`.",
+          "clean = students.drop_duplicates().copy()\ns = clean['absences'].fillna(clean['absences'].median())\nq1, q3 = s.quantile([0.25, 0.75])\nupper = q3 + 1.5 * (q3 - q1)\ns_capped = s.clip(upper=upper)\npd.Series({'upper_fence': upper, 'n_above': int((s > upper).sum()), 'max_after_clip': s_capped.max()}).round(2)"
+        ],
+        "solution": "clean = students.drop_duplicates().copy()\ns = clean['absences'].fillna(clean['absences'].median())\nq1, q3 = s.quantile([0.25, 0.75])\nupper = q3 + 1.5 * (q3 - q1)\ns_capped = s.clip(upper=upper)\npd.Series({'upper_fence': upper, 'n_above': int((s > upper).sum()), 'max_after_clip': s_capped.max()}).round(2)",
+        "why": "Capping with `.clip(upper=upper)` tames the 21 extreme absence records above 15 without losing those students from the analysis, keeping the upper tail bounded for distance-based models."
+      },
+      {
+        "kind": "note",
+        "topic": "One-hot encoding categorical variables",
+        "text": "Numeric algorithms cannot read text labels like `'yes'` or `'no'`. `pd.get_dummies(df[cols], drop_first=True, dtype=int)` creates clean 0/1 indicator columns while dropping one redundant mirror column per category."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-07",
+        "title": "Fix redundant dummy columns",
+        "level": "core",
+        "question": "Fix the one-hot encoding of `['higher', 'internet', 'schoolsup']` on deduplicated `students` so it avoids redundant mirror columns (`drop_first=True`, integer 0/1) and returns the column means rounded to 3 decimals.",
+        "ordered": true,
+        "start": "clean = students.drop_duplicates()\nenc = pd.get_dummies(clean[['higher', 'internet', 'schoolsup']], dtype=int)\nenc.mean().round(3)",
+        "hints": [
+          "Encoding 3 binary (`yes`/`no`) columns without dropping one level produces 6 redundant columns instead of 3.",
+          "Add `drop_first=True` inside `pd.get_dummies(...)`.",
+          "clean = students.drop_duplicates()\nenc = pd.get_dummies(clean[['higher', 'internet', 'schoolsup']], drop_first=True, dtype=int)\nenc.mean().round(3)"
+        ],
+        "solution": "clean = students.drop_duplicates()\nenc = pd.get_dummies(clean[['higher', 'internet', 'schoolsup']], drop_first=True, dtype=int)\nenc.mean().round(3)",
+        "why": "Omitting `drop_first=True` creates a pair of perfectly collinear columns (`_no` and `_yes`) for every binary attribute, which double-weights those features in Euclidean distance."
+      },
+      {
+        "kind": "note",
+        "topic": "Scaling by hand: Min-Max vs. Z-Score",
+        "text": "Before using scikit-learn scalers in the next chapter, you can compute both formulas directly in pandas: Min-Max `(x - min) / (max - min)` maps values to [0, 1], while Z-score `(x - mean) / std(ddof=0)` centers values at mean 0 and standard deviation 1."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-prep-ex5",
+        "title": "Compare hand-coded Min-Max and Z-Score on absences",
+        "code": "clean = students.drop_duplicates().copy()                       # deduplicate rows\ns = clean['absences'].fillna(clean['absences'].median())        # median-impute absences\nmm = (s - s.min()) / (s.max() - s.min())                        # Min-Max formula into [0, 1]\nzs = (s - s.mean()) / s.std(ddof=0)                             # Z-score formula (population std)\npd.DataFrame({'mm': mm, 'zs': zs}).agg(['min', 'median', 'max']).T.round(3)  # compare scaled ranges",
+        "sees": "Min-Max maps `absences` to `[0, 1]` with median `0.062` (squashed near 0 by max=32), while Z-score spans `-0.790` to `6.155` (median `-0.356`)."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-08",
+        "title": "Spot the outlier effect on Min-Max scaling",
+        "level": "exam",
+        "trap": "Outliers crush Min-Max into tiny band",
+        "question": "If unclipped `absences` has a median of 2 and a maximum of 32, what happens to a student with 6 absences under Min-Max scaling?",
+        "ordered": false,
+        "choice": [
+          {
+            "text": "They are compressed down to 6/32 = 0.1875, leaving 75% of students packed inside [0, 0.19]",
+            "right": true,
+            "why": "Because Min-Max divides by `max - min = 32`, one extreme student compresses all normal students into a narrow band near 0."
+          },
+          {
+            "text": "Min-Max maps the median to 0.50 regardless of the maximum",
+            "right": false,
+            "why": "Min-Max is a linear rescaling of `[min, max]`, not a rank/quantile transform; skew stays right-skewed."
+          },
+          {
+            "text": "Min-Max raises an error whenever skewness exceeds 1",
+            "right": false,
+            "why": "Min-Max runs silently on skewed data, which is why you must inspect boxplots or cap outliers first."
+          },
+          {
+            "text": "They receive a negative value because 6 is below the midpoint 16",
+            "right": false,
+            "why": "Min-Max always maps values into `[0, 1]`; negative values appear in Z-score standardization, not Min-Max."
+          }
+        ],
+        "hints": [
+          "Plug `x = 6`, `min = 0`, `max = 32` into `(x - min) / (max - min)`.",
+          "Since Q3 of `absences` is 6, 75% of students have `absences <= 6`.",
+          "They are compressed down to 6/32 = 0.1875, leaving 75% of students packed inside [0, 0.19]."
+        ],
+        "solution": "",
+        "why": "This is the core intuition behind Fork 2 (Min-Max vs. Z-Score): Min-Max is sensitive to extreme endpoints, so you should cap outliers first or compare against Z-score standardization."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-09",
+        "title": "Scale absences by hand (Min-Max and Z-Score)",
+        "level": "exam",
+        "trap": "Use ddof=0 for population std",
+        "question": "On deduplicated `students` with `absences` median-imputed, scale `absences` by hand using Min-Max `(s - s.min()) / (s.max() - s.min())` and population Z-score `(s - s.mean()) / s.std(ddof=0)`. Return a DataFrame with index `['minmax', 'zscore']` and columns `['min', 'median', 'max']` rounded to 3 decimals.",
+        "ordered": true,
+        "hints": [
+          "First deduplicate `students` and fill `absences` NaNs with its median.",
+          "Compute `minmax` and `zscore`, put them in a DataFrame, then call `.agg(['min', 'median', 'max']).T.round(3)`.",
+          "clean = students.drop_duplicates().copy()\ns = clean['absences'].fillna(clean['absences'].median())\nminmax = (s - s.min()) / (s.max() - s.min())\nzscore = (s - s.mean()) / s.std(ddof=0)\npd.DataFrame({'minmax': minmax, 'zscore': zscore}).agg(['min', 'median', 'max']).T.round(3)"
+        ],
+        "solution": "clean = students.drop_duplicates().copy()\ns = clean['absences'].fillna(clean['absences'].median())\nminmax = (s - s.min()) / (s.max() - s.min())\nzscore = (s - s.mean()) / s.std(ddof=0)\npd.DataFrame({'minmax': minmax, 'zscore': zscore}).agg(['min', 'median', 'max']).T.round(3)",
+        "why": "Using `ddof=0` matches scikit-learn's `StandardScaler`, which divides by the population standard deviation. Seeing both rows side by side prepares you for Batch 2's scikit-learn scalers."
+      }
+    ]
+  }
+]

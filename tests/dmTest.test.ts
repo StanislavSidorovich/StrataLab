@@ -65,7 +65,7 @@ describe('chapter and topic tests', () => {
   })
   it('has no test for an unknown chapter or a chapter with too few questions', () => {
     expect(buildTest(bank, { test: 'nope' })).toBeNull()
-    const thin: ExamBank = { ...bank, questions: bank.questions.filter((q) => q.topic === 'intro-01') }
+    const thin: ExamBank = { ...bank, questions: bank.questions.filter((q) => q.topic === 'intro-01').slice(0, 4) }
     expect(chapterHasTest(thin, 'intro')).toBe(false)
     expect(buildTest(thin, { test: 'intro' })).toBeNull()
   })
@@ -89,7 +89,9 @@ describe('several chapters', () => {
     }
   })
   it('says so when the chapters hold fewer than asked, and is nothing without a chapter', () => {
-    const t = buildTest(bank, { test: 'mix', parts: ['assoc'], n: 30 })!
+    // one topic only, so the chapter holds fewer than the 30 asked for
+    const few: ExamBank = { ...bank, questions: bank.questions.filter((q) => q.topic === 'assoc-01') }
+    const t = buildTest(few, { test: 'mix', parts: ['assoc'], n: 30 })!
     expect(t.paper.items.length).toBeLessThan(30)
     expect(t.note).toContain('Only')
     expect(buildTest(bank, { test: 'mix', parts: [] })).toBeNull()
