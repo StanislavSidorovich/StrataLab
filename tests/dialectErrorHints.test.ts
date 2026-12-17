@@ -12,9 +12,9 @@ const duck = (w: string) => `Catalog Error: Table with name ${w} does not exist!
 
 describe('sqlNameHint', () => {
   it('names the table in another schema, case-insensitive', () => {
-    expect(sqlNameHint(duck('authors'), tables)).toMatch(/^Did you mean `exam\.authors`\? The practice tables live in the schema `exam`, like `dbo`/)
-    expect(sqlNameHint(duck('AUTHORS'), tables)).toMatch(/exam\.authors/)
-    expect(sqlNameHint("Msg 208: Invalid object name 'Authors'.", tables)).toMatch(/exam\.authors/)
+    expect(sqlNameHint(duck('authors'), tables)).toMatch(/^Did you mean `dbo\.authors`\? They are in `dbo`, as in SQL Server/)
+    expect(sqlNameHint(duck('AUTHORS'), tables)).toMatch(/dbo\.authors/)
+    expect(sqlNameHint("Msg 208: Invalid object name 'Authors'.", tables)).toMatch(/dbo\.authors/)
   })
   it('lists every candidate when several schemas have the name', () => {
     const h = sqlNameHint(duck('books'), tables)!

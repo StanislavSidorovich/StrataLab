@@ -24,21 +24,21 @@ test('trigger trace: nested triggers, one line each, rows of inserted on click',
   await write(
     page,
     task,
-    `CREATE TRIGGER exam.trg_log_loans ON exam.loans AFTER INSERT AS
-  INSERT INTO exam.log (event, book_id, member_id) SELECT 'lend', book_id, member_id FROM inserted;
+    `CREATE TRIGGER dbo.trg_log_loans ON dbo.loans AFTER INSERT AS
+  INSERT INTO dbo.log (event, book_id, member_id) SELECT 'lend', book_id, member_id FROM inserted;
 GO
-CREATE TRIGGER exam.trg_log_seen ON exam.log AFTER INSERT AS
-  UPDATE exam.log SET note = 'seen' WHERE log_id IN (SELECT log_id FROM inserted);
+CREATE TRIGGER dbo.trg_log_seen ON dbo.log AFTER INSERT AS
+  UPDATE dbo.log SET note = 'seen' WHERE log_id IN (SELECT log_id FROM inserted);
 GO
-INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on) VALUES (4, 5, '2026-07-01', '2026-07-15'), (6, 7, '2026-07-02', '2026-07-16');`,
+INSERT INTO dbo.loans (book_id, member_id, loaned_at, due_on) VALUES (4, 5, '2026-07-01', '2026-07-15'), (6, 7, '2026-07-02', '2026-07-16');`,
   )
   await task.getByRole('button', { name: 'Run', exact: true }).click()
   const trace = task.getByTestId('trigger-trace')
   await expect(trace).toBeVisible()
   const firings = trace.getByTestId('trace-firing')
   await expect(firings).toHaveCount(2)
-  await expect(firings.nth(0)).toContainText('trg_log_loans fired · AFTER INSERT on exam.loans · inserted 2 rows · deleted 0 rows · level 1')
-  await expect(firings.nth(1)).toContainText('trg_log_seen fired · AFTER INSERT on exam.log · inserted 2 rows · deleted 0 rows · level 2')
+  await expect(firings.nth(0)).toContainText('trg_log_loans fired · AFTER INSERT on dbo.loans · inserted 2 rows · deleted 0 rows · level 1')
+  await expect(firings.nth(1)).toContainText('trg_log_seen fired · AFTER INSERT on dbo.log · inserted 2 rows · deleted 0 rows · level 2')
   await expect(firings.nth(1)).toHaveAttribute('data-level', '2')
   await firings.nth(0).getByRole('button').click()
   await expect(firings.nth(0).getByTestId('trace-inserted')).toContainText('book_id')

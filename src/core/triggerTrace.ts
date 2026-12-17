@@ -48,9 +48,12 @@ export const emptyTable = (): TraceTable => ({ columns: [], rows: [], total: 0 }
 
 const plural = (n: number, word: string) => `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`
 
-/** `trg_log_loans fired · AFTER INSERT on exam.loans · inserted 2 rows · deleted 0 rows · level 1` (and how it ended, when not well). */
+/** The practice library's schema is shown as SQL Server's dbo. */
+export const shownTarget = (target: string) => target.replace(/^exam\./i, 'dbo.')
+
+/** `trg_log_loans fired · AFTER INSERT on dbo.loans · inserted 2 rows · deleted 0 rows · level 1` (and how it ended, when not well). */
 export function firingLine(f: TriggerFiring): string {
-  const parts = [`${f.trigger} fired`, `${f.timing} ${f.event} on ${f.target}`, `inserted ${plural(f.inserted.total, 'row')}`, `deleted ${plural(f.deleted.total, 'row')}`, `level ${f.level}`]
+  const parts = [`${f.trigger} fired`, `${f.timing} ${f.event} on ${shownTarget(f.target)}`, `inserted ${plural(f.inserted.total, 'row')}`, `deleted ${plural(f.deleted.total, 'row')}`, `level ${f.level}`]
   if (f.rolledBack) parts.push('rolled back')
   else if (f.failed) parts.push('failed, statement undone')
   return parts.join(' · ')

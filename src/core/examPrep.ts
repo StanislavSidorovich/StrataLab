@@ -57,7 +57,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 export function describeState(v: StateVerdict, schema: string): { title: string; detail: string } {
   if (v.ok) return { title: 'Correct!', detail: `The tables ${v.tables.map((t) => `${schema}.${t}`).join(', ')} look exactly as the answer leaves them.` }
   const name = `${schema}.${v.table}`
-  if (v.problem === 'missing') return { title: `${name} is not there`, detail: `The answer makes ${name}. Write the schema in front of the name (${name}), or the table goes somewhere else.` }
+  if (v.problem === 'missing') return { title: `${name} is not there`, detail: `The answer makes ${name}. Create it with the name ${name}.` }
   if (v.problem !== 'differs') return { title: `${name} should not be there`, detail: `After the answer ${name} no longer exists.` }
   const x = v.verdict
   if (x.problem === 'rows')

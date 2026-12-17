@@ -279,6 +279,8 @@ export function routineKey(name: string, database?: string | null): string {
   const schema = parts.length > 1 ? parts[parts.length - 2] : ''
   if (schema && schema !== 'dbo') return `${schema}.${own}`
   const named = parts.length > 2 ? parts[parts.length - 3] : (database?.toLowerCase() ?? '')
+  // exam.dbo.p: the practice library's own database, where a routine made without a database lives
+  if (named === 'exam' && parts.length > 2) return own
   return named && named !== 'master' ? `${named}.${own}` : own
 }
 

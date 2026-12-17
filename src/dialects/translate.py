@@ -767,19 +767,51 @@ _SYSTEM_DATABASES = ("master", "tempdb", "model", "msdb", "main")
 def _three_part(tree):
     """db.dbo.table in the T-SQL tab: the table of that database's schema. Returns the SQL that raises SQL Server's
     error when there is no such database."""
-    if not _STATE["databases_on"]:
-        return None
     for t in tree.find_all(exp.Table):
         cat = t.args.get("catalog")
         if not cat:
             continue
-        found = _STATE["databases"].get(cat.name.lower())
+        # exam.dbo.books: the practice library is the database "exam" (its tables sit in DuckDB's schema exam, found on
+        # the search path), unless the user made a database of that name.
+        if cat.name.lower() == "exam" and "exam" not in _STATE["databases"] and t.db.lower() in ("", "dbo"):
+            t.set("db", None)
+            t.set("catalog", None)
+            continue
+        if not _STATE["databases_on"]:
+            # Outside the T-SQL tab there is one database: another one's name is SQL Server's own error, not DuckDB's "Catalog does not exist".
+            if t.db.lower() in ("", "dbo"):
+                shown = ".".join(x for x in (cat.name, t.db, t.name) if x).replace("'", "''")
+                return f"SELECT error('Msg 208: Invalid object name ''{shown}''.')"
+            continue
+        found =_STATE["databases"].get(cat.name.lower())
         if found is None or t.db.lower() not in ("", "dbo"):
             shown = ".".join(x for x in (cat.name, t.db, t.name) if x).replace("'", "''")
             return f"SELECT error('Msg 208: Invalid object name ''{shown}''.')"
         t.set("db", exp.to_identifier(found, quoted=not found.isidentifier()))
         t.set("catalog", None)
     return None
+
+
+def _home_schema(tree):
+    """The exam page (context "home"): its library is the database's dbo, so dbo.x is the schema's x, and a table or view
+    made without a schema (or with dbo) goes there too, where Restore tables drops it. Elsewhere dbo is left out."""
+    home = _STATE["home"]
+    if not home:
+        return
+    ident = exp.to_identifier(home)
+    for t in tree.find_all(exp.Table):
+        if t.args.get("db") and t.db.lower() == "dbo" and not t.args.get("catalog"):
+            t.set("db", ident.copy())
+    made = []
+    if isinstance(tree, exp.Create) and str(tree.args.get("kind") or "").upper() in ("TABLE", "VIEW"):
+        made.append(tree.this.this if isinstance(tree.this, exp.Schema) else tree.this)
+    # SELECT … INTO new_table
+    made.extend(i.this for i in tree.find_all(exp.Into))
+    for target in made:
+        if isinstance(target, exp.Table) and not target.args.get("db") and not target.args.get("catalog"):
+            name = target.name
+            if not (name.startswith("#") or name.startswith("__lab_") or target.this.args.get("temporary") or (target.args.get("this") and target.parent and target.parent.args.get("temporary"))):
+                target.set("db", ident.copy())
 
 
 def _drops_stay_home(tree):
@@ -944,6 +976,7 @@ def _duckdb_sql(tree, notes, pretty):
     missing = _three_part(tree)
     if missing:
         return missing
+    _home_schema(tree)
     _identity_functions(tree, notes)
     _database_id(tree, notes)
     tree = _variables(tree)
@@ -1085,7 +1118,7 @@ def _drop_constraints(tree, notes):
 # ---- What the translation remembers across the statements of one script (reset by translate()) ----
 _STATE = {"ints": False, "columns": {}, "tables": {}, "seqs": {}, "batch": 0, "last_insert": None, "params": {}, "table_macros": set(),
           "cascade": False, "fks": [], "db_fks": [], "pks": {}, "db_pks": {}, "snap": 0, "tran": False, "vars": None, "identity": {},
-          "databases_on": False, "databases": {}, "database": None}
+          "databases_on": False, "databases": {}, "database": None, "home": None}
 
 
 def _reset(context):
@@ -1113,6 +1146,7 @@ def _reset(context):
         databases_on="databases" in context,
         databases={n.lower(): n for n in context.get("databases") or []},
         database=context.get("database"),
+        home=context.get("home"),
     )
 
 

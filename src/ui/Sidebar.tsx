@@ -412,9 +412,9 @@ function SchemaNode({ schema, tables, shown, database }: { schema: string; table
         <button
           className="truncate text-left flex-1"
           onClick={() => setOpen(!open)}
-          title={schema === 'exam' && !database ? 'The practice library: its schema exam plays the part of dbo in SQL Server, so books and exam.books are the same table (your own table of that name wins)' : database ? `Database ${schema}: in a T-SQL tab, USE ${schema}; elsewhere its tables are ${schema}.table_name` : own ? `Your dataset ${schema}: its tables are ${schema}.table_name; drop files here to add tables` : `${d?.title ?? schema}: tables are in the schema ${schema} (${schema}.table_name)`}
+          title={schema === 'exam' && !database ? 'The practice library, the dbo of the database exam: books, dbo.books and exam.dbo.books are the same table (your own table of that name wins)' : database ? `Database ${schema}: in a T-SQL tab, USE ${schema}; elsewhere its tables are ${schema}.table_name` : own ? `Your dataset ${schema}: its tables are ${schema}.table_name; drop files here to add tables` : `${d?.title ?? schema}: tables are in the schema ${schema} (${schema}.table_name)`}
         >
-          {schema}
+          {schema === 'exam' && !database ? 'dbo' : schema}
         </button>
         {own && !database && (
           <span className="shrink-0 px-1 rounded" style={{ background: 'var(--panel-2)', color: 'var(--muted)', fontSize: 10 }} title="Your own dataset (not a sample one)">

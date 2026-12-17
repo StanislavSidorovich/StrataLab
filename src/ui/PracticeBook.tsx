@@ -60,7 +60,6 @@ import { dayOf, pickWarmUp } from '../core/practiceRecall'
 import { Hint, IndexContext, JumpContext, RecallSearch, jumpTo } from './PracticeRecall'
 import { PowerBiPracticePage } from './PowerBiPractice'
 import { PAGE_SECTIONS as EXAM_SECTIONS, PAGE_TASKS as EXAM_PAGE_TASKS, SECTION_TASKS as EXAM_TASKS } from '../data/examPrep'
-import { EXAM_SCHEMA } from '../data/examPrep/schema'
 import { CHANGES_DATA, comparePrints, compareStates, describePrints, describeState, optionLetter, withThen, type PrintVerdict, type StateVerdict } from '../core/examPrep'
 import type { TsqlMessage } from '../core/tsqlRun'
 import type { TriggerTrace as Trace } from '../core/triggerTrace'
@@ -275,8 +274,7 @@ const EXAM_ENGINE: BookEngine = {
   warmUp: false,
   intro: (
     <>
-      Selection and NULL, joins, subqueries, grouping, changing data, constraints, procedures and triggers, in the order a database course teaches them, on a small library of our own: shelves, authors, books, members, loans, reviews and a log. Read the note, run the example, then solve the task by analogy; a <b>Fix the query</b> task starts with a query that has a mistake in it. Nothing is graded. Write SQL Server's T-SQL; every table is in the schema{' '}
-      <code className="mono">{EXAM_SCHEMA}</code>, so write <code className="mono">{EXAM_SCHEMA}.books</code> where SQL Server would take <code className="mono">dbo.books</code>. Tasks that change data compare your tables with the answer's, and <b>Restore tables</b> puts the library back as it was (and drops the procedures and triggers you made). Your own course scripts run in a T-SQL tab:{' '}
+      Selection and NULL, joins, subqueries, grouping, changing data, constraints, procedures and triggers, in the order a database course teaches them, on a small library of our own: shelves, authors, books, members, loans, reviews and a log. Read the note, run the example, then solve the task by analogy; a <b>Fix the query</b> task starts with a query that has a mistake in it. Nothing is graded. Write SQL Server's T-SQL: <code className="mono">books</code>, <code className="mono">dbo.books</code> and <code className="mono">exam.dbo.books</code> are the same table. Queries here say <code className="mono">books</code>, and what you create gets <code className="mono">dbo.</code> in front, as Microsoft recommends. Tasks that change data compare your tables with the answer's, and <b>Restore tables</b> puts the library back as it was (and drops the procedures and triggers you made). Your own course scripts run in a T-SQL tab:{' '}
       <button className="underline" style={{ color: 'var(--accent)' }} onClick={() => openCourseScript()}>
         how to load one
       </button>
@@ -295,9 +293,9 @@ const EXAM_ENGINE: BookEngine = {
   stop: (tag) => void cancelQuery(tag),
   openInLab: (code, title) => openAndRun(code, title, 'tsql'),
   openTitle: 'Open this query in a T-SQL tab of the workbench',
-  tableRef: (t) => `${EXAM_SCHEMA}.${t.name}`,
-  peek: (t) => `SELECT * FROM ${EXAM_SCHEMA}.${t.name};`,
-  columnRef: (t, c) => `${EXAM_SCHEMA}.${t.name}.${c}`,
+  tableRef: (t) => t.name,
+  peek: (t) => `SELECT * FROM ${t.name};`,
+  columnRef: (t, c) => `${t.name}.${c}`,
 }
 
 const ENGINES: Record<BookKind, BookEngine> = { sql: SQL_ENGINE, python: PY_ENGINE, exam: EXAM_ENGINE }
@@ -1029,7 +1027,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
       setCheck({ verdict, trap, got, expected })
     } catch (e) {
       setCheck(null)
-      useLab.setState({ importError: `The answer could not be computed ${book.kind === 'python' ? '' : `(were the ${book.kind === 'exam' ? EXAM_SCHEMA : 'quaera'} tables changed?${book.kind === 'exam' ? ' Restore tables puts them back.' : ''})`}: ${String(e instanceof Error ? e.message : e).split('\n')[0]}` })
+      useLab.setState({ importError: `The answer could not be computed ${book.kind === 'python' ? '' : `(were the ${book.kind === 'exam' ? 'dbo' : 'quaera'} tables changed?${book.kind === 'exam' ? ' Restore tables puts them back.' : ''})`}: ${String(e instanceof Error ? e.message : e).split('\n')[0]}` })
     } finally {
       setChecking(false)
     }
@@ -1128,7 +1126,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
       </div>
       {block.writes && (
         <p className="m-0" style={{ color: 'var(--muted)', fontSize: 12.5 }}>
-          Changes {block.writes.map((t) => `${EXAM_SCHEMA}.${t}`).join(', ')}. Run works on the tables as they are now; Check starts from a fresh copy.
+          Changes {block.writes.map((t) => `dbo.${t}`).join(', ')}. Run works on the tables as they are now; Check starts from a fresh copy.
         </p>
       )}
       {hints > 0 && (
@@ -1230,7 +1228,7 @@ function Why({ text }: { text: string }) {
 
 /** What a Check of a task that changes data says, and where yours and the answer's tables part. */
 function StateSaid({ state, next, onNext }: { state: StateVerdict; next: string | null; onNext: (id: string) => void }) {
-  const said = describeState(state, EXAM_SCHEMA)
+  const said = describeState(state, 'dbo')
   return (
     <>
       <div role="status" className="rounded-md px-2.5 py-1.5 flex gap-2" style={state.ok ? { background: 'var(--accent-soft)', color: 'var(--accent)' } : { background: 'var(--warn-soft)', color: 'var(--warn-text)' }}>
@@ -1249,7 +1247,7 @@ function StateSaid({ state, next, onNext }: { state: StateVerdict; next: string 
       {!state.ok && state.problem === 'differs' && (
         <div className="space-y-1">
           <div style={{ color: 'var(--muted)', fontSize: 12 }}>
-            {EXAM_SCHEMA}.{state.table} after your script, and after the answer:
+            dbo.{state.table} after your script, and after the answer:
           </div>
           <ResultCompare got={state.got} expected={state.expected} trap={false} />
         </div>

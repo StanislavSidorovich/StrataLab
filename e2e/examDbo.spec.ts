@@ -51,3 +51,30 @@ test('books is exam.books on the exam page and in a T-SQL tab, before and after 
   await expect(title).toBeVisible()
   expectNoErrors()
 })
+
+test('dbo, exam.dbo, brackets and the old exam. all reach the library; a trigger made with or without dbo. fires', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.goto('/#practice=exam')
+  const task = page.locator('#task-ex1-no-city')
+  await task.scrollIntoViewIfNeeded()
+  for (const from of ['dbo.members', 'exam.dbo.members', '[dbo].[members]', 'exam.members', 'MEMBERS']) {
+    await write(page, task.locator('.cm-content'), `select full_name from ${from} where city is null order by full_name;`)
+    await task.getByRole('button', { name: 'Check', exact: true }).click()
+    await expect(task.getByRole('status').filter({ hasText: 'Correct!' }), from).toBeVisible()
+  }
+  // another database: SQL Server's own words
+  await write(page, task.locator('.cm-content'), 'select * from other.dbo.members;')
+  await task.getByRole('button', { name: 'Run', exact: true }).click()
+  await expect(page.getByText("Invalid object name 'other.dbo.members'").first()).toBeVisible()
+  // triggers: with dbo. on both names, and with neither
+  const trigger = page.locator('#task-ex7-log-insert')
+  await trigger.scrollIntoViewIfNeeded()
+  for (const [trg, on, log] of [['dbo.trg_a', 'dbo.loans', 'dbo.log'], ['trg_b', 'loans', 'log']]) {
+    await write(page, trigger.locator('.cm-content'), `CREATE TRIGGER ${trg} ON ${on} AFTER INSERT AS\n  INSERT INTO ${log} (event, book_id, member_id) SELECT 'lend', book_id, member_id FROM inserted;\nGO\nINSERT INTO loans (book_id, member_id, loaned_at, due_on) VALUES (4, 5, '2026-07-01', '2026-07-15');`)
+    await trigger.getByRole('button', { name: 'Run', exact: true }).click()
+    await expect(trigger.getByTestId('trace-firing'), trg).toHaveCount(1)
+    await expect(trigger.getByTestId('trace-firing')).toContainText('on dbo.loans')
+    await page.getByTestId('restore-tables').click()
+  }
+  expectNoErrors()
+})

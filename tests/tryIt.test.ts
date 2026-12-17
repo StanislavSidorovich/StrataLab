@@ -58,7 +58,7 @@ describe('every Try it runs and shows what it says', () => {
       else expect(said).toBe('')
       if (t.expect.rows) expect(r.data?.rows ?? []).toEqual(t.expect.rows)
       if (t.expect.prints) expect(printedLines(r.output)).toEqual(t.expect.prints)
-      if (t.expect.fired) expect(r.trace?.firings.map((f) => f.trigger.replace(/^exam\./, ''))).toEqual(t.expect.fired)
+      if (t.expect.fired) expect(r.trace?.firings.map((f) => f.trigger.replace(/^(exam|dbo)\./, ''))).toEqual(t.expect.fired)
       // Run again, as the page does it: Restore first. The same result, and the tables as they were.
       db.restore()
       expect(db.states(TABLES)).toEqual(before)

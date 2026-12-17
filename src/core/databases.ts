@@ -18,7 +18,7 @@ const DDL = [
 /** SQL Server's own databases and their ids. Lab has none of them: USE of one goes back to the default (main). */
 const SYSTEM: Record<string, number> = { master: 1, tempdb: 2, model: 3, msdb: 4 }
 /** Schemas a script may not take as a database. */
-const RESERVED = new Set([...Object.keys(SYSTEM), 'main', 'temp', 'system', 'information_schema', 'pg_catalog', 'lab_sys', 'demo', 'dbo'])
+const RESERVED = new Set([...Object.keys(SYSTEM), 'main', 'temp', 'system', 'information_schema', 'pg_catalog', 'lab_sys', 'demo', 'exam', 'dbo'])
 /** SQL Server numbers a user's databases from 5. */
 const FIRST_ID = 5
 

@@ -108,7 +108,7 @@ export function sqlNameHint(error: string, tables: readonly NamedTable[]): strin
   const list = [...found.values()]
   if (!list.length || list.some((t) => error.toLowerCase().includes(`${t.schema}.${t.name}`.toLowerCase()))) return null
   const names = list.map((t) => `${t.schema}.${t.name}`)
-  if (list.length === 1 && list[0].schema === 'exam') return `Did you mean \`${names[0]}\`? The practice tables live in the schema \`exam\`, like \`dbo\` in SQL Server.`
+  if (list.length === 1 && list[0].schema === 'exam') return `Did you mean \`dbo.${list[0].name}\`? They are in \`dbo\`, as in SQL Server: \`books\` and \`dbo.books\` both work.`
   if (list.length === 1) return `Did you mean ${names[0]}? That table is in the ${list[0].schema} dataset: write its schema before the name.`
   const schemas = [...new Set(list.map((t) => t.schema))]
   return `Did you mean ${names.slice(0, -1).join(', ')} or ${names.at(-1)}? Tables with that name are in the ${schemas.join(' and ')} datasets: write the schema before the name.`

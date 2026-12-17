@@ -137,7 +137,7 @@ async function interpret(code: string, tag: string, isStopped: () => boolean, on
   try {
     return await runTsqlScript(code, {
       async translate(text, vars) {
-        context ??= (await tsqlContext({ sqlServerInts: true, referentialActions: true, caseInsensitive: true })) ?? {}
+        context ??= (await tsqlContext({ sqlServerInts: true, referentialActions: true, caseInsensitive: true, home: EXAM_SCHEMA })) ?? {}
         return translateWith(text, { ...context, vars }, onProgress)
       },
       async query(st): Promise<QueryResult> {
@@ -179,7 +179,7 @@ async function runExamIn(code: string, tag: string, isStopped: () => boolean, on
     const r = await runExamScript<Table>(
       code,
       {
-        translate: (c) => translateTsql(c, onProgress, { sqlServerInts: true, referentialActions: true, caseInsensitive: true }),
+        translate: (c) => translateTsql(c, onProgress, { sqlServerInts: true, referentialActions: true, caseInsensitive: true, home: EXAM_SCHEMA }),
         run: async (sql) => {
           const res = await queryLimited(sql, tag, isStopped, ROWS)
           // A streamed SELECT with no rows comes back without its columns; asked again in one piece it keeps them,

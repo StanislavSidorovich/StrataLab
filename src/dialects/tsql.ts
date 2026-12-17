@@ -79,6 +79,8 @@ export interface TranslateContext {
   ci?: boolean
   /** The interpreter's variables in scope: '@name' → DuckDB variable and T-SQL type (src/core/tsqlRun.ts) */
   vars?: Record<string, { v: string; t: string }>
+  /** The exam page: the schema that plays dbo (dbo.x is its x, and a table made without a schema goes there) */
+  home?: string
 }
 
 export interface TranslateOptions {
@@ -92,6 +94,8 @@ export interface TranslateOptions {
   database?: DbSession
   /** Text compares ignore case (the T-SQL tab and the exam page; src/db/engine.ts withCaseInsensitive does the rest) */
   caseInsensitive?: boolean
+  /** The exam page: the schema its library lives in, which `dbo` names (see TranslateContext.home) */
+  home?: string
 }
 
 /** The names of the databases made with CREATE DATABASE; none when the database can't be asked. */
@@ -139,6 +143,7 @@ export async function tsqlContext(options: TranslateOptions = {}): Promise<Trans
   if (options.referentialActions) context = { ints: false, columns: {}, ...context, ...(await foreignKeys()), inTransaction: !!options.inTransaction }
   if (options.database) context = { ints: false, columns: {}, ...context, databases: await databaseNames(), ...(options.database.current ? { database: options.database.current } : {}) }
   if (options.caseInsensitive) context = { ints: false, columns: {}, ...context, ci: true }
+  if (options.home) context = { ints: false, columns: {}, ...context, home: options.home }
   return context
 }
 
