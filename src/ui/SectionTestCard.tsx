@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { ClipboardCheck } from 'lucide-react'
 import { drawPaper } from '../core/examBank'
 import { parseBests, bestsKey } from '../core/mockAttempt'
-import { classTest, classTestExamId, sectionTest, sectionTestExamId, sectionTestHash, withSectionTests } from '../core/sectionTest'
+import { classTest, classTestExamId, sectionTest, sectionTestExamId, inlineTestHash, sectionTestHash, withSectionTests } from '../core/sectionTest'
 import { mockHash } from '../core/mockLink'
 import { SECTION_TESTS } from '../data/examPrep/sectionTests'
 import { SECTION_NAMES } from '../core/mockReview'
@@ -19,8 +19,17 @@ function openTest(hash: string) {
   location.hash = hash
 }
 
-/** Opens a section's test (the practice page is closed under it, as the "Mock exam" button of the list does). */
-export const openSectionTest = (sectionId: string, seed = 1) => openTest(sectionTestHash(sectionId, seed))
+/**
+ * Opens a section's test. On the exam practice page it opens inside the page (the rail stays; a new history entry, so Back returns
+ * to the tasks); anywhere else (the class page, no practice page open) it is the full-screen mock page, as the "Mock exam" button of the list.
+ */
+export function openSectionTest(sectionId: string, seed = 1) {
+  const s = useLab.getState()
+  if (s.practiceBook === 'exam' && !s.examClass) {
+    history.pushState({ labTest: true }, '', location.pathname + location.search + inlineTestHash(sectionId, seed))
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  } else openTest(sectionTestHash(sectionId, seed))
+}
 
 /** The best score of a test on this device, "5 / 7", or null. */
 function bestOfExam(examId: string): string | null {

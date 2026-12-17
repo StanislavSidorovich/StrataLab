@@ -117,7 +117,15 @@ export const closeMock = () => {
   window.dispatchEvent(new HashChangeEvent('hashchange'))
 }
 
-export default function MockExam({ route }: { route: MockRoute }) {
+/** A section test shown inside the practice page instead of on the full-screen mock page: no header of its own (the page's rail stays), Escape and "Back to the tasks" leave, every address is the page's own. */
+export interface MockEmbed {
+  /** back to the tasks of the section */
+  onLeave: () => void
+  /** the address of this test's seed (and its retry) inside the page */
+  hashOf: (r: { seed: number; retry?: boolean }) => string
+}
+
+export default function MockExam({ route, embed }: { route: MockRoute; embed?: MockEmbed }) {
   const course = route.course
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [bests, setBests] = useState<Record<string, Best>>(() => parseBests(local.get(bestsKey(course))))
@@ -133,7 +141,7 @@ export default function MockExam({ route }: { route: MockRoute }) {
   // (`class-…` is the class page's own test: the same page, "back" goes to the class)
   const forClass = isClassExam(route.exam)
   const sectionId = forClass ? classSectionOf() : sectionOfExam(route.exam)
-  const leave = () => (sectionId ? void (useLab.setState({ practiceBook: 'exam', examClass: forClass }), (location.hash = forClass ? (classOrigin() ?? classHash(1)) : sectionPageHash(sectionId))) : closeMock())
+  const leave = () => (embed ? embed.onLeave() : sectionId ? void (useLab.setState({ practiceBook: 'exam', examClass: forClass }), (location.hash = forClass ? (classOrigin() ?? classHash(1)) : sectionPageHash(sectionId))) : closeMock())
   const testName = forClass ? 'class test' : 'section test'
 
   const adopt = useCallback((a: Attempt | null) => {
@@ -261,7 +269,7 @@ export default function MockExam({ route }: { route: MockRoute }) {
     const a: Attempt = { ...freshAttempt(course, attempt.bank, exam!, attempt.seed), minutes: 0, picks: missed.map((r) => ({ id: r.id, points: r.points })) }
     session.set(attemptKey(course), JSON.stringify(a))
     adopt(a)
-    go(mockHash({ course, exam: attempt.examId, seed: attempt.seed, bank: bankTitleOf(attempt.bank), retry: true }))
+    go(embed ? embed.hashOf({ seed: attempt.seed, retry: true }) : mockHash({ course, exam: attempt.examId, seed: attempt.seed, bank: bankTitleOf(attempt.bank), retry: true }))
   }
 
   const openFile = async (file: File | undefined) => {
@@ -289,12 +297,35 @@ export default function MockExam({ route }: { route: MockRoute }) {
     await reload()
   }
 
+  // inside the practice page: Escape closes the submit dialog first, then leaves; a new screen starts at the top with focus on the question
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!embed) return
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (confirming) return setConfirming(false)
+      const t = e.target as HTMLElement
+      if (t.closest?.('textarea, input, select') || document.querySelector('[aria-modal="true"]:not([data-testid="mock-confirm"])')) return
+      embed.onLeave()
+    }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }) // eslint-disable-line react-hooks/exhaustive-deps
+  const screen = !embed || !attempt ? '' : submitted ? 'result' : 'attempt'
+  useEffect(() => {
+    if (!embed || !screen) return
+    const scroller = root.current?.closest('[data-practice-scroll]')
+    if (scroller) scroller.scrollTop = 0
+    const target = root.current?.querySelector<HTMLElement>(screen === 'result' ? '[data-testid="mock-result"]' : '[data-testid="mock-question"]')
+    target?.focus({ preventScroll: true })
+  }, [screen, attempt?.examId, attempt?.seed, attempt?.picks]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const inProgress = parseAttempt(session.get(attemptKey(course)))
   const resumable = inProgress && inProgress.submittedAt == null && !attempt ? inProgress : null
 
   return (
-    <div className="mk-root" data-testid="mock-exam">
-      <header className="mk-top">
+    <div ref={root} className={embed ? 'mk-embed' : 'mk-root'} data-testid="mock-exam">
+      {!embed && <header className="mk-top">
         <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); leave() }}>Quaera Lab</a>
         {sectionId ? <span className="mk-muted">{forClass ? 'Class test' : 'Section test'}</span> : <h1 className="mk-title">Mock exam <span className="mk-muted">(beta)</span></h1>}
         {!sectionId && (
@@ -305,13 +336,13 @@ export default function MockExam({ route }: { route: MockRoute }) {
           </span>
         )}
         <button type="button" className="mk-btn mk-close" onClick={leave} aria-label={sectionId ? `Close the ${testName}` : 'Close the mock exam'} title="Close"><X size={16} /></button>
-      </header>
+      </header>}
       <div className="mk-wrap">
         {!loaded ? (
           <p className="mk-muted">Loading the bank…</p>
         ) : attempt && bank && exam && paper ? (
           <>
-          {sectionId && <SectionTestBar sectionId={sectionId} bank={bank} paper={paper} seed={attempt.seed} />}
+          {sectionId && <SectionTestBar sectionId={sectionId} bank={bank} paper={paper} seed={attempt.seed} embed={embed} />}
           {submitted && result ? (
             <ResultView
               course={course}
@@ -323,7 +354,7 @@ export default function MockExam({ route }: { route: MockRoute }) {
               onTick={(id, ticks) => save((a) => ({ ...a, ticks: { ...a.ticks, [id]: ticks } }))}
               onRetry={startRetry}
               onList={sectionId ? leave : () => go(mockHash({ course }))}
-              listLabel={forClass ? 'Back to the class' : sectionId ? 'Back to the section' : undefined}
+              listLabel={forClass ? 'Back to the class' : sectionId ? (embed ? 'Back to the tasks' : 'Back to the section') : undefined}
               sectionId={forClass ? CLASS_REVIEW : sectionId}
               memory={!local.persistent()}
             />
@@ -338,10 +369,17 @@ export default function MockExam({ route }: { route: MockRoute }) {
               onConfirm={setConfirming}
               onSubmit={() => submit()}
               save={save}
-              onList={() => go(mockHash({ course }))}
+              onList={embed ? leave : () => go(mockHash({ course }))}
+              embedHash={embed?.hashOf}
             />
           )}
           </>
+        ) : embed ? (
+          // no paper for this address (a section without questions): say so, never the list of exams
+          <div className="mk-card" data-testid="inline-test-missing">
+            <p className="mk-warn" role="alert">{missing ?? 'This section has no test questions yet.'}</p>
+            <button type="button" className="mk-btn primary" onClick={leave} data-testid="section-test-back">Back to the tasks</button>
+          </div>
         ) : (
           <ListView
             course={course}
@@ -524,6 +562,7 @@ function AttemptView(p: {
   onSubmit: () => void
   save: (f: (a: Attempt) => Attempt) => void
   onList: () => void
+  embedHash?: (r: { seed: number; retry?: boolean }) => string
 }) {
   const { bank, exam, attempt: a, paper, left } = p
   const qs = paper.items.map((it) => ({ it, q: bank.questions.find((q) => q.id === it.id)! }))
@@ -559,7 +598,7 @@ function AttemptView(p: {
         <div>
           <h1 className="mk-h1" data-testid="mock-title">{exam.title}</h1>
           {!a.picks && total < wanted && <p className="mk-note" data-testid="mock-short">Only {total} questions for these topics.</p>}
-          <span className="mk-muted">{a.picks ? 'Retry of missed questions · ' : ''}Seed {a.seed}: <a href={mockHash({ course: a.course, exam: a.examId, seed: a.seed, bank: bankTitleOf(a.bank), retry: !!a.picks })}>this link opens the same paper</a></span>
+          <span className="mk-muted">{a.picks ? 'Retry of missed questions · ' : ''}Seed {a.seed}: <a href={p.embedHash ? p.embedHash({ seed: a.seed, retry: !!a.picks }) : mockHash({ course: a.course, exam: a.examId, seed: a.seed, bank: bankTitleOf(a.bank), retry: !!a.picks })}>this link opens the same paper</a></span>
         </div>
         {left !== null && (
           <span className="mk-timer" data-low={left < 60_000 || undefined} data-testid="mock-timer" role="timer" aria-label="Time left"><Timer size={15} /> {clock(left)}</span>
@@ -583,7 +622,7 @@ function AttemptView(p: {
           </button>
         ))}
       </div>
-      <article className="mk-card mk-q" data-testid="mock-question">
+      <article className="mk-card mk-q" data-testid="mock-question" tabIndex={-1}>
         <div className="mk-qhead">
           <span className="mk-tag">Question {index + 1} of {total}</span>
           <span className="mk-tag">{showPoints(it.points)} point{it.points === 1 ? '' : 's'}</span>
@@ -631,7 +670,7 @@ function AttemptView(p: {
           <button type="button" className="mk-btn primary" disabled={index === total - 1} onClick={() => goTo(index + 1)} data-testid="mock-next" title="Next (Alt+→)">Next <ArrowRight size={14} /></button>
         </div>
       </article>
-      <p className="mk-muted mk-left">{total - missing.length} of {total} answered{flagged.length ? ` · flagged: ${flagged.join(', ')}` : ''}. <button type="button" className="mk-link" onClick={p.onList}>Leave to the list</button> (the attempt and its clock stay).</p>
+      <p className="mk-muted mk-left">{total - missing.length} of {total} answered{flagged.length ? ` · flagged: ${flagged.join(', ')}` : ''}. <button type="button" className="mk-link" onClick={p.onList}>{p.embedHash ? 'Leave to the tasks' : 'Leave to the list'}</button> (the attempt{p.embedHash ? '' : ' and its clock'} stay{p.embedHash ? 's' : ''}).</p>
       {p.confirming && (
         <div className="mk-modal" role="dialog" aria-modal="true" aria-label="Submit the exam" data-testid="mock-confirm">
           <div className="mk-card mk-dialog">
@@ -674,7 +713,7 @@ function ResultView(p: {
   const review = reviewTopics(result.items)
   const used = a.submittedAt ? Math.max(0, a.submittedAt - a.startedAt) : 0
   return (
-    <div className="mk-result" data-testid="mock-result">
+    <div className="mk-result" data-testid="mock-result" tabIndex={-1}>
       <div className="mk-card mk-score">
         <h1 className="mk-h1">{exam.title}{a.picks ? ' · retry' : ''}</h1>
         <div className="mk-total" data-testid="mock-total">{showPoints(result.total)} <span>/ {showPoints(result.max)}</span> <b>{pct}%</b></div>

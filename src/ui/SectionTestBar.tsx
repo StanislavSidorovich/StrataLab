@@ -4,6 +4,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { ArrowLeft, QrCode, RefreshCw } from 'lucide-react'
 import type { ExamBank, Paper } from '../core/examBank'
+import type { MockEmbed } from './MockExam'
 import { classPackText, classQuizHash, classTest, isClassExam, sectionPageHash, sectionTest } from '../core/sectionTest'
 import { classHash } from '../core/classLesson'
 import { mockHash } from '../core/mockLink'
@@ -68,7 +69,7 @@ export function ClassQuizButton({ sectionId, seed, load, className = 'mk-btn', o
   )
 }
 
-export function SectionTestBar({ sectionId, bank, paper, seed }: { sectionId: string; bank: ExamBank; paper: Paper; seed: number }) {
+export function SectionTestBar({ sectionId, bank, paper, seed, embed }: { sectionId: string; bank: ExamBank; paper: Paper; seed: number; embed?: MockEmbed }) {
   const own = isClassExam(paper.examId)
   const info = own ? classTest(bank) : sectionTest(bank, sectionId)
   const back = classOrigin() ?? (own ? classHash(1) : null)
@@ -77,9 +78,13 @@ export function SectionTestBar({ sectionId, bank, paper, seed }: { sectionId: st
   return (
     <div className="mk-card mk-sectionbar" data-testid="section-test-bar">
       <div className="mk-row">
+        {embed ? (
+          <button type="button" className="mk-btn" onClick={embed.onLeave} data-testid="section-test-back"><ArrowLeft size={15} /> Back to the tasks</button>
+        ) : (
         <a className="mk-btn" href={back ?? sectionPageHash(sectionId)} onClick={() => useLab.setState({ practiceBook: 'exam', examClass: !!back })} data-testid="section-test-back"><ArrowLeft size={15} /> {back ? 'Back to the class' : 'Back to the section'}</a>
+        )}
         <ClassQuizButton sectionId={sectionId} seed={seed} load={load} onProblem={setProblem} />
-        <a className="mk-btn" href={mockHash({ course: 'dbms', exam: paper.examId, seed: seed + 1 })} data-testid="section-test-other"><RefreshCw size={15} /> Another set</a>
+        <a className="mk-btn" href={embed ? embed.hashOf({ seed: seed + 1 }) : mockHash({ course: 'dbms', exam: paper.examId, seed: seed + 1 })} data-testid="section-test-other"><RefreshCw size={15} /> Another set</a>
       </div>
       {info.note && <p className="mk-note" role="status" data-testid="section-test-note">{info.note}</p>}
       {problem && <p className="mk-warn" role="alert" data-testid="section-test-room-problem">{problem}</p>}

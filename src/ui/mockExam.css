@@ -2,6 +2,14 @@
    the cards) in Lab's own colour variables; the file is separate so the practice pages' own files stay as they are. */
 .mk-root { position: absolute; inset: 0; z-index: 30; overflow-y: auto; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.5; padding-bottom: 48px; }
 .mk-root * { box-sizing: border-box; }
+/* the same page inside the practice page (a section's test): no frame of its own, the page's colours and scroll */
+.mk-embed { color: var(--text); font-size: 15px; line-height: 1.5; padding-bottom: 24px; }
+.mk-embed * { box-sizing: border-box; }
+.mk-embed .mk-wrap { padding: 0; max-width: 920px; margin: 0 auto; }
+.mk-embed [tabindex='-1']:focus { outline: none; }
+.mk-embed a { color: var(--accent); }
+.mk-embed a.mk-btn.primary { color: var(--accent-ink); }
+.mk-embed :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .mk-top { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
 .mk-brand { font-weight: 700; color: var(--accent); text-decoration: none; }
 .mk-close { margin-left: auto; padding: 4px 8px; min-height: 0; }
