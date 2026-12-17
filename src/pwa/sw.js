@@ -41,6 +41,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' || url.origin !== self.location.origin || req.headers.has('range')) return
   // lab.quaera.app/for-teachers/ is a plain page of its own (public/for-teachers/): leave it to the browser, never the app's page.
   if (req.mode === 'navigate' && /\/for-teachers(\/|$)/.test(url.pathname)) return
+  // lab.quaera.app/tour/ is the recorded walkthrough (public/tour/, a plain page of screenshots): same, never the app's page.
+  if (req.mode === 'navigate' && /\/tour(\/|$)/.test(url.pathname)) return
   // A download link (<a download> to a .sql file) arrives as a navigation too: serve the file itself, from the cache when offline, never the page.
   if (req.mode === 'navigate' && /\.sql$/.test(url.pathname)) {
     event.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true, ignoreVary: true }).then((hit) => hit ?? Response.error())))

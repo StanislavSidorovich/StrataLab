@@ -20,3 +20,4 @@ tsconfig.tsbuildinfo
 
 # A lecturer's course material (question packs in private/course/ and the like): kept by the owner, never committed
 /private/
+scripts/tour/out/
