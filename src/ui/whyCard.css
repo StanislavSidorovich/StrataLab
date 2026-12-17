@@ -89,3 +89,6 @@
 .why-opt[data-wrong] { border-color: var(--danger); background: var(--danger-soft); }
 .why-quick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .why-verdict { font-weight: 600; flex: 1 1 14rem; }
+/* a strip table keeps its headers on one line; a wide one scrolls inside its panel */
+.why-fig { overflow-x: auto; }
+.why-fig th { white-space: nowrap; }

@@ -26,6 +26,10 @@ import { deepTheoryOf } from '../data/deepTheory'
 import { CoverageButton, CoverageOverview, ExampleButton, FinishCard, LevelTag, SplitHandle, StepHeader, TypeTag, ViewSwitch, useStepSplit, type StepNav } from './PracticeSteps'
 import { continueTarget, readMode, saveMode, lockInTip, solvedIn, startTask, stepsOf, type PracticeMode } from '../core/practiceSteps'
 import { ExpectedRows, ResultCompare } from './ResultCompare'
+import { BookOpen, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { setTheoryHidden, useTheoryHidden } from './theoryFold'
+import { classTheory } from '../core/classLesson'
+import { expectedKind } from '../core/taskType'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
 import type { Output } from '../core/ipynb'
 import './practiceTableKeys.css'
@@ -900,6 +904,18 @@ function SolutionForms({ solution, alt }: { solution: string; alt: string }) {
 type CheckState = { verdict: Verdict; trap: string | null; got: ResultData; expected: ResultData } | null
 
 /** `warm`: the cell is shown again as a warm-up, so its ids and run tags must not meet those of the task in its own section. */
+const expectedCache = new Map<string, Promise<ResultData | null>>()
+/** The rows of a Fix task's solution, run once per task; an error gives null (nothing shown) and is not kept. */
+function computedExpected(book: BookEngine, block: PracticeTaskCell): Promise<ResultData | null> {
+  let p = expectedCache.get(block.id)
+  if (!p) {
+    p = book.rows(block.solution, `practice-${block.id}-expected`).catch(() => null)
+    expectedCache.set(block.id, p)
+    void p.then((d) => d === null && expectedCache.delete(block.id))
+  }
+  return p
+}
+
 function TaskBlock({ section, block, onNext, warm = false }: { section: PracticeSection; block: PracticeTaskCell; onNext: (id: string) => void; warm?: boolean }) {
   const key = (warm ? 'warm-' : '') + block.id
   const book = useBook()
@@ -921,6 +937,17 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
   const [state, setState] = useState<StateVerdict | null>(null)
   const [prints, setPrints] = useState<PrintVerdict | null>(null)
   const ready = useLab((s) => s.engine.status === 'ready')
+  // A Fix task with no hand-written result: the rows of its solution, run once and kept (exam page only)
+  const [computed, setComputed] = useState<ResultData | null>(null)
+  const wantRows = book.kind === 'exam' && expectedKind(block) === 'computed'
+  useEffect(() => {
+    if (!wantRows || !ready) return
+    let live = true
+    void computedExpected(book, block).then((d) => live && setComputed(d))
+    return () => {
+      live = false
+    }
+  }, [wantRows, ready, block.id])
   // one by one, the task scrolls in its own column: what Check says is brought into sight
   const card = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -1072,10 +1099,10 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
           </pre>
         </div>
       )}
-      {block.expected ? (
+      {block.expected || (wantRows && computed) ? (
         <div className="task-with-expected grid gap-2 items-start grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(12rem,18rem)]">
           <div className="min-w-0">{editor}</div>
-          <ExpectedRows data={block.expected} />
+          <ExpectedRows data={block.expected ?? computed!} title={block.expected ? undefined : 'The result you should get'} limit={block.expected ? undefined : 30} />
         </div>
       ) : (
         editor
@@ -1563,6 +1590,29 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
     const task = home && tasksOf(home).find((t) => t.id === id)
     return home && task ? `${taskNumber(home, task)} ${task.title}` : null
   }
+  const theoryHidden = useTheoryHidden()
+  const folded = !!step && book.kind === 'exam' && theoryHidden
+  const [needOpen, setNeedOpen] = useState(false)
+  useEffect(() => setNeedOpen(false), [current?.task])
+  useEffect(() => {
+    if (folded) useDeeper.getState().setOpen(section.id, false)
+  }, [folded, section.id])
+  const lessonSteps = useMemo(() => steps.map((s) => ({ section, ...s })), [steps, section])
+  const needCard = folded && step ? classTheory(lessonSteps, step.index) : []
+  const needNodes = needCard.map(({ section: s, index: i }) => {
+    const b = s.blocks[i]
+    const prev = s.blocks[i - 1]
+    const after = s.blocks[i + 1]
+    const has = (j: number) => needCard.some((c) => c.section === s && c.index === j)
+    if (b.kind === 'example' && prev?.kind === 'note' && prev.topic && has(i - 1)) return null
+    if (b.kind === 'note' && b.topic && after?.kind === 'example' && has(i + 1))
+      return (
+        <NoteBlock key={`${s.id}-${i}`} block={b} afterWork={false} anchor={noteAnchor(s.id, i)}>
+          <ExampleBlock block={after} marks={newTermsOf(b.text).map((t) => t.needle)} />
+        </NoteBlock>
+      )
+    return <Block key={`${s.id}-${i}`} section={s} block={b} index={i} afterWork={false} onNext={onNext} />
+  })
   const deepNode = deep && <GoDeeper section={deep} taskLabel={taskLabel} onTask={onNext} example={(ex) => <ExampleBlock block={ex} />} />
   // "Read why" in a narrow window: the topic's card is behind "Show example", so the request opens it
   const deepFocus = useDeeper((s) => s.focus)
@@ -1591,8 +1641,14 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
   return (
     <>
     {step && whyShown && <div className="why-slot-above">{why}</div>}
-    <section ref={grid} id={`section-${section.id}`} data-section={section.id} className={step ? 'ps-grid' : 'space-y-4'} style={step ? ({ scrollMarginTop: 64, '--ps-split': split } as CSSProperties) : { scrollMarginTop: 64 }}>
+    <section ref={grid} id={`section-${section.id}`} data-section={section.id} className={step ? 'ps-grid' : 'space-y-4'} data-fold={folded ? 'on' : undefined} style={step ? ({ scrollMarginTop: 64, '--ps-split': split } as CSSProperties) : { scrollMarginTop: 64 }}>
       {step && <SplitHandle grid={grid} split={split} onSplit={setSplit} />}
+      {folded && (
+        <button type="button" className="ps-rail" onClick={() => setTheoryHidden(false)} aria-label="Show theory" title="Show the theory column" data-testid="theory-rail">
+          <PanelLeftOpen size={15} /> <span className="ps-rail-h">Show theory</span>
+          <span className="ps-rail-v">Theory</span>
+        </button>
+      )}
       {step ? (
         <StepHeader
           title={section.title}
@@ -1612,6 +1668,11 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
           types={book.kind === 'exam'}
           onTask={step.to} nav={step} tip={lockInTip(tasks.map((t) => t.id), solvedIds, known)}>
           {head}
+          {book.kind === 'exam' && (
+            <button type="button" className="btn hd-theory" aria-pressed={theoryHidden} onClick={() => setTheoryHidden(!theoryHidden)} data-testid="hide-theory" title={theoryHidden ? 'Show the theory column' : 'Hide the theory column: the task gets the full width'}>
+              {theoryHidden ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />} {theoryHidden ? 'Show theory' : 'Hide theory'}
+            </button>
+          )}
           {coverage}
         </StepHeader>
       ) : (
@@ -1657,7 +1718,7 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
           <WarmUp section={section} onNext={onNext} />
         </div>
       )}
-      {current && current.theory.length > 0 && <ExampleButton open={exampleOpen} onToggle={() => setExampleOpen(!exampleOpen)} />}
+      {current && !folded && current.theory.length > 0 && <ExampleButton open={exampleOpen} onToggle={() => setExampleOpen(!exampleOpen)} />}
       {open &&
         chunks.map((chunk) => {
           const blocks = chunk.items.map((i) => {
@@ -1682,6 +1743,24 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
             return (
               <div key={first} className={step ? 'ps-task' : undefined} hidden={!!step && first !== current?.task}>
                 <OneByOne.Provider value={!!step}>{blocks}</OneByOne.Provider>
+                {folded && first === current?.task && (
+                  <div className="ps-under" data-testid="under-task">
+                    {needNodes.length > 0 && (
+                      <>
+                        <button type="button" className="btn ps-need" aria-expanded={needOpen} onClick={() => setNeedOpen(!needOpen)} data-testid="need-theory">
+                          <BookOpen size={15} /> {needOpen ? 'Hide the theory' : 'Need the theory?'}
+                        </button>
+                        {needOpen && (
+                          <div className="ps-card" data-testid="need-theory-card">
+                            <h3 className="ps-card-title">{section.title}</h3>
+                            {needNodes}
+                          </div>
+                        )}
+                      </>
+                    )}
+                    {tables && <TablesPane tables={tables} text={taskText(section.blocks[current.task])} />}
+                  </div>
+                )}
               </div>
             )
           const here = !!current && chunk.items.includes(current.theory[0])

@@ -45,10 +45,10 @@ function Side({ title, data, marks, limit = SHOWN }: { title: string; data: Resu
 }
 
 /** The rows a right answer gives, all of them, shown beside a "Fix the query" cell before any Run. */
-export function ExpectedRows({ data }: { data: ResultData }) {
+export function ExpectedRows({ data, title = 'Expected', limit }: { data: ResultData; title?: string; limit?: number }) {
   return (
     <div className="rc rc-expected" aria-label="Expected result" data-testid="expected-rows">
-      <Side title="Expected" data={data} marks={data.rows.map(() => false)} limit={data.rows.length} />
+      <Side title={title} data={data} marks={data.rows.map(() => false)} limit={limit ?? data.rows.length} />
     </div>
   )
 }
