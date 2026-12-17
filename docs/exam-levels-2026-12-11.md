@@ -1,6 +1,6 @@
 # Exam practice: difficulty levels (2026-12-11)
 
-For review: the level of each of the 110 tasks on `#practice=exam`. To change one, edit `level` / `trap` on the task in `src/data/examPrep/`.
+For review: the level of each of the 116 tasks on `#practice=exam`. To change one, edit `level` / `trap` on the task in `src/data/examPrep/`.
 
 ## The rule
 
@@ -15,6 +15,7 @@ These are judgements by this rule, not measured: compare later with first-try so
 
 | Section | Basic | Core | Exam+ | All |
 |---|---|---|---|---|
+| 0. The library and first queries | 5 | 1 | 0 | 6 |
 | 1. Selection and NULL | 5 | 3 | 4 | 12 |
 | 2. JOINs | 2 | 6 | 4 | 12 |
 | 3. Subqueries | 3 | 6 | 3 | 12 |
@@ -23,7 +24,18 @@ These are judgements by this rule, not measured: compare later with first-try so
 | 6. Constraints | 2 | 5 | 3 | 10 |
 | 7. Procedures and triggers | 3 | 13 | 9 | 25 |
 | 8. Triggers, cursors and views | 2 | 9 | 7 | 18 |
-| **Total** | **21** (19%) | **53** (48%) | **36** (33%) | **110** |
+| **Total** | **26** (22%) | **54** (47%) | **36** (31%) | **116** |
+
+## 0. The library and first queries
+
+| Task | Title | Level | Trap shown to students | Why this level |
+|---|---|---|---|---|
+| `ex0-columns` | Titles and prices | Basic |  | one idea (columns and AS), like the example |
+| `ex0-novels` | Cheap novels | Basic |  | one idea (WHERE with AND), like the example |
+| `ex0-fix-pages` | Fix the query: more than 300 pages | Basic |  | one idea (> against >=), two books sit on the boundary |
+| `ex0-or` | Nature or Tech | Basic |  | one idea (OR), like the example |
+| `ex0-top-cheap` | The five cheapest books | Basic |  | one idea (TOP after ORDER BY), like the example |
+| `ex0-top-ties` | The three dearest, ties included | Core | | two ideas together: DESC and WITH TIES |
 
 ## 1. Selection and NULL
 

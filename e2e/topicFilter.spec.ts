@@ -79,7 +79,7 @@ test('a topic from the list: only it, in the address, counted; All topics and Ba
   // the ends have one button each
   await item(page, 'The library').click()
   await expect(page.getByTestId('prev-topic')).toHaveCount(0)
-  await expect(counter(page)).toHaveText('no tasks')
+  await expect(counter(page)).toHaveText('0 / 6 solved')
   // section 8 is a row that unfolds its parts: the last part has no next topic
   await item(page, 'Triggers, cursors and views').click()
   await item(page, 'Views and WITH').click()

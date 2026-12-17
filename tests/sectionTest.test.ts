@@ -164,7 +164,8 @@ describe('code in a class quiz question', () => {
 })
 
 describe('every section with tasks', () => {
-  const withTasks = SECTIONS.filter((s) => tasksOf(s).length > 0)
+  // the library's warm-up (section 0) has no test: the bank has no question that is not already one of section 1's
+  const withTasks = SECTIONS.filter((s) => tasksOf(s).length > 0 && s.id !== 'library')
   it.each(withTasks.map((s) => s.id))('%s has a test of 5 to 8 different questions that are in the banks', (id) => {
     expect(SECTION_TESTS[id], id).toBeTruthy()
     const info = sectionTest(bank, id)
@@ -181,8 +182,8 @@ describe('every section with tasks', () => {
     expect(classPackText(bank, drawPaper(bank, info.exam!, 1), id, 1).count).toBe(info.count)
     expect(readPack(classPackText(bank, drawPaper(bank, info.exam!, 1), id, 1).text).ok).toBe(true)
   })
-  it('has no test without tasks', () => {
-    for (const s of SECTIONS.filter((x) => !tasksOf(x).length)) expect(SECTION_TESTS[s.id]).toBeUndefined()
+  it('has no test without tasks, and none for the library warm-up', () => {
+    for (const s of SECTIONS.filter((x) => !tasksOf(x).length || x.id === 'library')) expect(SECTION_TESTS[s.id]).toBeUndefined()
   })
 })
 

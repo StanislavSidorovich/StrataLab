@@ -50,6 +50,8 @@ describe('the library', () => {
 // What each example shows: [rows of its last result, lines in Messages]. The `sees` text under an example claims these.
 const EXAMPLES: Record<string, { rows?: unknown[][]; count?: number; prints?: string[]; error?: RegExp }> = {
   'ex-lib-loans': { count: 24 },
+  'ex-first-select': { count: 4 },
+  'ex-first-top': { rows: [['The Quiet Lake', 410], ['Cold Ledger', 380], ['Rivers of Lagos', 350]] },
   'ex-sel-distinct': { rows: [[null], ['Crime'], ['History'], ['Nature'], ['Novel'], ['Tech']] },
   'ex-sel-null': { rows: [['Carla Nunes', null, 'Lisbon']] },
   'ex-sel-coalesce': { rows: [['Small Engines', 'no genre', 2023], ['The Olive Ledger', 'Crime', 0]] },
@@ -111,8 +113,8 @@ describe('the examples', () => {
 describe('Fix the query', () => {
   // the SELECT fixes; the trigger and procedure fixes (they write, or print) have their own tests below
   const fixes = SECTIONS.flatMap((s) => tasksOf(s)).filter((t) => t.start && !t.writes && !t.prints)
-  it('is there for DISTINCT, LEFT JOIN, GROUP BY and HAVING', () => {
-    expect(fixes.map((t) => t.id)).toEqual(['ex1-fix-distinct', 'ex2-fix-left-join', 'ex4-fix-group-by', 'ex4-fix-having'])
+  it('is there for >, DISTINCT, LEFT JOIN, GROUP BY and HAVING', () => {
+    expect(fixes.map((t) => t.id)).toEqual(['ex0-fix-pages', 'ex1-fix-distinct', 'ex2-fix-left-join', 'ex4-fix-group-by', 'ex4-fix-having'])
   })
   /** What the learner gets from the cell: rows, or the words of the failure. */
   const attempt = async (code: string) => {

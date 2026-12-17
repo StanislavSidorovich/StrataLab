@@ -248,9 +248,9 @@ test('All topics: a small switch says how a section opens; the big button says w
   await expect(title(page)).toContainText('· 1 /')
   // the header is as tall in a section as on All topics
   expect(Math.abs((await header.boundingBox())!.height - startBox.height)).toBeLessThan(4)
-  // the big button: a fresh visit starts at section 1; the switch alone moves nowhere
+  // the big button: a fresh visit starts at section 0; the switch alone moves nowhere
   await page.getByRole('button', { name: 'All topics' }).first().click()
-  await expect(page.getByTestId('continue-big')).toHaveText(/^Start: section 1/)
+  await expect(page.getByTestId('continue-big')).toHaveText(/^Start: section 0/)
   // the other way: a section opens as a list
   await page.getByRole('group', { name: 'How a section opens' }).getByRole('button', { name: 'All tasks in section' }).click()
   await page.getByTestId('section-start').nth(1).click()
@@ -259,15 +259,15 @@ test('All topics: a small switch says how a section opens; the big button says w
   expectNoErrors()
 })
 
-test('a started section says Continue; a section with no tasks has no Start', async ({ page }) => {
+test('a started section says Continue; an unstarted one says Start', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.addInitScript((ids) => localStorage.setItem('stratalab.exam-practice.v1', JSON.stringify({ solved: ids.slice(0, 1) })), JOIN_TASKS)
   await page.goto('/#practice=exam')
   const joins = page.locator('[data-section="joins"]')
   await expect(joins.getByTestId('section-start')).toHaveText(/^Continue/)
   await expect(page.locator('[data-section="select-null"]').getByTestId('section-start')).toHaveText(/^Start/)
-  // The library holds notes only
-  await expect(page.locator('[data-section="library"]').getByTestId('section-start')).toHaveCount(0)
+  // The library has its warm-up tasks since v0.150, so it has a Start too
+  await expect(page.locator('[data-section="library"]').getByTestId('section-start')).toHaveText(/^Start/)
   await joins.getByTestId('section-start').click()
   await expect(title(page)).toContainText('JOINs')
   expectNoErrors()
@@ -279,7 +279,7 @@ test('the expected rows and the task take their own height: no empty framed box 
   await page.setViewportSize({ width: 1600, height: 1200 })
   await page.goto('/#practice=exam&at=select-null')
   await expect(title(page)).toContainText('· 1 /')
-  const expected = page.getByTestId('expected-rows').first()
+  const expected = page.locator('[data-section="select-null"]').getByTestId('expected-rows').first()
   await expect(expected).toBeVisible()
   const task = (await tasks(page).boundingBox())!
   const column = (await page.locator('[data-practice-scroll]').boundingBox())!
@@ -475,13 +475,13 @@ test('the big button continues in the section touched last, and opens that task'
   expectNoErrors()
 })
 
-test('a phone with no localStorage: the big button says Start: section 1 and fits 375 px', async ({ page }) => {
+test('a phone with no localStorage: the big button says Start: section 0 and fits 375 px', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.setViewportSize({ width: 375, height: 700 })
   await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked') } }))
   await page.goto('/#practice=exam')
   const big = page.getByTestId('continue-big')
-  await expect(big).toHaveText(/^Start: section 1/)
+  await expect(big).toHaveText(/^Start: section 0/)
   const box = (await big.boundingBox())!
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.x + box.width).toBeLessThanOrEqual(375)
