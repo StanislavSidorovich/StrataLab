@@ -48,8 +48,6 @@
 .ps-group-name { color: var(--muted); font-size: 12px; font-weight: 600; line-height: 24px; white-space: nowrap; }
 .ps-extra { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--accent); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 
-.ps-extra.ps-mock { height: auto; gap: 7px; padding: 3px 10px; text-align: left; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); line-height: 1.2; }
-.ps-mock small { display: block; font-size: 10.5px; font-weight: 400; }
 
 /* difficulty: 1, 2 or 3 bars under a number and beside a task's label */
 .ps-chips[data-levels] { row-gap: 9px; padding-bottom: 5px; }
@@ -147,11 +145,8 @@
 /* All topics: the one big call to action; the One by one / All tasks switch above it is the quiet secondary control */
 .ps-continue { display: flex; width: 100%; max-width: 28rem; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.9rem 1.25rem; font-size: 1.1rem; font-weight: 600; min-height: 3.25rem; text-align: left; }
 .ps-continue span { min-width: 0; overflow-wrap: anywhere; }
-/* "Why this topic" in one by one: above the grid while the columns are stacked (the topic's card is behind "Show example" there);
-   in the topic's card, the left column, once there are two, so the task stays in view on a short window. */
-.why-slot-card { display: none; }
+/* "Why this topic" in one by one: full width above both columns (theory and task) */
+/* The card is the first thing on the first task: it takes the width of both columns and its own height; the task under it keeps a
+   workable height (vh grows with the text-size zoom), so the page column scrolls from the card to the task. */
 .why-slot-above { flex: none; margin-bottom: 8px; }
-@container (min-width: 35rem) {
-  .why-slot-card { display: block; }
-  .why-slot-above { display: none; }
-}
+.why-slot-above:not(:has(.why[data-folded])) + .ps-grid { min-height: 46vh; }

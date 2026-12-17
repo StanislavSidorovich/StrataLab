@@ -11,18 +11,34 @@
 .why-label, .why-panel-title { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .why-can { display: flex; flex-direction: column; gap: 4px; }
 
-.why-two { display: flex; flex-direction: column; gap: 8px; }
+/* the problem, the work it does and the exam trap: stacked when narrow, three columns when the card is wide */
+.why-cols { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.why-cols > * { min-width: 0; }
+.why-inside-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 0 10px; }
 /* input → query → output: three panels in a row when the card is wide, stacked (with a down arrow) when it is narrow */
 .why-strip { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
 .why-panel { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 .why-arrow { align-self: center; color: var(--accent); display: flex; }
 .why-arrow-wide { display: none; }
 @container (min-width: 520px) {
-  .why-strip { display: grid; grid-template-columns: minmax(0, 1.6fr) auto minmax(0, 1.2fr) auto minmax(0, 1fr); align-items: start; gap: 4px; }
+  .why-strip { display: grid; grid-template-columns: minmax(0, 1.5fr) auto minmax(0, 1.4fr) auto minmax(0, 0.9fr); align-items: start; gap: 4px; }
   .why-arrow { align-self: center; }
   .why-arrow-wide { display: block; }
   .why-arrow-narrow { display: none; }
-  .why-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; }
+}
+/* a wide card (the exam page, above both columns): everything above the strip in three short columns and one line, so the strip fits the first screen */
+@container (min-width: 620px) {
+  .why-body { gap: 4px; padding-bottom: 8px; }
+  .why-cols { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  .why-cols .why-p, .why-inside { font-size: 12.5px; line-height: 1.35; }
+  .why-builds { font-size: 12.5px; line-height: 1.3; }
+  .why-trap { padding: 4px 8px; }
+  .why-can > .why-label { display: none; }
+  .why-panel { padding: 4px 6px; gap: 2px; }
+  .why-fig th, .why-fig td { padding: 1px 5px; }
+  .why-fig table, .why-sql, .why-note, .why-refused { font-size: 12px; line-height: 1.3; }
+  .why-sql { padding: 3px 6px; font-size: 11.5px; }
+  .why-inside { gap: 0 12px; }
 }
 .why-sql { margin: 0; padding: 6px 8px; border-radius: 5px; background: var(--panel-2, var(--panel)); border: 1px solid var(--line); font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .why-note { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
@@ -42,8 +58,34 @@
 .why-refused b { color: var(--danger); }
 .why-refused-sub { color: var(--muted); }
 
-.why-inside { margin: 2px 0 0; padding-left: 20px; list-style: decimal; font-size: 13.5px; line-height: 1.45; }
+.why-inside { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 2px 14px; counter-reset: why-in; font-size: 13.5px; line-height: 1.45; }
+.why-inside li { counter-increment: why-in; }
+.why-inside li::before { content: counter(why-in) '. '; color: var(--muted); }
 .why-trap { padding: 6px 8px; border-radius: 6px; background: var(--warn-soft); color: var(--text); }
 .why-trap .why-label { color: var(--warn-text); }
 .why-trap .why-p { margin-top: 2px; }
 .why-builds { color: var(--muted); font-style: italic; }
+
+.why-meta { font-weight: 500; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.why-link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.why-link:hover { text-decoration-thickness: 2px; }
+.why-know { flex: none; font-size: 12.5px; }
+/* tables never clip: a table wider than its panel scrolls inside it, the first column keeps its words */
+.why-scroll { max-width: 100%; }
+.why-fig td { overflow-wrap: anywhere; }
+.why-qtable { border-collapse: collapse; font-size: 12.5px; }
+.why-qtable th, .why-qtable td { padding: 2px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+
+.why-quick { margin: 0 10px 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+.why-q-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@container (min-width: 620px) { .why-q-list { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.why-q { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.why-q legend { padding: 0; margin-bottom: 2px; }
+.why-opt { display: flex; align-items: flex-start; gap: 6px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1.4; }
+.why-opt input { margin-top: 3px; flex: none; }
+.why-opt pre { margin: 0; flex: 1; min-width: 0; }
+.why-opt[data-picked] { border-color: var(--accent); }
+.why-opt[data-right] { border-color: var(--accent); background: var(--accent-soft); }
+.why-opt[data-wrong] { border-color: var(--danger); background: var(--danger-soft); }
+.why-quick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.why-verdict { font-weight: 600; flex: 1 1 14rem; }
