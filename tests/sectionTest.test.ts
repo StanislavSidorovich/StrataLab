@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { drawPaper, mergeBanks, type ExamBank } from '../src/core/examBank'
 import { readPack } from '../src/core/lessonPack'
 import { SECTION_NAMES } from '../src/core/mockReview'
-import { CLASS_REVIEW, classSectionOf, classTest, classTestExamId, classTopics, isClassExam, classPackId, classPackText, classQuizHash, sectionOfExam, sectionReviewLinks, sectionTest, sectionTestFromHash, sectionTestHash, shareQuestions, testSectionOf, withSectionTests, partTitleOf, deeperFromHash } from '../src/core/sectionTest'
+import { hashWithoutTest, inlineTestFromHash, inlineTestHash, CLASS_REVIEW, classSectionOf, classTest, classTestExamId, classTopics, isClassExam, classPackId, classPackText, classQuizHash, sectionOfExam, sectionReviewLinks, sectionTest, sectionTestFromHash, sectionTestHash, shareQuestions, testSectionOf, withSectionTests, partTitleOf, deeperFromHash } from '../src/core/sectionTest'
 import { SECTION_TESTS } from '../src/data/examPrep/sectionTests'
 import { SUBSECTION_DEFS } from '../src/data/examPrep/subsectionDefs'
 import { deepStepById } from '../src/data/deepTheory'
@@ -107,6 +107,19 @@ describe('addresses', () => {
     expect(sectionTestFromHash('#practice=exam&at=procedures&test=1')).toBe('procedures')
     expect(sectionTestFromHash('#practice=exam&section=procedures')).toBeNull()
     expect(sectionTestFromHash('#practice=sql&section=procedures&test=1')).toBeNull()
+    // inside the page
+    expect(inlineTestHash('procedures', 2)).toMatch(/^#practice=exam&at=procedures-[a-z-]+&test=1&seed=2$/)
+    expect(inlineTestHash('joins')).toBe('#practice=exam&at=joins&test=1&seed=1')
+    expect(inlineTestHash('joins', 3, true)).toBe('#practice=exam&at=joins&test=1&seed=3&retry=1')
+    expect(inlineTestFromHash('#practice=exam&at=procedures-vars&test=1&seed=4&retry=1')).toEqual({ section: 'procedures', seed: 4, retry: true })
+    expect(inlineTestFromHash('#practice=exam&section=joins&test=1')).toEqual({ section: 'joins', seed: 1, retry: false })
+    expect(inlineTestFromHash('#practice=exam&at=joins&test=1&seed=0')?.seed).toBe(1)
+    expect(inlineTestFromHash('#practice=exam&at=joins&test=1&seed=x')?.seed).toBe(1)
+    expect(inlineTestFromHash('#practice=exam&at=joins')).toBeNull()
+    expect(inlineTestFromHash('#practice=exam&at=library&test=1')).toBeNull() // a section with no test
+    expect(inlineTestFromHash('#practice=sql&at=joins&test=1')).toBeNull()
+    expect(hashWithoutTest('#practice=exam&at=joins&test=1&seed=2&retry=1&x=1')).toBe('#practice=exam&at=joins&x=1')
+    expect(hashWithoutTest('#practice=exam&at=joins')).toBe('#practice=exam&at=joins')
     expect(deeperFromHash('#practice=exam&at=x&deeper=procedures-4-inserted-deleted')).toBe('procedures-4-inserted-deleted')
     expect(deeperFromHash('#practice=exam&deeper=<script>')).toBeNull()
     expect(testSectionOf('procedures-vars')).toBe('procedures')

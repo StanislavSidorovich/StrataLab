@@ -34,6 +34,31 @@ export function sectionTestFromHash(hash: string): string | null {
   return section && /^[a-z0-9-]{1,40}$/.test(section) ? section : null
 }
 
+/** The address of a section's test inside the practice page (the rail stays, the tasks give way): `#practice=exam&at=<last part>&test=1&seed=<n>`, `&retry=1` for "Retry wrong only". */
+export const inlineTestHash = (sectionId: string, seed = 1, retry = false): string => `#practice=exam&at=${lastPartOf(sectionId)}&test=1&seed=${seed}${retry ? '&retry=1' : ''}`
+
+export interface InlineTest {
+  section: string
+  seed: number
+  retry: boolean
+}
+
+/** The test an exam-page address asks for inside the page (`test=1`), or null; the seed defaults to 1 and a bad one is 1. */
+export function inlineTestFromHash(hash: string): InlineTest | null {
+  const asked = sectionTestFromHash(hash)
+  const section = asked && testSectionOf(asked)
+  if (!section) return null
+  const p = new URLSearchParams(hash.replace(/^#/, ''))
+  const seed = p.get('seed')
+  return { section, seed: seed && /^\d{1,9}$/.test(seed) && Number(seed) > 0 ? Number(seed) : 1, retry: p.get('retry') === '1' }
+}
+
+/** The hash without what only a test carries (`test`, `seed`, `retry`): a view of the tasks must not take them along. */
+export const hashWithoutTest = (hash: string): string => {
+  const rest = hash.replace(/^#/, '').split('&').filter((x) => x && !/^(test|seed|retry)=/i.test(x))
+  return rest.length ? '#' + rest.join('&') : ''
+}
+
 /** The section's id as a section of the test list: a part's id (`procedures-vars`) belongs to its section (`procedures`). */
 export const testSectionOf = (id: string): string | null => (Object.hasOwn(SECTION_TESTS, id) ? id : Object.keys(SECTION_TESTS).find((s) => id.startsWith(`${s}-`)) ?? null)
 

@@ -1,7 +1,7 @@
 // One long page of practice on Kaiyo Trading (`#practice=sql`, `#practice=python`): a note, an example
 // to run, a task to solve, and so on. It lies over the workbench and shares its engines. Only the
 // editors on screen exist; the rest show their text, so a page of 70 cells stays light.
-import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { openSqlServerCheck } from './sqlserverOpen'
 import { EditorView, basicSetup } from 'codemirror'
 import { Decoration, keymap, placeholder, ViewPlugin, type DecorationSet } from '@codemirror/view'
@@ -21,7 +21,7 @@ import { useNotes } from './notesState'
 import { useDeeper } from './deeperState'
 import { SectionTestCard, openSectionTest } from './SectionTestCard'
 import { classHomeIds, classHomeOrder } from '../core/classHome'
-import { deeperFromHash, lastPartOf, sectionTestFromHash, sectionTestHash, testSectionOf } from '../core/sectionTest'
+import { deeperFromHash, hashWithoutTest, inlineTestFromHash, inlineTestHash, lastPartOf, sectionTestExamId, testSectionOf, type InlineTest } from '../core/sectionTest'
 import { deepTheoryOf } from '../data/deepTheory'
 import { CoverageButton, CoverageOverview, ExampleButton, FinishCard, LevelTag, SplitHandle, StepHeader, TypeTag, ViewSwitch, useStepSplit, type StepNav } from './PracticeSteps'
 import { continueTarget, readMode, saveMode, lockInTip, solvedIn, startTask, stepsOf, type PracticeMode } from '../core/practiceSteps'
@@ -1795,6 +1795,9 @@ function openMockExam() {
 /** The task each section was left on, for this visit: coming back (from another topic, or from the workbench) opens it. */
 const leftAt = new Map<string, string>()
 
+// "Test this section" inside the page: the section test is the mock exam page's exam, shown here without its frame (src/ui/MockExam.tsx, `embed`)
+const MockExam = lazy(() => import('./MockExam'))
+
 interface View extends PracticeView {
   anchor?: string
   moved?: boolean
@@ -1896,6 +1899,14 @@ function Page() {
   }
   const [view, setView] = useState<View>(() => resolve(first, mode))
   const topic = view.topic
+  // A section's test open inside the page (`&test=1`): it takes the place of the theory and the tasks, the rail stays. The ref is what
+  // the address-making code reads (those functions live in effects that run once).
+  const [testing, setTestingState] = useState<InlineTest | null>(() => (book.kind === 'exam' ? inlineTestFromHash(location.hash) : null))
+  const testNow = useRef<InlineTest | null>(testing)
+  const setTest = (t: InlineTest | null) => {
+    testNow.current = t
+    setTestingState(t)
+  }
   // the Practice menu's Continue row: this book, and the section the learner is in
   // The section touched last, kept before the line below overwrites it with null on All topics; the big Continue button reads it.
   const touchedLast = useRef<string | null | undefined>(undefined)
@@ -1930,11 +1941,16 @@ function Page() {
 
   /** Shows one topic, or all (null), as a new history entry, so Back returns to what was shown before. */
   const addressOf = (v: View, m: PracticeMode) => {
+    const t = testNow.current
+    const base = hashWithoutTest(location.hash)
+    // a test has its own address: the section's last part and `test=1`, whatever was on screen under it
+    if (t) return `${hashWithView(base, { topic: v.topic ?? lastPartOf(t.section), task: null }, book.kind)}&test=1&seed=${t.seed}${t.retry ? '&retry=1' : ''}`
     const ids = idsOf(v.topic)
-    if (m === 'step' && ids.length) return hashWithStep(location.hash, v.topic!, v.done ? ids.length : Math.max(0, ids.indexOf(v.task ?? '')) + 1, book.kind)
-    return hashWithView(location.hash, v, book.kind)
+    if (m === 'step' && ids.length) return hashWithStep(base, v.topic!, v.done ? ids.length : Math.max(0, ids.indexOf(v.task ?? '')) + 1, book.kind)
+    return hashWithView(base, v, book.kind)
   }
   const go = (to: { topic: string | null; task?: string; anchor?: string; done?: boolean }) => {
+    if (testNow.current) setTest(null) // a section, a task or a link from the rail leaves the test (its answers are kept for a way back)
     const next = resolve({ topic: to.topic, task: to.task ?? null, anchor: to.anchor, done: to.done, moved: true }, mode)
     const url = location.pathname + location.search + addressOf(next, mode)
     // the same topic again (a double click, Prev and Next) adds nothing to the history
@@ -1949,6 +1965,7 @@ function Page() {
   const testOption = (sectionId: string, n: number) =>
     book.kind === 'exam' && testSectionOf(sectionId) === sectionId ? <option value={`test:${sectionId}`}>{n} Test this section</option> : null
   const switchMode = (m: PracticeMode) => {
+    if (testNow.current) setTest(null)
     saveMode(book.kind, m)
     setMode(m)
     // One by one has nothing to show on All topics or on a topic without tasks (the first chapters are reading): go to the first section
@@ -1995,19 +2012,10 @@ function Page() {
     if (stepping && view.task) leftAt.set(`${book.kind}:${view.topic}`, view.task)
   }, [view, mode])
 
-  // `&test=1` on a section address opens that section's end-of-section test; `&deeper=<step>` opens the part at that "Go deeper" step (the test's "What to review" links).
+  // `&deeper=<step>` opens the part at that "Go deeper" step (the test's "What to review" links). (`&test=1` is the section's test inside the page: `follow` below.)
   useEffect(() => {
     if (book.kind !== 'exam') return
     const act = () => {
-      const asked = sectionTestFromHash(location.hash)
-      const testFor = asked && testSectionOf(asked) // a part's id (the address was rewritten to one) names its section
-      if (testFor) {
-        // the address with `test=1` is replaced, so Back does not come here again
-        history.replaceState(null, '', location.pathname + location.search + sectionTestHash(testFor))
-        useLab.setState({ practiceBook: null, pipeline: null, build: null })
-        setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange')), 0) // after the page's other listeners are on
-        return
-      }
       const step = deeperFromHash(location.hash)
       if (!step || practiceFromHash(location.hash)?.kind !== 'exam') return
       const part = practiceView(location.hash, SECTION_TASKS, book.whole).topic
@@ -2029,6 +2037,7 @@ function Page() {
       const asked = practiceView(location.hash, SECTION_TASKS, book.whole)
       const m = asked.step ? 'step' : modeNow.current
       const next = resolve({ ...asked, moved: true }, m)
+      setTest(book.kind === 'exam' ? inlineTestFromHash(location.hash) : null)
       setMode(m)
       // an old link to the task on screen changes nothing to see, but the address still takes this view's form
       history.replaceState(null, '', location.pathname + location.search + addressOf(next, m))
@@ -2138,7 +2147,7 @@ function Page() {
     if (stepIndex < topicIds.length) toStep(stepIndex + 1)
   }
   useEffect(() => {
-    if (!stepping) return
+    if (!stepping || testing) return // a test has its own Alt+arrows (its questions)
     const key = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
       if (document.querySelector('[aria-modal="true"]')) return
@@ -2148,7 +2157,16 @@ function Page() {
     }
     window.addEventListener('keydown', key, true)
     return () => window.removeEventListener('keydown', key, true)
-  }, [stepping])
+  }, [stepping, testing])
+
+  /** Back from the test to the tasks: the entry the test pushed is undone by Back, so the history stays what it was; an address opened directly goes to the section. */
+  const leaveTest = () => {
+    if (history.state?.labTest) history.back()
+    else go({ topic: view.topic ?? (testNow.current ? lastPartOf(testNow.current.section) : null) })
+  }
+  useEffect(() => {
+    if (testing && main.current) main.current.scrollTop = 0
+  }, [testing?.section, testing?.seed, testing?.retry]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const stepView: StepView = {
     index: stepIndex,
@@ -2237,7 +2255,7 @@ function Page() {
             // "Test this section": the end-of-section test, a row under the section (or under its parts)
             const testRow = (sectionId: string) =>
               book.kind === 'exam' && testSectionOf(sectionId) === sectionId ? (
-                <button type="button" className="w-full text-left flex items-baseline gap-1.5 px-2 py-1.5 rounded-md" style={{ paddingLeft: 22, color: 'var(--accent)' }} onClick={() => openSectionTest(sectionId)} data-testid="rail-test" data-section={sectionId}>
+                <button type="button" className="w-full text-left flex items-baseline gap-1.5 px-2 py-1.5 rounded-md" style={{ paddingLeft: 22, color: 'var(--accent)', ...(testing?.section === sectionId ? { background: 'var(--accent-soft)', fontWeight: 600 } : {}) }} aria-current={testing?.section === sectionId ? 'true' : undefined} onClick={() => (testing?.section === sectionId ? undefined : openSectionTest(sectionId))} data-testid="rail-test" data-section={sectionId}>
                   <span className="w-7 shrink-0"><ClipboardCheck size={13} aria-hidden="true" /></span>
                   <span className="flex-1 min-w-0 break-words">Test this section</span>
                 </button>
@@ -2303,6 +2321,7 @@ function Page() {
               <span className="font-semibold min-w-0 break-words">
                 <span style={{ color: 'var(--muted)' }}>{inTopicSection ? sectionLabel(inTopicSection) : ''}</span> {inTopicSection?.title}
               </span>
+              {testing && <span className="rounded-full px-2.5 py-0.5 font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', fontSize: 12.5 }} data-testid="head-test-tag">Test</span>}
               <span style={{ color: 'var(--muted)', fontSize: 12.5 }} data-testid="practice-counter" title={`All topics ${counts.solved} / ${total} solved · ${counts.known} known · ${counts.left} left`}>
                 {inTopic.taskIds.length ? `${practiceCounts([inTopic], progress).solved} / ${inTopic.taskIds.length} solved` : 'no tasks'}
               </span>
@@ -2381,10 +2400,10 @@ function Page() {
           )}
         </header>
         {/* one task per screen keeps to the task: the strip and the switch stay on the longer views */}
-        {book.kind === 'exam' && !stepping && <CourseScriptStrip />}
-        {(book.kind === 'sql' || book.kind === 'exam') && !stepping && <SqlSwitch current={book.kind} />}
+        {book.kind === 'exam' && !stepping && !testing && <CourseScriptStrip />}
+        {(book.kind === 'sql' || book.kind === 'exam') && !stepping && !testing && <SqlSwitch current={book.kind} />}
         <div className="md:hidden px-4 pt-3">
-          <select className="field w-full" aria-label="Go to section" value={topic ?? ''} onChange={(e) => (e.target.value === 'mock' ? openMockExam() : pickTopic(e.target.value))}>
+          <select className="field w-full" aria-label="Go to section" value={testing ? `test:${testing.section}` : (topic ?? '')} onChange={(e) => (e.target.value === 'mock' ? openMockExam() : pickTopic(e.target.value))}>
             <option value="">All topics</option>
             {book.kind === 'exam' && <option value="mock">Mock exam: 10, 20 or 30 questions</option>}
             {railGroups.map((g) =>
@@ -2411,7 +2430,18 @@ function Page() {
           </select>
           {!stepping && <RecallSearch id="narrow" />}
         </div>
-        <div className={stepping ? 'ps-fill max-w-7xl mx-auto px-3 py-2' : 'max-w-5xl mx-auto px-4 py-4 space-y-8'}>
+        {testing && (
+          // the section's test in place of the theory and the tasks (those stay mounted under it, with what was run in them)
+          <div className="max-w-5xl mx-auto px-4 py-4 w-full" data-testid="inline-test" data-section={testing.section}>
+            <Suspense fallback={<p style={{ color: 'var(--muted)' }} data-testid="mock-loading">Loading the test…</p>}>
+              <MockExam
+                route={{ course: 'dbms', exam: sectionTestExamId(testing.section), seed: testing.seed, bank: null, retry: testing.retry }}
+                embed={{ onLeave: leaveTest, hashOf: (r) => inlineTestHash(testing.section, r.seed, r.retry) }}
+              />
+            </Suspense>
+          </div>
+        )}
+        <div className={stepping ? 'ps-fill max-w-7xl mx-auto px-3 py-2' : 'max-w-5xl mx-auto px-4 py-4 space-y-8'} style={testing ? { display: 'none' } : undefined}>
           {!topic && continueGo && (
             <button type="button" className="btn btn-primary ps-continue" onClick={() => go({ topic: continueGo.sectionId, task: continueGo.taskId })} data-testid="continue-big">
               <span>{continueGo.label}</span> <ArrowRight size={18} className="shrink-0" />
