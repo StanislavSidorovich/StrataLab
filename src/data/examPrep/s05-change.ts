@@ -5,6 +5,20 @@ export const CHANGE: PracticeSection = {
   n: 5,
   title: 'INSERT, UPDATE and DELETE',
   coverage: { percent: 95, note: 'All lesson 11 data changes. Lab differs from SQL Server in two places: after an error inside a transaction, and it does not require SET IDENTITY_INSERT.' },
+  why: {
+    title: 'Why this topic: change the data safely',
+    problem: 'A member joins, a book comes back, a member leaves: the data must change too. INSERT adds rows, UPDATE changes values, DELETE removes rows. A wrong change is hard to see afterwards, so you must say exactly which rows it touches.',
+    atWork: 'Every app that saves something does this: a sign-up form is an INSERT, "edit profile" an UPDATE, "close my account" a DELETE. Analysts also fix data in bulk, inside a transaction (a group of changes that can be undone together).',
+    strip: {
+      inputs: [
+        { sql: 'SELECT loan_id, book_id, returned_at FROM exam.loans WHERE loan_id IN (18, 19) ORDER BY loan_id', table: { caption: 'loans before (2 of 24 rows)', columns: ['loan_id', 'book_id', 'returned_at'], rows: [[18, 5, null], [19, 11, null]] } },
+      ],
+      query: "UPDATE exam.loans\nSET returned_at = '2026-07-01 10:00'\nWHERE loan_id = 18;",
+      output: { kind: 'after', table: { caption: 'loans after', columns: ['loan_id', 'book_id', 'returned_at'], rows: [[18, 5, '2026-07-01 10:00:00'], [19, 11, null]], mark: [[0, 2]] } },
+    },
+    inside: ['INSERT: one row, many rows, ids', 'UPDATE, with a subquery or a JOIN', 'DELETE and foreign keys', 'Transactions: BEGIN, COMMIT, ROLLBACK'],
+    trap: 'An UPDATE or DELETE without WHERE changes every row. Write the WHERE first, and try it as a SELECT before you run the change.',
+  },
   blocks: [
     {
       kind: 'note',

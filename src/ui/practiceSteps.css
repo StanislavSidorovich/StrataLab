@@ -147,3 +147,11 @@
 /* All topics: the one big call to action; the One by one / All tasks switch above it is the quiet secondary control */
 .ps-continue { display: flex; width: 100%; max-width: 28rem; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.9rem 1.25rem; font-size: 1.1rem; font-weight: 600; min-height: 3.25rem; text-align: left; }
 .ps-continue span { min-width: 0; overflow-wrap: anywhere; }
+/* "Why this topic" in one by one: above the grid while the columns are stacked (the topic's card is behind "Show example" there);
+   in the topic's card, the left column, once there are two, so the task stays in view on a short window. */
+.why-slot-card { display: none; }
+.why-slot-above { flex: none; margin-bottom: 8px; }
+@container (min-width: 35rem) {
+  .why-slot-card { display: block; }
+  .why-slot-above { display: none; }
+}

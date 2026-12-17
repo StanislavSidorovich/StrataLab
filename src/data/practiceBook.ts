@@ -2,6 +2,7 @@
 // writing each: RULES.md in src/data/sqlPractice and src/data/pyPractice.
 import type { ResultData } from '../core/check'
 import type { ChoiceOption } from '../core/examPrep'
+import type { WhyIntro } from './practiceWhy'
 
 export interface PracticeTrap {
   /** a wrong query or cell people really write; its result must differ from the answer's */
@@ -158,6 +159,8 @@ export interface PracticeSection {
   parent?: string
   parentTitle?: string
   sub?: number
+  /** the "Why this topic" card above the first task (src/ui/WhyCard.tsx); a part of a long section carries its section's */
+  why?: WhyIntro
   blocks: PracticeBlock[]
 }
 

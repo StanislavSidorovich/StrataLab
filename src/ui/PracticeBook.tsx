@@ -47,6 +47,8 @@ import { addTab, chooseSqlPractice, clearPracticeReturn, leavePracticeForCanvas,
 import { followQuaeraLink } from '../core/quaeraLink'
 import './practiceNote.css'
 import { Prose, TermChips } from './Prose'
+import { WhyCard } from './WhyCard'
+import { whyKey } from '../core/whyIntro'
 import { newTermsOf, termRanges } from '../core/terms'
 import { buildIndex, exampleAnchor, noteAnchor, type PracticeIndex, type TermIntro } from '../core/practiceIndex'
 import { dayOf, pickWarmUp } from '../core/practiceRecall'
@@ -1568,7 +1570,13 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
   }, [deepFocus, section.id])
   /** one task per screen: Next in a task's own result goes one step on, not to the first unsolved task of the page */
   const onward = step ? () => step.forward() : onNext
+  // "Why this topic" (exam page): one card per section. One task per screen: above the first task. The list: under the heading, once
+  // (the first part of a long section; the parts share the card).
+  const why = book.kind === 'exam' && section.why ? <WhyCard why={section.why} storeKey={whyKey(section)} /> : null
+  const whyShown = !!why && (step ? step.index === 0 : open && (!section.parent || section.sub === 1))
   return (
+    <>
+    {step && whyShown && <div className="why-slot-above">{why}</div>}
     <section ref={grid} id={`section-${section.id}`} data-section={section.id} className={step ? 'ps-grid' : 'space-y-4'} style={step ? ({ scrollMarginTop: 64, '--ps-split': split } as CSSProperties) : { scrollMarginTop: 64 }}>
       {step && <SplitHandle grid={grid} split={split} onSplit={setSplit} />}
       {step ? (
@@ -1629,6 +1637,7 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
         )}
       </div>
       )}
+      {!step && whyShown && why}
       {!step && open && deepNode}
       {open && tasks.length > 0 && section.n >= WARM_FROM && book.warmUp !== false && (
         <div hidden={!!step}>
@@ -1666,6 +1675,7 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
           return (
             <div key={first} className={step ? 'ps-card' : 'space-y-4'} hidden={!!step && !here} data-open={(step && exampleOpen) || undefined} data-testid={step && here ? 'topic-card' : undefined}>
               {step && <h3 className="ps-card-title">{section.title}</h3>}
+              {step && here && whyShown && <div className="why-slot-card">{why}</div>}
               {step && here && deepNode}
               {blocks}
               {step && here && tables && <TablesPane tables={tables} text={taskText(current && section.blocks[current.task])} />}
@@ -1674,6 +1684,7 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
         })}
       {step && tables && current && current.theory.length === 0 && (
         <div className="ps-card" data-open={exampleOpen || undefined}>
+          {whyShown && <div className="why-slot-card">{why}</div>}
           {deepNode}
           <TablesPane tables={tables} text={taskText(section.blocks[current.task])} />
         </div>
@@ -1681,6 +1692,7 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
       {book.kind === 'exam' && (step ? step.index >= steps.length : open && !!chosen) && testSectionOf(section.id) && lastPartOf(testSectionOf(section.id)!) === section.id && <SectionTestCard sectionId={testSectionOf(section.id)!} />}
       {step && step.index >= steps.length && <FinishCard solved={solved} total={steps.length} nextSection={step.nextSection} onUnsolved={step.onUnsolved} onAll={step.onAll} freeSheet={freeSheet} />}
     </section>
+    </>
   )
 }
 

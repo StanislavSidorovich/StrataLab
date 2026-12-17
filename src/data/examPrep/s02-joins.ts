@@ -5,6 +5,22 @@ export const JOINS: PracticeSection = {
   n: 2,
   title: 'JOINs',
   coverage: { percent: 100, note: 'All join topics of lessons 9 and 10: INNER, LEFT, RIGHT, FULL OUTER, CROSS and self joins, the comma form, ON against WHERE, "both X and Y".' },
+  why: {
+    title: 'Why this topic: put two tables together',
+    problem: 'A loan holds only a book number, and a book holds only an author number. To print "The Salt Road by Clara Mendes" you must join the tables: glue together the rows whose numbers match.',
+    atWork: 'Data is split into tables on purpose (orders, customers, products), so almost every real report joins them back together.',
+    strip: {
+      inputs: [
+        { sql: 'SELECT book_id, title, author_id FROM exam.books WHERE book_id IN (1, 3) ORDER BY book_id', table: { caption: 'books (2 of 16 rows)', columns: ['book_id', 'title', 'author_id'], rows: [[1, 'The Salt Road', 1], [3, 'A Short History of Tiles', 2]] } },
+        { sql: 'SELECT author_id, full_name FROM exam.authors WHERE author_id IN (1, 2) ORDER BY author_id', table: { caption: 'authors (2 of 8 rows)', columns: ['author_id', 'full_name'], rows: [[1, 'Clara Mendes'], [2, 'Tomás Reis']] } },
+      ],
+      query: 'SELECT b.title, a.full_name\nFROM exam.books b\nJOIN exam.authors a ON a.author_id = b.author_id\nWHERE b.book_id IN (1, 3)\nORDER BY b.book_id;',
+      note: 'The WHERE keeps the example to two books.',
+      output: { kind: 'rows', table: { caption: 'result', columns: ['title', 'full_name'], rows: [['The Salt Road', 'Clara Mendes'], ['A Short History of Tiles', 'Tomás Reis']] } },
+    },
+    inside: ['INNER JOIN and LEFT JOIN', 'Counting after a LEFT JOIN', 'Self join', 'RIGHT, FULL OUTER and CROSS JOIN'],
+    trap: 'After a LEFT JOIN, `COUNT(*)` counts a book with no loans as 1, because the empty match is still a row. Count a column of the right table instead.',
+  },
   blocks: [
     {
       kind: 'note',

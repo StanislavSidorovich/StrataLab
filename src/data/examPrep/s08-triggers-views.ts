@@ -21,6 +21,29 @@ export const TRIGGERS_VIEWS: PracticeSection = {
   n: 8,
   title: 'Triggers, cursors and views',
   coverage: { percent: 90, note: 'Lesson 13: the trigger patterns, cursors, views and WITH, now also changing data through a view, INSTEAD OF triggers on views, recursive triggers (RECURSIVE_TRIGGERS ON) and case-insensitive text. Left: TRIGGER_NESTLEVEL with an argument, ALTER DATABASE options other than RECURSIVE_TRIGGERS, sp_settriggerorder.' },
+  why: {
+    title: 'Why this topic: automatic rules and saved queries',
+    problem: 'A book can\'t be lent twice. Checking it in every query is easy to forget; a trigger is a rule the database checks by itself, whoever writes the INSERT. This section goes further: triggers that replace the action (INSTEAD OF), cursors that walk through rows one at a time, and views. A view is a saved query that you use like a table.',
+    atWork: 'Triggers: a change log, blocking bad data, keeping totals up to date. Views: a simple, safe "table" for a report or an app, which shows only the columns and rows it needs and is always current.',
+    strip: {
+      inputs: [
+        { sql: "SELECT loan_id, book_id, member_id, CASE WHEN returned_at IS NULL THEN 'out' ELSE 'back' END AS status FROM exam.loans WHERE book_id = 8 ORDER BY loan_id", table: { caption: 'loans of book 8 (2 of 24 rows)', columns: ['loan_id', 'book_id', 'member_id', 'status'], rows: [[8, 8, 2, 'out'], [22, 8, 9, 'back']] } },
+      ],
+      setup: `CREATE TRIGGER exam.trg_one_loan ON exam.loans INSTEAD OF INSERT
+AS
+BEGIN
+  IF EXISTS (SELECT 1 FROM inserted i JOIN exam.loans l ON l.book_id = i.book_id AND l.returned_at IS NULL)
+    THROW 50001, 'This book is already out.', 1;
+  INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on)
+  SELECT book_id, member_id, loaned_at, due_on FROM inserted;
+END;`,
+      query: "INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on)\nVALUES (8, 1, '2026-07-10 10:00', '2026-07-24');",
+      note: 'The trigger `trg_one_loan` was saved once. Book 8 is out (loan 8 was never returned).',
+      output: { kind: 'refused', code: 50001, text: 'This book is already out.' },
+    },
+    inside: ['INSTEAD OF, and old against new', 'Summary tables, zero rows, nesting', 'Cursors', 'Views and WITH'],
+    trap: 'An INSTEAD OF trigger replaces the statement. If the trigger does not run the INSERT itself, nothing is inserted, and no error tells you.',
+  },
   blocks: [
     {
       kind: 'note',

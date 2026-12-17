@@ -5,6 +5,20 @@ export const CONSTRAINTS: PracticeSection = {
   n: 6,
   title: 'Constraints',
   coverage: { percent: 90, note: 'All constraint topics of lessons 11 and 12 except adding a CHECK or FOREIGN KEY with ALTER TABLE (Lab can\'t enforce it yet).' },
+  why: {
+    title: 'Why this topic: rules the database enforces',
+    problem: 'Someone types a book with 0 pages, or a second shelf called A1. You can ask every program to check for that, and one day a program forgets. A constraint is a rule written once in the table: the database itself refuses any row that breaks it.',
+    atWork: 'Constraints are the quality gate of real databases: no duplicate customers, no negative prices, no order for a customer who does not exist.',
+    strip: {
+      inputs: [
+        { sql: 'SELECT book_id, title, pages FROM exam.books WHERE book_id IN (1, 2) ORDER BY book_id', table: { caption: 'books (2 of 16 rows); the table has CHECK (pages > 0)', columns: ['book_id', 'title', 'pages'], rows: [[1, 'The Salt Road', 320], [2, 'Harbour Lights', 280]] } },
+      ],
+      query: "INSERT INTO exam.books (title, author_id, pages, price)\nVALUES (N'Empty Book', 1, 0, 10.00);",
+      output: { kind: 'refused', code: 547, text: 'The INSERT statement conflicted with the CHECK constraint (pages > 0).' },
+    },
+    inside: ['PRIMARY KEY, UNIQUE, CHECK, NOT NULL, FOREIGN KEY', 'ON DELETE actions: what happens to the rows that hang on a row', 'Writing constraints: CREATE and ALTER TABLE', 'Your own type'],
+    trap: 'A CHECK refuses a row only when the test is false. If the value is NULL, the test is unknown, and unknown passes.',
+  },
   blocks: [
     {
       kind: 'note',

@@ -30,6 +30,30 @@ export const PROCEDURES: PracticeSection = {
   n: 7,
   title: 'Procedures and triggers',
   coverage: { percent: 95, note: 'All lesson 12 procedure and trigger topics except trigger firing order, sp_settriggerorder (Lab can\'t run it yet).' },
+  why: {
+    title: 'Why this topic: save SQL in the database',
+    problem: 'The librarian asks for the same report every day: "What has member 3 borrowed?" A stored procedure is a named piece of SQL saved in the database: you call it with `EXEC` and a value, instead of pasting the query again. A trigger is a procedure that the database runs by itself when rows are inserted, updated or deleted.',
+    atWork: 'Procedures are the saved reports and actions that an application calls ("lend this book"). Triggers do the rest quietly: a change log of who edited what, blocking bad data, keeping a total up to date.',
+    strip: {
+      inputs: [
+        { sql: 'SELECT loan_id, book_id, member_id FROM exam.loans WHERE member_id = 3 ORDER BY loan_id', table: { caption: 'loans of member 3 (3 of 24 rows)', columns: ['loan_id', 'book_id', 'member_id'], rows: [[3, 3, 3], [10, 6, 3], [19, 11, 3]] } },
+      ],
+      setup: `CREATE OR ALTER PROCEDURE exam.loans_of @member_id INT
+AS
+BEGIN
+  SELECT b.title, CAST(l.loaned_at AS DATE) AS loaned_on,
+         CASE WHEN l.returned_at IS NULL THEN 'out' ELSE 'back' END AS status
+  FROM exam.loans l JOIN exam.books b ON b.book_id = l.book_id
+  WHERE l.member_id = @member_id
+  ORDER BY l.loaned_at;
+END;`,
+      query: 'EXEC exam.loans_of @member_id = 3;',
+      note: 'The procedure `exam.loans_of` was saved once: it joins loans to books for one member and says if each book is out or back.',
+      output: { kind: 'rows', table: { caption: 'result', columns: ['title', 'loaned_on', 'status'], rows: [['A Short History of Tiles', '2026-01-12', 'back'], ['Winter Birds', '2026-03-31', 'back'], ['Learning SQL by Hand', '2026-06-18', 'out']] } },
+    },
+    inside: ['Variables, IF, loops and TRY/CATCH', 'Procedures and functions', 'Trigger basics: inserted and deleted', 'Trigger rules: ROLLBACK and constraints'],
+    trap: 'A trigger runs once per statement, not once per row. `inserted` can hold many rows, so write the trigger for a set of rows, not for one row.',
+  },
   blocks: [
     {
       kind: 'note',

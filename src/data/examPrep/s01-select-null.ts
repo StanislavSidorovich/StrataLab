@@ -5,6 +5,20 @@ export const SELECT_NULL: PracticeSection = {
   n: 1,
   title: 'Selection and NULL',
   coverage: { percent: 100, note: 'All lesson 9 selection topics: SELECT, WHERE, AND / OR, DISTINCT, LIKE, NULL, dates, UNION, INTERSECT, EXCEPT.' },
+  why: {
+    title: 'Why this topic: pick the rows you need',
+    problem: 'The library keeps 16 books in one table. The librarian asks: "Which Crime books are short enough to read in a weekend?" You need a way to ask for only some columns and only some rows, and to say what to do when a value is missing. A missing value is called NULL (one book has no genre).',
+    atWork: 'Every report, dashboard and data export starts with a SELECT: take the rows a manager asked for, hide the rest, and make sure blanks do not drop out of the answer without anyone noticing.',
+    strip: {
+      inputs: [
+        { sql: 'SELECT book_id, title, genre, pages FROM exam.books WHERE book_id IN (7, 8, 10, 14) ORDER BY book_id', table: { caption: 'books (4 of 16 rows)', columns: ['book_id', 'title', 'genre', 'pages'], rows: [[7, 'The Quiet Lake', 'Crime', 410], [8, 'Cold Ledger', 'Crime', 380], [10, 'Small Engines', null, 260], [14, 'The Olive Ledger', 'Crime', 330]] } },
+      ],
+      query: "SELECT title, pages\nFROM exam.books\nWHERE genre = 'Crime' AND pages < 400\nORDER BY title;",
+      output: { kind: 'rows', table: { caption: 'result', columns: ['title', 'pages'], rows: [['Cold Ledger', 380], ['The Olive Ledger', 330]] } },
+    },
+    inside: ['SELECT, DISTINCT, AND, OR and brackets', 'NULL and COALESCE', 'LIKE and dates with a time', 'UNION, INTERSECT, EXCEPT'],
+    trap: "`genre = NULL` finds nothing, not even the book with no genre. NULL is never equal to anything. Write `genre IS NULL`.",
+  },
   blocks: [
     {
       kind: 'note',

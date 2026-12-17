@@ -5,6 +5,21 @@ export const SUBQUERIES: PracticeSection = {
   n: 3,
   title: 'Subqueries',
   coverage: { percent: 100, note: 'All lesson 10 subquery topics: IN, EXISTS, ANY, ALL, correlated ones, in FROM and in SELECT, "every" by two NOTs, TOP WITH TIES.' },
+  why: {
+    title: 'Why this topic: a query inside a query',
+    problem: 'Which books were written by Swedish authors? The books table does not know any country; only the authors table does. A subquery is a query written inside another one: the inner query finds the author numbers, the outer query uses them as a list.',
+    atWork: 'Comparing a row with a total or a list is everywhere: customers who spend more than the average, products that were never sold, orders from a list of regions.',
+    strip: {
+      inputs: [
+        { sql: 'SELECT author_id, full_name, country FROM exam.authors WHERE author_id IN (2, 3, 4) ORDER BY author_id', table: { caption: 'authors (3 of 8 rows)', columns: ['author_id', 'full_name', 'country'], rows: [[2, 'Tomás Reis', 'Portugal'], [3, 'Hanna Berg', 'Sweden'], [4, 'Oskar Lind', 'Sweden']] } },
+      ],
+      query: "SELECT title, author_id\nFROM exam.books\nWHERE author_id IN (SELECT author_id FROM exam.authors WHERE country = 'Sweden')\nORDER BY book_id;",
+      note: 'The inner query gives the list 3, 4. The outer query keeps the books of those authors.',
+      output: { kind: 'rows', table: { caption: 'result', columns: ['title', 'author_id'], rows: [['Northern Gardens', 3], ['Winter Birds', 3], ['The Quiet Lake', 4], ['Cold Ledger', 4]] } },
+    },
+    inside: ['A subquery that gives one value (the average)', 'IN and EXISTS: a list', 'ALL, and a subquery in FROM or SELECT', 'TOP and WITH TIES'],
+    trap: '`NOT IN` over a list that holds a NULL returns no rows at all. `loans.member_id` has one NULL, so `NOT IN (SELECT member_id FROM loans)` finds nobody. Use `NOT EXISTS`, or leave the NULL out of the list.',
+  },
   blocks: [
     {
       kind: 'note',

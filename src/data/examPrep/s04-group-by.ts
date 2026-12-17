@@ -5,6 +5,20 @@ export const GROUP_BY: PracticeSection = {
   n: 4,
   title: 'GROUP BY and HAVING',
   coverage: { percent: 100, note: 'All of this section\'s topics from lessons 10 and 11: COUNT, SUM, MIN, AVG, GROUP BY, HAVING, a maximum with ties. COUNT(DISTINCT) is in section 8.' },
+  why: {
+    title: 'Why this topic: one summary row per group',
+    problem: 'How many books has each member borrowed? Counting 24 loans by hand is slow, and nobody wants 24 rows. GROUP BY puts the rows into one pile per member, and COUNT, SUM or AVG sums up each pile into one row.',
+    atWork: 'Every summary table and chart is a GROUP BY: sales per month, tickets per agent, average score per course.',
+    strip: {
+      inputs: [
+        { sql: 'SELECT loan_id, member_id FROM exam.loans WHERE loan_id <= 4 ORDER BY loan_id', table: { caption: 'loans (the first 4 of 24 rows)', columns: ['loan_id', 'member_id'], rows: [[1, 1], [2, 2], [3, 3], [4, 1]] } },
+      ],
+      query: 'SELECT member_id, COUNT(*) AS loans\nFROM exam.loans\nWHERE loan_id <= 4\nGROUP BY member_id\nORDER BY member_id;',
+      output: { kind: 'rows', table: { caption: 'result', columns: ['member_id', 'loans'], rows: [[1, 2], [2, 1], [3, 1]] } },
+    },
+    inside: ['GROUP BY with COUNT, SUM, AVG, MIN, MAX', 'WHERE or HAVING', 'The average of whole numbers'],
+    trap: 'WHERE filters rows before they are grouped; HAVING filters the groups after. A condition on a count or a sum belongs in HAVING.',
+  },
   blocks: [
     {
       kind: 'note',

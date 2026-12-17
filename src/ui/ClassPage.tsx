@@ -9,6 +9,8 @@ import { IndexContext, JumpContext, jumpTo } from './PracticeRecall'
 import { GoDeeper } from './GoDeeper'
 import { useDeeper } from './deeperState'
 import { SectionTestCard } from './SectionTestCard'
+import { WhyCard } from './WhyCard'
+import { whyKey } from '../core/whyIntro'
 import { setClassOrigin } from './classOrigin'
 import { Menu, type MenuItem } from './Menu'
 import { openPracticeBook, useLab } from './store'
@@ -172,6 +174,7 @@ export function ClassPage({ base }: { base: BookEngine }) {
         </header>
         <div className="ps-fill max-w-7xl mx-auto px-3 py-2">
           <div className="ps-section">
+            {current?.section.why && <WhyCard key={whyKey(current.section)} why={current.section.why} storeKey={whyKey(current.section)} defaultFolded foldedShows="problem" />}
             <section ref={grid} className="ps-grid" data-theory={theory && current ? 'on' : 'off'} style={{ '--ps-split': split } as CSSProperties}>
               {theory && current && <SplitHandle grid={grid} split={split} onSplit={setSplit} />}
               <StepHeader title={index >= count && testSection ? 'Class test' : 'Class tasks'} noCount={index >= count && !!testSection} index={index} tasks={tasks} solved={solved} onTask={to} nav={nav} />
