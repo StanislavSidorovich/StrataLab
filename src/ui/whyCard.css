@@ -46,3 +46,4 @@
 .why-trap { padding: 6px 8px; border-radius: 6px; background: var(--warn-soft); color: var(--text); }
 .why-trap .why-label { color: var(--warn-text); }
 .why-trap .why-p { margin-top: 2px; }
+.why-builds { color: var(--muted); font-style: italic; }

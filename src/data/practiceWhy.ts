@@ -35,6 +35,8 @@ export interface WhyStrip {
 export interface WhyIntro {
   /** the title line of the card, e.g. `Why: filter rows` */
   title: string
+  /** one short line: what the section builds on ("Start here" for the first) */
+  buildsOn: string
   problem: string
   atWork: string
   strip: WhyStrip

@@ -7,6 +7,7 @@ export const CONSTRAINTS: PracticeSection = {
   coverage: { percent: 90, note: 'All constraint topics of lessons 11 and 12 except adding a CHECK or FOREIGN KEY with ALTER TABLE (Lab can\'t enforce it yet).' },
   why: {
     title: 'Why this topic: rules the database enforces',
+    buildsOn: 'Builds on 5: INSERT, UPDATE and DELETE; now rules that refuse the bad changes.',
     problem: 'Someone types a book with 0 pages, or a second shelf called A1. You can ask every program to check for that, and one day a program forgets. A constraint is a rule written once in the table: the database itself refuses any row that breaks it.',
     atWork: 'Constraints are the quality gate of real databases: no duplicate customers, no negative prices, no order for a customer who does not exist.',
     strip: {

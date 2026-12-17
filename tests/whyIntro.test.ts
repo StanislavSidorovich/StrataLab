@@ -22,10 +22,11 @@ describe('why cards: texts', () => {
   })
   it.each(withWhy.map((s) => [s.n, s] as const))('section %i: short, filled in, no em dash, shows 2 to 4 result rows', (_n, s) => {
     const w = s.why!
-    for (const text of [w.title, w.problem, w.atWork, w.trap, ...w.inside, w.strip.note ?? '']) {
+    for (const text of [w.title, w.buildsOn, w.problem, w.atWork, w.trap, ...w.inside, w.strip.note ?? '']) {
       expect(text).not.toMatch(/[—–]/)
     }
     expect(w.problem.length).toBeGreaterThan(40)
+    expect(w.buildsOn.length).toBeLessThan(90)
     expect(w.inside.length).toBeGreaterThanOrEqual(3)
     expect(w.inside.length).toBeLessThanOrEqual(4)
     const o = w.strip.output

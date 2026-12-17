@@ -32,6 +32,7 @@ export const PROCEDURES: PracticeSection = {
   coverage: { percent: 95, note: 'All lesson 12 procedure and trigger topics except trigger firing order, sp_settriggerorder (Lab can\'t run it yet).' },
   why: {
     title: 'Why this topic: save SQL in the database',
+    buildsOn: 'Builds on 1 to 6: queries and changes; now SQL saved in the database.',
     problem: 'The librarian asks for the same report every day: "What has member 3 borrowed?" A stored procedure is a named piece of SQL saved in the database: you call it with `EXEC` and a value, instead of pasting the query again. A trigger is a procedure that the database runs by itself when rows are inserted, updated or deleted.',
     atWork: 'Procedures are the saved reports and actions that an application calls ("lend this book"). Triggers do the rest quietly: a change log of who edited what, blocking bad data, keeping a total up to date.',
     strip: {

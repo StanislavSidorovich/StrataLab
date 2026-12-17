@@ -7,6 +7,7 @@ export const JOINS: PracticeSection = {
   coverage: { percent: 100, note: 'All join topics of lessons 9 and 10: INNER, LEFT, RIGHT, FULL OUTER, CROSS and self joins, the comma form, ON against WHERE, "both X and Y".' },
   why: {
     title: 'Why this topic: put two tables together',
+    buildsOn: 'Builds on 1: SELECT and WHERE on one table; now two tables.',
     problem: 'A loan holds only a book number, and a book holds only an author number. To print "The Salt Road by Clara Mendes" you must join the tables: glue together the rows whose numbers match.',
     atWork: 'Data is split into tables on purpose (orders, customers, products), so almost every real report joins them back together.',
     strip: {

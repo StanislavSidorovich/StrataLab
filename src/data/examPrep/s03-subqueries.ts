@@ -7,6 +7,7 @@ export const SUBQUERIES: PracticeSection = {
   coverage: { percent: 100, note: 'All lesson 10 subquery topics: IN, EXISTS, ANY, ALL, correlated ones, in FROM and in SELECT, "every" by two NOTs, TOP WITH TIES.' },
   why: {
     title: 'Why this topic: a query inside a query',
+    buildsOn: 'Builds on 1 and 2: a query that returns rows; now one query inside another.',
     problem: 'Which books were written by Swedish authors? The books table does not know any country; only the authors table does. A subquery is a query written inside another one: the inner query finds the author numbers, the outer query uses them as a list.',
     atWork: 'Comparing a row with a total or a list is everywhere: customers who spend more than the average, products that were never sold, orders from a list of regions.',
     strip: {

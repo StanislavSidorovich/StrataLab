@@ -73,6 +73,7 @@ export function WhyCard({ why, storeKey, defaultFolded = false, foldedShows = 't
       )}
       {!hidden && (
         <div className="why-body">
+          <p className="why-p why-builds" data-testid="why-builds">{why.buildsOn}</p>
           <p className="why-p" data-testid="why-problem">
             <b>The problem. </b>
             <Prose text={why.problem} />

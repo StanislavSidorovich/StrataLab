@@ -7,6 +7,7 @@ export const SELECT_NULL: PracticeSection = {
   coverage: { percent: 100, note: 'All lesson 9 selection topics: SELECT, WHERE, AND / OR, DISTINCT, LIKE, NULL, dates, UNION, INTERSECT, EXCEPT.' },
   why: {
     title: 'Why this topic: pick the rows you need',
+    buildsOn: 'Start here: no SQL needed.',
     problem: 'The library keeps 16 books in one table. The librarian asks: "Which Crime books are short enough to read in a weekend?" You need a way to ask for only some columns and only some rows, and to say what to do when a value is missing. A missing value is called NULL (one book has no genre).',
     atWork: 'Every report, dashboard and data export starts with a SELECT: take the rows a manager asked for, hide the rest, and make sure blanks do not drop out of the answer without anyone noticing.',
     strip: {

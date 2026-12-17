@@ -7,6 +7,7 @@ export const CHANGE: PracticeSection = {
   coverage: { percent: 95, note: 'All lesson 11 data changes. Lab differs from SQL Server in two places: after an error inside a transaction, and it does not require SET IDENTITY_INSERT.' },
   why: {
     title: 'Why this topic: change the data safely',
+    buildsOn: 'Builds on 1: WHERE picks rows to read; now the same WHERE picks rows to change.',
     problem: 'A member joins, a book comes back, a member leaves: the data must change too. INSERT adds rows, UPDATE changes values, DELETE removes rows. A wrong change is hard to see afterwards, so you must say exactly which rows it touches.',
     atWork: 'Every app that saves something does this: a sign-up form is an INSERT, "edit profile" an UPDATE, "close my account" a DELETE. Analysts also fix data in bulk, inside a transaction (a group of changes that can be undone together).',
     strip: {

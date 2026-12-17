@@ -7,6 +7,7 @@ export const GROUP_BY: PracticeSection = {
   coverage: { percent: 100, note: 'All of this section\'s topics from lessons 10 and 11: COUNT, SUM, MIN, AVG, GROUP BY, HAVING, a maximum with ties. COUNT(DISTINCT) is in section 8.' },
   why: {
     title: 'Why this topic: one summary row per group',
+    buildsOn: 'Builds on 1 and 2: SELECT, WHERE and JOIN; now one summary row per group.',
     problem: 'How many books has each member borrowed? Counting 24 loans by hand is slow, and nobody wants 24 rows. GROUP BY puts the rows into one pile per member, and COUNT, SUM or AVG sums up each pile into one row.',
     atWork: 'Every summary table and chart is a GROUP BY: sales per month, tickets per agent, average score per course.',
     strip: {

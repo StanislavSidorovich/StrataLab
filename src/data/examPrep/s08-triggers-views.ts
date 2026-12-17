@@ -23,6 +23,7 @@ export const TRIGGERS_VIEWS: PracticeSection = {
   coverage: { percent: 90, note: 'Lesson 13: the trigger patterns, cursors, views and WITH, now also changing data through a view, INSTEAD OF triggers on views, recursive triggers (RECURSIVE_TRIGGERS ON) and case-insensitive text. Left: TRIGGER_NESTLEVEL with an argument, ALTER DATABASE options other than RECURSIVE_TRIGGERS, sp_settriggerorder.' },
   why: {
     title: 'Why this topic: automatic rules and saved queries',
+    buildsOn: 'Builds on 7: procedures and triggers; now INSTEAD OF, cursors and views.',
     problem: 'A book can\'t be lent twice. Checking it in every query is easy to forget; a trigger is a rule the database checks by itself, whoever writes the INSERT. This section goes further: triggers that replace the action (INSTEAD OF), cursors that walk through rows one at a time, and views. A view is a saved query that you use like a table.',
     atWork: 'Triggers: a change log, blocking bad data, keeping totals up to date. Views: a simple, safe "table" for a report or an app, which shows only the columns and rows it needs and is always current.',
     strip: {
