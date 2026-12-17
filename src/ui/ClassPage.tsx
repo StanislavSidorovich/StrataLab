@@ -144,7 +144,7 @@ export function ClassPage({ base }: { base: BookEngine }) {
     <MenuContext.Provider value={openMenu}>
     <JumpContext.Provider value={jump}>
     <div className="absolute inset-0 z-30 flex min-w-0" style={{ background: 'var(--bg)' }} data-testid="class-practice">
-      <div ref={main} data-practice-scroll className="work-centre flex-1 min-w-0 overflow-y-auto flex flex-col">
+      <div ref={main} data-practice-scroll className="work-centre relative flex-1 min-w-0 overflow-y-auto flex flex-col">
         <header className="practice-head sticky top-0 z-20 px-4 py-2 flex items-center gap-2 flex-wrap" style={{ background: 'var(--panel)', borderBottom: '1px solid var(--line)' }}>
           <div className="min-w-0">
             <h1 className="m-0 text-base font-semibold">Class practice</h1>

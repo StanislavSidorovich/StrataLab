@@ -2310,7 +2310,7 @@ function Page() {
         </label>
         <RecallSearch id="rail" up />
       </PracticeNav>
-      <div ref={main} data-practice-scroll className={`work-centre flex-1 min-w-0 overflow-y-auto${stepping ? ' flex flex-col' : ''}`}>
+      <div ref={main} data-practice-scroll className={`work-centre relative flex-1 min-w-0 overflow-y-auto${stepping ? ' flex flex-col' : ''}`}>
         <header ref={head} className="practice-head sticky top-0 z-20 px-4 py-2 flex items-center gap-2 flex-wrap" style={{ background: 'var(--panel)', borderBottom: '1px solid var(--line)' }}>
           {inTopic ? (
             // a section: the same row in both views (the switch, the section, how much of it is solved), so the header never jumps
