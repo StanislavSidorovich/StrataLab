@@ -41,6 +41,8 @@ const context = await browser.newContext({ viewport: { width: W, height: H }, lo
 await context.addInitScript(overlay)
 await context.route('**/__tour/*', (route) => route.fulfill({ path: join(QUIZ_DIR, new URL(route.request().url()).pathname.split('/').pop()), contentType: 'image/jpeg' }))
 const page = await context.newPage()
+// "Solution" asks confirm(); Playwright dismisses a dialog by default, which cancelled it
+page.on('dialog', (d) => d.accept())
 
 const steps = []
 const chapters = []
@@ -87,6 +89,27 @@ async function intoView(loc, block = 'center') {
   if (moved) await sleep(250)
   return el
 }
+/**
+ * The editor of a task cell mounts lazily (IntersectionObserver, 600 px margin) and the task panel scrolls on its own,
+ * so below the fold there is no `.cm-editor` yet. Scrolls the panel down in small steps until the editor exists.
+ */
+async function mountEditor(cell) {
+  const ed = cell.locator('.cm-editor').first()
+  for (let i = 0; i < 20; i++) {
+    if (await ed.count()) return ed
+    await cell.evaluate((node) => {
+      let p = node
+      while (p && p !== document.body) {
+        const o = getComputedStyle(p).overflowY
+        if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight + 4) p.scrollBy({ top: 400, behavior: 'instant' })
+        p = p.parentElement
+      }
+    })
+    await sleep(250)
+  }
+  await ed.waitFor({ state: 'attached', timeout: 20000 }) // loud failure with the step name
+  return ed
+}
 const pct = (b) => ({ x: +(b.x / W * 100).toFixed(2), y: +(b.y / H * 100).toFixed(2), w: +(b.width / W * 100).toFixed(2), h: +(b.height / H * 100).toFixed(2) })
 
 /**
@@ -116,7 +139,9 @@ async function step(kind, caption, opts = {}) {
         extra.edit = { old: opts.edit.old, neu: opts.edit.neu }
       } else box = await el.boundingBox()
       if (opts.pad) box = { x: box.x - opts.pad, y: box.y - opts.pad, width: box.width + 2 * opts.pad, height: box.height + 2 * opts.pad }
-      const x0 = Math.max(0, box.x), y0 = Math.max(0, box.y), x1 = Math.min(W, box.x + box.width), y1 = Math.min(H, box.y + box.height)
+      // opts.clip: the box stops at the top of this element (the sticky Run / Check bar covers the lower part of an editor taller than the panel)
+      const lim = opts.clip ? await opts.clip.boundingBox() : null
+      const x0 = Math.max(0, box.x), y0 = Math.max(0, box.y), x1 = Math.min(W, box.x + box.width), y1 = Math.min(H, box.y + box.height, lim ? lim.y - 4 : H)
       box = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }
     } else if (opts.before) await opts.before()
     const n = steps.length + 1
@@ -193,9 +218,10 @@ try {
     await step('click', 'A trigger task: stuck? Open the hint', { target: hint, act: click(hint), settle: 600 })
     const sol = task().getByRole('button', { name: 'Solution' })
     await step('click', 'Still stuck? Show the solution', { target: sol, act: click(sol), settle: 900 })
-    await step('look', 'The solution is the full query, ready to read and compare', { target: task().locator('.cm-editor').first(), view: 'center', pad: 4, dwell: 3.4 })
+    const solEditor = await mountEditor(task())
+    await step('look', 'The solution is the full query, ready to read and compare', { target: solEditor, view: 'start', pad: 4, clip: task().getByRole('button', { name: 'Run', exact: true }), dwell: 3.4 })
     const gd = page.getByTestId('go-deeper-toggle').first()
-    await step('look', 'Go deeper: a short lesson on the hard topic, step by step', { target: gd, view: 'start', pad: 6, note: 'Hard topics come with a few minutes of lesson and examples you can run', dwell: 3.4 })
+    await step('look', 'Go deeper: a short lesson on the hard topic, step by step', { target: gd, view: 'center', pad: 6, note: 'Hard topics come with a few minutes of lesson and examples you can run', dwell: 3.4 })
   }
 
   // ================= 3 Before the exam =================
