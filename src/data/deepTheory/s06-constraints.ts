@@ -16,7 +16,7 @@ export const DEEP_CONSTRAINTS: DeepSection = {
       example: {
         id: 'dt-constraints-check',
         title: 'A CHECK says no',
-        sql: "INSERT INTO exam.books (title, author_id, pages, price) VALUES (N'Empty Book', 1, 0, 5.00);\nSELECT COUNT(*) AS books FROM exam.books;",
+        sql: "INSERT INTO books (title, author_id, pages, price) VALUES (N'Empty Book', 1, 0, 5.00);\nSELECT COUNT(*) AS books FROM books;",
         expect: { rows: [[16]], error: 'Msg 547' },
         sees: 'A book of 0 pages breaks `CHECK (pages > 0)`. The error is Msg 547 and the table still has 16 books.',
       },
@@ -32,7 +32,7 @@ export const DEEP_CONSTRAINTS: DeepSection = {
       example: {
         id: 'dt-constraints-check-null',
         title: 'A NULL fine passes the CHECK',
-        sql: "INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on, fine) VALUES (1, 1, '2026-07-01', '2026-07-15', NULL);\nSELECT COUNT(*) AS loans_without_fine FROM exam.loans WHERE fine IS NULL;",
+        sql: "INSERT INTO loans (book_id, member_id, loaned_at, due_on, fine) VALUES (1, 1, '2026-07-01', '2026-07-15', NULL);\nSELECT COUNT(*) AS loans_without_fine FROM loans WHERE fine IS NULL;",
         expect: { rows: [[20]] },
         sees: 'No error. 19 loans had no fine, now there are 20.',
       },
@@ -59,10 +59,10 @@ export const DEEP_CONSTRAINTS: DeepSection = {
         caption: 'book 7: its loans and reviews',
         columns: ['loans', 'reviews'],
         rows: [[3, 3]],
-        query: 'SELECT (SELECT COUNT(*) FROM exam.loans WHERE book_id = 7) AS loans, (SELECT COUNT(*) FROM exam.reviews WHERE book_id = 7) AS reviews',
+        query: 'SELECT (SELECT COUNT(*) FROM loans WHERE book_id = 7) AS loans, (SELECT COUNT(*) FROM reviews WHERE book_id = 7) AS reviews',
       },
       after: {
-        caption: 'after DELETE FROM exam.books WHERE book_id = 7',
+        caption: 'after DELETE FROM books WHERE book_id = 7',
         columns: ['loans', 'reviews'],
         rows: [[0, 0]],
         fromExample: true,
@@ -70,7 +70,7 @@ export const DEEP_CONSTRAINTS: DeepSection = {
       example: {
         id: 'dt-constraints-cascade',
         title: 'Delete a book, its loans and reviews follow',
-        sql: 'DELETE FROM exam.books WHERE book_id = 7;\nSELECT (SELECT COUNT(*) FROM exam.loans WHERE book_id = 7) AS loans, (SELECT COUNT(*) FROM exam.reviews WHERE book_id = 7) AS reviews;',
+        sql: 'DELETE FROM books WHERE book_id = 7;\nSELECT (SELECT COUNT(*) FROM loans WHERE book_id = 7) AS loans, (SELECT COUNT(*) FROM reviews WHERE book_id = 7) AS reviews;',
         expect: { rows: [[0, 0]] },
         sees: 'One DELETE, six rows gone: CASCADE did the rest.',
       },
@@ -87,7 +87,7 @@ export const DEEP_CONSTRAINTS: DeepSection = {
       example: {
         id: 'dt-constraints-truncate',
         title: 'DELETE does not restart the numbering',
-        sql: "INSERT INTO exam.log (event) VALUES ('a'), ('b');\nDELETE FROM exam.log;\nINSERT INTO exam.log (event) VALUES ('c');\nSELECT log_id FROM exam.log;",
+        sql: "INSERT INTO log (event) VALUES ('a'), ('b');\nDELETE FROM log;\nINSERT INTO log (event) VALUES ('c');\nSELECT log_id FROM log;",
         expect: { rows: [[3]] },
         sees: 'The log was empty before the last INSERT, yet the new row got 3: DELETE kept counting. After TRUNCATE, SQL Server would give 1.',
       },
@@ -101,11 +101,11 @@ export const DEEP_CONSTRAINTS: DeepSection = {
         'Inline, a constraint sits after one column. A rule over two columns, or a key of two columns, goes at the end of the table, as a table constraint. `ALTER TABLE … ADD CONSTRAINT` adds one to a table that exists; it checks the old rows too.',
         'Careful: Lab does not enforce a CHECK or FOREIGN KEY added by ALTER TABLE, SQL Server does. Practise `ALTER TABLE` in SQL Server.',
       ],
-      code: 'CREATE TABLE exam.holds (\n  hold_id INT IDENTITY(1,1) PRIMARY KEY,\n  book_id INT NOT NULL REFERENCES exam.books (book_id),\n  copies  INT NOT NULL DEFAULT 1 CONSTRAINT CK_holds_copies CHECK (copies BETWEEN 1 AND 3)\n);',
+      code: 'CREATE TABLE dbo.holds (\n  hold_id INT IDENTITY(1,1) PRIMARY KEY,\n  book_id INT NOT NULL REFERENCES dbo.books (book_id),\n  copies  INT NOT NULL DEFAULT 1 CONSTRAINT CK_holds_copies CHECK (copies BETWEEN 1 AND 3)\n);',
       example: {
         id: 'dt-constraints-create',
         title: 'A table with defaults',
-        sql: "CREATE TABLE exam.holds (\n  hold_id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_holds PRIMARY KEY,\n  book_id INT NOT NULL CONSTRAINT FK_holds_books REFERENCES exam.books (book_id),\n  held_on DATE NOT NULL CONSTRAINT DF_holds_date DEFAULT '2026-07-01',\n  copies INT NOT NULL CONSTRAINT DF_holds_copies DEFAULT 1 CONSTRAINT CK_holds_copies CHECK (copies BETWEEN 1 AND 3)\n);\nINSERT INTO exam.holds (book_id) VALUES (1);\nSELECT hold_id, book_id, held_on, copies FROM exam.holds;",
+        sql: "CREATE TABLE dbo.holds (\n  hold_id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_holds PRIMARY KEY,\n  book_id INT NOT NULL CONSTRAINT FK_holds_books REFERENCES dbo.books (book_id),\n  held_on DATE NOT NULL CONSTRAINT DF_holds_date DEFAULT '2026-07-01',\n  copies INT NOT NULL CONSTRAINT DF_holds_copies DEFAULT 1 CONSTRAINT CK_holds_copies CHECK (copies BETWEEN 1 AND 3)\n);\nINSERT INTO holds (book_id) VALUES (1);\nSELECT hold_id, book_id, held_on, copies FROM holds;",
         expect: { rows: [[1, 1, '2026-07-01', 1]] },
         sees: 'The INSERT gave only `book_id`. The id came from IDENTITY, the date and the number of copies from their DEFAULTs.',
       },

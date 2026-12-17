@@ -293,19 +293,19 @@
       },
       "options": [
         {
-          "text": "SELECT genre FROM exam.books WHERE published_year > 2000 ORDER BY genre;",
+          "text": "SELECT genre FROM books WHERE published_year > 2000 ORDER BY genre;",
           "why": "This keeps duplicate genres and includes `NULL` genres."
         },
         {
-          "text": "SELECT DISTINCT genre FROM exam.books WHERE published_year > 2000 ORDER BY genre;",
+          "text": "SELECT DISTINCT genre FROM books WHERE published_year > 2000 ORDER BY genre;",
           "why": "`DISTINCT` still keeps `NULL` as one row in the result."
         },
         {
-          "text": "SELECT DISTINCT genre FROM exam.books WHERE published_year > 2000 AND genre <> NULL ORDER BY genre;",
+          "text": "SELECT DISTINCT genre FROM books WHERE published_year > 2000 AND genre <> NULL ORDER BY genre;",
           "why": "`genre <> NULL` evaluates to `UNKNOWN`, so all rows are filtered out."
         },
         {
-          "text": "SELECT DISTINCT genre FROM exam.books WHERE published_year > 2000 AND genre IS NOT NULL ORDER BY genre;",
+          "text": "SELECT DISTINCT genre FROM books WHERE published_year > 2000 AND genre IS NOT NULL ORDER BY genre;",
           "right": true,
           "why": "`DISTINCT` removes duplicates, `IS NOT NULL` removes missing genres, and `ORDER BY` sorts ascending."
         }
@@ -727,20 +727,20 @@
       },
       "options": [
         {
-          "text": "SELECT r1.member_id FROM exam.reviews r1 JOIN exam.reviews r2 ON r1.member_id = r2.member_id WHERE r1.book_id = 1 AND r2.book_id = 9;",
+          "text": "SELECT r1.member_id FROM reviews r1 JOIN reviews r2 ON r1.member_id = r2.member_id WHERE r1.book_id = 1 AND r2.book_id = 9;",
           "right": true,
-          "why": "Joining two aliases of `exam.reviews` on `member_id` lets one row match book 1 and the other match book 2."
+          "why": "Joining two aliases of `reviews` on `member_id` lets one row match book 1 and the other match book 2."
         },
         {
-          "text": "SELECT member_id FROM exam.reviews WHERE book_id = 1 AND book_id = 9;",
+          "text": "SELECT member_id FROM reviews WHERE book_id = 1 AND book_id = 9;",
           "why": "A single row cannot have `book_id = 1` and `book_id = 9` at the same time."
         },
         {
-          "text": "SELECT DISTINCT member_id FROM exam.reviews WHERE book_id IN (1, 9);",
+          "text": "SELECT DISTINCT member_id FROM reviews WHERE book_id IN (1, 9);",
           "why": "`IN (1, 9)` is `OR` and returns members who reviewed either book."
         },
         {
-          "text": "SELECT member_id FROM exam.reviews WHERE book_id = 1 OR book_id = 9;",
+          "text": "SELECT member_id FROM reviews WHERE book_id = 1 OR book_id = 9;",
           "why": "`OR` returns members who reviewed at least one of the two books."
         }
       ],
@@ -817,27 +817,27 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Which query returns `book_id`s of books that have been loaned (`exam.loans`) but have NEVER been reviewed (`exam.reviews`)?",
+      "stem": "Which query returns `book_id`s of books that have been loaned (`loans`) but have NEVER been reviewed (`reviews`)?",
       "sql": {
         "dataset": "library",
         "options": true
       },
       "options": [
         {
-          "text": "SELECT book_id FROM exam.reviews INTERSECT SELECT book_id FROM exam.loans;",
+          "text": "SELECT book_id FROM reviews INTERSECT SELECT book_id FROM loans;",
           "why": "`INTERSECT` finds books that were both reviewed and loaned."
         },
         {
-          "text": "SELECT book_id FROM exam.reviews UNION SELECT book_id FROM exam.loans;",
+          "text": "SELECT book_id FROM reviews UNION SELECT book_id FROM loans;",
           "why": "`UNION` returns books that were reviewed or loaned."
         },
         {
-          "text": "SELECT book_id FROM exam.loans EXCEPT SELECT book_id FROM exam.reviews;",
+          "text": "SELECT book_id FROM loans EXCEPT SELECT book_id FROM reviews;",
           "why": "`A EXCEPT B` keeps rows of `A` (loaned) that are not in `B` (reviewed).",
           "right": true
         },
         {
-          "text": "SELECT book_id FROM exam.reviews EXCEPT SELECT book_id FROM exam.loans;",
+          "text": "SELECT book_id FROM reviews EXCEPT SELECT book_id FROM loans;",
           "why": "This reverses the sets: reviewed books that were never loaned (an empty result with this data)."
         }
       ],
@@ -945,7 +945,7 @@
       "kind": "mcq",
       "level": "basic",
       "calc": true,
-      "stem": "Table `members` has 11 rows and table `shelves` has 5 rows. How many rows does `SELECT * FROM exam.members CROSS JOIN exam.shelves` return?",
+      "stem": "Table `members` has 11 rows and table `shelves` has 5 rows. How many rows does `SELECT * FROM members CROSS JOIN shelves` return?",
       "options": [
         {
           "text": "16 rows",
@@ -1007,7 +1007,7 @@
       "kind": "mcq",
       "level": "core",
       "calc": true,
-      "stem": "Table `authors` has 8 rows and `books` has 16 rows (every book has exactly one author, and one author has no book yet). How many rows does `SELECT a.full_name, b.title FROM exam.authors a JOIN exam.books b ON a.author_id = b.author_id` return?",
+      "stem": "Table `authors` has 8 rows and `books` has 16 rows (every book has exactly one author, and one author has no book yet). How many rows does `SELECT a.full_name, b.title FROM authors a JOIN books b ON a.author_id = b.author_id` return?",
       "options": [
         {
           "text": "8 rows",
@@ -1038,28 +1038,28 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Which query lists distinct titles of books (`exam.books`) that have been loaned (`exam.loans`) by a member living in `'Lisbon'` (`exam.members`)?",
+      "stem": "Which query lists distinct titles of books (`books`) that have been loaned (`loans`) by a member living in `'Lisbon'` (`members`)?",
       "sql": {
         "dataset": "library",
         "options": true
       },
       "options": [
         {
-          "text": "SELECT b.title FROM exam.books b JOIN exam.loans l ON b.book_id = l.book_id JOIN exam.members m ON l.member_id = m.member_id WHERE m.city = 'Lisbon';",
+          "text": "SELECT b.title FROM books b JOIN loans l ON b.book_id = l.book_id JOIN members m ON l.member_id = m.member_id WHERE m.city = 'Lisbon';",
           "why": "Without `DISTINCT`, a book loaned multiple times by Lisbon members appears multiple times."
         },
         {
-          "text": "SELECT DISTINCT b.title FROM exam.books b CROSS JOIN exam.loans l JOIN exam.members m ON l.member_id = m.member_id WHERE m.city = 'Lisbon';",
+          "text": "SELECT DISTINCT b.title FROM books b CROSS JOIN loans l JOIN members m ON l.member_id = m.member_id WHERE m.city = 'Lisbon';",
           "why": "`CROSS JOIN` pairs every book with every loan, returning wrong titles."
         },
         {
-          "text": "SELECT DISTINCT b.title FROM exam.books b JOIN exam.loans l ON b.book_id = l.book_id JOIN exam.members m ON l.member_id = m.member_id WHERE m.city = 'Lisbon';",
+          "text": "SELECT DISTINCT b.title FROM books b JOIN loans l ON b.book_id = l.book_id JOIN members m ON l.member_id = m.member_id WHERE m.city = 'Lisbon';",
           "right": true,
           "why": "Chaining `JOIN`s on `book_id` and `member_id`, filtering `m.city = 'Lisbon'`, and using `DISTINCT` returns each matching book title once."
         },
         {
-          "text": "SELECT DISTINCT b.title FROM exam.books b JOIN exam.members m ON b.book_id = m.member_id WHERE m.city = 'Lisbon';",
-          "why": "`book_id` cannot be joined directly to `member_id`; `exam.loans` connects them."
+          "text": "SELECT DISTINCT b.title FROM books b JOIN members m ON b.book_id = m.member_id WHERE m.city = 'Lisbon';",
+          "why": "`book_id` cannot be joined directly to `member_id`; `loans` connects them."
         }
       ],
       "why": "Joining `books -> loans -> members` with `DISTINCT` and `WHERE m.city = 'Lisbon'` finds each matching book once.",
@@ -1073,7 +1073,7 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "In `SELECT a.full_name, b.book_id FROM exam.authors a LEFT JOIN exam.books b ON a.author_id = b.author_id`, what appears in `b.book_id` for an author with no book?",
+      "stem": "In `SELECT a.full_name, b.book_id FROM authors a LEFT JOIN books b ON a.author_id = b.author_id`, what appears in `b.book_id` for an author with no book?",
       "options": [
         {
           "text": "The row is omitted from the result",
@@ -1104,27 +1104,27 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Which query uses the anti-join pattern to find shelves (`exam.shelves`) that currently hold NO books (`exam.books`)?",
+      "stem": "Which query uses the anti-join pattern to find shelves (`shelves`) that currently hold NO books (`books`)?",
       "sql": {
         "dataset": "library",
         "options": true
       },
       "options": [
         {
-          "text": "SELECT s.shelf_id, s.label FROM exam.shelves s LEFT JOIN exam.books b ON s.shelf_id = b.shelf_id WHERE b.book_id IS NULL;",
+          "text": "SELECT s.shelf_id, s.label FROM shelves s LEFT JOIN books b ON s.shelf_id = b.shelf_id WHERE b.book_id IS NULL;",
           "right": true,
           "why": "`LEFT JOIN` keeps all shelves, and `WHERE b.book_id IS NULL` filters to shelves with no matching book."
         },
         {
-          "text": "SELECT s.shelf_id, s.label FROM exam.shelves s JOIN exam.books b ON s.shelf_id = b.shelf_id WHERE b.book_id IS NULL;",
+          "text": "SELECT s.shelf_id, s.label FROM shelves s JOIN books b ON s.shelf_id = b.shelf_id WHERE b.book_id IS NULL;",
           "why": "An inner join already drops unmatched shelves, so `b.book_id IS NULL` returns 0 rows."
         },
         {
-          "text": "SELECT s.shelf_id, s.label FROM exam.shelves s LEFT JOIN exam.books b ON s.shelf_id = b.shelf_id WHERE s.shelf_id IS NULL;",
+          "text": "SELECT s.shelf_id, s.label FROM shelves s LEFT JOIN books b ON s.shelf_id = b.shelf_id WHERE s.shelf_id IS NULL;",
           "why": "`s.shelf_id` is the primary key of the preserved left table and is never `NULL`."
         },
         {
-          "text": "SELECT s.shelf_id, s.label FROM exam.shelves s RIGHT JOIN exam.books b ON s.shelf_id = b.shelf_id WHERE b.book_id IS NULL;",
+          "text": "SELECT s.shelf_id, s.label FROM shelves s RIGHT JOIN books b ON s.shelf_id = b.shelf_id WHERE b.book_id IS NULL;",
           "why": "`RIGHT JOIN` preserves `books`, not `shelves`, so unused shelves are dropped."
         }
       ],
@@ -1139,7 +1139,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "`books` has 16 rows and `shelves` has 5. Two books have `shelf_id = NULL`, and shelf `C1` holds no book. How many rows does `exam.books b FULL OUTER JOIN exam.shelves s ON s.shelf_id = b.shelf_id` return?",
+      "stem": "`books` has 16 rows and `shelves` has 5. Two books have `shelf_id = NULL`, and shelf `C1` holds no book. How many rows does `books b FULL OUTER JOIN shelves s ON s.shelf_id = b.shelf_id` return?",
       "options": [
         {
           "text": "16 rows",
@@ -1170,7 +1170,7 @@
       "kind": "mcq",
       "level": "core",
       "calc": true,
-      "stem": "`books` has 16 rows and `shelves` has 5 (two books have `shelf_id = NULL`). How many rows does `exam.shelves s RIGHT JOIN exam.books b ON s.shelf_id = b.shelf_id` return?",
+      "stem": "`books` has 16 rows and `shelves` has 5 (two books have `shelf_id = NULL`). How many rows does `shelves s RIGHT JOIN books b ON s.shelf_id = b.shelf_id` return?",
       "options": [
         {
           "text": "5 rows",
@@ -1202,7 +1202,7 @@
       "level": "exam",
       "calc": true,
       "stem": "The full database has 8 authors. Only 5 of them have a book published in 2020 or later (7 such books in all). How many rows does this query return?",
-      "code": "SELECT a.full_name, COUNT(b.book_id)\nFROM exam.authors a LEFT JOIN exam.books b\n  ON a.author_id = b.author_id\nWHERE b.published_year >= 2020\nGROUP BY a.author_id, a.full_name;",
+      "code": "SELECT a.full_name, COUNT(b.book_id)\nFROM authors a LEFT JOIN books b\n  ON a.author_id = b.author_id\nWHERE b.published_year >= 2020\nGROUP BY a.author_id, a.full_name;",
       "options": [
         {
           "text": "8 rows, with 0 for authors without such a book",
@@ -1233,7 +1233,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "In `SELECT a.full_name, COUNT(*) AS Lines, COUNT(b.book_id) AS Books FROM exam.authors a LEFT JOIN exam.books b ON a.author_id = b.author_id GROUP BY a.author_id, a.full_name`, what does an author with 0 books show?",
+      "stem": "In `SELECT a.full_name, COUNT(*) AS Lines, COUNT(b.book_id) AS Books FROM authors a LEFT JOIN books b ON a.author_id = b.author_id GROUP BY a.author_id, a.full_name`, what does an author with 0 books show?",
       "options": [
         {
           "text": "`Lines = 1, Books = 0`",
@@ -1264,27 +1264,27 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Which query lists EVERY member (`exam.members`) with their number of loans made in 2026 (including `0` for members with no 2026 loans)?",
+      "stem": "Which query lists EVERY member (`members`) with their number of loans made in 2026 (including `0` for members with no 2026 loans)?",
       "sql": {
         "dataset": "library",
         "options": true
       },
       "options": [
         {
-          "text": "SELECT m.member_id, m.full_name, COUNT(l.loan_id) AS loans_2026 FROM exam.members m LEFT JOIN exam.loans l ON m.member_id = l.member_id WHERE YEAR(l.loaned_at) = 2026 GROUP BY m.member_id, m.full_name;",
+          "text": "SELECT m.member_id, m.full_name, COUNT(l.loan_id) AS loans_2026 FROM members m LEFT JOIN loans l ON m.member_id = l.member_id WHERE YEAR(l.loaned_at) = 2026 GROUP BY m.member_id, m.full_name;",
           "why": "Putting `YEAR(l.loaned_at) = 2026` in `WHERE` drops members who have no 2026 loans."
         },
         {
-          "text": "SELECT m.member_id, m.full_name, COUNT(l.loan_id) AS loans_2026 FROM exam.members m LEFT JOIN exam.loans l ON m.member_id = l.member_id AND YEAR(l.loaned_at) = 2026 GROUP BY m.member_id, m.full_name;",
+          "text": "SELECT m.member_id, m.full_name, COUNT(l.loan_id) AS loans_2026 FROM members m LEFT JOIN loans l ON m.member_id = l.member_id AND YEAR(l.loaned_at) = 2026 GROUP BY m.member_id, m.full_name;",
           "right": true,
           "why": "Filtering the optional `loans` table in `ON` preserves all members, and `COUNT(l.loan_id)` gives `0` when unmatched."
         },
         {
-          "text": "SELECT m.member_id, m.full_name, COUNT(*) AS loans_2026 FROM exam.members m LEFT JOIN exam.loans l ON m.member_id = l.member_id AND YEAR(l.loaned_at) = 2026 GROUP BY m.member_id, m.full_name;",
+          "text": "SELECT m.member_id, m.full_name, COUNT(*) AS loans_2026 FROM members m LEFT JOIN loans l ON m.member_id = l.member_id AND YEAR(l.loaned_at) = 2026 GROUP BY m.member_id, m.full_name;",
           "why": "`COUNT(*)` counts the `NULL`-padded row as `1` instead of `0` for members with no 2026 loans."
         },
         {
-          "text": "SELECT m.member_id, m.full_name, COUNT(l.loan_id) AS loans_2026 FROM exam.members m JOIN exam.loans l ON m.member_id = l.member_id AND YEAR(l.loaned_at) = 2026 GROUP BY m.member_id, m.full_name;",
+          "text": "SELECT m.member_id, m.full_name, COUNT(l.loan_id) AS loans_2026 FROM members m JOIN loans l ON m.member_id = l.member_id AND YEAR(l.loaned_at) = 2026 GROUP BY m.member_id, m.full_name;",
           "why": "An inner join drops members who never borrowed a book in 2026."
         }
       ],
@@ -1361,27 +1361,27 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Which query using `>= ALL` finds the book(s) with the highest `pages` count in `exam.books`?",
+      "stem": "Which query using `>= ALL` finds the book(s) with the highest `pages` count in `books`?",
       "sql": {
         "dataset": "library",
         "options": true
       },
       "options": [
         {
-          "text": "SELECT book_id, title FROM exam.books WHERE pages >= ALL (SELECT pages FROM exam.books WHERE pages IS NOT NULL);",
+          "text": "SELECT book_id, title FROM books WHERE pages >= ALL (SELECT pages FROM books WHERE pages IS NOT NULL);",
           "right": true,
           "why": "`>= ALL` returns rows whose `pages` is at least as large as every non-NULL `pages` value."
         },
         {
-          "text": "SELECT book_id, title FROM exam.books WHERE pages >= ANY (SELECT pages FROM exam.books WHERE pages IS NOT NULL);",
+          "text": "SELECT book_id, title FROM books WHERE pages >= ANY (SELECT pages FROM books WHERE pages IS NOT NULL);",
           "why": "`>= ANY` matches every book whose `pages` is at least the minimum (all books)."
         },
         {
-          "text": "SELECT book_id, title FROM exam.books WHERE pages > ALL (SELECT pages FROM exam.books WHERE pages IS NOT NULL);",
+          "text": "SELECT book_id, title FROM books WHERE pages > ALL (SELECT pages FROM books WHERE pages IS NOT NULL);",
           "why": "No book has `pages` strictly greater than itself, so `> ALL` returns 0 rows."
         },
         {
-          "text": "SELECT book_id, title FROM exam.books WHERE pages < ALL (SELECT pages FROM exam.books WHERE pages IS NOT NULL);",
+          "text": "SELECT book_id, title FROM books WHERE pages < ALL (SELECT pages FROM books WHERE pages IS NOT NULL);",
           "why": "`< ALL` also returns 0 rows because no book has fewer pages than itself."
         }
       ],
@@ -1396,7 +1396,7 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Are `SELECT A.author_id, A.full_name FROM exam.authors A WHERE A.author_id IN (SELECT B.author_id FROM exam.books B ...)` and `SELECT DISTINCT A.author_id, A.full_name FROM exam.authors A, exam.books B ... WHERE A.author_id = B.author_id ...` equivalent?",
+      "stem": "Are `SELECT A.author_id, A.full_name FROM authors A WHERE A.author_id IN (SELECT B.author_id FROM books B ...)` and `SELECT DISTINCT A.author_id, A.full_name FROM authors A, books B ... WHERE A.author_id = B.author_id ...` equivalent?",
       "options": [
         {
           "text": "No: the `IN` subquery returns duplicates for authors with several books",
@@ -1458,7 +1458,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "In SQL Server, `books.pages` is an `INT` column. The average of all 16 page counts is mathematically `270.625`. What does `SELECT AVG(pages) FROM exam.books` return?",
+      "stem": "In SQL Server, `books.pages` is an `INT` column. The average of all 16 page counts is mathematically `270.625`. What does `SELECT AVG(pages) FROM books` return?",
       "options": [
         {
           "text": "`270.625`",
@@ -1551,27 +1551,27 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Which query returns `author_id`s of authors who have written more than 1 book (`exam.books`) with `pages > 200`?",
+      "stem": "Which query returns `author_id`s of authors who have written more than 1 book (`books`) with `pages > 200`?",
       "sql": {
         "dataset": "library",
         "options": true
       },
       "options": [
         {
-          "text": "SELECT author_id FROM exam.books GROUP BY author_id HAVING COUNT(*) > 1 AND pages > 200;",
+          "text": "SELECT author_id FROM books GROUP BY author_id HAVING COUNT(*) > 1 AND pages > 200;",
           "why": "`pages` is neither in `GROUP BY` nor aggregated, so it cannot be used in `HAVING`."
         },
         {
-          "text": "SELECT author_id FROM exam.books WHERE pages > 200 AND COUNT(*) > 1 GROUP BY author_id;",
+          "text": "SELECT author_id FROM books WHERE pages > 200 AND COUNT(*) > 1 GROUP BY author_id;",
           "why": "`COUNT(*)` is an aggregate function and is not allowed in `WHERE`."
         },
         {
-          "text": "SELECT author_id FROM exam.books WHERE pages > 200 GROUP BY author_id HAVING COUNT(*) > 1;",
+          "text": "SELECT author_id FROM books WHERE pages > 200 GROUP BY author_id HAVING COUNT(*) > 1;",
           "right": true,
           "why": "`WHERE pages > 200` filters books before grouping, and `HAVING COUNT(*) > 1` keeps authors with more than 1 such book."
         },
         {
-          "text": "SELECT DISTINCT author_id FROM exam.books WHERE pages > 200 GROUP BY author_id;",
+          "text": "SELECT DISTINCT author_id FROM books WHERE pages > 200 GROUP BY author_id;",
           "why": "This returns authors with at least 1 book over 200 pages, not more than 1."
         }
       ],
@@ -1586,7 +1586,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "Two authors tie for the most books (3 each). What happens if you run `SELECT TOP 1 A.author_id, A.full_name FROM exam.authors A, exam.books B WHERE A.author_id = B.author_id GROUP BY A.author_id, A.full_name ORDER BY COUNT(*) DESC`?",
+      "stem": "Two authors tie for the most books (3 each). What happens if you run `SELECT TOP 1 A.author_id, A.full_name FROM authors A, books B WHERE A.author_id = B.author_id GROUP BY A.author_id, A.full_name ORDER BY COUNT(*) DESC`?",
       "options": [
         {
           "text": "It returns both tied authors, because `TOP 1` keeps ties by default",
@@ -1620,7 +1620,7 @@
       "stem": "Which `HAVING` clause correctly returns ALL authors who share the maximum number of books?",
       "options": [
         {
-          "text": "`HAVING COUNT(*) >= ALL (SELECT COUNT(*) FROM exam.books GROUP BY author_id)`",
+          "text": "`HAVING COUNT(*) >= ALL (SELECT COUNT(*) FROM books GROUP BY author_id)`",
           "right": true,
           "why": "`>= ALL` keeps every group whose count is greater than or equal to every group's count, preserving ties."
         },
@@ -1629,11 +1629,11 @@
           "why": "SQL Server forbids nesting aggregate functions directly like `MAX(COUNT(*))`."
         },
         {
-          "text": "`HAVING COUNT(*) > ALL (SELECT COUNT(*) FROM exam.books GROUP BY author_id)`",
+          "text": "`HAVING COUNT(*) > ALL (SELECT COUNT(*) FROM books GROUP BY author_id)`",
           "why": "No group is strictly greater than itself, so `> ALL` returns 0 rows."
         },
         {
-          "text": "`HAVING COUNT(*) = (SELECT MAX(book_id) FROM exam.books)`",
+          "text": "`HAVING COUNT(*) = (SELECT MAX(book_id) FROM books)`",
           "why": "Comparing a book count to the maximum `book_id` is meaningless."
         }
       ],
@@ -1648,27 +1648,27 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Which query returns the `author_id`(s) with the most books in `exam.books`, including ties?",
+      "stem": "Which query returns the `author_id`(s) with the most books in `books`, including ties?",
       "sql": {
         "dataset": "library",
         "options": true
       },
       "options": [
         {
-          "text": "SELECT TOP 1 author_id FROM exam.books GROUP BY author_id ORDER BY COUNT(*) DESC;",
+          "text": "SELECT TOP 1 author_id FROM books GROUP BY author_id ORDER BY COUNT(*) DESC;",
           "why": "`TOP 1` without `WITH TIES` drops any second author tied for first."
         },
         {
-          "text": "SELECT TOP 1 WITH TIES author_id FROM exam.books GROUP BY author_id ORDER BY COUNT(*) DESC;",
+          "text": "SELECT TOP 1 WITH TIES author_id FROM books GROUP BY author_id ORDER BY COUNT(*) DESC;",
           "right": true,
           "why": "`TOP 1 WITH TIES` (with `ORDER BY COUNT(*) DESC`) returns all authors tied for the highest count."
         },
         {
-          "text": "SELECT author_id FROM exam.books GROUP BY author_id HAVING COUNT(*) = MAX(COUNT(*));",
+          "text": "SELECT author_id FROM books GROUP BY author_id HAVING COUNT(*) = MAX(COUNT(*));",
           "why": "Nested aggregates `MAX(COUNT(*))` are invalid in SQL Server."
         },
         {
-          "text": "SELECT TOP 1 WITH TIES author_id FROM exam.books GROUP BY author_id;",
+          "text": "SELECT TOP 1 WITH TIES author_id FROM books GROUP BY author_id;",
           "why": "`WITH TIES` requires an `ORDER BY` clause."
         }
       ],
@@ -1683,8 +1683,8 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "`exam.shelves` has 5 rows, and shelf `C1` holds no book. `exam.books.shelf_id` is `NULL` in 2 rows. How many rows does this `DELETE` remove?",
-      "code": "DELETE FROM exam.shelves\nWHERE shelf_id NOT IN (SELECT shelf_id FROM exam.books);",
+      "stem": "`shelves` has 5 rows, and shelf `C1` holds no book. `books.shelf_id` is `NULL` in 2 rows. How many rows does this `DELETE` remove?",
+      "code": "DELETE FROM shelves\nWHERE shelf_id NOT IN (SELECT shelf_id FROM books);",
       "options": [
         {
           "text": "1 row",
@@ -1715,26 +1715,26 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Which query safely lists members (`exam.members`) who have NEVER been recorded as `member_id` on any loan (`exam.loans`, where `member_id` is nullable)?",
+      "stem": "Which query safely lists members (`members`) who have NEVER been recorded as `member_id` on any loan (`loans`, where `member_id` is nullable)?",
       "sql": {
         "dataset": "library",
         "options": true
       },
       "options": [
         {
-          "text": "SELECT m.member_id, m.full_name FROM exam.members m WHERE m.member_id NOT IN (SELECT l.member_id FROM exam.loans l);",
-          "why": "If any row in `exam.loans` has `member_id IS NULL`, `NOT IN` returns 0 rows."
+          "text": "SELECT m.member_id, m.full_name FROM members m WHERE m.member_id NOT IN (SELECT l.member_id FROM loans l);",
+          "why": "If any row in `loans` has `member_id IS NULL`, `NOT IN` returns 0 rows."
         },
         {
-          "text": "SELECT m.member_id, m.full_name FROM exam.members m WHERE m.member_id <> ALL (SELECT l.member_id FROM exam.loans l);",
+          "text": "SELECT m.member_id, m.full_name FROM members m WHERE m.member_id <> ALL (SELECT l.member_id FROM loans l);",
           "why": "`<> ALL` is equivalent to `NOT IN` and also fails when `l.member_id` contains `NULL`."
         },
         {
-          "text": "SELECT m.member_id, m.full_name FROM exam.members m WHERE EXISTS (SELECT * FROM exam.loans l WHERE l.member_id <> m.member_id);",
+          "text": "SELECT m.member_id, m.full_name FROM members m WHERE EXISTS (SELECT * FROM loans l WHERE l.member_id <> m.member_id);",
           "why": "This finds members where *some* loan belongs to someone else, not members with zero loans."
         },
         {
-          "text": "SELECT m.member_id, m.full_name FROM exam.members m WHERE NOT EXISTS (SELECT * FROM exam.loans l WHERE l.member_id = m.member_id);",
+          "text": "SELECT m.member_id, m.full_name FROM members m WHERE NOT EXISTS (SELECT * FROM loans l WHERE l.member_id = m.member_id);",
           "right": true,
           "why": "`NOT EXISTS` is immune to `NULL`s in `l.member_id` because `NULL = m.member_id` is `UNKNOWN`, so it doesn't match."
         }
@@ -1750,7 +1750,7 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "How do you fix `WHERE shelf_id NOT IN (SELECT shelf_id FROM exam.books)` when `books.shelf_id` can be `NULL`?",
+      "stem": "How do you fix `WHERE shelf_id NOT IN (SELECT shelf_id FROM books)` when `books.shelf_id` can be `NULL`?",
       "options": [
         {
           "text": "Add `WHERE shelf_id IS NOT NULL` inside the subquery",
@@ -1781,10 +1781,10 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "You insert a new row into `exam.members` (which has an `IDENTITY` column `member_id`) and immediately want to use that generated id in an `INSERT INTO exam.loans`. What should you use?",
+      "stem": "You insert a new row into `members` (which has an `IDENTITY` column `member_id`) and immediately want to use that generated id in an `INSERT INTO loans`. What should you use?",
       "options": [
         {
-          "text": "`(SELECT MAX(member_id) + 1 FROM exam.members)`",
+          "text": "`(SELECT MAX(member_id) + 1 FROM members)`",
           "why": "Another session could insert concurrently, and `+ 1` would be wrong after the row was already inserted."
         },
         {
@@ -1793,7 +1793,7 @@
           "why": "`SCOPE_IDENTITY()` returns the last `IDENTITY` value generated by your session in the current scope."
         },
         {
-          "text": "`IDENT_CURRENT('exam.members')`",
+          "text": "`IDENT_CURRENT('members')`",
           "why": "`IDENT_CURRENT` returns the last `IDENTITY` across *all* sessions, which is unsafe under concurrency."
         },
         {
@@ -1812,7 +1812,7 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "In `INSERT INTO exam.books (title, author_id, pages) VALUES (N'Atlas', 3, 120)`, what happens to the omitted columns `shelf_id` (nullable, no default) and `price` (`NOT NULL`, no default)?",
+      "stem": "In `INSERT INTO books (title, author_id, pages) VALUES (N'Atlas', 3, 120)`, what happens to the omitted columns `shelf_id` (nullable, no default) and `price` (`NOT NULL`, no default)?",
       "options": [
         {
           "text": "`shelf_id` gets `0`, and `price` gets `0.00` automatically",
@@ -1843,7 +1843,7 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "What is true about `SELECT * INTO exam.books_backup FROM exam.books` in SQL Server?",
+      "stem": "What is true about `SELECT * INTO books_backup FROM books` in SQL Server?",
       "options": [
         {
           "text": "It copies all rows, primary keys, and foreign keys",
@@ -1905,7 +1905,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "`exam.log` has an `IDENTITY` primary key (`log_id`), and five rows have been logged so far (the last `log_id` is `5`). Compare `DELETE FROM exam.log` (no `WHERE`) vs `TRUNCATE TABLE exam.log`. What `log_id` does the next logged row get?",
+      "stem": "`log` has an `IDENTITY` primary key (`log_id`), and five rows have been logged so far (the last `log_id` is `5`). Compare `DELETE FROM log` (no `WHERE`) vs `TRUNCATE TABLE dbo.log`. What `log_id` does the next logged row get?",
       "options": [
         {
           "text": "`1` after `DELETE`; `6` after `TRUNCATE`",
@@ -1967,22 +1967,22 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "Which SQL Server syntax deletes rows from `exam.loans` by joining directly to `exam.books` and `exam.authors`?",
+      "stem": "Which SQL Server syntax deletes rows from `loans` by joining directly to `books` and `authors`?",
       "options": [
         {
-          "text": "`DELETE FROM exam.loans JOIN exam.books ... WHERE ...`",
+          "text": "`DELETE FROM loans JOIN books ... WHERE ...`",
           "why": "In SQL Server, the target table appears after `DELETE` and the joined tables go in a `FROM` clause."
         },
         {
-          "text": "`DELETE WHERE A.country = N'Sweden' FROM exam.loans L JOIN ...`",
+          "text": "`DELETE WHERE A.country = N'Sweden' FROM loans L JOIN ...`",
           "why": "`WHERE` must come after `FROM`."
         },
         {
-          "text": "`DELETE exam.loans L JOIN exam.books B ... WHERE A.country = N'Sweden'`",
+          "text": "`DELETE loans L JOIN books B ... WHERE A.country = N'Sweden'`",
           "why": "The `FROM` keyword is required before the joined tables."
         },
         {
-          "text": "`DELETE L FROM exam.loans L JOIN exam.books B ON L.book_id = B.book_id JOIN exam.authors A ON B.author_id = A.author_id WHERE A.country = N'Sweden'`",
+          "text": "`DELETE L FROM loans L JOIN books B ON L.book_id = B.book_id JOIN authors A ON B.author_id = A.author_id WHERE A.country = N'Sweden'`",
           "right": true,
           "why": "SQL Server supports `DELETE <alias> FROM <tables> WHERE <condition>` for joined deletes."
         }
@@ -2029,7 +2029,7 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Why use a single `UPDATE exam.books SET pages = pages + CASE WHEN pages > 300 THEN 20 ELSE 10 END` instead of two separate `UPDATE` statements (`pages <= 300` first, then `pages > 300`)?",
+      "stem": "Why use a single `UPDATE books SET pages = pages + CASE WHEN pages > 300 THEN 20 ELSE 10 END` instead of two separate `UPDATE` statements (`pages <= 300` first, then `pages > 300`)?",
       "options": [
         {
           "text": "Because SQL Server only allows one `UPDATE` per transaction",
@@ -2091,7 +2091,7 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "In `UPDATE exam.loans SET member_id = (SELECT member_id FROM exam.members WHERE city = N'Lisbon') WHERE member_id IS NULL`, what happens if the subquery in `SET` returns more than one row?",
+      "stem": "In `UPDATE loans SET member_id = (SELECT member_id FROM members WHERE city = N'Lisbon') WHERE member_id IS NULL`, what happens if the subquery in `SET` returns more than one row?",
       "options": [
         {
           "text": "SQL Server picks the first row",
@@ -2122,7 +2122,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "An `INSERT INTO exam.loans ... SELECT ...` attempts to insert 4 rows: 2 rows have valid `book_id` values (11, 15) and 2 rows have non-existent `book_id` values (17, 19). How many rows are added to `loans`?",
+      "stem": "An `INSERT INTO loans ... SELECT ...` attempts to insert 4 rows: 2 rows have valid `book_id` values (11, 15) and 2 rows have non-existent `book_id` values (17, 19). How many rows are added to `loans`?",
       "options": [
         {
           "text": "0 rows",
@@ -2184,7 +2184,7 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "Suppose `exam.loans` also had a `guarantor_id` column, with two foreign keys to `exam.members` (`FK_loans_member` and `FK_loans_guarantor`). Why does SQL Server reject giving `ON DELETE CASCADE` to both?",
+      "stem": "Suppose `loans` also had a `guarantor_id` column, with two foreign keys to `members` (`FK_loans_member` and `FK_loans_guarantor`). Why does SQL Server reject giving `ON DELETE CASCADE` to both?",
       "options": [
         {
           "text": "SQL Server does not support `ON DELETE CASCADE` on integer columns",
@@ -2215,7 +2215,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "In SQL Server, `exam.members.email` allows `NULL` and has `CONSTRAINT UQ_members_email UNIQUE (email)`. One member already has `email = NULL`. What happens if you insert a second member with `email = NULL`?",
+      "stem": "In SQL Server, `members.email` allows `NULL` and has `CONSTRAINT UQ_members_email UNIQUE (email)`. One member already has `email = NULL`. What happens if you insert a second member with `email = NULL`?",
       "options": [
         {
           "text": "Inserted: `NULL` is never equal to another `NULL`, so there is no duplicate key",
@@ -2246,7 +2246,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "Table `exam.loans` has `CHECK (returned_at >= loaned_at)`. What happens when you insert a loan with `returned_at = NULL` and `loaned_at = '2026-07-01'`?",
+      "stem": "Table `loans` has `CHECK (returned_at >= loaned_at)`. What happens when you insert a loan with `returned_at = NULL` and `loaned_at = '2026-07-01'`?",
       "options": [
         {
           "text": "Accepted: `NULL >= '2026-07-01'` is `UNKNOWN`, and `CHECK` only rejects `FALSE`",
@@ -2434,8 +2434,8 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "Before the loop below, `AVG(pages) = 270` and `MAX(pages) = 410` in `exam.books`. What is `MAX(pages)` after the loop finishes?",
-      "code": "WHILE (SELECT AVG(pages) FROM exam.books) < 300\nBEGIN\n  UPDATE exam.books SET pages = pages + 10;\n  IF (SELECT MAX(pages) FROM exam.books) > 420\n    BREAK;\n  ELSE\n    CONTINUE;\nEND",
+      "stem": "Before the loop below, `AVG(pages) = 270` and `MAX(pages) = 410` in `books`. What is `MAX(pages)` after the loop finishes?",
+      "code": "WHILE (SELECT AVG(pages) FROM books) < 300\nBEGIN\n  UPDATE books SET pages = pages + 10;\n  IF (SELECT MAX(pages) FROM books) > 420\n    BREAK;\n  ELSE\n    CONTINUE;\nEND",
       "options": [
         {
           "text": "`420` (because `BREAK` undoes the second `UPDATE`)",
@@ -2497,7 +2497,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "You want to write `SELECT full_name, <routine>(member_id) AS LEVEL FROM exam.members ORDER BY LEVEL` in a single query. What must `<routine>` be?",
+      "stem": "You want to write `SELECT full_name, <routine>(member_id) AS LEVEL FROM members ORDER BY LEVEL` in a single query. What must `<routine>` be?",
       "options": [
         {
           "text": "A scalar function (called with its schema, e.g. `dbo.MemberLevel(member_id)`)",
@@ -2683,7 +2683,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "`exam.loans` has an `AFTER UPDATE` trigger. You run `UPDATE exam.loans SET due_on = DATEADD(day, 7, due_on) WHERE member_id = 1` (which matches 4 loans). How many times does the trigger execute?",
+      "stem": "`loans` has an `AFTER UPDATE` trigger. You run `UPDATE loans SET due_on = DATEADD(day, 7, due_on) WHERE member_id = 1` (which matches 4 loans). How many times does the trigger execute?",
       "options": [
         {
           "text": "4 times, once per updated row",
@@ -2714,8 +2714,8 @@
       "kind": "mcq",
       "level": "exam",
       "calc": true,
-      "stem": "Member 3 has 3 loans. What happens when `UPDATE exam.loans SET due_on = DATEADD(day, 7, due_on) WHERE member_id = 3` fires this trigger?",
-      "code": "CREATE OR ALTER TRIGGER tr_loans_log ON exam.loans AFTER UPDATE AS\nBEGIN\n  DECLARE @id int, @old date, @new date;\n  SELECT @id = loan_id, @new = due_on FROM inserted;\n  SELECT @old = due_on FROM deleted WHERE loan_id = @id;\n  INSERT INTO exam.log (event, note)\n  VALUES ('due_on', CONCAT('loan ', @id, ': ', @old, ' -> ', @new));\nEND;",
+      "stem": "Member 3 has 3 loans. What happens when `UPDATE loans SET due_on = DATEADD(day, 7, due_on) WHERE member_id = 3` fires this trigger?",
+      "code": "CREATE OR ALTER TRIGGER tr_loans_log ON dbo.loans AFTER UPDATE AS\nBEGIN\n  DECLARE @id int, @old date, @new date;\n  SELECT @id = loan_id, @new = due_on FROM inserted;\n  SELECT @old = due_on FROM deleted WHERE loan_id = @id;\n  INSERT INTO log (event, note)\n  VALUES ('due_on', CONCAT('loan ', @id, ': ', @old, ' -> ', @new));\nEND;",
       "options": [
         {
           "text": "It logs all 3 loans",
@@ -2727,7 +2727,7 @@
         },
         {
           "text": "It logs 0 rows",
-          "why": "It inserts 1 row into `exam.log`, missing the other 2 loans."
+          "why": "It inserts 1 row into `log`, missing the other 2 loans."
         },
         {
           "text": "It silently logs only 1 of the 3 loans",
@@ -3025,7 +3025,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "`RECURSIVE_TRIGGERS` is `OFF` (SQL Server default). An `AFTER INSERT` trigger on `exam.books` splits any book of more than `300` pages into `300` pages and inserts the remainder as a new book (same title, author and price). You insert a `700`-page book. What ends up in `books` for that title?",
+      "stem": "`RECURSIVE_TRIGGERS` is `OFF` (SQL Server default). An `AFTER INSERT` trigger on `books` splits any book of more than `300` pages into `300` pages and inserts the remainder as a new book (same title, author and price). You insert a `700`-page book. What ends up in `books` for that title?",
       "options": [
         {
           "text": "One book of `700` pages",
@@ -3273,7 +3273,7 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "View `v_loan_details` joins `exam.loans`, `exam.members`, `exam.books` and `exam.authors` (every column renamed so none repeats, no `DISTINCT` or `GROUP BY`). Why does `UPDATE v_loan_details SET fine = 5 WHERE loan_id = 1` succeed while `DELETE FROM v_loan_details WHERE title = N'The Salt Road'` fails with Msg 4405?",
+      "stem": "View `v_loan_details` joins `loans`, `members`, `books` and `authors` (every column renamed so none repeats, no `DISTINCT` or `GROUP BY`). Why does `UPDATE v_loan_details SET fine = 5 WHERE loan_id = 1` succeed while `DELETE FROM v_loan_details WHERE title = N'The Salt Road'` fails with Msg 4405?",
       "options": [
         {
           "text": "`DELETE` is never allowed on any view in SQL Server, whatever its definition is",

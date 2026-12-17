@@ -50,6 +50,7 @@ describe('the library', () => {
 // What each example shows: [rows of its last result, lines in Messages]. The `sees` text under an example claims these.
 const EXAMPLES: Record<string, { rows?: unknown[][]; count?: number; prints?: string[]; error?: RegExp }> = {
   'ex-lib-loans': { count: 24 },
+  'ex-lib-names': { rows: [['books', 16], ['dbo.books', 16], ['exam.dbo.books', 16], ['[dbo].[books]', 16]] },
   'ex-first-select': { count: 4 },
   'ex-first-top': { rows: [['The Quiet Lake', 410], ['Cold Ledger', 380], ['Rivers of Lagos', 350]] },
   'ex-sel-distinct': { rows: [[null], ['Crime'], ['History'], ['Nature'], ['Novel'], ['Tech']] },

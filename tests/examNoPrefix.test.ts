@@ -1,5 +1,5 @@
-// `exam` plays dbo's part: every solution of the exam page, with `exam.` taken off the names it uses (not off the
-// names of new objects, which would go to main), passes the task's own check on the app's search path.
+// The library is the dbo of the database exam: every solution of the exam page, with its library tables spelled
+// dbo.books, exam.dbo.books or the old exam.books, passes the task's own check.
 import { beforeAll, describe, expect, it } from 'vitest'
 import { openExamDb, type ExamDb } from './helpers/examDb'
 import { SECTIONS } from '../src/data/examPrep'
@@ -17,12 +17,17 @@ beforeAll(async () => {
   db.rows(SEARCH_PATH_SQL)
 }, 90_000)
 
-/** `exam.` removed before a library table (not where the script makes a table of that name). */
-const strip = (sql: string) => sql.replace(new RegExp(`(?<!\\bCREATE\\s+TABLE\\s+)\\bexam\\.(?=(?:${EXAM_TABLES.join('|')})\\b)`, 'gi'), '')
+/**
+ * The solutions are written the Microsoft way: bare names in queries, `dbo.` on what they create. Here each one is run
+ * again with the library tables spelled another way: `dbo.books`, `exam.dbo.books` and the old `exam.books`.
+ */
+const SPELLINGS: Record<string, string> = { 'dbo.': 'dbo.', 'exam.dbo.': 'exam.dbo.', 'exam.': 'exam.' }
+const respell = (sql: string, prefix: string) =>
+  sql.replace(new RegExp(`\\b(FROM|JOIN|INTO|UPDATE|ON|TABLE)(\\s+)(?:dbo\\.)?(${EXAM_TABLES.join('|')})\\b(?!\\.)`, 'gi'), (_m, kw, sp, t) => `${kw}${sp}${prefix}${t}`)
 
 const tasks = SECTIONS.flatMap((s) => tasksOf(s))
 
-describe('solutions without exam.', () => {
+describe.each(Object.keys(SPELLINGS))('solutions with the library tables as %s<table>', (prefix) => {
   it('every task with a query passes its own check', async () => {
     const failed: string[] = []
     const noQuery: string[] = []
@@ -33,7 +38,7 @@ describe('solutions without exam.', () => {
         noQuery.push(t.id)
         continue
       }
-      const mine = strip(t.solution)
+      const mine = respell(t.solution, prefix)
       if (mine !== t.solution) stripped++
       try {
         const run = async (code: string) => (db.restore(), db.run(code))
@@ -52,7 +57,7 @@ describe('solutions without exam.', () => {
         failed.push(`${t.id}: ${String(e).split('\n')[0]}`)
       }
     }
-    console.log(`${tasks.length} tasks, ${stripped} with a prefix removed, ${noQuery.length} without a query; failed: ${failed.length}\n${failed.join('\n')}`)
+    console.log(`${tasks.length} tasks, ${stripped} respelled, ${noQuery.length} without a query; failed: ${failed.length}\n${failed.join('\n')}`)
     expect(failed).toEqual([])
   }, 600_000)
 })

@@ -75,23 +75,23 @@
       "stem": "Which query lists every member who does not live in Lisbon, including the members whose city is not known?",
       "options": [
         {
-          "text": "SELECT full_name, city FROM exam.members\nWHERE city <> 'Lisbon';",
+          "text": "SELECT full_name, city FROM members\nWHERE city <> 'Lisbon';",
           "code": true,
           "why": "The two members with no city are lost: `NULL <> 'Lisbon'` is UNKNOWN, not TRUE."
         },
         {
-          "text": "SELECT full_name, city FROM exam.members\nWHERE city <> 'Lisbon' OR city IS NULL;",
+          "text": "SELECT full_name, city FROM members\nWHERE city <> 'Lisbon' OR city IS NULL;",
           "code": true,
           "right": true,
           "why": "The NULL case has to be asked for by name: 7 members."
         },
         {
-          "text": "SELECT full_name, city FROM exam.members\nWHERE NOT city = 'Lisbon';",
+          "text": "SELECT full_name, city FROM members\nWHERE NOT city = 'Lisbon';",
           "code": true,
           "why": "NOT UNKNOWN is still UNKNOWN: the same 5 rows as `<>`."
         },
         {
-          "text": "SELECT full_name, city FROM exam.members\nWHERE city NOT IN ('Lisbon');",
+          "text": "SELECT full_name, city FROM members\nWHERE city NOT IN ('Lisbon');",
           "code": true,
           "why": "`NOT IN ('Lisbon')` is `city <> 'Lisbon'` in other words: the NULL cities are lost again."
         }
@@ -113,23 +113,23 @@
       "stem": "`referred_by` holds the member who brought someone in. Which query lists the members who never referred anyone?",
       "options": [
         {
-          "text": "SELECT full_name FROM exam.members\nWHERE member_id NOT IN (SELECT referred_by FROM exam.members\n                        WHERE referred_by IS NOT NULL);",
+          "text": "SELECT full_name FROM members\nWHERE member_id NOT IN (SELECT referred_by FROM members\n                        WHERE referred_by IS NOT NULL);",
           "code": true,
           "right": true,
           "why": "With the NULLs taken out of the list, NOT IN works: 5 members."
         },
         {
-          "text": "SELECT full_name FROM exam.members\nWHERE referred_by IS NULL;",
+          "text": "SELECT full_name FROM members\nWHERE referred_by IS NULL;",
           "code": true,
           "why": "These are the members nobody referred, a different question."
         },
         {
-          "text": "SELECT full_name FROM exam.members\nWHERE member_id NOT IN (SELECT referred_by FROM exam.members);",
+          "text": "SELECT full_name FROM members\nWHERE member_id NOT IN (SELECT referred_by FROM members);",
           "code": true,
           "why": "No rows at all. The list has NULLs, and `x NOT IN (…, NULL)` means `x <> … AND x <> NULL`: never TRUE."
         },
         {
-          "text": "SELECT full_name FROM exam.members\nWHERE NOT member_id IN (SELECT referred_by FROM exam.members);",
+          "text": "SELECT full_name FROM members\nWHERE NOT member_id IN (SELECT referred_by FROM members);",
           "code": true,
           "why": "Same as NOT IN: `IN` over a list with a NULL is UNKNOWN for every member who is not in it, and NOT UNKNOWN is UNKNOWN."
         }
@@ -151,22 +151,22 @@
       "stem": "Which query lists every member with their loans made in June 2026, keeping the members who borrowed nothing in June (with a NULL loan)?",
       "options": [
         {
-          "text": "SELECT m.full_name, l.loan_id\nFROM exam.members m\nLEFT JOIN exam.loans l ON l.member_id = m.member_id\nWHERE l.loaned_at >= '2026-06-01';",
+          "text": "SELECT m.full_name, l.loan_id\nFROM members m\nLEFT JOIN loans l ON l.member_id = m.member_id\nWHERE l.loaned_at >= '2026-06-01';",
           "code": true,
           "why": "The WHERE throws away every row with a NULL `loaned_at`, so the LEFT JOIN becomes an inner join: only 5 members with June loans are left."
         },
         {
-          "text": "SELECT m.full_name, l.loan_id\nFROM exam.members m\nLEFT JOIN exam.loans l ON l.member_id = m.member_id\nWHERE l.loaned_at >= '2026-06-01' OR l.loan_id IS NULL;",
+          "text": "SELECT m.full_name, l.loan_id\nFROM members m\nLEFT JOIN loans l ON l.member_id = m.member_id\nWHERE l.loaned_at >= '2026-06-01' OR l.loan_id IS NULL;",
           "code": true,
           "why": "Keeps members who never borrowed at all, but loses those who borrowed only before June (David Silva, Eva Moreira and others): their loans match, then fail the WHERE."
         },
         {
-          "text": "SELECT m.full_name, l.loan_id\nFROM exam.members m\nJOIN exam.loans l ON l.member_id = m.member_id\n                AND l.loaned_at >= '2026-06-01';",
+          "text": "SELECT m.full_name, l.loan_id\nFROM members m\nJOIN loans l ON l.member_id = m.member_id\n                AND l.loaned_at >= '2026-06-01';",
           "code": true,
           "why": "An inner join keeps only the members with a June loan."
         },
         {
-          "text": "SELECT m.full_name, l.loan_id\nFROM exam.members m\nLEFT JOIN exam.loans l ON l.member_id = m.member_id\n                     AND l.loaned_at >= '2026-06-01';",
+          "text": "SELECT m.full_name, l.loan_id\nFROM members m\nLEFT JOIN loans l ON l.member_id = m.member_id\n                     AND l.loaned_at >= '2026-06-01';",
           "code": true,
           "right": true,
           "why": "The date is part of the match: a member with no June loan still gets one row, with NULL."
@@ -189,23 +189,23 @@
       "stem": "The librarian wants each member who has borrowed a book, once. Which query gives a different result from the other three?",
       "options": [
         {
-          "text": "SELECT full_name FROM exam.members\nWHERE member_id IN (SELECT member_id FROM exam.loans);",
+          "text": "SELECT full_name FROM members\nWHERE member_id IN (SELECT member_id FROM loans);",
           "code": true,
           "why": "IN only asks whether the member is in the list: each member once."
         },
         {
-          "text": "SELECT m.full_name FROM exam.members m\nWHERE EXISTS (SELECT * FROM exam.loans l\n              WHERE l.member_id = m.member_id);",
+          "text": "SELECT m.full_name FROM members m\nWHERE EXISTS (SELECT * FROM loans l\n              WHERE l.member_id = m.member_id);",
           "code": true,
           "why": "EXISTS is TRUE or FALSE per member: each member once."
         },
         {
-          "text": "SELECT m.full_name\nFROM exam.members m\nJOIN exam.loans l ON l.member_id = m.member_id;",
+          "text": "SELECT m.full_name\nFROM members m\nJOIN loans l ON l.member_id = m.member_id;",
           "code": true,
           "right": true,
           "why": "One row per loan, not per member: 23 rows, with names repeated."
         },
         {
-          "text": "SELECT DISTINCT m.full_name\nFROM exam.members m\nJOIN exam.loans l ON l.member_id = m.member_id;",
+          "text": "SELECT DISTINCT m.full_name\nFROM members m\nJOIN loans l ON l.member_id = m.member_id;",
           "code": true,
           "why": "The join repeats members and DISTINCT removes the repeats: the same 9 names."
         }
@@ -227,23 +227,23 @@
       "stem": "Which query returns every member tied for the most loans, today and after any new loan?",
       "options": [
         {
-          "text": "SELECT TOP (1) member_id, COUNT(*) AS loans\nFROM exam.loans\nGROUP BY member_id\nORDER BY COUNT(*) DESC;",
+          "text": "SELECT TOP (1) member_id, COUNT(*) AS loans\nFROM loans\nGROUP BY member_id\nORDER BY COUNT(*) DESC;",
           "code": true,
           "why": "One row: TOP (1) cuts after the first and hides the member who ties with it. Which of the two you get is not even fixed."
         },
         {
-          "text": "SELECT TOP (1) WITH TIES member_id, COUNT(*) AS loans\nFROM exam.loans\nGROUP BY member_id\nORDER BY COUNT(*) DESC;",
+          "text": "SELECT TOP (1) WITH TIES member_id, COUNT(*) AS loans\nFROM loans\nGROUP BY member_id\nORDER BY COUNT(*) DESC;",
           "code": true,
           "right": true,
           "why": "Keeps every row equal to the first on COUNT(*): members 1 and 2, 4 loans each."
         },
         {
-          "text": "SELECT TOP (2) member_id, COUNT(*) AS loans\nFROM exam.loans\nGROUP BY member_id\nORDER BY COUNT(*) DESC;",
+          "text": "SELECT TOP (2) member_id, COUNT(*) AS loans\nFROM loans\nGROUP BY member_id\nORDER BY COUNT(*) DESC;",
           "code": true,
           "why": "Right today by luck: with one leader or three tied it is wrong."
         },
         {
-          "text": "SELECT TOP (1) WITH TIES member_id, COUNT(*) AS loans\nFROM exam.loans\nGROUP BY member_id\nORDER BY COUNT(*);",
+          "text": "SELECT TOP (1) WITH TIES member_id, COUNT(*) AS loans\nFROM loans\nGROUP BY member_id\nORDER BY COUNT(*);",
           "code": true,
           "why": "Sorted the wrong way: the fewest loans first, here the one loan whose member left (NULL)."
         }
@@ -258,7 +258,7 @@
       "lesson": 10,
       "kind": "mcq",
       "level": "exam",
-      "stem": "`stars` is an INT column, and book 9 has two reviews: 5 and 4. What does SQL Server return for `SELECT AVG(stars) FROM exam.reviews WHERE book_id = 9`?",
+      "stem": "`stars` is an INT column, and book 9 has two reviews: 5 and 4. What does SQL Server return for `SELECT AVG(stars) FROM reviews WHERE book_id = 9`?",
       "options": [
         {
           "text": "4",
@@ -288,11 +288,11 @@
       "lesson": 11,
       "kind": "mcq",
       "level": "exam",
-      "stem": "`member_id` is an IDENTITY column. In SQL Server, what does `INSERT INTO exam.members (member_id, full_name, email, joined_on) VALUES (20, N'Ana Sá', 'ana@mail.pt', '2026-07-03');` do?",
+      "stem": "`member_id` is an IDENTITY column. In SQL Server, what does `INSERT INTO members (member_id, full_name, email, joined_on) VALUES (20, N'Ana Sá', 'ana@mail.pt', '2026-07-03');` do?",
       "options": [
         {
           "text": "It adds the member with id 20",
-          "why": "Only after `SET IDENTITY_INSERT exam.members ON`."
+          "why": "Only after `SET IDENTITY_INSERT members ON`."
         },
         {
           "text": "It adds the member and renumbers the other members",
@@ -305,7 +305,7 @@
         {
           "text": "It fails: IDENTITY_INSERT is OFF for the table",
           "right": true,
-          "why": "Msg 544. Write `SET IDENTITY_INSERT exam.members ON;` before it, and OFF after."
+          "why": "Msg 544. Write `SET IDENTITY_INSERT members ON;` before it, and OFF after."
         }
       ],
       "why": "`SET IDENTITY_INSERT t ON` lets a script give the id itself (copying data, for example); it can be ON for one table at a time. Lab differs: it accepts the INSERT without it.",
@@ -321,28 +321,28 @@
       "stem": "Which DELETE removes the members who never borrowed a book (João Faria and Kátia Reis)? Loan 24 has no member.",
       "options": [
         {
-          "text": "DELETE FROM exam.members\nWHERE member_id NOT IN (SELECT member_id FROM exam.loans);",
+          "text": "DELETE FROM members\nWHERE member_id NOT IN (SELECT member_id FROM loans);",
           "code": true,
           "why": "Deletes nobody: the list has the NULL of loan 24, and NOT IN over a list with a NULL is never TRUE."
         },
         {
-          "text": "DELETE FROM exam.members\nWHERE NOT EXISTS (SELECT * FROM exam.loans);",
+          "text": "DELETE FROM members\nWHERE NOT EXISTS (SELECT * FROM loans);",
           "code": true,
           "why": "The subquery does not refer to the member: loans exist, so NOT EXISTS is FALSE for everyone and nobody is deleted."
         },
         {
-          "text": "DELETE FROM exam.members\nWHERE member_id NOT IN (SELECT member_id FROM exam.loans\n                        WHERE member_id IS NOT NULL);",
+          "text": "DELETE FROM members\nWHERE member_id NOT IN (SELECT member_id FROM loans\n                        WHERE member_id IS NOT NULL);",
           "code": true,
           "right": true,
           "why": "With the NULL left out, NOT IN finds the two members; they have no reviews, so nothing stops the DELETE."
         },
         {
-          "text": "DELETE FROM exam.members\nWHERE member_id NOT IN (SELECT book_id FROM exam.loans);",
+          "text": "DELETE FROM members\nWHERE member_id NOT IN (SELECT book_id FROM loans);",
           "code": true,
           "why": "Compares members with books: only member 4 is not a lent book id, and the DELETE of David Silva is refused because of his reviews. Nobody is deleted."
         }
       ],
-      "why": "A DELETE with NOT IN and a NULL in the list removes nothing and says nothing: \"0 rows affected\" is easy to miss. `NOT EXISTS (SELECT * FROM exam.loans l WHERE l.member_id = m.member_id)` would be right too.",
+      "why": "A DELETE with NOT IN and a NULL in the list removes nothing and says nothing: \"0 rows affected\" is easy to miss. `NOT EXISTS (SELECT * FROM loans l WHERE l.member_id = m.member_id)` would be right too.",
       "source": "own",
       "sourceRef": "Lab #practice=exam, task ex5-not-in-delete; lesson 11 slides"
     },
@@ -352,26 +352,26 @@
       "lesson": 12,
       "kind": "mcq",
       "level": "core",
-      "stem": "Which of these INSERTs into `exam.reviews` is accepted?",
+      "stem": "Which of these INSERTs into `reviews` is accepted?",
       "options": [
         {
-          "text": "INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on)\nVALUES (1, 2, 6, '2026-07-01');",
+          "text": "INSERT INTO reviews (member_id, book_id, stars, reviewed_on)\nVALUES (1, 2, 6, '2026-07-01');",
           "code": true,
           "why": "Six stars break `CHECK (stars BETWEEN 1 AND 5)`: Msg 547."
         },
         {
-          "text": "INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on)\nVALUES (2, 1, 4, '2026-07-01');",
+          "text": "INSERT INTO reviews (member_id, book_id, stars, reviewed_on)\nVALUES (2, 1, 4, '2026-07-01');",
           "code": true,
           "right": true,
           "why": "A new pair, stars in range, member and book exist: 16 reviews after it."
         },
         {
-          "text": "INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on)\nVALUES (1, 1, 4, '2026-07-01');",
+          "text": "INSERT INTO reviews (member_id, book_id, stars, reviewed_on)\nVALUES (1, 1, 4, '2026-07-01');",
           "code": true,
           "why": "Member 1 has reviewed book 1 already: a duplicate primary key, Msg 2627."
         },
         {
-          "text": "INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on)\nVALUES (12, 3, 4, '2026-07-01');",
+          "text": "INSERT INTO reviews (member_id, book_id, stars, reviewed_on)\nVALUES (12, 3, 4, '2026-07-01');",
           "code": true,
           "why": "There is no member 12: the FOREIGN KEY refuses it, Msg 547."
         }
@@ -386,7 +386,7 @@
       "lesson": 12,
       "kind": "mcq",
       "level": "basic",
-      "stem": "One INSERT adds three loans with one VALUES list; the third has `fine = -1.00`, and `fine` has `CHECK (fine >= 0)`. How many of the three rows are in `exam.loans` afterwards?",
+      "stem": "One INSERT adds three loans with one VALUES list; the third has `fine = -1.00`, and `fine` has `CHECK (fine >= 0)`. How many of the three rows are in `loans` afterwards?",
       "options": [
         {
           "text": "None",
@@ -416,25 +416,25 @@
       "lesson": 12,
       "kind": "mcq",
       "level": "exam",
-      "stem": "`exam.loans` has `CHECK (fine >= 0)`. Which INSERT is refused?",
+      "stem": "`loans` has `CHECK (fine >= 0)`. Which INSERT is refused?",
       "options": [
         {
-          "text": "INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on, fine)\nVALUES (1, 1, '2026-07-01 10:00', '2026-07-15', NULL);",
+          "text": "INSERT INTO loans (book_id, member_id, loaned_at, due_on, fine)\nVALUES (1, 1, '2026-07-01 10:00', '2026-07-15', NULL);",
           "code": true,
           "why": "Accepted: `NULL >= 0` is UNKNOWN, and a CHECK refuses only FALSE."
         },
         {
-          "text": "INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on, fine)\nVALUES (1, 1, '2026-07-01 10:00', '2026-07-15', 0);",
+          "text": "INSERT INTO loans (book_id, member_id, loaned_at, due_on, fine)\nVALUES (1, 1, '2026-07-01 10:00', '2026-07-15', 0);",
           "code": true,
           "why": "Accepted: 0 >= 0 is TRUE."
         },
         {
-          "text": "INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on)\nVALUES (1, 1, '2026-07-01 10:00', '2026-07-15');",
+          "text": "INSERT INTO loans (book_id, member_id, loaned_at, due_on)\nVALUES (1, 1, '2026-07-01 10:00', '2026-07-15');",
           "code": true,
           "why": "Accepted: a column left out gets its default, here NULL, and NULL passes the CHECK."
         },
         {
-          "text": "INSERT INTO exam.loans (book_id, member_id, loaned_at, due_on, fine)\nVALUES (1, 1, '2026-07-01 10:00', '2026-07-15', -0.50);",
+          "text": "INSERT INTO loans (book_id, member_id, loaned_at, due_on, fine)\nVALUES (1, 1, '2026-07-01 10:00', '2026-07-15', -0.50);",
           "code": true,
           "right": true,
           "why": "Refused: -0.50 >= 0 is FALSE, Msg 547."
@@ -450,7 +450,7 @@
       "lesson": 12,
       "kind": "mcq",
       "level": "basic",
-      "stem": "Book 7, The Quiet Lake, has 3 loans and 3 reviews. What does `DELETE FROM exam.books WHERE book_id = 7;` do here?",
+      "stem": "Book 7, The Quiet Lake, has 3 loans and 3 reviews. What does `DELETE FROM books WHERE book_id = 7;` do here?",
       "options": [
         {
           "text": "It is refused with Msg 547: loans and reviews still refer to the book",
@@ -470,7 +470,7 @@
           "why": "A foreign key never allows that: refuse, cascade, or set NULL / default."
         }
       ],
-      "why": "Run it to see (then Restore tables): `DELETE FROM exam.books WHERE book_id = 7; SELECT COUNT(*) FROM exam.loans; SELECT COUNT(*) FROM exam.reviews;`. SQL Server refuses a set of keys where one DELETE could cascade into the same table by two paths, or in a cycle.",
+      "why": "Run it to see (then Restore tables): `DELETE FROM books WHERE book_id = 7; SELECT COUNT(*) FROM loans; SELECT COUNT(*) FROM reviews;`. SQL Server refuses a set of keys where one DELETE could cascade into the same table by two paths, or in a cycle.",
       "source": "own",
       "sourceRef": "Lab #practice=exam, task ex6-cascade; lesson 12 slides"
     },
@@ -483,23 +483,23 @@
       "stem": "Which of these DELETEs succeeds?",
       "options": [
         {
-          "text": "DELETE FROM exam.authors WHERE author_id = 1;",
+          "text": "DELETE FROM authors WHERE author_id = 1;",
           "code": true,
           "why": "Clara Mendes has two books, and books → authors is NO ACTION: Msg 547."
         },
         {
-          "text": "DELETE FROM exam.authors WHERE author_id = 8;",
+          "text": "DELETE FROM authors WHERE author_id = 8;",
           "code": true,
           "right": true,
           "why": "Mei Tanaka has no books: nothing refers to her row."
         },
         {
-          "text": "DELETE FROM exam.shelves WHERE shelf_id = 1;",
+          "text": "DELETE FROM shelves WHERE shelf_id = 1;",
           "code": true,
           "why": "Four books stand on shelf A1 (NO ACTION): Msg 547."
         },
         {
-          "text": "DELETE FROM exam.members WHERE member_id = 1;",
+          "text": "DELETE FROM members WHERE member_id = 1;",
           "code": true,
           "why": "Rita Alves has reviews (NO ACTION): Msg 547, although her loans would only be set to NULL."
         }
@@ -518,7 +518,7 @@
       "lesson": 12,
       "kind": "mcq",
       "level": "exam",
-      "stem": "After `DELETE FROM exam.loans;` and one INSERT without `loan_id`, the new loan gets id 25. Which id does it get in SQL Server after `TRUNCATE TABLE exam.loans;` instead?",
+      "stem": "After `DELETE FROM loans;` and one INSERT without `loan_id`, the new loan gets id 25. Which id does it get in SQL Server after `TRUNCATE TABLE dbo.loans;` instead?",
       "options": [
         {
           "text": "1",
@@ -568,7 +568,7 @@
           "why": "SQL Server lets a UNIQUE column hold one NULL only."
         }
       ],
-      "why": "For \"unique when given\", SQL Server uses a filtered index instead: `CREATE UNIQUE INDEX UQ_members_email ON exam.members (email) WHERE email IS NOT NULL;`. Lab follows the standard here, so it accepts the second NULL: one of the places to check in SQL Server.",
+      "why": "For \"unique when given\", SQL Server uses a filtered index instead: `CREATE UNIQUE INDEX UQ_members_email ON dbo.members (email) WHERE email IS NOT NULL;`. Lab follows the standard here, so it accepts the second NULL: one of the places to check in SQL Server.",
       "source": "own",
       "sourceRef": "Lab #practice=exam, task ex6-unique-null; lesson 12 slides"
     },
@@ -589,7 +589,7 @@
           "why": "This is what a scalar function is for: it is called inside the query, once per row."
         },
         {
-          "text": "Add a loan to exam.loans and give back its new id",
+          "text": "Add a loan to loans and give back its new id",
           "right": true,
           "why": "A function cannot change tables. A procedure inserts and returns the id through OUTPUT."
         },
@@ -608,7 +608,7 @@
       "lesson": 13,
       "kind": "mcq",
       "level": "exam",
-      "stem": "A trigger on `exam.loans` is `AFTER INSERT AS PRINT 'loan added';`. One INSERT adds three loans with one VALUES list. How many times does Messages say `loan added`?",
+      "stem": "A trigger on `loans` is `AFTER INSERT AS PRINT 'loan added';`. One INSERT adds three loans with one VALUES list. How many times does Messages say `loan added`?",
       "options": [
         {
           "text": "Three times, once per row",
@@ -638,7 +638,7 @@
       "lesson": 13,
       "kind": "mcq",
       "level": "exam",
-      "stem": "This trigger logs new loans:\n\n```\nCREATE TRIGGER exam.trg_lend_one ON exam.loans AFTER INSERT AS\nBEGIN\n  DECLARE @book INT, @member INT;\n  SELECT @book = book_id, @member = member_id FROM inserted;\n  INSERT INTO exam.log (event, book_id, member_id) VALUES ('lend', @book, @member);\nEND\n```\n\nOne INSERT adds three loans. What is in `exam.log` afterwards?",
+      "stem": "This trigger logs new loans:\n\n```\nCREATE TRIGGER trg_lend_one ON dbo.loans AFTER INSERT AS\nBEGIN\n  DECLARE @book INT, @member INT;\n  SELECT @book = book_id, @member = member_id FROM inserted;\n  INSERT INTO log (event, book_id, member_id) VALUES ('lend', @book, @member);\nEND\n```\n\nOne INSERT adds three loans. What is in `log` afterwards?",
       "options": [
         {
           "text": "One row, for one of the three loans, and no error",
@@ -658,7 +658,7 @@
           "why": "They can: the assignment happens, row after row."
         }
       ],
-      "why": "Silent and wrong: two loans are never logged, and a test with one row would pass. Read `inserted` as a table: `INSERT INTO exam.log … SELECT … FROM inserted`.",
+      "why": "Silent and wrong: two loans are never logged, and a test with one row would pass. Read `inserted` as a table: `INSERT INTO log … SELECT … FROM inserted`.",
       "source": "own",
       "sourceRef": "Lab #practice=exam, task ex7-one-row; lesson 13 slides"
     },
@@ -668,7 +668,7 @@
       "lesson": 13,
       "kind": "mcq",
       "level": "exam",
-      "stem": "A trigger on `exam.reviews`, AFTER INSERT, does `IF EXISTS (SELECT 1 FROM inserted WHERE stars = 1) BEGIN RAISERROR('No one-star reviews.', 16, 1); ROLLBACK TRANSACTION; END`. This batch runs:\n\n```\nINSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on) VALUES\n  (2, 8, 4, '2026-07-01'), (9, 12, 1, '2026-07-01');\nPRINT 'after the insert';\n```\n\nWhat happens?",
+      "stem": "A trigger on `reviews`, AFTER INSERT, does `IF EXISTS (SELECT 1 FROM inserted WHERE stars = 1) BEGIN RAISERROR('No one-star reviews.', 16, 1); ROLLBACK TRANSACTION; END`. This batch runs:\n\n```\nINSERT INTO reviews (member_id, book_id, stars, reviewed_on) VALUES\n  (2, 8, 4, '2026-07-01'), (9, 12, 1, '2026-07-01');\nPRINT 'after the insert';\n```\n\nWhat happens?",
       "options": [
         {
           "text": "Both rows are kept: RAISERROR in a trigger only writes a message",
@@ -728,7 +728,7 @@
       "lesson": 13,
       "kind": "mcq",
       "level": "core",
-      "stem": "`exam.reviews` has an AFTER INSERT trigger that inserts a row into `exam.log`. `exam.log` has its own AFTER INSERT trigger, `PRINT 'logged';`. The server settings are the default ones. What happens on one INSERT into `exam.reviews`?",
+      "stem": "`reviews` has an AFTER INSERT trigger that inserts a row into `log`. `log` has its own AFTER INSERT trigger, `PRINT 'logged';`. The server settings are the default ones. What happens on one INSERT into `reviews`?",
       "options": [
         {
           "text": "Only the first fires: triggers never fire from inside a trigger",
@@ -758,7 +758,7 @@
       "lesson": 13,
       "kind": "mcq",
       "level": "exam",
-      "stem": "A MySQL course would write `CREATE TRIGGER exam.t ON exam.loans BEFORE INSERT AS …` to decide which rows of an INSERT get in. What does SQL Server do with that line, and what do you write instead?",
+      "stem": "A MySQL course would write `CREATE TRIGGER dbo.t ON dbo.loans BEFORE INSERT AS …` to decide which rows of an INSERT get in. What does SQL Server do with that line, and what do you write instead?",
       "options": [
         {
           "text": "An error. Only AFTER (also written FOR) and INSTEAD OF exist; write INSTEAD OF INSERT and insert the rows that pass",
@@ -788,14 +788,14 @@
       "lesson": 13,
       "kind": "mcq",
       "level": "exam",
-      "stem": "An AFTER INSERT trigger on `exam.books` should lift every new price under 10 to 10. A student writes `UPDATE inserted SET price = 10 WHERE price < 10;` in it. What happens in SQL Server?",
+      "stem": "An AFTER INSERT trigger on `books` should lift every new price under 10 to 10. A student writes `UPDATE inserted SET price = 10 WHERE price < 10;` in it. What happens in SQL Server?",
       "options": [
         {
-          "text": "The new books get price 10 in `exam.books`",
+          "text": "The new books get price 10 in `books`",
           "why": "`inserted` is not the table; changing it, if it were allowed, would not reach the table."
         },
         {
-          "text": "Only the copy in `inserted` changes; `exam.books` keeps the old price and nothing is said",
+          "text": "Only the copy in `inserted` changes; `books` keeps the old price and nothing is said",
           "why": "SQL Server does not let you try: you get an error, not a silent no-op."
         },
         {
@@ -803,9 +803,9 @@
           "why": "Read-only in both kinds. In an INSTEAD OF trigger you decide what is written by your own INSERT, not by changing `inserted`."
         },
         {
-          "text": "An error: `inserted` and `deleted` cannot be updated. Update `exam.books`, joined to `inserted` on `book_id`",
+          "text": "An error: `inserted` and `deleted` cannot be updated. Update `books`, joined to `inserted` on `book_id`",
           "right": true,
-          "why": "They are read-only. The change goes to the real table: `UPDATE b SET price = 10 FROM exam.books b JOIN inserted i ON i.book_id = b.book_id WHERE i.price < 10`."
+          "why": "They are read-only. The change goes to the real table: `UPDATE b SET price = 10 FROM books b JOIN inserted i ON i.book_id = b.book_id WHERE i.price < 10`."
         }
       ],
       "why": "Msg 286 in SQL Server, already when the trigger is created: the logical tables INSERTED and DELETED cannot be updated. Lab refuses it too, in its own words. To change the rows a statement wrote, join the real table to `inserted` on the key.",
@@ -818,7 +818,7 @@
       "lesson": 13,
       "kind": "mcq",
       "level": "exam",
-      "stem": "A view keeps, per genre and shelf, a total and a count:\n\n```\nCREATE VIEW exam.v_pages AS\nSELECT genre, shelf_id, SUM(pages) AS total_pages, COUNT(*) AS nr_books\nFROM exam.books\nGROUP BY genre, shelf_id;\n```\n\nWhich column gives the average pages per genre, using only the view, in `SELECT genre, ??? FROM exam.v_pages GROUP BY genre`?",
+      "stem": "A view keeps, per genre and shelf, a total and a count:\n\n```\nCREATE VIEW v_pages AS\nSELECT genre, shelf_id, SUM(pages) AS total_pages, COUNT(*) AS nr_books\nFROM books\nGROUP BY genre, shelf_id;\n```\n\nWhich column gives the average pages per genre, using only the view, in `SELECT genre, ??? FROM v_pages GROUP BY genre`?",
       "options": [
         {
           "text": "AVG(total_pages / nr_books)",
@@ -848,7 +848,7 @@
       "lesson": 13,
       "kind": "mcq",
       "level": "basic",
-      "stem": "`exam.v_catalogue` is `SELECT b.book_id, b.title, a.full_name FROM exam.books b JOIN exam.authors a ON a.author_id = b.author_id`. In SQL Server, what does `DELETE FROM exam.v_catalogue WHERE book_id = 10;` do?",
+      "stem": "`v_catalogue` is `SELECT b.book_id, b.title, a.full_name FROM books b JOIN authors a ON a.author_id = b.author_id`. In SQL Server, what does `DELETE FROM v_catalogue WHERE book_id = 10;` do?",
       "options": [
         {
           "text": "Deletes book 10, and keeps its author",
@@ -868,7 +868,7 @@
           "why": "A view has no rows of its own."
         }
       ],
-      "why": "The way to allow it: an `INSTEAD OF DELETE` trigger on the view that says which table to change, here `DELETE FROM exam.books WHERE book_id IN (SELECT book_id FROM deleted)`. An UPDATE of `title` alone would work without a trigger, since it changes one table. The two tasks after this one make you write both.",
+      "why": "The way to allow it: an `INSTEAD OF DELETE` trigger on the view that says which table to change, here `DELETE FROM books WHERE book_id IN (SELECT book_id FROM deleted)`. An UPDATE of `title` alone would work without a trigger, since it changes one table. The two tasks after this one make you write both.",
       "source": "own",
       "sourceRef": "Lab #practice=exam, task ex8-view-delete; lesson 13 slides"
     },
@@ -878,7 +878,7 @@
       "lesson": 13,
       "kind": "mcq",
       "level": "basic",
-      "stem": "A trigger on `exam.log`, AFTER INSERT, adds another row with `book_id - 1` for every new row whose `book_id` is above 1. RECURSIVE_TRIGGERS is OFF, as it is by default. `INSERT INTO exam.log (event, book_id) VALUES ('x', 4);` runs. Which `book_id` values does the log have?",
+      "stem": "A trigger on `log`, AFTER INSERT, adds another row with `book_id - 1` for every new row whose `book_id` is above 1. RECURSIVE_TRIGGERS is OFF, as it is by default. `INSERT INTO log (event, book_id) VALUES ('x', 4);` runs. Which `book_id` values does the log have?",
       "options": [
         {
           "text": "4 and 3",

@@ -4,10 +4,10 @@ import type { DeepSection } from './types'
 
 const UNKNOWN = annotate([
   ['SELECT', null],
-  ["  (SELECT COUNT(*) FROM exam.members WHERE city = 'Lisbon') AS lisbon,", 'Members whose city is Lisbon.'],
-  ["  (SELECT COUNT(*) FROM exam.members WHERE city <> 'Lisbon') AS not_lisbon,", 'Members whose city is anything else. A member with no city is not counted: NULL <> \'Lisbon\' is UNKNOWN.'],
-  ['  (SELECT COUNT(*) FROM exam.members WHERE city IS NULL) AS no_city,', 'The members the line above lost.'],
-  ['  (SELECT COUNT(*) FROM exam.members) AS everyone;', 'All members. The first three do not add up to this, and `no_city` is why.'],
+  ["  (SELECT COUNT(*) FROM members WHERE city = 'Lisbon') AS lisbon,", 'Members whose city is Lisbon.'],
+  ["  (SELECT COUNT(*) FROM members WHERE city <> 'Lisbon') AS not_lisbon,", 'Members whose city is anything else. A member with no city is not counted: NULL <> \'Lisbon\' is UNKNOWN.'],
+  ['  (SELECT COUNT(*) FROM members WHERE city IS NULL) AS no_city,', 'The members the line above lost.'],
+  ['  (SELECT COUNT(*) FROM members) AS everyone;', 'All members. The first three do not add up to this, and `no_city` is why.'],
 ])
 
 export const DEEP_SELECT_NULL: DeepSection = {
@@ -28,13 +28,13 @@ export const DEEP_SELECT_NULL: DeepSection = {
         caption: 'members (4 of the 11)',
         columns: ['full_name', 'city'],
         rows: [['Rita Alves', 'Lisbon'], ['Bruno Dias', 'Porto'], ['David Silva', null], ['Irene Lopes', null]],
-        query: "SELECT full_name, city FROM exam.members WHERE member_id IN (1, 2, 4, 9) ORDER BY member_id",
+        query: "SELECT full_name, city FROM members WHERE member_id IN (1, 2, 4, 9) ORDER BY member_id",
       },
       after: {
         caption: 'WHERE city <> \'Lisbon\' keeps',
         columns: ['full_name', 'city'],
         rows: [['Bruno Dias', 'Porto']],
-        query: "SELECT full_name, city FROM exam.members WHERE member_id IN (1, 2, 4, 9) AND city <> 'Lisbon' ORDER BY member_id",
+        query: "SELECT full_name, city FROM members WHERE member_id IN (1, 2, 4, 9) AND city <> 'Lisbon' ORDER BY member_id",
       },
       example: {
         id: 'dt-select-null-unknown',
@@ -57,11 +57,11 @@ export const DEEP_SELECT_NULL: DeepSection = {
         '`IS NULL` and `IS NOT NULL` are the only tests that answer TRUE or FALSE for a NULL.',
         'Functions that deal with NULL: `COALESCE(city, \'no city\')` gives the first value that is not NULL, so a report shows words instead of blanks. `COUNT(city)` counts only the rows where city is not NULL, while `COUNT(*)` counts every row.',
       ],
-      code: "SELECT full_name FROM exam.members WHERE city IS NULL;\nSELECT full_name, COALESCE(city, 'no city') AS city FROM exam.members;",
+      code: "SELECT full_name FROM members WHERE city IS NULL;\nSELECT full_name, COALESCE(city, 'no city') AS city FROM members;",
       example: {
         id: 'dt-select-null-is-null',
         title: '= NULL against IS NULL',
-        sql: 'SELECT\n  (SELECT COUNT(*) FROM exam.members WHERE city = NULL) AS with_equals,\n  (SELECT COUNT(*) FROM exam.members WHERE city IS NULL) AS with_is_null;',
+        sql: 'SELECT\n  (SELECT COUNT(*) FROM members WHERE city = NULL) AS with_equals,\n  (SELECT COUNT(*) FROM members WHERE city IS NULL) AS with_is_null;',
         expect: { rows: [[0, 2]] },
         sees: 'Same question, two answers: `= NULL` finds nobody, `IS NULL` finds the two members with no city.',
       },
@@ -73,14 +73,14 @@ export const DEEP_SELECT_NULL: DeepSection = {
       hard: true,
       body: [
         '`x NOT IN (1, 2, NULL)` is the same as `x <> 1 AND x <> 2 AND x <> NULL`. The last part is UNKNOWN for every x, so the whole test can never be TRUE. One NULL in the list and `NOT IN` returns no rows at all.',
-        'In the library this happens for real: `loans.member_id` has one NULL (a member left and the loan stayed). So "members who never borrowed" with `NOT IN (SELECT member_id FROM exam.loans)` finds nobody.',
+        'In the library this happens for real: `loans.member_id` has one NULL (a member left and the loan stayed). So "members who never borrowed" with `NOT IN (SELECT member_id FROM loans)` finds nobody.',
         'Two safe ways: `NOT EXISTS`, which only asks "is there a matching row?", or a `WHERE member_id IS NOT NULL` inside the list. `IN` has no such problem: a NULL in the list simply never matches.',
       ],
-      code: 'SELECT full_name FROM exam.members m\nWHERE NOT EXISTS (SELECT 1 FROM exam.loans l WHERE l.member_id = m.member_id);',
+      code: 'SELECT full_name FROM members m\nWHERE NOT EXISTS (SELECT 1 FROM loans l WHERE l.member_id = m.member_id);',
       example: {
         id: 'dt-select-null-not-in',
         title: 'Members who never borrowed, two ways',
-        sql: '-- the first column is NOT IN, the second is NOT EXISTS\nSELECT\n  (SELECT COUNT(*) FROM exam.members WHERE member_id NOT IN (SELECT member_id FROM exam.loans)) AS not_in,\n  (SELECT COUNT(*) FROM exam.members m WHERE NOT EXISTS (SELECT 1 FROM exam.loans l WHERE l.member_id = m.member_id)) AS not_exists;',
+        sql: '-- the first column is NOT IN, the second is NOT EXISTS\nSELECT\n  (SELECT COUNT(*) FROM members WHERE member_id NOT IN (SELECT member_id FROM loans)) AS not_in,\n  (SELECT COUNT(*) FROM members m WHERE NOT EXISTS (SELECT 1 FROM loans l WHERE l.member_id = m.member_id)) AS not_exists;',
         expect: { rows: [[0, 2]] },
         sees: 'Two members (João Faria and Kátia Reis) never borrowed, but `NOT IN` says nobody, because of the one NULL in `loans.member_id`.',
       },
@@ -100,7 +100,7 @@ export const DEEP_SELECT_NULL: DeepSection = {
       example: {
         id: 'dt-select-null-time',
         title: 'March loans, BETWEEN against a half-open range',
-        sql: "SELECT\n  (SELECT COUNT(*) FROM exam.loans WHERE loaned_at BETWEEN '2026-03-01' AND '2026-03-31') AS between_count,\n  (SELECT COUNT(*) FROM exam.loans WHERE loaned_at >= '2026-03-01' AND loaned_at < '2026-04-01') AS range_count;",
+        sql: "SELECT\n  (SELECT COUNT(*) FROM loans WHERE loaned_at BETWEEN '2026-03-01' AND '2026-03-31') AS between_count,\n  (SELECT COUNT(*) FROM loans WHERE loaned_at >= '2026-03-01' AND loaned_at < '2026-04-01') AS range_count;",
         expect: { rows: [[3, 4]] },
         sees: 'Loan 10 was made on 31 March at 18:20. `BETWEEN` loses it, the range keeps it.',
       },
@@ -117,7 +117,7 @@ export const DEEP_SELECT_NULL: DeepSection = {
       example: {
         id: 'dt-select-null-brackets',
         title: 'The same words, with and without brackets',
-        sql: "SELECT\n  (SELECT COUNT(*) FROM exam.books WHERE genre = 'Crime' OR genre = 'History' AND price < 15) AS without_brackets,\n  (SELECT COUNT(*) FROM exam.books WHERE (genre = 'Crime' OR genre = 'History') AND price < 15) AS with_brackets;",
+        sql: "SELECT\n  (SELECT COUNT(*) FROM books WHERE genre = 'Crime' OR genre = 'History' AND price < 15) AS without_brackets,\n  (SELECT COUNT(*) FROM books WHERE (genre = 'Crime' OR genre = 'History') AND price < 15) AS with_brackets;",
         expect: { rows: [[4, 3]] },
         sees: 'Without brackets `Cold Ledger` (Crime, 15.50) gets in at any price, with them it is too dear.',
       },
@@ -131,11 +131,11 @@ export const DEEP_SELECT_NULL: DeepSection = {
         '`UNION` is "in either list" and removes duplicate rows. `UNION ALL` keeps the duplicates and is faster. `INTERSECT` is "in both lists". `EXCEPT` is "in the first but not the second". Unlike `NOT IN`, these treat two NULLs as the same, so a NULL does not break them.',
         'Use `INTERSECT` for "both X and Y" when a row has to be in two lists, for example books lent in April and also in June.',
       ],
-      code: 'SELECT book_id FROM exam.loans WHERE … April\nINTERSECT\nSELECT book_id FROM exam.loans WHERE … June;',
+      code: 'SELECT book_id FROM loans WHERE … April\nINTERSECT\nSELECT book_id FROM loans WHERE … June;',
       example: {
         id: 'dt-select-null-sets',
         title: 'Books lent in April and also in June',
-        sql: "SELECT book_id FROM exam.loans WHERE loaned_at >= '2026-04-01' AND loaned_at < '2026-05-01'\nINTERSECT\nSELECT book_id FROM exam.loans WHERE loaned_at >= '2026-06-01' AND loaned_at < '2026-07-01';",
+        sql: "SELECT book_id FROM loans WHERE loaned_at >= '2026-04-01' AND loaned_at < '2026-05-01'\nINTERSECT\nSELECT book_id FROM loans WHERE loaned_at >= '2026-06-01' AND loaned_at < '2026-07-01';",
         expect: { rows: [[13]] },
         sees: 'Only book 13, Madrid at Night, was lent in both months. Change INTERSECT to EXCEPT to get the April books that were not lent in June.',
       },

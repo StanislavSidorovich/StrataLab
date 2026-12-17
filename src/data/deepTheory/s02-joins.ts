@@ -4,16 +4,16 @@ import type { DeepSection } from './types'
 
 const LEFT_JOIN = annotate([
   ['SELECT m.full_name, l.loan_id', 'Two columns: the member, and the loan if there is one.'],
-  ['FROM exam.members m', 'The left table: every row of it stays in the result.'],
-  ['LEFT JOIN exam.loans l ON l.member_id = m.member_id', 'Match loans to members. A member with no loan still appears, with NULL in the loan columns.'],
+  ['FROM members m', 'The left table: every row of it stays in the result.'],
+  ['LEFT JOIN loans l ON l.member_id = m.member_id', 'Match loans to members. A member with no loan still appears, with NULL in the loan columns.'],
   ['WHERE m.member_id >= 9', 'Keep the result short: members 9 and up.'],
   ['ORDER BY m.member_id, l.loan_id;', null],
 ])
 
 const COUNT_STAR = annotate([
   ['SELECT m.full_name, COUNT(*) AS star, COUNT(l.loan_id) AS real_loans', '`COUNT(*)` counts rows. `COUNT(l.loan_id)` counts only rows where a loan exists, because it skips NULL.'],
-  ['FROM exam.members m', null],
-  ['LEFT JOIN exam.loans l ON l.member_id = m.member_id', 'A member with no loans still gets one row, with NULL in the loan columns.'],
+  ['FROM members m', null],
+  ['LEFT JOIN loans l ON l.member_id = m.member_id', 'A member with no loans still gets one row, with NULL in the loan columns.'],
   ['WHERE m.member_id IN (9, 10)', null],
   ['GROUP BY m.full_name', null],
   ['ORDER BY m.full_name;', 'The member with no loans shows 1 in `star` and 0 in `real_loans`.'],
@@ -37,7 +37,7 @@ export const DEEP_JOINS: DeepSection = {
         caption: 'INNER JOIN: members 9, 10 and 11 with their loans',
         columns: ['full_name', 'loan_id'],
         rows: [['Irene Lopes', 13], ['Irene Lopes', 22]],
-        query: 'SELECT m.full_name, l.loan_id FROM exam.members m JOIN exam.loans l ON l.member_id = m.member_id WHERE m.member_id >= 9 ORDER BY m.member_id, l.loan_id',
+        query: 'SELECT m.full_name, l.loan_id FROM members m JOIN loans l ON l.member_id = m.member_id WHERE m.member_id >= 9 ORDER BY m.member_id, l.loan_id',
       },
       after: {
         caption: 'LEFT JOIN: the same, and nobody is lost',
@@ -64,11 +64,11 @@ export const DEEP_JOINS: DeepSection = {
         'Test a column that can never be NULL in a real row, such as the key of the right table (`l.loan_id IS NULL`). Do not test a column that may be NULL even in a match, or you will mix the two cases.',
         '`NOT EXISTS` gives the same rows and often reads more clearly. Know both: the exam asks for either.',
       ],
-      code: 'SELECT b.title\nFROM exam.books b\nLEFT JOIN exam.loans l ON l.book_id = b.book_id\nWHERE l.loan_id IS NULL;',
+      code: 'SELECT b.title\nFROM books b\nLEFT JOIN loans l ON l.book_id = b.book_id\nWHERE l.loan_id IS NULL;',
       example: {
         id: 'dt-joins-never',
         title: 'Books nobody borrowed',
-        sql: 'SELECT b.title\nFROM exam.books b\nLEFT JOIN exam.loans l ON l.book_id = b.book_id\nWHERE l.loan_id IS NULL\nORDER BY b.title;',
+        sql: 'SELECT b.title\nFROM books b\nLEFT JOIN loans l ON l.book_id = b.book_id\nWHERE l.loan_id IS NULL\nORDER BY b.title;',
         expect: { rows: [['Cork and Stone'], ['The Olive Ledger']] },
         sees: 'Two books have no loan: the LEFT JOIN made a NULL `loan_id` for them, and WHERE kept just those rows.',
       },
@@ -98,12 +98,12 @@ export const DEEP_JOINS: DeepSection = {
       hard: true,
       body: [
         'The join first builds the pairs, with NULLs for the lonely left rows. Then WHERE throws rows away. A WHERE on a right-side column, such as `l.loaned_at >= \'2026-06-01\'`, is UNKNOWN for the NULL rows, so they are thrown away too. Your LEFT JOIN quietly became an INNER JOIN.',
-        'To keep every member and only filter the loans, put the condition in the `ON`: `LEFT JOIN exam.loans l ON l.member_id = m.member_id AND l.loaned_at >= \'2026-06-01\'`. Now the filter decides which loans match, not which members are shown.',
+        'To keep every member and only filter the loans, put the condition in the `ON`: `LEFT JOIN loans l ON l.member_id = m.member_id AND l.loaned_at >= \'2026-06-01\'`. Now the filter decides which loans match, not which members are shown.',
       ],
       example: {
         id: 'dt-joins-on-where',
         title: 'How many members are left in the result',
-        sql: "SELECT\n  (SELECT COUNT(DISTINCT m.member_id) FROM exam.members m LEFT JOIN exam.loans l ON l.member_id = m.member_id AND l.loaned_at >= '2026-06-01' AND l.loaned_at < '2026-07-01') AS filter_in_on,\n  (SELECT COUNT(DISTINCT m.member_id) FROM exam.members m LEFT JOIN exam.loans l ON l.member_id = m.member_id WHERE l.loaned_at >= '2026-06-01' AND l.loaned_at < '2026-07-01') AS filter_in_where;",
+        sql: "SELECT\n  (SELECT COUNT(DISTINCT m.member_id) FROM members m LEFT JOIN loans l ON l.member_id = m.member_id AND l.loaned_at >= '2026-06-01' AND l.loaned_at < '2026-07-01') AS filter_in_on,\n  (SELECT COUNT(DISTINCT m.member_id) FROM members m LEFT JOIN loans l ON l.member_id = m.member_id WHERE l.loaned_at >= '2026-06-01' AND l.loaned_at < '2026-07-01') AS filter_in_where;",
         expect: { rows: [[11, 5]] },
         sees: 'With the filter in ON all 11 members stay. With it in WHERE only the 5 who borrowed in June remain.',
       },
@@ -117,11 +117,11 @@ export const DEEP_JOINS: DeepSection = {
         'Join them on `r.member_id = m.referred_by`. An alias is just a second name for a table in this query, and it is required here, because otherwise `full_name` could mean either copy.',
         'The same trick answers "borrowed both book 1 and book 7": join `loans` to itself, one copy for each book.',
       ],
-      code: 'SELECT m.full_name AS member, r.full_name AS brought_by\nFROM exam.members m\nJOIN exam.members r ON r.member_id = m.referred_by;',
+      code: 'SELECT m.full_name AS member, r.full_name AS brought_by\nFROM members m\nJOIN members r ON r.member_id = m.referred_by;',
       example: {
         id: 'dt-joins-self',
         title: 'Who brought whom',
-        sql: 'SELECT m.full_name AS member, r.full_name AS brought_by\nFROM exam.members m\nJOIN exam.members r ON r.member_id = m.referred_by\nWHERE m.member_id IN (2, 3)\nORDER BY m.member_id;',
+        sql: 'SELECT m.full_name AS member, r.full_name AS brought_by\nFROM members m\nJOIN members r ON r.member_id = m.referred_by\nWHERE m.member_id IN (2, 3)\nORDER BY m.member_id;',
         expect: { rows: [['Bruno Dias', 'Rita Alves'], ['Carla Nunes', 'Rita Alves']] },
         sees: 'Both rows come from the one `members` table, read once as the member and once as the referrer.',
       },
@@ -138,7 +138,7 @@ export const DEEP_JOINS: DeepSection = {
       example: {
         id: 'dt-joins-full',
         title: 'Shelves and books that do not meet',
-        sql: 'SELECT s.label, b.title\nFROM exam.shelves s\nFULL OUTER JOIN exam.books b ON b.shelf_id = s.shelf_id\nWHERE s.shelf_id IS NULL OR b.book_id IS NULL\nORDER BY COALESCE(b.book_id, 0);',
+        sql: 'SELECT s.label, b.title\nFROM shelves s\nFULL OUTER JOIN books b ON b.shelf_id = s.shelf_id\nWHERE s.shelf_id IS NULL OR b.book_id IS NULL\nORDER BY COALESCE(b.book_id, 0);',
         expect: { rows: [['C1', null], [null, 'Data Without Tears'], [null, 'The Olive Ledger']] },
         sees: 'Shelf C1 holds no book, and two books stand on no shelf: each is half of a row.',
       },

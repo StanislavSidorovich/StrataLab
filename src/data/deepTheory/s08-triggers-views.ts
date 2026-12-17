@@ -4,82 +4,82 @@ import { annotate } from '../../core/annotated'
 import type { DeepSection } from './types'
 
 const TIDY = annotate([
-  ['CREATE OR ALTER TRIGGER exam.trg_members_tidy ON exam.members INSTEAD OF INSERT', 'It replaces every `INSERT` into `exam.members`.'],
+  ['CREATE OR ALTER TRIGGER dbo.trg_members_tidy ON dbo.members INSTEAD OF INSERT', 'It replaces every `INSERT` into `members`.'],
   ['AS', null],
   ['BEGIN', null],
-  ['  INSERT INTO exam.members (full_name, email, city, joined_on, referred_by)', 'The real insert, done by the trigger. `member_id` is left out: the table numbers the row.'],
+  ['  INSERT INTO members (full_name, email, city, joined_on, referred_by)', 'The real insert, done by the trigger. `member_id` is left out: the table numbers the row.'],
   ['  SELECT LTRIM(RTRIM(full_name)), LOWER(email), city, joined_on, referred_by FROM inserted;', 'Tidy the values on the way: no spaces around the name, a lower case email.'],
   ['END', 'Without that insert, nothing would be stored and no error shown.'],
   ['GO', null],
-  ["INSERT INTO exam.members (full_name, email, joined_on) VALUES (N'  Nina Costa ', 'NINA@Mail.PT', '2026-07-01');", 'The messy row you write.'],
-  ['SELECT member_id, full_name, email FROM exam.members WHERE member_id > 11;', 'What was stored.'],
+  ["INSERT INTO members (full_name, email, joined_on) VALUES (N'  Nina Costa ', 'NINA@Mail.PT', '2026-07-01');", 'The messy row you write.'],
+  ['SELECT member_id, full_name, email FROM members WHERE member_id > 11;', 'What was stored.'],
 ])
 
 const OLDNEW_NAIVE = annotate([
-  ['CREATE OR ALTER TRIGGER exam.trg_genre_naive ON exam.books AFTER UPDATE', 'The naive trigger.'],
+  ['CREATE OR ALTER TRIGGER dbo.trg_genre_naive ON dbo.books AFTER UPDATE', 'The naive trigger.'],
   ['AS', null],
   ['BEGIN', null],
-  ['  INSERT INTO exam.log (event, book_id)', null],
+  ['  INSERT INTO log (event, book_id)', null],
   ["  SELECT 'naive', i.book_id FROM inserted i JOIN deleted d ON d.book_id = i.book_id WHERE i.genre <> d.genre;", 'NULL <> \'Novel\' is UNKNOWN, so a change from NULL is not seen.'],
   ['END', null],
   ['GO', null],
-  ['CREATE OR ALTER TRIGGER exam.trg_genre_exact ON exam.books AFTER UPDATE', 'The careful trigger.'],
+  ['CREATE OR ALTER TRIGGER dbo.trg_genre_exact ON dbo.books AFTER UPDATE', 'The careful trigger.'],
   ['AS', null],
   ['BEGIN', null],
-  ['  INSERT INTO exam.log (event, book_id)', null],
+  ['  INSERT INTO log (event, book_id)', null],
   ["  SELECT 'exact', i.book_id FROM inserted i JOIN deleted d ON d.book_id = i.book_id", 'Pair old and new by the key.'],
   ['  WHERE i.genre <> d.genre OR (i.genre IS NULL AND d.genre IS NOT NULL) OR (i.genre IS NOT NULL AND d.genre IS NULL);', 'Different, or one side NULL and the other not.'],
   ['END', null],
   ['GO', null],
-  ["UPDATE exam.books SET genre = 'Novel' WHERE book_id = 10;", 'Book 10 had no genre.'],
-  ['SELECT event, book_id FROM exam.log;', 'Only the careful trigger wrote a row.'],
+  ["UPDATE books SET genre = 'Novel' WHERE book_id = 10;", 'Book 10 had no genre.'],
+  ['SELECT event, book_id FROM log;', 'Only the careful trigger wrote a row.'],
 ])
 
 const TRUNC = annotate([
-  ['CREATE OR ALTER TRIGGER exam.trg_reviews_gone ON exam.reviews AFTER DELETE', 'Logs each deleted review.'],
+  ['CREATE OR ALTER TRIGGER dbo.trg_reviews_gone ON dbo.reviews AFTER DELETE', 'Logs each deleted review.'],
   ['AS', null],
   ['BEGIN', null],
-  ["  INSERT INTO exam.log (event, book_id, member_id) SELECT 'gone', book_id, member_id FROM deleted;", null],
+  ["  INSERT INTO log (event, book_id, member_id) SELECT 'gone', book_id, member_id FROM deleted;", null],
   ['END', null],
   ['GO', null],
-  ['DELETE FROM exam.reviews WHERE book_id = 3;', 'A `DELETE` fires the trigger: 2 reviews, 2 log rows.'],
-  ['TRUNCATE TABLE exam.reviews;', 'Removes the other 13 rows without firing any `DELETE` trigger.'],
-  ['SELECT (SELECT COUNT(*) FROM exam.log) AS log_rows, (SELECT COUNT(*) FROM exam.reviews) AS reviews_left;', 'The log still has only 2 rows.'],
+  ['DELETE FROM reviews WHERE book_id = 3;', 'A `DELETE` fires the trigger: 2 reviews, 2 log rows.'],
+  ['TRUNCATE TABLE dbo.reviews;', 'Removes the other 13 rows without firing any `DELETE` trigger.'],
+  ['SELECT (SELECT COUNT(*) FROM log) AS log_rows, (SELECT COUNT(*) FROM reviews) AS reviews_left;', 'The log still has only 2 rows.'],
 ])
 
 const ZERO = annotate([
-  ['CREATE OR ALTER TRIGGER exam.trg_books_rows ON exam.books AFTER UPDATE', null],
+  ['CREATE OR ALTER TRIGGER dbo.trg_books_rows ON dbo.books AFTER UPDATE', null],
   ['AS', null],
   ['BEGIN', null],
   ['  DECLARE @n INT = (SELECT COUNT(*) FROM inserted);', 'How many rows did the statement touch?'],
   ["  PRINT 'fired, rows in inserted: ' + CAST(@n AS VARCHAR(5));", 'Show it, so you can see the trigger ran.'],
   ['  IF @n = 0 RETURN;', 'The guard: with nothing to do, stop before writing anything.'],
-  ["  INSERT INTO exam.log (event, book_id) SELECT 'price', book_id FROM inserted;", 'Only reached when there are rows.'],
+  ["  INSERT INTO log (event, book_id) SELECT 'price', book_id FROM inserted;", 'Only reached when there are rows.'],
   ['END', null],
   ['GO', null],
-  ['UPDATE exam.books SET price = price + 1 WHERE book_id = 999;', 'No book 999: zero rows. The trigger still fires.'],
-  ["UPDATE exam.books SET price = price + 1 WHERE genre = 'Nature';", 'Two books: the trigger fires once, with two rows.'],
-  ['SELECT COUNT(*) AS log_rows FROM exam.log;', null],
+  ['UPDATE books SET price = price + 1 WHERE book_id = 999;', 'No book 999: zero rows. The trigger still fires.'],
+  ["UPDATE books SET price = price + 1 WHERE genre = 'Nature';", 'Two books: the trigger fires once, with two rows.'],
+  ['SELECT COUNT(*) AS log_rows FROM log;', null],
 ])
 
 const SUMMARY = annotate([
-  ['CREATE TABLE exam.book_counts (author_id INT NOT NULL PRIMARY KEY, books INT NOT NULL);', 'The summary table: one row per author.'],
-  ['INSERT INTO exam.book_counts (author_id, books)', null],
-  ['SELECT a.author_id, COUNT(b.book_id) FROM exam.authors a LEFT JOIN exam.books b ON b.author_id = a.author_id GROUP BY a.author_id;', '`LEFT JOIN` and `COUNT(b.book_id)` give an author with no books a 0, not a missing row.'],
+  ['CREATE TABLE dbo.book_counts (author_id INT NOT NULL PRIMARY KEY, books INT NOT NULL);', 'The summary table: one row per author.'],
+  ['INSERT INTO book_counts (author_id, books)', null],
+  ['SELECT a.author_id, COUNT(b.book_id) FROM authors a LEFT JOIN books b ON b.author_id = a.author_id GROUP BY a.author_id;', '`LEFT JOIN` and `COUNT(b.book_id)` give an author with no books a 0, not a missing row.'],
   ['GO', null],
-  ['CREATE OR ALTER TRIGGER exam.trg_books_counts ON exam.books AFTER INSERT, UPDATE, DELETE', 'One trigger for all three events.'],
+  ['CREATE OR ALTER TRIGGER dbo.trg_books_counts ON dbo.books AFTER INSERT, UPDATE, DELETE', 'One trigger for all three events.'],
   ['AS', null],
   ['BEGIN', null],
   ['  SET NOCOUNT ON;', 'Keep the "rows affected" message of this write away from the caller.'],
-  ['  UPDATE bc SET books = (SELECT COUNT(*) FROM exam.books b WHERE b.author_id = bc.author_id)', 'Recount from the real table. It does not matter which event it was.'],
-  ['  FROM exam.book_counts bc', null],
+  ['  UPDATE bc SET books = (SELECT COUNT(*) FROM books b WHERE b.author_id = bc.author_id)', 'Recount from the real table. It does not matter which event it was.'],
+  ['  FROM book_counts bc', null],
   ['  WHERE bc.author_id IN (SELECT author_id FROM inserted UNION SELECT author_id FROM deleted);', 'Only the authors that appear in either table: after a move, both the old and the new author.'],
   ['END', null],
   ['GO', null],
-  ["INSERT INTO exam.books (title, author_id, pages, price) VALUES (N'Island Notes', 8, 120, 11.00);", 'Author 8 gets a book.'],
-  ['UPDATE exam.books SET author_id = 1 WHERE book_id = 4;', 'A book moves from author 2 to author 1: two numbers change.'],
-  ['DELETE FROM exam.books WHERE book_id = 14;', 'Author 6 loses a book.'],
-  ['SELECT author_id, books FROM exam.book_counts WHERE author_id IN (1, 2, 6, 8) ORDER BY author_id;', null],
+  ["INSERT INTO books (title, author_id, pages, price) VALUES (N'Island Notes', 8, 120, 11.00);", 'Author 8 gets a book.'],
+  ['UPDATE books SET author_id = 1 WHERE book_id = 4;', 'A book moves from author 2 to author 1: two numbers change.'],
+  ['DELETE FROM books WHERE book_id = 14;', 'Author 6 loses a book.'],
+  ['SELECT author_id, books FROM book_counts WHERE author_id IN (1, 2, 6, 8) ORDER BY author_id;', null],
 ])
 
 const CURSOR_SKELETON = annotate([
@@ -99,7 +99,7 @@ const CURSOR = annotate([
   ['DECLARE @name NVARCHAR(60), @books INT;', 'One variable for each column of the cursor, in the same order.'],
   ['DECLARE c CURSOR LOCAL FOR', null],
   ['  SELECT a.full_name, COUNT(b.book_id)', null],
-  ['  FROM exam.authors a LEFT JOIN exam.books b ON b.author_id = a.author_id', null],
+  ['  FROM authors a LEFT JOIN books b ON b.author_id = a.author_id', null],
   ["  WHERE a.country = N'Portugal'", null],
   ['  GROUP BY a.author_id, a.full_name', null],
   ['  ORDER BY a.author_id;', null],
@@ -115,18 +115,18 @@ const CURSOR = annotate([
 ])
 
 const VIEW_BASIC = annotate([
-  ['CREATE OR ALTER VIEW exam.v_cheap AS', 'Save a name for a query. No rows are stored.'],
-  ['SELECT book_id, title, price FROM exam.books WHERE price < 20;', 'No `ORDER BY` here: a view may not sort.'],
+  ['CREATE OR ALTER VIEW dbo.v_cheap AS', 'Save a name for a query. No rows are stored.'],
+  ['SELECT book_id, title, price FROM books WHERE price < 20;', 'No `ORDER BY` here: a view may not sort.'],
   ['GO', '`CREATE VIEW` must be the first statement of its batch.'],
-  ['SELECT book_id, title FROM exam.v_cheap WHERE book_id <= 8 ORDER BY title;', 'Use it like a table: filter and sort here, when you read it.'],
+  ['SELECT book_id, title FROM v_cheap WHERE book_id <= 8 ORDER BY title;', 'Use it like a table: filter and sort here, when you read it.'],
 ])
 
 const AVG = annotate([
   ['WITH per_shelf AS (', '`WITH` names a step for this one statement.'],
-  ['  SELECT shelf_id, AVG(price) AS avg_price FROM exam.books WHERE shelf_id IS NOT NULL GROUP BY shelf_id', 'One average per shelf.'],
+  ['  SELECT shelf_id, AVG(price) AS avg_price FROM books WHERE shelf_id IS NOT NULL GROUP BY shelf_id', 'One average per shelf.'],
   [')', null],
   ['SELECT CAST(CAST((SELECT AVG(avg_price) FROM per_shelf) AS DECIMAL(6,2)) AS VARCHAR(10)) AS avg_of_shelf_averages,', 'The average of the shelf averages.'],
-  ['       CAST(CAST((SELECT AVG(price) FROM exam.books WHERE shelf_id IS NOT NULL) AS DECIMAL(6,2)) AS VARCHAR(10)) AS avg_of_books;', 'The average of the books themselves.'],
+  ['       CAST(CAST((SELECT AVG(price) FROM books WHERE shelf_id IS NOT NULL) AS DECIMAL(6,2)) AS VARCHAR(10)) AS avg_of_books;', 'The average of the books themselves.'],
 ])
 
 export const DEEP_TRIGGERS_VIEWS: DeepSection = {
@@ -155,7 +155,7 @@ export const DEEP_TRIGGERS_VIEWS: DeepSection = {
       },
       virtual: [
         { caption: 'inserted: what the INSERT offered', columns: ['full_name', 'email'], rows: [['  Nina Costa ', 'NINA@Mail.PT']] },
-        { caption: 'exam.members: what the trigger stored', columns: ['member_id', 'full_name', 'email'], rows: [[12, 'Nina Costa', 'nina@mail.pt']] },
+        { caption: 'members: what the trigger stored', columns: ['member_id', 'full_name', 'email'], rows: [[12, 'Nina Costa', 'nina@mail.pt']] },
       ],
       example: {
         id: 'dt-triggers-views-instead-of',
@@ -170,7 +170,7 @@ export const DEEP_TRIGGERS_VIEWS: DeepSection = {
           kind: 'bug',
           ask: 'A student ported a MySQL trigger that trims the name before an insert. What goes wrong in SQL Server?',
           code: annotate([
-            ['CREATE TRIGGER exam.trg_trim ON exam.members', null],
+            ['CREATE TRIGGER dbo.trg_trim ON dbo.members', null],
             ['BEFORE INSERT', 'There is no `BEFORE` trigger here.'],
             ['AS', null],
             ['BEGIN', null],
@@ -182,7 +182,7 @@ export const DEEP_TRIGGERS_VIEWS: DeepSection = {
             'The way out: inside an `INSTEAD OF INSERT` trigger, insert the tidy values yourself with `INSERT … SELECT LTRIM(RTRIM(full_name)), … FROM inserted`, as the fixed code does.',
           ],
           fixed: {
-            sql: "CREATE OR ALTER TRIGGER exam.trg_trim ON exam.members INSTEAD OF INSERT\nAS\nBEGIN\n  INSERT INTO exam.members (full_name, email, city, joined_on, referred_by)\n  SELECT LTRIM(RTRIM(full_name)), email, city, joined_on, referred_by FROM inserted;\nEND\nGO\nINSERT INTO exam.members (full_name, email, joined_on) VALUES (N'  Nina Costa ', 'nina@mail.pt', '2026-07-01');\nSELECT member_id, full_name FROM exam.members WHERE member_id > 11;",
+            sql: "CREATE OR ALTER TRIGGER dbo.trg_trim ON dbo.members INSTEAD OF INSERT\nAS\nBEGIN\n  INSERT INTO members (full_name, email, city, joined_on, referred_by)\n  SELECT LTRIM(RTRIM(full_name)), email, city, joined_on, referred_by FROM inserted;\nEND\nGO\nINSERT INTO members (full_name, email, joined_on) VALUES (N'  Nina Costa ', 'nina@mail.pt', '2026-07-01');\nSELECT member_id, full_name FROM members WHERE member_id > 11;",
             expect: { rows: [[12, 'Nina Costa']] },
           },
         },
@@ -222,16 +222,16 @@ export const DEEP_TRIGGERS_VIEWS: DeepSection = {
           kind: 'bug',
           ask: 'Book 14 moves from no shelf (NULL) to shelf 3. Why does this trigger log nothing?',
           code: annotate([
-            ['CREATE OR ALTER TRIGGER exam.trg_shelf ON exam.books AFTER UPDATE', null],
+            ['CREATE OR ALTER TRIGGER dbo.trg_shelf ON dbo.books AFTER UPDATE', null],
             ['AS', null],
             ['BEGIN', null],
-            ["  INSERT INTO exam.log (event, book_id, note) SELECT 'shelf', i.book_id, 'moved'", null],
+            ["  INSERT INTO log (event, book_id, note) SELECT 'shelf', i.book_id, 'moved'", null],
             ['  FROM inserted i JOIN deleted d ON d.book_id = i.book_id', null],
             ['  WHERE d.shelf_id <> i.shelf_id;', 'The line to look at.'],
             ['END', null],
             ['GO', null],
-            ['UPDATE exam.books SET shelf_id = 3 WHERE book_id = 14;', null],
-            ['SELECT COUNT(*) AS log_rows FROM exam.log;', null],
+            ['UPDATE books SET shelf_id = 3 WHERE book_id = 14;', null],
+            ['SELECT COUNT(*) AS log_rows FROM log;', null],
           ]).code,
           expect: { rows: [[0]] },
           answer: [
@@ -239,7 +239,7 @@ export const DEEP_TRIGGERS_VIEWS: DeepSection = {
             'For a column that can be NULL, say it in full: different, or one side NULL and the other not. The fixed trigger does.',
           ],
           fixed: {
-            sql: "CREATE OR ALTER TRIGGER exam.trg_shelf ON exam.books AFTER UPDATE\nAS\nBEGIN\n  INSERT INTO exam.log (event, book_id, note) SELECT 'shelf', i.book_id, 'moved'\n  FROM inserted i JOIN deleted d ON d.book_id = i.book_id\n  WHERE d.shelf_id <> i.shelf_id OR (d.shelf_id IS NULL AND i.shelf_id IS NOT NULL) OR (d.shelf_id IS NOT NULL AND i.shelf_id IS NULL);\nEND\nGO\nUPDATE exam.books SET shelf_id = 3 WHERE book_id = 14;\nSELECT COUNT(*) AS log_rows FROM exam.log;",
+            sql: "CREATE OR ALTER TRIGGER dbo.trg_shelf ON dbo.books AFTER UPDATE\nAS\nBEGIN\n  INSERT INTO log (event, book_id, note) SELECT 'shelf', i.book_id, 'moved'\n  FROM inserted i JOIN deleted d ON d.book_id = i.book_id\n  WHERE d.shelf_id <> i.shelf_id OR (d.shelf_id IS NULL AND i.shelf_id IS NOT NULL) OR (d.shelf_id IS NOT NULL AND i.shelf_id IS NULL);\nEND\nGO\nUPDATE books SET shelf_id = 3 WHERE book_id = 14;\nSELECT COUNT(*) AS log_rows FROM log;",
             expect: { rows: [[1]] },
           },
         },
@@ -316,18 +316,18 @@ export const DEEP_TRIGGERS_VIEWS: DeepSection = {
       quizzes: [
         {
           kind: 'output',
-          ask: 'How many rows are in `exam.log` at the end? Member 10 has not reviewed books 1, 2 or 3.',
+          ask: 'How many rows are in `log` at the end? Member 10 has not reviewed books 1, 2 or 3.',
           code: annotate([
-            ['CREATE OR ALTER TRIGGER exam.trg_rev_log ON exam.reviews AFTER INSERT AS', null],
-            ["  INSERT INTO exam.log (event, book_id) SELECT 'rev', book_id FROM inserted;", null],
+            ['CREATE OR ALTER TRIGGER dbo.trg_rev_log ON dbo.reviews AFTER INSERT AS', null],
+            ["  INSERT INTO log (event, book_id) SELECT 'rev', book_id FROM inserted;", null],
             ['GO', null],
-            ['DISABLE TRIGGER exam.trg_rev_log ON exam.reviews;', 'Off.'],
-            ["INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on) VALUES (10, 1, 5, '2026-07-01');", 'Book 1.'],
-            ['ENABLE TRIGGER exam.trg_rev_log ON exam.reviews;', 'On again. `ON table` is required.'],
-            ["INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on) VALUES (10, 2, 5, '2026-07-01');", 'Book 2.'],
-            ['DROP TRIGGER exam.trg_rev_log;', 'Removed for good. No `ON table` here.'],
-            ["INSERT INTO exam.reviews (member_id, book_id, stars, reviewed_on) VALUES (10, 3, 5, '2026-07-01');", 'Book 3.'],
-            ['SELECT COUNT(*) AS log_rows FROM exam.log;', null],
+            ['DISABLE TRIGGER dbo.trg_rev_log ON dbo.reviews;', 'Off.'],
+            ["INSERT INTO reviews (member_id, book_id, stars, reviewed_on) VALUES (10, 1, 5, '2026-07-01');", 'Book 1.'],
+            ['ENABLE TRIGGER dbo.trg_rev_log ON dbo.reviews;', 'On again. `ON table` is required.'],
+            ["INSERT INTO reviews (member_id, book_id, stars, reviewed_on) VALUES (10, 2, 5, '2026-07-01');", 'Book 2.'],
+            ['DROP TRIGGER dbo.trg_rev_log;', 'Removed for good. No `ON table` here.'],
+            ["INSERT INTO reviews (member_id, book_id, stars, reviewed_on) VALUES (10, 3, 5, '2026-07-01');", 'Book 3.'],
+            ['SELECT COUNT(*) AS log_rows FROM log;', null],
           ]).code,
           expect: { rows: [[1]] },
           answer: ['1 row, for book 2. All three reviews are saved, but the trigger was off for the first and already dropped for the third.'],
@@ -363,7 +363,7 @@ export const DEEP_TRIGGERS_VIEWS: DeepSection = {
           code: annotate([
             ['DECLARE @label VARCHAR(10);', null],
             ['DECLARE c CURSOR LOCAL FOR', null],
-            ['  SELECT label FROM exam.shelves WHERE floor_no = 0 ORDER BY label;', null],
+            ['  SELECT label FROM shelves WHERE floor_no = 0 ORDER BY label;', null],
             ['OPEN c;', null],
             ['FETCH NEXT FROM c INTO @label;', null],
             ['WHILE @@FETCH_STATUS = 0', null],
@@ -422,13 +422,13 @@ export const DEEP_TRIGGERS_VIEWS: DeepSection = {
       quizzes: [
         {
           kind: 'bug',
-          ask: 'A summary view `exam.v_pages(genre, shelf_id, total_pages, nr_books)` exists. Find two errors.',
+          ask: 'A summary view `dbo.v_pages(genre, shelf_id, total_pages, nr_books)` exists. Find two errors.',
           code: annotate([
-            ['CREATE OR ALTER VIEW exam.v_sorted AS', null],
-            ['SELECT title, price FROM exam.books ORDER BY price;', 'Error 1.'],
+            ['CREATE OR ALTER VIEW dbo.v_sorted AS', null],
+            ['SELECT title, price FROM books ORDER BY price;', 'Error 1.'],
             ['GO', null],
             ['SELECT genre, AVG(total_pages / nr_books) AS avg_pages', 'Error 2.'],
-            ['FROM exam.v_pages', null],
+            ['FROM v_pages', null],
             ['GROUP BY genre;', null],
           ]).code,
           answer: [

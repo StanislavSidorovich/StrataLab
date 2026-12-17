@@ -141,7 +141,7 @@ FROM exam.authors a`)).toBe(true)
     // looks at the new values instead of the old ones
     expect(await same('ex8-lock-returned', task('ex8-lock-returned').solution.replace('FROM deleted', 'FROM inserted'))).toBe(false)
     // a table of today's numbers instead of a view
-    expect(await same('ex8-view-authors', task('ex8-view-authors').solution.replace('CREATE OR ALTER VIEW exam.v_author_summary AS\n', '').replace('\nFROM exam.authors a', '\nINTO exam.v_author_summary\nFROM exam.authors a'))).toBe(false)
+    expect(await same('ex8-view-authors', task('ex8-view-authors').solution.replace('CREATE OR ALTER VIEW dbo.v_author_summary AS\n', '').replace('\nFROM authors a', '\nINTO dbo.v_author_summary\nFROM authors a'))).toBe(false)
   })
 })
 
