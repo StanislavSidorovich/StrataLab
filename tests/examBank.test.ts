@@ -296,6 +296,7 @@ describe('the page address and what it keeps', () => {
     expect(remainingMs({ startedAt: 1000, minutes: 15 }, 1000 + 16 * 60_000)).toBeLessThan(0)
     expect(remainingMs({ startedAt: 1000, minutes: 0 }, 5000)).toBeNull()
     expect([clock(14 * 60_000), clock(61_000), clock(3_725_000), clock(-5)]).toEqual(['14:00', '1:01', '1:02:05', '0:00'])
+    expect([clock(90 * 60_000, true), clock(5_400_000 - 1000, true)]).toEqual(['90:00', '89:59'])
   })
   it('lists unanswered questions, an essay as answered once it has text', () => {
     const b = bank()

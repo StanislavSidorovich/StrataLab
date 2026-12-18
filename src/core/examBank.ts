@@ -45,6 +45,8 @@ export interface BankQuestion {
   answer?: boolean
   why?: string
   modelAnswer?: string
+  /** an open question that asks for a statement: the model answer's code, shown under it */
+  modelCode?: string
   rubric?: string[]
   /** DBMS only: every option's text is a query the checker runs on Lab's exam library */
   sql?: { dataset: string; options?: boolean }

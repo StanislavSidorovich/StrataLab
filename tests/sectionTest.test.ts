@@ -72,7 +72,7 @@ describe('section 7', () => {
 })
 
 describe('a thin bank', () => {
-  const thin: ExamBank = { ...bank, questions: bank.questions.filter((q) => q.topic === 'trg-after-vs-instead-of').slice(0, 2) }
+  const thin: ExamBank = { ...bank, questions: bank.questions.filter((q) => q.kind === 'mcq' && q.topic === 'trg-after-vs-instead-of').slice(0, 2) }
   it('offers nothing under 5 questions', () => {
     const i = sectionTest(thin, 'procedures')
     expect(i.count).toBe(2)
@@ -80,7 +80,7 @@ describe('a thin bank', () => {
     expect(withSectionTests(thin).exams).toHaveLength(thin.exams.length)
   })
   it('from 5 up it gives what there is and says so', () => {
-    const five: ExamBank = { ...bank, questions: bank.questions.filter((q) => ['trg-after-vs-instead-of', 'trg-reject-nest-vs-constraint'].includes(q.topic)).slice(0, 5) }
+    const five: ExamBank = { ...bank, questions: bank.questions.filter((q) => q.kind === 'mcq' && ['trg-after-vs-instead-of', 'trg-reject-nest-vs-constraint'].includes(q.topic)).slice(0, 5) }
     const i = sectionTest(five, 'procedures')
     expect(i.count).toBe(5)
     expect(i.note).toMatch(/Only 5 test questions/)

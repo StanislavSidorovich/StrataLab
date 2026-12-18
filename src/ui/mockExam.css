@@ -54,6 +54,7 @@
 .mk-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
 .mk-bar > div { flex: 1; min-width: 12rem; }
 .mk-timer { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 18px; padding: 3px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.mk-timer[data-warn] { background: var(--warn-soft, #fff4d6); border-color: var(--warn, #b7791f); }
 .mk-timer[data-low] { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
 .mk-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 12px; }
 .mk-chip { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 28px; padding: 0 5px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); font-size: 12.5px; font-variant-numeric: tabular-nums; cursor: pointer; }
@@ -152,7 +153,7 @@
 .mk-step span { font-weight: 400; color: var(--muted); font-size: 13px; }
 .mk-step2 { margin: 16px 0 8px; }
 .mk-start { margin: 0 0 4px; }
-.mk-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mk-presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
 .mk-preset { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 14px; border: 2px solid var(--accent); border-radius: 12px; background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
 .mk-preset:hover:not(:disabled) { background: var(--accent-soft); }
 .mk-preset:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -170,3 +171,18 @@
 .mk-alltests > summary { cursor: pointer; font-weight: 600; color: var(--accent); padding: 6px 0; }
 .mk-rv-ref { margin: 4px 0 0; font-size: 13.5px; }
 @media (max-width: 640px) { .mk-presets { grid-template-columns: 1fr; } }
+
+/* exam format: ten-minute warning, the split total, marking yourself, copying for a chatbot */
+.mk-warn10 { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; background: var(--warn-soft, #fff4d6); border: 1px solid var(--warn, #b7791f); color: var(--text); font-size: 14px; }
+.mk-format { margin: 8px 0; display: grid; gap: 4px; max-width: 460px; }
+.mk-format > div { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.mk-format dt, .mk-format dd { margin: 0; }
+.mk-format dd { font-variant-numeric: tabular-nums; font-weight: 600; }
+.mk-format-sum { border-top: 1px solid var(--line); padding-top: 4px; font-size: 16px; }
+.mk-selftag { font-size: 13px; font-weight: 500; color: var(--muted); }
+.mk-selfscore { margin: 6px 0; }
+.mk-aicopy { display: grid; gap: 6px; justify-items: start; margin: 6px 0 2px; }
+.mk-aitext { width: 100%; font: 12.5px/1.4 ui-monospace, Menlo, Consolas, monospace; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--text); }
+.mk-essay textarea { max-height: 60vh; }
+.mk-essaytext, .mk-code { overflow-wrap: anywhere; max-height: 50vh; overflow: auto; }
+@media (max-width: 640px) { .mk-timer { font-size: 16px; } .mk-format > div { display: grid; } }
