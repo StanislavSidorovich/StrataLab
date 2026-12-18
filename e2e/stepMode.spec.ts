@@ -14,7 +14,7 @@ const foldWhy = (page: Page) => page.addInitScript(() => ['select-null', 'joins'
 const JOIN_TASKS = tasksOf(JOINS).map((t) => t.id)
 const FIX = JOIN_TASKS.indexOf('ex2-fix-left-join') + 1
 // One by one walks the class tasks first (Basic, then Core), then the at-home ones (Exam+); a task keeps its number.
-const WALK = [6, 11, 1, 2, 5, 9, 10, 12, 3, 4, 7, 8]
+const WALK = [6, 11, 1, 2, 5, 9, 10, 12, 13, 3, 4, 7, 8, 14]
 const FIRST = WALK[0]
 const LAST = WALK[WALK.length - 1]
 
@@ -54,9 +54,9 @@ test('two columns: the topic card stays while the tasks that share it change; ch
   const total = Number((await title(page).innerText()).split('/').pop())
   await expect(page).toHaveURL(new RegExp(`#practice=exam&section=joins&t=${FIRST}$`))
   await expect(page.getByTestId('step-solved')).toHaveText(`0 of ${total} solved`)
-  // the numbers in two groups, in the order they are walked: 8 in class with the Basic ones first, 4 at home
-  await expect(page.getByRole('group', { name: 'In class' }).locator('.ps-chip')).toHaveText(WALK.slice(0, 8).map(String))
-  await expect(page.getByRole('group', { name: 'At home' }).locator('.ps-chip')).toHaveText(WALK.slice(8).map(String))
+  // the numbers in two groups, in the order they are walked: 9 in class with the Basic ones first, 5 at home
+  await expect(page.getByRole('group', { name: 'In class' }).locator('.ps-chip')).toHaveText(WALK.slice(0, 9).map(String))
+  await expect(page.getByRole('group', { name: 'At home' }).locator('.ps-chip')).toHaveText(WALK.slice(9).map(String))
   await expect(page.locator('.ps-chip:visible')).toHaveCount(total)
   await expect(tasks(page)).toHaveCount(1)
   await expect(prev(page)).toBeDisabled()

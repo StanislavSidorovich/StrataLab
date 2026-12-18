@@ -25,6 +25,53 @@ const FIX_DELETED_THEN = `INSERT INTO loans (book_id, member_id, loaned_at, due_
   (6, 7, '2026-07-01 11:00', '2026-07-15'),
   (14, 11, '2026-07-02 09:30', '2026-07-16');`
 
+const FIX_IF_NULL = `DECLARE @fine DECIMAL(5,2);
+SELECT @fine = fine FROM loans WHERE loan_id = 1;
+IF @fine = NULL
+  PRINT 'No fine'
+ELSE
+  PRINT CONCAT('Fine: ', @fine);`
+const FIX_RETURN_CHECK = `CREATE OR ALTER PROCEDURE dbo.return_loan @loan_id INT
+AS
+BEGIN
+  UPDATE loans SET returned_at = '2026-07-01 10:00' WHERE loan_id = @loan_id;
+  PRINT CONCAT('Loan ', @loan_id, ' returned.');
+END
+GO
+EXEC dbo.return_loan @loan_id = 99;
+EXEC dbo.return_loan @loan_id = 1;
+EXEC dbo.return_loan @loan_id = 8;`
+const FIX_RETURN_LOG = `CREATE OR ALTER TRIGGER dbo.trg_loans_return ON dbo.loans AFTER UPDATE
+AS
+BEGIN
+  INSERT INTO log (event, book_id, member_id)
+  SELECT 'return', book_id, member_id FROM inserted WHERE returned_at IS NOT NULL;
+END`
+const FIX_RETURN_LOG_THEN = `UPDATE loans SET returned_at = '2026-07-01 10:00' WHERE loan_id IN (8, 13);
+UPDATE loans SET fine = 1.00 WHERE loan_id = 1;`
+const FIX_NO_ROLLBACK = `CREATE OR ALTER TRIGGER dbo.trg_loans_limit ON dbo.loans AFTER INSERT
+AS
+BEGIN
+  IF EXISTS (SELECT 1 FROM loans l JOIN inserted i ON i.member_id = l.member_id
+             WHERE l.returned_at IS NULL
+             GROUP BY l.member_id HAVING COUNT(*) > 3)
+    RAISERROR('A member may have at most 3 open loans.', 16, 1);
+END`
+const FIX_NO_ROLLBACK_THEN = `INSERT INTO loans (book_id, member_id, loaned_at, due_on) VALUES (4, 3, '2026-07-01 10:00', '2026-07-15');
+INSERT INTO loans (book_id, member_id, loaned_at, due_on) VALUES (6, 2, '2026-07-01 10:00', '2026-07-15');
+PRINT 'after the insert';`
+const FIX_OUTPUT_NULL = `CREATE OR ALTER PROCEDURE dbo.pages_lent @member INT, @pages INT OUTPUT
+AS
+BEGIN
+  SELECT @pages = SUM(b.pages) FROM loans l JOIN books b ON b.book_id = l.book_id WHERE l.member_id = @member;
+END
+GO
+DECLARE @p INT;
+EXEC dbo.pages_lent @member = 1, @pages = @p OUTPUT;
+PRINT CONCAT('Member 1 lent ', @p, ' pages.');
+EXEC dbo.pages_lent @member = 10, @pages = @p OUTPUT;
+PRINT CONCAT('Member 10 lent ', @p, ' pages.');`
+
 export const PROCEDURES: PracticeSection = {
   id: 'procedures',
   n: 7,
@@ -791,6 +838,92 @@ DECLARE @loans INT;
 EXEC dbo.loan_count @member = 1, @n = @loans OUTPUT;
 PRINT CONCAT('Member 1 has ', @loans, ' loans.');`,
       why: 'OUTPUT is written twice: in the procedure\'s parameter list and again in the call. Without it at the call, `@loans` is only passed in (as NULL) and nothing is copied back. No error is raised, and CONCAT turns the NULL into an empty string, so the line looks merely odd. `PRINT \'Member 1 has \' + CAST(@loans AS VARCHAR(5))` would print nothing at all, because a NULL makes the whole text NULL.',
+    },
+    {
+      kind: 'task',
+      id: 'ex7-fix-if-null',
+      title: 'Fix the script: the IF that never says "no fine"',
+      level: 'exam',
+      trap: '= NULL in an IF',
+      question: 'Loan 1 has no fine. The script below should print `No fine`, but Messages says `Fine:` with no number, and there is no error. Fix the script so that Messages says `No fine`. Checked by Messages.',
+      ordered: true,
+      start: FIX_IF_NULL,
+      prints: true,
+      hints: ['Run it: which branch of the IF runs? What value does `@fine` hold?', 'NULL is not equal to anything, not even to NULL: the same rule as in a WHERE.', 'IF @fine IS NULL'],
+      solution: FIX_IF_NULL.replace('@fine = NULL', '@fine IS NULL'),
+      why: '`@fine = NULL` is UNKNOWN, and an IF treats UNKNOWN as false, so the ELSE branch runs; `CONCAT` turns the NULL into an empty text, which is why it prints `Fine: ` instead of failing. A variable follows the same three-valued logic as a column: test it with `IS NULL`.',
+    },
+    {
+      kind: 'task',
+      id: 'ex7-fix-return-check',
+      title: 'Fix the procedure: return a loan that is not open',
+      level: 'core',
+      question: "`return_loan` should set `returned_at` of a loan to 2026-07-01 10:00 and PRINT `Loan n returned.`, but only when that loan exists and is still out. Otherwise it changes nothing and PRINTs `Loan n is not open.` (n is the loan number). The calls at the bottom try loans 99, 1 and 8; now all three say `returned`, and loan 1's return date is overwritten. Fix the procedure. Checked by Messages and the `loans` table.",
+      ordered: true,
+      start: FIX_RETURN_CHECK,
+      writes: ['loans'],
+      prints: true,
+      hints: ['Which two of the three calls should have been refused? Loan 99 does not exist, loan 1 was returned in January.', 'Look before you change: is there a loan with this number and no `returned_at`? If not, PRINT and leave the procedure with RETURN.', 'IF NOT EXISTS (SELECT 1 FROM loans WHERE loan_id = @loan_id AND returned_at IS NULL) BEGIN PRINT …; RETURN; END'],
+      solution: FIX_RETURN_CHECK.replace('BEGIN\n  UPDATE', "BEGIN\n  IF NOT EXISTS (SELECT 1 FROM loans WHERE loan_id = @loan_id AND returned_at IS NULL)\n  BEGIN\n    PRINT CONCAT('Loan ', @loan_id, ' is not open.');\n    RETURN;\n  END\n  UPDATE"),
+      traps: [{ code: FIX_RETURN_CHECK, says: 'No check: loan 1 gets a new return date.' }],
+      why: 'An UPDATE that matches no row is not an error, so loan 99 "returned" without a word, and loan 1 was overwritten because nothing asked whether it was still out. A procedure that changes data checks its input first and says what it did: the check, then `RETURN` before the change. `IF @@ROWCOUNT = 0` after the UPDATE would catch loan 99 but not loan 1.',
+    },
+    {
+      kind: 'task',
+      id: 'ex7-fix-return-log',
+      title: 'Fix the trigger: only a return is a return',
+      level: 'exam',
+      trap: 'an UPDATE is not always a return',
+      question:
+        "This trigger should write a row in `log` (`event` 'return', with the loan's `book_id` and `member_id`) when a loan is returned: `returned_at` goes from NULL to a time. It also logs a loan that was returned long ago and only got another change. Fix the trigger in the cell. Check returns loans 8 and 13, then sets a fine on loan 1, and compares `log` and `loans` with the answer's.",
+      ordered: false,
+      start: FIX_RETURN_LOG,
+      writes: ['log', 'loans'],
+      hints: ['After the test the log should have two rows, for loans 8 and 13. How many does it have?', 'The trigger sees only the new values. The old `returned_at` is in `deleted`: a return is a row that was NULL before and is not now.', 'FROM inserted i JOIN deleted d ON d.loan_id = i.loan_id WHERE d.returned_at IS NULL AND i.returned_at IS NOT NULL'],
+      solution: `CREATE OR ALTER TRIGGER dbo.trg_loans_return ON dbo.loans AFTER UPDATE
+AS
+BEGIN
+  INSERT INTO log (event, book_id, member_id)
+  SELECT 'return', i.book_id, i.member_id
+  FROM inserted i
+  JOIN deleted d ON d.loan_id = i.loan_id
+  WHERE d.returned_at IS NULL AND i.returned_at IS NOT NULL;
+END`,
+      then: FIX_RETURN_LOG_THEN,
+      traps: [{ code: `${FIX_RETURN_LOG}\nGO\n${FIX_RETURN_LOG_THEN}`, says: 'The fine on loan 1 is logged as a return too: the trigger never looks at the old value.' }],
+      why: '"Is returned" and "has just been returned" are different questions. `inserted` alone answers the first: it holds the row after the change, whatever column the UPDATE touched. To see the change, join `inserted` to `deleted` on the key and compare old with new. The same pattern fixes any "only when the value changed" rule.',
+    },
+    {
+      kind: 'task',
+      id: 'ex7-fix-no-rollback',
+      title: 'Fix the trigger: the fourth loan stays',
+      level: 'exam',
+      trap: 'RAISERROR does not undo',
+      question:
+        "A member may have at most 3 loans that are still out. The trigger below prints an error for a fourth one, but the loan is kept. Fix the trigger in the cell so that the loan is refused. Check adds a loan for member 3 (allowed), then one for member 2 who has 3 loans out, then prints a line, and compares `loans` and Messages with the answer's.",
+      ordered: false,
+      start: FIX_NO_ROLLBACK,
+      writes: ['loans'],
+      prints: true,
+      hints: ['Run the test and look at `loans`: is the loan of member 2 there?', 'RAISERROR only writes a message. What undoes the INSERT that fired the trigger?', 'ROLLBACK TRANSACTION before the RAISERROR'],
+      solution: FIX_NO_ROLLBACK.replace('    RAISERROR', '  BEGIN\n    ROLLBACK TRANSACTION;\n    RAISERROR').replace(" 3 open loans.', 16, 1);", " 3 open loans.', 16, 1);\n  END"),
+      then: FIX_NO_ROLLBACK_THEN,
+      traps: [{ code: `${FIX_NO_ROLLBACK}\nGO\n${FIX_NO_ROLLBACK_THEN}`, says: 'RAISERROR is only a message: the fourth loan is in the table.' }],
+      why: 'RAISERROR reports a problem but undoes nothing, and the trigger runs after the row is in. `ROLLBACK TRANSACTION` takes the INSERT back, and SQL Server then ends the batch (Msg 3609), so the line printed after the insert does not appear. A CHECK constraint cannot count other rows, which is why this rule needs a trigger. The trigger sees the table after the INSERT, so "more than 3" means a fourth.',
+    },
+    {
+      kind: 'task',
+      id: 'ex7-fix-output-null',
+      title: 'Fix the procedure: a member with no loans',
+      level: 'exam',
+      trap: 'SUM of no rows is NULL',
+      question: "`pages_lent` hands back the total pages of the books a member borrowed, through `@pages OUTPUT`. For member 10, who has no loans, Messages says `Member 10 lent  pages.` with the number missing. Fix the procedure so that it says `Member 10 lent 0 pages.` Member 1 still says 1120. Checked by Messages.",
+      ordered: true,
+      start: FIX_OUTPUT_NULL,
+      prints: true,
+      hints: ['The call is right, with OUTPUT. What does `SUM` return when no row matches?', 'SUM of no rows is NULL, not 0, and the NULL travels out through the parameter.', 'SELECT @pages = COALESCE(SUM(b.pages), 0) …'],
+      solution: FIX_OUTPUT_NULL.replace('SELECT @pages = SUM(b.pages)', 'SELECT @pages = COALESCE(SUM(b.pages), 0)'),
+      why: 'A query with an aggregate and no GROUP BY always returns one row, and for no matching loans that row holds NULL. The procedure stores it into `@pages`, and `CONCAT` shows a NULL as nothing. Decide the value for "no loans" inside the procedure, so every caller gets a number.',
     },
   ],
 }
