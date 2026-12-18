@@ -124,7 +124,8 @@ The same numbers per section of the page are in the data (`coverage` on each sec
 | No BEFORE trigger in SQL Server | `ex7-no-before` (pick one) | covered | |
 | `inserted` and `deleted` are read-only | `ex7-read-only` (pick one) | covered | Lab's error text differs from Msg 286; the task does not show it |
 | A trigger that runs on zero rows | `ex7-empty-update`, `ex7-instead-insert` | covered | |
-| Find the bug in given trigger and procedure code | `ex7-fix-one-row`, `ex7-fix-deleted`, `ex7-fix-output` (Fix the trigger / call) | covered | Added 2026-12-14; each checked on SQL Server 2025 |
+| Find the bug in given trigger and procedure code | `ex7-fix-one-row`, `ex7-fix-deleted`, `ex7-fix-output` (Fix the trigger / call), `ex7-fix-if-null`, `ex7-fix-return-check`, `ex7-fix-return-log`, `ex7-fix-no-rollback`, `ex7-fix-output-null` | covered | First three added 2026-12-14, each checked on SQL Server 2025; the other five are the Fix pack (`research/exam-bank/out/fix-pack-check.sql`) |
+| Find the bug in a given query (NULL, dates, joins, ties, aggregates, data changes) | `ex1-fix-day`, `ex1-fix-union`, `ex2-fix-join-key`, `ex2-fix-count-star`, `ex3-fix-not-in`, `ex3-fix-top-ties`, `ex4-fix-sum-null`, `ex4-fix-avg`, `ex5-fix-return`, `ex5-fix-insert-select`, `ex6-fix-delete-order` | covered | Fix pack: one plausible mistake per task, the expected rows shown |
 | Hands-on `inserted` / `deleted` / OUTPUT | Try it blocks under the Triggers and Stored procedures notes (`try-trg-*`, `try-proc-output`) | covered | Run in the topic card, 9 scripts checked on SQL Server 2025 |
 
 ## Lesson 13

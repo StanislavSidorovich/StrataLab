@@ -114,8 +114,14 @@ describe('the examples', () => {
 describe('Fix the query', () => {
   // the SELECT fixes; the trigger and procedure fixes (they write, or print) have their own tests below
   const fixes = SECTIONS.flatMap((s) => tasksOf(s)).filter((t) => t.start && !t.writes && !t.prints)
-  it('is there for >, DISTINCT, LEFT JOIN, GROUP BY and HAVING', () => {
-    expect(fixes.map((t) => t.id)).toEqual(['ex0-fix-pages', 'ex1-fix-distinct', 'ex2-fix-left-join', 'ex4-fix-group-by', 'ex4-fix-having'])
+  it('is there for >, DISTINCT, a date with a time, UNION, JOIN keys, LEFT JOIN, COUNT(*), NOT IN, ties, GROUP BY, SUM, HAVING and AVG', () => {
+    expect(fixes.map((t) => t.id)).toEqual([
+      'ex0-fix-pages',
+      'ex1-fix-distinct', 'ex1-fix-day', 'ex1-fix-union',
+      'ex2-fix-left-join', 'ex2-fix-join-key', 'ex2-fix-count-star',
+      'ex3-fix-not-in', 'ex3-fix-top-ties',
+      'ex4-fix-group-by', 'ex4-fix-having', 'ex4-fix-sum-null', 'ex4-fix-avg',
+    ])
   })
   /** What the learner gets from the cell: rows, or the words of the failure. */
   const attempt = async (code: string) => {
@@ -130,20 +136,27 @@ describe('Fix the query', () => {
     it(`${t.id}: the answer gives the rows shown, the starting query does not, also with ; and GO`, async () => {
       const right = await attempt(t.solution)
       expect(right.said).toBe('')
-      expect(right.data).toEqual(t.expected)
+      // the Node helper hands SUM of an INT over as text, so compare as the page does
+      expect(right.data!.rows.length, t.id).toBe(t.expected!.rows.length)
+      expect(compareResults(right.data!, t.expected!, t.ordered).ok, t.id).toBe(true)
       const start = await attempt(t.start!)
       if (process.env.EXAM_SHOW) console.log(t.id, JSON.stringify(start))
       if (start.data) expect(compareResults(start.data, right.data!, t.ordered).ok).toBe(false)
       else expect(start.said).toMatch(t.id === 'ex4-fix-group-by' ? /^Msg 8120, Level 16: Column 'city'/ : /^Msg 147, Level 15: An aggregate may not appear/)
       const tail = await attempt(`${t.solution.replace(/;?$/, ';')}\nGO\n`)
-      expect(tail.data).toEqual(t.expected)
+      expect(compareResults(tail.data!, t.expected!, t.ordered).ok, t.id).toBe(true)
     })
 })
 
 describe('Fix the trigger or procedure', () => {
   const fixes = SECTIONS.flatMap((s) => tasksOf(s)).filter((t) => t.start && (t.writes || t.prints))
-  it('is there for the one-row trigger, `deleted` on INSERT, the missing OUTPUT and the INSTEAD OF that stores nothing', () => {
-    expect(fixes.map((t) => t.id)).toEqual(['ex7-fix-one-row', 'ex7-fix-deleted', 'ex7-fix-output', 'ex8-fix-instead'])
+  it('is there for the UPDATE and the INSERT … SELECT, the delete order, = NULL in an IF, the missing check, the one-row trigger, `deleted` on INSERT, the return that is not one, the RAISERROR without ROLLBACK, the missing OUTPUT, the NULL out of SUM and the INSTEAD OF that stores nothing', () => {
+    expect(fixes.map((t) => t.id)).toEqual([
+      'ex5-fix-return', 'ex5-fix-insert-select', 'ex6-fix-delete-order',
+      'ex7-fix-one-row', 'ex7-fix-deleted', 'ex7-fix-output',
+      'ex7-fix-if-null', 'ex7-fix-return-check', 'ex7-fix-return-log', 'ex7-fix-no-rollback', 'ex7-fix-output-null',
+      'ex8-fix-instead',
+    ])
   })
   for (const t of fixes)
     it(`${t.id}: the starting code runs without an error and gives other tables or other Messages than the answer`, async () => {
@@ -153,7 +166,9 @@ describe('Fix the trigger or procedure', () => {
       const rightStates = db.states(t.writes ?? [])
       db.restore()
       const start = await db.run(withThen(t.start!, t.then))
-      expect(start.messages, `${t.id}: the broken code must run, not fail`).toEqual([])
+      // the one script whose mistake is an error the learner reads: the foreign key refuses the first DELETE (Msg 547)
+      if (t.id === 'ex6-fix-delete-order') expect(start.messages.join('\n')).toMatch(/Msg 547/)
+      else expect(start.messages, `${t.id}: the broken code must run, not fail`).toEqual([])
       if (t.writes) expect(compareStates(db.states(t.writes), rightStates, t.writes).ok, t.id).toBe(false)
       if (t.prints) expect(comparePrints(printedLines(start.output), printedLines(right.output)).ok, t.id).toBe(false)
     })

@@ -34,7 +34,7 @@ describe('subsections of the exam page', () => {
       expect(all.slice().sort(), s.id).toEqual(own.slice().sort())
     }
     expect(PAGE_TASKS.reduce((n, s) => n + s.taskIds.length, 0)).toBe(SECTION_TASKS.reduce((n, s) => n + s.taskIds.length, 0))
-    expect(PAGE_TASKS.filter((s) => s.parent === 'procedures').reduce((n, s) => n + s.taskIds.length, 0)).toBe(25)
+    expect(PAGE_TASKS.filter((s) => s.parent === 'procedures').reduce((n, s) => n + s.taskIds.length, 0)).toBe(30)
     expect(PAGE_TASKS.filter((s) => s.parent === 'triggers-views').reduce((n, s) => n + s.taskIds.length, 0)).toBe(18)
   })
 

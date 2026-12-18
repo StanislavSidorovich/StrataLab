@@ -404,14 +404,14 @@ test.describe('every section', () => {
     const nums = async (id: string) => (await page.getByTestId(id).locator('.ps-chip').allInnerTexts()).map((t) => Number(t.trim()))
     const inClass = await nums('group-class')
     const home = await nums('group-home')
-    expect([...inClass, ...home].sort((a, b) => a - b)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1))
-    expect(home).toHaveLength(4)
+    expect([...inClass, ...home].sort((a, b) => a - b)).toEqual(Array.from({ length: 14 }, (_, i) => i + 1))
+    expect(home).toHaveLength(5)
     // the section opens on the first class task, and Next walks in class order
     await expect(page.getByTestId('group-class').locator('.ps-chip[aria-current="step"]')).toHaveText(String(inClass[0]))
     await expect(page).toHaveURL(new RegExp(`[&]t=${inClass[0]}(&|$)`))
     await page.getByTestId('step-next').click()
     await expect(page).toHaveURL(new RegExp(`[&]t=${inClass[1]}(&|$)`))
-    await expect(page.getByTestId('step-title')).toContainText(`· ${inClass[1]} / 12`)
+    await expect(page.getByTestId('step-title')).toContainText(`· ${inClass[1]} / 14`)
     // a task's own address is the section's number
     await page.goto(`/#practice=exam&section=joins&t=${home[0]}`)
     await expect(page.getByTestId('group-home').locator('.ps-chip[aria-current="step"]')).toHaveText(String(home[0]))

@@ -1,6 +1,6 @@
 # Exam practice: difficulty levels (2026-12-11)
 
-For review: the level of each of the 116 tasks on `#practice=exam`. To change one, edit `level` / `trap` on the task in `src/data/examPrep/`.
+For review: the level of each of the 132 tasks on `#practice=exam`. To change one, edit `level` / `trap` on the task in `src/data/examPrep/`.
 
 ## The rule
 
@@ -16,15 +16,15 @@ These are judgements by this rule, not measured: compare later with first-try so
 | Section | Basic | Core | Exam+ | All |
 |---|---|---|---|---|
 | 0. The library and first queries | 5 | 1 | 0 | 6 |
-| 1. Selection and NULL | 5 | 3 | 4 | 12 |
-| 2. JOINs | 2 | 6 | 4 | 12 |
-| 3. Subqueries | 3 | 6 | 3 | 12 |
-| 4. GROUP BY and HAVING | 2 | 4 | 2 | 8 |
-| 5. INSERT, UPDATE and DELETE | 2 | 7 | 4 | 13 |
-| 6. Constraints | 2 | 5 | 3 | 10 |
-| 7. Procedures and triggers | 3 | 13 | 9 | 25 |
+| 1. Selection and NULL | 6 | 3 | 5 | 14 |
+| 2. JOINs | 2 | 7 | 5 | 14 |
+| 3. Subqueries | 3 | 6 | 5 | 14 |
+| 4. GROUP BY and HAVING | 2 | 4 | 4 | 10 |
+| 5. INSERT, UPDATE and DELETE | 2 | 7 | 6 | 15 |
+| 6. Constraints | 2 | 6 | 3 | 11 |
+| 7. Procedures and triggers | 3 | 14 | 13 | 30 |
 | 8. Triggers, cursors and views | 2 | 9 | 7 | 18 |
-| **Total** | **26** (22%) | **54** (47%) | **36** (31%) | **116** |
+| **Total** | **27** (20%) | **57** (43%) | **48** (36%) | **132** |
 
 ## 0. The library and first queries
 
@@ -53,6 +53,8 @@ These are judgements by this rule, not measured: compare later with first-try so
 | `ex1-union` | Every place we know | Core |  | two ideas (UNION, NULL filter), two tables |
 | `ex1-intersect` | Lent in April and in June | Core |  | two ideas (INTERSECT, date ranges) |
 | `ex1-except` | Lent but never reviewed | Basic |  | one idea, the note shows this very query |
+| `ex1-fix-day` | Fix the query: loans made on 10 June | Exam+ | a date also has a time | obvious `= '2026-06-10'` finds nothing, the loans have a time of day |
+| `ex1-fix-union` | Fix the query: books to check, each once | Basic | | one idea (UNION against UNION ALL), the note shows both |
 
 ## 2. JOINs
 
@@ -70,6 +72,8 @@ These are judgements by this rule, not measured: compare later with first-try so
 | `ex2-right` | Books per shelf, with RIGHT JOIN | Core |  | two ideas (RIGHT JOIN, count with zeros), taught just before |
 | `ex2-full` | Books and shelves that do not meet | Basic |  | the worked example is almost the answer |
 | `ex2-cross` | Every shelf with every genre | Core |  | CROSS JOIN with a subquery |
+| `ex2-fix-join-key` | Fix the query: who has the books that are out | Core | | three tables; the third ON compares the wrong columns |
+| `ex2-fix-count-star` | Fix the query: books per shelf | Exam+ | COUNT(*) counts the NULL row | obvious COUNT(*) gives 1 for the empty shelf |
 
 ## 3. Subqueries
 
@@ -87,6 +91,8 @@ These are judgements by this rule, not measured: compare later with first-try so
 | `ex3-in-select` | A count without GROUP BY | Core |  | correlated subquery in SELECT, two tables |
 | `ex3-in-from` | How many members have how many loans | Exam+ | an inner join loses the zeros | obvious JOIN inside drops the members with 0 loans |
 | `ex3-ties` | The busiest borrowers | Exam+ | TOP (1) hides a tie | obvious TOP (1) returns one of two leaders |
+| `ex3-fix-not-in` | Fix the query: members who never borrowed | Exam+ | NOT IN meets a NULL | obvious NOT IN returns nothing, loan 24 has no member |
+| `ex3-fix-top-ties` | Fix the query: the dearest Nature books | Exam+ | TOP (1) hides a tie | obvious TOP (1) shows one of two books at the same price |
 
 ## 4. GROUP BY and HAVING
 
@@ -100,6 +106,8 @@ These are judgements by this rule, not measured: compare later with first-try so
 | `ex4-avg-int` | An average of whole numbers | Exam+ | AVG of an INT cuts the decimals | obvious answer 4.5 is wrong: SQL Server gives 4 |
 | `ex4-where-having` | Recent ratings | Exam+ | AVG of an INT cuts the decimals | obvious AVG(stars) gives whole numbers |
 | `ex4-max-tie` | The busiest borrowers, without TOP | Core |  | three ideas (JOIN, HAVING, ALL), no trap |
+| `ex4-fix-sum-null` | Fix the query: pages lent per member | Exam+ | SUM of no rows is NULL | obvious SUM gives NULL, not 0, for a member with no loans |
+| `ex4-fix-avg` | Fix the query: average stars per book | Exam+ | AVG of an INT cuts the decimals | obvious AVG(stars) gives 3 for 3.5 |
 
 ## 5. INSERT, UPDATE and DELETE
 
@@ -118,6 +126,8 @@ These are judgements by this rule, not measured: compare later with first-try so
 | `ex5-archive` | Archive old loans | Core |  | two ideas (SELECT INTO, DELETE) |
 | `ex5-not-in-delete` | Members who never borrowed | Exam+ | a NULL in a NOT IN list | obvious NOT IN deletes nobody |
 | `ex5-transaction` | Undo one change, keep another | Core |  | three ideas (transaction, variable, PRINT), no trap |
+| `ex5-fix-return` | Fix the query: one loan comes back | Exam+ | a book has many loans | obvious `WHERE book_id = 8` also changes another member's loan |
+| `ex5-fix-insert-select` | Fix the script: loans still out, copied to the log | Exam+ | INSERT … SELECT goes by position | the swapped ids give no error |
 
 ## 6. Constraints
 
@@ -133,6 +143,7 @@ These are judgements by this rule, not measured: compare later with first-try so
 | `ex6-create-table` | A table for reservations | Core |  | many constraints in one table, no trap |
 | `ex6-alter` | Add constraints to a table | Core |  | two constraints added to one table |
 | `ex6-type` | A type for emails | Core |  | type, table and INSERT SELECT, no trap |
+| `ex6-fix-delete-order` | Fix the script: remove an author and her books | Core | | two ideas (foreign key, order of the DELETEs); the error message names the problem |
 
 ## 7. Procedures and triggers
 
@@ -163,6 +174,11 @@ These are judgements by this rule, not measured: compare later with first-try so
 | `ex7-fix-one-row` | Fix the trigger: three reviews, one log row | Core |  | one known bug to find (one row read into variables), the fix is the pattern of the note |
 | `ex7-fix-deleted` | Fix the trigger: it logs nothing | Core |  | one known bug (`deleted` on INSERT), the fix is one word |
 | `ex7-fix-output` | Fix the call: the answer does not come back | Core |  | one known bug (OUTPUT missing at the call), the procedure is given |
+| `ex7-fix-if-null` | Fix the script: the IF that never says "no fine" | Exam+ | = NULL in an IF | obvious `@fine = NULL` takes the ELSE branch, no error |
+| `ex7-fix-return-check` | Fix the procedure: return a loan that is not open | Core | | two ideas (IF NOT EXISTS, RETURN); the missing check is visible in Messages |
+| `ex7-fix-return-log` | Fix the trigger: only a return is a return | Exam+ | an UPDATE is not always a return | obvious `inserted` alone also logs a fine on a loan returned long ago |
+| `ex7-fix-no-rollback` | Fix the trigger: the fourth loan stays | Exam+ | RAISERROR does not undo | obvious RAISERROR leaves the loan in the table |
+| `ex7-fix-output-null` | Fix the procedure: a member with no loans | Exam+ | SUM of no rows is NULL | obvious SUM into the OUTPUT parameter gives NULL |
 
 ## 8. Triggers, cursors and views
 
