@@ -168,9 +168,8 @@ export interface ScoreRow {
   pct: number | null
   /** phones that gave this number (2 or more is flagged for the lecturer); always 1 for a nickname */
   devices: number
-  /** which scored steps were answered, and the sum of the times of those answers: the tie-break of the top 3 */
-  answeredKeys: string
-  answeredAt: number
+  /** the tie-break of the top 3: mean response time in ms over the steps answered right (answer that counts minus the moment the step opened); null when none */
+  meanTime: number | null
 }
 
 /**
@@ -182,7 +181,15 @@ export interface ScoreRow {
  * not answer is blank too. A fill question is right only when every gap is right. A vote for a letter beyond the question's options
  * (a stale phone, a crafted request) is ignored: as if it was never sent, not wrong.
  */
-export function computeScores(items: readonly ResultItem[], data: ScoresData, mode: AskMode = ASK_MODE): ScoreRow[] {
+export function computeScores(items: readonly ResultItem[], data: ScoresData, mode: AskMode = ASK_MODE, opened: Readonly<Record<string, number>> = {}): ScoreRow[] {
+  // when each step opened for the room: the teacher's laptop knows it (`opened`, src/core/lessonTiming.ts); without it the earliest
+  // answer of the room on that step stands in (then the fastest phone has 0 s there, which costs everyone the same)
+  const openAt = (key: string): number => {
+    if (key in opened) return opened[key]
+    let min = Infinity
+    for (const d of data.devices) for (const x of [...d.votes, ...d.fills]) if (x.q === key && x.at < min) min = x.at
+    return min
+  }
   const people = new Map<string, DeviceAnswers[]>()
   for (const d of [...data.devices].sort((a, b) => a.joined - b.joined || a.device - b.device)) {
     let name = d.number
@@ -195,8 +202,7 @@ export function computeScores(items: readonly ResultItem[], data: ScoresData, mo
   const rows: ScoreRow[] = []
   for (const [number, devs] of people) {
     const joined = Math.min(...devs.map((d) => d.joined))
-    const answeredKeys: string[] = []
-    let answeredAt = 0
+    const times: number[] = []
     const steps = items.map((it): boolean | null => {
       let right: boolean | null = null
       let at = -Infinity
@@ -208,8 +214,7 @@ export function computeScores(items: readonly ResultItem[], data: ScoresData, mo
         }
       }
       if (right !== null) {
-        answeredKeys.push(it.key)
-        answeredAt += at
+        if (right) times.push(at - openAt(it.key)) // not clamped: a laptop clock a little off the server's shifts everyone alike
         return right
       }
       const closedAt = data.closed[it.key]
@@ -218,7 +223,7 @@ export function computeScores(items: readonly ResultItem[], data: ScoresData, mo
     const answered = items.filter((it) => devs.some((d) => (it.fill ? d.fills.some((f) => f.q === it.key) : d.votes.some((v) => v.q === it.key && letterInRange(v.a, it.options))))).length
     const seen = steps.filter((s) => s !== null).length
     const correct = steps.filter((s) => s === true).length
-    rows.push({ number, steps, correct, answered, seen, pct: seen > 0 ? Math.round((correct / seen) * 100) : null, devices: devs.length, answeredKeys: answeredKeys.join(' '), answeredAt })
+    rows.push({ number, steps, correct, answered, seen, pct: seen > 0 ? Math.round((correct / seen) * 100) : null, devices: devs.length, meanTime: times.length ? times.reduce((a, b) => a + b, 0) / times.length : null })
   }
   return rows
 }
@@ -233,26 +238,20 @@ export interface PodiumPlace {
 }
 
 /**
- * Places 1 to 3 by correct answers; nobody with none. Equal on correct: when all of them answered the same steps, the smaller total
- * of answer times goes first (every step opened at the same moment for all, so only the answer times differ). When they answered
- * different steps the times cannot be compared, and they share the place.
+ * Places 1 to 3 by correct answers; nobody with none. Equal on correct: the smaller mean response time over the right answers goes
+ * first (the time of the answer that counts minus the moment its step opened, so people who answered different steps, or joined
+ * late, are comparable). Only exactly equal means share a place (1, 1, 3).
  */
 export function topThree(rows: readonly ScoreRow[]): PodiumPlace[] {
-  const scored = rows.filter((r) => r.correct > 0).sort((a, b) => b.correct - a.correct)
+  const t = (r: ScoreRow) => r.meanTime ?? Infinity
+  const scored = rows.filter((r) => r.correct > 0).sort((a, b) => b.correct - a.correct || t(a) - t(b))
   const out: PodiumPlace[] = []
-  let ahead = 0
-  while (ahead < scored.length && ahead < 3) {
-    const correct = scored[ahead].correct
-    const level = scored.filter((r) => r.correct === correct)
-    const comparable = level.every((r) => r.answeredKeys === level[0].answeredKeys)
-    if (comparable) level.sort((a, b) => a.answeredAt - b.answeredAt)
-    for (let i = 0; i < level.length && ahead < 3; ) {
-      let j = i + 1
-      while (j < level.length && (!comparable || level[j].answeredAt === level[i].answeredAt)) j++
-      out.push({ place: ahead + 1, correct, names: level.slice(i, j).map((r) => r.number) })
-      ahead += j - i
-      i = j
-    }
+  let i = 0
+  while (i < scored.length && i < 3) {
+    let j = i + 1
+    while (j < scored.length && scored[j].correct === scored[i].correct && t(scored[j]) === t(scored[i])) j++
+    out.push({ place: i + 1, correct: scored[i].correct, names: scored.slice(i, j).map((r) => r.number) })
+    i = j
   }
   return out
 }
