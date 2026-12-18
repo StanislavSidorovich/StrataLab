@@ -3,8 +3,8 @@
 // `dbms-open.bank.json` (2 pick-one on modelling, 8 on SQL, 3 open questions one from each lecture group); Lab does not
 // grade the open answers: the learner compares with the model answer and rubric and gives the points to themself.
 // Pure TypeScript; the page is src/ui/MockExam.tsx, the start card src/ui/MockStart.tsx.
-import type { BankExam, BankQuestion, ExamBank, PaperResult } from './examBank'
-import { round2 } from './examBank'
+import type { BankExam, BankQuestion, DrawGroup, ExamBank, PaperResult } from './examBank'
+import { drawPaper, hashString, round2 } from './examBank'
 
 /** The exam of the bank that is the real format ("Exam format" card). */
 export const DBMS_FORMAT_EXAM = 'dbms-exam-format'
@@ -47,6 +47,46 @@ export function withExamFormat(bank: ExamBank, excluded: readonly string[] = EXC
   })
   return { ...bank, exams }
 }
+
+/** How many open questions the "Exam format" paper asks: the professor has not fixed the number (2, 3 or 4); 3 is the default. */
+export const OPEN_COUNTS = [2, 3, 4] as const
+export type OpenCount = (typeof OPEN_COUNTS)[number]
+export const DEFAULT_OPEN: OpenCount = 3
+/** Points of the open part, whatever the count (pick-one is the other 10). */
+export const OPEN_POINTS = 10
+
+/** A count from an address or a stored value: 2, 3 or 4, anything else (or nothing) is the default. */
+export const parseOpenCount = (v: unknown): OpenCount => (OPEN_COUNTS.includes(Number(v) as OpenCount) ? (Number(v) as OpenCount) : DEFAULT_OPEN)
+
+/**
+ * The "Exam format" exam with `n` open questions. 3 is the exam as it is (one per lecture group, so an old link opens the same
+ * paper). 2 drops one of the three groups, which one is decided by the seed (the same seed gives the same paper). 4 adds a second
+ * question from the group with the most open questions in the bank, right after its first. The open part stays 10 points, split
+ * evenly; the pick-one groups and the 90 minutes are untouched. Other exams come back as they are.
+ */
+export function withOpenCount(bank: ExamBank, exam: BankExam, n: number, seed: number): BankExam {
+  const count = parseOpenCount(n)
+  if (exam.id !== DBMS_FORMAT_EXAM || count === DEFAULT_OPEN) return exam
+  const points = round2(OPEN_POINTS / count)
+  const groups = exam.draw.filter((g) => g.kind === 'essay')
+  if (groups.length !== 3) return exam
+  const size = (g: DrawGroup) => bank.questions.filter((x) => x.kind === 'essay' && x.lesson !== undefined && !!g.lessons?.includes(x.lesson)).length
+  let keep = groups
+  if (count === 2) keep = groups.filter((_, i) => i !== hashString(`${exam.id}|open2|${seed}`) % groups.length)
+  const extra = count === 4 ? groups.reduce((best, g) => (size(g) > size(best) ? g : best), groups[0]) : null
+  const draw: DrawGroup[] = []
+  for (const g of exam.draw) {
+    if (g.kind !== 'essay') draw.push(g)
+    else if (keep.includes(g)) {
+      draw.push({ ...g, points })
+      if (g === extra) draw.push({ ...g, points })
+    }
+  }
+  return { ...exam, draw }
+}
+
+/** The open questions the bank cannot give for this count (a lecture group with fewer questions than asked): 0 when the paper is whole. */
+export const openShort = (bank: ExamBank, exam: BankExam, n: number, seed = 1): number => drawPaper(bank, withOpenCount(bank, exam, n, seed), seed).short
 
 export interface FormatTotal {
   /** pick-one points earned and possible */

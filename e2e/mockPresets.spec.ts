@@ -37,7 +37,8 @@ for (const course of ['dbms', 'dm']) {
       await page.goto(`/#mock=${course}`)
       await expect(page.getByTestId('mock-start')).toBeVisible()
       if (preset === 'quick') await shot(page, `presets-${course}-1440`)
-      await page.getByTestId(`preset-${preset}`).click()
+      // the DBMS Exam format card holds the open-question choice, so its Start button is the target
+      await page.getByTestId(preset === 'exam' && course === 'dbms' ? 'preset-exam-start' : `preset-${preset}`).click()
       await expect(chips(page)).toHaveCount(n)
       // "Exam-like" (DM) and "Exam format" (DBMS) are exams of the bank
       await expect(page).toHaveURL(new RegExp(preset === 'exam' ? `#mock=${course}&exam=${course === 'dm' ? 'dm-2026' : 'dbms-exam-format'}&seed=\\d+$` : `#mock=${course}&preset=${preset}&seed=\\d+$`))
