@@ -756,7 +756,8 @@ class Parser {
       // A CTE starts a statement: WITH name AS ( / WITH name (cols) AS (
       const n1 = this.t[this.i + 1]
       const n2 = this.t[this.i + 2]
-      const cte = (n1?.type === 'word' || n1?.type === 'name') && (n2?.up === 'AS' || n2?.text === '(') && n1.up !== 'TIES' && n1.up !== 'CHECK'
+      // (CREATE VIEW v WITH SCHEMABINDING AS SELECT …: `WITH x AS` without a bracket after it is a view option, not a CTE)
+      const cte = (n1?.type === 'word' || n1?.type === 'name') && ((n2?.up === 'AS' && this.t[this.i + 3]?.text === '(') || n2?.text === '(') && n1.up !== 'TIES' && n1.up !== 'CHECK'
       if (!cte) return true
       return p === 'AS' && head === 'CREATE'
     }

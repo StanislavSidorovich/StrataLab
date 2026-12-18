@@ -178,6 +178,23 @@ describe('DML through a view (lesson 13: updatable views)', () => {
     expect(await failure('DELETE v_join WHERE id = 1')).toMatch(msg(4405))
     expect(emp().length).toBe(3)
   })
+  it('a view over a join: UPDATE of columns that belong to one table works (Class 14, v_lineup); columns of two tables say Msg 4405', async () => {
+    // (SQL Server: an UPDATE through a join view is allowed while it changes one base table; to be checked there)
+    await ok("UPDATE v_join SET name = 'Zed' WHERE id = 1")
+    expect(emp()).toEqual([[1, 'Zed', 'IT', 100], [2, 'Bob', 'HR', 90], [3, 'Cy', 'IT', 80]])
+    expect((await ok("UPDATE v_join SET title = title + '!' WHERE id = 1; SELECT title FROM dept ORDER BY code")).results[0].get(0, 0)).toBe('People')
+    expect(values('SELECT code, title FROM dept ORDER BY code')).toEqual([['HR', 'People'], ['IT', 'Information!']])
+    expect(await failure("UPDATE v_join SET name = 'Q', title = 'T' WHERE id = 1")).toContain("View or function 'v_join' is not updatable because the modification affects multiple base tables.")
+    expect(emp()[0]).toEqual([1, 'Zed', 'IT', 100])
+  })
+  it('a join view with its own WHERE, written with commas or JOIN: several rows at once, no row outside the view', async () => {
+    await ok('CREATE VIEW v_comma AS SELECT e.id, e.name AS who, d.title FROM emp e, dept d WHERE d.code = e.dept AND d.code = \'IT\'')
+    const r = await ok("UPDATE v_comma SET who = who + '!' WHERE title <> 'x'")
+    expect(r.messages.map((m) => m.text)).toContain('(2 rows affected)')
+    expect(emp()).toEqual([[1, 'Ana!', 'IT', 100], [2, 'Bob', 'HR', 90], [3, 'Cy!', 'IT', 80]])
+    expect(await failure('DELETE v_comma WHERE id = 1')).toMatch(msg(4405))
+    expect(await failure("UPDATE v_comma SET nope = 1")).toMatch(msg(207))
+  })
   it('a view over a view works through both', async () => {
     expect(texts(await ok("UPDATE v_it2 SET name = 'Cyy' WHERE id = 3"))).toEqual(['(1 row affected)'])
     expect(texts(await ok("UPDATE v_it2 SET name = 'nope' WHERE id = 2"))).toEqual(['(0 rows affected)'])
@@ -324,6 +341,22 @@ describe('nested and recursive triggers (lesson 13)', () => {
     expect(values('SELECT id, n, hits FROM t ORDER BY id')).toEqual([[1, 3, 1], [2, 0, 0]])
     expect(log()).toEqual(['trg_t level 1 rows 1', 'trg_t level 2 rows 1', 'trg_t level 3 rows 1', 'trg_t level 4 rows 1', 'trg_t level 5 rows 0'])
   })
+  it('OFF first, ALTER DATABASE … ON in the same script: the next statement recurses (the option is not read once and kept)', async () => {
+    await ok(COUNTER)
+    await ok('UPDATE t SET hits = hits + 1 WHERE id = 1; ALTER DATABASE CURRENT SET RECURSIVE_TRIGGERS ON; UPDATE t SET hits = hits + 1 WHERE id = 1')
+    expect(log()).toEqual(['trg_t level 1 rows 1', 'trg_t level 1 rows 1', 'trg_t level 2 rows 1', 'trg_t level 3 rows 1', 'trg_t level 4 rows 0'])
+    expect(values('SELECT n FROM t WHERE id = 1')).toEqual([[3]])
+  })
+  it('the name a lesson script gives the database shows in sys.databases with the option', async () => {
+    await ok('ALTER DATABASE lab_course_db SET RECURSIVE_TRIGGERS ON')
+    const row = async () => {
+      const r = (await ok("SELECT name, is_recursive_triggers_on FROM sys.databases WHERE name = 'lab_course_db'")).results[0]
+      return r.rowCount ? [r.get(0, 0), r.get(0, 1)] : []
+    }
+    expect(await row()).toEqual(['lab_course_db', 1])
+    await ok('ALTER DATABASE lab_course_db SET RECURSIVE_TRIGGERS OFF')
+    expect(await row()).toEqual(['lab_course_db', 0])
+  })
   it('the option stays in the database between runs and goes back with OFF; sys.databases shows it', async () => {
     const flag = async () => (await ok("SELECT is_recursive_triggers_on FROM sys.databases WHERE name = 'master'")).results[0].get(0, 0)
     expect(await flag()).toBe(0)
@@ -442,6 +475,20 @@ INSERT tag VALUES ('ana'),('BOB'),('zed');`)
   })
   it('CHARINDEX ignores case', async () => {
     expect(await col("SELECT CHARINDEX('NA', 'Ana')")).toEqual([2])
+  })
+})
+
+describe('view options (Class 14)', () => {
+  it('WITH SCHEMABINDING, ENCRYPTION, VIEW_METADATA are read and left out: the view is made, with or without OR ALTER', async () => {
+    await ok(EMP)
+    await ok('CREATE VIEW v_sb WITH SCHEMABINDING AS SELECT id, name FROM dbo.emp')
+    await ok('CREATE OR ALTER VIEW v_enc WITH ENCRYPTION, VIEW_METADATA AS SELECT id FROM emp')
+    expect(values('SELECT COUNT(*) FROM v_sb')).toEqual([[3]])
+    expect(values('SELECT id FROM v_enc ORDER BY id')).toEqual([[1], [2], [3]])
+  })
+  it('a CTE after WITH is still a CTE', async () => {
+    const r = await ok('WITH x AS (SELECT 1 AS a) SELECT a FROM x')
+    expect(r.results[0].get(0, 0)).toBe(1)
   })
 })
 

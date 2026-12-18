@@ -17,6 +17,14 @@ export interface ViewItem {
   text: string
   /** `*` or `t.*` */
   star: boolean
+  /** the table or alias in front of the column (`c` in `c.DURATION`), null when none is written */
+  qual?: string | null
+}
+
+/** One table of a join's FROM. */
+export interface JoinRel {
+  name: string
+  alias: string
 }
 
 export interface ViewDef {
@@ -29,6 +37,9 @@ export interface ViewDef {
   grouped: boolean
   /** Lab does not follow this SELECT: why (UNION, TOP, a subquery in FROM, …) */
   other: string | null
+  /** a join: its tables and the FROM text as written (an UPDATE that changes one table's columns is allowed) */
+  rels?: JoinRel[]
+  fromText?: string
 }
 
 const AGGREGATES = new Set(['COUNT', 'COUNT_STAR', 'SUM', 'AVG', 'MIN', 'MAX', 'STDDEV', 'STDDEV_POP', 'STDDEV_SAMP', 'VARIANCE', 'VAR_POP', 'VAR_SAMP', 'STRING_AGG', 'LIST', 'ARRAY_AGG', 'GROUP_CONCAT', 'MEDIAN', 'MODE', 'ANY_VALUE', 'FIRST', 'LAST', 'BOOL_AND', 'BOOL_OR', 'COUNT_BIG', 'CHECKSUM_AGG'])
@@ -84,7 +95,14 @@ export function parseView(sql: string): ViewDef {
     return e < 0 ? t.length : e
   })()
   const rel = t.slice(fromAt + 1, endAt)
-  if (at(['JOIN', 'CROSS', 'NATURAL'], fromAt + 1, endAt) >= 0 || rel.some((x, k) => x.text === ',' && !rel.slice(0, k).reduce((d, y) => d + (y.text === '(' ? 1 : y.text === ')' ? -1 : 0), 0))) def.join = true
+  if (at(['JOIN', 'CROSS', 'NATURAL'], fromAt + 1, endAt) >= 0 || rel.some((x, k) => x.text === ',' && !rel.slice(0, k).reduce((d, y) => d + (y.text === '(' ? 1 : y.text === ')' ? -1 : 0), 0))) {
+    def.join = true
+    const rels = joinRels(sql, rel)
+    if (rels) {
+      def.rels = rels
+      def.fromText = sql.slice(rel[0].start, rel[rel.length - 1].end)
+    }
+  }
   else if (rel[0]?.text === '(') return { ...def, other: 'its FROM is a subquery' }
   else if (isName(rel[0])) {
     let k = 1
@@ -107,6 +125,45 @@ export function parseView(sql: string): ViewDef {
   return def
 }
 
+/** The tables of a join's FROM (`a, b AS x` or `a JOIN b x ON …`), or null when one is a subquery or something else. */
+function joinRels(sql: string, rel: Token[]): JoinRel[] | null {
+  const out: JoinRel[] = []
+  let k = 0
+  let expect = true
+  let depth = 0
+  while (k < rel.length) {
+    const w = rel[k]
+    if (w.text === '(') depth++
+    else if (w.text === ')') depth--
+    if (depth) {
+      k++
+      continue
+    }
+    if (expect) {
+      while (['INNER', 'LEFT', 'RIGHT', 'FULL', 'OUTER', 'CROSS', 'NATURAL', 'JOIN'].includes(rel[k]?.up)) k++
+      if (!isName(rel[k])) return null
+      let e = k + 1
+      while (rel[e]?.text === '.' && isName(rel[e + 1])) e += 2
+      const name = sql.slice(rel[k].start, rel[e - 1].end)
+      let alias = lastPart(name)
+      if (rel[e]?.up === 'AS' && isName(rel[e + 1])) {
+        alias = unquote(rel[e + 1].text)
+        e += 2
+      } else if (isName(rel[e]) && !['ON', 'USING', 'INNER', 'LEFT', 'RIGHT', 'FULL', 'CROSS', 'NATURAL', 'JOIN', 'OUTER'].includes(rel[e].up)) {
+        alias = unquote(rel[e].text)
+        e++
+      }
+      out.push({ name, alias })
+      k = e
+      expect = false
+      continue
+    }
+    if (w.text === ',' || w.up === 'JOIN') expect = true
+    k++
+  }
+  return out.length ? out : null
+}
+
 function item(sql: string, t: Token[]): ViewItem {
   const text = sql.slice(t[0].start, t[t.length - 1].end)
   if (t[t.length - 1].text === '*' && (t.length === 1 || (t.length === 3 && t[1].text === '.'))) return { name: '*', base: '*', text, star: true }
@@ -116,9 +173,10 @@ function item(sql: string, t: Token[]): ViewItem {
   if (isName(t[k])) {
     const column = unquote(t[k].text)
     const rest = t.slice(k + 1)
-    if (!rest.length) return { name: column, base: column, text, star: false }
-    if (rest.length === 2 && rest[0].up === 'AS' && isName(rest[1])) return { name: unquote(rest[1].text), base: column, text, star: false }
-    if (rest.length === 1 && isName(rest[0]) ) return { name: unquote(rest[0].text), base: column, text, star: false }
+    const qual = k >= 2 ? unquote(t[k - 2].text) : null
+    if (!rest.length) return { name: column, base: column, text, star: false, qual }
+    if (rest.length === 2 && rest[0].up === 'AS' && isName(rest[1])) return { name: unquote(rest[1].text), base: column, text, star: false, qual }
+    if (rest.length === 1 && isName(rest[0]) ) return { name: unquote(rest[0].text), base: column, text, star: false, qual }
   }
   // An expression: its name is the alias after AS, if any.
   const n = t.length
@@ -145,6 +203,8 @@ export interface FlatView {
   other: string | null
   /** SELECT __lab_rid, <the view's columns> FROM …: a derived table of the view that knows each row's rowid */
   inline: string
+  /** a join view: the one-table view an UPDATE of these columns acts on, or SQL Server's refusal */
+  narrow?: (touched: string[]) => FlatView | ViewFailure
 }
 
 /** The view written down to its base table (through views over views). */
@@ -162,6 +222,7 @@ export function flatten(name: string, ctx: ViewCtx, depth = 0): FlatView {
       flat.names.push(it.name)
       flat.map.set(it.name.toLowerCase(), it.base)
     }
+    if (d.rels && d.fromText && !d.grouped && !d.items.some((it) => it.star)) flat.narrow = (touched) => narrowJoin(flat, d, ctx, touched)
     return flat
   }
   const rel = d.from.name
@@ -200,6 +261,35 @@ export interface ViewFailure {
   number: number
 }
 
+/**
+ * UPDATE through a join view: allowed when every column it sets belongs to one table (SQL Server). The result is the
+ * view seen as that table's rows: rowid of the table, the view's own SELECT around it.
+ */
+function narrowJoin(flat: FlatView, d: ViewDef, ctx: ViewCtx, touched: string[]): FlatView | ViewFailure {
+  const rels = d.rels ?? []
+  const owners = new Set<JoinRel>()
+  for (const c of touched) {
+    const it = d.items.find((x) => x.name.toLowerCase() === c.toLowerCase())
+    if (!it || it.base == null) continue
+    const own = it.qual
+      ? rels.find((r) => r.alias.toLowerCase() === it.qual!.toLowerCase())
+      : (() => {
+          const hit = rels.filter((r) => ctx.columns(r.name).some((x) => x.toLowerCase() === it.base!.toLowerCase()))
+          return hit.length === 1 ? hit[0] : undefined
+        })()
+    if (!own) return { number: 50000, message: `Lab could not tell which table of the join view the column '${c}' belongs to. Change the base table, or make an INSTEAD OF trigger.` }
+    owners.add(own)
+  }
+  if (owners.size !== 1) return { number: 4405, message: `View or function '${'$VIEW'}' is not updatable because the modification affects multiple base tables.` }
+  const target = [...owners][0]
+  if (ctx.def(target.name)) return { number: 50000, message: `Lab does not change data through a join view that joins another view ('${target.name}'). Change the base table, or make an INSTEAD OF trigger.` }
+  const parts = d.items.map((x) => x.text)
+  const inline = `SELECT ${target.alias}.rowid AS __lab_rid, ${parts.join(', ')} FROM ${d.fromText}${d.where ? ` WHERE ${d.where}` : ''}`
+  const map = new Map<string, string | null>()
+  for (const x of d.items) if (x.name) map.set(x.name.toLowerCase(), x.base)
+  return { ...flat, join: false, table: target.name, map, inline, narrow: undefined }
+}
+
 const q = (name: string) => `"${name.replace(/"/g, '""')}"`
 
 /**
@@ -213,7 +303,11 @@ export function viewFailure(verb: string, name: string, flat: FlatView, touched:
   if (flat.other) return { number: 50000, message: `Lab cannot change data through the view '${name}': ${flat.other}. Change the base table, or make an INSTEAD OF trigger.` }
   if (flat.grouped) return { number: 4403, message: `Cannot update the view or function '${name}' because it contains aggregates, or a DISTINCT or GROUP BY clause, or PIVOT or UNPIVOT operator.` }
   if (flat.join) {
-    if (verb === 'UPDATE' && touched.length) return { number: 50000, message: `Lab does not yet change data through the join view '${name}' (SQL Server allows it when one table's columns change). Change the base table, or make an INSTEAD OF trigger.` }
+    if (verb === 'UPDATE' && touched.length && flat.narrow) {
+      const n = flat.narrow(touched)
+      return 'inline' in n ? null : { ...n, message: n.message.replace('$VIEW', name) }
+    }
+    if (verb === 'UPDATE' && touched.length) return { number: 50000, message: `Lab does not change data through the join view '${name}' with this SELECT (SQL Server allows it when one table's columns change). Change the base table, or make an INSTEAD OF trigger.` }
     return { number: 4405, message: `View or function '${name}' is not updatable because the modification affects multiple base tables.` }
   }
   return null
