@@ -894,7 +894,7 @@ function EssayReview({ q, text, ticks, points, earned, reference, onTick }: { q:
   return (
     <div className="mk-essayreview">
       <h4>Your answer</h4>
-      <p className="mk-essaytext" data-testid="mock-myanswer">{text.trim() || 'You wrote nothing.'}</p>
+      <p className="mk-essaytext mk-mine" data-testid="mock-myanswer">{text.trim() || 'You wrote nothing.'}</p>
       <h4>Model answer</h4>
       <p className="mk-essaytext" data-testid="mock-model">{q.modelAnswer}</p>
       {q.modelCode && <pre className="mk-code" data-testid="mock-modelcode">{q.modelCode}</pre>}

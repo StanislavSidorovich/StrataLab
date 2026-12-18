@@ -86,7 +86,7 @@
 .mk-opttext { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .mk-skip { margin-top: 4px; padding: 6px 12px; border: 1px dashed var(--line); border-radius: 8px; background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
 .mk-essay { display: grid; gap: 6px; margin: 8px 0; }
-.mk-essay textarea { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); }
+.mk-essay textarea { width: 100%; font: 13.5px/1.5 ui-monospace, Consolas, monospace; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); }
 .mk-foot { justify-content: space-between; margin-top: 14px; }
 .mk-left { margin-top: 12px; }
 .mk-modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45); padding: 16px; }
@@ -132,6 +132,7 @@
 .mk-why { margin: 8px 0 0; }
 .mk-ans { margin: 4px 0; }
 .mk-essaytext { white-space: pre-wrap; background: var(--panel-2); border-radius: 8px; padding: 8px 10px; margin: 2px 0 8px; }
+.mk-mine { font-family: ui-monospace, Consolas, monospace; font-size: 13.5px; }
 .mk-essayreview h4 { margin: 8px 0 2px; font-size: 13px; color: var(--muted); }
 .mk-rubric { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 
