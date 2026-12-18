@@ -116,3 +116,18 @@ button.dc-rail-row:hover { background: var(--panel-2); }
 .dc-columns { flex-basis: 100%; font-size: 12.5px; color: var(--muted); }
 .dc-columns summary { cursor: pointer; }
 .dc-columns p { margin: 4px 0 0; overflow-wrap: anywhere; }
+/* the Whole project chapter (src/ui/DmProject.tsx) */
+.dc-project { flex-basis: 100%; display: grid; gap: 4px; }
+.dc-question { margin: 0; font-size: 13.5px; }
+.dc-stages { list-style: none; margin: 2px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.dc-stage { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; font-size: 12.5px; color: var(--text) !important; text-decoration: none; background: var(--panel); }
+.dc-stage:hover { background: var(--panel-2); }
+.dc-stage[aria-current='step'] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.dc-stage[data-complete] .dc-stage-n::after { content: ' ✓'; color: var(--accent); }
+.dc-stage-n { font-weight: 700; }
+.dc-strip, .dc-start { margin: 0; font-size: 12.5px; overflow-wrap: anywhere; }
+.dc-chip { display: inline-block; padding: 1px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
+.dc-projbar { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; margin: 2px 0; }
+.dc-projbar .dc-columns { flex: 1 1 14rem; padding-top: 6px; }
+.dc-projcard { margin: 14px 0; }
+.dc-projcard .dc-stages { margin: 6px 0 10px; }

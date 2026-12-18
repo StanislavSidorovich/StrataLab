@@ -5,7 +5,7 @@
 import type { Table } from 'apache-arrow'
 import { query } from '../db/engine'
 import { callKey, labCalls, tableSql, type LabCall } from '../core/pyCells'
-import { readsTable } from '../core/dmCode'
+import { readsName } from '../core/dmCode'
 import { sqlUrlRefusal } from '../core/sqlUrlGuard'
 import { EXTRA_WHEELS, PYODIDE_DIR, STARTUP_PACKAGES, pyodideCdn, type PackageSize } from '../core/python'
 import { arrowFromFrame, frameFromArrow, transferables, type PyFrame } from './columns'
@@ -197,7 +197,7 @@ export function runBookCell(code: string, tables: Record<string, string>, names:
     await startKernel()
     const given: Record<string, Given> = {}
     for (const [name, table] of Object.entries(tables)) if (!sent.has(name)) given[name] = await fetchFrame({ kind: 'table', arg: table })
-    for (const [name, path] of Object.entries(files)) if (!sent.has(name) && readsTable(code)) given[name] = await fileText(name, path)
+    for (const [name, path] of Object.entries(files)) if (!sent.has(name) && readsName(code, name)) given[name] = await fileText(name, path)
     const ran = await run(code, 1, names, given, true)
     // A cell that never ran left the tables unsent: they go with the next one.
     if (!ran.result.skipped) for (const [name, f] of Object.entries(given)) if (!('error' in f)) sent.add(name)

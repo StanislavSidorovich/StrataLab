@@ -150,6 +150,8 @@ export interface BookEngine {
   warmUp?: boolean
   /** never offer to mark a section as known (class mode) */
   noSkip?: boolean
+  /** a Check passed: the task and the code that passed (the Data Mining project keeps it for its notebook) */
+  onSolved?: (taskId: string, code: string) => void
 }
 
 type BookTable = PracticeTables['tables'][number]
@@ -1023,6 +1025,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
         // A task solved twice is still one solved task; only the time of the last pass moves.
         const { [block.id]: _gone, ...stillFailed } = p.failedAt
         useProgress.setState({ solved: p.solved.includes(block.id) ? p.solved : [...p.solved, block.id], solvedAt: { ...p.solvedAt, [block.id]: Date.now() }, failedAt: stillFailed })
+        book.onSolved?.(block.id, text.current)
       }
       setCheck({ verdict, trap, got, expected })
     } catch (e) {

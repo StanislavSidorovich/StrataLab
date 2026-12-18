@@ -108,3 +108,11 @@ Licence: Creative Commons Attribution 4.0 International, https://creativecommons
 
 Changed for teaching, with a fixed seed: comma-separated; 18 values removed (`absences`, `studytime`, `Mjob`), 3 values of
 `Mjob` replaced by `?`, 2 rows repeated (651 rows × 33 columns).
+
+## Whole project ready tables (`dm/project/`)
+
+`students_clean.csv`, `X_scaled.csv` and `students_labeled.csv`: made from the adapted table above by
+`scripts/dm-project-checkpoints.py` (duplicates dropped, `?` made missing, gaps filled with the median or the most frequent
+value, six features scaled to 0 to 1, cluster labels from k-means, Ward and DBSCAN, all with `random_state=42` where there is
+one). Same source and same licence: Creative Commons Attribution 4.0 International, P. Cortez, *Student Performance*, UCI
+Machine Learning Repository. The paths are public (the "Download my project" notebook reads them): do not rename.

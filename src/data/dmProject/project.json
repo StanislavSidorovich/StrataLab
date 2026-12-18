@@ -1,0 +1,1101 @@
+[
+ {
+  "chapter": "explore",
+  "title": "Stage 1: Explore",
+  "blocks": [
+   {
+    "kind": "note",
+    "topic": "Why look first",
+    "text": "Before you change a single value, look at the table: how many rows and columns, what is odd, what is skewed. Everything you find here becomes a job for the next stage. Your question for the whole project: which groups of students are there, and which of them need support? Each row of `students` is one student of a Portuguese school (grades `G1`, `G2`, `G3` out of 20, study time, absences, going out, alcohol). The table is the UCI Student Performance data, adapted: it has 2 duplicate rows, a few `?` and a few gaps on purpose, so there is something to clean."
+   },
+   {
+    "kind": "example",
+    "id": "dm-proj-explore-ex1",
+    "title": "First audit of the raw table",
+    "code": "import matplotlib.pyplot as plt\nimport seaborn as sns\nprint(students.shape)\nprint('exact duplicates:', students.duplicated().sum())\nquestion_marks = (students == '?').sum()\nprint('cells with ?:', question_marks[question_marks > 0].to_dict())\ngaps = students.isna().sum()\nprint('real gaps:', gaps[gaps > 0].to_dict())\nprint('skew of absences:', students['absences'].skew().round(2))\nfig, axes = plt.subplots(1, 2, figsize=(10, 4))\nsns.histplot(data=students, x='G3', bins=20, ax=axes[0])\nsns.boxplot(data=students, x='absences', ax=axes[1])\nplt.tight_layout()\npd.Series({'rows': len(students), 'duplicates': int(students.duplicated().sum()), 'question_marks': int(question_marks.sum()), 'gaps': int(gaps.sum())})",
+    "notes": [
+     "Charts come from matplotlib.",
+     "seaborn draws statistical charts on top of it.",
+     "Rows and columns: (651, 33). `shape` is not a method, no brackets.",
+     "`duplicated()` marks a row that repeats an earlier one; summing the True values counts them.",
+     "A `?` is just text to pandas, not a missing value. Count it per column.",
+     "Keep only the columns where the count is above 0.",
+     "`isna()` finds real missing values (NaN).",
+     "Again only the columns that have any.",
+     "Skew above 1 means a long tail on the right: a few students with many absences.",
+     "One figure, two charts side by side.",
+     "Histogram of the final grade: how the grades are spread.",
+     "Boxplot of absences: dots far to the right are outliers (extreme values).",
+     "Stops the two charts overlapping.",
+     "The last line is the answer the page shows as a table: the to-do list of stage 2."
+    ],
+    "sees": "Two charts, then a small table: 651 rows, 2 duplicates, 3 cells with `?`, 18 gaps. That is the list of jobs for stage 2."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-explore-01",
+    "title": "Count the exact duplicates",
+    "level": "basic",
+    "question": "Return the number of rows of `students` that exactly repeat an earlier row.",
+    "ordered": false,
+    "hints": [
+     "`duplicated()` gives True for every row that repeats an earlier one.",
+     "Add up the True values with `.sum()`.",
+     "students.duplicated().sum()"
+    ],
+    "solution": "students.duplicated().sum()",
+    "why": "Always count duplicates before anything else: a repeated student would be counted twice by every method that follows. Here there are 2.",
+    "start": "students.duplicated()",
+    "trap": "returns a column, not a count"
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-explore-02",
+    "title": "Which line counts the rows that repeat?",
+    "level": "basic",
+    "question": "Which line gives the NUMBER of rows that exactly repeat an earlier row?",
+    "ordered": false,
+    "hints": [
+     "Count, not list.",
+     "One call marks, one call adds up.",
+     "students.duplicated().sum()"
+    ],
+    "solution": "",
+    "choice": [
+     {
+      "right": true,
+      "why": "duplicated() marks each repeated row, sum() counts them: 2.",
+      "code": "students.duplicated().sum()"
+     },
+     {
+      "right": false,
+      "why": "This is a True/False value per row (651 of them), not a count.",
+      "code": "students.duplicated()"
+     },
+     {
+      "right": false,
+      "why": "This is the shape after removing the copies: (649, 33), not how many there were.",
+      "code": "students.drop_duplicates().shape"
+     },
+     {
+      "right": false,
+      "why": "This counts distinct values per column, not repeated rows.",
+      "code": "students.nunique()"
+     }
+    ],
+    "why": "The count is what goes in the to-do list; the True/False column is only a step towards it."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-explore-03",
+    "title": "Count the \"?\" in Mjob",
+    "level": "basic",
+    "question": "How many cells of the column `Mjob` (the mother's job) hold the text `?`?",
+    "ordered": false,
+    "hints": [
+     "Compare the column with the text `'?'`: you get True/False per row.",
+     "Fill the gap with the text `'?'` and sum.",
+     "(students['Mjob'] == '?').sum()"
+    ],
+    "solution": "(students['Mjob'] == '?').sum()",
+    "why": "A `?` is a real text value to pandas, so `isna()` does not see it. You find it by comparing with the text itself. There are 3 in `Mjob`.",
+    "start": "(students['Mjob'] == ____).sum()"
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-explore-04",
+    "title": "Which columns have real gaps?",
+    "level": "core",
+    "question": "Return how many real gaps (NaN) each column has, only for the columns that have at least one, largest first.",
+    "ordered": true,
+    "hints": [
+     "`isna().sum()` counts the gaps per column.",
+     "Keep the counts above 0, then `sort_values(ascending=False)`.",
+     "gaps = students.isna().sum()\ngaps[gaps > 0].sort_values(ascending=False)"
+    ],
+    "solution": "gaps = students.isna().sum()\ngaps[gaps > 0].sort_values(ascending=False)",
+    "why": "Three columns have gaps: `absences` (7), `studytime` (6) and `Mjob` (5, plus 3 `?` that are not counted yet). Filtering out the zeros keeps the list readable."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-explore-05",
+    "title": "How many students miss school a lot?",
+    "level": "core",
+    "question": "Return the number of students with MORE than 10 absences.",
+    "ordered": false,
+    "hints": [
+     "A comparison gives True/False per student; you want to count the True.",
+     "Sum the comparison; do not select the rows.",
+     "(students['absences'] > 10).sum()"
+    ],
+    "solution": "(students['absences'] > 10).sum()",
+    "why": "This is the tail the boxplot shows: 48 students with more than 10 absences in a table where the median is 2. Remember it in stage 3: such a long tail changes how you scale.",
+    "start": "students[students['absences'] > 10]",
+    "trap": "selects the rows, does not count"
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-explore-06",
+    "title": "How skewed is absences?",
+    "level": "core",
+    "question": "Return the skew of `absences`, rounded to 2 decimals.",
+    "ordered": false,
+    "hints": [
+     "pandas has a method for skew.",
+     "`students['absences'].skew()`, then round.",
+     "students['absences'].skew().round(2)"
+    ],
+    "solution": "students['absences'].skew().round(2)",
+    "why": "A skew above 1 says: a long right tail. 2.04 here, so a few students pull the mean (3.7) far above the median (2). That is why stage 2 fills gaps with the median, not the mean."
+   }
+  ]
+ },
+ {
+  "chapter": "clean",
+  "title": "Stage 2: Clean",
+  "blocks": [
+   {
+    "kind": "note",
+    "topic": "Why clean",
+    "text": "Clustering measures distances between students. A repeated student counts twice, a `?` cannot be put into a distance, a gap makes the calculation fail. So: drop the copies, turn `?` into a real gap (`NaN`, \"not a number\", pandas' sign for missing), then fill the gaps. Fork 1: drop or fill? `dropna()` throws away every row that has any gap: here 21 of 649 students (3%) would go. Filling keeps all 649, using the median for numbers (it ignores extreme values, see `absences`) and the mode (the most frequent value) for text. This project fills; the other path is shown in stage 6.",
+    "trap": "dropna() silently loses rows"
+   },
+   {
+    "kind": "example",
+    "id": "dm-proj-clean-ex1",
+    "title": "Clean the table: students → students_clean",
+    "code": "clean = students.drop_duplicates().reset_index(drop=True)\nclean = clean.replace('?', np.nan)\nrows_if_drop = len(clean.dropna())\nnum_cols = clean.select_dtypes(include='number').columns\nclean[num_cols] = clean[num_cols].fillna(clean[num_cols].median())\nfor col in clean.select_dtypes(exclude='number').columns:\n    clean[col] = clean[col].fillna(clean[col].mode().iloc[0])\nstudents_clean = clean\npd.Series({'rows': len(students_clean), 'rows_if_dropna': rows_if_drop, 'gaps_left': int(students_clean.isna().sum().sum())})",
+    "notes": [
+     "Drop exact repeats (651 → 649) and renumber the rows from 0.",
+     "Make `?` a real missing value. Not the text 'NaN'!",
+     "Fork 1: how many rows would dropna() keep? We only look.",
+     "The numeric columns, found by type.",
+     "Fill each numeric gap with its column's median.",
+     "Now the text columns, one by one.",
+     "`mode()` is a list of the most frequent values; `.iloc[0]` takes the first one.",
+     "From here on the project uses this name.",
+     "The check: 649 rows, 628 if we had dropped, 0 gaps left."
+    ],
+    "sees": "649 rows kept (628 would have stayed with dropna), 0 gaps left. `students_clean` is the table stage 3 starts from."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-clean-01",
+    "title": "Which line makes \"?\" a real gap?",
+    "level": "basic",
+    "question": "The text `?` should become a real missing value. Which line does it?",
+    "ordered": false,
+    "hints": [
+     "One line, one replacement.",
+     "The new value must be a missing value, not a word.",
+     "clean.replace('?', np.nan)"
+    ],
+    "solution": "",
+    "choice": [
+     {
+      "right": true,
+      "why": "`np.nan` is the real missing value, so isna() and fillna() see it from now on.",
+      "code": "clean.replace('?', np.nan)"
+     },
+     {
+      "right": false,
+      "why": "'NaN' in quotes is still text: nothing is missing.",
+      "code": "clean.replace('?', 'NaN')"
+     },
+     {
+      "right": false,
+      "why": "This removes rows that have a gap; it does not turn `?` into one.",
+      "code": "clean.dropna()"
+     },
+     {
+      "right": false,
+      "why": "The opposite: it writes `?` into the gaps.",
+      "code": "clean.fillna('?')"
+     }
+    ],
+    "why": "The classic slip is the quoted 'NaN': it looks right in a printout and stays a word.",
+    "trap": "'NaN' in quotes is text"
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-clean-02",
+    "title": "Drop the duplicates",
+    "level": "basic",
+    "question": "Return how many rows `students` has once the exact duplicates are dropped.",
+    "ordered": false,
+    "hints": [
+     "A method removes repeated rows and gives a new table.",
+     "Then ask the new table for its number of rows.",
+     "students.drop_duplicates().shape[0]"
+    ],
+    "solution": "students.drop_duplicates().shape[0]",
+    "why": "651 minus 2 copies leaves 649 students: the real number of students in the study.",
+    "start": "students.____().shape[0]"
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-clean-03",
+    "title": "Fork 1: how many rows would dropna() keep?",
+    "level": "core",
+    "question": "After dropping duplicates and turning `?` into gaps, how many rows would `dropna()` keep?",
+    "ordered": false,
+    "hints": [
+     "Do the two cleaning steps first, then `dropna()`.",
+     "The answer is the number of rows left.",
+     "students.drop_duplicates().replace('?', np.nan).dropna().shape[0]"
+    ],
+    "solution": "students.drop_duplicates().replace('?', np.nan).dropna().shape[0]",
+    "why": "628 of 649: dropping loses 21 students (3%). That looks small, but they are not random students: the gaps sit in `absences` and `studytime`, the very columns we cluster on.",
+    "trap": "order: replace before dropna"
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-clean-04",
+    "title": "Fill studytime with the median",
+    "level": "core",
+    "question": "Fill the gaps of `studytime` (a level from 1 to 4) with its MEDIAN and return how many students are at each level, ordered by level.",
+    "ordered": true,
+    "hints": [
+     "`studytime` takes the levels 1 to 4; a fill value must be one of them.",
+     "The median of a level column is a level; the mean (1.93) is not.",
+     "students['studytime'].fillna(students['studytime'].median()).value_counts().sort_index()"
+    ],
+    "solution": "students['studytime'].fillna(students['studytime'].median()).value_counts().sort_index()",
+    "why": "Filling with the mean would invent a level 1.93 that no student has. The median stays a real level (2), which also keeps the column usable for counts.",
+    "start": "students['studytime'].fillna(students['studytime'].mean()).value_counts().sort_index()",
+    "trap": "mean invents a level"
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-clean-05",
+    "title": "Fill Mjob with the most frequent value",
+    "level": "core",
+    "question": "Drop the duplicates, make `?` in `Mjob` a real gap, fill the gaps with the most frequent value of `Mjob` and return how many students have each job, ordered by job.",
+    "ordered": true,
+    "hints": [
+     "The most frequent value of a text column is its `mode()`.",
+     "`mode()` returns a list: take the first with `.iloc[0]`.",
+     "m = students.drop_duplicates()['Mjob'].replace('?', np.nan)\nm.fillna(m.mode().iloc[0]).value_counts().sort_index()"
+    ],
+    "solution": "m = students.drop_duplicates()['Mjob'].replace('?', np.nan)\nm.fillna(m.mode().iloc[0]).value_counts().sort_index()",
+    "why": "`mode().iloc[0]` is the part people forget: without `.iloc[0]` you hand `fillna` a whole column and it fills by position, not with the most frequent value.",
+    "trap": "mode() is a list: add .iloc[0]"
+   }
+  ]
+ },
+ {
+  "chapter": "scale",
+  "title": "Stage 3: Features and scaling",
+  "blocks": [
+   {
+    "kind": "note",
+    "topic": "Why scale",
+    "text": "k-means and Ward measure distance between students. If one column runs 0 to 20 (`G3`) and another 0 to 3 (`failures`), the big one decides everything. Two choices before scaling. Which features: six that describe how a student studies and lives: `studytime`, `failures`, `absences`, `goout`, `Walc` (weekend alcohol), `G3` (final grade). `G1` and `G2` are left out: they correlate 0.86 and 0.92 with `G3`, so keeping all three would count the grade three times. Fork 2: which scaler? `MinMaxScaler` squeezes each column into 0 to 1 using its minimum and maximum; `StandardScaler` gives the z-score (how many standard deviations from the mean). This project uses MinMax; stage 6 shows what z-scores would do.",
+    "trap": "scale before you cluster"
+   },
+   {
+    "kind": "example",
+    "id": "dm-proj-scale-ex1",
+    "title": "Pick six features and scale them: students_clean → X_scaled",
+    "code": "from sklearn.preprocessing import MinMaxScaler, StandardScaler\nprint(students_clean[['G1', 'G2', 'G3']].corr().round(2))\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nX_scaled = pd.DataFrame(MinMaxScaler().fit_transform(students_clean[features]), columns=features).round(10)\nX_zscore = pd.DataFrame(StandardScaler().fit_transform(students_clean[features]), columns=features)\npd.DataFrame({'minmax_median': X_scaled.median().round(2), 'minmax_max': X_scaled.max(), 'zscore_max': X_zscore.max().round(2)})",
+    "notes": [
+     "The two scalers of scikit-learn, the standard machine-learning library.",
+     "Correlation of the three grades: close to 1 means they carry the same information.",
+     "The six columns that go into the clustering. No `G1`, `G2`.",
+     "`fit_transform` learns each column's min and max, then rescales. A table with names again; rounded so every reader gets identical numbers.",
+     "The other fork, for comparison: z-scores (mean 0, spread 1).",
+     "See the fork: after MinMax a typical `absences` sits near 0.06, after z-score the biggest one is 6 standard deviations out."
+    ],
+    "sees": "A 6-row table: MinMax puts every maximum at 1, but the median `absences` is only 0.06 (the long tail squeezes everyone else); the z-score maximum of `absences` is 6.2."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-scale-07",
+    "title": "Check the ready table first",
+    "level": "basic",
+    "question": "Start here if you skipped stage 2. Using the ready table `students_clean`, return a Series with its number of rows (`rows`) and the number of gaps still left in it (`gaps`).",
+    "ordered": true,
+    "hints": [
+     "`len(table)` is the number of rows.",
+     "`isna().sum().sum()` adds the gaps of all columns.",
+     "pd.Series({'rows': len(students_clean), 'gaps': int(students_clean.isna().sum().sum())})"
+    ],
+    "solution": "pd.Series({'rows': len(students_clean), 'gaps': int(students_clean.isna().sum().sum())})",
+    "why": "You can enter at stage 3 without doing stage 2: `students_clean` is the table stage 2 builds. These two checks, rows and gaps, are the ones to repeat after any cleaning."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-scale-01",
+    "title": "Which line scales every column into 0 to 1?",
+    "level": "basic",
+    "question": "Which line rescales each column of `students_clean[features]` into the range 0 to 1?",
+    "ordered": false,
+    "hints": [
+     "Name the scaler for 0 to 1.",
+     "Min and max are in its name.",
+     "MinMaxScaler().fit_transform(students_clean[features])"
+    ],
+    "solution": "",
+    "choice": [
+     {
+      "right": true,
+      "why": "Min-max scaling: (x - min) / (max - min), so the smallest value is 0 and the largest is 1.",
+      "code": "MinMaxScaler().fit_transform(students_clean[features])"
+     },
+     {
+      "right": false,
+      "why": "This gives z-scores: mean 0, spread 1, values below 0 and above 1.",
+      "code": "StandardScaler().fit_transform(students_clean[features])"
+     },
+     {
+      "right": false,
+      "why": "A DataFrame has no such call; scalers do the learning and the rescaling.",
+      "code": "students_clean[features].transform()"
+     },
+     {
+      "right": false,
+      "why": "This is the correlation between columns, not a scaling.",
+      "code": "students_clean[features].corr()"
+     }
+    ],
+    "why": "Both scalers use `fit_transform`: fit learns the numbers (min and max, or mean and spread), transform applies them."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-scale-02",
+    "title": "Do the grades say the same thing?",
+    "level": "basic",
+    "question": "Return the correlation between `G1` and `G2` in `students_clean`, rounded to 2 decimals.",
+    "ordered": false,
+    "hints": [
+     "Two columns, one call: `.corr(other)`.",
+     "`students_clean['G1'].corr(students_clean['G2'])`, then round.",
+     "students_clean['G1'].corr(students_clean['G2']).round(2)"
+    ],
+    "solution": "students_clean['G1'].corr(students_clean['G2']).round(2)",
+    "why": "0.86: the first and second period grades move together. Together with `G3` they would triple the weight of \"grades\" in every distance, so we keep `G3` only."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-scale-03",
+    "title": "Fill in the scaling call",
+    "level": "core",
+    "question": "Scale `students_clean[features]` (features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']) with `StandardScaler` and return the standard deviation of each scaled column, rounded to 2 decimals.",
+    "ordered": true,
+    "hints": [
+     "The call learns the mean and spread, then applies them in one go.",
+     "It is `fit_transform`.",
+     "from sklearn.preprocessing import StandardScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nX_z = pd.DataFrame(StandardScaler().fit_transform(students_clean[features]), columns=features)\nX_z.std().round(2)"
+    ],
+    "solution": "from sklearn.preprocessing import StandardScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nX_z = pd.DataFrame(StandardScaler().fit_transform(students_clean[features]), columns=features)\nX_z.std().round(2)",
+    "why": "Every z-scored column has spread 1: that is its definition. Min-max would give a different spread to every column.",
+    "start": "from sklearn.preprocessing import StandardScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nX_z = pd.DataFrame(StandardScaler().____(students_clean[features]), columns=features)\nX_z.std().round(2)"
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-scale-04",
+    "title": "Fix the unfitted scaler",
+    "level": "core",
+    "question": "Fix the code so that `MinMaxScaler` learns the minimum and maximum first. It should return the largest scaled value of every column.",
+    "ordered": false,
+    "hints": [
+     "`transform` alone has nothing to apply: the scaler never saw the data.",
+     "Use `fit_transform` (learn, then apply).",
+     "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(students_clean[features]), columns=features)\nX_mm.max()"
+    ],
+    "solution": "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(students_clean[features]), columns=features)\nX_mm.max()",
+    "why": "Every scikit-learn tool must learn from the data (`fit`) before it can apply what it learned (`transform`). `fit_transform` does both. Afterwards every maximum is exactly 1.",
+    "start": "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nX_mm = pd.DataFrame(MinMaxScaler().transform(students_clean[features]), columns=features)\nX_mm.max()"
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-scale-05",
+    "title": "Scale one value by hand",
+    "level": "exam",
+    "question": "Without a scaler, compute the min-max scaled value of 10 absences, using the minimum and maximum of `absences` in `students_clean`. Round to 4 decimals.",
+    "ordered": false,
+    "hints": [
+     "The formula is (x - min) / (max - min).",
+     "Take min and max from the column.",
+     "a = students_clean['absences']\nround((10 - a.min()) / (a.max() - a.min()), 4)"
+    ],
+    "solution": "a = students_clean['absences']\nround((10 - a.min()) / (a.max() - a.min()), 4)",
+    "why": "(10 - 0) / (32 - 0) = 0.3125. One student with 32 absences stretches the scale: a student with 10 absences, already far above the median of 2, is only at 0.31. That is what \"the tail squeezes everyone else\" means.",
+    "trap": "max is 32: one outlier sets the scale"
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-scale-06",
+    "title": "Fork 2: why not always MinMax?",
+    "level": "exam",
+    "question": "In `students_clean` the maximum of `absences` is 32 and the median is 2. What does min-max scaling do to this column?",
+    "ordered": false,
+    "hints": [
+     "Compute the median's new place: (2 - min) / (max - min).",
+     "The tail decides the scale.",
+     "It puts the median near 0.06, so most students look almost identical on absences and the few outliers decide the scale."
+    ],
+    "solution": "",
+    "choice": [
+     {
+      "right": true,
+      "why": "Right: (2 - 0) / 32 = 0.06. MinMax keeps outliers' influence and compresses everyone else.",
+      "text": "It puts the median near 0.06, so most students look almost identical on absences and the few outliers decide the scale."
+     },
+     {
+      "right": false,
+      "why": "MinMax never cuts or removes anything; it only rescales.",
+      "text": "It removes the outliers, because values above the median are cut."
+     },
+     {
+      "right": false,
+      "why": "That is StandardScaler, not MinMax.",
+      "text": "It gives the column mean 0 and spread 1."
+     },
+     {
+      "right": false,
+      "why": "The range 0 to 32 becomes 0 to 1; other columns are rescaled too, so they now compare.",
+      "text": "It changes nothing, absences are already 0 to 32."
+     }
+    ],
+    "why": "Neither scaler is \"right\". MinMax is easy to read (0 to 1) but sensitive to extremes; z-scores are less bounded but better with a bell shape. Stage 6 shows how the groups change with the other choice."
+   }
+  ]
+ },
+ {
+  "chapter": "kmeans",
+  "title": "Stage 4: k-means and Ward",
+  "blocks": [
+   {
+    "kind": "note",
+    "topic": "Why these two",
+    "text": "k-means picks `k` centres, gives each student to the nearest centre, moves each centre to the middle of its students, and repeats. You must say `k` in advance. Ward (hierarchical clustering) starts with every student alone and keeps merging the two closest groups, the pair whose merge adds the least spread; you cut the tree at `k` groups. Run both and see if they agree. Every random step here has `random_state=42`, so your numbers equal the ones on this page."
+   },
+   {
+    "kind": "note",
+    "topic": "Fork 3: choosing k",
+    "text": "Two scores for every `k` from 2 to 8: SSE (sum of squared distances to the centre; scikit-learn calls it `inertia_`; it always falls as `k` grows, so look for the elbow where it stops falling fast) and the silhouette (from -1 to 1, how well each student fits their own group rather than the next; higher is better). Silhouette here is highest at `k = 2` (0.27) but both values are weak, and two groups are too coarse to act on. The project goes on with `k = 3`.",
+    "trap": "the best score is not the best k"
+   },
+   {
+    "kind": "example",
+    "id": "dm-proj-kmeans-ex1",
+    "title": "Choose k: SSE and silhouette for k = 2 to 8",
+    "code": "from sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nrows = []\nfor k in range(2, 9):\n    km = KMeans(n_clusters=k, n_init=10, random_state=42).fit(X_scaled)\n    rows.append({'k': k, 'sse': round(km.inertia_, 1), 'silhouette': round(silhouette_score(X_scaled, km.labels_), 3)})\npd.DataFrame(rows)",
+    "notes": [
+     "k-means.",
+     "The silhouette score.",
+     "One row of results per k.",
+     "k = 2, 3, ..., 8. Silhouette is not defined for k = 1.",
+     "`n_init=10`: try 10 starts and keep the best; `random_state=42`: the same result every run.",
+     "`inertia_` is the SSE; `labels_` is the group of each student.",
+     "The table to read the elbow and the silhouette from."
+    ],
+    "sees": "SSE falls from 165.6 to 88.1; silhouette peaks at 0.273 for k = 2 and is 0.226 for k = 3."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-kmeans-01",
+    "title": "Which line repeats on every run?",
+    "level": "basic",
+    "question": "Which line fits k-means with 3 groups so that you get the same groups every time you run it?",
+    "ordered": false,
+    "hints": [
+     "Reproducible means fixed random start.",
+     "Look for `random_state`.",
+     "KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_scaled)"
+    ],
+    "solution": "",
+    "choice": [
+     {
+      "right": true,
+      "why": "`random_state` fixes the random start, so the groups repeat.",
+      "code": "KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_scaled)"
+     },
+     {
+      "right": false,
+      "why": "No `random_state`: the starting centres differ per run and so can the groups.",
+      "code": "KMeans(n_clusters=3, n_init=10).fit(X_scaled)"
+     },
+     {
+      "right": false,
+      "why": "`predict` needs a fitted model; this one was never fitted.",
+      "code": "KMeans(n_clusters=3, random_state=42).predict(X_scaled)"
+     },
+     {
+      "right": false,
+      "why": "The argument is called `n_clusters`, not `k`.",
+      "code": "KMeans(k=3, random_state=42).fit(X_scaled)"
+     }
+    ],
+    "why": "Without `random_state` the numbering and sometimes the groups move between runs, and you cannot compare two analyses."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-kmeans-02",
+    "title": "The SSE of k = 4",
+    "level": "basic",
+    "question": "Fit k-means with 4 groups on `X_scaled` and return its SSE (the model's `inertia_`), rounded to 1 decimal.",
+    "ordered": false,
+    "hints": [
+     "The SSE is stored on the fitted model, with a trailing underscore.",
+     "It is called `inertia_`.",
+     "from sklearn.cluster import KMeans\nkm = KMeans(n_clusters=4, n_init=10, random_state=42).fit(X_scaled)\nround(km.inertia_, 1)"
+    ],
+    "solution": "from sklearn.cluster import KMeans\nkm = KMeans(n_clusters=4, n_init=10, random_state=42).fit(X_scaled)\nround(km.inertia_, 1)",
+    "why": "SSE is the sum of squared distances of every student to the centre of their group. More groups always mean smaller SSE, so SSE alone cannot choose k: you look for the elbow.",
+    "start": "from sklearn.cluster import KMeans\nkm = KMeans(n_clusters=4, n_init=10, random_state=42).fit(X_scaled)\nround(km.____, 1)"
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-kmeans-03",
+    "title": "The silhouette of k = 3",
+    "level": "core",
+    "question": "Fit k-means with 3 groups on `X_scaled` and return the silhouette score of the result, rounded to 3 decimals.",
+    "ordered": false,
+    "hints": [
+     "You need the data and the group of every student.",
+     "`fit_predict` gives the labels in one call; then `silhouette_score(X_scaled, labels)`.",
+     "from sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nlabels = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_scaled)\nround(silhouette_score(X_scaled, labels), 3)"
+    ],
+    "solution": "from sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nlabels = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_scaled)\nround(silhouette_score(X_scaled, labels), 3)",
+    "why": "0.226: a weak structure (above 0.5 would be clear, below 0.25 means groups overlap a lot). Real student data is rarely tidier than this, and that is worth saying in the answer."
+   },
+   {
+    "kind": "example",
+    "id": "dm-proj-kmeans-ex2",
+    "title": "Fit k-means and Ward with k = 3 and compare them",
+    "code": "from sklearn.cluster import KMeans, AgglomerativeClustering\nfrom sklearn.metrics import adjusted_rand_score\nk_best = 3\nkm_final = KMeans(n_clusters=k_best, n_init=10, random_state=42).fit(X_scaled)\nlabel_km = km_final.labels_\nward = AgglomerativeClustering(n_clusters=k_best, linkage='ward').fit(X_scaled)\nlabel_ward = ward.labels_\nprint('ARI:', round(adjusted_rand_score(label_km, label_ward), 2))\npd.crosstab(label_km, label_ward)",
+    "notes": [
+     "Ward is `AgglomerativeClustering` with `linkage='ward'`.",
+     "ARI: how much two groupings agree (1 = same, about 0 = chance).",
+     "Our choice from the previous example.",
+     "The final k-means.",
+     "The group number (0, 1, 2) of every student, in table order.",
+     "The tree, cut at 3 groups.",
+     "Ward's group number of every student.",
+     "ARI ignores the numbering: \"group 0\" of one method may be \"group 2\" of the other.",
+     "Rows: k-means groups, columns: Ward groups, cells: how many students."
+    ],
+    "sees": "A 3 × 3 table of counts: the two methods agree only in part (ARI about 0.4). Stage 6 profiles the k-means groups."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-kmeans-04",
+    "title": "How big are the three groups?",
+    "level": "core",
+    "question": "Fit k-means with 3 groups on `X_scaled` and return how many students are in each group, ordered by group number.",
+    "ordered": true,
+    "hints": [
+     "The labels are numbers 0, 1, 2 for every student.",
+     "Count them with `value_counts()` and order by the label.",
+     "from sklearn.cluster import KMeans\nlabels = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_scaled)\npd.Series(labels).value_counts().sort_index()"
+    ],
+    "solution": "from sklearn.cluster import KMeans\nlabels = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_scaled)\npd.Series(labels).value_counts().sort_index()",
+    "why": "311, 118 and 220 students. Always look at the sizes: a group of 3 students is not a group, and sizes tell you which one is the \"typical\" student."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-kmeans-05",
+    "title": "Fix the linkage of Ward",
+    "level": "core",
+    "question": "Ward must use `linkage='ward'`. Fix the code so that it returns how many students each Ward group has, ordered by group number.",
+    "ordered": true,
+    "hints": [
+     "\"Linkage\" is the rule for which groups to merge next.",
+     "Ward's rule: merge the pair that adds the least spread.",
+     "from sklearn.cluster import AgglomerativeClustering\nlabels = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X_scaled)\npd.Series(labels).value_counts().sort_index()"
+    ],
+    "solution": "from sklearn.cluster import AgglomerativeClustering\nlabels = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X_scaled)\npd.Series(labels).value_counts().sort_index()",
+    "why": "Other linkages (single, complete) give very different shapes: `single` chains students into one huge group. Name the linkage in the code so the reader sees which method this is.",
+    "start": "from sklearn.cluster import AgglomerativeClustering\nlabels = AgglomerativeClustering(n_clusters=3, linkage='single').fit_predict(X_scaled)\npd.Series(labels).value_counts().sort_index()"
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-kmeans-06",
+    "title": "How much do k-means and Ward agree?",
+    "level": "exam",
+    "question": "Fit k-means (3 groups, `n_init=10`, `random_state=42`) and Ward (3 groups) on `X_scaled` and return the adjusted Rand index between their labels, rounded to 2 decimals.",
+    "ordered": false,
+    "hints": [
+     "Two label lists in, one number out.",
+     "Use `adjusted_rand_score(first, second)`.",
+     "from sklearn.cluster import KMeans, AgglomerativeClustering\nfrom sklearn.metrics import adjusted_rand_score\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_scaled)\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X_scaled)\nround(adjusted_rand_score(km, ward), 2)"
+    ],
+    "solution": "from sklearn.cluster import KMeans, AgglomerativeClustering\nfrom sklearn.metrics import adjusted_rand_score\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_scaled)\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X_scaled)\nround(adjusted_rand_score(km, ward), 2)",
+    "why": "About 0.4: the two methods share part of the structure but cut it differently. ARI is the right tool because cluster numbers are arbitrary; comparing labels with `==` would be wrong whenever the numbering differs.",
+    "trap": "never compare cluster ids with =="
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-kmeans-07",
+    "title": "Fork 3: why k = 3?",
+    "level": "exam",
+    "question": "Silhouette is highest at k = 2 (0.273) and lower at k = 3 (0.226). Why does the project still use k = 3?",
+    "ordered": false,
+    "hints": [
+     "Compare the two scores, then ask what the project needs.",
+     "The SSE always falls as k grows.",
+     "Both scores are weak, and two groups would be too coarse to say who needs support; k = 3 gives groups we can describe and act on."
+    ],
+    "solution": "",
+    "choice": [
+     {
+      "right": true,
+      "why": "A score is a guide, not a judge: the question of the project decides among reasonable k.",
+      "text": "Both scores are weak, and two groups would be too coarse to say who needs support; k = 3 gives groups we can describe and act on."
+     },
+     {
+      "right": false,
+      "why": "There is no such rule.",
+      "text": "Silhouette is wrong when it is higher than 0.25."
+     },
+     {
+      "right": false,
+      "why": "It can; the table above did.",
+      "text": "k-means cannot be run with k = 2."
+     },
+     {
+      "right": false,
+      "why": "SSE falls with every added group; k = 8 has the lowest.",
+      "text": "k = 3 has the lowest SSE of all k."
+     }
+    ],
+    "why": "In the exam \"choose k\" usually means: read the elbow, read the silhouette, and justify in words. Stage 6 shows that a different, equally defensible choice changes the story."
+   }
+  ]
+ },
+ {
+  "chapter": "alt",
+  "title": "Stage 5: Alternatives: SOM and DBSCAN",
+  "blocks": [
+   {
+    "kind": "note",
+    "topic": "Two other ways to look",
+    "text": "A SOM (self-organising map) lays a grid of nodes over the data and pulls them towards the students until nearby nodes stand for similar students; it draws a map rather than a number of groups. The U-matrix colours each node by its distance to its neighbours: dark valleys are groups, bright ridges are borders. DBSCAN has no `k`: a student with at least `min_samples` neighbours within distance `eps` is a core point, groups grow from core points, and students that belong nowhere are noise (label -1). It finds odd shapes and outliers, but only if the data has empty gaps between groups."
+   },
+   {
+    "kind": "example",
+    "id": "dm-proj-alt-ex1",
+    "title": "A 10 × 10 SOM and its U-matrix",
+    "code": "import matplotlib.pyplot as plt\nfrom minisom import MiniSom\nX_arr = X_scaled.to_numpy(dtype=np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nu = som.distance_map()\nplt.pcolor(u.T, cmap='bone_r'); plt.colorbar()\npd.Series({'quantization_error': round(float(som.quantization_error(X_arr)), 3), 'u_matrix_shape': str(u.shape)})",
+    "notes": [
+     "For the picture.",
+     "MiniSom is the small SOM library Lab carries.",
+     "MiniSom wants a NumPy array, not a DataFrame.",
+     "10 × 10 nodes, one weight per feature; `random_seed` fixes the start.",
+     "Start the grid along the two main directions of the data.",
+     "1000 training steps: enough for 649 students, quick in the browser.",
+     "The U-matrix: distance of every node to its neighbours.",
+     "Draw it: dark = nodes close together (a group), bright = a border.",
+     "Quantization error: average distance from a student to their best node. Smaller is a better fit."
+    ],
+    "sees": "A bone-coloured map with no sharp bright ridge: the students form a continuous cloud."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-alt-01",
+    "title": "What is a ridge in the U-matrix?",
+    "level": "basic",
+    "question": "On the U-matrix of a SOM, what does a bright ridge between dark valleys show?",
+    "ordered": false,
+    "hints": [
+     "Bright means large distance.",
+     "Large distance between neighbours means a boundary.",
+     "A border between groups: nodes there are far from their neighbours."
+    ],
+    "solution": "",
+    "choice": [
+     {
+      "right": true,
+      "why": "The map is stretched there: students on the two sides differ.",
+      "text": "A border between groups: nodes there are far from their neighbours."
+     },
+     {
+      "right": false,
+      "why": "Group centres are the dark valleys.",
+      "text": "The centre of a group."
+     },
+     {
+      "right": false,
+      "why": "A SOM cannot be trained with missing values; the U-matrix shows distances.",
+      "text": "Missing values in the data."
+     },
+     {
+      "right": false,
+      "why": "A node has no single \"best\" colour; the colour is a distance.",
+      "text": "The best node of the SOM."
+     }
+    ],
+    "why": "Use the same logic as a map with contour lines: valleys are groups, ridges are what separates them."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-alt-02",
+    "title": "How well does the SOM fit?",
+    "level": "core",
+    "question": "Train a 10 × 10 MiniSom on `X_scaled` (`sigma=1.5`, `learning_rate=0.5`, `random_seed=42`, `pca_weights_init`, `train_batch` with 1000 steps) and return its quantization error, rounded to 3 decimals.",
+    "ordered": false,
+    "hints": [
+     "Train in this order: build, initialise, train.",
+     "`som.quantization_error(X_arr)` after `train_batch`.",
+     "from minisom import MiniSom\nX_arr = X_scaled.to_numpy(dtype=np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nround(float(som.quantization_error(X_arr)), 3)"
+    ],
+    "solution": "from minisom import MiniSom\nX_arr = X_scaled.to_numpy(dtype=np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nround(float(som.quantization_error(X_arr)), 3)",
+    "why": "The quantization error is the mean distance from each student to the node that represents them. It falls with training; 1000 steps is plenty here. Pass a NumPy array: a DataFrame fails.",
+    "trap": "pass an array, not a DataFrame"
+   },
+   {
+    "kind": "example",
+    "id": "dm-proj-alt-ex2",
+    "title": "DBSCAN and its noise",
+    "code": "from sklearn.cluster import DBSCAN\nfrom sklearn.neighbors import NearestNeighbors\nmin_s = 2 * X_scaled.shape[1]\nkdist = np.sort(NearestNeighbors(n_neighbors=min_s).fit(X_scaled).kneighbors(X_scaled)[0][:, -1])\ndb = DBSCAN(eps=0.35, min_samples=min_s).fit(X_scaled)\nlabel_db = db.labels_\npd.Series(label_db).value_counts().sort_index()",
+    "notes": [
+     "Density-based clustering.",
+     "Needed to choose eps.",
+     "Rule of thumb: twice the number of features, 12.",
+     "For every student the distance to their 12th neighbour, sorted: plot it and take eps where the curve bends up.",
+     "Radius 0.35 on a 0 to 1 scale, at least 12 neighbours.",
+     "-1 means noise; 0, 1, ... are groups.",
+     "How many students per label."
+    ],
+    "sees": "One group of 570 students and 79 noise points (label -1): no gaps, so DBSCAN finds one blob."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-alt-03",
+    "title": "DBSCAN has eps, not n_clusters",
+    "level": "core",
+    "question": "Fix the code: DBSCAN does not take the number of groups. Use `eps=0.3` and `min_samples=12` and return the number of noise points (label -1).",
+    "ordered": false,
+    "hints": [
+     "DBSCAN decides how many groups there are; you set a radius and a minimum count.",
+     "The arguments are `eps` and `min_samples`.",
+     "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.3, min_samples=12).fit_predict(X_scaled)\n(labels == -1).sum()"
+    ],
+    "solution": "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.3, min_samples=12).fit_predict(X_scaled)\n(labels == -1).sum()",
+    "why": "Radius 0.3 leaves 151 students as noise (23%); radius 0.35 leaves 79. The radius is the only knob: small eps means many noise points and many tiny groups.",
+    "start": "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(n_clusters=3, min_samples=12).fit_predict(X_scaled)\n(labels == -1).sum()",
+    "trap": "no n_clusters in DBSCAN"
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-alt-04",
+    "title": "How many groups at a small eps?",
+    "level": "core",
+    "question": "Run DBSCAN with `eps=0.25` and `min_samples=12` on `X_scaled` and return the number of groups it finds, not counting the noise label -1.",
+    "ordered": false,
+    "hints": [
+     "The labels are a list with -1 for noise and 0, 1, ... for groups.",
+     "Make a set of the labels and take -1 out.",
+     "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.25, min_samples=12).fit_predict(X_scaled)\nlen(set(labels) - {-1})"
+    ],
+    "solution": "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.25, min_samples=12).fit_predict(X_scaled)\nlen(set(labels) - {-1})",
+    "why": "5 groups at eps 0.25, 4 at 0.3 and 1 at 0.35: the number of groups depends strongly on a radius you pick, which is one reason not to trust a DBSCAN result without a plot of the k-distances."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-alt-05",
+    "title": "DBSCAN with the project's radius",
+    "level": "exam",
+    "question": "Run DBSCAN with `eps=0.35` and `min_samples=12` on `X_scaled` and return how many students get each label, ordered by label.",
+    "ordered": true,
+    "hints": [
+     "The labels again; count them.",
+     "`value_counts().sort_index()`.",
+     "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.35, min_samples=12).fit_predict(X_scaled)\npd.Series(labels).value_counts().sort_index()"
+    ],
+    "solution": "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.35, min_samples=12).fit_predict(X_scaled)\npd.Series(labels).value_counts().sort_index()",
+    "why": "79 noise and 570 in one group. That is not a failure of the method: it tells you that students do not fall into clearly separated clumps, so k-means is cutting a continuous cloud. Say so in the answer."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-alt-06",
+    "title": "What does one big group plus noise tell us?",
+    "level": "exam",
+    "question": "DBSCAN finds one big group (570 students) and 79 noise points. What does this say about the students?",
+    "ordered": false,
+    "hints": [
+     "Think about what DBSCAN needs between groups.",
+     "Noise is a statement about density.",
+     "They form one continuous cloud without empty gaps; DBSCAN suits data with gaps or odd shapes, k-means will cut this cloud anyway."
+    ],
+    "solution": "",
+    "choice": [
+     {
+      "right": true,
+      "why": "Density methods need low-density space between groups; here there is none.",
+      "text": "They form one continuous cloud without empty gaps; DBSCAN suits data with gaps or odd shapes, k-means will cut this cloud anyway."
+     },
+     {
+      "right": false,
+      "why": "It works on numeric data; the data simply has no gaps.",
+      "text": "DBSCAN is broken for numeric data."
+     },
+     {
+      "right": false,
+      "why": "Noise means \"belongs to no dense area\", not \"has a problem\".",
+      "text": "There are exactly 79 problem students."
+     },
+     {
+      "right": false,
+      "why": "k-means always returns k groups; whether they are separated is a different question (silhouette 0.23 says: not very).",
+      "text": "k-means must be wrong."
+     }
+    ],
+    "why": "Naming this honestly is part of the analysis: the groups in stage 6 are useful segments of a continuum, not natural species."
+   }
+  ]
+ },
+ {
+  "chapter": "profile",
+  "title": "Stage 6: Profiles and the answer",
+  "blocks": [
+   {
+    "kind": "note",
+    "topic": "Why profiles",
+    "text": "Labels alone are numbers. To answer \"which groups, who needs support\" you go back to the original units (not the 0 to 1 scale): average each feature per group, and divide by the overall average to get a relative index: 1.0 is the average student, 1.39 is 39% above, 0.92 is 8% below. Then name each group by what it does, not by what it \"is\", and write one proportionate recommendation. A group is a pattern in the data; it does not prove a cause."
+   },
+   {
+    "kind": "note",
+    "topic": "What another choice changes",
+    "text": "Two forks of the project, run the other way (computed with the same code): dropna instead of filling keeps 628 students and gives the same three kinds of group (sizes 115, 296, 217): the story is robust to that choice. StandardScaler instead of MinMax changes the story: the groups become 360, 203 and 86 students, and the smallest group is just the students with failures (6.6 times the average of `failures`): z-scores let a rare column dominate. The agreement with this project's groups is low (ARI 0.32). Say which choices you made, and show that the answer survives them.",
+    "trap": "check another fork before you trust it"
+   },
+   {
+    "kind": "example",
+    "id": "dm-proj-profile-ex1",
+    "title": "Profile the k-means groups in original units",
+    "code": "features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nby_group = students_labeled.groupby('label_km')[features]\nprofile = by_group.mean().round(2)\nprofile['size'] = students_labeled['label_km'].value_counts().sort_index()\nrel_idx = (by_group.mean() / students_labeled[features].mean()).round(2)\nrel_idx",
+    "notes": [
+     "The same six features.",
+     "Split the students by k-means group, keep the six columns.",
+     "The mean of every feature per group, in real units (study level, number of absences, grade out of 20).",
+     "How many students in each group.",
+     "Relative index: group mean divided by the overall mean.",
+     "The table to read: above 1 = more than average, below 1 = less."
+    ],
+    "sees": "Group 2 stands out: goes out 1.27×, weekend alcohol 1.62×, failures 1.39×, absences 1.26× and a final grade 0.92× the average. Group 1 studies 1.69× the average with few failures (0.34×) and the best grades (1.12×)."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-profile-01",
+    "title": "Profile in original units",
+    "level": "basic",
+    "question": "In `students_labeled`, return the mean of every feature in ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3'] for each k-means group (`label_km`), rounded to 2 decimals.",
+    "ordered": true,
+    "hints": [
+     "Group by the label, then take the means of the six columns.",
+     "`groupby(...)[features].mean()`.",
+     "features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nstudents_labeled.groupby('label_km')[features].mean().round(2)"
+    ],
+    "solution": "features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nstudents_labeled.groupby('label_km')[features].mean().round(2)",
+    "why": "This is the profile in units a teacher understands: group 2 averages a final grade of 10.97 and 4.57 absences, group 1 a grade of 13.35. Never report scaled 0 to 1 numbers as if they were grades.",
+    "start": "features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nstudents_labeled.groupby('label_km')[features].median().round(2)",
+    "trap": "profile in real units, not 0 to 1"
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-profile-02",
+    "title": "The relative index of the final grade",
+    "level": "core",
+    "question": "Return, for each k-means group, its mean `G3` divided by the overall mean `G3`, rounded to 2 decimals.",
+    "ordered": true,
+    "hints": [
+     "Two means: one per group, one for everybody.",
+     "Divide the first by the second.",
+     "(students_labeled.groupby('label_km')['G3'].mean() / students_labeled['G3'].mean()).round(2)"
+    ],
+    "solution": "(students_labeled.groupby('label_km')['G3'].mean() / students_labeled['G3'].mean()).round(2)",
+    "why": "1.01, 1.12, 0.92: group 1 is 12% above the average grade, group 2 is 8% below. The index makes columns with different units comparable in one heatmap."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-profile-03",
+    "title": "How large is each group, in percent?",
+    "level": "core",
+    "question": "Return the share of students in each k-means group in percent, rounded to 1 decimal, ordered by group.",
+    "ordered": true,
+    "hints": [
+     "`value_counts` can return shares instead of counts.",
+     "Use `normalize=True`, then multiply by 100.",
+     "(students_labeled['label_km'].value_counts(normalize=True).sort_index() * 100).round(1)"
+    ],
+    "solution": "(students_labeled['label_km'].value_counts(normalize=True).sort_index() * 100).round(1)",
+    "why": "47.9%, 18.2%, 33.9%. A recommendation needs the size: \"support 34% of students\" is a different decision from \"support 3%\"."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-profile-04",
+    "title": "Which group fails most?",
+    "level": "core",
+    "question": "Return the number of the k-means group with the highest average `failures`.",
+    "ordered": false,
+    "hints": [
+     "Average per group first.",
+     "`idxmax()` returns the label of the largest value, not the value.",
+     "students_labeled.groupby('label_km')['failures'].mean().idxmax()"
+    ],
+    "solution": "students_labeled.groupby('label_km')['failures'].mean().idxmax()",
+    "why": "Group 2 (0.31 failures per student, against 0.08 in group 1). `idxmax` returns the group, `max` the value: pick the one the sentence needs.",
+    "start": "students_labeled.groupby('label_km')['failures'].mean().max()",
+    "trap": "idxmax gives the group, max the value"
+   },
+   {
+    "kind": "example",
+    "id": "dm-proj-profile-ex2",
+    "title": "Compare the methods in one table",
+    "code": "from sklearn.metrics import silhouette_score\ndef eval_solution(X, labels):\n    mask = labels != -1\n    n_groups = len(set(labels[mask]))\n    sil = silhouette_score(X[mask], labels[mask]) if n_groups >= 2 else np.nan\n    return {'groups': n_groups, 'noise_pct': round((~mask).mean() * 100, 1), 'silhouette': round(sil, 3)}\npd.DataFrame({m: eval_solution(X_scaled.to_numpy(), students_labeled[c].to_numpy()) for m, c in {'k-means': 'label_km', 'Ward': 'label_ward', 'DBSCAN': 'label_db'}.items()}).T",
+    "notes": [
+     "The score from stage 4.",
+     "One function that scores any labelling.",
+     "DBSCAN noise (-1) is not a group: leave it out of the score.",
+     "How many real groups.",
+     "Silhouette needs at least 2 groups; otherwise not available.",
+     "Three numbers per method.",
+     "One row per method."
+    ],
+    "sees": "k-means: 3 groups, silhouette 0.226; Ward: 3 groups, 0.162; DBSCAN: 1 group and 12.2% noise, no silhouette. k-means is the best of three weak structures, and its groups are the ones we describe."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-profile-05",
+    "title": "The silhouette of Ward",
+    "level": "core",
+    "question": "Return the silhouette score of the Ward labels (`label_ward`) on `X_scaled`, rounded to 3 decimals.",
+    "ordered": false,
+    "hints": [
+     "The data is `X_scaled`, the grouping is `label_ward`.",
+     "`silhouette_score(X, labels)`.",
+     "from sklearn.metrics import silhouette_score\nround(silhouette_score(X_scaled, students_labeled['label_ward']), 3)"
+    ],
+    "solution": "from sklearn.metrics import silhouette_score\nround(silhouette_score(X_scaled, students_labeled['label_ward']), 3)",
+    "why": "0.162, lower than k-means (0.226): with the same k and the same scaling, Ward gives the looser groups here. A table like this decides which method you describe."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-profile-06",
+    "title": "Where does the noise fall?",
+    "level": "exam",
+    "question": "Return a table that counts the students by k-means group (rows) and DBSCAN label (columns).",
+    "ordered": false,
+    "hints": [
+     "Two label columns, one table of counts.",
+     "`pd.crosstab(first, second)`.",
+     "pd.crosstab(students_labeled['label_km'], students_labeled['label_db'])"
+    ],
+    "solution": "pd.crosstab(students_labeled['label_km'], students_labeled['label_db'])",
+    "why": "The 79 noise students (label -1) spread over all three k-means groups: 35, 10 and 34. The noise is not one more group."
+   },
+   {
+    "kind": "example",
+    "id": "dm-proj-profile-ex3",
+    "title": "The mini-dashboard: sizes, profile heatmap, grade by group",
+    "code": "import matplotlib.pyplot as plt\nimport seaborn as sns\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nsizes = students_labeled['label_km'].value_counts().sort_index()\nrel_idx = (students_labeled.groupby('label_km')[features].mean() / students_labeled[features].mean()).round(2)\nfig, axes = plt.subplots(1, 3, figsize=(15, 4))\nsizes.plot(kind='bar', ax=axes[0], title='Students per group')\nsns.heatmap(rel_idx, annot=True, cmap='RdYlGn', center=1.0, ax=axes[1])\nsns.boxplot(data=students_labeled, x='label_km', y='G3', ax=axes[2])\nplt.tight_layout()\nsizes.rename('students').to_frame().assign(share_pct=(sizes / sizes.sum() * 100).round(1))",
+    "notes": [
+     "Charts.",
+     "Heatmap and boxplot.",
+     "The six features.",
+     "Students per group.",
+     "The relative index again.",
+     "Three panels in a row.",
+     "Panel 1: sizes.",
+     "Panel 2: colours centred on 1.0, the average: green above, red below.",
+     "Panel 3: final grades by group.",
+     "Spacing.",
+     "And the numbers behind panel 1."
+    ],
+    "sees": "Three panels and a table: 47.9%, 18.2% and 33.9% of the students."
+   },
+   {
+    "kind": "example",
+    "id": "dm-proj-profile-ex4",
+    "title": "Name the groups and write the answer",
+    "code": "names = {0: 'Steady middle', 1: 'Focused studiers', 2: 'Out and about'}\ntable = students_labeled.groupby('label_km')[['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']].mean().round(2)\ntable.insert(0, 'name', table.index.map(names))\ntable['students'] = students_labeled['label_km'].value_counts().sort_index()\nprint('Recommendation: offer study support first to Out and about (220 students, 34%): failures 1.39x, absences 1.26x and grades 8% below the average. A pattern, not a cause.')\ntable",
+    "notes": [
+     "Names say what the group does, not what the students are.",
+     "Profile in original units.",
+     "Put the name in the first column.",
+     "And the size.",
+     "One sentence: who, how many, what the numbers say, and the limit.",
+     "The final table."
+    ],
+    "sees": "A table of three named groups with their sizes. The answer to the question of the project: Out and about (220 students) is the group to support first."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-profile-07",
+    "title": "Which sentence do the numbers support?",
+    "level": "exam",
+    "question": "Group 2 has failures 1.39×, absences 1.26×, weekend alcohol 1.62× and final grade 0.92× the average, and holds 220 of 649 students. Which sentence is justified?",
+    "ordered": false,
+    "hints": [
+     "Which answer names numbers and stays inside what the table shows?",
+     "Correlation is not cause.",
+     "Offer study support first to the 220 students (34%) of group 2: they fail and miss school more than average and their grades are lower; the data shows a pattern, not its cause."
+    ],
+    "solution": "",
+    "choice": [
+     {
+      "right": true,
+      "why": "Who, how many, which numbers, and an honest limit.",
+      "text": "Offer study support first to the 220 students (34%) of group 2: they fail and miss school more than average and their grades are lower; the data shows a pattern, not its cause."
+     },
+     {
+      "right": false,
+      "why": "The table shows alcohol and failures together; it cannot say that one causes the other.",
+      "text": "Alcohol makes group 2 fail, so reduce weekend drinking."
+     },
+     {
+      "right": false,
+      "why": "A judgement of people from a pattern; the names must describe behaviour.",
+      "text": "Group 2 are bad students and should be warned."
+     },
+     {
+      "right": false,
+      "why": "The sizes (48%, 18%, 34%) and the profiles differ.",
+      "text": "The three groups are equal, so support everyone the same."
+     }
+    ],
+    "why": "This is the whole project in one sentence: a group, its size, evidence in original units, and the limit of the claim. That is also the shape of the answer in a project report."
+   },
+   {
+    "kind": "task",
+    "id": "dm-proj-profile-08",
+    "title": "Why center the heatmap at 1.0?",
+    "level": "exam",
+    "question": "The relative-index heatmap uses `center=1.0`. Why?",
+    "ordered": false,
+    "hints": [
+     "What does an index of 1 mean?",
+     "Pick the centre that means \"no difference\".",
+     "1.0 is the average student: green means above average, red below, and the middle colour is average."
+    ],
+    "solution": "",
+    "choice": [
+     {
+      "right": true,
+      "why": "The index is group mean divided by overall mean, so 1 means no difference.",
+      "text": "1.0 is the average student: green means above average, red below, and the middle colour is average."
+     },
+     {
+      "right": false,
+      "why": "The centre is a choice: 0 for correlations, 1 for ratios.",
+      "text": "A heatmap must be centred at 1."
+     },
+     {
+      "right": false,
+      "why": "No division happens in the picture.",
+      "text": "0 would cause a division error."
+     },
+     {
+      "right": false,
+      "why": "The colour centre changes the colours, not the numbers.",
+      "text": "It makes the numbers sum to 1."
+     }
+    ],
+    "why": "The same table with the default centre would show a ratio of 0.9 as \"cold\" or \"warm\" by accident; centre it on the value that means nothing special."
+   }
+  ]
+ }
+]

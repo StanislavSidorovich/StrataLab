@@ -118,6 +118,8 @@ export interface NotebookInput {
   datasets: NotebookDataset[]
   /** the AI helper's "Decisions so far" note: a markdown cell right after the setup cell */
   decisions?: string
+  /** false: no Quaera Lab setup cell (a notebook that brings its own imports and reads public files, as the Data Mining project's) */
+  setup?: boolean
 }
 
 const decisionsCell = (note: string) => ({
@@ -128,7 +130,7 @@ const decisionsCell = (note: string) => ({
 })
 
 /** The notebook's JSON, as Jupyter writes it (one-space indent, a newline at the end). */
-export function toNotebook({ cells, runs, datasets, decisions }: NotebookInput): string {
+export function toNotebook({ cells, runs, datasets, decisions, setup: withSetup = true }: NotebookInput): string {
   const setup = { cell_type: 'code', id: 'lab-setup', metadata: { tags: [SETUP_TAG] }, execution_count: null, source: lines(setupSource(datasets)), outputs: [] }
   const body = cells.map((c, i) => {
     const id = `lab-${i + 1}`
@@ -143,7 +145,7 @@ export function toNotebook({ cells, runs, datasets, decisions }: NotebookInput):
       kernelspec: { name: 'python3', display_name: 'Python 3', language: 'python' },
       language_info: { name: 'python' },
     },
-    cells: [setup, ...(decisions?.trim() ? [decisionsCell(decisions)] : []), ...body],
+    cells: [...(withSetup ? [setup] : []), ...(decisions?.trim() ? [decisionsCell(decisions)] : []), ...body],
   }
   return JSON.stringify(nb, null, 1) + '\n'
 }

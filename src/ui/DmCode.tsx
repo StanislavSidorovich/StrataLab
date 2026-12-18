@@ -7,8 +7,10 @@ import { BookContext, MenuContext, SectionView, progressStore, type BookEngine }
 import { IndexContext, JumpContext, jumpTo } from './PracticeRecall'
 import { Menu, type MenuItem } from './Menu'
 import { resultRows } from '../db/export'
-import { addTab, restartPython, runDmPython } from './store'
-import { DM_CODE_LABEL, DM_COLUMNS, DM_TABLE, DM_TABLE_URL, readCodeBook, readsTable, type DmCodeBook } from '../core/dmCode'
+import { addTab, restartPython, runDmPython, runProjectPython } from './store'
+import { useProjectCode, useProjectProgress } from './dmProjectStore'
+import { DM_CODE_LABEL, DM_COLUMNS, DM_TABLE, readCodeBook, type DmCodeBook } from '../core/dmCode'
+import { PROJECT_FILES, tablesRead } from '../core/dmProject'
 import { buildIndex, exampleAnchor, noteAnchor, type TermIntro } from '../core/practiceIndex'
 import { startTask, stepsOf } from '../core/practiceSteps'
 import { tasksOf, sectionTasks, type PracticeExampleCell, type PracticeSection } from '../data/practiceBook'
@@ -45,17 +47,19 @@ const useCodeProgress = progressStore('stratalab.dm-code.v1')
 
 /** The cell as a Python tab of the workbench has to write it: there the table is not a variable yet. */
 function asPythonTab(code: string): string {
-  const read = readsTable(code) ? ['from pyodide.http import open_url', `${DM_TABLE} = pd.read_csv(open_url("${new URL(DM_TABLE_URL, document.baseURI).href}"))`] : []
+  const names = tablesRead(code)
+  const read = names.length ? ['from pyodide.http import open_url', ...names.map((n) => `${n} = pd.read_csv(open_url("${new URL(PROJECT_FILES[n], document.baseURI).href}"))`)] : []
   return ['import numpy as np', 'import pandas as pd', ...read, '', code].join('\n')
 }
 
-function engineFor(sections: PracticeSection[]): BookEngine {
+function engineFor(sections: PracticeSection[], project: boolean): BookEngine {
+  const run = project ? runProjectPython : runDmPython
   return {
     kind: 'python',
-    title: 'Data Mining in Python',
+    title: project ? 'Data Mining: the whole project' : 'Data Mining in Python',
     sections,
     tasks: sectionTasks(sections),
-    useProgress: useCodeProgress,
+    useProgress: project ? useProjectProgress : useCodeProgress,
     index: buildIndex('python', sections),
     language: () => python(),
     comment: '#',
@@ -63,12 +67,12 @@ function engineFor(sections: PracticeSection[]): BookEngine {
     empty: 'There is no code to run yet.',
     intro: null,
     run: async (code) => {
-      const r = await runDmPython(code)
+      const r = await run(code)
       const error = r.result.outputs.some((o) => o.output_type === 'error')
       return { table: r.answer, more: false, notes: [], outputs: r.result.outputs, frames: Object.fromEntries(r.frames.map((f) => [f.at, f.table])), failed: error }
     },
     rows: async (code) => {
-      const r = await runDmPython(code)
+      const r = await run(code)
       const failed = r.result.outputs.find((o) => o.output_type === 'error')
       if (failed && failed.output_type === 'error') throw new Error(`${failed.ename}: ${failed.evalue}`)
       if (!r.answer) throw new Error('The cell gave no answer.')
@@ -82,6 +86,7 @@ function engineFor(sections: PracticeSection[]): BookEngine {
     columnRef: (t, c) => `${t.name}["${c}"]`,
     warmUp: false,
     noSkip: true,
+    ...(project ? { onSolved: (id: string, code: string) => useProjectCode.getState().remember(id, code) } : {}),
   }
 }
 
@@ -95,15 +100,19 @@ interface Props {
   address: (t: number) => string
   nextChapter: { title: string; go: () => void } | null
   onAll: () => void
+  /** the Whole project chapter: its own progress and run, and this above the tasks in place of the Code tab's labels */
+  project?: ReactNode
 }
 
-export function DmCodeView({ sections, section, t, tabs, address, nextChapter, onAll }: Props) {
-  const engine = useMemo(() => engineFor(sections), [sections])
+export function DmCodeView({ sections, section, t, tabs, address, nextChapter, onAll, project }: Props) {
+  const isProject = project !== undefined
+  const useProgress = isProject ? useProjectProgress : useCodeProgress
+  const engine = useMemo(() => engineFor(sections, isProject), [sections, isProject])
   const steps = useMemo(() => stepsOf(section.blocks), [section])
   const ids = useMemo(() => tasksOf(section).map((x) => x.id), [section])
   const count = steps.length
   const clamp = (n: number) => Math.min(Math.max(n, 0), count)
-  const [index, setIndex] = useState(() => clamp(t !== null ? t - 1 : ids.indexOf(startTask(ids, useCodeProgress.getState().solved) ?? '')))
+  const [index, setIndex] = useState(() => clamp(t !== null ? t - 1 : ids.indexOf(startTask(ids, useProgress.getState().solved) ?? '')))
   const box = useRef<HTMLDivElement>(null)
   const to = (i: number) => {
     setIndex(clamp(i))
@@ -139,8 +148,14 @@ export function DmCodeView({ sections, section, t, tabs, address, nextChapter, o
   const head = (
     <>
       {tabs}
-      <span className="dc-codelabel" data-testid="dm-code-label">{DM_CODE_LABEL}</span>
-      <span className="dc-codelabel dc-phone" data-testid="dm-code-phone">Typing code is easier on a laptop.</span>
+      {isProject ? (
+        project
+      ) : (
+        <>
+          <span className="dc-codelabel" data-testid="dm-code-label">{DM_CODE_LABEL}</span>
+          <span className="dc-codelabel dc-phone" data-testid="dm-code-phone">Typing code is easier on a laptop.</span>
+        </>
+      )}
       <details className="dc-columns">
         <summary>
           Table <code>{DM_TABLE}</code>: one row per student
@@ -160,7 +175,7 @@ export function DmCodeView({ sections, section, t, tabs, address, nextChapter, o
                 chosen={section}
                 onNext={(id) => ids.includes(id) && to(ids.indexOf(id))}
                 head={head}
-                step={{ index, back: () => to(index - 1), forward: () => to(index + 1), to, nextSection: nextChapter, reveal: null, onUnsolved: () => to(Math.max(0, ids.findIndex((id) => !useCodeProgress.getState().solved.includes(id)))), onAll }}
+                step={{ index, back: () => to(index - 1), forward: () => to(index + 1), to, nextSection: nextChapter, reveal: null, onUnsolved: () => to(Math.max(0, ids.findIndex((id) => !useProgress.getState().solved.includes(id)))), onAll }}
               />
             </div>
             {menu && <Menu items={menu.items} at={menu.at} close={() => setMenu(null)} />}

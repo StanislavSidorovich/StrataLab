@@ -1,7 +1,8 @@
 // The chapters and topics of the Data Mining course on the left of its page, as the sections of the DBMS exam page: a chapter folds
 // its topics out, each with a progress mark, then "Test this chapter". Under 768 px a select takes the list's place.
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, GraduationCap, ListChecks } from 'lucide-react'
+import { useProjectProgress } from './dmProjectStore'
 import { courseHash } from '../core/courseLink'
 import { chapterHasTest } from '../core/dmTest'
 import { isRight, type DmProgress } from '../core/dmProgress'
@@ -18,7 +19,20 @@ export interface DmNavProps {
   topic: string | null
   /** the test on screen: a chapter id, a topic id, `mix` or `pick`, or null */
   test: string | null
+  /** the Whole project stage on screen, or null */
+  project?: string | null
+  /** the six stages of the Whole project chapter with their task ids; null while the files load */
+  projectStages?: ProjectStageNav[] | null
 }
+
+export interface ProjectStageNav {
+  id: string
+  n: number
+  title: string
+  ids: string[]
+}
+
+const projectHash = (id: string) => courseHash({ course: 'dm', project: id })
 
 const go = (hash: string) => {
   location.hash = hash
@@ -28,7 +42,44 @@ const testHash = (test: string) => courseHash({ course: 'dm', test })
 const doneOf = (ids: string[], p: DmProgress) => ids.filter((id) => isRight(p[id])).length
 const Done = () => <CheckCircle2 size={13} style={{ color: 'var(--accent)' }} aria-label="All answered" />
 
-export function DmRail({ bank, chapters, progress, topic, test }: DmNavProps) {
+/** The last chapter of the rail: the Whole project and its six stages. */
+function ProjectRail({ n, stages, project, lit }: { n: number; stages: ProjectStageNav[]; project: string | null; lit: CSSProperties }) {
+  const [open, setOpen] = useState(project !== null)
+  useEffect(() => {
+    if (project) setOpen(true)
+  }, [project])
+  const solved = useProjectProgress((p) => p.solved)
+  const ids = stages.flatMap((s) => s.ids)
+  const done = ids.filter((id) => solved.includes(id)).length
+  return (
+    <li>
+      <button type="button" className="dc-rail-row" style={project ? (open ? { fontWeight: 600 } : lit) : undefined} aria-expanded={open} onClick={() => setOpen(!open)} data-testid="dm-rail-project">
+        <span className="dc-rail-n">{open ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />}</span>
+        <span className="dc-rail-t">{n}. Whole project</span>
+        <span className="dc-rail-c">{ids.length > 0 && done === ids.length ? <Done /> : `${done}/${ids.length}`}</span>
+      </button>
+      {open && (
+        <ul className="dc-rail">
+          {stages.map((s) => {
+            const d = s.ids.filter((id) => solved.includes(id)).length
+            const on = s.id === project
+            return (
+              <li key={s.id}>
+                <button type="button" className="dc-rail-row dc-rail-sub" style={on ? lit : undefined} aria-current={on ? 'true' : undefined} onClick={() => go(projectHash(s.id))} data-testid="dm-rail-stage" data-stage={s.id}>
+                  <span className="dc-rail-n">{n}.{s.n}</span>
+                  <span className="dc-rail-t">{s.title}</span>
+                  <span className="dc-rail-c">{s.ids.length > 0 && d === s.ids.length ? <Done /> : s.ids.length ? `${d}/${s.ids.length}` : ''}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </li>
+  )
+}
+
+export function DmRail({ bank, chapters, progress, topic, test, project = null, projectStages = null }: DmNavProps) {
   const here = chapters.find((c) => c.id === test || c.topics.some((t) => t.topic.id === topic || t.topic.id === test))?.id ?? null
   const [open, setOpen] = useState<string[]>(() => (here ? [here] : []))
   useEffect(() => {
@@ -87,6 +138,7 @@ export function DmRail({ bank, chapters, progress, topic, test }: DmNavProps) {
             </li>
           )
         })}
+        {projectStages && projectStages.length > 0 && <ProjectRail n={chapters.length + 1} stages={projectStages} project={project} lit={lit} />}
       </ul>
       <div className="dc-rail-foot">
         <button type="button" className="btn w-full justify-start" onClick={() => go(testHash('pick'))} data-testid="dm-rail-mix"><ListChecks size={14} /> Test several chapters</button>
@@ -96,8 +148,8 @@ export function DmRail({ bank, chapters, progress, topic, test }: DmNavProps) {
   )
 }
 
-export function DmSelect({ bank, chapters, topic, test }: Omit<DmNavProps, 'progress'>) {
-  const value = topic ?? (test === 'pick' || test === 'mix' ? 'test:pick' : test ? (chapters.some((c) => c.id === test) ? `test:${test}` : test) : '')
+export function DmSelect({ bank, chapters, topic, test, project = null, projectStages = null }: Omit<DmNavProps, 'progress'>) {
+  const value = project ? `project:${project}` : topic ?? (test === 'pick' || test === 'mix' ? 'test:pick' : test ? (chapters.some((c) => c.id === test) ? `test:${test}` : test) : '')
   return (
     <div className="dc-select">
       <select
@@ -108,6 +160,7 @@ export function DmSelect({ bank, chapters, topic, test }: Omit<DmNavProps, 'prog
         onChange={(e) => {
           const v = e.target.value
           if (v === 'mock') go(mockHash({ course: 'dm' }))
+          else if (v.startsWith('project:')) go(projectHash(v.slice(8)))
           else if (v.startsWith('test:')) go(testHash(v.slice(5)))
           else go(v ? topicHash(v) : courseHash({ course: 'dm' }))
         }}
@@ -121,6 +174,13 @@ export function DmSelect({ bank, chapters, topic, test }: Omit<DmNavProps, 'prog
             {chapterHasTest(bank, c.id) && <option value={`test:${c.id}`}>Test chapter {ci + 1}</option>}
           </optgroup>
         ))}
+        {projectStages && projectStages.length > 0 && (
+          <optgroup label={`${chapters.length + 1}. Whole project`}>
+            {projectStages.map((s) => (
+              <option key={s.id} value={`project:${s.id}`}>{chapters.length + 1}.{s.n} {s.title}</option>
+            ))}
+          </optgroup>
+        )}
         <option value="test:pick">Test several chapters</option>
         <option value="mock">Mock exam</option>
       </select>

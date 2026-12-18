@@ -56,6 +56,7 @@ import { isHomeHash } from '../core/homeLink'
 import { hashWithPipeline, hashWithoutPipeline, pipelineFromHash } from '../core/pipeline'
 import { BOOK_TABLES } from '../data/pyPractice/tables'
 import { DM_TABLE, DM_TABLE_URL } from '../core/dmCode'
+import { PROJECT_FILES } from '../core/dmProject'
 import { duckdbScript, translateTsql, translateWith, tsqlContext, type TranslatedStatement, type TranslateOptions, type TranslatorProgress } from '../dialects/tsql'
 import { needsInterpreter } from '../core/tsqlScript'
 import type { TriggerTrace } from '../core/triggerTrace'
@@ -3100,6 +3101,11 @@ async function runPracticeStatements(sql: string, tag: string, isStopped: () => 
 /** A cell of the Data Mining page's Code tab: its own table, a file of the site; no dataset is loaded into DuckDB. */
 export function runDmPython(code: string) {
   return runBookCell(code, {}, pythonNames(), { [DM_TABLE]: DM_TABLE_URL })
+}
+
+/** A cell of the Whole project chapter: the raw table and the ready tables, each loaded when the cell names it. */
+export function runProjectPython(code: string) {
+  return runBookCell(code, {}, pythonNames(), PROJECT_FILES)
 }
 
 export async function runPracticePython(code: string) {

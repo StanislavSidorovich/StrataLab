@@ -56,7 +56,9 @@ function block(raw: Raw, at: string, ids: Set<string>, errors: string[]): Practi
   if (!str(raw.title)) return bad('`title` is missing')
   if (raw.kind === 'example') {
     if (!str(raw.code)) return bad('an example needs `code`')
-    return { kind: 'example', id, title: raw.title, code: raw.code, ...(str(raw.sees) ? { sees: raw.sees } : {}) }
+    const notes = raw.notes
+    if (notes !== undefined && (!Array.isArray(notes) || notes.length !== raw.code.split('\n').length || !notes.every((n) => n === null || str(n)) || !notes.some(str))) return bad('`notes` must have one entry (text or null) per line of `code`, and at least one text')
+    return { kind: 'example', id, title: raw.title, code: raw.code, ...(Array.isArray(notes) ? { notes: notes as (string | null)[] } : {}), ...(str(raw.sees) ? { sees: raw.sees } : {}) }
   }
   if (!str(raw.question)) return bad('`question` is missing')
   if (!LEVELS.includes(raw.level as PracticeLevel)) return bad('`level` must be basic, core or exam')
@@ -131,4 +133,5 @@ export function readCodeBook(files: readonly DmCodeFile[], order: readonly strin
 export const chapterOfSection = (sectionId: string) => sectionId.replace(/^code-/, '')
 
 /** Whether a cell reads the table: only then is the file fetched. */
-export const readsTable = (code: string) => new RegExp(`\\b${DM_TABLE}\\b`).test(code)
+export const readsName = (code: string, name: string) => new RegExp(`\\b${name}\\b`).test(code)
+export const readsTable = (code: string) => readsName(code, DM_TABLE)

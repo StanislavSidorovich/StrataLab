@@ -27,6 +27,9 @@ import { CARD_TOPIC, DM_CARDS, type DmCard } from '../data/dmCards'
 import { generatorsForTopic, GENERATORS } from '../core/dmGen'
 import { GeneratorList, GeneratorTask } from './DmGenerators'
 import { DmCodeView, useDmCode } from './DmCode'
+import { ProjectCard, ProjectHead } from './DmProject'
+import { useDmProject } from './dmProjectStore'
+import { PROJECT_STAGES, stageOf, stageTaskIds } from '../core/dmProject'
 import { chapterOfSection } from '../core/dmCode'
 
 type CoursePart = CourseChapter
@@ -418,7 +421,12 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
   const code = route.code && !test && codeChapters.has(route.code) ? route.code : null
   const codeSection = code ? codeBook!.sections.find((s) => chapterOfSection(s.id) === code)! : null
   const codeTopic = code ? (cur?.part.id === code ? cur : flat.find((t) => t.part.id === code)!) : null
-  const overview = bank !== undefined && bank !== null && !cur && !test && !route.gen && !route.code
+  const projectBook = useDmProject()
+  const projectStages = useMemo(() => (projectBook && projectBook.sections.length ? PROJECT_STAGES.map((s) => ({ id: s.id, n: s.n, title: s.title, ids: stageTaskIds(projectBook.sections, s.id) })) : null), [projectBook])
+  // the Whole project chapter: a stage of the address, else none
+  const projectStage = route.project && !test ? stageOf(route.project) : null
+  const projectSection = projectStage && projectBook ? (projectBook.sections.find((s) => s.id === `code-${projectStage.id}`) ?? null) : null
+  const overview = bank !== undefined && bank !== null && !cur && !test && !route.gen && !route.code && !route.project
   useEffect(() => {
     if (!overview) return
     writeLastPractice('dm', null)
@@ -441,7 +449,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
     return { kind: t.kind, href: courseHash({ course: 'dm', topic: t.sectionId, q: t.taskNumber }), label }
   }, [flat, progress])
 
-  const stepping = (!!cur || !!code) && !test
+  const stepping = (!!cur || !!code || !!projectStage) && !test
   const topicTitle = (id: string) => bank?.topics.find((t) => t.id === id)?.title.replace(/\$/g, '') ?? id
   return (
     <div className="mk-root dc-root" data-testid="course-page" data-step={stepping || undefined}>
@@ -452,15 +460,15 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
           <a className="mk-course" href={courseHash({ course: 'dm' })} aria-current="page">Data Mining</a>
         </span>
         <a className="mk-btn primary" href={mockHash({ course: 'dm' })} data-testid="dm-mock">Mock exam</a>
-        {(cur || test || route.gen || code) && <a className="mk-link" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>}
+        {(cur || test || route.gen || code || route.project) && <a className="mk-link" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>}
         <button type="button" className="mk-btn mk-close" onClick={closeCourse} aria-label="Close the course page" title="Close"><X size={16} /></button>
       </header>
       <div className="dc-body">
       {bank === undefined && <PracticeNav reserved={0} fallback={232}>{null}</PracticeNav>}
-      {bank && <DmRail bank={bank} chapters={parts} progress={progress} topic={test ? null : (codeTopic?.topic.id ?? cur?.topic.id ?? null)} test={test} />}
+      {bank && <DmRail bank={bank} chapters={parts} progress={progress} topic={test || projectStage ? null : (codeTopic?.topic.id ?? cur?.topic.id ?? null)} test={test} project={projectStage?.id ?? null} projectStages={projectStages} />}
       <div className="dc-main" ref={main}>
       {bank === undefined && <div className="dc-select"><select className="field w-full" aria-label="Go to topic" disabled /></div>}
-      {bank && <DmSelect bank={bank} chapters={parts} topic={test ? null : (codeTopic?.topic.id ?? cur?.topic.id ?? null)} test={test} />}
+      {bank && <DmSelect bank={bank} chapters={parts} topic={test || projectStage ? null : (codeTopic?.topic.id ?? cur?.topic.id ?? null)} test={test} project={projectStage?.id ?? null} projectStages={projectStages} />}
       <div className="mk-wrap">
         {route.gen && !(route.topic && route.gen !== 'all' && (bank === undefined || cur)) ? (
           route.gen === 'all' ? <GeneratorList topicTitle={topicTitle} /> : <GeneratorTask key={`${route.gen}:${route.seed ?? ''}`} id={route.gen} seed={route.seed} topicTitle={topicTitle} />
@@ -470,6 +478,23 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
           <p className="mk-warn">The Data Mining questions could not be loaded. Reload the page, or try again with a network.</p>
         ) : test ? (
           <DmTestView bank={bank} chapters={parts} route={route} />
+        ) : projectStage && !projectBook ? (
+          <p className="mk-muted">Loading the project…</p>
+        ) : projectStage && projectSection ? (
+          <DmCodeView
+            key={projectStage.id}
+            sections={projectBook!.sections}
+            section={projectSection}
+            t={route.t ?? null}
+            tabs={null}
+            project={<ProjectHead sections={projectBook!.sections} stage={projectStage} />}
+            address={(t) => courseHash({ course: 'dm', project: projectStage.id, t })}
+            nextChapter={(() => {
+              const nextStage = PROJECT_STAGES[projectStage.n]
+              return nextStage ? { title: `Stage ${nextStage.n}: ${nextStage.title}`, go: () => (location.hash = courseHash({ course: 'dm', project: nextStage.id })) } : null
+            })()}
+            onAll={() => (location.hash = courseHash({ course: 'dm' }))}
+          />
         ) : route.code && !codeBook ? (
           <p className="mk-muted">Loading the tasks…</p>
         ) : codeSection && codeTopic ? (
@@ -501,6 +526,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
             <p className="mk-muted">Study cards and self-check questions, topic by topic. Open a topic: its card on the left (idea, formula, worked example, the usual exam trap), its questions one per screen on the right, with no timer and no score. Each chapter ends with a short test; for a timed paper use the <a href={mockHash({ course: 'dm' })}>mock exam</a>.</p>
             <p className="mk-muted" data-testid="course-source">The questions are written from the course slides and lectures, in the format the lecturer described.</p>
             <p className="mk-muted"><b>Exam+</b> topics carry the most exam points, <b>Core</b> are the ideas they build on, <b>Basic</b> is background.</p>
+            {route.project && <p className="mk-warn" data-testid="course-unknown">There is no project stage “{route.project}”. Pick one below.</p>}
             {route.topic && <p className="mk-warn" data-testid="course-unknown">There is no topic “{route.topic}” in this course. Pick one below, or press the big button.</p>}
             {unmapped > 0 && <p className="mk-warn">{unmapped} study card{unmapped === 1 ? '' : 's'} could not be matched to a topic.</p>}
             {go && (
@@ -517,6 +543,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
               <span>{allDone} of {all} questions answered correctly</span>
             </div>
             <p className="mk-muted"><a href={courseHash({ course: 'dm', gen: 'all' })} data-testid="gen-entry">Calculation practice</a>: {GENERATORS.length} generators (scaling, association rules, SOM, Lie Factor, imputation) with new numbers every time.</p>
+            {projectBook && projectBook.sections.length > 0 && <ProjectCard sections={projectBook.sections} />}
             <PartList bank={bank} parts={parts} />
           </>
         )}
