@@ -908,6 +908,8 @@ def _translate_one(text, at, pretty_multiline):
             result.append({"source": text, "at": at, "target": None, "notes": [], "error": f"{what} TOP (n) is not translated: DuckDB's {what} has no TOP, and SQL Server picks those n rows in no set order. Name the rows by key instead, e.g. {what} … WHERE id IN (SELECT TOP (n) id FROM … ORDER BY …).", "refused": True})
             continue
         readable, altered_view = _ALTER_VIEW.subn(r"\1CREATE OR ALTER\2", readable)
+        readable, view_notes = _view_options(readable)
+        clustered_notes = clustered_notes + view_notes
         readable, alter_notes, done = _alter_table(readable)
         if not done:
             readable = _UNNAMED_ANY.sub(lambda u: f"{u.group(1)}CONSTRAINT {UNNAMED} ", readable)
@@ -960,6 +962,29 @@ def _translate_one(text, at, pretty_multiline):
 # fails when there is none to alter, as SQL Server does.
 _ALTER_VIEW = re.compile(r"^((?:\s|--[^\n]*\n|/\*.*?\*/)*)alter(\s+view\b)", re.IGNORECASE | re.DOTALL)
 _REPLACED_VIEW = re.compile(r'CREATE OR REPLACE VIEW\s+((?:"(?:[^"]|"")*"|[\w$]+)(?:\.(?:"(?:[^"]|"")*"|[\w$]+))*)')
+
+
+# CREATE [OR ALTER] VIEW v WITH SCHEMABINDING | ENCRYPTION | VIEW_METADATA AS …: sqlglot cannot read the WITH list; the
+# options are left out, with a note on what Lab does not do.
+_VIEW_OPTIONS = re.compile(
+    rf"^((?:\s|--[^\n]*\n|/\*.*?\*/)*create(?:\s+or\s+alter)?\s+view\s+{_NAME}(?:\s*\.\s*{_NAME})*)\s+with\s+((?:schemabinding|encryption|view_metadata)(?:\s*,\s*(?:schemabinding|encryption|view_metadata))*)\s+(as\b)",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def _view_options(text):
+    found = _VIEW_OPTIONS.match(text)
+    if not found:
+        return text, []
+    options = {o.strip().upper() for o in found.group(2).split(",")}
+    notes = []
+    if "SCHEMABINDING" in options:
+        notes.append("WITH SCHEMABINDING is left out: the view is created, but Lab does not stop you from dropping or changing a table it uses (SQL Server refuses that, Msg 3729 or 5074).")
+    if "ENCRYPTION" in options:
+        notes.append("WITH ENCRYPTION is left out: Lab keeps the view's definition readable.")
+    if "VIEW_METADATA" in options:
+        notes.append("WITH VIEW_METADATA is left out: it changes what client libraries are told about the view, which Lab does not have.")
+    return found.group(1) + " " + found.group(3) + text[found.end():], notes
 
 
 def _must_exist(target):

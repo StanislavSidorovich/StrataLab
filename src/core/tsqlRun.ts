@@ -1157,7 +1157,13 @@ export class TsqlRunner {
     const key = this.optionKey(database, 'recursive_triggers')
     await this.engine.query(`DELETE FROM ${ROUTINES_TABLE} WHERE key = ${sqlString(key)}`)
     await this.engine.query(`INSERT INTO ${ROUTINES_TABLE} (key, kind, name, definition, undo) VALUES (${sqlString(key)}, 'option', 'recursive_triggers', ${sqlString(value)}, '')`)
-    if (database?.toLowerCase() === (this.session.current ?? '').toLowerCase()) this.recursive = value === 'ON'
+    if ((database ?? '').toLowerCase() === (this.session.current ?? '').toLowerCase()) this.recursive = value === 'ON'
+    if (!known && !this.session.current && name) {
+      // The name a lesson script uses for the database (any name): sys.databases lists it, with the option of the one database
+      const alias = this.optionKey(null, `alias.${name.toLowerCase()}`)
+      await this.engine.query(`DELETE FROM ${ROUTINES_TABLE} WHERE key = ${sqlString(alias)}`)
+      await this.engine.query(`INSERT INTO ${ROUTINES_TABLE} (key, kind, name, definition, undo) VALUES (${sqlString(alias)}, 'option', 'alias', ${sqlString(name)}, '')`)
+    }
     this.rowcount = 0
   }
 
@@ -1186,6 +1192,16 @@ export class TsqlRunner {
     }
     const rows: [string, number, number][] = [['master', 1, await flag(null)], ['tempdb', 2, 0], ['model', 3, 0], ['msdb', 4, 0]]
     for (const d of await listDatabases(this.databaseEngine())) rows.push([d.name, d.id, await flag(d.name)])
+    try {
+      // names ALTER DATABASE was given in master that Lab does not have: shown as the one database
+      const named = await this.engine.query(`SELECT definition FROM ${ROUTINES_TABLE} WHERE key LIKE 'option.alias.%' AND kind = 'option' ORDER BY key`)
+      for (let k = 0; k < named.rowCount; k++) {
+        const alias = String(named.get(k, 0))
+        if (!rows.some(([n]) => n.toLowerCase() === alias.toLowerCase())) rows.push([alias, 5 + rows.length, await flag(null)])
+      }
+    } catch {
+      /* no routines table yet */
+    }
     const values = rows.map(([n, id, f]) => `(${sqlString(n)}, ${id}, 'ONLINE', ${f})`).join(', ')
     await this.engine.query(`CREATE OR REPLACE TEMP VIEW __lab_sys_databases AS SELECT * FROM (VALUES ${values}) AS v(name, database_id, state_desc, is_recursive_triggers_on)`)
     return out + text.slice(from)
@@ -1266,7 +1282,12 @@ export class TsqlRunner {
       else if (s.verb === 'INSERT') touched = insertColumns(piece, s, flat.names)?.columns ?? []
       const bad = viewFailure(s.verb, shown, flat, touched)
       if (bad) throw new TsqlError(bad.message, bad.number, 16, 1, 0, null, true)
-      const rewritten = viewRewrite(piece, s, flat, s.target)
+      let aim = flat
+      if (s.verb === 'UPDATE' && flat.join && flat.narrow) {
+        const n = flat.narrow(touched)
+        if ('inline' in n) aim = n
+      }
+      const rewritten = viewRewrite(piece, s, aim, s.target)
       if (!rewritten) throw new TsqlError(`Lab cannot change data through the view '${shown}' with this statement. Change the base table, or make an INSTEAD OF trigger.`, 50000, 16, 1, 0, null, true)
       out.push(rewritten)
     }
