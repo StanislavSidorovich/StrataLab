@@ -3,7 +3,7 @@
 // the total is out of 20, and the text for a chatbot has what a checker needs.
 import { describe, expect, it } from 'vitest'
 import { drawPaper, scorePaper, type Paper } from '../src/core/examBank'
-import { AI_ANSWER_LIMIT, DBMS_FORMAT_EXAM, DBMS_OPEN_ONLY_EXAM, EXCLUDED_TOPICS, MORE_SQL_TOPICS, VIEWS_AND_CURSORS, aiCheckText, bareTables, formatTotal, withExamFormat } from '../src/core/dbmsExamFormat'
+import { AI_ANSWER_LIMIT, DBMS_FORMAT_EXAM, DBMS_OPEN_ONLY_EXAM, EXCLUDED_TOPICS, MORE_SQL_TOPICS, VIEWS_AND_CURSORS, aiCheckText, formatTotal, withExamFormat } from '../src/core/dbmsExamFormat'
 import { loadPublicBank } from '../src/data/examBanks'
 
 const raw = (await loadPublicBank('dbms'))!
@@ -143,8 +143,5 @@ describe('the text for a chatbot', () => {
     const long = aiCheckText(x, 'a'.repeat(AI_ANSWER_LIMIT * 3))
     expect(long.length).toBeLessThan(AI_ANSWER_LIMIT + 3000)
     expect(long).toContain('answer cut')
-  })
-  it('names the tables bare', () => {
-    expect(bareTables('exam.books (book_id)\nexam.loans (loan_id)')).toBe('books (book_id)\nloans (loan_id)')
   })
 })

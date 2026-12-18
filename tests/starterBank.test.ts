@@ -6,6 +6,11 @@ import { starterBank } from '../scripts/starterBank'
 
 const FILE = 'src/data/examBanks/dbms.bank.json'
 
+it('the tables of the reference are named bare (the schema is dbo)', () => {
+  expect(starterBank().reference?.text).not.toMatch(/\bexam\./)
+  expect(starterBank().reference?.text).toMatch(/^shelves \(/)
+})
+
 it('src/data/examBanks/dbms.bank.json equals the bank made from the practice tasks', () => {
   const made = starterBank()
   if (process.env.UPDATE_BANK) writeFileSync(FILE, JSON.stringify(made, null, 2) + '\n')

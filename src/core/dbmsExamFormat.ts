@@ -98,6 +98,3 @@ export function aiCheckText(q: BankQuestion, answer: string, reference?: string)
   ;(q.rubric ?? []).forEach((r, i) => lines.push(`${i + 1}. ${r}`))
   return lines.join('\n')
 }
-
-/** The tables of the exam library as the open questions name them: bare names, the schema is dbo. */
-export const bareTables = (text: string) => text.replace(/^exam\./gm, '')

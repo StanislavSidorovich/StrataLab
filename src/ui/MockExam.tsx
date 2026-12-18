@@ -28,7 +28,7 @@ import { CLASS_REVIEW, classSectionOf, isClassExam, partTitleOf, sectionOfExam, 
 import { classHash } from '../core/classLesson'
 import { classOrigin } from './classOrigin'
 import { presetExam, parsePresetExamId, PRESET_COUNT } from '../core/mockPreset'
-import { aiCheckText, bareTables, formatTotal, withExamFormat } from '../core/dbmsExamFormat'
+import { aiCheckText, formatTotal, withExamFormat } from '../core/dbmsExamFormat'
 import { slideRefs } from '../core/slideRefs'
 import { MockStart } from './MockStart'
 import { SectionTestBar } from './SectionTestBar'
@@ -103,7 +103,7 @@ function Stem({ q, bank }: { q: BankQuestion; bank: ExamBank }) {
       {bank.reference && (q.sql || (q.kind === 'essay' && bank.course === 'dbms')) && (
         <details className="mk-ref" open={q.kind === 'essay' || undefined}>
           <summary>{bank.reference.title}</summary>
-          <pre className="mk-code">{q.kind === 'essay' ? bareTables(bank.reference.text) : bank.reference.text}</pre>
+          <pre className="mk-code">{bank.reference.text}</pre>
         </details>
       )}
     </>
@@ -805,7 +805,7 @@ function ResultView(p: {
                   Your answer: <b>{ans === 'skip' ? 'I didn\'t want to answer' : typeof ans === 'boolean' ? (ans ? 'True' : 'False') : 'none'}</b> · Right answer: <b>{q.answer ? 'True' : 'False'}</b>
                 </p>
               )}
-              {q.kind === 'essay' && <EssayReview q={q} text={a.essays[q.id] ?? ''} ticks={a.ticks[q.id] ?? []} points={it.points} earned={r.earned} reference={bank.course === 'dbms' && bank.reference ? bareTables(bank.reference.text) : undefined} onTick={(t) => p.onTick(q.id, t)} />}
+              {q.kind === 'essay' && <EssayReview q={q} text={a.essays[q.id] ?? ''} ticks={a.ticks[q.id] ?? []} points={it.points} earned={r.earned} reference={bank.course === 'dbms' && bank.reference ? bank.reference.text : undefined} onTick={(t) => p.onTick(q.id, t)} />}
               {q.why && <p className="mk-why"><b>Why:</b> <Rich text={q.why} /></p>}
               {p.sectionId && r.state !== 'right' && (
                 <p className="mk-rv-q" data-testid="section-review-q">
