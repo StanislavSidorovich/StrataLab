@@ -240,6 +240,8 @@ function Room({ code }: { code: string }) {
   const [editingNumber, setEditingNumber] = useState(false)
   // the room stopped asking, or the project cannot take it: vote without one
   const [skipNumber, setSkipNumber] = useState(false)
+  // the question the student tapped "Change my answer" on: its letters are back (unmarked) until the next vote is received
+  const [changeKey, setChangeKey] = useState<string | null>(null)
   const tokenOf = useCallback(() => (tokenRef.current ??= voterToken(store)), [])
 
   useEffect(() => {
@@ -273,6 +275,8 @@ function Room({ code }: { code: string }) {
   // the room's label carries the option count of a 2- or 3-option question (labelWithOptions): only those letters are buttons
   const { label: qLabel, options } = splitLabel(room?.q_label)
   const letters = LETTERS.slice(0, options)
+  // letters: before a vote, while it is sent, after a failed send, and after "Change my answer"
+  const showLetters = !mine || !!s.sending || !!s.problem || (!!room?.q_key && changeKey === room.q_key)
   const optionsRef = useRef(options)
   optionsRef.current = options
 
@@ -288,6 +292,7 @@ function Room({ code }: { code: string }) {
         const r = await castVote(code, key, tokenRef.current, letter)
         if (r === 'ok') {
           dispatch({ t: 'sent', key, letter })
+          setChangeKey(null)
           saveMine(store, code, { ...sRef.current.mine, [key]: letter })
         } else dispatch({ t: 'sendFailed', problem: r === 'closed' ? 'closed' : r === 'room_full' ? 'full' : r === 'too_many_changes' ? 'limit' : 'ended' })
         if (r === 'closed' || r === 'unknown') void roomState(code).then((rs) => dispatch({ t: 'poll', room: rs }), () => undefined)
@@ -439,14 +444,18 @@ function Room({ code }: { code: string }) {
       {(status === 'open' || status === 'voted') && room && !fillQ && !fixQ && (
         <div data-testid="vote-state" data-state={status}>
           <h1 className="vote-q">{qLabel}</h1>
-          <div className="vote-letters" role="group" aria-label="Your answer">
-            {/* no peeking: neither the button nor the text says which letter this phone chose (class of 2026-12-09); the phone keeps it for after Reveal */}
-            {letters.map((l) => (
-              <button key={l} className="vote-letter" disabled={!!s.sending} data-testid={`vote-${l}`} onClick={() => void vote(l)}>
-                {l}
-              </button>
-            ))}
-          </div>
+          {/* once the vote is received the letters go: a neighbour sees no letter on this phone (class of 2026-12-09), and "Vote received" is
+              what students expect (class of 2026-12-17). The answer can change until Reveal: "Change my answer" brings the letters back, still
+              without marking the previous choice. */}
+          {showLetters && (
+            <div className="vote-letters" role="group" aria-label="Your answer">
+              {letters.map((l) => (
+                <button key={l} className="vote-letter" disabled={!!s.sending} data-testid={`vote-${l}`} onClick={() => void vote(l)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          )}
           {s.problem && (
             <p className="vote-problem" role="alert" data-testid="vote-problem">
               {PROBLEM_TEXT[s.problem]}
@@ -457,11 +466,18 @@ function Room({ code }: { code: string }) {
               Sending…
             </p>
           )}
-          {!s.problem && !s.sending && mine && (
-            <p className="vote-mine" data-testid="vote-received">
-              Vote received ✓. You can change it until the teacher reveals: tap another letter.
-            </p>
+          {!s.problem && !s.sending && mine && !showLetters && (
+            <div className="vote-done">
+              <p className="vote-received" data-testid="vote-received">
+                Vote received ✓
+              </p>
+              <p className="vote-small">You can change it until the teacher reveals.</p>
+              <button className="vote-link" type="button" onClick={() => setChangeKey(room.q_key ?? null)} data-testid="vote-change">
+                Change my answer
+              </button>
+            </div>
           )}
+          {!s.problem && !s.sending && mine && showLetters && <p className="vote-msg">Tap the letter you want instead.</p>}
           {!s.problem && !s.sending && !mine && <p className="vote-msg">Tap {letters.slice(0, -1).join(', ')} or {letters[letters.length - 1]}.</p>}
         </div>
       )}
