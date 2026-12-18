@@ -250,6 +250,13 @@ function onScreenOf(code: string | null, items: readonly { key: string }[]): Rec
   return code && t.code !== code ? {} : questionTimes(t, items.map((it) => it.key))
 }
 
+/** When each step first opened on the teacher's laptop (the start of every response time in the top 3); empty for another room. */
+function openedOf(code: string | null, items: readonly { key: string }[]): Record<string, number> {
+  const t = loadTiming()
+  if (code && t.code !== code) return {}
+  return Object.fromEntries(items.flatMap((it) => (t.steps[it.key] ? [[it.key, t.steps[it.key].opened] as const] : [])))
+}
+
 function quizTimeOf(code: string | null, items: readonly { key: string }[]): string | null {
   const t = loadTiming()
   return code && t.code !== code ? null : quizTimeText(t, items.map((it) => it.key))
@@ -343,7 +350,7 @@ export function ResultsSlide({ items, nav, goStep, quiz }: { items: readonly Pla
           </p>
         )}
         <div className={`lesson-dash-cols${podium ? ' two' : ''}`}>
-          {podium && <Podium rows={scores.data ? computeScores(scoreItems, scores.data) : null} />}
+          {podium && <Podium rows={scores.data ? computeScores(scoreItems, scores.data, undefined, openedOf(code, scoreItems)) : null} />}
           {rows.length === 0 ? (
             !endedNoRoom && <p className="lesson-q">{quiz.ended && allItems.length > 0 ? 'No question was revealed, so there is nothing to count.' : 'Nothing was voted on in this lesson.'}</p>
           ) : (
@@ -496,7 +503,7 @@ function ScoresBlock({ allItems, quiz, scores, podium, setPodium }: { allItems: 
       if (!d) return
       setData(d)
       const counted = countedItems(allItems, quiz, d.closed)
-      downloadText(scoresFileName(code!), scoresCsv(counted, computeScores(counted, d), undefined, timesOf(code, counted), quizTimeOf(code, counted), onScreenOf(code, counted)))
+      downloadText(scoresFileName(code!), scoresCsv(counted, computeScores(counted, d, undefined, openedOf(code, counted)), undefined, timesOf(code, counted), quizTimeOf(code, counted), onScreenOf(code, counted)))
     } catch (e) {
       setProblem(e instanceof ApiError && e.kind === 'not-set-up' ? 'missing' : 'network')
     } finally {

@@ -206,6 +206,7 @@ test.describe('lesson question pack', () => {
     await phone.getByTestId('vote-D').click() // wrong (q1: A)
     await expect(phone.getByTestId('vote-received')).toContainText('Vote received ✓')
     await expect(phone.getByTestId('vote-received')).not.toContainText('D') // no peeking: the phone never shows its letter before Reveal
+    await expect(letters).toHaveCount(0) // the letters are gone once the vote is received
     await expect(phone.locator('.vote-letter.on, .vote-letter[aria-pressed="true"]')).toHaveCount(0)
     await expect.poll(() => sent(K(1))).toBe('D')
 
@@ -237,13 +238,17 @@ test.describe('lesson question pack', () => {
     await phone.getByTestId('vote-A').dblclick()
     await expect.poll(() => sent(K(6))).toBe('A')
     await expect(phone.getByTestId('vote-received')).toContainText('Vote received ✓')
+    await expect(letters).toHaveCount(0)
+    await phone.getByTestId('vote-change').click() // the letters come back, none marked
+    await expect(letters).toHaveText(['A', 'B'])
+    await expect(phone.locator('.vote-letter.on')).toHaveCount(0)
     await phone.getByTestId('vote-B').click() // right (q6: B)
     await expect.poll(() => sent(K(6))).toBe('B')
     await expect(phone.getByTestId('vote-received')).toContainText('Vote received ✓')
     await phone.screenshot({ path: info.outputPath('phone-2-options-375.png') })
     await phone.reload()
-    await expect(letters).toHaveText(['A', 'B'])
     await expect(phone.getByTestId('vote-received')).toContainText('Vote received ✓')
+    await expect(letters).toHaveCount(0)
     await expect(phone.locator('.vote-letter.on')).toHaveCount(0)
     expect([...f.votes.values()].flat().filter((v) => v.q === K(6))).toHaveLength(1)
     await page.getByRole('button', { name: 'Reveal', exact: true }).click()

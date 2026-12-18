@@ -1,7 +1,7 @@
 // Student numbers and the scores CSV of lesson voting (src/core/lessonScores.ts), the phone's stored number (voteStorage) and the
 // fetch calls (voteApi), without a server.
 import { describe, expect, it, vi } from 'vitest'
-import { ASK_MODE, cleanNickname, cleanStudentNumber, computeScores, isNickname, isStudentNumber, nicknameProblem, numberProblem, parseScores, scoresCsv, scoresFileName, topThree, type ScoresData } from '../src/core/lessonScores'
+import { ASK_MODE, cleanNickname, cleanStudentNumber, computeScores, isNickname, isStudentNumber, nicknameProblem, numberProblem, parseScores, scoresCsv, scoresFileName, topThree, type DeviceAnswers, type ScoresData } from '../src/core/lessonScores'
 import type { ResultItem } from '../src/core/lessonResults'
 import { loadNumber, numberFor, safeStore, saveNumber, NICKNAME_KEY, NUMBER_KEY } from '../src/core/voteStorage'
 import { parseRoomState, teacherReduce, teacherStart } from '../src/core/voting'
@@ -274,7 +274,45 @@ describe('nicknames in the scores', () => {
       [3, 'Slow', 1],
     ])
   })
-  it('equal on correct but different steps answered: tied, whatever the times', () => {
-    expect(top(dev(1, 'Ana', 0, [['d7', 'B', 9]]), dev(2, 'Ben', 0, [['d7', 'B', 2], ['d8', 'A', 12]]))).toEqual([[1, 'Ana+Ben', 1]])
+  it('equal on correct but different steps answered: still ranked, by response time on the right answers', () => {
+    expect(top(dev(1, 'Ana', 0, [['d7', 'B', 9]]), dev(2, 'Ben', 0, [['d7', 'B', 2], ['d8', 'A', 12]]))).toEqual([[1, 'Ben', 1], [2, 'Ana', 1]])
+  })
+})
+
+describe('topThree tie-break by response time', () => {
+  const its = [1, 2, 3].map((n) => ({ step: n, key: `t${n}`, text: `q${n}`, right: 'A' as const }))
+  const dv = (device: number, name: string, joined: number, votes: [string, 'A' | 'B', number][]): DeviceAnswers => ({
+    device, number: name, joined, votes: votes.map(([q, a, at]) => ({ q, a, at })), fills: [],
+  })
+  const top = (devices: DeviceAnswers[], opened?: Record<string, number>) =>
+    topThree(computeScores(its, { askNumber: true, closed: { t1: 9e3, t2: 9e3, t3: 9e3 }, devices }, 'nickname', opened)).map((p) => [p.place, p.names])
+  it('same steps: the faster mean goes first', () => {
+    expect(top([dv(1, 'Slow', 0, [['t1', 'A', 50], ['t2', 'A', 150]]), dv(2, 'Fast', 0, [['t1', 'A', 10], ['t2', 'A', 120]])], { t1: 0, t2: 100 })).toEqual([[1, ['Fast']], [2, ['Slow']]])
+  })
+  it('different steps are compared by response time, not shared', () => {
+    const d = [dv(1, 'Ana', 0, [['t1', 'A', 10], ['t2', 'A', 120]]), dv(2, 'Bo', 0, [['t1', 'A', 30], ['t3', 'A', 230]]), dv(3, 'Cy', 0, [['t2', 'A', 140], ['t3', 'A', 205]])]
+    expect(top(d, { t1: 0, t2: 100, t3: 200 })).toEqual([[1, ['Ana']], [2, ['Cy']], [3, ['Bo']]]) // 15, 22.5, 30 ms
+  })
+  it('a late joiner is not slower for the step he missed', () => {
+    const d = [dv(1, 'Early', 0, [['t1', 'A', 100], ['t2', 'A', 1100]]), dv(2, 'Late', 900, [['t2', 'A', 1020], ['t3', 'A', 2020]])]
+    // both 2 correct; Late answered in 20 s each, Early in 100 and 100 (opened t1 0, t2 1000)
+    expect(top(d, { t1: 0, t2: 1000, t3: 2000 })).toEqual([[1, ['Late']], [2, ['Early']]])
+  })
+  it('without the laptop times the earliest vote of the room opens the step', () => {
+    expect(top([dv(1, 'A1', 0, [['t1', 'A', 1000]]), dv(2, 'B1', 0, [['t1', 'A', 1005]])])).toEqual([[1, ['A1']], [2, ['B1']]])
+  })
+  it('a changed answer counts at its own time (only the last one is stored)', () => {
+    const changed = dv(1, 'Changed', 0, [['t1', 'A', 40]]) // first tried B at 5, final A at 40
+    expect(top([changed, dv(2, 'Steady', 0, [['t1', 'A', 30]])], { t1: 0 })).toEqual([[1, ['Steady']], [2, ['Changed']]])
+  })
+  it('exactly equal means share the place; the next place follows', () => {
+    const d = [dv(1, 'Ana', 0, [['t1', 'A', 10]]), dv(2, 'Bo', 0, [['t1', 'A', 10]]), dv(3, 'Cy', 0, [['t1', 'A', 11]])]
+    expect(top(d, { t1: 0 })).toEqual([[1, ['Ana', 'Bo']], [3, ['Cy']]])
+  })
+  it('edges: nobody right, one person, a silent phone, two Anas', () => {
+    expect(top([dv(1, 'Ana', 0, [['t1', 'B', 5]])], { t1: 0 })).toEqual([])
+    expect(top([dv(1, 'Ana', 0, [['t1', 'A', 5]])], { t1: 0 })).toEqual([[1, ['Ana']]])
+    expect(top([dv(1, 'Mute', 0, []), dv(2, 'Ana', 0, [['t1', 'A', 5]])], { t1: 0 })).toEqual([[1, ['Ana']]])
+    expect(top([dv(1, 'Ana', 0, [['t1', 'A', 5]]), dv(2, 'Ana', 0, [['t1', 'A', 9]])], { t1: 0 })).toEqual([[1, ['Ana']], [2, ['Ana (2)']]])
   })
 })
