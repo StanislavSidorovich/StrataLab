@@ -3,7 +3,7 @@
 // bank opened from a file. The format, the draw and the scoring are src/core/examBank.ts; what is kept is src/core/mockAttempt.ts.
 // The attempt lives in sessionStorage (Back, a reload and a copied tab keep it), best scores in localStorage `quaera.mock.<course>`.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Flag, FolderOpen, Lock, Timer, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Flag, FolderOpen, Lock, Timer, X } from 'lucide-react'
 import {
   bestScore,
   drawPaper,
@@ -28,6 +28,7 @@ import { CLASS_REVIEW, classSectionOf, isClassExam, partTitleOf, sectionOfExam, 
 import { classHash } from '../core/classLesson'
 import { classOrigin } from './classOrigin'
 import { presetExam, parsePresetExamId, PRESET_COUNT } from '../core/mockPreset'
+import { aiCheckText, bareTables, formatTotal, withExamFormat } from '../core/dbmsExamFormat'
 import { slideRefs } from '../core/slideRefs'
 import { MockStart } from './MockStart'
 import { SectionTestBar } from './SectionTestBar'
@@ -51,6 +52,10 @@ const PART_NAMES: Record<string, string> = {
   intro: 'Introduction', vis: 'Visualisation', prep: 'Data preparation', assoc: 'Association rules', rfm: 'RFM', clust: 'Clustering', som: 'Self-organising maps', reduct: 'Dimension reduction', crm: 'CRM', superv: 'Supervised learning',
 }
 const L = (i: number) => 'ABCD'[i]
+/** The timer warns when this much is left. */
+const WARN_MS = 10 * 60_000
+/** What one open answer can hold: a longer text would not fit what the browser keeps of the attempt. */
+const ESSAY_MAX = 12_000
 const PUBLIC_KEY = 'public'
 
 interface Loaded {
@@ -95,10 +100,10 @@ function Stem({ q, bank }: { q: BankQuestion; bank: ExamBank }) {
       <p className="mk-stem" data-testid="mock-stem"><Rich text={q.stem} /></p>
       <QTable q={q} />
       {q.code && <pre className="mk-code">{q.code}</pre>}
-      {bank.reference && q.sql && (
-        <details className="mk-ref">
+      {bank.reference && (q.sql || (q.kind === 'essay' && bank.course === 'dbms')) && (
+        <details className="mk-ref" open={q.kind === 'essay' || undefined}>
           <summary>{bank.reference.title}</summary>
-          <pre className="mk-code">{bank.reference.text}</pre>
+          <pre className="mk-code">{q.kind === 'essay' ? bareTables(bank.reference.text) : bank.reference.text}</pre>
         </details>
       )}
     </>
@@ -162,7 +167,7 @@ export default function MockExam({ route, embed }: { route: MockRoute; embed?: M
     let pub: ExamBank | null = null
     // Lab's own bank of the course: its files merged, loaded only when this page is open ("coming soon" when there is none)
     pub = await (await import('../data/examBanks')).loadPublicBank(course)
-    if (pub && course === 'dbms') pub = withSectionTests(pub) // the end-of-section tests are exams of the bank (src/core/sectionTest.ts)
+    if (pub && course === 'dbms') pub = withExamFormat(withSectionTests(pub)) // the end-of-section tests are exams of the bank (src/core/sectionTest.ts); the exam format's topics and timer (src/core/dbmsExamFormat.ts)
     let priv: PrivateBank[] = []
     let privNote: string | null = null
     try {
@@ -242,6 +247,17 @@ export default function MockExam({ route, embed }: { route: MockRoute; embed?: M
   useEffect(() => {
     if (attempt && !submitted && attempt.minutes > 0 && Date.now() >= attempt.startedAt + attempt.minutes * 60_000) submit()
   }, [attempt, submitted, now, submit])
+  // a background tab gets its timers slowed down: the clock is read again the moment the tab is back (and the time-up check above runs)
+  useEffect(() => {
+    if (left === null) return
+    const back = () => setNow(Date.now())
+    document.addEventListener('visibilitychange', back)
+    window.addEventListener('focus', back)
+    return () => {
+      document.removeEventListener('visibilitychange', back)
+      window.removeEventListener('focus', back)
+    }
+  }, [left === null]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // best scores: from every submitted full attempt (a retry is a practice, not a score), also as essay points are ticked
   useEffect(() => {
@@ -601,10 +617,13 @@ function AttemptView(p: {
           <span className="mk-muted">{a.picks ? 'Retry of missed questions · ' : ''}Seed {a.seed}: <a href={p.embedHash ? p.embedHash({ seed: a.seed, retry: !!a.picks }) : mockHash({ course: a.course, exam: a.examId, seed: a.seed, bank: bankTitleOf(a.bank), retry: !!a.picks })}>this link opens the same paper</a></span>
         </div>
         {left !== null && (
-          <span className="mk-timer" data-low={left < 60_000 || undefined} data-testid="mock-timer" role="timer" aria-label="Time left"><Timer size={15} /> {clock(left)}</span>
+          <span className="mk-timer" data-low={left < 60_000 || undefined} data-warn={(left < WARN_MS && a.minutes > 10) || undefined} data-testid="mock-timer" role="timer" aria-label="Time left"><Timer size={15} /> {clock(left, a.minutes >= 60)}</span>
         )}
         <button type="button" className="mk-btn primary" data-testid="mock-submit" onClick={() => p.onConfirm(true)}>Submit</button>
       </div>
+      {left !== null && a.minutes > 10 && left < WARN_MS && (
+        <p className="mk-warn10" role="status" data-testid="mock-timewarn">Less than 10 minutes left. When the time is up, what you have answered is submitted.</p>
+      )}
       <div role="group" aria-label="Questions" className="mk-chips" data-testid="mock-chips">
         {qs.map((x, i) => (
           <button
@@ -656,7 +675,8 @@ function AttemptView(p: {
         {q.kind === 'essay' && (
           <label className="mk-essay">
             <span className="mk-muted">Write your answer. After Submit you compare it with the model answer and tick what you covered.</span>
-            <textarea rows={8} value={a.essays[q.id] ?? ''} onChange={(e) => p.save((x) => ({ ...x, essays: { ...x.essays, [q.id]: e.target.value } }))} data-testid="mock-essay" />
+            <textarea rows={8} maxLength={ESSAY_MAX} value={a.essays[q.id] ?? ''} onChange={(e) => p.save((x) => ({ ...x, essays: { ...x.essays, [q.id]: e.target.value } }))} data-testid="mock-essay" />
+            {(a.essays[q.id]?.length ?? 0) > ESSAY_MAX * 0.9 && <span className="mk-muted" data-testid="mock-essay-limit">{a.essays[q.id]!.length} of {ESSAY_MAX} characters.</span>}
           </label>
         )}
         {exam.skip && q.kind !== 'essay' && (
@@ -712,16 +732,25 @@ function ResultView(p: {
   const missed = result.items.filter((r) => (r.state === 'wrong' || r.state === 'skipped' || r.state === 'blank') && qOf.get(r.id)?.kind !== 'essay').length
   const review = reviewTopics(result.items)
   const used = a.submittedAt ? Math.max(0, a.submittedAt - a.startedAt) : 0
+  const fmt = formatTotal(result, (id) => qOf.get(id)?.kind)
   return (
     <div className="mk-result" data-testid="mock-result" tabIndex={-1}>
       <div className="mk-card mk-score">
         <h1 className="mk-h1">{exam.title}{a.picks ? ' · retry' : ''}</h1>
-        <div className="mk-total" data-testid="mock-total">{showPoints(result.total)} <span>/ {showPoints(result.max)}</span> <b>{pct}%</b></div>
+        <div className="mk-total" data-testid="mock-total">{showPoints(result.total)} <span>/ {showPoints(result.max)}</span> <b>{pct}%</b>{fmt.openMax > 0 && <span className="mk-selftag"> self-assessed</span>}</div>
         <p className="mk-muted">
-          Took {clock(used)}{a.minutes ? ` of ${a.minutes}:00` : ''} · seed {a.seed}
+          Took {clock(used, a.minutes >= 60)}{a.minutes ? ` of ${a.minutes}:00` : ''} · seed {a.seed}
           {exam.penalty ? ` · a wrong answer costs ${showPoints(exam.penalty * 100)}% of its points` : ''}
           {result.total < 0 ? ' · the total is below 0 because of the penalty; the best score keeps 0' : ''}
         </p>
+        {fmt && fmt.openMax > 0 && (
+          <dl className="mk-format" data-testid="mock-format-total">
+            <div><dt>Pick-one questions <span className="mk-muted">(Lab graded)</span></dt><dd>{showPoints(fmt.mcq)} / {showPoints(fmt.mcqMax)}</dd></div>
+            <div><dt>Open questions <span className="mk-muted">(self-assessed)</span></dt><dd data-testid="mock-open-total">{showPoints(fmt.open)} / {showPoints(fmt.openMax)}</dd></div>
+            <div className="mk-format-sum"><dt>Total <span className="mk-muted">(self-assessed)</span></dt><dd data-testid="mock-format-sum">{showPoints(fmt.total)} / {showPoints(fmt.max)}</dd></div>
+          </dl>
+        )}
+        {fmt && fmt.openMax > 0 && <p className="mk-muted" data-testid="mock-self-note">Lab does not grade open answers. The points for them come from the criteria you tick below, so the total is only as honest as your marking.</p>}
         {a.picks && <p className="mk-note">A retry is practice: it does not change the best score.</p>}
         <div className="mk-row">
           <button type="button" className="mk-btn primary" disabled={!missed} onClick={p.onRetry} data-testid="mock-retry">Retry wrong only{missed ? ` (${missed})` : ''}</button>
@@ -776,7 +805,7 @@ function ResultView(p: {
                   Your answer: <b>{ans === 'skip' ? 'I didn\'t want to answer' : typeof ans === 'boolean' ? (ans ? 'True' : 'False') : 'none'}</b> · Right answer: <b>{q.answer ? 'True' : 'False'}</b>
                 </p>
               )}
-              {q.kind === 'essay' && <EssayReview q={q} text={a.essays[q.id] ?? ''} ticks={a.ticks[q.id] ?? []} points={it.points} onTick={(t) => p.onTick(q.id, t)} />}
+              {q.kind === 'essay' && <EssayReview q={q} text={a.essays[q.id] ?? ''} ticks={a.ticks[q.id] ?? []} points={it.points} earned={r.earned} reference={bank.course === 'dbms' && bank.reference ? bareTables(bank.reference.text) : undefined} onTick={(t) => p.onTick(q.id, t)} />}
               {q.why && <p className="mk-why"><b>Why:</b> <Rich text={q.why} /></p>}
               {p.sectionId && r.state !== 'right' && (
                 <p className="mk-rv-q" data-testid="section-review-q">
@@ -859,17 +888,18 @@ function McqReview({ q, order, answer, skipped }: { q: BankQuestion; order: numb
   )
 }
 
-function EssayReview({ q, text, ticks, points, onTick }: { q: BankQuestion; text: string; ticks: number[]; points: number; onTick: (t: number[]) => void }): ReactNode {
+function EssayReview({ q, text, ticks, points, earned, reference, onTick }: { q: BankQuestion; text: string; ticks: number[]; points: number; earned: number; reference?: string; onTick: (t: number[]) => void }): ReactNode {
   const rubric = q.rubric ?? []
   const each = rubric.length ? points / rubric.length : 0
   return (
     <div className="mk-essayreview">
       <h4>Your answer</h4>
-      <p className="mk-essaytext">{text.trim() || 'You wrote nothing.'}</p>
+      <p className="mk-essaytext" data-testid="mock-myanswer">{text.trim() || 'You wrote nothing.'}</p>
       <h4>Model answer</h4>
       <p className="mk-essaytext" data-testid="mock-model">{q.modelAnswer}</p>
-      <h4>Tick what your answer covered ({showPoints(each)} each)</h4>
-      <ul className="mk-rubric">
+      {q.modelCode && <pre className="mk-code" data-testid="mock-modelcode">{q.modelCode}</pre>}
+      <h4>Mark yourself: tick every criterion your answer met ({showPoints(each)} points each)</h4>
+      <ul className="mk-rubric" data-testid="mock-rubric">
         {rubric.map((r, i) => (
           <li key={i}>
             <label>
@@ -878,6 +908,38 @@ function EssayReview({ q, text, ticks, points, onTick }: { q: BankQuestion; text
           </li>
         ))}
       </ul>
+      <p className="mk-selfscore" data-testid="mock-selfscore">Your marks: <b>{showPoints(earned)}</b> of {showPoints(points)} points (self-assessed)</p>
+      <AiCopy text={aiCheckText(q, text, reference)} />
+    </div>
+  )
+}
+
+/** "Copy for an AI check": the question, the learner's answer and the rubric as plain text for a chatbot. Where the clipboard is refused the text is shown in a box to select and copy by hand. */
+function AiCopy({ text }: { text: string }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'manual'>('idle')
+  const box = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    if (state === 'manual') box.current?.select()
+  }, [state])
+  const copy = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('no clipboard')
+      await navigator.clipboard.writeText(text)
+      setState('copied')
+    } catch {
+      setState('manual')
+    }
+  }
+  return (
+    <div className="mk-aicopy">
+      <button type="button" className="mk-btn" onClick={() => void copy()} data-testid="mock-copy-ai"><Copy size={14} /> Copy for an AI check</button>
+      {state === 'copied' && <span className="mk-muted" role="status" data-testid="mock-copied">Copied. Paste it into a chatbot.</span>}
+      {state === 'manual' && (
+        <>
+          <span className="mk-muted" role="status">Your browser did not allow copying. Select the text below and copy it yourself.</span>
+          <textarea ref={box} className="mk-aitext" readOnly rows={8} value={text} onFocus={(e) => e.currentTarget.select()} data-testid="mock-copy-box" aria-label="Text to copy" />
+        </>
+      )}
     </div>
   )
 }

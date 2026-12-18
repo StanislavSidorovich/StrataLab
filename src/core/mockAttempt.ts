@@ -39,11 +39,11 @@ export function parseAttempt(text: string | null): Attempt | null {
 /** Milliseconds left, or null on an untimed exam. The clock is the wall clock: Back, a reload or a closed tab do not stop it. */
 export const remainingMs = (a: Pick<Attempt, 'startedAt' | 'minutes'>, now: number): number | null => (a.minutes > 0 ? a.startedAt + a.minutes * 60_000 - now : null)
 
-/** "12:05" or "1:02:09". */
-export function clock(ms: number): string {
+/** "12:05" or "1:02:09"; with `inMinutes` a long time stays in minutes ("90:00"), as an exam of 90 minutes is written. */
+export function clock(ms: number, inMinutes = false): string {
   const s = Math.max(0, Math.ceil(ms / 1000))
-  const h = Math.floor(s / 3600)
-  const m = Math.floor((s % 3600) / 60)
+  const h = inMinutes ? 0 : Math.floor(s / 3600)
+  const m = inMinutes ? Math.floor(s / 60) : Math.floor((s % 3600) / 60)
   const two = (n: number) => String(n).padStart(2, '0')
   return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`
 }

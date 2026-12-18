@@ -1,6 +1,7 @@
 // The start card of the mock page: the topic filter, then three one-click papers. The draws are src/core/mockPreset.ts.
 import { useState } from 'react'
-import type { BankExam, ExamBank } from '../core/examBank'
+import { drawPaper, type BankExam, type ExamBank } from '../core/examBank'
+import { DBMS_FORMAT_EXAM, DBMS_FORMAT_MINUTES, DBMS_OPEN_ONLY_EXAM } from '../core/dbmsExamFormat'
 import {
   choiceKey,
   chosenUnits,
@@ -27,7 +28,10 @@ export function MockStart({ course, bank, onPreset, onExam }: { course: string; 
   const chosen = chosenUnits(units, choice.units)
   const all = chosen.length === units.filter((u) => u.count > 0).length
   // the real exam of the course, when the bank has it
-  const real = course === 'dm' ? bank.exams.find((e) => e.id === DM_REAL_EXAM) : undefined
+  const real = course === 'dm' ? bank.exams.find((e) => e.id === DM_REAL_EXAM) : bank.exams.find((e) => e.id === DBMS_FORMAT_EXAM)
+  // DBMS: the same real-format card, and a card for the three open questions alone (src/core/dbmsExamFormat.ts)
+  const openOnly = bank.exams.find((e) => e.id === DBMS_OPEN_ONLY_EXAM)
+  const sizeOf = (e: BankExam) => drawPaper(bank, e, e.seeds?.[0] ?? 1).items.length
 
   const keep = (next: Partial<MockChoice>) => {
     const v = { ...choice, ...next }
@@ -47,7 +51,9 @@ export function MockStart({ course, bank, onPreset, onExam }: { course: string; 
   const about: Record<PresetId, string> = {
     quick: 'Basic and Core questions, no timer.',
     standard: `Mixed levels, ${choice.timer ? 'about 1.5 minutes a question' : 'no timer'}.`,
-    exam: real
+    exam: real && course === 'dbms'
+      ? `The real exam: 10 pick-one and 3 open questions, ${DBMS_FORMAT_MINUTES} minutes. You grade the open answers yourself.`
+      : real
       ? 'The real format: 30 questions, 45 minutes, a wrong answer costs points. All topics.'
       : '30 questions over all lectures, 45 minutes, in the exam\'s style, written from the course slides.',
   }
@@ -60,7 +66,7 @@ export function MockStart({ course, bank, onPreset, onExam }: { course: string; 
         <button type="button" className="mk-btn" data-testid="topics-choose" aria-expanded={open} onClick={() => setOpen(!open)}>Choose…</button>
         {!all && <span className="mk-muted" data-testid="topics-count">{chosen.length} chosen</span>}
         <p className="mk-muted mk-pickhint" data-testid="topics-hint">
-          {course === 'dbms' ? 'For example, only the lectures from Lecture 9 on.' : 'For example, only the chapters you want to repeat.'} Your choice applies to Quick check and Standard; Exam-like always uses all topics.
+          {course === 'dbms' ? 'For example, only the lectures from Lecture 9 on.' : 'For example, only the chapters you want to repeat.'} Your choice applies to Quick check and Standard; {real ? (course === 'dbms' ? 'Exam format' : 'Exam-like') : 'Exam-like'}{course === 'dbms' && openOnly ? ' and Open questions only' : ''} always use{course === 'dbms' && openOnly ? '' : 's'} all topics.
         </p>
       </div>
       {chosen.length === 0 && <p className="mk-warn" role="alert" data-testid="topics-none">Choose at least one topic for Quick check and Standard.</p>}
@@ -78,19 +84,27 @@ export function MockStart({ course, bank, onPreset, onExam }: { course: string; 
       <h2 className="mk-step mk-step2">2. Pick a paper</h2>
       <div className="mk-presets">
         {PRESET_IDS.map((id) => {
-          const n = id === 'exam' && real ? PRESET_COUNT.exam : presetSize(units, id, chosen)
+          const n = id === 'exam' && real ? (course === 'dbms' ? sizeOf(real) : PRESET_COUNT.exam) : presetSize(units, id, chosen)
           const off = id !== 'exam' && n === 0
           return (
             <button key={id} type="button" className="mk-preset" data-testid={`preset-${id}`} disabled={off} onClick={() => start(id)}>
-              <b>{PRESET_TITLE[id]}</b>
+              <b>{id === 'exam' && real && course === 'dbms' ? 'Exam format' : PRESET_TITLE[id]}</b>
               <span>{n || PRESET_COUNT[id]} questions</span>
               <span className="mk-muted">{about[id]}</span>
-              {!off && n < PRESET_COUNT[id] && <span className="mk-muted" data-testid={`preset-short-${id}`}>Only {n} questions for these topics.</span>}
+              {!off && !(id === 'exam' && real) && n < PRESET_COUNT[id] && <span className="mk-muted" data-testid={`preset-short-${id}`}>Only {n} questions for these topics.</span>}
               {choice.preset === id && <span className="mk-preset-last">Your last choice</span>}
               <span className="mk-preset-go">Start</span>
             </button>
           )
         })}
+        {course === 'dbms' && openOnly && (
+          <button type="button" className="mk-preset" data-testid="preset-open" onClick={() => onExam(openOnly)}>
+            <b>Open questions only</b>
+            <span>{sizeOf(openOnly)} questions</span>
+            <span className="mk-muted">Three open questions, one from each lecture group, no timer. You grade yourself.</span>
+            <span className="mk-preset-go">Start</span>
+          </button>
+        )}
       </div>
       <div className="mk-row">
         <label>

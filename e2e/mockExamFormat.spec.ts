@@ -1,0 +1,184 @@
+// The DBMS "Exam format" mock (`#mock=dbms`): the start cards, a running paper with its 90-minute clock, the result with the
+// model answer, the rubric, the self-assessed total out of 20, "Copy for an AI check" and its fallback, "Open questions only",
+// a phone. Set SHOTS=<folder> to save the screenshots. Fails on any console error.
+import { mkdirSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+
+function watchErrors(page: Page) {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`console.error: ${m.text()}`)
+  })
+  return () => expect(errors, 'console errors and page errors').toEqual([])
+}
+async function shot(page: Page, name: string, fullPage = false) {
+  const dir = process.env.SHOTS
+  if (!dir) return
+  mkdirSync(dir, { recursive: true })
+  await page.screenshot({ path: `${dir}/${name}.png`, fullPage })
+}
+
+test.use({ viewport: { width: 1440, height: 900 } })
+test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1')))
+
+const chips = (page: Page) => page.getByTestId('mock-chips').getByRole('button')
+const ANSWER = 'SELECT b.title FROM books b WHERE NOT EXISTS (SELECT 1 FROM loans l WHERE l.book_id = b.book_id);'
+
+async function startFormat(page: Page, seed = 2027) {
+  await page.goto(`/#mock=dbms&exam=dbms-exam-format&seed=${seed}`)
+  await expect(chips(page)).toHaveCount(13)
+}
+async function writeOpen(page: Page, text: string) {
+  await chips(page).nth(10).click()
+  await expect(page.getByTestId('mock-essay')).toBeVisible()
+  await page.getByTestId('mock-essay').fill(text)
+}
+async function submit(page: Page) {
+  await page.getByTestId('mock-submit').click()
+  await page.getByTestId('mock-submit-final').click()
+  await expect(page.getByTestId('mock-result')).toBeVisible()
+}
+
+for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['375', { width: 375, height: 800 }]] as const) {
+  test.describe(`at ${label}px`, () => {
+    test.use({ viewport: size })
+
+    test('the start card replaces "Exam-like 30" and adds "Open questions only"', async ({ page }) => {
+      const expectNoErrors = watchErrors(page)
+      await page.goto('/#mock=dbms')
+      await expect(page.getByTestId('mock-start')).toBeVisible()
+      await expect(page.getByTestId('preset-exam')).toContainText('Exam format')
+      await expect(page.getByTestId('preset-exam')).toContainText('13 questions')
+      await expect(page.getByTestId('preset-exam')).toContainText('90 minutes')
+      await expect(page.getByTestId('mock-start')).not.toContainText('Exam-like')
+      await expect(page.getByTestId('preset-open')).toContainText('3 questions')
+      await shot(page, `exam-format-card-${label}`)
+      expectNoErrors()
+    })
+
+    test('a running paper, then the result with the model answer and the self-assessed total', async ({ page }) => {
+      const expectNoErrors = watchErrors(page)
+      await startFormat(page)
+      await expect(page.getByTestId('mock-timer')).toContainText(/89:\d\d|90:00/)
+      await shot(page, `exam-format-running-mcq-${label}`)
+      // one pick-one answer, then an open answer
+      await page.getByRole('radiogroup', { name: 'Answers' }).getByRole('radio').first().click()
+      await writeOpen(page, ANSWER)
+      await expect(page.getByTestId('mock-question')).toContainText('Essay')
+      await expect(page.getByText('Tables of the exam library')).toBeVisible()
+      await shot(page, `exam-format-running-open-${label}`)
+      // a reload keeps the answer and the clock
+      await page.reload()
+      await expect(chips(page)).toHaveCount(13)
+      await chips(page).nth(10).click()
+      await expect(page.getByTestId('mock-essay')).toHaveValue(ANSWER)
+      await expect(page.getByTestId('mock-timer')).toContainText(/89:\d\d|90:00/)
+
+      await submit(page)
+      await expect(page.getByTestId('mock-format-total')).toContainText('self-assessed')
+      await expect(page.getByTestId('mock-total')).toContainText('/ 20')
+      await expect(page.getByTestId('mock-total')).toContainText('self-assessed')
+      const models = page.getByTestId('mock-model')
+      await expect(models).toHaveCount(3)
+      await expect(page.getByTestId('mock-rubric').first().getByRole('checkbox').first()).toBeVisible()
+      // tick the first criterion of the first open question: the open points move, the total stays out of 20
+      const open0 = await page.getByTestId('mock-open-total').innerText()
+      expect(open0).toMatch(/^0 \/ 10$/)
+      await page.getByTestId('mock-rubric').first().getByRole('checkbox').first().check()
+      await expect(page.getByTestId('mock-open-total')).not.toHaveText(open0)
+      await expect(page.getByTestId('mock-selfscore').first()).toContainText('(self-assessed)')
+      await expect(page.getByTestId('mock-format-sum')).toContainText('/ 20')
+      await page.getByTestId('mock-total').scrollIntoViewIfNeeded()
+      await shot(page, `exam-format-result-top-${label}`)
+      await page.getByTestId('mock-model').first().scrollIntoViewIfNeeded()
+      await shot(page, `exam-format-result-open-${label}`)
+      expectNoErrors()
+    })
+  })
+}
+
+test('an empty open answer is allowed, scores nothing and still shows the model answer', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await startFormat(page, 5)
+  await submit(page)
+  await expect(page.getByTestId('mock-model')).toHaveCount(3)
+  await expect(page.getByTestId('mock-myanswer').first()).toHaveText('You wrote nothing.')
+  await expect(page.getByTestId('mock-open-total')).toHaveText('0 / 10')
+  expectNoErrors()
+})
+
+test('Copy for an AI check puts the question, the answer and the rubric on the clipboard', async ({ page, context }) => {
+  const expectNoErrors = watchErrors(page)
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await startFormat(page)
+  await writeOpen(page, ANSWER)
+  await submit(page)
+  const first = page.getByTestId('mock-copy-ai').first()
+  // the first open question is the first of the three; its answer is the one written on the paper's 11th question
+  await first.click()
+  await expect(page.getByTestId('mock-copied').first()).toBeVisible()
+  const text = await page.evaluate(() => navigator.clipboard.readText())
+  expect(text).toContain('QUESTION')
+  expect(text).toContain('MY ANSWER')
+  expect(text).toContain('RUBRIC')
+  expect(text).toContain('1. ')
+  expect(text).toContain(ANSWER)
+  expectNoErrors()
+})
+
+test('without a clipboard the text is shown in a box to copy by hand', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('denied')) }, configurable: true }))
+  await startFormat(page)
+  await writeOpen(page, 'my words')
+  await submit(page)
+  await page.getByTestId('mock-copy-ai').first().click()
+  const box = page.getByTestId('mock-copy-box')
+  await expect(box).toBeVisible()
+  await expect(box).toHaveValue(/MY ANSWER\n(my words|\(I wrote nothing\))/)
+  expectNoErrors()
+})
+
+test('ten minutes left warns, and time up submits what is there (the wall clock, not the ticks)', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await startFormat(page, 8)
+  await writeOpen(page, ANSWER)
+  const age = async (minutes: number) => {
+    await page.evaluate((m) => {
+      const k = 'quaera.mock.attempt.dbms'
+      const a = JSON.parse(sessionStorage.getItem(k)!)
+      a.startedAt = Date.now() - m * 60_000
+      sessionStorage.setItem(k, JSON.stringify(a))
+    }, minutes)
+    await page.reload()
+  }
+  await age(85)
+  await expect(page.getByTestId('mock-timewarn')).toBeVisible()
+  await expect(page.getByTestId('mock-timer')).toContainText(/4:\d\d/)
+  await age(91)
+  await expect(page.getByTestId('mock-result')).toBeVisible()
+  await expect(page.getByTestId('mock-myanswer').first()).toBeVisible()
+  expectNoErrors()
+})
+
+test('Open questions only: three open questions, no timer', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.goto('/#mock=dbms')
+  await page.getByTestId('preset-open').click()
+  await expect(page).toHaveURL(/#mock=dbms&exam=dbms-open-only&seed=\d+$/)
+  await expect(chips(page)).toHaveCount(3)
+  await expect(page.getByTestId('mock-timer')).toHaveCount(0)
+  await expect(page.getByTestId('mock-question')).toContainText('Essay')
+  await submit(page)
+  await expect(page.getByTestId('mock-model')).toHaveCount(3)
+  expectNoErrors()
+})
+
+test('the same seed is the same paper for a class', async ({ page }) => {
+  await startFormat(page, 4242)
+  const stems = await page.evaluate(() => document.querySelector('[data-testid="mock-stem"]')!.textContent)
+  await page.evaluate(() => sessionStorage.clear())
+  await startFormat(page, 4242)
+  expect(await page.evaluate(() => document.querySelector('[data-testid="mock-stem"]')!.textContent)).toBe(stems)
+})

@@ -99,6 +99,7 @@ describe('the public banks as shipped', () => {
   it('the right option is not the longest by habit, and sits in all four places', () => {
     for (const f of files) {
       const qs = read(f).questions.filter((q) => q.kind === 'mcq')
+      if (!qs.length) continue // an open-questions file (dbms-open) has no pick-one question to look at
       const n = qs.filter((q) => {
         const l = q.options!.map((o) => o.text.length)
         const r = q.options!.findIndex((o) => o.right)

@@ -30,7 +30,8 @@ async function submit(page: Page) {
 }
 
 for (const course of ['dbms', 'dm']) {
-  for (const [preset, n, minutes] of [['quick', 10, 0], ['standard', 20, 30], ['exam', 30, 45]] as const) {
+  // DBMS "Exam format" is the exam `dbms-exam-format`: 10 pick-one + 3 open questions, 90 minutes (e2e/mockExamFormat.spec.ts walks it)
+  for (const [preset, n, minutes] of [['quick', 10, 0], ['standard', 20, 30], ['exam', course === 'dbms' ? 13 : 30, course === 'dbms' ? 90 : 45]] as const) {
     test(`${course}: ${preset} starts in one click, is submitted and reviewed`, async ({ page }) => {
       const expectNoErrors = watchErrors(page)
       await page.goto(`/#mock=${course}`)
@@ -38,8 +39,8 @@ for (const course of ['dbms', 'dm']) {
       if (preset === 'quick') await shot(page, `presets-${course}-1440`)
       await page.getByTestId(`preset-${preset}`).click()
       await expect(chips(page)).toHaveCount(n)
-      // Data Mining's "Exam-like" is the exam of the bank
-      await expect(page).toHaveURL(new RegExp(course === 'dm' && preset === 'exam' ? `#mock=dm&exam=dm-2026&seed=\\d+$` : `#mock=${course}&preset=${preset}&seed=\\d+$`))
+      // "Exam-like" (DM) and "Exam format" (DBMS) are exams of the bank
+      await expect(page).toHaveURL(new RegExp(preset === 'exam' ? `#mock=${course}&exam=${course === 'dm' ? 'dm-2026' : 'dbms-exam-format'}&seed=\\d+$` : `#mock=${course}&preset=${preset}&seed=\\d+$`))
       if (minutes) await expect(page.getByTestId('mock-timer')).toContainText(new RegExp(`${minutes - 1}:\\d\\d|${minutes}:00`))
       else await expect(page.getByTestId('mock-timer')).toHaveCount(0)
       await submit(page)
