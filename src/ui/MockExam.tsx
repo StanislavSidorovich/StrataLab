@@ -28,7 +28,7 @@ import { CLASS_REVIEW, classSectionOf, isClassExam, partTitleOf, sectionOfExam, 
 import { classHash } from '../core/classLesson'
 import { classOrigin } from './classOrigin'
 import { presetExam, parsePresetExamId, PRESET_COUNT } from '../core/mockPreset'
-import { aiCheckText, bareTables, formatTotal, withExamFormat } from '../core/dbmsExamFormat'
+import { aiCheckText, DBMS_FORMAT_EXAM, DEFAULT_OPEN, formatTotal, withExamFormat, withOpenCount } from '../core/dbmsExamFormat'
 import { slideRefs } from '../core/slideRefs'
 import { MockStart } from './MockStart'
 import { SectionTestBar } from './SectionTestBar'
@@ -68,7 +68,10 @@ interface Loaded {
 const bankKey = (privTitle: string | null) => (privTitle ? `private:${privTitle}` : PUBLIC_KEY)
 const bankTitleOf = (key: string) => (key === PUBLIC_KEY ? null : key.slice('private:'.length))
 /** The exam an id stands for: one of the bank's, or a one-click paper drawn from it (public bank only). */
-const examOf = (bank: ExamBank, id: string, seed: number): BankExam | null => bank.exams.find((e) => e.id === id) ?? presetExam(bank, id, seed)
+const examOf = (bank: ExamBank, id: string, seed: number, open?: number): BankExam | null => {
+  const e = bank.exams.find((x) => x.id === id)
+  return e ? withOpenCount(bank, e, open ?? DEFAULT_OPEN, seed) : presetExam(bank, id, seed)
+}
 const findBank = (l: Loaded | null, key: string): ExamBank | null => (!l ? null : key === PUBLIC_KEY ? l.pub : (l.priv.find((p) => p.title === bankTitleOf(key))?.bank ?? null))
 
 /** `inline code` between backticks, line breaks kept. */
@@ -103,7 +106,7 @@ function Stem({ q, bank }: { q: BankQuestion; bank: ExamBank }) {
       {bank.reference && (q.sql || (q.kind === 'essay' && bank.course === 'dbms')) && (
         <details className="mk-ref" open={q.kind === 'essay' || undefined}>
           <summary>{bank.reference.title}</summary>
-          <pre className="mk-code">{q.kind === 'essay' ? bareTables(bank.reference.text) : bank.reference.text}</pre>
+          <pre className="mk-code">{bank.reference.text}</pre>
         </details>
       )}
     </>
@@ -194,25 +197,25 @@ export default function MockExam({ route, embed }: { route: MockRoute; embed?: M
     }
     const key = bankKey(route.bank)
     const stored = parseAttempt(session.get(attemptKey(course)))
-    if (stored && stored.bank === key && stored.examId === route.exam && stored.seed === route.seed && !!stored.picks === route.retry) {
+    if (stored && stored.bank === key && stored.examId === route.exam && stored.seed === route.seed && (stored.open ?? DEFAULT_OPEN) === (route.open ?? DEFAULT_OPEN) && !!stored.picks === route.retry) {
       adopt(stored)
       return
     }
     const bank = findBank(loaded, key)
-    const exam = bank ? examOf(bank, route.exam, route.seed) : null
+    const exam = bank ? examOf(bank, route.exam, route.seed, route.open) : null
     if (route.retry || !bank || !exam || !examPlayable(bank, exam)) {
       console.warn(`[mock] ${route.exam} is not available in ${key}`)
       adopt(null)
       setMissing(route.retry ? 'That retry is no longer here. Start the exam again from the list.' : sectionOfExam(route.exam) ? 'This section has no test questions yet.' : 'This exam is not in the bank (the link may be old, or its bank is not opened in this browser).')
       return
     }
-    const a = freshAttempt(course, key, exam, route.seed, route.untimed)
+    const a = freshAttempt(course, key, exam, route.seed, route.untimed, route.open)
     session.set(attemptKey(course), JSON.stringify(a))
     adopt(a)
-  }, [loaded, route.exam, route.seed, route.bank, route.retry, route.untimed, course, adopt])
+  }, [loaded, route.exam, route.seed, route.bank, route.retry, route.untimed, route.open, course, adopt])
 
   const bank = attempt ? findBank(loaded, attempt.bank) : null
-  const exam = useMemo(() => (bank && attempt ? examOf(bank, attempt.examId, attempt.seed) : null), [bank, attempt?.examId, attempt?.seed]) // eslint-disable-line react-hooks/exhaustive-deps
+  const exam = useMemo(() => (bank && attempt ? examOf(bank, attempt.examId, attempt.seed, attempt.open) : null), [bank, attempt?.examId, attempt?.seed, attempt?.open]) // eslint-disable-line react-hooks/exhaustive-deps
   const paper: Paper | null = useMemo(() => {
     if (!attempt || !bank || !exam) return null
     return attempt.picks ? paperOf(bank, exam.id, attempt.seed, attempt.picks) : drawPaper(bank, exam, attempt.seed)
@@ -269,23 +272,23 @@ export default function MockExam({ route, embed }: { route: MockRoute; embed?: M
     setBests(next)
   }, [result?.total, result?.max, attempt?.submittedAt]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const start = (key: string, ex: BankExam, seed: number, untimed?: boolean) => {
+  const start = (key: string, ex: BankExam, seed: number, untimed?: boolean, open?: number) => {
     const cur = parseAttempt(session.get(attemptKey(course)))
     if (cur && cur.submittedAt == null && !window.confirm('You have an exam in progress. Start another one and drop it?')) return
-    const a = freshAttempt(course, key, ex, seed, untimed)
+    const a = freshAttempt(course, key, ex, seed, untimed, open)
     session.set(attemptKey(course), JSON.stringify(a))
     adopt(a)
-    go(mockHash({ course, exam: ex.id, seed, bank: bankTitleOf(key), untimed }))
+    go(mockHash({ course, exam: ex.id, seed, bank: bankTitleOf(key), untimed, open }))
   }
 
   const startRetry = () => {
     if (!attempt || !result || !paper) return
     const missed = result.items.filter((r) => r.state === 'wrong' || r.state === 'skipped' || r.state === 'blank').filter((r) => qOf.get(r.id)?.kind !== 'essay')
     if (!missed.length) return
-    const a: Attempt = { ...freshAttempt(course, attempt.bank, exam!, attempt.seed), minutes: 0, picks: missed.map((r) => ({ id: r.id, points: r.points })) }
+    const a: Attempt = { ...freshAttempt(course, attempt.bank, exam!, attempt.seed, undefined, attempt.open), minutes: 0, picks: missed.map((r) => ({ id: r.id, points: r.points })) }
     session.set(attemptKey(course), JSON.stringify(a))
     adopt(a)
-    go(embed ? embed.hashOf({ seed: attempt.seed, retry: true }) : mockHash({ course, exam: attempt.examId, seed: attempt.seed, bank: bankTitleOf(attempt.bank), retry: true }))
+    go(embed ? embed.hashOf({ seed: attempt.seed, retry: true }) : mockHash({ course, exam: attempt.examId, seed: attempt.seed, bank: bankTitleOf(attempt.bank), retry: true, open: attempt.open }))
   }
 
   const openFile = async (file: File | undefined) => {
@@ -416,7 +419,7 @@ export default function MockExam({ route, embed }: { route: MockRoute; embed?: M
             }}
             onResume={(a) => {
               adopt(a)
-              go(mockHash({ course, exam: a.examId, seed: a.seed, bank: bankTitleOf(a.bank), retry: !!a.picks }))
+              go(mockHash({ course, exam: a.examId, seed: a.seed, bank: bankTitleOf(a.bank), retry: !!a.picks, open: a.open }))
             }}
           />
         )}
@@ -439,8 +442,8 @@ function useStepTitles(on: boolean): (id: string) => string | undefined {
   return find ?? (() => undefined)
 }
 
-function freshAttempt(course: string, key: string, exam: BankExam, seed: number, untimed?: boolean): Attempt {
-  return { bank: key, course, examId: exam.id, seed, startedAt: Date.now(), minutes: untimed ? 0 : (exam.minutes ?? 0), answers: {}, essays: {}, flags: [], index: 0, ticks: {} }
+function freshAttempt(course: string, key: string, exam: BankExam, seed: number, untimed?: boolean, open?: number): Attempt {
+  return { ...(open && open !== DEFAULT_OPEN && exam.id === DBMS_FORMAT_EXAM && { open }), bank: key, course, examId: exam.id, seed, startedAt: Date.now(), minutes: untimed ? 0 : (exam.minutes ?? 0), answers: {}, essays: {}, flags: [], index: 0, ticks: {} }
 }
 
 // ------------------------------------------------------------------ the list
@@ -456,7 +459,7 @@ function ListView(p: {
   fileNote: string | null
   onFile: (f: File | undefined) => void
   onDrop: (b: PrivateBank) => void
-  onStart: (key: string, exam: BankExam, seed: number) => void
+  onStart: (key: string, exam: BankExam, seed: number, untimed?: boolean, open?: number) => void
   onPreset: (examId: string, untimed: boolean) => void
   onResume: (a: Attempt) => void
 }) {
@@ -482,7 +485,7 @@ function ListView(p: {
           <p>There is no question bank for this course yet. If you have a file of this format, open it below: it stays private, in this browser.</p>
         </div>
       )}
-      {loaded.pub && <MockStart course={p.course} bank={loaded.pub} onPreset={p.onPreset} onExam={(ex) => p.onStart(PUBLIC_KEY, ex, newSeed())} />}
+      {loaded.pub && <MockStart course={p.course} bank={loaded.pub} onPreset={p.onPreset} onExam={(ex, open) => p.onStart(PUBLIC_KEY, ex, newSeed(), undefined, open)} />}
       {banks.filter((b) => !b.priv).map((b) => (
         <details key={b.key} className="mk-alltests" data-testid="mock-all">
           <summary>All tests</summary>
@@ -505,7 +508,7 @@ function ListView(p: {
   )
 }
 
-function BankList(p: { course: string; bests: Record<string, Best>; onStart: (key: string, exam: BankExam, seed: number) => void; onDrop: (b: PrivateBank) => void; entry: { key: string; label: string; bank: ExamBank; priv?: PrivateBank } }) {
+function BankList(p: { course: string; bests: Record<string, Best>; onStart: (key: string, exam: BankExam, seed: number, untimed?: boolean, open?: number) => void; onDrop: (b: PrivateBank) => void; entry: { key: string; label: string; bank: ExamBank; priv?: PrivateBank } }) {
   const { bank, key, priv } = p.entry
   // an exam whose draw finds no question is hidden (the checker catches it first)
   const exams = bank.exams.filter((e) => {
@@ -614,7 +617,7 @@ function AttemptView(p: {
         <div>
           <h1 className="mk-h1" data-testid="mock-title">{exam.title}</h1>
           {!a.picks && total < wanted && <p className="mk-note" data-testid="mock-short">Only {total} questions for these topics.</p>}
-          <span className="mk-muted">{a.picks ? 'Retry of missed questions · ' : ''}Seed {a.seed}: <a href={p.embedHash ? p.embedHash({ seed: a.seed, retry: !!a.picks }) : mockHash({ course: a.course, exam: a.examId, seed: a.seed, bank: bankTitleOf(a.bank), retry: !!a.picks })}>this link opens the same paper</a></span>
+          <span className="mk-muted">{a.picks ? 'Retry of missed questions · ' : ''}Seed {a.seed}: <a href={p.embedHash ? p.embedHash({ seed: a.seed, retry: !!a.picks }) : mockHash({ course: a.course, exam: a.examId, seed: a.seed, bank: bankTitleOf(a.bank), retry: !!a.picks, open: a.open })}>this link opens the same paper</a></span>
         </div>
         {left !== null && (
           <span className="mk-timer" data-low={left < 60_000 || undefined} data-warn={(left < WARN_MS && a.minutes > 10) || undefined} data-testid="mock-timer" role="timer" aria-label="Time left"><Timer size={15} /> {clock(left, a.minutes >= 60)}</span>
@@ -805,7 +808,7 @@ function ResultView(p: {
                   Your answer: <b>{ans === 'skip' ? 'I didn\'t want to answer' : typeof ans === 'boolean' ? (ans ? 'True' : 'False') : 'none'}</b> · Right answer: <b>{q.answer ? 'True' : 'False'}</b>
                 </p>
               )}
-              {q.kind === 'essay' && <EssayReview q={q} text={a.essays[q.id] ?? ''} ticks={a.ticks[q.id] ?? []} points={it.points} earned={r.earned} reference={bank.course === 'dbms' && bank.reference ? bareTables(bank.reference.text) : undefined} onTick={(t) => p.onTick(q.id, t)} />}
+              {q.kind === 'essay' && <EssayReview q={q} text={a.essays[q.id] ?? ''} ticks={a.ticks[q.id] ?? []} points={it.points} earned={r.earned} reference={bank.course === 'dbms' && bank.reference ? bank.reference.text : undefined} onTick={(t) => p.onTick(q.id, t)} />}
               {q.why && <p className="mk-why"><b>Why:</b> <Rich text={q.why} /></p>}
               {p.sectionId && r.state !== 'right' && (
                 <p className="mk-rv-q" data-testid="section-review-q">
@@ -894,7 +897,7 @@ function EssayReview({ q, text, ticks, points, earned, reference, onTick }: { q:
   return (
     <div className="mk-essayreview">
       <h4>Your answer</h4>
-      <p className="mk-essaytext" data-testid="mock-myanswer">{text.trim() || 'You wrote nothing.'}</p>
+      <p className="mk-essaytext mk-mine" data-testid="mock-myanswer">{text.trim() || 'You wrote nothing.'}</p>
       <h4>Model answer</h4>
       <p className="mk-essaytext" data-testid="mock-model">{q.modelAnswer}</p>
       {q.modelCode && <pre className="mk-code" data-testid="mock-modelcode">{q.modelCode}</pre>}

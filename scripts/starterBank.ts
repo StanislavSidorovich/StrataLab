@@ -53,7 +53,7 @@ export function starterBank(): ExamBank {
     version: 1,
     course: 'dbms',
     title: 'Database Management Systems (NOVA IMS)',
-    reference: { title: 'Tables of the exam library', text: Object.entries(EXAM_COLUMNS).map(([t, c]) => `exam.${t} (${c.join(', ')})`).join('\n') },
+    reference: { title: 'Tables of the exam library', text: Object.entries(EXAM_COLUMNS).map(([t, c]) => `${t} (${c.join(', ')})`).join('\n') },
     topics,
     questions,
     exams: [{ id: 'dbms-sample', title: 'Sample: the pick-one tasks of the exam practice', minutes: 15, part: 'sql', draw: [{ kind: 'mcq', count: questions.length, points: 1 }], penalty: 0, skip: false, seeds: [1, 2] }],

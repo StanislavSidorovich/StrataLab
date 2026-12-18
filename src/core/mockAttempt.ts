@@ -13,6 +13,8 @@ export interface Attempt {
   minutes: number
   /** "Retry wrong only": the questions of this attempt, with their points */
   picks?: { id: string; points: number }[]
+  /** DBMS Exam format: how many open questions this paper asks (2 or 4; left out = 3, the default) */
+  open?: number
   answers: Record<string, Answer>
   /** the text an essay was written as, for the learner's own eyes */
   essays: Record<string, string>

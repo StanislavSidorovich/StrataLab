@@ -101,7 +101,7 @@ export default function SqlServerCheck() {
         </ul>
 
         <h2 className="mk-h2" id="ssc-yourself">Check it yourself</h2>
-        <p>You need SQL Server Management Studio (SSMS) and a SQL Server, for example the free Developer or Express edition. Nothing here touches anything outside a database called <code>lab_library</code>.</p>
+        <p>You need SQL Server Management Studio (SSMS) and a SQL Server, for example the free Developer or Express edition. Nothing here touches anything outside a database called <code>exam</code>.</p>
         <div className="mk-row ssc-downloads">
           <a className="mk-btn primary" href={FILES.library.href} download={FILES.library.name} data-testid="ssc-dl-library"><Download size={15} /> {FILES.library.name}</a>
           <a className="mk-btn primary" href={FILES.handCheck.href} download={FILES.handCheck.name} data-testid="ssc-dl-hand"><Download size={15} /> {FILES.handCheck.name}</a>
@@ -111,13 +111,13 @@ export default function SqlServerCheck() {
           <a href={`${REPO}/tree/main/docs/sqlserver`} target="_blank" rel="noreferrer">repository</a>, with the whole record of the 410-script check.
         </p>
         <ol className="ssc-list">
-          <li>In SSMS choose <b>File → Open → File</b> and pick <code>{FILES.handCheck.name}</code>. Press <b>Ctrl+A</b>, then <b>F5</b>. It rebuilds <code>lab_library</code> and runs the three checks. You can run it again as often as you like: every run starts from clean data.</li>
+          <li>In SSMS choose <b>File → Open → File</b> and pick <code>{FILES.handCheck.name}</code>. Press <b>Ctrl+A</b>, then <b>F5</b>. It rebuilds the library in the database <code>exam</code> and runs the three checks. You can run it again as often as you like: every run starts from clean data.</li>
           <li>Look at the <b>Results</b> and <b>Messages</b> tabs. What you should see is listed under each check below.</li>
           <li>
             In Lab, open the <a href="#practice=exam">exam practice page</a>, section 7.4 (Trigger rules: ROLLBACK and constraints), and open the task <b>Off, on, gone</b>.
             Paste check 1 (from the line <code>-- ===== Check 1</code> up to the next one) into the editor and press <b>Run</b>, not Submit. Lab shows only the last result table, so do the checks <b>one at a time</b>. Before the next check press <b>Restore tables</b>.
           </li>
-          <li>Compare with SSMS. When you copy a check, leave out the lines about <code>USE lab_library</code> and <code>SET NOEXEC</code>: they are for SSMS only.</li>
+          <li>Compare with SSMS. When you copy a check, leave out the lines about <code>USE exam</code> and <code>SET NOEXEC</code>: they are for SSMS only.</li>
         </ol>
 
         <h2 className="mk-h2">The same three checks, side by side</h2>

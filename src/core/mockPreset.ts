@@ -2,6 +2,7 @@
 // exam of the page (a list of question ids), so the attempt, the best score, "Retry wrong only" and "What to review" are the
 // same as for the exams of the bank. Its exam id carries the preset and the chosen units (`preset-quick~prep.som`), and the
 // seed picks the questions, so a link gives the same paper. Pure.
+import { parseOpenCount } from './dbmsExamFormat'
 import { hashString, mulberry32, type BankExam, type BankQuestion, type ExamBank } from './examBank'
 
 export type PresetId = 'quick' | 'standard' | 'exam'
@@ -175,6 +176,8 @@ export interface MockChoice {
   /** the timer of "Standard" */
   timer: boolean
   preset: PresetId | null
+  /** DBMS Exam format: how many open questions (2, 3 or 4) */
+  open?: number
 }
 
 export const choiceKey = (course: string) => `quaera.mock.pick.${course}`
@@ -187,6 +190,7 @@ export function parseChoice(text: string | null): MockChoice {
       units: Array.isArray(v.units) ? v.units.filter((u): u is string => typeof u === 'string') : null,
       timer: v.timer !== false,
       preset: PRESET_IDS.includes(v.preset as PresetId) ? (v.preset as PresetId) : null,
+      ...(v.open !== undefined && { open: parseOpenCount(v.open) }),
     }
   } catch {
     return def

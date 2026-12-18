@@ -33,7 +33,7 @@ test('the page by its address: numbers, 26 differences, pictures, downloads', as
     const href = (await page.getByTestId(id).getAttribute('href'))!
     const res = await page.request.get(new URL(href, page.url()).toString())
     expect(res.status(), href).toBe(200)
-    expect(await res.text()).toContain('lab_library')
+    expect(await res.text()).toContain('CREATE DATABASE exam')
     const dl = page.waitForEvent('download')
     await page.getByTestId(id).click()
     expect((await dl).suggestedFilename()).toBe(name)

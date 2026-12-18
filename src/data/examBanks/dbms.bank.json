@@ -5,7 +5,7 @@
   "title": "Database Management Systems (NOVA IMS)",
   "reference": {
     "title": "Tables of the exam library",
-    "text": "exam.shelves (shelf_id, label, floor_no)\nexam.authors (author_id, full_name, country)\nexam.books (book_id, title, author_id, shelf_id, genre, published_year, pages, price)\nexam.members (member_id, full_name, email, city, joined_on, referred_by)\nexam.loans (loan_id, book_id, member_id, loaned_at, due_on, returned_at, fine)\nexam.reviews (member_id, book_id, stars, reviewed_on)\nexam.log (log_id, event, book_id, member_id, note)"
+    "text": "shelves (shelf_id, label, floor_no)\nauthors (author_id, full_name, country)\nbooks (book_id, title, author_id, shelf_id, genre, published_year, pages, price)\nmembers (member_id, full_name, email, city, joined_on, referred_by)\nloans (loan_id, book_id, member_id, loaned_at, due_on, returned_at, fine)\nreviews (member_id, book_id, stars, reviewed_on)\nlog (log_id, event, book_id, member_id, note)"
   },
   "topics": [
     {
