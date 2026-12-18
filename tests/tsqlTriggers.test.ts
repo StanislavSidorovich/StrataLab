@@ -175,6 +175,23 @@ PRINT 'next batch'`)
     ])
     expect(values('SELECT STOCK FROM PRODUCTS ORDER BY ID')).toEqual([[10], [5], [0]])
   })
+  it('ROLLBACK in the trigger, outside a transaction: only the statement that fired it is undone, the earlier autocommitted INSERT stays (SQL Server 2025, ex7-fix-no-rollback)', async () => {
+    await ok(`CREATE TRIGGER trg_limit ON PRODUCTS AFTER INSERT AS
+IF EXISTS (SELECT 1 FROM PRODUCTS WHERE STOCK > 100)
+BEGIN
+  ROLLBACK TRANSACTION
+  RAISERROR('Too much stock.', 16, 1)
+END`)
+    const r = await run(`INSERT INTO PRODUCTS (NAME, PRICE, STOCK) VALUES ('Mate', 5, 20)
+INSERT INTO PRODUCTS (NAME, PRICE, STOCK) VALUES ('Chai', 4, 500)
+PRINT 'after the insert'`)
+    expect(texts(r)).toEqual([
+      '(1 row affected)',
+      'Msg 50000, Level 16, State 1, Procedure trg_limit, Line 5\nToo much stock.',
+      'Msg 3609, Level 16, State 1, Line 2\nThe transaction ended in the trigger. The batch has been aborted.',
+    ])
+    expect(values('SELECT NAME FROM PRODUCTS ORDER BY ID')).toEqual([['Tea'], ['Coffee'], ['Cocoa'], ['Mate']])
+  })
   it('THROW in the trigger: the statement is undone; inside TRY the caller CATCHes it', async () => {
     await ok(`CREATE TRIGGER trg_guard ON PRODUCTS AFTER DELETE AS
 IF EXISTS (SELECT 1 FROM deleted WHERE STOCK > 0) THROW 50010, 'Products in stock cannot be deleted.', 1`)
