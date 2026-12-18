@@ -127,13 +127,14 @@ foreach ($case in $cases) {
         [void]$msgs.Add([ordered]@{ kind = $(if ($err.Class -gt 10) { 'error' } else { 'info' }); number = $err.Number; level = $err.Class; text = $err.Message; line = $err.LineNumber; procedure = $err.Procedure })
       }
     }.GetNewClosure())
-  Invoke-Batches $conn (Split-Batches $case.code) $state
+  # Lab keeps the library in schema exam; on SQL Server it is in dbo, so the cases' exam. prefix becomes dbo.
+  Invoke-Batches $conn (Split-Batches ($case.code -replace '\bexam\.', 'dbo.')) $state
   $open = $false
   $x = $conn.CreateCommand(); $x.CommandText = 'SELECT @@TRANCOUNT'
   if ([int]$x.ExecuteScalar() -gt 0) { $open = $true; $x.CommandText = 'ROLLBACK'; [void]$x.ExecuteNonQuery() }
   $states = [ordered]@{}
   foreach ($t in $tables.Keys) {
-    $x.CommandText = "SELECT $($tables[$t]) FROM exam.$t"
+    $x.CommandText = "SELECT $($tables[$t]) FROM dbo.$t"
     try {
       $r = $x.ExecuteReader(); $rows = New-Object System.Collections.ArrayList
       while ($r.Read()) { [void]$rows.Add(@(for ($i = 0; $i -lt $r.FieldCount; $i++) { Cell $r.GetValue($i) })) }
