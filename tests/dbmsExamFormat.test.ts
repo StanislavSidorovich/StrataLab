@@ -3,7 +3,7 @@
 // the total is out of 20, and the text for a chatbot has what a checker needs.
 import { describe, expect, it } from 'vitest'
 import { drawPaper, scorePaper, type Paper } from '../src/core/examBank'
-import { AI_ANSWER_LIMIT, DBMS_FORMAT_EXAM, DBMS_OPEN_ONLY_EXAM, EXCLUDED_TOPICS, VIEWS_AND_CURSORS, aiCheckText, bareTables, formatTotal, withExamFormat } from '../src/core/dbmsExamFormat'
+import { AI_ANSWER_LIMIT, DBMS_FORMAT_EXAM, DBMS_OPEN_ONLY_EXAM, EXCLUDED_TOPICS, MORE_SQL_TOPICS, VIEWS_AND_CURSORS, aiCheckText, bareTables, formatTotal, withExamFormat } from '../src/core/dbmsExamFormat'
 import { loadPublicBank } from '../src/data/examBanks'
 
 const raw = (await loadPublicBank('dbms'))!
@@ -63,6 +63,13 @@ describe('the paper', () => {
       expect(mcq.filter((i) => part.get(q.get(i.id)!.topic) === 'modeling')).toHaveLength(2)
       expect(mcq.filter((i) => part.get(q.get(i.id)!.topic) === 'sql')).toHaveLength(8)
     }
+  })
+
+  it('draws SQL topics of the other banks too, constraints and procedures of lecture 12 among them', () => {
+    const sql = bank.exams.find((e) => e.id === DBMS_FORMAT_EXAM)!.draw.find((g) => g.kind === 'mcq' && g.topics?.includes('sql-select-where'))!
+    for (const t of MORE_SQL_TOPICS) if (bank.topics.some((x) => x.id === t)) expect(sql.topics).toContain(t)
+    expect(sql.topics).toContain('sql-constraints')
+    expect(sql.topics).toContain('sql-procedures')
   })
   it('the open-only paper is the three open questions', () => {
     const p = drawPaper(bank, openOnly, 5)

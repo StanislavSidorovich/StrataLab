@@ -13,6 +13,9 @@ export const DBMS_OPEN_ONLY_EXAM = 'dbms-open-only'
 /** The exam is about 90 minutes. */
 export const DBMS_FORMAT_MINUTES = 90
 
+/** SQL topics with pick-one questions in other DBMS banks that the bank's own SQL group does not list (constraints and procedures of lecture 12 among them): the exam format draws them too. */
+export const MORE_SQL_TOPICS: readonly string[] = ['sql-subqueries-forms', 'sql-select-null', 'sql-joins', 'sql-group-by', 'sql-change', 'sql-constraints', 'sql-procedures']
+
 /** Topics about views and cursors (lecture 13). */
 export const VIEWS_AND_CURSORS: readonly string[] = ['tsql-cursors', 'sql-views-cte', 'sql-updatable-views-triggers', 'sql-view-aggregation-rewrite', 'sql-triggers-views']
 
@@ -37,7 +40,7 @@ export function withExamFormat(bank: ExamBank, excluded: readonly string[] = EXC
   const exams = bank.exams.map((e): BankExam => {
     if (!OWN.has(e.id)) return e
     const draw = e.draw.map((g) => {
-      const base = g.topics ? (g.kind === 'mcq' ? [...new Set([...g.topics, ...VIEWS_AND_CURSORS.filter((t) => all.includes(t))])] : g.topics) : all
+      const base = g.topics ? (g.kind === 'mcq' ? [...new Set([...g.topics, ...[...MORE_SQL_TOPICS, ...VIEWS_AND_CURSORS].filter((t) => all.includes(t))])] : g.topics) : all
       return { ...g, topics: base.filter((t) => !out(t)) }
     })
     return { ...e, draw, minutes: e.id === DBMS_OPEN_ONLY_EXAM ? 0 : DBMS_FORMAT_MINUTES }
