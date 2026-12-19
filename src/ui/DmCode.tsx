@@ -102,9 +102,12 @@ interface Props {
   onAll: () => void
   /** the Whole project chapter: its own progress and run, and this above the tasks in place of the Code tab's labels */
   project?: ReactNode
+  /** the class page (src/ui/DmClass.tsx): this in place of the Code tab's labels, and the end card's unit and what follows it */
+  label?: ReactNode
+  finish?: { unit: string; after: ReactNode }
 }
 
-export function DmCodeView({ sections, section, t, tabs, address, nextChapter, onAll, project }: Props) {
+export function DmCodeView({ sections, section, t, tabs, address, nextChapter, onAll, project, label, finish }: Props) {
   const isProject = project !== undefined
   const useProgress = isProject ? useProjectProgress : useCodeProgress
   const engine = useMemo(() => engineFor(sections, isProject), [sections, isProject])
@@ -150,6 +153,8 @@ export function DmCodeView({ sections, section, t, tabs, address, nextChapter, o
       {tabs}
       {isProject ? (
         project
+      ) : label !== undefined ? (
+        label
       ) : (
         <>
           <span className="dc-codelabel" data-testid="dm-code-label">{DM_CODE_LABEL}</span>
@@ -175,6 +180,7 @@ export function DmCodeView({ sections, section, t, tabs, address, nextChapter, o
                 chosen={section}
                 onNext={(id) => ids.includes(id) && to(ids.indexOf(id))}
                 head={head}
+                finish={finish}
                 step={{ index, back: () => to(index - 1), forward: () => to(index + 1), to, nextSection: nextChapter, reveal: null, onUnsolved: () => to(Math.max(0, ids.findIndex((id) => !useProgress.getState().solved.includes(id)))), onAll }}
               />
             </div>

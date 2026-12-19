@@ -131,3 +131,22 @@ button.dc-rail-row:hover { background: var(--panel-2); }
 .dc-projbar .dc-columns { flex: 1 1 14rem; padding-top: 6px; }
 .dc-projcard { margin: 14px 0; }
 .dc-projcard .dc-stages { margin: 6px 0 10px; }
+
+/* Class mode (src/ui/DmClass.tsx) */
+.dcl-page { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 8px; }
+.dcl-page .mk-h1 { margin: 0; font-size: 20px; }
+.dcl-note { margin: 0; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.dcl-note > svg { flex: none; }
+.dcl-spin { animation: dcl-spin 1s linear infinite; }
+@keyframes dcl-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dcl-spin { animation: none; } }
+.dcl-teacher { font-size: 13px; }
+.dcl-teacher summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.dcl-teacher-body { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; padding: 8px 0; }
+.dcl-teacher-body > div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; max-width: 520px; }
+.dcl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.dcl-row > .dcl-teacher { flex: 0 0 auto; }
+.dcl-teacher[open] { flex-basis: 100%; }
+.dcl-home, .dcl-test { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.dcl-homelist { margin: 4px 0 0; padding-left: 18px; }
+@media (max-width: 480px) { .dcl-page .mk-h1 { font-size: 17px; } }

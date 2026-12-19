@@ -1536,7 +1536,7 @@ function TablesPane({ tables: { block, open, toggle }, text }: { tables: { block
   )
 }
 
-export function SectionView({ section, onNext, chosen, step, tables, onStart, head }: { /** one task per screen: more for the step header (the Data Mining page's tabs) */ head?: ReactNode; section: PracticeSection; onNext: (id: string) => void; /** set while this is the one topic shown; a new object each time the learner is brought here */ chosen: object | null; /** one task per screen */ step?: StepView; /** one task per screen: the tables, in the topic's column */ tables?: { block: PracticeTables; open: boolean; toggle: () => void }; /** All topics: opens this section in the chosen view */ onStart?: () => void }) {
+export function SectionView({ section, onNext, chosen, step, tables, onStart, head, finish }: { /** one task per screen: more for the step header (the Data Mining page's tabs) */ head?: ReactNode; /** one task per screen: what the end card calls the group of tasks, and more under it (the Data Mining class page) */ finish?: { unit: string; after: ReactNode }; section: PracticeSection; onNext: (id: string) => void; /** set while this is the one topic shown; a new object each time the learner is brought here */ chosen: object | null; /** one task per screen */ step?: StepView; /** one task per screen: the tables, in the topic's column */ tables?: { block: PracticeTables; open: boolean; toggle: () => void }; /** All topics: opens this section in the chosen view */ onStart?: () => void }) {
   const book = useBook()
   const sheet = sheetOfBook(book.kind)
   const freeSheet = sheet ? () => void openSheet(sheet) : undefined
@@ -1781,7 +1781,15 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
         </div>
       )}
       {book.kind === 'exam' && (step ? step.index >= steps.length : open && !!chosen) && testSectionOf(section.id) && lastPartOf(testSectionOf(section.id)!) === section.id && <SectionTestCard sectionId={testSectionOf(section.id)!} />}
-      {step && step.index >= steps.length && <FinishCard solved={solved} total={steps.length} nextSection={step.nextSection} onUnsolved={step.onUnsolved} onAll={step.onAll} freeSheet={freeSheet} />}
+      {step && step.index >= steps.length && (finish ? (
+        // the end card and what follows it share the one place the grid gives an end card
+        <div className="ps-finish space-y-3">
+          <FinishCard unit={finish.unit} solved={solved} total={steps.length} nextSection={step.nextSection} onUnsolved={step.onUnsolved} onAll={step.onAll} freeSheet={freeSheet} />
+          {finish.after}
+        </div>
+      ) : (
+        <FinishCard solved={solved} total={steps.length} nextSection={step.nextSection} onUnsolved={step.onUnsolved} onAll={step.onAll} freeSheet={freeSheet} />
+      ))}
     </section>
     </>
   )
