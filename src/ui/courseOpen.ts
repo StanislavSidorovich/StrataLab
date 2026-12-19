@@ -7,3 +7,9 @@ export function openCoursePage(course: 'dm', topic?: string | null, gen?: string
   useLab.setState({ practiceBook: null, pipeline: null, build: null })
   location.hash = courseHash({ course, topic, gen })
 }
+
+/** The Whole project path on its own page (`#project=dm`). Setting the address it already has adds no history entry. */
+export function openProjectPage(course: 'dm') {
+  useLab.setState({ practiceBook: null, pipeline: null, build: null })
+  location.hash = courseHash({ course, projectHome: true })
+}

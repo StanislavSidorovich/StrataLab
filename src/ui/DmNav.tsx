@@ -21,6 +21,8 @@ export interface DmNavProps {
   test: string | null
   /** the Whole project stage on screen, or null */
   project?: string | null
+  /** the Whole project's home (`#project=dm`): no stage yet, the chapter is open in the rail */
+  projectHome?: boolean
   /** the six stages of the Whole project chapter with their task ids; null while the files load */
   projectStages?: ProjectStageNav[] | null
 }
@@ -32,7 +34,8 @@ export interface ProjectStageNav {
   ids: string[]
 }
 
-const projectHash = (id: string) => courseHash({ course: 'dm', project: id })
+/** a stage's address; no id: the project's home, `#project=dm` */
+const projectHash = (id: string) => (id ? courseHash({ course: 'dm', project: id }) : courseHash({ course: 'dm', projectHome: true }))
 
 const go = (hash: string) => {
   location.hash = hash
@@ -43,23 +46,30 @@ const doneOf = (ids: string[], p: DmProgress) => ids.filter((id) => isRight(p[id
 const Done = () => <CheckCircle2 size={13} style={{ color: 'var(--accent)' }} aria-label="All answered" />
 
 /** The last chapter of the rail: the Whole project and its six stages. */
-function ProjectRail({ n, stages, project, lit }: { n: number; stages: ProjectStageNav[]; project: string | null; lit: CSSProperties }) {
-  const [open, setOpen] = useState(project !== null)
+function ProjectRail({ n, stages, project, home, lit }: { n: number; stages: ProjectStageNav[]; project: string | null; home: boolean; lit: CSSProperties }) {
+  const [open, setOpen] = useState(project !== null || home)
   useEffect(() => {
-    if (project) setOpen(true)
-  }, [project])
+    if (project || home) setOpen(true)
+  }, [project, home])
   const solved = useProjectProgress((p) => p.solved)
   const ids = stages.flatMap((s) => s.ids)
   const done = ids.filter((id) => solved.includes(id)).length
   return (
-    <li>
-      <button type="button" className="dc-rail-row" style={project ? (open ? { fontWeight: 600 } : lit) : undefined} aria-expanded={open} onClick={() => setOpen(!open)} data-testid="dm-rail-project">
+    <li className="dc-rail-proj" data-testid="dm-rail-project-block">
+      <p className="dc-rail-note">One dataset, six stages, end to end</p>
+      <button type="button" className="dc-rail-row" style={project || home ? (open ? { fontWeight: 600 } : lit) : undefined} aria-expanded={open} onClick={() => setOpen(!open)} data-testid="dm-rail-project">
         <span className="dc-rail-n">{open ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />}</span>
         <span className="dc-rail-t">{n}. Whole project</span>
         <span className="dc-rail-c">{ids.length > 0 && done === ids.length ? <Done /> : `${done}/${ids.length}`}</span>
       </button>
       {open && (
         <ul className="dc-rail">
+          <li>
+            <button type="button" className="dc-rail-row dc-rail-sub" style={home ? lit : undefined} aria-current={home ? 'true' : undefined} onClick={() => go(projectHash(''))} data-testid="dm-rail-project-home">
+              <span className="dc-rail-n" />
+              <span className="dc-rail-t">Overview of the project</span>
+            </button>
+          </li>
           {stages.map((s) => {
             const d = s.ids.filter((id) => solved.includes(id)).length
             const on = s.id === project
@@ -79,7 +89,7 @@ function ProjectRail({ n, stages, project, lit }: { n: number; stages: ProjectSt
   )
 }
 
-export function DmRail({ bank, chapters, progress, topic, test, project = null, projectStages = null }: DmNavProps) {
+export function DmRail({ bank, chapters, progress, topic, test, project = null, projectHome = false, projectStages = null }: DmNavProps) {
   const here = chapters.find((c) => c.id === test || c.topics.some((t) => t.topic.id === topic || t.topic.id === test))?.id ?? null
   const [open, setOpen] = useState<string[]>(() => (here ? [here] : []))
   useEffect(() => {
@@ -91,7 +101,7 @@ export function DmRail({ bank, chapters, progress, topic, test, project = null, 
     <PracticeNav reserved={0} fallback={232}>
       <ul className="dc-rail" data-testid="dm-rail">
         <li>
-          <button type="button" className="dc-rail-row" style={!topic && !test ? lit : undefined} aria-current={!topic && !test ? 'true' : undefined} onClick={() => go(courseHash({ course: 'dm' }))} data-testid="dm-rail-all">
+          <button type="button" className="dc-rail-row" style={!topic && !test && !project && !projectHome ? lit : undefined} aria-current={!topic && !test && !project && !projectHome ? 'true' : undefined} onClick={() => go(courseHash({ course: 'dm' }))} data-testid="dm-rail-all">
             <span className="dc-rail-n" />
             <span className="dc-rail-t">All topics</span>
             <span className="dc-rail-c">{doneOf(all, progress)}/{all.length}</span>
@@ -138,7 +148,7 @@ export function DmRail({ bank, chapters, progress, topic, test, project = null, 
             </li>
           )
         })}
-        {projectStages && projectStages.length > 0 && <ProjectRail n={chapters.length + 1} stages={projectStages} project={project} lit={lit} />}
+        {projectStages && projectStages.length > 0 && <ProjectRail n={chapters.length + 1} stages={projectStages} project={project} home={projectHome} lit={lit} />}
       </ul>
       <div className="dc-rail-foot">
         <button type="button" className="btn w-full justify-start" onClick={() => go(testHash('pick'))} data-testid="dm-rail-mix"><ListChecks size={14} /> Test several chapters</button>
@@ -148,8 +158,8 @@ export function DmRail({ bank, chapters, progress, topic, test, project = null, 
   )
 }
 
-export function DmSelect({ bank, chapters, topic, test, project = null, projectStages = null }: Omit<DmNavProps, 'progress'>) {
-  const value = project ? `project:${project}` : topic ?? (test === 'pick' || test === 'mix' ? 'test:pick' : test ? (chapters.some((c) => c.id === test) ? `test:${test}` : test) : '')
+export function DmSelect({ bank, chapters, topic, test, project = null, projectHome = false, projectStages = null }: Omit<DmNavProps, 'progress'>) {
+  const value = project ? `project:${project}` : projectHome ? 'project:' : topic ?? (test === 'pick' || test === 'mix' ? 'test:pick' : test ? (chapters.some((c) => c.id === test) ? `test:${test}` : test) : '')
   return (
     <div className="dc-select">
       <select
@@ -176,6 +186,7 @@ export function DmSelect({ bank, chapters, topic, test, project = null, projectS
         ))}
         {projectStages && projectStages.length > 0 && (
           <optgroup label={`${chapters.length + 1}. Whole project`}>
+            <option value="project:">{chapters.length + 1}. Overview of the project</option>
             {projectStages.map((s) => (
               <option key={s.id} value={`project:${s.id}`}>{chapters.length + 1}.{s.n} {s.title}</option>
             ))}

@@ -7,7 +7,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { BookOpen, ChevronDown, FolderKanban, GraduationCap } from 'lucide-react'
 import { Menu, type MenuItem } from './Menu'
 import { practiceContinue } from './PracticeBook'
-import { openCoursePage } from './courseOpen'
+import { openCoursePage, openProjectPage } from './courseOpen'
 import { openSheet, resetSheet, restoreLibraryTables } from './starterSheets'
 import { chooseSqlPractice, openBuild, openPipeline, openPractice, openPracticeBook, openPracticeMenu, useLab } from './store'
 import { PRACTICE_NAMES } from '../core/practiceLast'
@@ -47,6 +47,7 @@ function groups(ready: boolean) {
     'separator',
     { heading: 'Data Mining' },
     ['Study cards and questions: Data Mining', () => openCoursePage('dm'), { keys: '79 topics' }],
+    ['Whole project: from raw data to an answer', () => openProjectPage('dm'), { keys: '6 stages' }],
     ['Calculation practice: Data Mining', () => openCoursePage('dm', null, 'all'), { keys: '6 generators' }],
     ['Mock exam: Data Mining (beta)', () => openMockExam('dm')],
   ]
