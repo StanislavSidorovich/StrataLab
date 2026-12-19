@@ -19,6 +19,12 @@ export interface CourseRoute {
   t?: number | null
   /** the Whole project chapter: a stage id (`&project=clean`); `t` is its task (src/core/dmProject.ts) */
   project?: string
+  /**
+   * The short address of the same path, `#project=dm` (`&stage=<id>&t=<n>`): the project's own entry point. With no `stage` it is
+   * the project's home (its head and the stage list); a `stage` that is not one of the six still opens the project, at stage 1
+   * (the page resolves it: this file does not know the stages). `project` holds the stage id then, when there is one.
+   */
+  projectHome?: boolean
   /** the number of questions of a `mix` */
   n?: number | null
 }
@@ -27,6 +33,13 @@ export const COURSE_PAGES = ['dm']
 
 export function courseFromHash(hash: string): CourseRoute | null {
   const p = new URLSearchParams(hash.replace(/^#/, ''))
+  // `#project=dm[&stage=<id>][&t=<n>]`: the project path on its own. `course=` wins when both are there (the long form is older).
+  if (!p.has('course') && COURSE_PAGES.includes((p.get('project') ?? '').toLowerCase())) {
+    const course = (p.get('project') ?? '').toLowerCase()
+    const st = (p.get('stage') ?? '').toLowerCase()
+    const at = /^[1-9][0-9]{0,2}$/.test(p.get('t') ?? '') ? Number(p.get('t')) : null
+    return { course, topic: null, q: null, gen: null, seed: null, projectHome: true, ...(/^[a-z]{1,20}$/.test(st) ? { project: st, t: at } : st ? { project: 'unknown', t: null } : {}) }
+  }
   const course = p.get('course')?.toLowerCase() ?? ''
   if (!COURSE_PAGES.includes(course)) return null
   const topic = p.get('topic') ?? ''
@@ -56,7 +69,7 @@ export function courseFromHash(hash: string): CourseRoute | null {
   return { course, topic: okTopic, q: okTopic ? q : null, gen: null, seed: null }
 }
 
-export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null; code?: string | null; t?: number | null; project?: string | null }): string {
+export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null; code?: string | null; t?: number | null; project?: string | null; projectHome?: boolean }): string {
   const p = new URLSearchParams()
   p.set('course', r.course)
   if (r.test) {
@@ -66,6 +79,7 @@ export function courseHash(r: { course: string; topic?: string | null; q?: numbe
     if (r.seed) p.set('seed', String(Math.floor(r.seed)))
     return '#' + p.toString().replace(/%2C/g, ',')
   }
+  if (r.projectHome && !r.project) return '#project=' + r.course
   if (r.project) {
     p.set('project', r.project)
     if (r.t && r.t > 0) p.set('t', String(Math.floor(r.t)))

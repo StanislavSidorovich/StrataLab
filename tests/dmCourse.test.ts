@@ -79,6 +79,16 @@ describe('course address', () => {
     expect(courseFromHash('#course=DM')).toEqual({ course: 'dm', topic: null, q: null, gen: null, seed: null })
     expect(courseHash({ course: 'dm', topic: 'prep-07' })).toBe('#course=dm&topic=prep-07')
     expect(courseHash({ course: 'dm' })).toBe('#course=dm')
+    // the project path's own address; the long one still works
+    expect(courseFromHash('#project=dm')).toEqual({ course: 'dm', topic: null, q: null, gen: null, seed: null, projectHome: true })
+    expect(courseFromHash('#project=DM&stage=clean&t=2')).toEqual({ course: 'dm', topic: null, q: null, gen: null, seed: null, projectHome: true, project: 'clean', t: 2 })
+    expect(courseFromHash('#project=dm&stage=x9')).toMatchObject({ projectHome: true, project: 'unknown', t: null })
+    expect(courseFromHash('#project=dm&stage=clean&t=0')).toMatchObject({ project: 'clean', t: null })
+    expect(courseFromHash('#project=nope')).toBeNull()
+    expect(courseFromHash('#course=dm&project=clean&t=3')).toMatchObject({ project: 'clean', t: 3 })
+    expect(courseFromHash('#course=dm&project=clean&t=3')?.projectHome).toBeUndefined()
+    expect(courseHash({ course: 'dm', projectHome: true })).toBe('#project=dm')
+    expect(courseHash({ course: 'dm', project: 'clean', t: 3 })).toBe('#course=dm&project=clean&t=3')
     expect(courseFromHash('#course=dm&topic=prep-07&q=3')).toEqual({ course: 'dm', topic: 'prep-07', q: 3, gen: null, seed: null })
     expect(courseHash({ course: 'dm', topic: 'prep-07', q: 3 })).toBe('#course=dm&topic=prep-07&q=3')
     // a question number alone, or a bad one, means nothing

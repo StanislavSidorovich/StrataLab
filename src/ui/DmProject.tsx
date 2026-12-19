@@ -125,3 +125,47 @@ export function ProjectCard({ sections }: { sections: readonly PracticeSection[]
     </section>
   )
 }
+
+/** The project's own page (`#project=dm`): the question, the whole path in one line, the six stages with what goes in and out of each. */
+export function ProjectHome({ sections }: { sections: readonly PracticeSection[] }) {
+  const solved = useProjectProgress((p) => p.solved)
+  const ids = sections.flatMap((s) => tasksOf(s).map((t) => t.id))
+  const done = ids.filter((id) => solved.includes(id)).length
+  const next = PROJECT_STAGES.find((s) => stageTaskIds(sections, s.id).some((id) => !solved.includes(id))) ?? PROJECT_STAGES[0]
+  const first = PROJECT_STAGES[0]
+  const last = PROJECT_STAGES[PROJECT_STAGES.length - 1]
+  return (
+    <div className="dc-prohome" data-testid="project-home">
+      <span className="dc-codelabel" data-testid="project-label">{PROJECT_LABEL}</span>
+      <h1 className="mk-h1">Whole project</h1>
+      <p className="dc-question" data-testid="project-question" style={{ fontSize: 15 }}>
+        <b>Question for the whole project:</b> {PROJECT_QUESTION}
+      </p>
+      <p className="dc-strip" data-testid="project-strip" style={{ fontSize: 13.5 }}>
+        <span className="mk-muted">What we have</span> <span className="dc-chip"><Prose text={first.from} /></span> <span aria-hidden="true">→</span> <span className="mk-muted">what we get</span> <span className="dc-chip"><Prose text={last.to} /></span>
+      </p>
+      <p>One dataset, six stages, end to end: from the raw file to an answer. Every stage starts from a ready table, so you can begin at any of them. Each stage has a worked example and short tasks, one at a time; at the end you download the whole path as a notebook. The theory chapters are one click away, in the course list.</p>
+      <ol className="dc-stagelist" aria-label="The six stages of the project" data-testid="project-stage-list">
+        {PROJECT_STAGES.map((s) => {
+          const sids = stageTaskIds(sections, s.id)
+          const d = sids.filter((id) => solved.includes(id)).length
+          return (
+            <li key={s.id}>
+              <a href={courseHash({ course: 'dm', project: s.id })} data-stage={s.id} data-complete={(sids.length > 0 && d === sids.length) || undefined}>
+                <span className="dc-stage-n">{s.n}</span>
+                <span className="dc-stage-t">{s.title}</span>
+                <span className="mk-muted dc-stage-c">{sids.length > 0 ? `${d}/${sids.length} tasks` : ''}</span>
+                <span className="dc-stage-io"><Prose text={s.from} /> → <Prose text={s.to} /></span>
+              </a>
+            </li>
+          )
+        })}
+      </ol>
+      <div className="dc-actions">
+        <a className="btn btn-primary" href={courseHash({ course: 'dm', project: next.id })} data-testid="project-start-button">{done > 0 ? `Continue: stage ${next.n}, ${next.title}` : 'Start: stage 1, Explore'}</a>
+        <NotebookButton sections={sections} />
+        <span className="mk-muted">{done} of {ids.length} tasks solved</span>
+      </div>
+    </div>
+  )
+}
