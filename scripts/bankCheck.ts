@@ -1,9 +1,9 @@
 // The checker behind `npm run bank:check` (scripts/bank-check.mjs): every rule of spec section 6. The file rules are
 // src/core/examBank.ts; this adds the file reading, the report, and running the `sql.options` questions on a fresh exam
 // library through the practice page's own T-SQL path (tests/helpers/examDb.ts uses src/core/examPrep.ts and the translator).
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
-import { checkBank, mergeBanks, rightPositions, type BankQuestion, type ExamBank } from '../src/core/examBank'
+import { FIGURE_MAX_BYTES, checkBank, mergeBanks, rightPositions, type BankQuestion, type ExamBank } from '../src/core/examBank'
 import { EXAM_TABLES } from '../src/data/examPrep/schema'
 import { openExamDb, type ExamDb } from '../tests/helpers/examDb'
 import { courseOfFile } from '../src/data/examBanks'
@@ -57,6 +57,20 @@ export async function checkSqlOptions(bank: ExamBank, errors: string[], log: (s:
   return list.length
 }
 
+/** Every `figure.src` must be a real file under public/ and small enough (the rule on its shape is checkBank's). */
+export function checkFigureFiles(raw: unknown, errors: string[], dir = 'public') {
+  const qs = (raw as { questions?: unknown })?.questions
+  if (!Array.isArray(qs)) return
+  for (const q of qs as { id?: string; figure?: { src?: unknown } }[]) {
+    const src = q?.figure?.src
+    if (typeof src !== 'string' || !/^figures\/[a-z0-9][a-z0-9/_-]*\.(svg|png)$/.test(src)) continue
+    const path = join(dir, src)
+    if (!existsSync(path)) errors.push(`${q.id}: figure file ${path} does not exist.`)
+    else if (statSync(path).size > FIGURE_MAX_BYTES) errors.push(`${q.id}: figure file ${path} is ${Math.round(statSync(path).size / 1024)} KB (limit ${FIGURE_MAX_BYTES / 1024} KB).`)
+    else if (statSync(path).size === 0) errors.push(`${q.id}: figure file ${path} is empty.`)
+  }
+}
+
 export async function runCheck(file: string, opts: { isPublic: boolean; sql: boolean }): Promise<number> {
   let text: string
   try {
@@ -89,6 +103,7 @@ export async function runCheck(file: string, opts: { isPublic: boolean; sql: boo
     const m = mergeBanks([raw as ExamBank, ...siblings])
     errors.push(...m.errors.map((e) => `together with the other ${course} files: ${e}`))
   }
+  checkFigureFiles(raw, errors)
   const log = (s: string) => console.log(s)
   log(`${file}: ${opts.isPublic ? 'public' : 'private'} bank`)
   let sqlRan = 0

@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { planClass, taskKind, topicsOfGroup } from '../src/core/dmClass'
 import { readCodeBook } from '../src/core/dmCode'
-import type { ExamBank } from '../src/core/examBank'
+import { mergeBanks, type ExamBank } from '../src/core/examBank'
 import { DM_CLASS_GROUPS, DM_CLASS_KINDS } from '../src/data/dmClass'
 
 const DIR = 'src/data/dmCode'
@@ -14,7 +14,8 @@ const { sections } = readCodeBook(
   readdirSync(DIR).sort().map((name) => ({ name, chapters: JSON.parse(readFileSync(`${DIR}/${name}`, 'utf8')) })),
   ['intro', 'vis', 'prep', 'reduct', 'assoc', 'rfm', 'clust', 'som', 'superv'],
 )
-const bank = JSON.parse(readFileSync('src/data/examBanks/dm.bank.json', 'utf8')) as ExamBank
+// the Data Mining files (dm.bank.json, dm-figures.bank.json …) are one bank
+const bank = mergeBanks(readdirSync('src/data/examBanks').filter((f) => /^dm(-[^.]*)?\.bank\.json$/.test(f)).sort().map((f) => JSON.parse(readFileSync(`src/data/examBanks/${f}`, 'utf8')) as ExamBank)).bank
 const PLAN = planClass(sections, DM_CLASS_GROUPS, DM_CLASS_KINDS)
 const TASKS = PLAN.groups.flatMap((g) => g.tasks)
 const HOME = PLAN.groups.flatMap((g) => g.home)
