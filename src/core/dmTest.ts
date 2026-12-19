@@ -17,7 +17,7 @@ export const MIX_DEFAULT = 20
 export const MOCK_POINTS = 0.666667
 export const MOCK_PENALTY = 0.25
 
-export type DmTestKind = 'chapter' | 'topic' | 'mix'
+export type DmTestKind = 'chapter' | 'topic' | 'mix' | 'class'
 
 /** Questions a test can mark by itself: pick-one and true/false. */
 export const isGradable = (q: BankQuestion) => q.kind === 'tf' || (q.kind === 'mcq' && !!q.options && q.options.length >= 2 && q.options.length <= 4)
@@ -38,6 +38,9 @@ export interface DmTest {
   topic: string | null
   /** said on the page when there are fewer questions than asked for */
   note: string | null
+  /** where the result's "back" and "Another set" go, when not the usual (the class test, src/core/dmClass.ts) */
+  back?: { href: string; label: string }
+  another?: string
 }
 
 const topicsOfPart = (bank: ExamBank, part: string) => bank.topics.filter((t) => (t.part ?? 'other') === part).map((t) => t.id)
@@ -92,7 +95,7 @@ export interface DmTestSpec {
   seed?: number | null
 }
 
-const paperFrom = (examId: string, seed: number, qs: BankQuestion[], points: number): Paper => ({ examId, seed, items: qs.map((q) => ({ id: q.id, points, order: optionOrder(q, seed) })), short: 0 })
+export const paperFrom = (examId: string, seed: number, qs: BankQuestion[], points: number): Paper => ({ examId, seed, items: qs.map((q) => ({ id: q.id, points, order: optionOrder(q, seed) })), short: 0 })
 
 /** The test of an address, or null: an unknown chapter or topic, one with too few questions, or a mix of no chapter. */
 export function buildTest(bank: ExamBank, spec: DmTestSpec, cards: Parameters<typeof courseParts>[1] = [], cardTopic: Record<string, string> = {}): DmTest | null {

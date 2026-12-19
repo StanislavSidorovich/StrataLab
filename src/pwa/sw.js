@@ -49,6 +49,11 @@ self.addEventListener('fetch', (event) => {
     return
   }
   // lab.quaera.app/class is a page of its own (public/class/index.html): offline it must not get the app's page, whose files are one level up.
+  // lab.quaera.app/class/dm is the same for the Data Mining class (public/class/dm/index.html).
+  if (req.mode === 'navigate' && /\/class\/dm(\/(index\.html)?)?$/i.test(url.pathname)) {
+    event.respondWith(fetch(req).catch(() => caches.match('./class/dm/index.html', { ignoreSearch: true, ignoreVary: true }).then((hit) => hit ?? Response.error())))
+    return
+  }
   if (req.mode === 'navigate' && /\/class(\/(index\.html)?)?$/i.test(url.pathname)) {
     event.respondWith(fetch(req).catch(() => caches.match('./class/index.html', { ignoreSearch: true, ignoreVary: true }).then((hit) => hit ?? Response.error())))
     return

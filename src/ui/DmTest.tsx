@@ -142,12 +142,12 @@ function Run({ test, bank, route }: { test: DmTest; bank: ExamBank; route: Cours
     else answers[it.id] = v
     save({ ...run, answers })
   }
-  const another = courseHash({ course: 'dm', test: route.test, parts: route.parts, n: route.n, seed: test.paper.seed + 1 })
-  const back = test.topic
+  const another = test.another ?? courseHash({ course: 'dm', test: route.test, parts: route.parts, n: route.n, seed: test.paper.seed + 1 })
+  const back = test.back ?? (test.topic
     ? { href: courseHash({ course: 'dm', topic: test.topic }), label: 'Back to the topic' }
     : test.kind === 'mix'
       ? { href: courseHash({ course: 'dm', test: 'pick', parts: test.parts, n: route.n }), label: 'Choose chapters again' }
-      : { href: courseHash({ course: 'dm' }), label: 'All topics' }
+      : { href: courseHash({ course: 'dm' }), label: 'All topics' })
   return (
     <div data-testid="dm-test" data-kind={test.kind} data-key={test.key} ref={top}>
       <h1 className="mk-h1">{test.title}</h1>
@@ -198,10 +198,10 @@ function Run({ test, bank, route }: { test: DmTest; bank: ExamBank; route: Cours
   )
 }
 
-export function DmTestView({ bank, chapters, route }: { bank: ExamBank; chapters: CourseChapter[]; route: CourseRoute }) {
+export function DmTestView({ bank, chapters, route, given }: { bank: ExamBank; chapters: CourseChapter[]; route: CourseRoute; /** a test the page built itself (the class test) */ given?: DmTest }) {
   const test = useMemo(
-    () => (route.test && route.test !== 'pick' ? buildTest(bank, { test: route.test, parts: route.parts, n: route.n, seed: route.seed }, DM_CARDS, CARD_TOPIC) : null),
-    [bank, route.test, route.parts?.join(), route.n, route.seed], // eslint-disable-line react-hooks/exhaustive-deps
+    () => given ?? (route.test && route.test !== 'pick' ? buildTest(bank, { test: route.test, parts: route.parts, n: route.n, seed: route.seed }, DM_CARDS, CARD_TOPIC) : null),
+    [bank, given, route.test, route.parts?.join(), route.n, route.seed], // eslint-disable-line react-hooks/exhaustive-deps
   )
   if (route.test === 'pick' || (route.test === 'mix' && !test)) return <Picker bank={bank} chapters={chapters} route={route} />
   if (!test)

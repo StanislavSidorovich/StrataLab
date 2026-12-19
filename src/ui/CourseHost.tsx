@@ -2,10 +2,12 @@
 // when the address asks for them (the same way as the mock exam, src/ui/MockHost.tsx).
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { courseFromHash } from '../core/courseLink'
+import { dmClassFromHash } from '../core/dmClass'
 import './mockExam.css'
 import './dmCourse.css'
 
 const DmCourse = lazy(() => import('./DmCourse'))
+const DmClass = lazy(() => import('./DmClass'))
 
 export function CourseHost() {
   const [hash, setHash] = useState(location.hash)
@@ -16,9 +18,10 @@ export function CourseHost() {
   }, [])
   const route = courseFromHash(hash)
   if (!route) return null
+  const classRoute = dmClassFromHash(hash)
   return (
     <Suspense fallback={<div className="mk-root" data-testid="course-loading"><p className="mk-wrap">Loading the course…</p></div>}>
-      <DmCourse route={route} />
+      {classRoute ? <DmClass route={classRoute} /> : <DmCourse route={route} />}
     </Suspense>
   )
 }
