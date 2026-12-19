@@ -35,6 +35,7 @@ import { SectionTestBar } from './SectionTestBar'
 import { useLab } from './store'
 import { safeStore } from '../core/voteStorage'
 import { listPrivate, removePrivate, savePrivate, type PrivateBank } from './mockPrivate'
+import { QuestionFigure } from './QuestionFigure'
 import './mockExam.css'
 
 const local = safeStore(() => localStorage)
@@ -103,6 +104,7 @@ function Stem({ q, bank }: { q: BankQuestion; bank: ExamBank }) {
       <p className="mk-stem" data-testid="mock-stem"><Rich text={q.stem} /></p>
       <QTable q={q} />
       {q.code && <pre className="mk-code">{q.code}</pre>}
+      <QuestionFigure q={q} />
       {bank.reference && (q.sql || (q.kind === 'essay' && bank.course === 'dbms')) && (
         <details className="mk-ref" open={q.kind === 'essay' || undefined}>
           <summary>{bank.reference.title}</summary>

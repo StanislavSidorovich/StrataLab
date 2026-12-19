@@ -1,6 +1,7 @@
 // Pieces the Data Mining course page and its tests share: `code` in backticks, and a question's stem with its table and code.
 import type { BankQuestion } from '../core/examBank'
 import type { CoursePart } from '../core/dmCourse'
+import { QuestionFigure } from './QuestionFigure'
 
 export type CourseChapter = Omit<CoursePart, 'topics'> & { topics: (CoursePart['topics'][number] & { ids: string[] })[] }
 
@@ -26,6 +27,7 @@ export function QuestionStem({ q }: { q: BankQuestion }) {
         </div>
       )}
       {q.code && <pre className="mk-code">{q.code}</pre>}
+      <QuestionFigure q={q} />
     </>
   )
 }

@@ -111,7 +111,8 @@ describe('the public banks as shipped', () => {
     }
   })
 
-  const dm = files.includes('dm.bank.json') ? read('dm.bank.json') : null
+  // the Data Mining files (dm.bank.json and its figure questions in dm-figures.bank.json) are one bank
+  const dm = files.includes('dm.bank.json') ? mergeBanks(files.filter((f) => /^dm(-[^.]*)?\.bank\.json$/.test(f)).map(read)).bank : null
   it.skipIf(!dm)('dm-full: 15 mcq x 5 + 6 tf x 2.5 + 1 essay x 10 = 100 points for seeds 1 to 3, skip with penalty 0.25', () => {
     const exam = dm!.exams.find((e) => e.id === 'dm-full')!
     expect(exam.skip).toBe(true)

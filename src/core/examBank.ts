@@ -31,6 +31,18 @@ export interface BankTable {
   rows: (string | number | boolean | null)[][]
 }
 
+/** A picture the question depends on (SVG or PNG under `public/`), shown above the options. */
+export interface BankFigure {
+  /** a path under public/, e.g. `figures/dm/sup-knn-01.svg` */
+  src: string
+  /** what the picture shows, enough to answer without seeing it; also the fallback when the file does not load */
+  alt: string
+  caption?: string
+}
+
+export const FIGURE_MAX_BYTES = 150 * 1024
+export const FIGURE_SRC = /^figures\/[a-z0-9][a-z0-9/_-]*\.(svg|png)$/
+
 export interface BankQuestion {
   id: string
   topic: string
@@ -41,6 +53,7 @@ export interface BankQuestion {
   stem: string
   code?: string
   table?: BankTable
+  figure?: BankFigure
   options?: BankOption[]
   answer?: boolean
   why?: string
@@ -63,6 +76,8 @@ export interface DrawGroup {
   lessons?: number[]
   parts?: string[]
   byWeight?: boolean
+  /** true: only questions with a figure; false: only those without; left out: both */
+  figure?: boolean
 }
 
 export interface BankExam {
@@ -79,6 +94,8 @@ export interface BankExam {
   penalty?: number
   /** adds "I don't want to answer" (0 points) */
   skip?: boolean
+  /** shuffle the drawn questions of all groups together (a paper that mixes the groups, not group after group) */
+  mix?: boolean
   /** fixed variants: "Variant A, B …" */
   seeds?: number[]
   /** the group on the exam list; found from the questions when left out */
@@ -199,6 +216,16 @@ export function checkBank(raw: unknown, isPublic: boolean, siblings: ExamBank[] 
       }
       if (!Array.isArray(q.rubric) || q.rubric.length < 3 || q.rubric.length > 5 || !q.rubric.every(str)) e('an essay needs a rubric of 3 to 5 points.')
     }
+    if (q.figure !== undefined) {
+      const f = q.figure
+      if (!isObj(f)) e('figure must be an object { src, alt }.')
+      else {
+        if (!str(f.src) || !FIGURE_SRC.test(f.src)) e(`figure.src "${String(f.src)}" must be a path like figures/dm/<name>.svg.`)
+        if (!str(f.alt)) e('figure.alt is empty: say what the picture shows.')
+        else if (wordCount(f.alt) < 8) warn(`${id}: figure.alt is very short.`)
+        if (f.caption !== undefined && !str(f.caption)) e('figure.caption is empty.')
+      }
+    }
     if (q.sql !== undefined) {
       if (!isObj(q.sql) || !str(q.sql.dataset)) e('sql needs a dataset.')
       else if (q.sql.options && q.kind !== 'mcq') e('sql.options is for an mcq.')
@@ -249,6 +276,7 @@ export function checkBank(raw: unknown, isPublic: boolean, siblings: ExamBank[] 
       if (!(Number.isInteger(g.count) && (g.count as number) > 0)) ge('count must be a whole number above 0.')
       if (!(typeof g.points === 'number' && g.points > 0)) ge('points must be a number above 0.')
       for (const t of Array.isArray(g.topics) ? g.topics : []) if (!topics.has(String(t))) ge(`unknown topic "${String(t)}".`)
+      if (g.figure !== undefined && typeof g.figure !== 'boolean') ge('figure must be true or false.')
       if (g.byWeight && !(raw.topics as BankTopic[]).some((t) => typeof t.weight === 'number')) warn(`exam ${id}: byWeight, but no topic has a weight: they count equal.`)
     }
     if (bad) continue
@@ -429,7 +457,8 @@ export function drawPaper(bank: ExamBank, exam: BankExam, seed: number): Paper {
         !used.has(q.id) &&
         (!g.topics?.length || g.topics.includes(q.topic)) &&
         (!g.lessons?.length || (q.lesson !== undefined && g.lessons.includes(q.lesson))) &&
-        (!g.parts?.length || g.parts.includes(part.get(q.topic) ?? '')),
+        (!g.parts?.length || g.parts.includes(part.get(q.topic) ?? '')) &&
+        (g.figure === undefined || !!q.figure === g.figure),
     )
     let picked: BankQuestion[]
     if (g.byWeight) {
@@ -455,7 +484,7 @@ export function drawPaper(bank: ExamBank, exam: BankExam, seed: number): Paper {
       items.push(item(q, g.points))
     }
   }
-  return { examId: exam.id, seed, items, short }
+  return { examId: exam.id, seed, items: exam.mix ? shuffled(items, rnd) : items, short }
 }
 
 /** A paper of chosen questions (Retry wrong only): the same options order as in the attempt they come from. */

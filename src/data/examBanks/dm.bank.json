@@ -13672,11 +13672,20 @@
       "draw": [
         {
           "kind": "mcq",
-          "count": 30,
+          "count": 23,
           "points": 0.666667,
-          "byWeight": true
+          "byWeight": true,
+          "figure": false
+        },
+        {
+          "kind": "mcq",
+          "count": 7,
+          "points": 0.666667,
+          "byWeight": true,
+          "figure": true
         }
       ],
+      "mix": true,
       "penalty": 0.25,
       "skip": true,
       "seeds": [
