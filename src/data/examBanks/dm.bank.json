@@ -13695,6 +13695,81 @@
       ]
     },
     {
+      "id": "dm-exam-level",
+      "title": "Exam level (30 questions · 45 min · out of 20)",
+      "minutes": 45,
+      "draw": [
+        {
+          "kind": "mcq",
+          "count": 10,
+          "points": 0.666667,
+          "byWeight": true,
+          "figure": false,
+          "levels": [
+            "basic"
+          ]
+        },
+        {
+          "kind": "mcq",
+          "count": 10,
+          "points": 0.666667,
+          "byWeight": true,
+          "figure": false,
+          "levels": [
+            "core"
+          ]
+        },
+        {
+          "kind": "mcq",
+          "count": 3,
+          "points": 0.666667,
+          "byWeight": true,
+          "figure": false,
+          "levels": [
+            "exam"
+          ]
+        },
+        {
+          "kind": "mcq",
+          "count": 3,
+          "points": 0.666667,
+          "byWeight": true,
+          "figure": true,
+          "levels": [
+            "basic"
+          ]
+        },
+        {
+          "kind": "mcq",
+          "count": 3,
+          "points": 0.666667,
+          "byWeight": true,
+          "figure": true,
+          "levels": [
+            "core"
+          ]
+        },
+        {
+          "kind": "mcq",
+          "count": 1,
+          "points": 0.666667,
+          "byWeight": true,
+          "figure": true,
+          "levels": [
+            "exam"
+          ]
+        }
+      ],
+      "mix": true,
+      "penalty": 0.25,
+      "skip": true,
+      "seeds": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
       "id": "dm-full",
       "title": "Older format (2021–2024)",
       "minutes": 120,

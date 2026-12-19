@@ -89,7 +89,7 @@ button.dc-rail-row:hover { background: var(--panel-2); }
 .dc-rail-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .dc-rail-c { flex: none; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .dc-root button.dc-rail-test { color: var(--accent); }
-.dc-rail-foot { margin-top: auto; display: grid; gap: 6px; padding-top: 10px; }
+.dc-rail-foot { margin-top: auto; display: grid; gap: 6px; padding: 10px 0 2px; position: sticky; bottom: 0; background: var(--panel); }
 .dc-root .dc-tabs button { font: inherit; font-size: 12.5px; }
 .dc-tabs { flex-wrap: wrap; }
 .dc-finish { display: grid; gap: 10px; align-content: start; }

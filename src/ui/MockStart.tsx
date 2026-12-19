@@ -5,6 +5,7 @@ import { DBMS_FORMAT_EXAM, DBMS_FORMAT_MINUTES, DBMS_OPEN_ONLY_EXAM, DEFAULT_OPE
 import {
   choiceKey,
   chosenUnits,
+  DM_EXAM_LEVEL,
   DM_REAL_EXAM,
   parseChoice,
   PRESET_COUNT,
@@ -46,8 +47,18 @@ export function MockStart({ course, bank, onPreset, onExam }: { course: string; 
     const next = chosen.includes(id) ? chosen.filter((c) => c !== id) : units.filter((u) => u.id === id || chosen.includes(u.id)).map((u) => u.id)
     keep({ units: next.length === units.filter((u) => u.count > 0).length ? null : next })
   }
-  const start = (preset: PresetId) => {
-    keep({ preset })
+  // Data Mining: the exam format at two levels (the paper of past exams' difficulty, and the harder one); a paper the bank cannot fill is off
+  const dmCards = course === 'dm' ? [{ id: DM_EXAM_LEVEL, hard: false, title: 'Exam level', line: 'Close to past exams in difficulty' }, { id: DM_REAL_EXAM, hard: true, title: 'Harder than the exam', line: 'Harder than past exams: a pass here is a good sign' }].map((c) => {
+    const exam = bank.exams.find((e) => e.id === c.id)
+    const drawn = exam ? drawPaper(bank, exam, exam.seeds?.[0] ?? 1) : null
+    return { ...c, exam, ok: !!exam && !!drawn && drawn.short === 0 && drawn.items.length > 0 }
+  }) : []
+  const start = (preset: PresetId, hard = false) => {
+    keep({ preset, hard: preset === 'exam' && hard ? true : undefined })
+    if (preset === 'exam' && course === 'dm') {
+      const c = dmCards.find((x) => x.hard === hard)
+      return c?.ok && c.exam ? onExam(c.exam) : undefined
+    }
     if (preset === 'exam' && real) return onExam(real, course === 'dbms' ? openN : undefined)
     onPreset(presetExamId(preset, preset === 'exam' || all ? null : chosen), preset === 'standard' && !choice.timer)
   }
@@ -70,7 +81,7 @@ export function MockStart({ course, bank, onPreset, onExam }: { course: string; 
         <button type="button" className="mk-btn" data-testid="topics-choose" aria-expanded={open} onClick={() => setOpen(!open)}>Choose…</button>
         {!all && <span className="mk-muted" data-testid="topics-count">{chosen.length} chosen</span>}
         <p className="mk-muted mk-pickhint" data-testid="topics-hint">
-          {course === 'dbms' ? 'For example, only the lectures from Lecture 9 on.' : 'For example, only the chapters you want to repeat.'} Your choice applies to Quick check and Standard; {real ? (course === 'dbms' ? 'Exam format' : 'Exam-like') : 'Exam-like'}{course === 'dbms' && openOnly ? ' and Open questions only' : ''} always use{course === 'dbms' && openOnly ? '' : 's'} all topics.
+          {course === 'dbms' ? 'For example, only the lectures from Lecture 9 on.' : 'For example, only the chapters you want to repeat.'} Your choice applies to Quick check and Standard; {course === 'dm' && real ? 'Exam level and Harder than the exam' : real && course === 'dbms' ? 'Exam format' : 'Exam-like'}{course === 'dbms' && openOnly ? ' and Open questions only' : ''} always use{course === 'dbms' && openOnly ? '' : course === 'dm' && real ? '' : 's'} all topics.
         </p>
       </div>
       {chosen.length === 0 && <p className="mk-warn" role="alert" data-testid="topics-none">Choose at least one topic for Quick check and Standard.</p>}
@@ -87,7 +98,20 @@ export function MockStart({ course, bank, onPreset, onExam }: { course: string; 
       )}
       <h2 className="mk-step mk-step2">2. Pick a paper</h2>
       <div className="mk-presets">
-        {PRESET_IDS.map((id) => {
+        {PRESET_IDS.flatMap((id) => {
+          if (id === 'exam' && course === 'dm' && real)
+            return dmCards.map((c) => (
+              <button key={c.id} type="button" className="mk-preset" data-testid={c.hard ? 'preset-exam-hard' : 'preset-exam'} data-exam={c.id} disabled={!c.ok} onClick={() => start('exam', c.hard)}>
+                <b>{c.title}</b>
+                <span>{PRESET_COUNT.exam} questions</span>
+                <span className="mk-muted">{c.line}</span>
+                <span className="mk-muted">The real format: 45 minutes, out of 20, a wrong answer costs a quarter of a right one. All topics.</span>
+                {!c.ok && <span className="mk-note" data-testid={`${c.hard ? 'preset-exam-hard' : 'preset-exam'}-off`}>Cannot build this paper: the bank has too few questions of the levels it needs.</span>}
+                {choice.preset === id && !!choice.hard === c.hard && <span className="mk-preset-last">Your last choice</span>}
+                <span className="mk-preset-go">Start</span>
+              </button>
+            ))
+          return [(() => {
           const n = id === 'exam' && real ? (course === 'dbms' && formatExam ? sizeOf(formatExam) : PRESET_COUNT.exam) : presetSize(units, id, chosen)
           const off = id !== 'exam' && n === 0
           if (id === 'exam' && formatExam)
@@ -118,6 +142,7 @@ export function MockStart({ course, bank, onPreset, onExam }: { course: string; 
               <span className="mk-preset-go">Start</span>
             </button>
           )
+          })()]
         })}
         {course === 'dbms' && openOnly && (
           <button type="button" className="mk-preset" data-testid="preset-open" onClick={() => onExam(openOnly)}>

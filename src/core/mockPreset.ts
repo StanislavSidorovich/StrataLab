@@ -10,6 +10,15 @@ export const PRESET_IDS: readonly PresetId[] = ['quick', 'standard', 'exam']
 
 /** The exam of the Data Mining bank that is the real format: "Exam-like" for that course is this exam, not a preset paper. */
 export const DM_REAL_EXAM = 'dm-2026'
+/** The same format drawn at the level of past exams (at most 4 Exam+ questions of 30); `DM_REAL_EXAM` is the harder paper. */
+export const DM_EXAM_LEVEL = 'dm-exam-level'
+
+/** The honest line under the score of the two Data Mining exam-format papers; no prediction of the real grade. */
+export function dmLevelNote(examId: string): string | null {
+  if (examId === DM_EXAM_LEVEL) return 'Similar difficulty to past exams.'
+  if (examId === DM_REAL_EXAM) return 'This paper is harder than past exams, so expect a higher mark on the real one.'
+  return null
+}
 
 export const PRESET_COUNT: Record<PresetId, number> = { quick: 10, standard: 20, exam: 30 }
 export const PRESET_TITLE: Record<PresetId, string> = { quick: 'Quick check', standard: 'Standard', exam: 'Exam-like' }
@@ -176,6 +185,8 @@ export interface MockChoice {
   /** the timer of "Standard" */
   timer: boolean
   preset: PresetId | null
+  /** Data Mining: the last exam-format card was the harder paper */
+  hard?: boolean
   /** DBMS Exam format: how many open questions (2, 3 or 4) */
   open?: number
 }
@@ -190,6 +201,7 @@ export function parseChoice(text: string | null): MockChoice {
       units: Array.isArray(v.units) ? v.units.filter((u): u is string => typeof u === 'string') : null,
       timer: v.timer !== false,
       preset: PRESET_IDS.includes(v.preset as PresetId) ? (v.preset as PresetId) : null,
+      ...(v.hard === true && { hard: true }),
       ...(v.open !== undefined && { open: parseOpenCount(v.open) }),
     }
   } catch {

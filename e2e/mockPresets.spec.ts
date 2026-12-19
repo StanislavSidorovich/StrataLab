@@ -41,7 +41,7 @@ for (const course of ['dbms', 'dm']) {
       await page.getByTestId(preset === 'exam' && course === 'dbms' ? 'preset-exam-start' : `preset-${preset}`).click()
       await expect(chips(page)).toHaveCount(n)
       // "Exam-like" (DM) and "Exam format" (DBMS) are exams of the bank
-      await expect(page).toHaveURL(new RegExp(preset === 'exam' ? `#mock=${course}&exam=${course === 'dm' ? 'dm-2026' : 'dbms-exam-format'}&seed=\\d+$` : `#mock=${course}&preset=${preset}&seed=\\d+$`))
+      await expect(page).toHaveURL(new RegExp(preset === 'exam' ? `#mock=${course}&exam=${course === 'dm' ? 'dm-exam-level' : 'dbms-exam-format'}&seed=\\d+$` : `#mock=${course}&preset=${preset}&seed=\\d+$`))
       if (minutes) await expect(page.getByTestId('mock-timer')).toContainText(new RegExp(`${minutes - 1}:\\d\\d|${minutes}:00`))
       else await expect(page.getByTestId('mock-timer')).toHaveCount(0)
       await submit(page)
@@ -104,9 +104,9 @@ test('phone 375: the three choices stack and nothing is wider than the screen', 
   for (const course of ['dbms', 'dm']) {
     await page.goto(`/#mock=${course}`)
     await page.getByTestId('mock-start').waitFor()
-    const boxes = await Promise.all(['quick', 'standard', 'exam'].map((p) => page.getByTestId(`preset-${p}`).boundingBox()))
-    expect(boxes[1]!.y).toBeGreaterThan(boxes[0]!.y + boxes[0]!.height)
-    expect(boxes[2]!.y).toBeGreaterThan(boxes[1]!.y + boxes[1]!.height)
+    const ids = course === 'dm' ? ['quick', 'standard', 'exam', 'exam-hard'] : ['quick', 'standard', 'exam']
+    const boxes = await Promise.all(ids.map((p) => page.getByTestId(`preset-${p}`).boundingBox()))
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.y).toBeGreaterThan(boxes[i - 1]!.y + boxes[i - 1]!.height)
     await page.getByTestId('topics-choose').click()
     expect(await page.evaluate(() => document.querySelector('.mk-root')!.scrollWidth)).toBeLessThanOrEqual(375)
     await page.getByTestId('topics-choose').click()

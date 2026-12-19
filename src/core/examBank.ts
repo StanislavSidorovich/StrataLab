@@ -78,6 +78,8 @@ export interface DrawGroup {
   byWeight?: boolean
   /** true: only questions with a figure; false: only those without; left out: both */
   figure?: boolean
+  /** only questions of these levels (`["basic","core"]`); left out: every level */
+  levels?: QuestionLevel[]
 }
 
 export interface BankExam {
@@ -277,9 +279,24 @@ export function checkBank(raw: unknown, isPublic: boolean, siblings: ExamBank[] 
       if (!(typeof g.points === 'number' && g.points > 0)) ge('points must be a number above 0.')
       for (const t of Array.isArray(g.topics) ? g.topics : []) if (!topics.has(String(t))) ge(`unknown topic "${String(t)}".`)
       if (g.figure !== undefined && typeof g.figure !== 'boolean') ge('figure must be true or false.')
+      if (g.levels !== undefined && !(Array.isArray(g.levels) && g.levels.length > 0 && g.levels.every((l) => LEVELS.includes(String(l))) && new Set(g.levels).size === g.levels.length)) ge('levels must be a list of basic, core and exam, each at most once.')
       if (g.byWeight && !(raw.topics as BankTopic[]).some((t) => typeof t.weight === 'number')) warn(`exam ${id}: byWeight, but no topic has a weight: they count equal.`)
     }
     if (bad) continue
+    // a group asks for more than the bank holds of its kind, figure and levels: say which group and what it lacks
+    const partOf = new Map(bank.topics.map((t) => [t.id, t.part] as const))
+    for (const [k, g] of (x.draw as unknown as DrawGroup[]).entries()) {
+      const have = bank.questions.filter(
+        (q) =>
+          q.kind === g.kind &&
+          (!g.topics?.length || g.topics.includes(q.topic)) &&
+          (!g.lessons?.length || (q.lesson !== undefined && g.lessons.includes(q.lesson))) &&
+          (!g.parts?.length || g.parts.includes(partOf.get(q.topic) ?? '')) &&
+          (g.figure === undefined || !!q.figure === g.figure) &&
+          (!g.levels?.length || g.levels.includes(q.level)),
+      ).length
+      if (have < g.count) e(`draw[${k}] asks for ${g.count} ${g.kind} question${g.count === 1 ? '' : 's'}${g.levels?.length ? ` of level ${g.levels.join(' or ')}` : ''}${g.figure === undefined ? '' : g.figure ? ' with a figure' : ' without a figure'}, but the bank has only ${have}.`)
+    }
     const paper = drawPaper(bank, x as unknown as BankExam, ((x.seeds as number[] | undefined) ?? [1])[0] ?? 1)
     if (paper.short > 0) e(`the draw asks for ${paper.short} more question${paper.short === 1 ? '' : 's'} than the filters leave (${paper.items.length} drawn).`)
   }
@@ -458,7 +475,8 @@ export function drawPaper(bank: ExamBank, exam: BankExam, seed: number): Paper {
         (!g.topics?.length || g.topics.includes(q.topic)) &&
         (!g.lessons?.length || (q.lesson !== undefined && g.lessons.includes(q.lesson))) &&
         (!g.parts?.length || g.parts.includes(part.get(q.topic) ?? '')) &&
-        (g.figure === undefined || !!q.figure === g.figure),
+        (g.figure === undefined || !!q.figure === g.figure) &&
+        (!g.levels?.length || g.levels.includes(q.level)),
     )
     let picked: BankQuestion[]
     if (g.byWeight) {
