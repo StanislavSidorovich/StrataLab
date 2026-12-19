@@ -27,7 +27,7 @@ import { mockHash, type MockRoute } from '../core/mockLink'
 import { CLASS_REVIEW, classSectionOf, isClassExam, partTitleOf, sectionOfExam, sectionPageHash, sectionReviewLinks, withSectionTests } from '../core/sectionTest'
 import { classHash } from '../core/classLesson'
 import { classOrigin } from './classOrigin'
-import { presetExam, parsePresetExamId, PRESET_COUNT } from '../core/mockPreset'
+import { dmLevelNote, presetExam, parsePresetExamId, PRESET_COUNT } from '../core/mockPreset'
 import { aiCheckText, DBMS_FORMAT_EXAM, DEFAULT_OPEN, formatTotal, withExamFormat, withOpenCount } from '../core/dbmsExamFormat'
 import { slideRefs } from '../core/slideRefs'
 import { MockStart } from './MockStart'
@@ -738,6 +738,7 @@ function ResultView(p: {
   const review = reviewTopics(result.items)
   const used = a.submittedAt ? Math.max(0, a.submittedAt - a.startedAt) : 0
   const fmt = formatTotal(result, (id) => qOf.get(id)?.kind)
+  const levelNote = p.course === 'dm' ? dmLevelNote(exam.id) : null
   return (
     <div className="mk-result" data-testid="mock-result" tabIndex={-1}>
       <div className="mk-card mk-score">
@@ -748,6 +749,7 @@ function ResultView(p: {
           {exam.penalty ? ` · a wrong answer costs ${showPoints(exam.penalty * 100)}% of its points` : ''}
           {result.total < 0 ? ' · the total is below 0 because of the penalty; the best score keeps 0' : ''}
         </p>
+        {levelNote && !a.picks && <p className="mk-muted" data-testid="mock-level-note">{levelNote}</p>}
         {fmt && fmt.openMax > 0 && (
           <dl className="mk-format" data-testid="mock-format-total">
             <div><dt>Pick-one questions <span className="mk-muted">(Lab graded)</span></dt><dd>{showPoints(fmt.mcq)} / {showPoints(fmt.mcqMax)}</dd></div>
