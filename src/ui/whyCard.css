@@ -4,7 +4,8 @@
 .why-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 10px; }
 .why-icon { flex: none; color: var(--accent); }
 .why-title { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-weight: 700; line-height: 1.3; }
-.why-toggle { flex: none; padding: 2px 8px; gap: 4px; }
+/* .btn.why-toggle: two classes so the global .btn padding never wins, whatever order the build puts the CSS chunks in */
+.btn.why-toggle { flex: none; padding: 2px 8px; gap: 4px; }
 .why-body { display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; }
 .why-p { margin: 0; font-size: 13.5px; line-height: 1.5; }
 .why-p-folded { padding: 0 10px 8px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
