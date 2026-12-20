@@ -33,7 +33,7 @@ test('the menu item opens the project home: head and stages first, a second clic
   await item.click()
   await expect(page).toHaveURL(/#project=dm$/)
   await expect(page.getByTestId('project-home')).toBeVisible()
-  await expect(page.getByTestId('project-question')).toContainText('Which groups of students are there')
+  await expect(page.getByTestId('project-question')).toContainText('Which groups of customers are there')
   await expect(page.getByTestId('project-strip')).toContainText('what we get')
   await expect(page.getByTestId('project-stage-list').locator('a')).toHaveCount(6)
   // the rail shows the project's own structure (v0.163.0); the theory chapters are one click away behind "Topics"

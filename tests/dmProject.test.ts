@@ -10,7 +10,7 @@ import type { Table } from 'apache-arrow'
 import { loadPyodide, type PyodideInterface } from 'pyodide'
 import { compareResults } from '../src/core/check'
 import { readCodeBook, type DmCodeFile } from '../src/core/dmCode'
-import { PROJECT_IDS, PROJECT_STAGES, PROJECT_TABLES, projectNotebookCells, tableInfo, tablesRead, withNotes } from '../src/core/dmProject'
+import { PROJECT_IDS, PROJECT_RAW, PROJECT_STAGES, PROJECT_TABLES, projectNotebookCells, tableInfo, tablesRead, withNotes } from '../src/core/dmProject'
 import { courseFromHash, courseHash } from '../src/core/courseLink'
 import { toNotebook } from '../src/core/ipynb'
 import { notesFit } from '../src/core/annotated'
@@ -55,11 +55,33 @@ describe('Whole project: the files', () => {
   it('lets a stage start from its ready table: the cells read only tables that table family has', () => {
     for (const s of book.sections) {
       const stage = PROJECT_STAGES.find((x) => `code-${x.id}` === s.id)!
-      const ok = new Set([...stage.start, 'students'])
-      // an example may also make the ready table the next stage starts from (`students_clean = clean`)
+      const ok = new Set([...stage.start, PROJECT_RAW])
+      // an example may also make the ready table the next stage starts from (`customers_clean = clean`)
       for (const e of examplesOf(s)) for (const n of tablesRead(e.code)) expect(ok.has(n) || new RegExp(`^${n}\\s*=`, 'm').test(e.code), `${e.id} reads ${n}`).toBe(true)
       for (const t of tasksOf(s)) for (const n of tablesRead(t.solution)) expect(ok.has(n), `${t.id} reads ${n}`).toBe(true)
     }
+  })
+})
+
+describe('Whole project: the numbers the page quotes', () => {
+  const rows = csvRows('customers_labeled')
+  const col = (name: string) => rows.slice(1).map((r) => r[rows[0].indexOf(name)])
+  const sizes = (name: string) => Object.entries(col(name).reduce<Record<string, number>>((a, v) => ({ ...a, [v]: (a[v] ?? 0) + 1 }), {})).sort(([a], [b]) => Number(a) - Number(b)).map(([, n]) => n)
+  const text = JSON.stringify(book.sections)
+  it('k-means, Ward and DBSCAN groups are the sizes the tasks and the answer say', () => {
+    expect(sizes('label_km')).toEqual([83, 221, 136])
+    expect(sizes('label_ward')).toEqual([200, 119, 121])
+    for (const n of ['83, 221 and 136', '200, 119 and 121', '423 customers', '17 noise']) expect(text, n).toContain(n)
+  })
+  it('DBSCAN with the project radius is neither all noise nor one blob with no outsiders', () => {
+    const noise = col('label_db').filter((v) => v === '-1').length
+    expect(noise).toBeGreaterThan(0)
+    expect(noise).toBeLessThan(rows.length * 0.1)
+    expect(new Set(col('label_db')).size).toBeGreaterThanOrEqual(2)
+  })
+  it('the old student files of the project are gone and nothing in the chapter names students', () => {
+    for (const f of ['students_clean.csv', 'X_scaled.csv', 'students_labeled.csv']) expect(existsSync(join('public/datasets/dm/project', f)), f).toBe(false)
+    expect(text.toLowerCase()).not.toContain('student')
   })
 })
 
@@ -75,7 +97,7 @@ describe('Whole project: the address', () => {
 
 describe('Whole project: the notebook', () => {
   const sections = book.sections
-  const mine = { 'dm-proj-clean-02': 'students.drop_duplicates().shape[0]', 'dm-proj-kmeans-04': 'from sklearn.cluster import KMeans\nX_scaled.shape' }
+  const mine = { 'dm-proj-clean-02': 'customers.drop_duplicates().shape[0]', 'dm-proj-kmeans-04': 'from sklearn.cluster import KMeans\nX_scaled.shape' }
   it('is the worked path alone when nothing is solved', () => {
     const cells = projectNotebookCells(sections, {})
     expect(cells[0].kind).toBe('markdown')
@@ -88,7 +110,7 @@ describe('Whole project: the notebook', () => {
     const at = cells.findIndex((c) => c.source.startsWith('## Your own solutions'))
     expect(at).toBeGreaterThan(0)
     const after = cells.slice(at)
-    expect(after.filter((c) => c.kind === 'code').map((c) => c.source)).toEqual([mine['dm-proj-clean-02'], `X_scaled = pd.read_csv(BASE + 'datasets/dm/project/X_scaled.csv')\n\n${mine['dm-proj-kmeans-04']}`])
+    expect(after.filter((c) => c.kind === 'code').map((c) => c.source)).toEqual([mine['dm-proj-clean-02'], `X_scaled = pd.read_csv(BASE + 'datasets/dm/project/customers_scaled.csv')\n\n${mine['dm-proj-kmeans-04']}`])
   })
   it('reads the public paths, has no Lab setup cell, and is a valid notebook', () => {
     const json = toNotebook({ cells: projectNotebookCells(sections, mine), runs: [], datasets: [], setup: false })
@@ -96,7 +118,8 @@ describe('Whole project: the notebook', () => {
     expect(nb.nbformat).toBe(4)
     expect(json).not.toContain('quaera-lab-setup')
     expect(json).toContain("BASE = 'https://lab.quaera.app/'")
-    expect(json).toContain('datasets/dm/student_por_study.csv')
+    expect(json).toContain('datasets/dm/project/customers_raw.csv')
+    expect(json).not.toContain('student')
     expect(json).not.toContain('lab.table')
   })
   it('turns notes into trailing comments, line for line', () => {
@@ -189,22 +212,22 @@ describe.skipIf(!HAS)('Whole project: every cell runs', () => {
       })
     }
   }
-  it('the clean example makes students_clean.csv', () => same('clean', 'dm-proj-clean-ex1', 'students_clean'), 120_000)
-  it('the scale example makes X_scaled.csv', () => same('scale', 'dm-proj-scale-ex1', 'X_scaled'), 120_000)
-  it('the k-means / Ward examples make label_km and label_ward of students_labeled.csv', async () => {
+  it('the clean example makes customers_clean.csv', () => same('clean', 'dm-proj-clean-ex1', 'customers_clean'), 120_000)
+  it('the scale example makes customers_scaled.csv', () => same('scale', 'dm-proj-scale-ex1', 'X_scaled'), 120_000)
+  it('the k-means / Ward examples make label_km and label_ward of customers_labeled.csv', async () => {
     const ex = examplesOf(book.sections.find((s) => s.id === 'code-kmeans')!).find((e) => e.id === 'dm-proj-kmeans-ex2')!
     const r = await cell(`${ex.code}\npd.DataFrame({'label_km': label_km, 'label_ward': label_ward})`)
     expect(r.error).toBeNull()
-    const want = csvRows('students_labeled')
+    const want = csvRows('customers_labeled')
     const km = want[0].indexOf('label_km')
     const ward = want[0].indexOf('label_ward')
     expect(r.rows!.rows.map((x) => [String(x[0]), String(x[1])])).toEqual(want.slice(1).map((x) => [x[km], x[ward]]))
   }, 120_000)
-  it('the DBSCAN example makes label_db of students_labeled.csv', async () => {
+  it('the DBSCAN example makes label_db of customers_labeled.csv', async () => {
     const ex = examplesOf(book.sections.find((s) => s.id === 'code-alt')!).find((e) => e.id === 'dm-proj-alt-ex2')!
     const r = await cell(`${ex.code}\npd.DataFrame({'label_db': label_db})`)
     expect(r.error).toBeNull()
-    const want = csvRows('students_labeled')
+    const want = csvRows('customers_labeled')
     const db = want[0].indexOf('label_db')
     expect(r.rows!.rows.map((x) => String(x[0]))).toEqual(want.slice(1).map((x) => x[db]))
   }, 120_000)

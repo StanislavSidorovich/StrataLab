@@ -6,46 +6,46 @@
    {
     "kind": "note",
     "topic": "Why look first",
-    "text": "Before you change a single value, look at the table: how many rows and columns, what is odd, what is skewed. Everything you find here becomes a job for the next stage. Your question for the whole project: which groups of students are there, and which of them need support? Each row of `students` is one student of a Portuguese school (grades `G1`, `G2`, `G3` out of 20, study time, absences, going out, alcohol). The table is the UCI Student Performance data, adapted: it has 2 duplicate rows, a few `?` and a few gaps on purpose, so there is something to clean."
+    "text": "Before you change a single value, look at the table: how many rows and columns, what is odd, what is skewed. Everything you find here becomes a job for the next stage. Your question for the whole project: which groups of customers are there, and what service does each need? Each row of `customers` is one customer of a wholesale distributor in Portugal: the annual spend (in monetary units) on six kinds of product (`Fresh`, `Milk`, `Grocery`, `Frozen`, `Detergents_Paper` for cleaning goods and paper, `Delicassen` for delicatessen), the `Channel` (Horeca, meaning hotels, restaurants and cafes, or Retail) and the `Region` (Lisbon, Oporto, Other). The table is the UCI Wholesale customers data, adapted: it has 2 duplicate rows, a few `?` and a few gaps on purpose, so there is something to clean."
    },
    {
     "kind": "example",
     "id": "dm-proj-explore-ex1",
     "title": "First audit of the raw table",
-    "code": "import matplotlib.pyplot as plt\nimport seaborn as sns\nprint(students.shape)\nprint('exact duplicates:', students.duplicated().sum())\nquestion_marks = (students == '?').sum()\nprint('cells with ?:', question_marks[question_marks > 0].to_dict())\ngaps = students.isna().sum()\nprint('real gaps:', gaps[gaps > 0].to_dict())\nprint('skew of absences:', students['absences'].skew().round(2))\nfig, axes = plt.subplots(1, 2, figsize=(10, 4))\nsns.histplot(data=students, x='G3', bins=20, ax=axes[0])\nsns.boxplot(data=students, x='absences', ax=axes[1])\nplt.tight_layout()\npd.Series({'rows': len(students), 'duplicates': int(students.duplicated().sum()), 'question_marks': int(question_marks.sum()), 'gaps': int(gaps.sum())})",
+    "code": "import matplotlib.pyplot as plt\nimport seaborn as sns\nprint(customers.shape)\nprint('exact duplicates:', customers.duplicated().sum())\nquestion_marks = (customers == '?').sum()\nprint('cells with ?:', question_marks[question_marks > 0].to_dict())\ngaps = customers.isna().sum()\nprint('real gaps:', gaps[gaps > 0].to_dict())\nprint('skew of Milk:', customers['Milk'].skew().round(2))\nfig, axes = plt.subplots(1, 2, figsize=(10, 4))\nsns.histplot(data=customers, x='Milk', bins=30, ax=axes[0])\nsns.boxplot(data=customers, x='Milk', ax=axes[1])\nplt.tight_layout()\npd.Series({'rows': len(customers), 'duplicates': int(customers.duplicated().sum()), 'question_marks': int(question_marks.sum()), 'gaps': int(gaps.sum())})",
     "notes": [
      "Charts come from matplotlib.",
      "seaborn draws statistical charts on top of it.",
-     "Rows and columns: (651, 33). `shape` is not a method, no brackets.",
+     "Rows and columns: (442, 8). `shape` is not a method, no brackets.",
      "`duplicated()` marks a row that repeats an earlier one; summing the True values counts them.",
      "A `?` is just text to pandas, not a missing value. Count it per column.",
      "Keep only the columns where the count is above 0.",
      "`isna()` finds real missing values (NaN).",
      "Again only the columns that have any.",
-     "Skew above 1 means a long tail on the right: a few students with many absences.",
+     "Skew above 1 means a long tail on the right: a few customers who buy a great deal of milk.",
      "One figure, two charts side by side.",
-     "Histogram of the final grade: how the grades are spread.",
-     "Boxplot of absences: dots far to the right are outliers (extreme values).",
+     "Histogram of the yearly Milk spend: most customers sit at the left edge.",
+     "Boxplot of Milk: dots far to the right are outliers (extreme values).",
      "Stops the two charts overlapping.",
      "The last line is the answer the page shows as a table: the to-do list of stage 2."
     ],
-    "sees": "Two charts, then a small table: 651 rows, 2 duplicates, 3 cells with `?`, 18 gaps. That is the list of jobs for stage 2."
+    "sees": "Two charts, then a small table: 442 rows, 2 duplicates, 3 cells with `?`, 18 gaps. That is the list of jobs for stage 2. The histogram of Milk is one tall bar at the left and a long thin tail: remember it for stage 3."
    },
    {
     "kind": "task",
     "id": "dm-proj-explore-01",
     "title": "Count the exact duplicates",
     "level": "basic",
-    "question": "Return the number of rows of `students` that exactly repeat an earlier row.",
+    "question": "Return the number of rows of `customers` that exactly repeat an earlier row.",
     "ordered": false,
     "hints": [
      "`duplicated()` gives True for every row that repeats an earlier one.",
      "Add up the True values with `.sum()`.",
-     "students.duplicated().sum()"
+     "customers.duplicated().sum()"
     ],
-    "solution": "students.duplicated().sum()",
-    "why": "Always count duplicates before anything else: a repeated student would be counted twice by every method that follows. Here there are 2.",
-    "start": "students.duplicated()",
+    "solution": "customers.duplicated().sum()",
+    "why": "Always count duplicates before anything else: a repeated customer would be counted twice by every method that follows. Here there are 2.",
+    "start": "customers.duplicated()",
     "trap": "returns a column, not a count"
    },
    {
@@ -58,29 +58,29 @@
     "hints": [
      "Count, not list.",
      "One call marks, one call adds up.",
-     "students.duplicated().sum()"
+     "customers.duplicated().sum()"
     ],
     "solution": "",
     "choice": [
      {
       "right": true,
       "why": "duplicated() marks each repeated row, sum() counts them: 2.",
-      "code": "students.duplicated().sum()"
+      "code": "customers.duplicated().sum()"
      },
      {
       "right": false,
-      "why": "This is a True/False value per row (651 of them), not a count.",
-      "code": "students.duplicated()"
+      "why": "This is a True/False value per row (442 of them), not a count.",
+      "code": "customers.duplicated()"
      },
      {
       "right": false,
-      "why": "This is the shape after removing the copies: (649, 33), not how many there were.",
-      "code": "students.drop_duplicates().shape"
+      "why": "This is the shape after removing the copies: (440, 8), not how many there were.",
+      "code": "customers.drop_duplicates().shape"
      },
      {
       "right": false,
       "why": "This counts distinct values per column, not repeated rows.",
-      "code": "students.nunique()"
+      "code": "customers.nunique()"
      }
     ],
     "why": "The count is what goes in the to-do list; the True/False column is only a step towards it."
@@ -88,18 +88,18 @@
    {
     "kind": "task",
     "id": "dm-proj-explore-03",
-    "title": "Count the \"?\" in Mjob",
+    "title": "Count the \"?\" in Region",
     "level": "basic",
-    "question": "How many cells of the column `Mjob` (the mother's job) hold the text `?`?",
+    "question": "How many cells of the column `Region` hold the text `?`?",
     "ordered": false,
     "hints": [
      "Compare the column with the text `'?'`: you get True/False per row.",
-     "Fill the gap with the text `'?'` and sum.",
-     "(students['Mjob'] == '?').sum()"
+     "Add the True values up with `.sum()`.",
+     "(customers['Region'] == '?').sum()"
     ],
-    "solution": "(students['Mjob'] == '?').sum()",
-    "why": "A `?` is a real text value to pandas, so `isna()` does not see it. You find it by comparing with the text itself. There are 3 in `Mjob`.",
-    "start": "(students['Mjob'] == ____).sum()"
+    "solution": "(customers['Region'] == '?').sum()",
+    "why": "A `?` is a real text value to pandas, so `isna()` does not see it. You find it by comparing with the text itself. There are 3 in `Region`.",
+    "start": "(customers['Region'] == ____).sum()"
    },
    {
     "kind": "task",
@@ -111,42 +111,42 @@
     "hints": [
      "`isna().sum()` counts the gaps per column.",
      "Keep the counts above 0, then `sort_values(ascending=False)`.",
-     "gaps = students.isna().sum()\ngaps[gaps > 0].sort_values(ascending=False)"
+     "gaps = customers.isna().sum()\ngaps[gaps > 0].sort_values(ascending=False)"
     ],
-    "solution": "gaps = students.isna().sum()\ngaps[gaps > 0].sort_values(ascending=False)",
-    "why": "Three columns have gaps: `absences` (7), `studytime` (6) and `Mjob` (5, plus 3 `?` that are not counted yet). Filtering out the zeros keeps the list readable."
+    "solution": "gaps = customers.isna().sum()\ngaps[gaps > 0].sort_values(ascending=False)",
+    "why": "Three columns have gaps: `Detergents_Paper` (7), `Frozen` (6) and `Region` (5, plus 3 `?` that are not counted yet). Filtering out the zeros keeps the list readable."
    },
    {
     "kind": "task",
     "id": "dm-proj-explore-05",
-    "title": "How many students miss school a lot?",
+    "title": "How many customers buy a lot of milk?",
     "level": "core",
-    "question": "Return the number of students with MORE than 10 absences.",
+    "question": "Return the number of customers with MORE than 20000 spent on `Milk`.",
     "ordered": false,
     "hints": [
-     "A comparison gives True/False per student; you want to count the True.",
+     "A comparison gives True/False per customer; you want to count the True.",
      "Sum the comparison; do not select the rows.",
-     "(students['absences'] > 10).sum()"
+     "(customers['Milk'] > 20000).sum()"
     ],
-    "solution": "(students['absences'] > 10).sum()",
-    "why": "This is the tail the boxplot shows: 48 students with more than 10 absences in a table where the median is 2. Remember it in stage 3: such a long tail changes how you scale.",
-    "start": "students[students['absences'] > 10]",
+    "solution": "(customers['Milk'] > 20000).sum()",
+    "why": "This is the tail the boxplot shows: 20 customers (4.5%) spend more than 20,000 on Milk in a table where the median is about 3,600. Remember it in stage 3: such a long tail changes how you scale.",
+    "start": "customers[customers['Milk'] > 20000]",
     "trap": "selects the rows, does not count"
    },
    {
     "kind": "task",
     "id": "dm-proj-explore-06",
-    "title": "How skewed is absences?",
+    "title": "How skewed is Delicassen?",
     "level": "core",
-    "question": "Return the skew of `absences`, rounded to 2 decimals.",
+    "question": "Return the skew of `Delicassen`, rounded to 2 decimals.",
     "ordered": false,
     "hints": [
      "pandas has a method for skew.",
-     "`students['absences'].skew()`, then round.",
-     "students['absences'].skew().round(2)"
+     "`customers['Delicassen'].skew()`, then round.",
+     "customers['Delicassen'].skew().round(2)"
     ],
-    "solution": "students['absences'].skew().round(2)",
-    "why": "A skew above 1 says: a long right tail. 2.04 here, so a few students pull the mean (3.7) far above the median (2). That is why stage 2 fills gaps with the median, not the mean."
+    "solution": "customers['Delicassen'].skew().round(2)",
+    "why": "A skew above 1 says: a long right tail. 11.17 here, so a handful of customers pull the mean (about 1,522) far above the median (966). That is why stage 2 fills gaps with the median, not the mean, and stage 3 takes logs."
    }
   ]
  },
@@ -157,16 +157,16 @@
    {
     "kind": "note",
     "topic": "Why clean",
-    "text": "Clustering measures distances between students. A repeated student counts twice, a `?` cannot be put into a distance, a gap makes the calculation fail. So: drop the copies, turn `?` into a real gap (`NaN`, \"not a number\", pandas' sign for missing), then fill the gaps. Fork 1: drop or fill? `dropna()` throws away every row that has any gap: here 21 of 649 students (3%) would go. Filling keeps all 649, using the median for numbers (it ignores extreme values, see `absences`) and the mode (the most frequent value) for text. This project fills; the other path is shown in stage 6.",
+    "text": "Clustering measures distances between customers. A repeated customer counts twice, a `?` cannot be put into a distance, a gap makes the calculation fail. So: drop the copies, turn `?` into a real gap (`NaN`, \"not a number\", pandas' sign for missing), then fill the gaps. Fork 1: drop or fill? `dropna()` throws away every row that has any gap: here 21 of 440 customers (5%) would go. Filling keeps all 440, using the median for numbers (it ignores extreme values, see the long tails of stage 1) and the mode (the most frequent value) for text. This project fills; the other path is shown in stage 6.",
     "trap": "dropna() silently loses rows"
    },
    {
     "kind": "example",
     "id": "dm-proj-clean-ex1",
-    "title": "Clean the table: students → students_clean",
-    "code": "clean = students.drop_duplicates().reset_index(drop=True)\nclean = clean.replace('?', np.nan)\nrows_if_drop = len(clean.dropna())\nnum_cols = clean.select_dtypes(include='number').columns\nclean[num_cols] = clean[num_cols].fillna(clean[num_cols].median())\nfor col in clean.select_dtypes(exclude='number').columns:\n    clean[col] = clean[col].fillna(clean[col].mode().iloc[0])\nstudents_clean = clean\npd.Series({'rows': len(students_clean), 'rows_if_dropna': rows_if_drop, 'gaps_left': int(students_clean.isna().sum().sum())})",
+    "title": "Clean the table: customers → customers_clean",
+    "code": "clean = customers.drop_duplicates().reset_index(drop=True)\nclean = clean.replace('?', np.nan)\nrows_if_drop = len(clean.dropna())\nnum_cols = clean.select_dtypes(include='number').columns\nclean[num_cols] = clean[num_cols].fillna(clean[num_cols].median())\nfor col in clean.select_dtypes(exclude='number').columns:\n    clean[col] = clean[col].fillna(clean[col].mode().iloc[0])\ncustomers_clean = clean\npd.Series({'rows': len(customers_clean), 'rows_if_dropna': rows_if_drop, 'gaps_left': int(customers_clean.isna().sum().sum())})",
     "notes": [
-     "Drop exact repeats (651 → 649) and renumber the rows from 0.",
+     "Drop exact repeats (442 → 440) and renumber the rows from 0.",
      "Make `?` a real missing value. Not the text 'NaN'!",
      "Fork 1: how many rows would dropna() keep? We only look.",
      "The numeric columns, found by type.",
@@ -174,9 +174,9 @@
      "Now the text columns, one by one.",
      "`mode()` is a list of the most frequent values; `.iloc[0]` takes the first one.",
      "From here on the project uses this name.",
-     "The check: 649 rows, 628 if we had dropped, 0 gaps left."
+     "The check: 440 rows, 419 if we had dropped, 0 gaps left."
     ],
-    "sees": "649 rows kept (628 would have stayed with dropna), 0 gaps left. `students_clean` is the table stage 3 starts from."
+    "sees": "440 rows kept (419 would have stayed with dropna), 0 gaps left. `customers_clean` is the table stage 3 starts from."
    },
    {
     "kind": "task",
@@ -221,16 +221,16 @@
     "id": "dm-proj-clean-02",
     "title": "Drop the duplicates",
     "level": "basic",
-    "question": "Return how many rows `students` has once the exact duplicates are dropped.",
+    "question": "Return how many rows `customers` has once the exact duplicates are dropped.",
     "ordered": false,
     "hints": [
      "A method removes repeated rows and gives a new table.",
      "Then ask the new table for its number of rows.",
-     "students.drop_duplicates().shape[0]"
+     "customers.drop_duplicates().shape[0]"
     ],
-    "solution": "students.drop_duplicates().shape[0]",
-    "why": "651 minus 2 copies leaves 649 students: the real number of students in the study.",
-    "start": "students.____().shape[0]"
+    "solution": "customers.drop_duplicates().shape[0]",
+    "why": "442 minus 2 copies leaves 440 customers: the real number of customers in the data.",
+    "start": "customers.____().shape[0]"
    },
    {
     "kind": "task",
@@ -242,43 +242,43 @@
     "hints": [
      "Do the two cleaning steps first, then `dropna()`.",
      "The answer is the number of rows left.",
-     "students.drop_duplicates().replace('?', np.nan).dropna().shape[0]"
+     "customers.drop_duplicates().replace('?', np.nan).dropna().shape[0]"
     ],
-    "solution": "students.drop_duplicates().replace('?', np.nan).dropna().shape[0]",
-    "why": "628 of 649: dropping loses 21 students (3%). That looks small, but they are not random students: the gaps sit in `absences` and `studytime`, the very columns we cluster on.",
+    "solution": "customers.drop_duplicates().replace('?', np.nan).dropna().shape[0]",
+    "why": "419 of 440: dropping loses 21 customers (5%). That sounds small, but 13 of the 18 gaps sit in the spend columns `Frozen` and `Detergents_Paper`, the very columns we cluster on, so a customer is lost exactly where the data is incomplete.",
     "trap": "order: replace before dropna"
    },
    {
     "kind": "task",
     "id": "dm-proj-clean-04",
-    "title": "Fill studytime with the median",
+    "title": "Fill Frozen with the median",
     "level": "core",
-    "question": "Fill the gaps of `studytime` (a level from 1 to 4) with its MEDIAN and return how many students are at each level, ordered by level.",
-    "ordered": true,
+    "question": "Fill the gaps of `Frozen` (annual spend on frozen food) with its MEDIAN and return the average `Frozen` spend of the 440 customers afterwards, rounded to 0 decimals.",
+    "ordered": false,
     "hints": [
-     "`studytime` takes the levels 1 to 4; a fill value must be one of them.",
-     "The median of a level column is a level; the mean (1.93) is not.",
-     "students['studytime'].fillna(students['studytime'].median()).value_counts().sort_index()"
+     "A fill value for a skewed column should ignore the extremes.",
+     "The median of Frozen is 1526; the mean is about 3051, pulled up by a few big spenders.",
+     "c = customers.drop_duplicates()\nc['Frozen'].fillna(c['Frozen'].median()).mean().round(0)"
     ],
-    "solution": "students['studytime'].fillna(students['studytime'].median()).value_counts().sort_index()",
-    "why": "Filling with the mean would invent a level 1.93 that no student has. The median stays a real level (2), which also keeps the column usable for counts.",
-    "start": "students['studytime'].fillna(students['studytime'].mean()).value_counts().sort_index()",
-    "trap": "mean invents a level"
+    "solution": "c = customers.drop_duplicates()\nc['Frozen'].fillna(c['Frozen'].median()).mean().round(0)",
+    "why": "The median (1,526) is a typical customer; the mean (about 3,051) is pulled up by a few big spenders. Filling with the median leaves the average at 3,030, filling with the mean would leave it at 3,051 and give every gap a customer nobody is like.",
+    "start": "c = customers.drop_duplicates()\nc['Frozen'].fillna(c['Frozen'].mean()).mean().round(0)",
+    "trap": "the mean is pulled up by the tail"
    },
    {
     "kind": "task",
     "id": "dm-proj-clean-05",
-    "title": "Fill Mjob with the most frequent value",
+    "title": "Fill Region with the most frequent value",
     "level": "core",
-    "question": "Drop the duplicates, make `?` in `Mjob` a real gap, fill the gaps with the most frequent value of `Mjob` and return how many students have each job, ordered by job.",
+    "question": "Drop the duplicates, make `?` in `Region` a real gap, fill the gaps with the most frequent value of `Region` and return how many customers each region has, ordered by region.",
     "ordered": true,
     "hints": [
      "The most frequent value of a text column is its `mode()`.",
      "`mode()` returns a list: take the first with `.iloc[0]`.",
-     "m = students.drop_duplicates()['Mjob'].replace('?', np.nan)\nm.fillna(m.mode().iloc[0]).value_counts().sort_index()"
+     "r = customers.drop_duplicates()['Region'].replace('?', np.nan)\nr.fillna(r.mode().iloc[0]).value_counts().sort_index()"
     ],
-    "solution": "m = students.drop_duplicates()['Mjob'].replace('?', np.nan)\nm.fillna(m.mode().iloc[0]).value_counts().sort_index()",
-    "why": "`mode().iloc[0]` is the part people forget: without `.iloc[0]` you hand `fillna` a whole column and it fills by position, not with the most frequent value.",
+    "solution": "r = customers.drop_duplicates()['Region'].replace('?', np.nan)\nr.fillna(r.mode().iloc[0]).value_counts().sort_index()",
+    "why": "`mode().iloc[0]` is the part people forget: without `.iloc[0]` you hand `fillna` a whole column and it fills by position, not with the most frequent value. Here the mode is `Other` (317 customers after the fill, 76 Lisbon, 47 Oporto).",
     "trap": "mode() is a list: add .iloc[0]"
    }
   ]
@@ -290,157 +290,159 @@
    {
     "kind": "note",
     "topic": "Why scale",
-    "text": "k-means and Ward measure distance between students. If one column runs 0 to 20 (`G3`) and another 0 to 3 (`failures`), the big one decides everything. Two choices before scaling. Which features: six that describe how a student studies and lives: `studytime`, `failures`, `absences`, `goout`, `Walc` (weekend alcohol), `G3` (final grade). `G1` and `G2` are left out: they correlate 0.86 and 0.92 with `G3`, so keeping all three would count the grade three times. Fork 2: which scaler? `MinMaxScaler` squeezes each column into 0 to 1 using its minimum and maximum; `StandardScaler` gives the z-score (how many standard deviations from the mean). This project uses MinMax; stage 6 shows what z-scores would do.",
-    "trap": "scale before you cluster"
+    "text": "k-means and Ward measure distance between customers. If one column runs to 112,151 (`Fresh`) and another to 40,827 (`Detergents_Paper`), the big numbers decide everything, and worse, every spend column has a long right tail: a few customers buy a hundred times more than the typical one (skew 2.6 to 11 in the table). Two choices before scaling. Which features: the six spend columns. `Channel` and `Region` are words, not spend, and we keep them out of the distance on purpose: after clustering we use them to check whether the groups mean something. Fork 2: how to scale? `MinMaxScaler` squeezes each column into 0 to 1 using its minimum and maximum; `StandardScaler` gives the z-score (how many standard deviations from the mean). Both are thrown off by a long tail, so this project first takes `np.log1p` (the logarithm of 1 plus the value: it pulls big numbers in and still works on 0) and then MinMax. Stage 6 shows what the groups look like without the log.",
+    "trap": "log first, then scale, then cluster"
    },
    {
     "kind": "example",
     "id": "dm-proj-scale-ex1",
-    "title": "Pick six features and scale them: students_clean → X_scaled",
-    "code": "from sklearn.preprocessing import MinMaxScaler, StandardScaler\nprint(students_clean[['G1', 'G2', 'G3']].corr().round(2))\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nX_scaled = pd.DataFrame(MinMaxScaler().fit_transform(students_clean[features]), columns=features).round(10)\nX_zscore = pd.DataFrame(StandardScaler().fit_transform(students_clean[features]), columns=features)\npd.DataFrame({'minmax_median': X_scaled.median().round(2), 'minmax_max': X_scaled.max(), 'zscore_max': X_zscore.max().round(2)})",
+    "title": "Take logs, then scale six features: customers_clean → X_scaled",
+    "code": "from sklearn.preprocessing import MinMaxScaler, StandardScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nprint(customers_clean[features].skew().round(1))\nX_scaled = pd.DataFrame(MinMaxScaler().fit_transform(np.log1p(customers_clean[features])), columns=features).round(10)\nX_plain = pd.DataFrame(MinMaxScaler().fit_transform(customers_clean[features]), columns=features)\nX_zscore = pd.DataFrame(StandardScaler().fit_transform(customers_clean[features]), columns=features)\npd.DataFrame({'minmax_median': X_plain.median().round(2), 'zscore_max': X_zscore.max().round(1), 'log_minmax_median': X_scaled.median().round(2)})",
     "notes": [
      "The two scalers of scikit-learn, the standard machine-learning library.",
-     "Correlation of the three grades: close to 1 means they carry the same information.",
-     "The six columns that go into the clustering. No `G1`, `G2`.",
-     "`fit_transform` learns each column's min and max, then rescales. A table with names again; rounded so every reader gets identical numbers.",
-     "The other fork, for comparison: z-scores (mean 0, spread 1).",
-     "See the fork: after MinMax a typical `absences` sits near 0.06, after z-score the biggest one is 6 standard deviations out."
+     "The six spend columns that go into the clustering. No `Channel`, no `Region`.",
+     "How long the right tails are: all above 2, `Delicassen` above 11.",
+     "The project's table. `np.log1p` first, then `fit_transform` learns each column's min and max and rescales. A table with names again; rounded so every reader gets identical numbers.",
+     "For comparison: min-max on the raw spend, no log.",
+     "For comparison: z-scores of the raw spend (mean 0, spread 1).",
+     "See the fork: with no log the median customer sits at 0.02 to 0.08 of the scale and the biggest one is 8 to 16 standard deviations out; after the log the median sits in the middle."
     ],
-    "sees": "A 6-row table: MinMax puts every maximum at 1, but the median `absences` is only 0.06 (the long tail squeezes everyone else); the z-score maximum of `absences` is 6.2."
+    "sees": "A 6-row table. Without the log, the median customer of `Delicassen` is at 0.02 on the 0 to 1 scale and the largest z-score is 16.5: nearly everybody is squeezed against one end by a few giants. After log and MinMax the medians sit between 0.52 and 0.75."
    },
    {
     "kind": "task",
     "id": "dm-proj-scale-07",
     "title": "Check the ready table first",
     "level": "basic",
-    "question": "Start here if you skipped stage 2. Using the ready table `students_clean`, return a Series with its number of rows (`rows`) and the number of gaps still left in it (`gaps`).",
+    "question": "Start here if you skipped stage 2. Using the ready table `customers_clean`, return a Series with its number of rows (`rows`) and the number of gaps still left in it (`gaps`).",
     "ordered": true,
     "hints": [
      "`len(table)` is the number of rows.",
      "`isna().sum().sum()` adds the gaps of all columns.",
-     "pd.Series({'rows': len(students_clean), 'gaps': int(students_clean.isna().sum().sum())})"
+     "pd.Series({'rows': len(customers_clean), 'gaps': int(customers_clean.isna().sum().sum())})"
     ],
-    "solution": "pd.Series({'rows': len(students_clean), 'gaps': int(students_clean.isna().sum().sum())})",
-    "why": "You can enter at stage 3 without doing stage 2: `students_clean` is the table stage 2 builds. These two checks, rows and gaps, are the ones to repeat after any cleaning."
+    "solution": "pd.Series({'rows': len(customers_clean), 'gaps': int(customers_clean.isna().sum().sum())})",
+    "why": "You can enter at stage 3 without doing stage 2: `customers_clean` is the table stage 2 builds. These two checks, rows and gaps, are the ones to repeat after any cleaning."
    },
    {
     "kind": "task",
     "id": "dm-proj-scale-01",
-    "title": "Which line scales every column into 0 to 1?",
+    "title": "Which line shrinks the tail and scales into 0 to 1?",
     "level": "basic",
-    "question": "Which line rescales each column of `students_clean[features]` into the range 0 to 1?",
+    "question": "Which line first pulls in the long tail with a logarithm and then rescales each column of `customers_clean[features]` into the range 0 to 1?",
     "ordered": false,
     "hints": [
-     "Name the scaler for 0 to 1.",
-     "Min and max are in its name.",
-     "MinMaxScaler().fit_transform(students_clean[features])"
+     "Two steps: the log first, then the scaler.",
+     "Min and max are in the scaler's name, and the log is applied to the data before it goes in.",
+     "MinMaxScaler().fit_transform(np.log1p(customers_clean[features]))"
     ],
     "solution": "",
     "choice": [
      {
       "right": true,
-      "why": "Min-max scaling: (x - min) / (max - min), so the smallest value is 0 and the largest is 1.",
-      "code": "MinMaxScaler().fit_transform(students_clean[features])"
+      "why": "The log is applied to the data, then min-max scaling: (x - min) / (max - min), so the smallest value is 0 and the largest is 1.",
+      "code": "MinMaxScaler().fit_transform(np.log1p(customers_clean[features]))"
      },
      {
       "right": false,
-      "why": "This gives z-scores: mean 0, spread 1, values below 0 and above 1.",
-      "code": "StandardScaler().fit_transform(students_clean[features])"
+      "why": "Scaled into 0 to 1, but the long tail is still there: most customers are squeezed against 0.",
+      "code": "MinMaxScaler().fit_transform(customers_clean[features])"
      },
      {
       "right": false,
-      "why": "A DataFrame has no such call; scalers do the learning and the rescaling.",
-      "code": "students_clean[features].transform()"
+      "why": "This gives z-scores (mean 0, spread 1), values below 0 and above 1, not a range of 0 to 1.",
+      "code": "StandardScaler().fit_transform(np.log1p(customers_clean[features]))"
      },
      {
       "right": false,
-      "why": "This is the correlation between columns, not a scaling.",
-      "code": "students_clean[features].corr()"
+      "why": "The log comes too late: after scaling, the numbers already lost the tail question, and the result no longer spans 0 to 1.",
+      "code": "np.log1p(MinMaxScaler().fit_transform(customers_clean[features]))"
      }
     ],
-    "why": "Both scalers use `fit_transform`: fit learns the numbers (min and max, or mean and spread), transform applies them."
+    "why": "Order matters: log the raw spend, then scale. Both scalers use `fit_transform`: fit learns the numbers (min and max, or mean and spread), transform applies them.",
+    "trap": "log first, then scale"
    },
    {
     "kind": "task",
     "id": "dm-proj-scale-02",
-    "title": "Do the grades say the same thing?",
+    "title": "Do two kinds of goods go together?",
     "level": "basic",
-    "question": "Return the correlation between `G1` and `G2` in `students_clean`, rounded to 2 decimals.",
+    "question": "Return the correlation between `Grocery` and `Detergents_Paper` in `customers_clean`, rounded to 2 decimals.",
     "ordered": false,
     "hints": [
      "Two columns, one call: `.corr(other)`.",
-     "`students_clean['G1'].corr(students_clean['G2'])`, then round.",
-     "students_clean['G1'].corr(students_clean['G2']).round(2)"
+     "`customers_clean['Grocery'].corr(customers_clean['Detergents_Paper'])`, then round.",
+     "customers_clean['Grocery'].corr(customers_clean['Detergents_Paper']).round(2)"
     ],
-    "solution": "students_clean['G1'].corr(students_clean['G2']).round(2)",
-    "why": "0.86: the first and second period grades move together. Together with `G3` they would triple the weight of \"grades\" in every distance, so we keep `G3` only."
+    "solution": "customers_clean['Grocery'].corr(customers_clean['Detergents_Paper']).round(2)",
+    "why": "0.92: the two move together, as a customer who buys a lot of groceries also buys a lot of cleaning goods and paper. They are almost one signal counted twice. We keep both here (the six spend columns are the whole story of a customer) and look at them again in stage 6, where they end up in the same groups."
    },
    {
     "kind": "task",
     "id": "dm-proj-scale-03",
     "title": "Fill in the scaling call",
     "level": "core",
-    "question": "Scale `students_clean[features]` (features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']) with `StandardScaler` and return the standard deviation of each scaled column, rounded to 2 decimals.",
+    "question": "Scale `customers_clean[features]` (features = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']) with `StandardScaler` and return the standard deviation of each scaled column, rounded to 2 decimals.",
     "ordered": true,
     "hints": [
      "The call learns the mean and spread, then applies them in one go.",
      "It is `fit_transform`.",
-     "from sklearn.preprocessing import StandardScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nX_z = pd.DataFrame(StandardScaler().fit_transform(students_clean[features]), columns=features)\nX_z.std().round(2)"
+     "from sklearn.preprocessing import StandardScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nX_z = pd.DataFrame(StandardScaler().fit_transform(customers_clean[features]), columns=features)\nX_z.std().round(2)"
     ],
-    "solution": "from sklearn.preprocessing import StandardScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nX_z = pd.DataFrame(StandardScaler().fit_transform(students_clean[features]), columns=features)\nX_z.std().round(2)",
+    "solution": "from sklearn.preprocessing import StandardScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nX_z = pd.DataFrame(StandardScaler().fit_transform(customers_clean[features]), columns=features)\nX_z.std().round(2)",
     "why": "Every z-scored column has spread 1: that is its definition. Min-max would give a different spread to every column.",
-    "start": "from sklearn.preprocessing import StandardScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nX_z = pd.DataFrame(StandardScaler().____(students_clean[features]), columns=features)\nX_z.std().round(2)"
+    "start": "from sklearn.preprocessing import StandardScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nX_z = pd.DataFrame(StandardScaler().____(customers_clean[features]), columns=features)\nX_z.std().round(2)"
    },
    {
     "kind": "task",
     "id": "dm-proj-scale-04",
     "title": "Fix the unfitted scaler",
     "level": "core",
-    "question": "Fix the code so that `MinMaxScaler` learns the minimum and maximum first. It should return the largest scaled value of every column.",
+    "question": "Fix the code so that `MinMaxScaler` learns the minimum and maximum first. It should return the largest scaled value of every column (of the log of the spend).",
     "ordered": false,
     "hints": [
      "`transform` alone has nothing to apply: the scaler never saw the data.",
      "Use `fit_transform` (learn, then apply).",
-     "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(students_clean[features]), columns=features)\nX_mm.max()"
+     "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(np.log1p(customers_clean[features])), columns=features)\nX_mm.max()"
     ],
-    "solution": "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(students_clean[features]), columns=features)\nX_mm.max()",
+    "solution": "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(np.log1p(customers_clean[features])), columns=features)\nX_mm.max()",
     "why": "Every scikit-learn tool must learn from the data (`fit`) before it can apply what it learned (`transform`). `fit_transform` does both. Afterwards every maximum is exactly 1.",
-    "start": "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nX_mm = pd.DataFrame(MinMaxScaler().transform(students_clean[features]), columns=features)\nX_mm.max()"
+    "start": "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nX_mm = pd.DataFrame(MinMaxScaler().transform(np.log1p(customers_clean[features])), columns=features)\nX_mm.max()"
    },
    {
     "kind": "task",
     "id": "dm-proj-scale-05",
     "title": "Scale one value by hand",
     "level": "exam",
-    "question": "Without a scaler, compute the min-max scaled value of 10 absences, using the minimum and maximum of `absences` in `students_clean`. Round to 4 decimals.",
+    "question": "Without a scaler, compute the min-max scaled value of a Milk spend of 5000, using the minimum and maximum of `Milk` in `customers_clean` (no log). Round to 4 decimals.",
     "ordered": false,
     "hints": [
      "The formula is (x - min) / (max - min).",
      "Take min and max from the column.",
-     "a = students_clean['absences']\nround((10 - a.min()) / (a.max() - a.min()), 4)"
+     "m = customers_clean['Milk']\nround((5000 - m.min()) / (m.max() - m.min()), 4)"
     ],
-    "solution": "a = students_clean['absences']\nround((10 - a.min()) / (a.max() - a.min()), 4)",
-    "why": "(10 - 0) / (32 - 0) = 0.3125. One student with 32 absences stretches the scale: a student with 10 absences, already far above the median of 2, is only at 0.31. That is what \"the tail squeezes everyone else\" means.",
-    "trap": "max is 32: one outlier sets the scale"
+    "solution": "m = customers_clean['Milk']\nround((5000 - m.min()) / (m.max() - m.min()), 4)",
+    "why": "(5000 - 55) / (73498 - 55) = 0.0673. One customer who spends 73,498 stretches the scale: a customer who spends 5,000, already above the median of 3,627, is only at 0.07. That is what \"the tail squeezes everyone else\" means.",
+    "trap": "one giant sets the scale"
    },
    {
     "kind": "task",
     "id": "dm-proj-scale-06",
-    "title": "Fork 2: why not always MinMax?",
+    "title": "Fork 2: why take the log first?",
     "level": "exam",
-    "question": "In `students_clean` the maximum of `absences` is 32 and the median is 2. What does min-max scaling do to this column?",
+    "question": "In `customers_clean` the maximum of `Milk` is 73,498 and the median is 3,627. What does min-max scaling of the raw spend do to this column?",
     "ordered": false,
     "hints": [
-     "Compute the median's new place: (2 - min) / (max - min).",
+     "Compute the median's new place: (3627 - min) / (max - min).",
      "The tail decides the scale.",
-     "It puts the median near 0.06, so most students look almost identical on absences and the few outliers decide the scale."
+     "It puts the median near 0.05, so most customers look almost identical on Milk and the few giants decide the scale."
     ],
     "solution": "",
     "choice": [
      {
       "right": true,
-      "why": "Right: (2 - 0) / 32 = 0.06. MinMax keeps outliers' influence and compresses everyone else.",
-      "text": "It puts the median near 0.06, so most students look almost identical on absences and the few outliers decide the scale."
+      "why": "Right: (3627 - 55) / (73498 - 55) = 0.05. MinMax keeps the giants' influence and compresses everyone else; the log pulls the giants in first.",
+      "text": "It puts the median near 0.05, so most customers look almost identical on Milk and the few giants decide the scale."
      },
      {
       "right": false,
@@ -454,11 +456,11 @@
      },
      {
       "right": false,
-      "why": "The range 0 to 32 becomes 0 to 1; other columns are rescaled too, so they now compare.",
-      "text": "It changes nothing, absences are already 0 to 32."
+      "why": "The range 0 to 73,498 becomes 0 to 1; other columns are rescaled too, so they now compare, but the shape of the tail stays.",
+      "text": "It changes the tail: after scaling the column is no longer skewed."
      }
     ],
-    "why": "Neither scaler is \"right\". MinMax is easy to read (0 to 1) but sensitive to extremes; z-scores are less bounded but better with a bell shape. Stage 6 shows how the groups change with the other choice."
+    "why": "Neither scaler fixes a tail: they only change the units. The log is what pulls the giants in. Stage 6 shows how the groups change if you leave it out."
    }
   ]
  },
@@ -469,12 +471,12 @@
    {
     "kind": "note",
     "topic": "Why these two",
-    "text": "k-means picks `k` centres, gives each student to the nearest centre, moves each centre to the middle of its students, and repeats. You must say `k` in advance. Ward (hierarchical clustering) starts with every student alone and keeps merging the two closest groups, the pair whose merge adds the least spread; you cut the tree at `k` groups. Run both and see if they agree. Every random step here has `random_state=42`, so your numbers equal the ones on this page."
+    "text": "k-means picks `k` centres, gives each customer to the nearest centre, moves each centre to the middle of its customers, and repeats. You must say `k` in advance. Ward (hierarchical clustering) starts with every customer alone and keeps merging the two closest groups, the pair whose merge adds the least spread; you cut the tree at `k` groups. Run both and see if they agree. Every random step here has `random_state=42`, so your numbers equal the ones on this page."
    },
    {
     "kind": "note",
     "topic": "Fork 3: choosing k",
-    "text": "Two scores for every `k` from 2 to 8: SSE (sum of squared distances to the centre; scikit-learn calls it `inertia_`; it always falls as `k` grows, so look for the elbow where it stops falling fast) and the silhouette (from -1 to 1, how well each student fits their own group rather than the next; higher is better). Silhouette here is highest at `k = 2` (0.27) but both values are weak, and two groups are too coarse to act on. The project goes on with `k = 3`.",
+    "text": "Two scores for every `k` from 2 to 8: SSE (sum of squared distances to the centre; scikit-learn calls it `inertia_`; it always falls as `k` grows, so look for the elbow where it stops falling fast) and the silhouette (from -1 to 1, how well each customer fits their own group rather than the next; higher is better). Silhouette here is highest at `k = 2` (0.30) but both values are weak, and two groups are too coarse to plan different services. The project goes on with `k = 3`.",
     "trap": "the best score is not the best k"
    },
    {
@@ -488,10 +490,10 @@
      "One row of results per k.",
      "k = 2, 3, ..., 8. Silhouette is not defined for k = 1.",
      "`n_init=10`: try 10 starts and keep the best; `random_state=42`: the same result every run.",
-     "`inertia_` is the SSE; `labels_` is the group of each student.",
+     "`inertia_` is the SSE; `labels_` is the group of each customer.",
      "The table to read the elbow and the silhouette from."
     ],
-    "sees": "SSE falls from 165.6 to 88.1; silhouette peaks at 0.273 for k = 2 and is 0.226 for k = 3."
+    "sees": "SSE falls from 40.6 to 23.1; silhouette peaks at 0.299 for k = 2 and is 0.258 for k = 3. There is no sharp elbow."
    },
    {
     "kind": "task",
@@ -543,7 +545,7 @@
      "from sklearn.cluster import KMeans\nkm = KMeans(n_clusters=4, n_init=10, random_state=42).fit(X_scaled)\nround(km.inertia_, 1)"
     ],
     "solution": "from sklearn.cluster import KMeans\nkm = KMeans(n_clusters=4, n_init=10, random_state=42).fit(X_scaled)\nround(km.inertia_, 1)",
-    "why": "SSE is the sum of squared distances of every student to the centre of their group. More groups always mean smaller SSE, so SSE alone cannot choose k: you look for the elbow.",
+    "why": "SSE is the sum of squared distances of every customer to the centre of their group: 30.6 for four groups. More groups always mean smaller SSE, so SSE alone cannot choose k: you look for the elbow.",
     "start": "from sklearn.cluster import KMeans\nkm = KMeans(n_clusters=4, n_init=10, random_state=42).fit(X_scaled)\nround(km.____, 1)"
    },
    {
@@ -554,12 +556,12 @@
     "question": "Fit k-means with 3 groups on `X_scaled` and return the silhouette score of the result, rounded to 3 decimals.",
     "ordered": false,
     "hints": [
-     "You need the data and the group of every student.",
+     "You need the data and the group of every customer.",
      "`fit_predict` gives the labels in one call; then `silhouette_score(X_scaled, labels)`.",
      "from sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nlabels = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_scaled)\nround(silhouette_score(X_scaled, labels), 3)"
     ],
     "solution": "from sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nlabels = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_scaled)\nround(silhouette_score(X_scaled, labels), 3)",
-    "why": "0.226: a weak structure (above 0.5 would be clear, below 0.25 means groups overlap a lot). Real student data is rarely tidier than this, and that is worth saying in the answer."
+    "why": "0.258: a weak structure (above 0.5 would be clear, below 0.25 means groups overlap a lot). Customer spend is a continuum rather than neat islands, and that is worth saying in the answer."
    },
    {
     "kind": "example",
@@ -571,35 +573,35 @@
      "ARI: how much two groupings agree (1 = same, about 0 = chance).",
      "Our choice from the previous example.",
      "The final k-means.",
-     "The group number (0, 1, 2) of every student, in table order.",
+     "The group number (0, 1, 2) of every customer, in table order.",
      "The tree, cut at 3 groups.",
-     "Ward's group number of every student.",
+     "Ward's group number of every customer.",
      "ARI ignores the numbering: \"group 0\" of one method may be \"group 2\" of the other.",
-     "Rows: k-means groups, columns: Ward groups, cells: how many students."
+     "Rows: k-means groups, columns: Ward groups, cells: how many customers."
     ],
-    "sees": "A 3 × 3 table of counts: the two methods agree only in part (ARI about 0.4). Stage 6 profiles the k-means groups."
+    "sees": "A 3 × 3 table of counts: the two methods agree for most customers (ARI 0.57). Stage 6 profiles the k-means groups."
    },
    {
     "kind": "task",
     "id": "dm-proj-kmeans-04",
     "title": "How big are the three groups?",
     "level": "core",
-    "question": "Fit k-means with 3 groups on `X_scaled` and return how many students are in each group, ordered by group number.",
+    "question": "Fit k-means with 3 groups on `X_scaled` and return how many customers are in each group, ordered by group number.",
     "ordered": true,
     "hints": [
-     "The labels are numbers 0, 1, 2 for every student.",
+     "The labels are numbers 0, 1, 2 for every customer.",
      "Count them with `value_counts()` and order by the label.",
      "from sklearn.cluster import KMeans\nlabels = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_scaled)\npd.Series(labels).value_counts().sort_index()"
     ],
     "solution": "from sklearn.cluster import KMeans\nlabels = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_scaled)\npd.Series(labels).value_counts().sort_index()",
-    "why": "311, 118 and 220 students. Always look at the sizes: a group of 3 students is not a group, and sizes tell you which one is the \"typical\" student."
+    "why": "83, 221 and 136 customers. Always look at the sizes: a group of 3 customers is not a segment, and sizes tell you which one is the \"typical\" customer."
    },
    {
     "kind": "task",
     "id": "dm-proj-kmeans-05",
     "title": "Fix the linkage of Ward",
     "level": "core",
-    "question": "Ward must use `linkage='ward'`. Fix the code so that it returns how many students each Ward group has, ordered by group number.",
+    "question": "Ward must use `linkage='ward'`. Fix the code so that it returns how many customers each Ward group has, ordered by group number.",
     "ordered": true,
     "hints": [
      "\"Linkage\" is the rule for which groups to merge next.",
@@ -607,7 +609,7 @@
      "from sklearn.cluster import AgglomerativeClustering\nlabels = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X_scaled)\npd.Series(labels).value_counts().sort_index()"
     ],
     "solution": "from sklearn.cluster import AgglomerativeClustering\nlabels = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X_scaled)\npd.Series(labels).value_counts().sort_index()",
-    "why": "Other linkages (single, complete) give very different shapes: `single` chains students into one huge group. Name the linkage in the code so the reader sees which method this is.",
+    "why": "Other linkages (single, complete) give very different shapes: `single` chains customers into one huge group. Name the linkage in the code so the reader sees which method this is. Ward gives 200, 119 and 121.",
     "start": "from sklearn.cluster import AgglomerativeClustering\nlabels = AgglomerativeClustering(n_clusters=3, linkage='single').fit_predict(X_scaled)\npd.Series(labels).value_counts().sort_index()"
    },
    {
@@ -623,7 +625,7 @@
      "from sklearn.cluster import KMeans, AgglomerativeClustering\nfrom sklearn.metrics import adjusted_rand_score\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_scaled)\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X_scaled)\nround(adjusted_rand_score(km, ward), 2)"
     ],
     "solution": "from sklearn.cluster import KMeans, AgglomerativeClustering\nfrom sklearn.metrics import adjusted_rand_score\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_scaled)\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X_scaled)\nround(adjusted_rand_score(km, ward), 2)",
-    "why": "About 0.4: the two methods share part of the structure but cut it differently. ARI is the right tool because cluster numbers are arbitrary; comparing labels with `==` would be wrong whenever the numbering differs.",
+    "why": "About 0.57: the two methods share most of the structure but cut it differently. ARI is the right tool because cluster numbers are arbitrary; comparing labels with `==` would be wrong whenever the numbering differs.",
     "trap": "never compare cluster ids with =="
    },
    {
@@ -631,19 +633,19 @@
     "id": "dm-proj-kmeans-07",
     "title": "Fork 3: why k = 3?",
     "level": "exam",
-    "question": "Silhouette is highest at k = 2 (0.273) and lower at k = 3 (0.226). Why does the project still use k = 3?",
+    "question": "Silhouette is highest at k = 2 (0.299) and lower at k = 3 (0.258). Why does the project still use k = 3?",
     "ordered": false,
     "hints": [
      "Compare the two scores, then ask what the project needs.",
      "The SSE always falls as k grows.",
-     "Both scores are weak, and two groups would be too coarse to say who needs support; k = 3 gives groups we can describe and act on."
+     "Both scores are weak, and two groups would be too coarse to plan different services; k = 3 gives groups we can describe and act on."
     ],
     "solution": "",
     "choice": [
      {
       "right": true,
       "why": "A score is a guide, not a judge: the question of the project decides among reasonable k.",
-      "text": "Both scores are weak, and two groups would be too coarse to say who needs support; k = 3 gives groups we can describe and act on."
+      "text": "Both scores are weak, and two groups would be too coarse to plan different services; k = 3 gives groups we can describe and act on."
      },
      {
       "right": false,
@@ -672,7 +674,7 @@
    {
     "kind": "note",
     "topic": "Two other ways to look",
-    "text": "A SOM (self-organising map) lays a grid of nodes over the data and pulls them towards the students until nearby nodes stand for similar students; it draws a map rather than a number of groups. The U-matrix colours each node by its distance to its neighbours: dark valleys are groups, bright ridges are borders. DBSCAN has no `k`: a student with at least `min_samples` neighbours within distance `eps` is a core point, groups grow from core points, and students that belong nowhere are noise (label -1). It finds odd shapes and outliers, but only if the data has empty gaps between groups."
+    "text": "A SOM (self-organising map) lays a grid of nodes over the data and pulls them towards the customers until nearby nodes stand for similar customers; it draws a map rather than a number of groups. The U-matrix colours each node by its distance to its neighbours: dark valleys are groups, bright ridges are borders. DBSCAN has no `k`: a customer with at least `min_samples` neighbours within distance `eps` is a core point, groups grow from core points, and customers that belong nowhere are noise (label -1). It finds odd shapes and outliers, but only if the data has empty gaps between groups. Choose `eps` from the distances to the neighbours (the example shows how): too small and almost everybody is noise, too large and everybody is one group."
    },
    {
     "kind": "example",
@@ -685,12 +687,12 @@
      "MiniSom wants a NumPy array, not a DataFrame.",
      "10 × 10 nodes, one weight per feature; `random_seed` fixes the start.",
      "Start the grid along the two main directions of the data.",
-     "1000 training steps: enough for 649 students, quick in the browser.",
+     "1000 training steps: enough for 440 customers, quick in the browser.",
      "The U-matrix: distance of every node to its neighbours.",
      "Draw it: dark = nodes close together (a group), bright = a border.",
-     "Quantization error: average distance from a student to their best node. Smaller is a better fit."
+     "Quantization error: average distance from a customer to their best node. Smaller is a better fit."
     ],
-    "sees": "A bone-coloured map with no sharp bright ridge: the students form a continuous cloud."
+    "sees": "A bone-coloured map to read (dark valleys, bright ridges) and a small table: quantization error 0.127 and the map shape (10, 10)."
    },
    {
     "kind": "task",
@@ -708,7 +710,7 @@
     "choice": [
      {
       "right": true,
-      "why": "The map is stretched there: students on the two sides differ.",
+      "why": "The map is stretched there: customers on the two sides differ.",
       "text": "A border between groups: nodes there are far from their neighbours."
      },
      {
@@ -742,39 +744,40 @@
      "from minisom import MiniSom\nX_arr = X_scaled.to_numpy(dtype=np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nround(float(som.quantization_error(X_arr)), 3)"
     ],
     "solution": "from minisom import MiniSom\nX_arr = X_scaled.to_numpy(dtype=np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nround(float(som.quantization_error(X_arr)), 3)",
-    "why": "The quantization error is the mean distance from each student to the node that represents them. It falls with training; 1000 steps is plenty here. Pass a NumPy array: a DataFrame fails.",
+    "why": "The quantization error (0.127) is the mean distance from each customer to the node that represents them. It falls with training; 1000 steps is plenty here. Pass a NumPy array: a DataFrame fails.",
     "trap": "pass an array, not a DataFrame"
    },
    {
     "kind": "example",
     "id": "dm-proj-alt-ex2",
     "title": "DBSCAN and its noise",
-    "code": "from sklearn.cluster import DBSCAN\nfrom sklearn.neighbors import NearestNeighbors\nmin_s = 2 * X_scaled.shape[1]\nkdist = np.sort(NearestNeighbors(n_neighbors=min_s).fit(X_scaled).kneighbors(X_scaled)[0][:, -1])\ndb = DBSCAN(eps=0.35, min_samples=min_s).fit(X_scaled)\nlabel_db = db.labels_\npd.Series(label_db).value_counts().sort_index()",
+    "code": "from sklearn.cluster import DBSCAN\nfrom sklearn.neighbors import NearestNeighbors\nmin_s = 2 * X_scaled.shape[1]\nkdist = np.sort(NearestNeighbors(n_neighbors=min_s).fit(X_scaled).kneighbors(X_scaled)[0][:, -1])\nprint(f'9 in 10 customers have {min_s} neighbours within', round(float(np.percentile(kdist, 90)), 2))\ndb = DBSCAN(eps=0.3, min_samples=min_s).fit(X_scaled)\nlabel_db = db.labels_\npd.Series(label_db).value_counts().sort_index()",
     "notes": [
      "Density-based clustering.",
      "Needed to choose eps.",
      "Rule of thumb: twice the number of features, 12.",
-     "For every student the distance to their 12th neighbour, sorted: plot it and take eps where the curve bends up.",
-     "Radius 0.35 on a 0 to 1 scale, at least 12 neighbours.",
+     "For every customer the distance to their 12th neighbour, sorted: plot it and take eps where the curve bends up.",
+     "Here the 90th percentile of those distances: 0.31. A radius near it keeps most customers inside a dense area.",
+     "Radius 0.3 on a 0 to 1 scale, at least 12 neighbours. A radius of 0.1 would label nearly everybody noise.",
      "-1 means noise; 0, 1, ... are groups.",
-     "How many students per label."
+     "How many customers per label."
     ],
-    "sees": "One group of 570 students and 79 noise points (label -1): no gaps, so DBSCAN finds one blob."
+    "sees": "One group of 423 customers and 17 noise points (label -1): there are no empty gaps, so DBSCAN finds one blob and a few outsiders."
    },
    {
     "kind": "task",
     "id": "dm-proj-alt-03",
     "title": "DBSCAN has eps, not n_clusters",
     "level": "core",
-    "question": "Fix the code: DBSCAN does not take the number of groups. Use `eps=0.3` and `min_samples=12` and return the number of noise points (label -1).",
+    "question": "Fix the code: DBSCAN does not take the number of groups. Use `eps=0.2` and `min_samples=12` and return the number of noise points (label -1).",
     "ordered": false,
     "hints": [
      "DBSCAN decides how many groups there are; you set a radius and a minimum count.",
      "The arguments are `eps` and `min_samples`.",
-     "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.3, min_samples=12).fit_predict(X_scaled)\n(labels == -1).sum()"
+     "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.2, min_samples=12).fit_predict(X_scaled)\n(labels == -1).sum()"
     ],
-    "solution": "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.3, min_samples=12).fit_predict(X_scaled)\n(labels == -1).sum()",
-    "why": "Radius 0.3 leaves 151 students as noise (23%); radius 0.35 leaves 79. The radius is the only knob: small eps means many noise points and many tiny groups.",
+    "solution": "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.2, min_samples=12).fit_predict(X_scaled)\n(labels == -1).sum()",
+    "why": "Radius 0.2 leaves 71 customers as noise (16%); radius 0.3 leaves 17. The radius is the main knob: small eps means many noise points.",
     "start": "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(n_clusters=3, min_samples=12).fit_predict(X_scaled)\n(labels == -1).sum()",
     "trap": "no n_clusters in DBSCAN"
    },
@@ -783,37 +786,37 @@
     "id": "dm-proj-alt-04",
     "title": "How many groups at a small eps?",
     "level": "core",
-    "question": "Run DBSCAN with `eps=0.25` and `min_samples=12` on `X_scaled` and return the number of groups it finds, not counting the noise label -1.",
+    "question": "Run DBSCAN with `eps=0.1` and `min_samples=5` on `X_scaled` and return the number of groups it finds, not counting the noise label -1.",
     "ordered": false,
     "hints": [
      "The labels are a list with -1 for noise and 0, 1, ... for groups.",
      "Make a set of the labels and take -1 out.",
-     "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.25, min_samples=12).fit_predict(X_scaled)\nlen(set(labels) - {-1})"
+     "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.1, min_samples=5).fit_predict(X_scaled)\nlen(set(labels) - {-1})"
     ],
-    "solution": "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.25, min_samples=12).fit_predict(X_scaled)\nlen(set(labels) - {-1})",
-    "why": "5 groups at eps 0.25, 4 at 0.3 and 1 at 0.35: the number of groups depends strongly on a radius you pick, which is one reason not to trust a DBSCAN result without a plot of the k-distances."
+    "solution": "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.1, min_samples=5).fit_predict(X_scaled)\nlen(set(labels) - {-1})",
+    "why": "4 groups at eps 0.1 and min_samples 5, but 351 of 440 customers are noise; with eps 0.3 and min_samples 12 there is 1 group and 17 noise. The number of groups depends strongly on settings you pick, which is one reason not to trust a DBSCAN result without a look at the neighbour distances."
    },
    {
     "kind": "task",
     "id": "dm-proj-alt-05",
     "title": "DBSCAN with the project's radius",
     "level": "exam",
-    "question": "Run DBSCAN with `eps=0.35` and `min_samples=12` on `X_scaled` and return how many students get each label, ordered by label.",
+    "question": "Run DBSCAN with `eps=0.3` and `min_samples=12` on `X_scaled` and return how many customers get each label, ordered by label.",
     "ordered": true,
     "hints": [
      "The labels again; count them.",
      "`value_counts().sort_index()`.",
-     "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.35, min_samples=12).fit_predict(X_scaled)\npd.Series(labels).value_counts().sort_index()"
+     "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.3, min_samples=12).fit_predict(X_scaled)\npd.Series(labels).value_counts().sort_index()"
     ],
-    "solution": "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.35, min_samples=12).fit_predict(X_scaled)\npd.Series(labels).value_counts().sort_index()",
-    "why": "79 noise and 570 in one group. That is not a failure of the method: it tells you that students do not fall into clearly separated clumps, so k-means is cutting a continuous cloud. Say so in the answer."
+    "solution": "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.3, min_samples=12).fit_predict(X_scaled)\npd.Series(labels).value_counts().sort_index()",
+    "why": "17 noise and 423 in one group. That is not a failure of the method: it tells you that customers do not fall into clearly separated clumps, so k-means is cutting a continuous cloud. Say so in the answer. The 17 noise customers are worth a look of their own: 15 of them are Horeca and they spend on average 5,106 on Frozen and 3,778 on Delicassen, against 3,030 and 1,525 for all customers."
    },
    {
     "kind": "task",
     "id": "dm-proj-alt-06",
     "title": "What does one big group plus noise tell us?",
     "level": "exam",
-    "question": "DBSCAN finds one big group (570 students) and 79 noise points. What does this say about the students?",
+    "question": "DBSCAN finds one big group (423 customers) and 17 noise points. What does this say about the customers?",
     "ordered": false,
     "hints": [
      "Think about what DBSCAN needs between groups.",
@@ -835,15 +838,15 @@
      {
       "right": false,
       "why": "Noise means \"belongs to no dense area\", not \"has a problem\".",
-      "text": "There are exactly 79 problem students."
+      "text": "There are exactly 17 problem customers."
      },
      {
       "right": false,
-      "why": "k-means always returns k groups; whether they are separated is a different question (silhouette 0.23 says: not very).",
+      "why": "k-means always returns k groups; whether they are separated is a different question (silhouette 0.26 says: not very).",
       "text": "k-means must be wrong."
      }
     ],
-    "why": "Naming this honestly is part of the analysis: the groups in stage 6 are useful segments of a continuum, not natural species."
+    "why": "Naming this honestly is part of the analysis: the segments in stage 6 are useful slices of a continuum, not natural species."
    }
   ]
  },
@@ -854,98 +857,98 @@
    {
     "kind": "note",
     "topic": "Why profiles",
-    "text": "Labels alone are numbers. To answer \"which groups, who needs support\" you go back to the original units (not the 0 to 1 scale): average each feature per group, and divide by the overall average to get a relative index: 1.0 is the average student, 1.39 is 39% above, 0.92 is 8% below. Then name each group by what it does, not by what it \"is\", and write one proportionate recommendation. A group is a pattern in the data; it does not prove a cause."
+    "text": "Labels alone are numbers. To answer \"which groups, and what service does each need\" you go back to the original units (annual spend, not the 0 to 1 scale of logs): average each feature per group, and divide by the overall average to get a relative index: 1.0 is the average customer, 1.60 is 60% above, 0.34 is 66% below. Then name each group by what it buys, not by what it \"is\", and write one proportionate recommendation per group. `Channel` and `Region` were left out of the clustering: now they are the check. If the groups come out different in Channel without having seen it, they mean something. A group is a pattern in the data; it does not prove a cause."
    },
    {
     "kind": "note",
     "topic": "What another choice changes",
-    "text": "Two forks of the project, run the other way (computed with the same code): dropna instead of filling keeps 628 students and gives the same three kinds of group (sizes 115, 296, 217): the story is robust to that choice. StandardScaler instead of MinMax changes the story: the groups become 360, 203 and 86 students, and the smallest group is just the students with failures (6.6 times the average of `failures`): z-scores let a rare column dominate. The agreement with this project's groups is low (ARI 0.32). Say which choices you made, and show that the answer survives them.",
+    "text": "Two forks of the project, run the other way (computed with the same code, `scripts/dm-project-checkpoints.py`). `dropna` instead of filling keeps 419 customers and gives groups of 207, 137 and 75: for the same customers it agrees with this project's groups (ARI 0.94), so the story is robust to that choice. Skipping the log changes the story. MinMax on the raw spend gives groups of 318, 109 and 13 customers (ARI 0.34 with this project's groups); StandardScaler on the raw spend gives 386, 52 and 2 (ARI 0.11): the small group is just a few giants, and the rest look alike. Worse, their silhouette looks better (0.36 and 0.53 against 0.26): a few giants stretch the scale, so most customers look close to each other, which the score mistakes for tidy groups. Say which choices you made, and show that the answer survives them.",
     "trap": "check another fork before you trust it"
    },
    {
     "kind": "example",
     "id": "dm-proj-profile-ex1",
     "title": "Profile the k-means groups in original units",
-    "code": "features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nby_group = students_labeled.groupby('label_km')[features]\nprofile = by_group.mean().round(2)\nprofile['size'] = students_labeled['label_km'].value_counts().sort_index()\nrel_idx = (by_group.mean() / students_labeled[features].mean()).round(2)\nrel_idx",
+    "code": "features = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nby_group = customers_labeled.groupby('label_km')[features]\nprofile = by_group.mean().round(0)\nprofile['size'] = customers_labeled['label_km'].value_counts().sort_index()\nrel_idx = (by_group.mean() / customers_labeled[features].mean()).round(2)\nrel_idx",
     "notes": [
      "The same six features.",
-     "Split the students by k-means group, keep the six columns.",
-     "The mean of every feature per group, in real units (study level, number of absences, grade out of 20).",
-     "How many students in each group.",
+     "Split the customers by k-means group, keep the six columns.",
+     "The mean of every feature per group, in real units (annual spend).",
+     "How many customers in each group.",
      "Relative index: group mean divided by the overall mean.",
      "The table to read: above 1 = more than average, below 1 = less."
     ],
-    "sees": "Group 2 stands out: goes out 1.27×, weekend alcohol 1.62×, failures 1.39×, absences 1.26× and a final grade 0.92× the average. Group 1 studies 1.69× the average with few failures (0.34×) and the best grades (1.12×)."
+    "sees": "Group 0 stands out on Grocery (1.60×) and Detergents_Paper (1.97×), with little Fresh (0.31×) and Frozen (0.19×). Group 1 is average on Fresh (1.03×) and Frozen (1.09×) and buys little of everything else (Milk 0.37×, Grocery 0.34×, Detergents_Paper 0.14×). Group 2 buys more of everything: 1.35× to 1.90×."
    },
    {
     "kind": "task",
     "id": "dm-proj-profile-01",
     "title": "Profile in original units",
     "level": "basic",
-    "question": "In `students_labeled`, return the mean of every feature in ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3'] for each k-means group (`label_km`), rounded to 2 decimals.",
+    "question": "In `customers_labeled`, return the mean of every feature in ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen'] for each k-means group (`label_km`), rounded to 0 decimals.",
     "ordered": true,
     "hints": [
      "Group by the label, then take the means of the six columns.",
      "`groupby(...)[features].mean()`.",
-     "features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nstudents_labeled.groupby('label_km')[features].mean().round(2)"
+     "features = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\ncustomers_labeled.groupby('label_km')[features].mean().round(0)"
     ],
-    "solution": "features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nstudents_labeled.groupby('label_km')[features].mean().round(2)",
-    "why": "This is the profile in units a teacher understands: group 2 averages a final grade of 10.97 and 4.57 absences, group 1 a grade of 13.35. Never report scaled 0 to 1 numbers as if they were grades.",
-    "start": "features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nstudents_labeled.groupby('label_km')[features].median().round(2)",
+    "solution": "features = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\ncustomers_labeled.groupby('label_km')[features].mean().round(0)",
+    "why": "This is the profile in units a manager understands: group 0 spends 12,704 a year on Grocery and 5,591 on cleaning goods and paper, group 1 only 2,699 and 392. Never report scaled 0 to 1 numbers as if they were euros.",
+    "start": "features = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\ncustomers_labeled.groupby('label_km')[features].median().round(0)",
     "trap": "profile in real units, not 0 to 1"
    },
    {
     "kind": "task",
     "id": "dm-proj-profile-02",
-    "title": "The relative index of the final grade",
+    "title": "The relative index of Grocery",
     "level": "core",
-    "question": "Return, for each k-means group, its mean `G3` divided by the overall mean `G3`, rounded to 2 decimals.",
+    "question": "Return, for each k-means group, its mean `Grocery` spend divided by the overall mean `Grocery`, rounded to 2 decimals.",
     "ordered": true,
     "hints": [
      "Two means: one per group, one for everybody.",
      "Divide the first by the second.",
-     "(students_labeled.groupby('label_km')['G3'].mean() / students_labeled['G3'].mean()).round(2)"
+     "(customers_labeled.groupby('label_km')['Grocery'].mean() / customers_labeled['Grocery'].mean()).round(2)"
     ],
-    "solution": "(students_labeled.groupby('label_km')['G3'].mean() / students_labeled['G3'].mean()).round(2)",
-    "why": "1.01, 1.12, 0.92: group 1 is 12% above the average grade, group 2 is 8% below. The index makes columns with different units comparable in one heatmap."
+    "solution": "(customers_labeled.groupby('label_km')['Grocery'].mean() / customers_labeled['Grocery'].mean()).round(2)",
+    "why": "1.60, 0.34, 1.71: group 0 buys 60% more grocery than the average customer, group 1 two thirds less. The index makes columns with different sizes comparable in one heatmap."
    },
    {
     "kind": "task",
     "id": "dm-proj-profile-03",
     "title": "How large is each group, in percent?",
     "level": "core",
-    "question": "Return the share of students in each k-means group in percent, rounded to 1 decimal, ordered by group.",
+    "question": "Return the share of customers in each k-means group in percent, rounded to 1 decimal, ordered by group.",
     "ordered": true,
     "hints": [
      "`value_counts` can return shares instead of counts.",
      "Use `normalize=True`, then multiply by 100.",
-     "(students_labeled['label_km'].value_counts(normalize=True).sort_index() * 100).round(1)"
+     "(customers_labeled['label_km'].value_counts(normalize=True).sort_index() * 100).round(1)"
     ],
-    "solution": "(students_labeled['label_km'].value_counts(normalize=True).sort_index() * 100).round(1)",
-    "why": "47.9%, 18.2%, 33.9%. A recommendation needs the size: \"support 34% of students\" is a different decision from \"support 3%\"."
+    "solution": "(customers_labeled['label_km'].value_counts(normalize=True).sort_index() * 100).round(1)",
+    "why": "18.9%, 50.2%, 30.9%. A recommendation needs the size: \"serve 31% of customers differently\" is a different decision from \"serve 3%\"."
    },
    {
     "kind": "task",
     "id": "dm-proj-profile-04",
-    "title": "Which group fails most?",
+    "title": "Which group buys most cleaning goods?",
     "level": "core",
-    "question": "Return the number of the k-means group with the highest average `failures`.",
+    "question": "Return the number of the k-means group with the highest average `Detergents_Paper`.",
     "ordered": false,
     "hints": [
      "Average per group first.",
      "`idxmax()` returns the label of the largest value, not the value.",
-     "students_labeled.groupby('label_km')['failures'].mean().idxmax()"
+     "customers_labeled.groupby('label_km')['Detergents_Paper'].mean().idxmax()"
     ],
-    "solution": "students_labeled.groupby('label_km')['failures'].mean().idxmax()",
-    "why": "Group 2 (0.31 failures per student, against 0.08 in group 1). `idxmax` returns the group, `max` the value: pick the one the sentence needs.",
-    "start": "students_labeled.groupby('label_km')['failures'].mean().max()",
+    "solution": "customers_labeled.groupby('label_km')['Detergents_Paper'].mean().idxmax()",
+    "why": "Group 0 (5,591 per customer, against 392 in group 1; group 2 is close behind with 5,143). `idxmax` returns the group, `max` the value: pick the one the sentence needs.",
+    "start": "customers_labeled.groupby('label_km')['Detergents_Paper'].mean().max()",
     "trap": "idxmax gives the group, max the value"
    },
    {
     "kind": "example",
     "id": "dm-proj-profile-ex2",
     "title": "Compare the methods in one table",
-    "code": "from sklearn.metrics import silhouette_score\ndef eval_solution(X, labels):\n    mask = labels != -1\n    n_groups = len(set(labels[mask]))\n    sil = silhouette_score(X[mask], labels[mask]) if n_groups >= 2 else np.nan\n    return {'groups': n_groups, 'noise_pct': round((~mask).mean() * 100, 1), 'silhouette': round(sil, 3)}\npd.DataFrame({m: eval_solution(X_scaled.to_numpy(), students_labeled[c].to_numpy()) for m, c in {'k-means': 'label_km', 'Ward': 'label_ward', 'DBSCAN': 'label_db'}.items()}).T",
+    "code": "from sklearn.metrics import silhouette_score\ndef eval_solution(X, labels):\n    mask = labels != -1\n    n_groups = len(set(labels[mask]))\n    sil = silhouette_score(X[mask], labels[mask]) if n_groups >= 2 else np.nan\n    return {'groups': n_groups, 'noise_pct': round((~mask).mean() * 100, 1), 'silhouette': round(sil, 3)}\npd.DataFrame({m: eval_solution(X_scaled.to_numpy(), customers_labeled[c].to_numpy()) for m, c in {'k-means': 'label_km', 'Ward': 'label_ward', 'DBSCAN': 'label_db'}.items()}).T",
     "notes": [
      "The score from stage 4.",
      "One function that scores any labelling.",
@@ -955,7 +958,7 @@
      "Three numbers per method.",
      "One row per method."
     ],
-    "sees": "k-means: 3 groups, silhouette 0.226; Ward: 3 groups, 0.162; DBSCAN: 1 group and 12.2% noise, no silhouette. k-means is the best of three weak structures, and its groups are the ones we describe."
+    "sees": "k-means: 3 groups, silhouette 0.258; Ward: 3 groups, 0.189; DBSCAN: 1 group and 3.9% noise, no silhouette. k-means is the best of three weak structures, and its groups are the ones we describe."
    },
    {
     "kind": "task",
@@ -967,94 +970,101 @@
     "hints": [
      "The data is `X_scaled`, the grouping is `label_ward`.",
      "`silhouette_score(X, labels)`.",
-     "from sklearn.metrics import silhouette_score\nround(silhouette_score(X_scaled, students_labeled['label_ward']), 3)"
+     "from sklearn.metrics import silhouette_score\nround(silhouette_score(X_scaled, customers_labeled['label_ward']), 3)"
     ],
-    "solution": "from sklearn.metrics import silhouette_score\nround(silhouette_score(X_scaled, students_labeled['label_ward']), 3)",
-    "why": "0.162, lower than k-means (0.226): with the same k and the same scaling, Ward gives the looser groups here. A table like this decides which method you describe."
+    "solution": "from sklearn.metrics import silhouette_score\nround(silhouette_score(X_scaled, customers_labeled['label_ward']), 3)",
+    "why": "0.189, lower than k-means (0.258): with the same k and the same scaling, Ward gives the looser groups here. A table like this decides which method you describe."
    },
    {
     "kind": "task",
     "id": "dm-proj-profile-06",
     "title": "Where does the noise fall?",
     "level": "exam",
-    "question": "Return a table that counts the students by k-means group (rows) and DBSCAN label (columns).",
+    "question": "Return a table that counts the customers by k-means group (rows) and DBSCAN label (columns).",
     "ordered": false,
     "hints": [
      "Two label columns, one table of counts.",
      "`pd.crosstab(first, second)`.",
-     "pd.crosstab(students_labeled['label_km'], students_labeled['label_db'])"
+     "pd.crosstab(customers_labeled['label_km'], customers_labeled['label_db'])"
     ],
-    "solution": "pd.crosstab(students_labeled['label_km'], students_labeled['label_db'])",
-    "why": "The 79 noise students (label -1) spread over all three k-means groups: 35, 10 and 34. The noise is not one more group."
+    "solution": "pd.crosstab(customers_labeled['label_km'], customers_labeled['label_db'])",
+    "why": "The 17 noise customers (label -1) spread over all three k-means groups: 8, 7 and 2. The noise is not one more group."
    },
    {
     "kind": "example",
     "id": "dm-proj-profile-ex3",
-    "title": "The mini-dashboard: sizes, profile heatmap, grade by group",
-    "code": "import matplotlib.pyplot as plt\nimport seaborn as sns\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nsizes = students_labeled['label_km'].value_counts().sort_index()\nrel_idx = (students_labeled.groupby('label_km')[features].mean() / students_labeled[features].mean()).round(2)\nfig, axes = plt.subplots(1, 3, figsize=(15, 4))\nsizes.plot(kind='bar', ax=axes[0], title='Students per group')\nsns.heatmap(rel_idx, annot=True, cmap='RdYlGn', center=1.0, ax=axes[1])\nsns.boxplot(data=students_labeled, x='label_km', y='G3', ax=axes[2])\nplt.tight_layout()\nsizes.rename('students').to_frame().assign(share_pct=(sizes / sizes.sum() * 100).round(1))",
+    "title": "The mini-dashboard: sizes, profile heatmap, Grocery by group",
+    "code": "import matplotlib.pyplot as plt\nimport seaborn as sns\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nsizes = customers_labeled['label_km'].value_counts().sort_index()\nrel_idx = (customers_labeled.groupby('label_km')[features].mean() / customers_labeled[features].mean()).round(2)\nfig, axes = plt.subplots(1, 3, figsize=(15, 4))\nsizes.plot(kind='bar', ax=axes[0], title='Customers per group')\nsns.heatmap(rel_idx, annot=True, cmap='RdYlGn', center=1.0, ax=axes[1])\nsns.boxplot(data=customers_labeled, x='label_km', y='Grocery', ax=axes[2])\naxes[2].set_yscale('log')\nplt.tight_layout()\nsizes.rename('customers').to_frame().assign(share_pct=(sizes / sizes.sum() * 100).round(1))",
     "notes": [
      "Charts.",
      "Heatmap and boxplot.",
      "The six features.",
-     "Students per group.",
+     "Customers per group.",
      "The relative index again.",
      "Three panels in a row.",
      "Panel 1: sizes.",
      "Panel 2: colours centred on 1.0, the average: green above, red below.",
-     "Panel 3: final grades by group.",
+     "Panel 3: Grocery spend by group.",
+     "A log axis, because the spend has a long tail.",
      "Spacing.",
      "And the numbers behind panel 1."
     ],
-    "sees": "Three panels and a table: 47.9%, 18.2% and 33.9% of the students."
+    "sees": "Three panels and a table: 18.9%, 50.2% and 30.9% of the customers."
    },
    {
     "kind": "example",
     "id": "dm-proj-profile-ex4",
     "title": "Name the groups and write the answer",
-    "code": "names = {0: 'Steady middle', 1: 'Focused studiers', 2: 'Out and about'}\ntable = students_labeled.groupby('label_km')[['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']].mean().round(2)\ntable.insert(0, 'name', table.index.map(names))\ntable['students'] = students_labeled['label_km'].value_counts().sort_index()\nprint('Recommendation: offer study support first to Out and about (220 students, 34%): failures 1.39x, absences 1.26x and grades 8% below the average. A pattern, not a cause.')\ntable",
+    "code": "names = {0: 'Shelf and cleaning buyers', 1: 'Fresh and frozen restockers', 2: 'Big all-round buyers'}\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\ntable = customers_labeled.groupby('label_km')[features].mean().round(0)\ntable.insert(0, 'name', table.index.map(names))\ntable['customers'] = customers_labeled['label_km'].value_counts().sort_index()\nspend = customers_labeled[features].sum(axis=1)\ntable['spend_share_pct'] = (spend.groupby(customers_labeled['label_km']).sum() / spend.sum() * 100).round(1)\ntable['horeca_pct'] = (customers_labeled['Channel'].eq('Horeca').groupby(customers_labeled['label_km']).mean() * 100).round(0)\nprint('Big all-round buyers: 136 customers (31%), half of all spend. Name an account manager, offer volume prices.')\nprint('Fresh and frozen restockers: 221 customers (50%), 98% Horeca. Frequent small deliveries of fresh and frozen, one simple way to order.')\nprint('Shelf and cleaning buyers: 83 customers (19%), 63% Retail. Fewer, larger deliveries of grocery, milk and cleaning goods.')\ntable",
     "notes": [
-     "Names say what the group does, not what the students are.",
-     "Profile in original units.",
+     "Names say what the group buys, not what the customers are.",
+     "The six features.",
+     "Profile in original units: average annual spend.",
      "Put the name in the first column.",
      "And the size.",
-     "One sentence: who, how many, what the numbers say, and the limit.",
+     "Total spend of every customer.",
+     "The share of all spend that each group holds.",
+     "The check we kept apart: the share of Horeca customers in each group.",
+     "Recommendation 1: who, how many, what share, what to do.",
+     "Recommendation 2.",
+     "Recommendation 3.",
      "The final table."
     ],
-    "sees": "A table of three named groups with their sizes. The answer to the question of the project: Out and about (220 students) is the group to support first."
+    "sees": "A table of three named groups with their sizes (136, 221, 83), their share of all spend (49.6%, 33.2%, 17.3%) and their share of Horeca customers (37%, 98%, 37%), plus three one-line service recommendations. The answer to the question of the project."
    },
    {
     "kind": "task",
     "id": "dm-proj-profile-07",
     "title": "Which sentence do the numbers support?",
     "level": "exam",
-    "question": "Group 2 has failures 1.39×, absences 1.26×, weekend alcohol 1.62× and final grade 0.92× the average, and holds 220 of 649 students. Which sentence is justified?",
+    "question": "The Big all-round buyers (group 2) spend 1.35× to 1.90× the average on every product, hold 136 of 440 customers (31%) and about half of all spend. Which sentence is justified?",
     "ordered": false,
     "hints": [
      "Which answer names numbers and stays inside what the table shows?",
      "Correlation is not cause.",
-     "Offer study support first to the 220 students (34%) of group 2: they fail and miss school more than average and their grades are lower; the data shows a pattern, not its cause."
+     "Give the 136 customers (31%) of group 2, who hold about half of all spend, a named account manager; the data shows what they buy, not why."
     ],
     "solution": "",
     "choice": [
      {
       "right": true,
       "why": "Who, how many, which numbers, and an honest limit.",
-      "text": "Offer study support first to the 220 students (34%) of group 2: they fail and miss school more than average and their grades are lower; the data shows a pattern, not its cause."
+      "text": "Give the 136 customers (31%) of group 2, who hold about half of all spend, a named account manager; the data shows what they buy, not why."
      },
      {
       "right": false,
-      "why": "The table shows alcohol and failures together; it cannot say that one causes the other.",
-      "text": "Alcohol makes group 2 fail, so reduce weekend drinking."
+      "why": "The table shows what customers spend; it cannot say they would buy more if visited more.",
+      "text": "Group 2 buys a lot because the sales team visits it most, so visit everyone more."
      },
      {
       "right": false,
-      "why": "A judgement of people from a pattern; the names must describe behaviour.",
-      "text": "Group 2 are bad students and should be warned."
+      "why": "A group with small baskets is still 50% of the customers; ignoring it is a choice the numbers do not support.",
+      "text": "Group 1 spends least, so stop serving it."
      },
      {
       "right": false,
-      "why": "The sizes (48%, 18%, 34%) and the profiles differ.",
-      "text": "The three groups are equal, so support everyone the same."
+      "why": "The sizes (19%, 50%, 31%) and the profiles differ a great deal.",
+      "text": "The three groups are alike, so serve everyone the same way."
      }
     ],
     "why": "This is the whole project in one sentence: a group, its size, evidence in original units, and the limit of the claim. That is also the shape of the answer in a project report."
@@ -1069,14 +1079,14 @@
     "hints": [
      "What does an index of 1 mean?",
      "Pick the centre that means \"no difference\".",
-     "1.0 is the average student: green means above average, red below, and the middle colour is average."
+     "1.0 is the average customer: green means above average, red below, and the middle colour is average."
     ],
     "solution": "",
     "choice": [
      {
       "right": true,
       "why": "The index is group mean divided by overall mean, so 1 means no difference.",
-      "text": "1.0 is the average student: green means above average, red below, and the middle colour is average."
+      "text": "1.0 is the average customer: green means above average, red below, and the middle colour is average."
      },
      {
       "right": false,

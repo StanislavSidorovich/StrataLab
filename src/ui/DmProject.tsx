@@ -65,7 +65,7 @@ export function StageRow({ sections, stage }: { sections: readonly PracticeSecti
   )
 }
 
-/** "students_clean, 649 rows × 33 columns": a ready table as the page states it. */
+/** "customers_clean, 440 rows × 8 columns": a ready table as the page states it. */
 const sizeOf = (name: string) => {
   const t = tableInfo(name)
   return t ? `${t.rows} rows × ${t.cols} columns` : ''

@@ -109,10 +109,18 @@ Licence: Creative Commons Attribution 4.0 International, https://creativecommons
 Changed for teaching, with a fixed seed: comma-separated; 18 values removed (`absences`, `studytime`, `Mjob`), 3 values of
 `Mjob` replaced by `?`, 2 rows repeated (651 rows × 33 columns).
 
-## Whole project ready tables (`dm/project/`)
+## Wholesale customers, adapted (`dm/project/`)
 
-`students_clean.csv`, `X_scaled.csv` and `students_labeled.csv`: made from the adapted table above by
-`scripts/dm-project-checkpoints.py` (duplicates dropped, `?` made missing, gaps filled with the median or the most frequent
-value, six features scaled to 0 to 1, cluster labels from k-means, Ward and DBSCAN, all with `random_state=42` where there is
-one). Same source and same licence: Creative Commons Attribution 4.0 International, P. Cortez, *Student Performance*, UCI
-Machine Learning Repository. The paths are public (the "Download my project" notebook reads them): do not rename.
+For the "Whole project" chapter of the Data Mining course page. Source: M. Cardoso, *Wholesale customers*, UCI Machine Learning
+Repository, https://doi.org/10.24432/C5030X (https://archive.ics.uci.edu/dataset/292/wholesale+customers). Licence: Creative
+Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/. Please cite: Cardoso, M. (2013). Wholesale
+customers [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5030X
+
+`customers_raw.csv`: made from the original `Wholesale customers data.csv` (440 rows x 8 columns) by `scripts/dm-customers-raw.py`,
+with a fixed seed: Channel and Region written as words (Horeca / Retail, Lisbon / Oporto / Other), 13 spend values and 5 Region
+values removed, 3 Region values replaced by `?`, 2 rows repeated (442 rows x 8 columns).
+
+`customers_clean.csv`, `customers_scaled.csv` and `customers_labeled.csv`: made from it by `scripts/dm-project-checkpoints.py`
+(duplicates dropped, `?` made missing, gaps filled with the median or the most frequent value, the six spend columns put through
+log(1 + x) and scaled to 0 to 1, cluster labels from k-means, Ward and DBSCAN, all with `random_state=42` where there is one).
+Same source and same licence. The paths are public (the "Download my project" notebook reads them): do not rename.
