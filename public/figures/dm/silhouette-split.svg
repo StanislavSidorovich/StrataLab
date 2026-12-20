@@ -779,7 +779,7 @@ L 0 3.5
    <g id="line2d_8">
     <path d="M 276.774284 247.981773 
 L 276.774284 21.550253 
-" clip-path="url(#p00fb91d64a)" style="fill: none; stroke-dasharray: 5.92,2.56; stroke-dashoffset: 0; stroke: #d55e00; stroke-width: 1.6"/>
+" clip-path="url(#p00fb91d64a)" style="fill: none; stroke-dasharray: 5.92,2.56; stroke-dashoffset: 0; stroke: #d62728; stroke-width: 1.6"/>
    </g>
    <g id="patch_3">
     <path d="M 24.25375 247.981773 
@@ -802,7 +802,7 @@ L 389.47875 247.981773
     <text style="font-weight: 700; font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="69.906875" y="57.852967" transform="rotate(-0 69.906875 57.852967)">4</text>
    </g>
    <g id="text_15">
-    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #d55e00" x="276.774284" y="16.998281" transform="rotate(-0 276.774284 16.998281)">average</text>
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #d62728" x="276.774284" y="16.998281" transform="rotate(-0 276.774284 16.998281)">average</text>
    </g>
   </g>
  </g>

@@ -8,9 +8,13 @@ question depends on is asserted below (ANSWER_KEY), so if a library update or a 
 key, the script stops. To add a figure: write a function `fig_<name>() -> facts`, assert what the question needs, call
 `save(fig, '<name>')`, add it to FIGURES and its key to ANSWER_KEY, then reference `figures/dm/<name>.svg` from a
 question's `figure` in the bank. Never trace a past exam's figure: data and layout are ours.
+A figure with a colour scale (imshow with a colormap) is declared in scripts/dm-figures-colours.json: which colormap, and
+which end the texts may call high (bright/dark, red/blue). colour_check() asserts the drawn colormap matches, and
+npm run bank:check fails when a question's text pairs a colour with the opposite meaning (src/core/figureColours.ts).
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -30,7 +34,10 @@ from sklearn.model_selection import train_test_split
 from sklearn.neighbors import KNeighborsClassifier
 
 OUT = Path(__file__).resolve().parent.parent / 'public' / 'figures' / 'dm'
-BLUE, ORANGE, GREEN, RED, GREY = '#0072B2', '#E69F00', '#009E73', '#D55E00', '#6b7280'
+# RED is a plain red (the texts say "red point P", "dashed red line"); Okabe-Ito vermilion read as orange next to ORANGE
+BLUE, ORANGE, GREEN, RED, GREY = '#0072B2', '#E69F00', '#009E73', '#D62728', '#6b7280'
+COLOUR_TEXT = json.loads((Path(__file__).resolve().parent / 'dm-figures-colours.json').read_text(encoding='utf-8'))['figures']
+COLOUR_CHECKED: set[str] = set()
 
 plt.rcParams.update({
     'svg.fonttype': 'none', 'svg.hashsalt': 'quaera-dm', 'font.family': 'sans-serif', 'font.size': 12,
@@ -40,7 +47,7 @@ plt.rcParams.update({
 
 # What each question of the bank relies on (topic in the comment). Asserted below, figure by figure.
 ANSWER_KEY = {
-    'knn-panels': {'k_of_panel': {'A': 15, 'B': 1, 'C': 120}},          # sup-03: A smooth, B jagged (k=1), C one class only (k=150)
+    'knn-panels': {'k_of_panel': {'A': 15, 'B': 1, 'C': 120}},          # sup-03: A smooth curve, B ragged with islands (k=1), C almost straight (k=120)
     'knn-curve': {'best_k_band': (6, 20)},                               # sup-03: test accuracy peaks for k between 6 and 20
     'som-umatrix-hits': {'clusters': 3},                                 # som-06: three valleys; empty nodes sit on ridges
     'som-planes': {'negative': ('x1', 'x2'), 'unrelated': 'x3'},         # som-06: x1 and x2 planes are mirror images
@@ -70,6 +77,28 @@ def save(fig, name: str) -> None:
 def check(cond, msg) -> None:
     if not cond:
         raise AssertionError(msg)
+
+
+def luminance(rgba) -> float:
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgba[:3]]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def colour_check(name: str, mappable) -> None:
+    """The colormap a figure draws with must be the declared one, and its high end must look the way the texts say."""
+    decl = COLOUR_TEXT.get(name)
+    check(decl is not None, f'{name} draws a colour scale but has no entry in dm-figures-colours.json')
+    cmap = mappable.get_cmap()
+    check(cmap.name == decl['cmap'], f"{name}: drawn with {cmap.name}, declared {decl['cmap']}")
+    lo, hi = cmap(0.0), cmap(1.0)
+    if decl['scale'] == 'sequential':
+        brighter = 'bright' if luminance(hi) > luminance(lo) else 'dark'
+        check(abs(luminance(hi) - luminance(lo)) > 0.3, f'{name}: the two ends of {cmap.name} are too alike in lightness')
+        check(brighter == decl['high'], f"{name}: {cmap.name} draws high values {brighter}, the texts say {decl['high']} = high")
+    else:
+        hue = lambda c: 'red' if c[0] > c[2] + 0.2 else 'blue' if c[2] > c[0] + 0.2 else '?'
+        check((hue(hi), hue(lo)) == (decl['high'], decl['low']), f"{name}: {cmap.name} draws high {hue(hi)} and low {hue(lo)}, declared {decl['high']} / {decl['low']}")
+    COLOUR_CHECKED.add(name)
 
 
 def boundary_grid(clf, xlim, ylim, n=150):
@@ -104,7 +133,14 @@ def fig_knn_panels():
     check(edges['B'] > edges['A'] > edges['C'], f'boundary length must fall with k: {edges}')
     check(facts['A']['test'] > facts['B']['test'] and facts['A']['test'] > facts['C']['test'], f'k=15 must generalise best: {facts}')
     check(facts['B']['train'] - facts['B']['test'] > facts['A']['train'] - facts['A']['test'], 'k=1 must have the biggest train-test gap')
-    check(facts['C']['train'] < facts['A']['train'] - 0.03, 'k=150 must underfit even the training set')
+    check(facts['C']['train'] < facts['A']['train'] - 0.03, 'k=120 must underfit even the training set')
+    # the texts: B has several small islands, A one or two tiny spots, C none; C is a broad split (not one region): each class keeps a big share
+    for name, k in ks.items():
+        g = boundary_grid(KNeighborsClassifier(n_neighbors=k).fit(Xtr, ytr), xlim, ylim)
+        facts[name]['islands'] = int(sum(ndimage.label(g == c)[1] - 1 for c in (0, 1))); facts[name]['share_orange'] = round(float(g.mean()), 2)
+    isl = {n: facts[n]['islands'] for n in facts}
+    check(isl['B'] >= 5 and isl['B'] >= 3 * isl['A'] and isl['A'] <= 2 and isl['C'] == 0, f'islands {isl}')
+    check(0.3 < facts['C']['share_orange'] < 0.7, 'panel C must still show two broad regions')
     return facts
 
 
@@ -169,7 +205,7 @@ def fig_som_umatrix_hits():
     hits = np.bincount(d.argmin(1), minlength=s * s).reshape(s, s)
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.4, 3.5))
     # high = bright: the bank's captions and options say "bright ridges, dark valleys" (magma_r once drew it the other way round)
-    im = a1.imshow(U, cmap='magma', origin='upper'); a1.set_title('U-matrix')
+    im = a1.imshow(U, cmap='magma', origin='upper'); a1.set_title('U-matrix'); colour_check('som-umatrix-hits', im)
     cb = fig.colorbar(im, ax=a1, fraction=.046, pad=.03); cb.set_label('distance to neighbouring nodes')
     ys, xs = np.mgrid[0:s, 0:s]
     h = hits.ravel(); xf, yf = xs.ravel(), ys.ravel()
@@ -194,7 +230,7 @@ def fig_som_planes():
     X = som_data(); W = train_som(X)
     fig, axes = plt.subplots(1, 3, figsize=(7.4, 2.7))
     for j, ax in enumerate(axes):
-        im = ax.imshow(W[..., j], cmap='viridis', origin='upper'); ax.set_title(f'Component plane: x{j + 1}')
+        im = ax.imshow(W[..., j], cmap='viridis', origin='upper'); ax.set_title(f'Component plane: x{j + 1}'); colour_check('som-planes', im)
         fig.colorbar(im, ax=ax, fraction=.046, pad=.03)
         ax.set_xticks([]); ax.set_yticks([])
         for sp in ax.spines.values(): sp.set_visible(True)
@@ -281,7 +317,7 @@ def fig_corr_heatmap():
     names = ['Spend', 'Visits', 'Returns', 'Rating', 'Age', 'Income']
     M = np.corrcoef(np.c_[spend, visits, returns, rating, age, income].T)
     fig, ax = plt.subplots(figsize=(5.8, 5.0))
-    im = ax.imshow(M, cmap='RdBu_r', vmin=-1, vmax=1)
+    im = ax.imshow(M, cmap='RdBu_r', vmin=-1, vmax=1); colour_check('corr-heatmap', im)
     ax.set_xticks(range(6)); ax.set_xticklabels(names, rotation=40, ha='right'); ax.set_yticks(range(6)); ax.set_yticklabels(names)
     for i in range(6):
         for j in range(6):
@@ -495,6 +531,8 @@ FIGURES = [fig_knn_panels, fig_knn_curve, fig_som_umatrix_hits, fig_som_planes, 
 
 if __name__ == '__main__':
     only = set(sys.argv[1:])
+    unknown = set(COLOUR_TEXT) - {f.__name__[4:].replace('_', '-') for f in FIGURES}
+    check(not unknown, f'dm-figures-colours.json names figures this script does not make: {unknown}')
     failed = 0
     for f in FIGURES:
         name = f.__name__[4:].replace('_', '-')
@@ -502,6 +540,7 @@ if __name__ == '__main__':
             continue
         try:
             print(f'{name}: {f()}')
+            check(name not in COLOUR_TEXT or name in COLOUR_CHECKED, f'{name} is declared in dm-figures-colours.json but never ran colour_check')
         except AssertionError as e:
             failed += 1
             print(f'FAIL {name}: {e}')

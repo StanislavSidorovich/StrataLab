@@ -7,6 +7,7 @@ import { FIGURE_MAX_BYTES, checkBank, mergeBanks, rightPositions, type BankQuest
 import { EXAM_TABLES } from '../src/data/examPrep/schema'
 import { openExamDb, type ExamDb } from '../tests/helpers/examDb'
 import { courseOfFile } from '../src/data/examBanks'
+import { checkFigureColours, type ColourDeclaration } from '../src/core/figureColours'
 
 export const BANK_DIR = 'src/data/examBanks'
 
@@ -71,6 +72,11 @@ export function checkFigureFiles(raw: unknown, errors: string[], dir = 'public')
   }
 }
 
+/** What the colours of the DM figures mean (written with scripts/dm-figures.py, which asserts its colormaps match). */
+export function figureColourDeclaration(file = 'scripts/dm-figures-colours.json'): ColourDeclaration {
+  return (JSON.parse(readFileSync(file, 'utf8')) as { figures: ColourDeclaration }).figures
+}
+
 export async function runCheck(file: string, opts: { isPublic: boolean; sql: boolean }): Promise<number> {
   let text: string
   try {
@@ -104,6 +110,7 @@ export async function runCheck(file: string, opts: { isPublic: boolean; sql: boo
     errors.push(...m.errors.map((e) => `together with the other ${course} files: ${e}`))
   }
   checkFigureFiles(raw, errors)
+  errors.push(...checkFigureColours(raw, figureColourDeclaration()))
   const log = (s: string) => console.log(s)
   log(`${file}: ${opts.isPublic ? 'public' : 'private'} bank`)
   let sqlRan = 0

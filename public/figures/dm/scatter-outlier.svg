@@ -385,7 +385,7 @@ L 384.624375 219.4
    </g>
    <g id="PathCollection_2">
     <defs>
-     <path id="m48e7b3ff68" d="M 0 4.1833 
+     <path id="m015b451e2c" d="M 0 4.1833 
 C 1.109424 4.1833 2.173559 3.742521 2.95804 2.95804 
 C 3.742521 2.173559 4.1833 1.109424 4.1833 0 
 C 4.1833 -1.109424 3.742521 -2.173559 2.95804 -2.95804 
@@ -398,11 +398,11 @@ z
 " style="stroke: #000000"/>
     </defs>
     <g clip-path="url(#p00dde9e731)">
-     <use xlink:href="#m48e7b3ff68" x="369.366193" y="18.22" style="fill: #d55e00; stroke: #000000"/>
+     <use xlink:href="#m015b451e2c" x="369.366193" y="18.22" style="fill: #d62728; stroke: #000000"/>
     </g>
    </g>
    <g id="text_15">
-    <text style="font-weight: 700; font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #d55e00" x="351.366193" y="22.22" transform="rotate(-0 351.366193 22.22)">P</text>
+    <text style="font-weight: 700; font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #d62728" x="351.366193" y="22.22" transform="rotate(-0 351.366193 22.22)">P</text>
    </g>
   </g>
  </g>
