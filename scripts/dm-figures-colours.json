@@ -1,0 +1,8 @@
+{
+  "about": "What the colours of each colour-scale figure in public/figures/dm mean, as the bank's texts may say it. scripts/dm-figures.py asserts the colormap it draws with matches (cmap name; sequential: is the high end lighter or darker; diverging: is the high end red or blue). npm run bank:check (src/core/figureColours.ts) fails when a stem, caption, alt, right option or why of a question with that figure pairs a colour with the opposite meaning (\"dark ridge\", \"bright = close\", \"blue = positive\"). Figures not listed here must not describe a colour scale (bright/dark/light/pale next to high/low/far/close).",
+  "figures": {
+    "som-umatrix-hits": { "cmap": "magma", "scale": "sequential", "high": "bright", "low": "dark" },
+    "som-planes": { "cmap": "viridis", "scale": "sequential", "high": "bright", "low": "dark" },
+    "corr-heatmap": { "cmap": "RdBu_r", "scale": "diverging", "high": "red", "low": "blue" }
+  }
+}

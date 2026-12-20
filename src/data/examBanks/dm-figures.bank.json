@@ -489,12 +489,12 @@
       "stem": "Three k-NN classifiers were trained on the same points with k = 1, k = 15 and k = 120, in some order. Which panel is the k = 1 model?",
       "figure": {
         "src": "figures/dm/knn-panels.svg",
-        "alt": "Three panels, A, B and C, show the same two-class training points (blue and orange) with the region each class would get from a k-NN classifier. A has a smooth boundary with a few small bumps. B has a very jagged boundary with many tiny islands around single points. C is almost one large region of a single class with little structure."
+        "alt": "Three panels, A, B and C, show the same two-class training points (blue and orange) with the region each class would get from a k-NN classifier. A has a smooth curved boundary that follows the two groups, with one or two tiny spots. B has a ragged boundary with several small islands around single points. C splits the plane into two broad regions with an almost straight diagonal boundary that ignores the curve of the groups."
       },
       "options": [
         {
           "text": "Panel A",
-          "why": "A is the smooth one: it votes over 15 neighbours, so single points cannot carve their own region."
+          "why": "A has a smooth boundary that follows the curved groups: it votes over 15 neighbours, so single points cannot carve their own region."
         },
         {
           "text": "Panel B",
@@ -503,7 +503,7 @@
         },
         {
           "text": "Panel C",
-          "why": "C is nearly one region: that comes from a very large k (120 of 160 training points), not from k = 1."
+          "why": "C has the simplest, almost straight boundary: that comes from a very large k (120 of 160 training points), not from k = 1."
         },
         {
           "text": "The boundary does not depend on k, so the panels cannot be told apart",
@@ -520,31 +520,31 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Panel C is almost a single region although the training points clearly form two curved groups. What is the most likely reason?",
+      "stem": "Panel C splits the plane with an almost straight boundary, although the training points clearly form two curved groups. What is the most likely reason?",
       "figure": {
         "src": "figures/dm/knn-panels.svg",
-        "alt": "Three panels, A, B and C, show the same two-class training points (blue and orange) with the region each class would get from a k-NN classifier. A has a smooth boundary with a few small bumps. B has a very jagged boundary with many tiny islands around single points. C is almost one large region of a single class with little structure."
+        "alt": "Three panels, A, B and C, show the same two-class training points (blue and orange) with the region each class would get from a k-NN classifier. A has a smooth curved boundary that follows the two groups, with one or two tiny spots. B has a ragged boundary with several small islands around single points. C splits the plane into two broad regions with an almost straight diagonal boundary that ignores the curve of the groups."
       },
       "options": [
         {
           "text": "k is 1, so each point decides alone",
-          "why": "k = 1 gives the jagged boundary of the opposite kind (many islands), not one big region."
+          "why": "k = 1 gives a boundary of the opposite kind: ragged, with small islands around single points, not a straight split."
         },
         {
           "text": "The two classes have exactly the same number of points",
-          "why": "Equal class sizes do not make a k-NN boundary vanish; the large k does."
+          "why": "Equal class sizes do not straighten a k-NN boundary; the large k does."
         },
         {
           "text": "The points were not scaled before the distances were computed",
-          "why": "Scaling can distort distances, but it would not wipe out the structure of this two-feature picture; the cause is the size of k."
+          "why": "Scaling can distort distances, but it would not flatten the curve of this two-feature picture into a straight line; the cause is the size of k."
         },
         {
-          "text": "k is close to the number of training points, so every vote is nearly the overall majority",
+          "text": "k is a large share of the training points, so every vote averages over most of the data",
           "right": true,
-          "why": "Large k averages over most of the data, so predictions barely change from place to place: underfitting."
+          "why": "With k = 120 of 160 points each vote covers most of the data, so the boundary can only be a broad, nearly straight split that misses the curve: underfitting (its training accuracy is also lower than that of A)."
         }
       ],
-      "why": "Very large k smooths the boundary until the model underfits.",
+      "why": "Very large k smooths the boundary until it is too simple for the data: the model underfits.",
       "source": "own",
       "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)"
     },
@@ -557,7 +557,7 @@
       "stem": "Model B classifies every one of its training points correctly, yet it does worse than model A on new data. What does this show?",
       "figure": {
         "src": "figures/dm/knn-panels.svg",
-        "alt": "Three panels, A, B and C, show the same two-class training points (blue and orange) with the region each class would get from a k-NN classifier. A has a smooth boundary with a few small bumps. B has a very jagged boundary with many tiny islands around single points. C is almost one large region of a single class with little structure."
+        "alt": "Three panels, A, B and C, show the same two-class training points (blue and orange) with the region each class would get from a k-NN classifier. A has a smooth curved boundary that follows the two groups, with one or two tiny spots. B has a ragged boundary with several small islands around single points. C splits the plane into two broad regions with an almost straight diagonal boundary that ignores the curve of the groups."
       },
       "options": [
         {
@@ -571,7 +571,7 @@
         },
         {
           "text": "B underfits: its boundary is too smooth",
-          "why": "B is the least smooth boundary, so the problem is too much flexibility, not too little."
+          "why": "B has the most ragged boundary, so the problem is too much flexibility, not too little."
         },
         {
           "text": "B needs a larger training set, but its k is already right",
@@ -591,25 +591,25 @@
       "stem": "The chart shows k-NN accuracy for different k on training and on held-out test data. Which k would you pick?",
       "figure": {
         "src": "figures/dm/knn-curve.svg",
-        "alt": "Line chart of accuracy against k (log scale, 1 to 159). The training accuracy line starts at 100% for k = 1 and falls steadily as k grows. The test accuracy line starts lower at k = 1, peaks near k = 10, then declines at larger k until the two lines are close together at about 72 to 75%."
+        "alt": "Line chart of accuracy against k (log scale, 1 to 159). Training accuracy is 1.0 at k = 1, drops to about 0.9 by k = 7, stays near 0.88 to 0.90 up to about k = 70, then falls to about 0.72 at k = 159. Test accuracy starts at about 0.82 at k = 1, peaks at about 0.91 near k = 10, stays close to the training line and falls with it at large k, to about 0.74."
       },
       "options": [
         {
-          "text": "k around 10, where the test accuracy peaks",
-          "why": "Right: choose k by held-out performance. Test accuracy is highest near k = 10, then falls again as the model underfits."
+          "text": "k = 1, because the training accuracy is highest there",
+          "why": "The training curve is always best at k = 1, since each point is its own neighbour; test accuracy is what counts."
         },
         {
-          "text": "k = 159, because the two curves are closest together",
-          "why": "Close curves at large k mean both are poor (underfitting), not that the model is good."
+          "text": "k = 159, where training and test accuracy are almost equal",
+          "why": "At k = 159 both curves are at their lowest (about 0.72 to 0.74): two equally poor scores mean underfitting, not a good model."
         },
         {
           "text": "Any k, since the two curves always agree",
-          "why": "The curves disagree strongly at small k and meet only at the underfitted end."
+          "why": "They do not: at k = 1 training accuracy is 1.0 and test accuracy about 0.82, and the test curve changes a lot with k."
         },
         {
-          "text": "k = 1, because the training accuracy is highest there",
-          "right": true,
-          "why": "The training curve is always best at k = 1, since each point is its own neighbour; test accuracy is what counts."
+          "text": "k around 10, where the test accuracy peaks",
+          "why": "Choose k by held-out performance: test accuracy is highest near k = 10 (about 0.91) and falls again as k grows and the model underfits.",
+          "right": true
         }
       ],
       "why": "Choose k on held-out data, between too jagged (small k) and too smooth (large k).",
@@ -625,7 +625,7 @@
       "stem": "In the chart the training accuracy at k = 1 is 100%. This is expected for any k-NN model and does not show that the model will predict new data well.",
       "figure": {
         "src": "figures/dm/knn-curve.svg",
-        "alt": "Line chart of accuracy against k (log scale, 1 to 159). The training accuracy line starts at 100% for k = 1 and falls steadily as k grows. The test accuracy line starts lower at k = 1, peaks near k = 10, then declines at larger k until the two lines are close together at about 72 to 75%."
+        "alt": "Line chart of accuracy against k (log scale, 1 to 159). Training accuracy is 1.0 at k = 1, drops to about 0.9 by k = 7, stays near 0.88 to 0.90 up to about k = 70, then falls to about 0.72 at k = 159. Test accuracy starts at about 0.82 at k = 1, peaks at about 0.91 near k = 10, stays close to the training line and falls with it at large k, to about 0.74."
       },
       "answer": true,
       "why": "With k = 1 every training point finds itself as its nearest neighbour, so training accuracy is trivially 100%. Only test accuracy shows how well the model generalises.",
@@ -641,13 +641,13 @@
       "stem": "A SOM was trained on data with an unknown number of groups. How many clusters does the U-matrix suggest?",
       "figure": {
         "src": "figures/dm/som-umatrix-hits.svg",
-        "alt": "Left, a U-matrix of a 10 by 10 map: three darker low-distance regions separated by bright high-distance ridges. Right, the hits map of the same grid: large dots where many records land, small x marks on nodes that got no records, mostly along the ridges.",
-        "caption": "Left: U-matrix (bright yellow = prototypes far from their neighbours, a ridge; dark = close, a valley). Right: hits map (dot size = number of records; x = no hits)."
+        "alt": "Left, a U-matrix of a 10 by 10 map: three dark, almost black low-distance regions (top left, right side, bottom) separated by a branching band of bright pink to pale yellow high-distance ridges. Right, the hits map of the same grid: large dots where many records land, grey x marks on nodes that got no records, mostly along the ridges.",
+        "caption": "Left: U-matrix (bright, pink to pale yellow = prototypes far from their neighbours, a ridge; dark, almost black = close, a valley). Right: hits map (dot size = number of records; x = no hits)."
       },
       "options": [
         {
           "text": "2",
-          "why": "Two would need only one ridge splitting the map; the picture has two ridges and three valleys."
+          "why": "Two would need one ridge splitting the map in two; here the bright ridges branch and enclose three dark valleys."
         },
         {
           "text": "3",
@@ -676,8 +676,8 @@
       "stem": "In the U-matrix on the left, what does a bright, high-value cell mean?",
       "figure": {
         "src": "figures/dm/som-umatrix-hits.svg",
-        "alt": "Left, a U-matrix of a 10 by 10 map: three darker low-distance regions separated by bright high-distance ridges. Right, the hits map of the same grid: large dots where many records land, small x marks on nodes that got no records, mostly along the ridges.",
-        "caption": "Left: U-matrix (bright yellow = prototypes far from their neighbours, a ridge; dark = close, a valley). Right: hits map (dot size = number of records; x = no hits)."
+        "alt": "Left, a U-matrix of a 10 by 10 map: three dark, almost black low-distance regions (top left, right side, bottom) separated by a branching band of bright pink to pale yellow high-distance ridges. Right, the hits map of the same grid: large dots where many records land, grey x marks on nodes that got no records, mostly along the ridges.",
+        "caption": "Left: U-matrix (bright, pink to pale yellow = prototypes far from their neighbours, a ridge; dark, almost black = close, a valley). Right: hits map (dot size = number of records; x = no hits)."
       },
       "options": [
         {
@@ -711,8 +711,8 @@
       "stem": "In the hits map, several nodes have no hits (grey x). Compared with the U-matrix, where do they mostly lie?",
       "figure": {
         "src": "figures/dm/som-umatrix-hits.svg",
-        "alt": "Left, a U-matrix of a 10 by 10 map: three darker low-distance regions separated by bright high-distance ridges. Right, the hits map of the same grid: large dots where many records land, small x marks on nodes that got no records, mostly along the ridges.",
-        "caption": "Left: U-matrix (bright yellow = prototypes far from their neighbours, a ridge; dark = close, a valley). Right: hits map (dot size = number of records; x = no hits)."
+        "alt": "Left, a U-matrix of a 10 by 10 map: three dark, almost black low-distance regions (top left, right side, bottom) separated by a branching band of bright pink to pale yellow high-distance ridges. Right, the hits map of the same grid: large dots where many records land, grey x marks on nodes that got no records, mostly along the ridges.",
+        "caption": "Left: U-matrix (bright, pink to pale yellow = prototypes far from their neighbours, a ridge; dark, almost black = close, a valley). Right: hits map (dot size = number of records; x = no hits)."
       },
       "options": [
         {
@@ -746,7 +746,7 @@
       "stem": "In the component planes, x1 is high where x2 is low, and the other way round. What does this tell you about the data?",
       "figure": {
         "src": "figures/dm/som-planes.svg",
-        "alt": "Three component planes of one trained map, for variables x1, x2 and x3. The x1 plane is high on one side of the map and low on the opposite side; the x2 plane shows the same pattern reversed; the x3 plane is high in a separate corner and unrelated to the other two.",
+        "alt": "Three component planes of one trained map, for variables x1, x2 and x3. The x1 plane is high (yellow) along the top and low (dark) along the bottom; the x2 plane shows the same pattern reversed; the x3 plane is high along the right-hand side, strongest at the top right, and unrelated to the other two.",
         "caption": "Each panel colours the map by one variable: yellow = high value in that node, dark = low."
       },
       "options": [
@@ -781,7 +781,7 @@
       "stem": "Each panel colours the same map by the value of one input variable in every node.",
       "figure": {
         "src": "figures/dm/som-planes.svg",
-        "alt": "Three component planes of one trained map, for variables x1, x2 and x3. The x1 plane is high on one side of the map and low on the opposite side; the x2 plane shows the same pattern reversed; the x3 plane is high in a separate corner and unrelated to the other two.",
+        "alt": "Three component planes of one trained map, for variables x1, x2 and x3. The x1 plane is high (yellow) along the top and low (dark) along the bottom; the x2 plane shows the same pattern reversed; the x3 plane is high along the right-hand side, strongest at the top right, and unrelated to the other two.",
         "caption": "Each panel colours the map by one variable: yellow = high value in that node, dark = low."
       },
       "answer": true,
@@ -968,7 +968,7 @@
       "stem": "Which pair of variables has the strongest negative correlation?",
       "figure": {
         "src": "figures/dm/corr-heatmap.svg",
-        "alt": "A 6 by 6 correlation matrix of Spend, Visits, Returns, Rating, Age and Income with the coefficient printed in each cell. Spend and Visits are strongly positive (0.86), Returns and Rating are the most negative (-0.69), Age and Income are weakly positive (0.45), the other pairs are near zero, and the diagonal is 1.00."
+        "alt": "A 6 by 6 correlation matrix of Spend, Visits, Returns, Rating, Age and Income with the coefficient printed in each cell, coloured from blue (r = -1) through white (0) to red (+1). Spend and Visits are strongly positive (0.86), Returns and Rating are the most negative (-0.69), Age and Income are moderately positive (0.45), the other pairs are weak (between -0.14 and 0.23), and the diagonal is 1.00."
       },
       "options": [
         {
@@ -977,16 +977,16 @@
         },
         {
           "text": "Age and Income",
-          "why": "A weak positive correlation (0.45)."
+          "why": "A moderate positive correlation (0.45), not negative."
         },
         {
           "text": "Visits and Returns",
-          "why": "Close to 0: no linear relation between them."
+          "why": "Weak (-0.14): only a slight negative linear relation, far from the strongest."
         },
         {
           "text": "Returns and Rating",
           "right": true,
-          "why": "The cell for this pair is the most negative (-0.69), the darkest blue."
+          "why": "The cell for this pair is the most negative (-0.69), the deepest blue in the matrix."
         }
       ],
       "why": "Read the sign and size of r in each cell; the diagonal is always 1.",
@@ -1002,7 +1002,7 @@
       "stem": "Spend and Visits have r = 0.86, so more visits make customers spend more.",
       "figure": {
         "src": "figures/dm/corr-heatmap.svg",
-        "alt": "A 6 by 6 correlation matrix of Spend, Visits, Returns, Rating, Age and Income with the coefficient printed in each cell. Spend and Visits are strongly positive (0.86), Returns and Rating are the most negative (-0.69), Age and Income are weakly positive (0.45), the other pairs are near zero, and the diagonal is 1.00."
+        "alt": "A 6 by 6 correlation matrix of Spend, Visits, Returns, Rating, Age and Income with the coefficient printed in each cell, coloured from blue (r = -1) through white (0) to red (+1). Spend and Visits are strongly positive (0.86), Returns and Rating are the most negative (-0.69), Age and Income are moderately positive (0.45), the other pairs are weak (between -0.14 and 0.23), and the diagonal is 1.00."
       },
       "answer": false,
       "why": "A strong correlation shows that the variables move together, not that one causes the other. Both may come from a third factor, or the cause may run the other way.",
@@ -1018,7 +1018,7 @@
       "stem": "The box plot uses the 1.5 times IQR rule for its whiskers. How many observations does it flag as outliers?",
       "figure": {
         "src": "figures/dm/box-outliers.svg",
-        "alt": "Horizontal box plot of delivery times in minutes. The box spans about 46 to 55 with the median near 50. Three orange dots lie beyond the whiskers: two at about 78 and 83 on the right and one at about 20 on the left."
+        "alt": "Horizontal box plot of delivery times in minutes. The box spans about 46 to 55 with the median at about 51. Three orange dots lie beyond the whiskers: two at about 78 and 83 on the right and one at about 20 on the left."
       },
       "options": [
         {
@@ -1473,7 +1473,7 @@
         },
         {
           "text": "Cluster 3",
-          "why": "Cluster 3 has high spend but also a high recency, meaning a long time since its last order."
+          "why": "Cluster 3 spends a little above average, but its recency is high, meaning a long time since its last order."
         },
         {
           "text": "None: no cluster is above average in all three",

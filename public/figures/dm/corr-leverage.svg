@@ -85,7 +85,7 @@ z
    </g>
    <g id="PathCollection_2">
     <defs>
-     <path id="m48e7b3ff68" d="M 0 4.1833 
+     <path id="m015b451e2c" d="M 0 4.1833 
 C 1.109424 4.1833 2.173559 3.742521 2.95804 2.95804 
 C 3.742521 2.173559 4.1833 1.109424 4.1833 0 
 C 4.1833 -1.109424 3.742521 -2.173559 2.95804 -2.95804 
@@ -98,7 +98,7 @@ z
 " style="stroke: #000000"/>
     </defs>
     <g clip-path="url(#p227049087e)">
-     <use xlink:href="#m48e7b3ff68" x="355.620739" y="17.892727" style="fill: #d55e00; stroke: #000000"/>
+     <use xlink:href="#m015b451e2c" x="355.620739" y="17.892727" style="fill: #d62728; stroke: #000000"/>
     </g>
    </g>
    <g id="matplotlib.axis_1">
