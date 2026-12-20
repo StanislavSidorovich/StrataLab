@@ -82,3 +82,13 @@ export function firstCodeTopic(sections: readonly PracticeSection[], chapter: st
   const s = sections.find((x) => x.id === `code-${chapter}`)
   return s ? (tasksOf(s).find((t) => t.topic)?.topic ?? null) : null
 }
+
+/**
+ * The Whole project stage where a topic is used (ids of PROJECT_STAGES: `explore`, `clean`, `scale`, `kmeans`, `alt`, `profile`);
+ * null for a topic the project does not touch. By the topic's group, with the one topic that has a stage of its own.
+ */
+const STAGE_OF_GROUP: Record<string, string> = { vis: 'explore', prep: 'clean', clust: 'kmeans', kmeans: 'kmeans', hier: 'kmeans', eval: 'kmeans', dbscan: 'alt', som: 'alt' }
+const STAGE_OF_TOPIC: Record<string, string> = { 'prep-08': 'scale', 'clust-07': 'profile' }
+export function projectStageOfTopic(topic: string): string | null {
+  return STAGE_OF_TOPIC[topic] ?? STAGE_OF_GROUP[topic.replace(/-\d+$/, '')] ?? null
+}

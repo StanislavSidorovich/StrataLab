@@ -6,7 +6,7 @@
 // As on the DBMS exam page the chapters and topics are a list on the left (src/ui/DmNav.tsx, a select on a phone); a topic's
 // calculations are tasks in its right column; chapter, topic and several-chapter tests are `&test=…` (src/ui/DmTest.tsx).
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Target, X } from 'lucide-react'
 import { continueTarget, solvedIn } from '../core/practiceSteps'
 import { writeLastPractice } from '../core/practiceLast'
 import { isRight, startIndex } from '../core/dmProgress'
@@ -25,8 +25,9 @@ import { QuestionStem, Rich, LETTER as L, type CourseChapter } from './DmParts'
 import { loadPublicBank } from '../data/examBanks'
 import { CARD_TOPIC, DM_CARDS, type DmCard } from '../data/dmCards'
 import { generatorById, generatorsForTopic, GENERATORS } from '../core/dmGen'
-import { codeTasksOfTopic, firstCodeTopic, planTopic, topicOfCodeTask, type TopicStep } from '../core/dmTopicSteps'
+import { codeTasksOfTopic, firstCodeTopic, planTopic, projectStageOfTopic, topicOfCodeTask, type TopicStep } from '../core/dmTopicSteps'
 import { tasksOf } from '../data/practiceBook'
+import { useTheoryOnly, setTheoryOnly } from './dmTheoryOnlyStore'
 import { GeneratorList, GeneratorTask } from './DmGenerators'
 import { DmCodeView, useCodeProgress, useDmCode } from './DmCode'
 import { ProjectCard, ProjectHead, ProjectHome } from './DmProject'
@@ -185,6 +186,7 @@ const keyOf = (s: TopicStep) => `${s.kind}:${s.id}`
 function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: ExamBank; cur: FlatTopic; qs: BankQuestion[]; prev: FlatTopic | null; next: FlatTopic | null; route: CourseRoute; codeBook: DmCodeBook | null }) {
   const progress = useDmProgress()
   const codeSolved = useCodeProgress((p) => p.solved)
+  const theoryOnly = useTheoryOnly()
   const [split, setSplit] = useStepSplit()
   const grid = useRef<HTMLDivElement>(null)
   const taskBox = useRef<HTMLDivElement>(null)
@@ -247,7 +249,7 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
   const nav: StepNav = { index: at, back: () => to(at - 1), forward: () => to(at + 1), to, nextSection }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+      if (theoryOnly || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
       e.preventDefault()
       if (e.key === 'ArrowLeft' && at > 0) to(at - 1)
       if (e.key === 'ArrowRight' && at < total) to(at + 1)
@@ -264,6 +266,7 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
   const lastOfChapter = !next || next.part.id !== cur.part.id
   const cells = steps.map((s) => (s.kind === 'question' ? questionCell(qs[s.q! - 1]) : s.kind === 'code' ? (taskById.get(s.id) ?? ({ kind: 'task', id: s.id, title: s.id }) as PracticeTaskCell) : ({ kind: 'task', id: s.id, title: generatorById(s.id)?.title ?? s.id }) as PracticeTaskCell))
   const solved = steps.map((s) => (s.kind === 'question' ? isRight(progress[s.id]) : s.kind === 'code' ? codeSolved.includes(s.id) : false))
+  const stage = stageOf(projectStageOfTopic(cur.topic.id))
   const makeHeader = (children?: React.ReactNode) =>
     total > 0 ? (
       <StepHeader
@@ -279,13 +282,18 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
           inClass: plan.inClass,
           hideEmpty: true,
           onTest: topicHasTest(bank, cur.topic.id) ? () => (location.hash = courseHash({ course: 'dm', test: cur.topic.id })) : undefined,
+          homeExtra: stage ? (
+            <a className="ps-extra" href={courseHash({ course: 'dm', project: stage.id })} data-testid="group-project" title={`Where this topic is used in the Whole project: ${stage.title}`}>
+              <Target size={13} aria-hidden="true" /> Project: stage {stage.n}
+            </a>
+          ) : undefined,
         }}
       >
         {children}
       </StepHeader>
     ) : null
   const header = makeHeader()
-  const codeOn = step?.kind === 'code'
+  const codeOn = !theoryOnly && step?.kind === 'code'
   const card = (
     <>
       <h3 className="ps-card-title">{cur.title}</h3>
@@ -316,6 +324,17 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
     </div>
   )
 
+  if (theoryOnly)
+    return (
+      <div className="ps-fill" data-testid="dm-steps" data-theory-only>
+        <section className="ps-section" data-section={cur.topic.id}>
+          <div className="ps-grid" data-theory-only>
+            {plain(<button type="button" className="btn" onClick={() => setTheoryOnly(false)} data-testid="theory-only-off">Show tasks</button>)}
+            <div className="ps-card" data-open data-testid="topic-card">{card}</div>
+          </div>
+        </section>
+      </div>
+    )
   const finished = cursor === 'end'
   const countable = steps.map((s, i) => ({ s, ok: solved[i] })).filter((x) => x.s.kind !== 'calc')
   return (
@@ -464,6 +483,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
   const cur = at >= 0 ? flat[at] : null
   const qs = useMemo(() => (bank && cur ? topicQuestions(bank, cur.topic.id) : []), [bank, cur])
   const unmapped = useMemo(() => (bank ? checkMap(bank, DM_CARDS, CARD_TOPIC).badCards.length : 0), [bank])
+  const theoryOnly = useTheoryOnly()
   const projectBook = useDmProject()
   const projectStages = useMemo(() => (projectBook && projectBook.sections.length ? PROJECT_STAGES.map((s) => ({ id: s.id, n: s.n, title: s.title, ids: stageTaskIds(projectBook.sections, s.id) })) : null), [projectBook])
   // the Whole project chapter: a stage of the address, else none
@@ -509,6 +529,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
           <a className="mk-course" href={courseHash({ course: 'dm' })} aria-current="page">Data Mining</a>
         </span>
         <a className="mk-btn primary" href={mockHash({ course: 'dm' })} data-testid="dm-mock">Mock exam</a>
+        {cur && !test && <button type="button" className="mk-btn" aria-pressed={theoryOnly} onClick={() => setTheoryOnly(!theoryOnly)} data-testid="theory-only" title="Hide the tasks column on every topic: read before a class, or on a phone">Theory only</button>}
         {(cur || test || route.gen || route.code || route.project || route.projectHome) && <a className="mk-link" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>}
         <button type="button" className="mk-btn mk-close" onClick={closeCourse} aria-label="Close the course page" title="Close"><X size={16} /></button>
       </header>

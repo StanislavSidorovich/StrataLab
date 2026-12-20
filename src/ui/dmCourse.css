@@ -164,3 +164,9 @@ button.dc-rail-row:hover { background: var(--panel-2); }
 
 .dc-deeper { margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--panel); }
 .dc-deeper > summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--accent); }
+@container (min-width: 35rem) {
+  /* Theory only: the card takes the whole width, no tasks column */
+  .ps-grid[data-theory-only] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .ps-grid[data-theory-only] > .ps-head { grid-column: 1; }
+  .ps-grid[data-theory-only] > .ps-card { grid-column: 1; grid-row: 2; }
+}

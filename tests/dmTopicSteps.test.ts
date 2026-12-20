@@ -3,7 +3,9 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import bank from '../src/data/examBanks/dm.bank.json'
 import { readCodeBook } from '../src/core/dmCode'
-import { codeTasksOfTopic, firstCodeTopic, planTopic, topicOfCodeTask } from '../src/core/dmTopicSteps'
+import { codeTasksOfTopic, firstCodeTopic, planTopic, projectStageOfTopic, topicOfCodeTask } from '../src/core/dmTopicSteps'
+import { PROJECT_STAGES } from '../src/core/dmProject'
+import { readTheoryOnly, writeTheoryOnly, THEORY_ONLY_KEY } from '../src/core/dmTheoryOnly'
 
 const DIR = 'src/data/dmCode'
 const files = readdirSync(DIR).filter((f) => f.endsWith('.json')).sort().map((f) => ({ name: f, chapters: JSON.parse(readFileSync(join(DIR, f), 'utf8')) }))
@@ -60,5 +62,46 @@ describe('Code tasks by topic (real files)', () => {
   })
   it('a topic with no tasks has none (theory only)', () => {
     expect(codeTasksOfTopic(book.sections, 'intro-01')).toEqual([])
+  })
+})
+
+describe('project stage of a topic', () => {
+  it('names only stages that exist, for every bank topic', () => {
+    const stages = new Set(PROJECT_STAGES.map((s) => s.id))
+    for (const t of bank.topics) {
+      const s = projectStageOfTopic(t.id)
+      if (s !== null) expect(stages.has(s), `${t.id} -> ${s}`).toBe(true)
+    }
+  })
+  it('maps scaling to its own stage and a topic the project does not touch to none', () => {
+    expect(projectStageOfTopic('prep-08')).toBe('scale')
+    expect(projectStageOfTopic('kmeans-01')).toBe('kmeans')
+    expect(projectStageOfTopic('assoc-02')).toBeNull()
+  })
+})
+
+describe('Theory only, remembered', () => {
+  const store = (initial?: string) => {
+    const m = new Map<string, string>(initial ? [[THEORY_ONLY_KEY, initial]] : [])
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }
+  }
+  it('is off by default and on only for the saved 1', () => {
+    expect(readTheoryOnly(store())).toBe(false)
+    expect(readTheoryOnly(store('1'))).toBe(true)
+    expect(readTheoryOnly(store('yes'))).toBe(false)
+  })
+  it('saves and clears', () => {
+    const s = store()
+    expect(writeTheoryOnly(s, true)).toBe(true)
+    expect(readTheoryOnly(s)).toBe(true)
+    expect(writeTheoryOnly(s, false)).toBe(true)
+    expect(readTheoryOnly(s)).toBe(false)
+  })
+  it('blocked storage never throws', () => {
+    const bad = { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('blocked') }, removeItem: () => { throw new Error('blocked') } }
+    expect(readTheoryOnly(bad)).toBe(false)
+    expect(writeTheoryOnly(bad, true)).toBe(false)
+    expect(readTheoryOnly(null)).toBe(false)
+    expect(writeTheoryOnly(null, true)).toBe(false)
   })
 })

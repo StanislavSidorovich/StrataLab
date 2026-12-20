@@ -24,7 +24,7 @@ const chips = (page: Page, group: string) => page.locator(`[data-testid="${group
 const tasksOf = (page: Page, group: string) => chips(page, group).evaluateAll((l) => l.map((c) => (c as HTMLElement).dataset.task!))
 const current = (page: Page) => page.locator('.ps-chip[aria-current="step"]').getAttribute('data-task')
 
-test('a topic with questions, Code tasks and a calculation: In class, At home and Test', async ({ page }) => {
+test('a topic with questions, Code tasks and a calculation: In class, At home, Test and the project stage', async ({ page }) => {
   const done = watchErrors(page)
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('/#course=dm&topic=prep-08')
@@ -41,6 +41,7 @@ test('a topic with questions, Code tasks and a calculation: In class, At home an
   // At home: Exam+ questions and "Write it yourself" tasks, then the project stage
   expect(home.length).toBeGreaterThan(0)
   await expect(page.getByTestId('group-test')).toBeVisible()
+  await expect(page.getByTestId('group-project')).toContainText('Project: stage 3')
   // questions come before Code tasks before the calculation inside the group, the easier question first
   const levels = await page.locator('[data-testid="group-class"] .ps-chip').evaluateAll((l) => l.map((c) => c.querySelector('.ps-mark')?.getAttribute('data-level') ?? ''))
   const q = inClass.map((id, i) => ({ id, level: levels[i] })).filter((x) => x.id.startsWith('dm-prep-08-'))
@@ -50,6 +51,9 @@ test('a topic with questions, Code tasks and a calculation: In class, At home an
 
   await page.getByTestId('group-test').click()
   await expect(page).toHaveURL(/#course=dm&test=prep-08$/)
+  await page.goBack()
+  await page.getByTestId('group-project').click()
+  await expect(page).toHaveURL(/#course=dm&project=scale(&t=1)?$/)
   done()
 })
 
@@ -63,9 +67,54 @@ test('a topic with no Code task and no calculation: In class and At home from it
   expect(all.length).toBeGreaterThan(3)
   expect(all.every((id) => id.startsWith('dm-rfm-01-'))).toBe(true)
   await expect(page.getByTestId('dm-code')).toHaveCount(0)
+  await expect(page.getByTestId('group-project')).toHaveCount(0) // the project does not use this topic
   // a topic with only Exam+ and Write tasks has no In class row of tasks; here the rows that exist are all non-empty
   for (const g of ['group-class', 'group-home']) if (await page.getByTestId(g).count()) expect(await chips(page, g).count() + (await page.getByTestId(g).locator('.ps-extra').count())).toBeGreaterThan(0)
   await shot(page, 'topic-questions-only-1366')
+  done()
+})
+
+test('Theory only: no tasks column on any topic, remembered, and it works with storage blocked', async ({ page }) => {
+  const done = watchErrors(page)
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/#course=dm&topic=kmeans-01')
+  await expect(page.getByTestId('theory-only')).toHaveAttribute('aria-pressed', 'false')
+  await page.getByTestId('theory-only').click()
+  await expect(page.getByTestId('theory-only')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('course-question')).toHaveCount(0)
+  await expect(page.getByTestId('task-groups')).toHaveCount(0)
+  await expect(page.getByTestId('topic-card')).toBeVisible()
+  await shot(page, 'theory-only-1366')
+  // another topic and a reload stay theory only
+  await page.goto('/#course=dm&topic=som-02')
+  await page.reload()
+  await expect(page.getByTestId('course-question')).toHaveCount(0)
+  await expect(page.getByTestId('topic-card')).toBeVisible()
+  // Show tasks (in the page) turns it off
+  await page.getByTestId('theory-only-off').click()
+  await expect(page.getByTestId('course-question')).toBeVisible()
+  await expect(page.getByTestId('theory-only')).toHaveAttribute('aria-pressed', 'false')
+  done()
+})
+
+test('Theory only with localStorage that throws: the switch works for the session', async ({ page }) => {
+  const done = watchErrors(page)
+  await page.addInitScript(() => {
+    const boom = () => {
+      throw new DOMException('blocked', 'SecurityError')
+    }
+    const get = Storage.prototype.getItem
+    Storage.prototype.getItem = function (k: string) {
+      return k.startsWith('stratalab.dm-theory') ? boom() : get.call(this, k)
+    }
+    const set = Storage.prototype.setItem
+    Storage.prototype.setItem = function (k: string, v: string) {
+      return k.startsWith('stratalab.dm-theory') ? boom() : set.call(this, k, v)
+    }
+  })
+  await page.goto('/#course=dm&topic=kmeans-01')
+  await page.getByTestId('theory-only').click()
+  await expect(page.getByTestId('course-question')).toHaveCount(0)
   done()
 })
 
@@ -135,5 +184,8 @@ test('a phone: the select, the groups wrap, nothing runs off the screen', async 
   }
   await page.goto('/#course=dm&topic=kmeans-01')
   await shot(page, 'topic-375')
+  await page.getByTestId('theory-only').click()
+  await expect(page.getByTestId('topic-card')).toBeVisible()
+  await shot(page, 'theory-only-375')
   done()
 })
