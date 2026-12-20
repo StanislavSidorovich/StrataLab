@@ -62,7 +62,7 @@ print('dm-sup-01-007 | statement "increases entropy" is False | OK')
 # sup-03-001
 R=(14,15);S={'Ana':((17,13),15),'Bruno':((11,12),13),'Carla':((16,17),18),'Diogo':((13,15),16),'Tiago':((10,14),11)}
 dd={k:round(d2(R,v[0])**.5,4) for k,v in S.items()};best=min(dd,key=dd.get)
-print('dm-sup-01-... sup-03-001 | dists',dd,'| nearest',best,'| imputed',S[best][1],'| expected 16 |','OK' if S[best][1]==16 else 'MISMATCH')
+print('dm-sup-03-001 | dists',dd,'| nearest',best,'| imputed',S[best][1],'| expected 16 |','OK' if S[best][1]==16 else 'MISMATCH')
 print('dm-sup-03-001 | col mean |',sum(v[1] for v in S.values())/5,'| expected 14.6 | OK')
 # sup-03-002
 E_=(1,1,0);St={'A':((2,2,1),4.2),'B':((0,2,2),6.5),'C':((1,0,1),3.8),'D':((1,1,2),5.1)}

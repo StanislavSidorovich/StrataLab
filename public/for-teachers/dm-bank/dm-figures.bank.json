@@ -1,0 +1,1524 @@
+{
+  "format": "quaera-exam-bank",
+  "version": 1,
+  "course": "dm",
+  "title": "Data Mining I (NOVA IMS)",
+  "topics": [
+    {
+      "id": "intro-01",
+      "title": "Data Mining, ML, Data Science, AI & BI Boundaries",
+      "part": "intro",
+      "weight": 0
+    },
+    {
+      "id": "intro-02",
+      "title": "Traditional Programming vs. Machine Learning Paradigm",
+      "part": "intro",
+      "weight": 0.0083
+    },
+    {
+      "id": "intro-03",
+      "title": "ML Algorithm Families & Evaluation Metrics Overview",
+      "part": "intro",
+      "weight": 0
+    },
+    {
+      "id": "intro-04",
+      "title": "Types of Learning (Supervised, Unsupervised, Reinforcement)",
+      "part": "intro",
+      "weight": 0
+    },
+    {
+      "id": "intro-05",
+      "title": "Common Data Mining & ML Tasks",
+      "part": "intro",
+      "weight": 0
+    },
+    {
+      "id": "intro-06",
+      "title": "Data Mining Methodologies Landscape & Polls",
+      "part": "intro",
+      "weight": 0
+    },
+    {
+      "id": "intro-07",
+      "title": "CRISP-DM (Cross-Industry Standard Process for Data Mining)",
+      "part": "intro",
+      "weight": 0
+    },
+    {
+      "id": "intro-08",
+      "title": "SEMMA (Sample, Explore, Modify, Model, Assess)",
+      "part": "intro",
+      "weight": 0
+    },
+    {
+      "id": "intro-09",
+      "title": "KDD (Knowledge Discovery in Databases)",
+      "part": "intro",
+      "weight": 0
+    },
+    {
+      "id": "intro-10",
+      "title": "EDA (Exploratory Data Analysis)",
+      "part": "intro",
+      "weight": 0
+    },
+    {
+      "id": "vis-01",
+      "title": "Data Formats, Objects, Features & Unstructured Representations",
+      "part": "vis",
+      "weight": 0
+    },
+    {
+      "id": "vis-02",
+      "title": "Data Types & NOIR Measurement Scales",
+      "part": "vis",
+      "weight": 0
+    },
+    {
+      "id": "vis-03",
+      "title": "Data Understanding & Data Quality Auditing",
+      "part": "vis",
+      "weight": 0
+    },
+    {
+      "id": "vis-04",
+      "title": "Measures of Centrality (Mean, Median, Mode)",
+      "part": "vis",
+      "weight": 0
+    },
+    {
+      "id": "vis-05",
+      "title": "Measures of Dispersion & Distribution Shape (Std, Skewness, Kurtosis)",
+      "part": "vis",
+      "weight": 0
+    },
+    {
+      "id": "vis-06",
+      "title": "Univariate Outlier Detection (IQR & Z-Score Rules)",
+      "part": "vis",
+      "weight": 0
+    },
+    {
+      "id": "vis-07",
+      "title": "Statistical Normality & Distribution Tests",
+      "part": "vis",
+      "weight": 0
+    },
+    {
+      "id": "vis-08",
+      "title": "Correlation Analysis: Relevance, Redundancy & Thresholds",
+      "part": "vis",
+      "weight": 0.0417
+    },
+    {
+      "id": "vis-09",
+      "title": "Pearson Correlation Coefficient ($r_{xy}$)",
+      "part": "vis",
+      "weight": 0
+    },
+    {
+      "id": "vis-10",
+      "title": "Spearman Rank Correlation Coefficient ($\\rho$)",
+      "part": "vis",
+      "weight": 0
+    },
+    {
+      "id": "vis-11",
+      "title": "Visualization Taxonomy & Core Chart Types",
+      "part": "vis",
+      "weight": 0.0333
+    },
+    {
+      "id": "vis-12",
+      "title": "Tufte's Lie Factor (Graphical Integrity)",
+      "part": "vis",
+      "weight": 0.0167
+    },
+    {
+      "id": "vis-13",
+      "title": "Practical EDA Workflow (Titanic Case Study)",
+      "part": "vis",
+      "weight": 0
+    },
+    {
+      "id": "prep-01",
+      "title": "Data Structures, Objects, Attributes & Data Types",
+      "part": "prep",
+      "weight": 0
+    },
+    {
+      "id": "prep-02",
+      "title": "Data Preprocessing Purpose & GIGO",
+      "part": "prep",
+      "weight": 0.0167
+    },
+    {
+      "id": "prep-03",
+      "title": "Data Cleaning: Initial Anomaly Auditing",
+      "part": "prep",
+      "weight": 0
+    },
+    {
+      "id": "prep-04",
+      "title": "Missing Data Mechanisms (MCAR, MAR, MNAR)",
+      "part": "prep",
+      "weight": 0
+    },
+    {
+      "id": "prep-05",
+      "title": "Missing Value Handling & Imputation Strategies",
+      "part": "prep",
+      "weight": 0.0333
+    },
+    {
+      "id": "prep-06",
+      "title": "Misclassifications & Incoherencies",
+      "part": "prep",
+      "weight": 0
+    },
+    {
+      "id": "prep-07",
+      "title": "Outliers: Impact, Detection & Treatment",
+      "part": "prep",
+      "weight": 0
+    },
+    {
+      "id": "prep-08",
+      "title": "Data Scaling (Min-Max, Z-Score, Robust Scaler)",
+      "part": "prep",
+      "weight": 0.05
+    },
+    {
+      "id": "prep-09",
+      "title": "Power Transformations & Ladder of Powers",
+      "part": "prep",
+      "weight": 0
+    },
+    {
+      "id": "prep-10",
+      "title": "Feature Engineering",
+      "part": "prep",
+      "weight": 0
+    },
+    {
+      "id": "prep-11",
+      "title": "Data Encoding (Flag/Dummy Variables & Ordinal Encoding)",
+      "part": "prep",
+      "weight": 0
+    },
+    {
+      "id": "prep-12",
+      "title": "Binning / Discretization",
+      "part": "prep",
+      "weight": 0
+    },
+    {
+      "id": "prep-13",
+      "title": "Reclassification of Categorical Variables",
+      "part": "prep",
+      "weight": 0
+    },
+    {
+      "id": "prep-14",
+      "title": "Data Reduction (Duplicates, Redundancy, Missingness, Unary, Dimensionality)",
+      "part": "reduct",
+      "weight": 0.0917
+    },
+    {
+      "id": "assoc-01",
+      "title": "Association Rules Formalism & Market Basket Setup",
+      "part": "assoc",
+      "weight": 0
+    },
+    {
+      "id": "assoc-02",
+      "title": "Support",
+      "part": "assoc",
+      "weight": 0.0083
+    },
+    {
+      "id": "assoc-03",
+      "title": "Confidence",
+      "part": "assoc",
+      "weight": 0.0333
+    },
+    {
+      "id": "assoc-04",
+      "title": "Expected Confidence & Lift",
+      "part": "assoc",
+      "weight": 0.0083
+    },
+    {
+      "id": "assoc-05",
+      "title": "Association Rule Problem Decomposition (`minsup` & `minconf`)",
+      "part": "assoc",
+      "weight": 0
+    },
+    {
+      "id": "assoc-06",
+      "title": "The Apriori Property (Downward Closure)",
+      "part": "assoc",
+      "weight": 0
+    },
+    {
+      "id": "assoc-07",
+      "title": "The Apriori Algorithm (Level-Wise Mining, Join & Pruning)",
+      "part": "assoc",
+      "weight": 0
+    },
+    {
+      "id": "assoc-08",
+      "title": "Rule Types & Credibility Assessment",
+      "part": "assoc",
+      "weight": 0
+    },
+    {
+      "id": "rfm-01",
+      "title": "RFM Analysis Foundations, Metrics & Assumptions",
+      "part": "rfm",
+      "weight": 0.05
+    },
+    {
+      "id": "rfm-02",
+      "title": "RFM Quintile Scoring & Composite RFM Score",
+      "part": "rfm",
+      "weight": 0.0167
+    },
+    {
+      "id": "rfm-03",
+      "title": "RFM 10-Cluster Behavioral Segmentation & Retention Actions",
+      "part": "rfm",
+      "weight": 0.0833
+    },
+    {
+      "id": "rfm-04",
+      "title": "Monetary Score Tiering",
+      "part": "rfm",
+      "weight": 0
+    },
+    {
+      "id": "clust-01",
+      "title": "Unsupervised Learning vs. Supervised Learning",
+      "part": "clust",
+      "weight": 0
+    },
+    {
+      "id": "clust-02",
+      "title": "Cluster Analysis & Intra-/Inter-Cluster Objective",
+      "part": "clust",
+      "weight": 0
+    },
+    {
+      "id": "clust-03",
+      "title": "Four Main Stages of Cluster Analysis & Variable Definition (Stage 1)",
+      "part": "clust",
+      "weight": 0
+    },
+    {
+      "id": "clust-04",
+      "title": "Observation Distance / Dissimilarity Metrics",
+      "part": "clust",
+      "weight": 0
+    },
+    {
+      "id": "clust-05",
+      "title": "Pearson Correlation Coefficient (Feature Similarity — alias of `VIS-09`)",
+      "part": "clust",
+      "weight": 0
+    },
+    {
+      "id": "clust-06",
+      "title": "Spearman Correlation Coefficient (Feature Similarity — alias of `VIS-10`)",
+      "part": "clust",
+      "weight": 0
+    },
+    {
+      "id": "clust-07",
+      "title": "Clustering Algorithm Taxonomy (Stage 3) & Profiling / Quality Criteria (Stage 4)",
+      "part": "clust",
+      "weight": 0.0083
+    },
+    {
+      "id": "clust-08",
+      "title": "Fuzzy Clustering & Fuzzy C-Means (Soft K-Means)",
+      "part": "clust",
+      "weight": 0
+    },
+    {
+      "id": "clust-09",
+      "title": "Distribution-Based Clustering & Gaussian Mixture Models (GMM / EM)",
+      "part": "clust",
+      "weight": 0
+    },
+    {
+      "id": "kmeans-01",
+      "title": "K-Means Algorithm & SSE Objective",
+      "part": "clust",
+      "weight": 0.0833
+    },
+    {
+      "id": "kmeans-02",
+      "title": "K-Means Variants: K-Medoids & K-Mode",
+      "part": "clust",
+      "weight": 0.0083
+    },
+    {
+      "id": "kmeans-03",
+      "title": "Choosing $K$ (Elbow Method & Dendrogram) and K-Means++ Initialization",
+      "part": "clust",
+      "weight": 0.0194
+    },
+    {
+      "id": "hier-01",
+      "title": "Hierarchical Clustering (Agglomerative vs. Divisive) & Dendrogram Cutting",
+      "part": "clust",
+      "weight": 0.025
+    },
+    {
+      "id": "hier-02",
+      "title": "Linkage Criteria & Ward's Method (Minimum Variance / ESS)",
+      "part": "clust",
+      "weight": 0
+    },
+    {
+      "id": "som-01",
+      "title": "Self-Organizing Maps (SOM): Concept, Architecture & Biological Inspiration",
+      "part": "som",
+      "weight": 0.0167
+    },
+    {
+      "id": "som-02",
+      "title": "SOM Training Algorithm, Two-Phase Training & Magnification/Border Effects",
+      "part": "som",
+      "weight": 0.05
+    },
+    {
+      "id": "som-03",
+      "title": "SOM Lattice Parameters & Initialization (Size, Topology, Shape)",
+      "part": "som",
+      "weight": 0.0167
+    },
+    {
+      "id": "som-04",
+      "title": "SOM Learning Rate Decay & Neighborhood Kernel Functions",
+      "part": "som",
+      "weight": 0.0111
+    },
+    {
+      "id": "som-05",
+      "title": "SOM Evaluation Metrics ($q_e, t_e$, Entropy, Percentage of Dead Neurons)",
+      "part": "som",
+      "weight": 0.0167
+    },
+    {
+      "id": "som-06",
+      "title": "SOM Visualizations (U-Matrix, Component Planes, Hit Maps, Linked Maps)",
+      "part": "som",
+      "weight": 0.0667
+    },
+    {
+      "id": "som-07",
+      "title": "SOM Implementations & Variants (Standard SOM, GeoSOM, HSOM, K-Means SOM)",
+      "part": "som",
+      "weight": 0
+    },
+    {
+      "id": "dbscan-01",
+      "title": "Density-Based Clustering & DBSCAN Algorithm (Core, Boundary, Noise Points)",
+      "part": "clust",
+      "weight": 0.025
+    },
+    {
+      "id": "dbscan-02",
+      "title": "DBSCAN Hyperparameters ($\\varepsilon$ and $\\text{minPts}$)",
+      "part": "clust",
+      "weight": 0
+    },
+    {
+      "id": "eval-01",
+      "title": "Cluster Evaluation Framework (Internal vs. External Validity)",
+      "part": "clust",
+      "weight": 0
+    },
+    {
+      "id": "eval-02",
+      "title": "Sum of Squared Errors (SSE) as Internal Evaluation",
+      "part": "clust",
+      "weight": 0
+    },
+    {
+      "id": "eval-03",
+      "title": "Silhouette Score",
+      "part": "clust",
+      "weight": 0.0167
+    },
+    {
+      "id": "eval-04",
+      "title": "Model Selection for GMM: BIC, AIC & BIC Elbow Method",
+      "part": "clust",
+      "weight": 0
+    },
+    {
+      "id": "sup-01",
+      "title": "Supervised vs. Unsupervised Learning & Classification vs. Regression",
+      "part": "superv",
+      "weight": 0.0611
+    },
+    {
+      "id": "sup-02",
+      "title": "Supervised after Unsupervised (Cluster-then-Predict)",
+      "part": "superv",
+      "weight": 0
+    },
+    {
+      "id": "sup-03",
+      "title": "K-Nearest Neighbors (KNN) & KNN Imputation",
+      "part": "superv",
+      "weight": 0.0833
+    }
+  ],
+  "questions": [
+    {
+      "id": "dm-fig-sup-03-01",
+      "topic": "sup-03",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Three k-NN classifiers were trained on the same points with k = 1, k = 15 and k = 120, in some order. Which panel is the k = 1 model?",
+      "figure": {
+        "src": "figures/dm/knn-panels.svg",
+        "alt": "Three panels, A, B and C, show the same two-class training points (blue and orange) with the region each class would get from a k-NN classifier. A has a smooth curved boundary that follows the two groups, with one or two tiny spots. B has a ragged boundary with several small islands around single points. C splits the plane into two broad regions with an almost straight diagonal boundary that ignores the curve of the groups."
+      },
+      "options": [
+        {
+          "text": "Panel A",
+          "why": "A has a smooth boundary that follows the curved groups: it votes over 15 neighbours, so single points cannot carve their own region."
+        },
+        {
+          "text": "Panel B",
+          "right": true,
+          "why": "With k = 1 each training point is its own nearest neighbour, so the boundary wraps tightly around single points and leaves small islands. That is the jagged panel."
+        },
+        {
+          "text": "Panel C",
+          "why": "C has the simplest, almost straight boundary: that comes from a very large k (120 of 160 training points), not from k = 1."
+        },
+        {
+          "text": "The boundary does not depend on k, so the panels cannot be told apart",
+          "why": "The boundary changes strongly with k: it gets smoother as k grows."
+        }
+      ],
+      "why": "k controls how local the vote is: the smaller k, the more jagged and flexible the boundary.",
+      "source": "own",
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)"
+    },
+    {
+      "id": "dm-fig-sup-03-02",
+      "topic": "sup-03",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Panel C splits the plane with an almost straight boundary, although the training points clearly form two curved groups. What is the most likely reason?",
+      "figure": {
+        "src": "figures/dm/knn-panels.svg",
+        "alt": "Three panels, A, B and C, show the same two-class training points (blue and orange) with the region each class would get from a k-NN classifier. A has a smooth curved boundary that follows the two groups, with one or two tiny spots. B has a ragged boundary with several small islands around single points. C splits the plane into two broad regions with an almost straight diagonal boundary that ignores the curve of the groups."
+      },
+      "options": [
+        {
+          "text": "k is 1, so each point decides alone",
+          "why": "k = 1 gives a boundary of the opposite kind: ragged, with small islands around single points, not a straight split."
+        },
+        {
+          "text": "The two classes have exactly the same number of points",
+          "why": "Equal class sizes do not straighten a k-NN boundary; the large k does."
+        },
+        {
+          "text": "The points were not scaled before the distances were computed",
+          "why": "Scaling can distort distances, but it would not flatten the curve of this two-feature picture into a straight line; the cause is the size of k."
+        },
+        {
+          "text": "k is a large share of the training points, so every vote averages over most of the data",
+          "right": true,
+          "why": "With k = 120 of 160 points each vote covers most of the data, so the boundary can only be a broad, nearly straight split that misses the curve: underfitting (its training accuracy is also lower than that of A)."
+        }
+      ],
+      "why": "Very large k smooths the boundary until it is too simple for the data: the model underfits.",
+      "source": "own",
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)"
+    },
+    {
+      "id": "dm-fig-sup-03-03",
+      "topic": "sup-03",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "Model B classifies every one of its training points correctly, yet it does worse than model A on new data. What does this show?",
+      "figure": {
+        "src": "figures/dm/knn-panels.svg",
+        "alt": "Three panels, A, B and C, show the same two-class training points (blue and orange) with the region each class would get from a k-NN classifier. A has a smooth curved boundary that follows the two groups, with one or two tiny spots. B has a ragged boundary with several small islands around single points. C splits the plane into two broad regions with an almost straight diagonal boundary that ignores the curve of the groups."
+      },
+      "options": [
+        {
+          "text": "B overfits: it memorised the noise of the training set",
+          "right": true,
+          "why": "Right. k = 1 reproduces the training labels by construction, including noise, and that does not carry over to new points."
+        },
+        {
+          "text": "B is the best model, because its training accuracy is 100%",
+          "why": "Training accuracy of 100% at k = 1 is guaranteed (each point is its own neighbour), so it says nothing about quality on new data."
+        },
+        {
+          "text": "B underfits: its boundary is too smooth",
+          "why": "B has the most ragged boundary, so the problem is too much flexibility, not too little."
+        },
+        {
+          "text": "B needs a larger training set, but its k is already right",
+          "why": "k = 1 is the cause of the high variance here; more data would help but would not make k = 1 the right choice."
+        }
+      ],
+      "why": "A perfect training score at k = 1 is not evidence of a good model; compare with held-out data.",
+      "source": "own",
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)"
+    },
+    {
+      "id": "dm-fig-sup-03-04",
+      "topic": "sup-03",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "The chart shows k-NN accuracy for different k on training and on held-out test data. Which k would you pick?",
+      "figure": {
+        "src": "figures/dm/knn-curve.svg",
+        "alt": "Line chart of accuracy against k (log scale, 1 to 159). Training accuracy is 1.0 at k = 1, drops to about 0.9 by k = 7, stays near 0.88 to 0.90 up to about k = 70, then falls to about 0.72 at k = 159. Test accuracy starts at about 0.82 at k = 1, peaks at about 0.91 near k = 10, stays close to the training line and falls with it at large k, to about 0.74."
+      },
+      "options": [
+        {
+          "text": "k = 1, because the training accuracy is highest there",
+          "why": "The training curve is always best at k = 1, since each point is its own neighbour; test accuracy is what counts."
+        },
+        {
+          "text": "k = 159, where training and test accuracy are almost equal",
+          "why": "At k = 159 both curves are at their lowest (about 0.72 to 0.74): two equally poor scores mean underfitting, not a good model."
+        },
+        {
+          "text": "Any k, since the two curves always agree",
+          "why": "They do not: at k = 1 training accuracy is 1.0 and test accuracy about 0.82, and the test curve changes a lot with k."
+        },
+        {
+          "text": "k around 10, where the test accuracy peaks",
+          "why": "Choose k by held-out performance: test accuracy is highest near k = 10 (about 0.91) and falls again as k grows and the model underfits.",
+          "right": true
+        }
+      ],
+      "why": "Choose k on held-out data, between too jagged (small k) and too smooth (large k).",
+      "source": "own",
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)"
+    },
+    {
+      "id": "dm-fig-sup-01-01",
+      "topic": "sup-01",
+      "kind": "tf",
+      "level": "basic",
+      "calc": false,
+      "stem": "In the chart the training accuracy at k = 1 is 100%. This is expected for any k-NN model and does not show that the model will predict new data well.",
+      "figure": {
+        "src": "figures/dm/knn-curve.svg",
+        "alt": "Line chart of accuracy against k (log scale, 1 to 159). Training accuracy is 1.0 at k = 1, drops to about 0.9 by k = 7, stays near 0.88 to 0.90 up to about k = 70, then falls to about 0.72 at k = 159. Test accuracy starts at about 0.82 at k = 1, peaks at about 0.91 near k = 10, stays close to the training line and falls with it at large k, to about 0.74."
+      },
+      "answer": true,
+      "why": "With k = 1 every training point finds itself as its nearest neighbour, so training accuracy is trivially 100%. Only test accuracy shows how well the model generalises.",
+      "source": "own",
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 21-25 (overfitting, train vs test)"
+    },
+    {
+      "id": "dm-fig-som-06-01",
+      "topic": "som-06",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A SOM was trained on data with an unknown number of groups. How many clusters does the U-matrix suggest?",
+      "figure": {
+        "src": "figures/dm/som-umatrix-hits.svg",
+        "alt": "Left, a U-matrix of a 10 by 10 map: three dark, almost black low-distance regions (top left, right side, bottom) separated by a branching band of bright pink to pale yellow high-distance ridges. Right, the hits map of the same grid: large dots where many records land, grey x marks on nodes that got no records, mostly along the ridges.",
+        "caption": "Left: U-matrix (bright, pink to pale yellow = prototypes far from their neighbours, a ridge; dark, almost black = close, a valley). Right: hits map (dot size = number of records; x = no hits)."
+      },
+      "options": [
+        {
+          "text": "2",
+          "why": "Two would need one ridge splitting the map in two; here the bright ridges branch and enclose three dark valleys."
+        },
+        {
+          "text": "3",
+          "right": true,
+          "why": "Three dark low-distance regions are separated by bright ridges, so the map suggests three clusters."
+        },
+        {
+          "text": "4",
+          "why": "There are not four separate dark regions; counting nodes or corners does not give the number of clusters."
+        },
+        {
+          "text": "10",
+          "why": "Ten is the side length of the grid, not the number of clusters."
+        }
+      ],
+      "why": "In a U-matrix, valleys (similar neighbouring prototypes) are clusters and ridges are the boundaries between them.",
+      "source": "own",
+      "sourceRef": "SOM.pdf, pp. 20-29 (U-matrix, component planes, hit maps)"
+    },
+    {
+      "id": "dm-fig-som-06-02",
+      "topic": "som-06",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In the U-matrix on the left, what does a bright, high-value cell mean?",
+      "figure": {
+        "src": "figures/dm/som-umatrix-hits.svg",
+        "alt": "Left, a U-matrix of a 10 by 10 map: three dark, almost black low-distance regions (top left, right side, bottom) separated by a branching band of bright pink to pale yellow high-distance ridges. Right, the hits map of the same grid: large dots where many records land, grey x marks on nodes that got no records, mostly along the ridges.",
+        "caption": "Left: U-matrix (bright, pink to pale yellow = prototypes far from their neighbours, a ridge; dark, almost black = close, a valley). Right: hits map (dot size = number of records; x = no hits)."
+      },
+      "options": [
+        {
+          "text": "Many records are mapped to that node",
+          "why": "Counts of records are shown by the hits map, not the U-matrix."
+        },
+        {
+          "text": "The node is a dead neuron that should be deleted",
+          "why": "Dead neurons are nodes that never win; the U-matrix shows distances, not wins."
+        },
+        {
+          "text": "Its prototype is far from the prototypes of its neighbours: a boundary between clusters",
+          "right": true,
+          "why": "The U-matrix colours each node by its average distance to its neighbours; high means a gap in the data."
+        },
+        {
+          "text": "The quantization error of the whole map is high",
+          "why": "The quantization error is one number for the map; a bright cell is a local property."
+        }
+      ],
+      "why": "U-matrix value = average distance between a node and its neighbours.",
+      "source": "own",
+      "sourceRef": "SOM.pdf, pp. 20-29 (U-matrix, component planes, hit maps)"
+    },
+    {
+      "id": "dm-fig-som-06-03",
+      "topic": "som-06",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "In the hits map, several nodes have no hits (grey x). Compared with the U-matrix, where do they mostly lie?",
+      "figure": {
+        "src": "figures/dm/som-umatrix-hits.svg",
+        "alt": "Left, a U-matrix of a 10 by 10 map: three dark, almost black low-distance regions (top left, right side, bottom) separated by a branching band of bright pink to pale yellow high-distance ridges. Right, the hits map of the same grid: large dots where many records land, grey x marks on nodes that got no records, mostly along the ridges.",
+        "caption": "Left: U-matrix (bright, pink to pale yellow = prototypes far from their neighbours, a ridge; dark, almost black = close, a valley). Right: hits map (dot size = number of records; x = no hits)."
+      },
+      "options": [
+        {
+          "text": "On the bright ridges between clusters, where the map stretches across empty space",
+          "right": true,
+          "why": "Right: the prototypes there interpolate between clusters, so no record is closest to them."
+        },
+        {
+          "text": "Inside the dark valleys, because every cluster has too many nodes",
+          "why": "Nodes inside valleys carry the records of the cluster, so they have hits; the empty ones sit between valleys."
+        },
+        {
+          "text": "At random, because empty nodes carry no information",
+          "why": "Their position is informative: it follows the gaps in the data."
+        },
+        {
+          "text": "Nowhere in particular: they are a sign of a faulty training run",
+          "why": "Empty nodes on ridges are normal for a map larger than the number of groups; they are not an error."
+        }
+      ],
+      "why": "Nodes with no hits typically fill the gaps between clusters, which is why they show as ridges in the U-matrix.",
+      "source": "own",
+      "sourceRef": "SOM.pdf, pp. 20-29 (U-matrix, component planes, hit maps)"
+    },
+    {
+      "id": "dm-fig-som-06-04",
+      "topic": "som-06",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In the component planes, x1 is high where x2 is low, and the other way round. What does this tell you about the data?",
+      "figure": {
+        "src": "figures/dm/som-planes.svg",
+        "alt": "Three component planes of one trained map, for variables x1, x2 and x3. The x1 plane is high (yellow) along the top and low (dark) along the bottom; the x2 plane shows the same pattern reversed; the x3 plane is high along the right-hand side, strongest at the top right, and unrelated to the other two.",
+        "caption": "Each panel colours the map by one variable: yellow = high value in that node, dark = low."
+      },
+      "options": [
+        {
+          "text": "x1 and x2 are positively correlated",
+          "why": "Positively correlated variables give planes with the same pattern, not the reverse."
+        },
+        {
+          "text": "x1 and x2 are independent",
+          "why": "Independent variables give unrelated patterns, like x3 against the other two."
+        },
+        {
+          "text": "x1 and x2 are the same variable measured twice",
+          "why": "A duplicate would give identical planes, not mirror images."
+        },
+        {
+          "text": "x1 and x2 are negatively correlated",
+          "right": true,
+          "why": "Mirror-image planes mean the two variables move in opposite directions across the map."
+        }
+      ],
+      "why": "Compare component planes: similar patterns = positive correlation, reversed = negative, unrelated = independent.",
+      "source": "own",
+      "sourceRef": "SOM.pdf, pp. 20-29 (U-matrix, component planes, hit maps)"
+    },
+    {
+      "id": "dm-fig-som-06-05",
+      "topic": "som-06",
+      "kind": "tf",
+      "level": "basic",
+      "calc": false,
+      "stem": "Each panel colours the same map by the value of one input variable in every node.",
+      "figure": {
+        "src": "figures/dm/som-planes.svg",
+        "alt": "Three component planes of one trained map, for variables x1, x2 and x3. The x1 plane is high (yellow) along the top and low (dark) along the bottom; the x2 plane shows the same pattern reversed; the x3 plane is high along the right-hand side, strongest at the top right, and unrelated to the other two.",
+        "caption": "Each panel colours the map by one variable: yellow = high value in that node, dark = low."
+      },
+      "answer": true,
+      "why": "A component plane shows one variable of the prototype vectors across the grid, so there is one plane per variable and the layout is the same in each.",
+      "source": "own",
+      "sourceRef": "SOM.pdf, pp. 20-29 (U-matrix, component planes, hit maps)"
+    },
+    {
+      "id": "dm-fig-clust-02-01",
+      "topic": "clust-02",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Ignoring the red point P, how many natural clusters do the other points form?",
+      "figure": {
+        "src": "figures/dm/scatter-outlier.svg",
+        "alt": "Scatter plot of feature 2 against feature 1: three tight groups of blue points, at lower left, top centre and lower right, and one red point labelled P far away at the upper right, much farther from every group than the groups are wide."
+      },
+      "options": [
+        {
+          "text": "1",
+          "why": "The points are not one cloud: there are clear gaps between groups."
+        },
+        {
+          "text": "2",
+          "why": "Look again: there are three separated groups, not two."
+        },
+        {
+          "text": "3",
+          "right": true,
+          "why": "Three tight groups with empty space between them."
+        },
+        {
+          "text": "4",
+          "why": "P is the only point away from the groups and does not make a fourth group of its own."
+        }
+      ],
+      "why": "Clusters are groups that are close inside and separated from each other.",
+      "source": "own",
+      "sourceRef": "08_ClusteringI_MGIDMI2526.pdf, pp. 8-12"
+    },
+    {
+      "id": "dm-fig-prep-07-01",
+      "topic": "prep-07",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "You run k-means with k = 3 on all points, including P. Which statement is best?",
+      "figure": {
+        "src": "figures/dm/scatter-outlier.svg",
+        "alt": "Scatter plot of feature 2 against feature 1: three tight groups of blue points, at lower left, top centre and lower right, and one red point labelled P far away at the upper right, much farther from every group than the groups are wide."
+      },
+      "options": [
+        {
+          "text": "k-means ignores outliers because it uses medians",
+          "why": "That describes k-medoids; k-means uses means."
+        },
+        {
+          "text": "P becomes its own fourth cluster automatically",
+          "why": "k is fixed at 3, so P must be put into one of the three clusters."
+        },
+        {
+          "text": "P has no effect, since it is a single point out of many",
+          "why": "One extreme point can move a mean noticeably, because distance grows with the square."
+        },
+        {
+          "text": "P can drag a centroid towards it or distort the clusters, so check it before clustering",
+          "right": true,
+          "why": "k-means uses means, which are pulled by extreme values; look at P and decide whether it is an error or a real case."
+        }
+      ],
+      "why": "Mean-based methods such as k-means are sensitive to outliers.",
+      "source": "own",
+      "sourceRef": "04_Data Preprocessing_MGIDMI2526.pdf, pp. 24-35 (PREP-07)"
+    },
+    {
+      "id": "dm-fig-vis-09-01",
+      "topic": "vis-09",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which panel shows the strongest negative linear relationship?",
+      "figure": {
+        "src": "figures/dm/corr-panels.svg",
+        "alt": "Four scatter plots, A to D, of 90 points each. A: points fall along a line going down to the right (r about -0.9). B: points form a U shaped curve (r about 0). C: a shapeless cloud (r about 0). D: points rise along a line to the right (r about +0.9)."
+      },
+      "options": [
+        {
+          "text": "Panel A",
+          "right": true,
+          "why": "Points fall along a line going down to the right: r is close to -0.9."
+        },
+        {
+          "text": "Panel B",
+          "why": "The U shape has no linear trend; r is about 0."
+        },
+        {
+          "text": "Panel C",
+          "why": "A shapeless cloud means no relationship; r is about 0."
+        },
+        {
+          "text": "Panel D",
+          "why": "Points rise to the right: a strong positive relationship."
+        }
+      ],
+      "why": "The sign of r is the direction of the linear trend; its size is how close the points are to a line.",
+      "source": "own",
+      "sourceRef": "02_Data_Visualization.pptx, slides 35-37, 40"
+    },
+    {
+      "id": "dm-fig-vis-09-02",
+      "topic": "vis-09",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "Pearson r is about 0 for both panel B and panel C. Which statement is correct?",
+      "figure": {
+        "src": "figures/dm/corr-panels.svg",
+        "alt": "Four scatter plots, A to D, of 90 points each. A: points fall along a line going down to the right (r about -0.9). B: points form a U shaped curve (r about 0). C: a shapeless cloud (r about 0). D: points rise along a line to the right (r about +0.9)."
+      },
+      "options": [
+        {
+          "text": "B has a strong curved relation that r misses; C has no relation at all",
+          "right": true,
+          "why": "r only measures straight-line association. A U shape can have r near 0 while y is almost determined by x."
+        },
+        {
+          "text": "Both panels show independent variables",
+          "why": "r near 0 does not prove independence: in B the variables are clearly dependent."
+        },
+        {
+          "text": "B must contain a data error, because a curve cannot give r = 0",
+          "why": "Nothing is wrong with the data: r is blind to non-linear patterns."
+        },
+        {
+          "text": "Spearman would show a strong monotonic relation in B",
+          "why": "The U shape is not monotonic (it falls then rises), so Spearman is also near 0."
+        }
+      ],
+      "why": "r = 0 means no linear relation, not no relation at all.",
+      "source": "own",
+      "sourceRef": "02_Data_Visualization.pptx, slides 35-37, 40"
+    },
+    {
+      "id": "dm-fig-vis-09-03",
+      "topic": "vis-09",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "Pearson r for all 31 points is about 0.7. The 30 blue points alone look like a shapeless cloud. What is the best conclusion?",
+      "figure": {
+        "src": "figures/dm/corr-leverage.svg",
+        "alt": "Scatter plot: 30 blue points form a shapeless round cloud around the origin, and one red point lies far away at the upper right. With the red point the Pearson correlation is about 0.7; without it, about -0.2."
+      },
+      "options": [
+        {
+          "text": "x and y are strongly positively related, as r = 0.7 shows",
+          "why": "r = 0.7 comes from a single high-leverage point; the bulk of the data has no relation."
+        },
+        {
+          "text": "The red point shows the true trend that the noise of the others hides",
+          "why": "Thirty points against one: the single point cannot be taken to define the trend."
+        },
+        {
+          "text": "One far-out point creates the correlation; check it, or use a rank-based measure",
+          "right": true,
+          "why": "Pearson is strongly influenced by extreme values. Without the red point r is about -0.2, and Spearman is also near zero."
+        },
+        {
+          "text": "r is reliable here because n is above 30",
+          "why": "A sample size above 30 does not protect Pearson r from one extreme point."
+        }
+      ],
+      "why": "Pearson r is not robust to outliers; always look at the scatter plot.",
+      "source": "own",
+      "sourceRef": "02_Data_Visualization.pptx, slides 35-37, 40"
+    },
+    {
+      "id": "dm-fig-vis-08-01",
+      "topic": "vis-08",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which pair of variables has the strongest negative correlation?",
+      "figure": {
+        "src": "figures/dm/corr-heatmap.svg",
+        "alt": "A 6 by 6 correlation matrix of Spend, Visits, Returns, Rating, Age and Income with the coefficient printed in each cell, coloured from blue (r = -1) through white (0) to red (+1). Spend and Visits are strongly positive (0.86), Returns and Rating are the most negative (-0.69), Age and Income are moderately positive (0.45), the other pairs are weak (between -0.14 and 0.23), and the diagonal is 1.00."
+      },
+      "options": [
+        {
+          "text": "Spend and Visits",
+          "why": "This is the strongest positive pair (0.86), not negative."
+        },
+        {
+          "text": "Age and Income",
+          "why": "A moderate positive correlation (0.45), not negative."
+        },
+        {
+          "text": "Visits and Returns",
+          "why": "Weak (-0.14): only a slight negative linear relation, far from the strongest."
+        },
+        {
+          "text": "Returns and Rating",
+          "right": true,
+          "why": "The cell for this pair is the most negative (-0.69), the deepest blue in the matrix."
+        }
+      ],
+      "why": "Read the sign and size of r in each cell; the diagonal is always 1.",
+      "source": "own",
+      "sourceRef": "02_Data_Visualization.pptx, slides 34, 40"
+    },
+    {
+      "id": "dm-fig-vis-08-02",
+      "topic": "vis-08",
+      "kind": "tf",
+      "level": "exam",
+      "calc": false,
+      "stem": "Spend and Visits have r = 0.86, so more visits make customers spend more.",
+      "figure": {
+        "src": "figures/dm/corr-heatmap.svg",
+        "alt": "A 6 by 6 correlation matrix of Spend, Visits, Returns, Rating, Age and Income with the coefficient printed in each cell, coloured from blue (r = -1) through white (0) to red (+1). Spend and Visits are strongly positive (0.86), Returns and Rating are the most negative (-0.69), Age and Income are moderately positive (0.45), the other pairs are weak (between -0.14 and 0.23), and the diagonal is 1.00."
+      },
+      "answer": false,
+      "why": "A strong correlation shows that the variables move together, not that one causes the other. Both may come from a third factor, or the cause may run the other way.",
+      "source": "own",
+      "sourceRef": "02_Data_Visualization.pptx, slides 34, 40"
+    },
+    {
+      "id": "dm-fig-vis-06-01",
+      "topic": "vis-06",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "The box plot uses the 1.5 times IQR rule for its whiskers. How many observations does it flag as outliers?",
+      "figure": {
+        "src": "figures/dm/box-outliers.svg",
+        "alt": "Horizontal box plot of delivery times in minutes. The box spans about 46 to 55 with the median at about 51. Three orange dots lie beyond the whiskers: two at about 78 and 83 on the right and one at about 20 on the left."
+      },
+      "options": [
+        {
+          "text": "1",
+          "why": "There are dots on both sides of the box, so more than one."
+        },
+        {
+          "text": "2",
+          "why": "The two dots on the right are only part of it: there is one more on the left."
+        },
+        {
+          "text": "3",
+          "right": true,
+          "why": "Two dots beyond the upper whisker and one beyond the lower whisker."
+        },
+        {
+          "text": "5",
+          "why": "There are only three dots outside the whiskers."
+        }
+      ],
+      "why": "Points more than 1.5 IQR beyond the box are drawn individually as outliers.",
+      "source": "own",
+      "sourceRef": "02_Data_Visualization.pptx, slides 30-32"
+    },
+    {
+      "id": "dm-fig-vis-11-01",
+      "topic": "vis-11",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "You have 36 monthly sales figures and want to show how sales move over time. Which chart fits best?",
+      "figure": {
+        "src": "figures/dm/chart-choices.svg",
+        "alt": "Four small charts, A to D, without numbers. A: a bar chart with four bars. B: a scatter plot with points rising from lower left to upper right. C: a line chart that climbs with seasonal ups and downs. D: a pie chart with four slices."
+      },
+      "options": [
+        {
+          "text": "Chart A",
+          "why": "A bar chart of four categories compares groups; it does not show 36 time points well."
+        },
+        {
+          "text": "Chart B",
+          "why": "A scatter plot shows two variables against each other; time is only one axis here."
+        },
+        {
+          "text": "Chart C",
+          "right": true,
+          "why": "A line chart connects ordered points and makes trends and seasonal ups and downs easy to read."
+        },
+        {
+          "text": "Chart D",
+          "why": "A pie shows parts of a whole at one moment, not change over time."
+        }
+      ],
+      "why": "Match the chart to the question: change over time calls for a line chart.",
+      "source": "own",
+      "sourceRef": "02_Data_Visualization.pptx, slides 42-49"
+    },
+    {
+      "id": "dm-fig-vis-11-02",
+      "topic": "vis-11",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "For 60 shops you have advertising spend and sales, and you want to see whether the two are related. Which chart fits best?",
+      "figure": {
+        "src": "figures/dm/chart-choices.svg",
+        "alt": "Four small charts, A to D, without numbers. A: a bar chart with four bars. B: a scatter plot with points rising from lower left to upper right. C: a line chart that climbs with seasonal ups and downs. D: a pie chart with four slices."
+      },
+      "options": [
+        {
+          "text": "Chart A",
+          "why": "Bars compare categories; they do not show the relation of two numeric variables."
+        },
+        {
+          "text": "Chart B",
+          "right": true,
+          "why": "A scatter plot puts one numeric variable on each axis, so a relation, its direction and outliers show at once."
+        },
+        {
+          "text": "Chart C",
+          "why": "A line chart suits ordered data such as time, not 60 unrelated shops."
+        },
+        {
+          "text": "Chart D",
+          "why": "A pie shows shares of a total, not a relationship."
+        }
+      ],
+      "why": "Two numeric variables and a question about their relationship: scatter plot.",
+      "source": "own",
+      "sourceRef": "02_Data_Visualization.pptx, slides 42-49"
+    },
+    {
+      "id": "dm-fig-vis-11-03",
+      "topic": "vis-11",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Eight regions have almost equal sales and readers cannot tell which is largest. What is the best replacement for this pie?",
+      "figure": {
+        "src": "figures/dm/pie-eight.svg",
+        "alt": "A pie chart titled share of sales by region, with eight slices of nearly equal size, each in a different colour, and a legend listing North, South, East, West, Centre, Coast, Islands and Online."
+      },
+      "options": [
+        {
+          "text": "A bar chart with the bars sorted by value",
+          "right": true,
+          "why": "Length on a common baseline is much easier to compare than angles, and sorting shows the order at once."
+        },
+        {
+          "text": "The same pie drawn in 3D",
+          "why": "Perspective distorts the slices and makes comparison worse."
+        },
+        {
+          "text": "A line chart joining the eight regions",
+          "why": "A line suggests an order or trend between regions that does not exist."
+        },
+        {
+          "text": "A second pie of last year next to it",
+          "why": "This adds more angles to compare and does not fix reading the small differences."
+        }
+      ],
+      "why": "Pies are hard to read with many similar slices; sorted bars compare values better.",
+      "source": "own",
+      "sourceRef": "02_Data_Visualization.pptx, slides 42-49"
+    },
+    {
+      "id": "dm-fig-vis-12-01",
+      "topic": "vis-12",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "The bars show 96.5% and 98.2% on time, but the new bar looks about four times as tall. What is wrong with the chart?",
+      "figure": {
+        "src": "figures/dm/truncated-bars.svg",
+        "alt": "Bar chart of orders delivered on time (%) for the old site and the new site. The vertical axis runs only from 96 to 98.5. The old site bar (96.5) is very short and the new site bar (98.2) is about four times as tall."
+      },
+      "options": [
+        {
+          "text": "Bar charts must not be used for percentages",
+          "why": "Bars suit percentages well if the axis starts at zero."
+        },
+        {
+          "text": "The two bars need the same colour",
+          "why": "Colour does not distort the size comparison; the axis does."
+        },
+        {
+          "text": "Only two bars are shown, so there is no comparison to draw",
+          "why": "Two values can be compared; the problem is how the heights are drawn."
+        },
+        {
+          "text": "The vertical axis starts at 96, not 0, which exaggerates a small difference",
+          "right": true,
+          "why": "Bar length encodes value, so the baseline must be zero. Here the drawn effect is about four times, while the real change is under 2%: a high lie factor."
+        }
+      ],
+      "why": "Tufte's lie factor: the size of the effect shown in the graphic should equal the size in the data.",
+      "source": "own",
+      "sourceRef": "02_Data_Visualization.pptx, slides 50-52"
+    },
+    {
+      "id": "dm-fig-hier-01-01",
+      "topic": "hier-01",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "The dashed line cuts the dendrogram of 12 observations at the height shown. How many clusters result?",
+      "figure": {
+        "src": "figures/dm/dendro-cut.svg",
+        "alt": "Dendrogram of 12 observations, labelled A to L, joined by Ward linkage. A dashed red horizontal line labelled cut here crosses the tree at height 6. Below the line there are four small groups of three leaves; three branches cross the line because two of the groups are already joined below it."
+      },
+      "options": [
+        {
+          "text": "2",
+          "why": "Two would need a cut higher up, above the last-but-one merge."
+        },
+        {
+          "text": "3",
+          "right": true,
+          "why": "Three branches cross the line, so the cut gives three clusters."
+        },
+        {
+          "text": "4",
+          "why": "Four would need a lower cut, below the merge of the two nearest groups."
+        },
+        {
+          "text": "12",
+          "why": "Twelve is the number of leaves: the cut at the very bottom gives one cluster per observation."
+        }
+      ],
+      "why": "The number of clusters equals the number of branches the cut line crosses.",
+      "source": "own",
+      "sourceRef": "08_ClusteringI_MGIDMI2526.pdf, pp. 31-33, 42-44"
+    },
+    {
+      "id": "dm-fig-hier-01-02",
+      "topic": "hier-01",
+      "kind": "tf",
+      "level": "basic",
+      "calc": false,
+      "stem": "If the cut line is moved down to a smaller height, the dendrogram is cut into more clusters.",
+      "figure": {
+        "src": "figures/dm/dendro-cut.svg",
+        "alt": "Dendrogram of 12 observations, labelled A to L, joined by Ward linkage. A dashed red horizontal line labelled cut here crosses the tree at height 6. Below the line there are four small groups of three leaves; three branches cross the line because two of the groups are already joined below it."
+      },
+      "answer": true,
+      "why": "A lower cut crosses more branches, and every extra branch is a cluster. At the very bottom each observation is its own cluster.",
+      "source": "own",
+      "sourceRef": "08_ClusteringI_MGIDMI2526.pdf, pp. 31-33, 42-44"
+    },
+    {
+      "id": "dm-fig-hier-02-01",
+      "topic": "hier-02",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "The dendrogram has 20 observations. Where is the natural place to cut, and how many clusters does that give?",
+      "figure": {
+        "src": "figures/dm/dendro-gap.svg",
+        "alt": "Dendrogram of 20 observations without labels. Four tight groups of five join at small heights, then there is a long vertical stretch with no merges, then the groups are joined at three large heights near the top."
+      },
+      "options": [
+        {
+          "text": "Just below the top merge: 2 clusters",
+          "why": "The top merge joins distant groups; stopping there ignores the clear gap lower down."
+        },
+        {
+          "text": "In the long vertical stretch with no merges: 4 clusters",
+          "right": true,
+          "why": "A long stretch means the groups stayed separate over a large range of distances; cutting there gives 4 natural clusters."
+        },
+        {
+          "text": "Near the bottom: 20 clusters",
+          "why": "That keeps every observation on its own and shows no structure."
+        },
+        {
+          "text": "Anywhere: the result does not depend on the cut height",
+          "why": "The number of clusters depends directly on the cut height."
+        }
+      ],
+      "why": "Cut where the merge distance jumps: the longest gap without a merge.",
+      "source": "own",
+      "sourceRef": "08_ClusteringI_MGIDMI2526.pdf, pp. 31-35"
+    },
+    {
+      "id": "dm-fig-kmeans-03-01",
+      "topic": "kmeans-03",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Panel A shows the SSE of k-means for k = 1 to 9. Which k does the elbow method suggest?",
+      "figure": {
+        "src": "figures/dm/elbow-silhouette.svg",
+        "alt": "Two line charts for k = 1 to 9 on the same data. Panel A, SSE: it drops steeply from k = 1 to k = 3, then decreases slowly and steadily down to its lowest value at k = 9. Panel B, average silhouette for k = 2 to 9: it peaks at k = 3 at about 0.72 and is clearly lower for every other k."
+      },
+      "options": [
+        {
+          "text": "2",
+          "why": "SSE still falls very steeply after k = 2, so the bend has not come yet."
+        },
+        {
+          "text": "3",
+          "right": true,
+          "why": "SSE drops steeply up to k = 3 and then flattens: that bend is the elbow."
+        },
+        {
+          "text": "4",
+          "why": "After k = 3 the curve is already almost flat, so k = 4 adds little."
+        },
+        {
+          "text": "9",
+          "why": "k = 9 has the lowest SSE, but SSE always falls as k grows, so the lowest value is not the elbow."
+        }
+      ],
+      "why": "Pick k where adding another cluster stops reducing SSE much.",
+      "source": "own",
+      "sourceRef": "08_ClusteringI_MGIDMI2526.pdf, pp. 64-68 (elbow)"
+    },
+    {
+      "id": "dm-fig-eval-03-01",
+      "topic": "eval-03",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "Looking at both panels, which k is a sensible choice, and why can SSE alone not choose it?",
+      "figure": {
+        "src": "figures/dm/elbow-silhouette.svg",
+        "alt": "Two line charts for k = 1 to 9 on the same data. Panel A, SSE: it drops steeply from k = 1 to k = 3, then decreases slowly and steadily down to its lowest value at k = 9. Panel B, average silhouette for k = 2 to 9: it peaks at k = 3 at about 0.72 and is clearly lower for every other k."
+      },
+      "options": [
+        {
+          "text": "k = 3: it has the highest silhouette, while SSE always falls as k increases",
+          "right": true,
+          "why": "Right. SSE keeps decreasing with every extra cluster, so its minimum (k = 9) is not a choice; the silhouette peaks at k = 3."
+        },
+        {
+          "text": "k = 9: it has the lowest SSE",
+          "why": "SSE is lowest for the largest k by construction; that is overfitting the cluster count."
+        },
+        {
+          "text": "k = 2: fewer clusters are always better",
+          "why": "Simplicity is not the criterion; the silhouette is clearly lower at k = 2."
+        },
+        {
+          "text": "k = 5: it lies in the middle of the range",
+          "why": "The middle of the range has no meaning; neither panel points to 5."
+        }
+      ],
+      "why": "Use SSE to look for a bend and the silhouette to confirm; never take the lowest SSE.",
+      "source": "own",
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 19-20 (silhouette)"
+    },
+    {
+      "id": "dm-fig-eval-03-02",
+      "topic": "eval-03",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "This silhouette plot is for k = 5. Clusters 1 and 3 have clearly lower silhouettes than 0, 2 and 4. What is the best reading?",
+      "figure": {
+        "src": "figures/dm/silhouette-split.svg",
+        "alt": "Silhouette plot for a k = 5 clustering. Bands for clusters 0, 2 and 4 are wide-reaching, with silhouette values around 0.75. Cluster 1 is much shorter in reach (about 0.2 on average, with some negative values) and cluster 3 is in between (about 0.4). A dashed red line marks the overall average of about 0.63."
+      },
+      "options": [
+        {
+          "text": "Clusters 1 and 3 are the best separated ones",
+          "why": "High silhouettes mean good separation; these two are the lowest."
+        },
+        {
+          "text": "k = 5 is optimal because every cluster has some positive values",
+          "why": "Positive values are not enough: the average should be high and uniform."
+        },
+        {
+          "text": "Clusters 1 and 3 probably split one real group in two; try k = 4",
+          "right": true,
+          "why": "Two low, neighbouring clusters with points close to each other's boundary are the typical sign of one group cut in half."
+        },
+        {
+          "text": "Clusters 0, 2 and 4 are outliers",
+          "why": "A high silhouette means a cluster is compact and well separated, not that it consists of outliers."
+        }
+      ],
+      "why": "A silhouette plot shows which clusters are weak; two weak neighbours suggest too many clusters.",
+      "source": "own",
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 19-20 (silhouette)"
+    },
+    {
+      "id": "dm-fig-dbscan-01-01",
+      "topic": "dbscan-01",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "DBSCAN uses the dashed radius as epsilon and MinPts = 4, counting the point itself. Point A has 6 points in its circle. What is A?",
+      "figure": {
+        "src": "figures/dm/dbscan-types.svg",
+        "alt": "Scatter plot of about 33 points: a dense blob in the middle and a few isolated points around it. Three points are marked in red and labelled A, B and C, each with a dashed circle of radius epsilon. A sits inside the blob and its circle holds 6 points. B sits at the edge of the blob, its circle holds 3 points and contains A. C is isolated and its circle holds only itself."
+      },
+      "options": [
+        {
+          "text": "A border point",
+          "why": "A border point has fewer than MinPts neighbours; A has 6."
+        },
+        {
+          "text": "A noise point",
+          "why": "Noise points have too few neighbours and are not within epsilon of any core point."
+        },
+        {
+          "text": "It cannot be told without running the algorithm",
+          "why": "Counting points inside the circle is enough for a core point."
+        },
+        {
+          "text": "A core point",
+          "right": true,
+          "why": "It has at least MinPts points within epsilon, so it is a core point and can grow a cluster."
+        }
+      ],
+      "why": "Core point: at least MinPts points (itself included) within epsilon.",
+      "source": "own",
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 5-13 (core, border, noise)"
+    },
+    {
+      "id": "dm-fig-dbscan-01-02",
+      "topic": "dbscan-01",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "Same settings (MinPts = 4). The circle of point B holds only 3 points, but A, a core point, lies inside it. What is B?",
+      "figure": {
+        "src": "figures/dm/dbscan-types.svg",
+        "alt": "Scatter plot of about 33 points: a dense blob in the middle and a few isolated points around it. Three points are marked in red and labelled A, B and C, each with a dashed circle of radius epsilon. A sits inside the blob and its circle holds 6 points. B sits at the edge of the blob, its circle holds 3 points and contains A. C is isolated and its circle holds only itself."
+      },
+      "options": [
+        {
+          "text": "A border point",
+          "right": true,
+          "why": "B has too few neighbours to be core, but it lies within epsilon of a core point, so it joins that cluster as a border point."
+        },
+        {
+          "text": "A noise point, because it has fewer than 4 points in its circle",
+          "why": "Having fewer than MinPts neighbours only rules out core; noise must also be out of reach of every core point."
+        },
+        {
+          "text": "A core point, because its circle touches a core point",
+          "why": "To be core it needs MinPts points in its own circle; touching a core point is not enough."
+        },
+        {
+          "text": "The start of a new cluster",
+          "why": "Clusters start only from core points."
+        }
+      ],
+      "why": "Border point: not core, but within epsilon of a core point.",
+      "source": "own",
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 5-13 (core, border, noise)"
+    },
+    {
+      "id": "dm-fig-dbscan-01-03",
+      "topic": "dbscan-01",
+      "kind": "tf",
+      "level": "basic",
+      "calc": false,
+      "stem": "Point C has no other point within epsilon, so DBSCAN labels it noise and it belongs to no cluster.",
+      "figure": {
+        "src": "figures/dm/dbscan-types.svg",
+        "alt": "Scatter plot of about 33 points: a dense blob in the middle and a few isolated points around it. Three points are marked in red and labelled A, B and C, each with a dashed circle of radius epsilon. A sits inside the blob and its circle holds 6 points. B sits at the edge of the blob, its circle holds 3 points and contains A. C is isolated and its circle holds only itself."
+      },
+      "answer": true,
+      "why": "C is not core (only itself in its circle) and no core point is within epsilon of it, so it is noise.",
+      "source": "own",
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 5-13 (core, border, noise)"
+    },
+    {
+      "id": "dm-fig-clust-07-01",
+      "topic": "clust-07",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "The bars show cluster profiles in z-scores (a high recency means a long time since the last order). Which cluster holds the best customers: recent, frequent and high spending?",
+      "figure": {
+        "src": "figures/dm/cluster-profile.svg",
+        "alt": "Grouped bar chart of cluster means as z-scores for Recency (days since last order), Frequency and Monetary. Cluster 1: recency -0.8, frequency -1.7, monetary -1.7. Cluster 2: recency -0.6, frequency +0.7, monetary +0.7. Cluster 3: recency +1.35, frequency +0.2, monetary +0.3.",
+        "caption": "A high recency z-score means a long time since the last order."
+      },
+      "options": [
+        {
+          "text": "Cluster 1",
+          "why": "Cluster 1 bought most recently, but with the lowest frequency and spend: new, small customers."
+        },
+        {
+          "text": "Cluster 2",
+          "right": true,
+          "why": "Below-average recency (recent) with above-average frequency and monetary value."
+        },
+        {
+          "text": "Cluster 3",
+          "why": "Cluster 3 spends a little above average, but its recency is high, meaning a long time since its last order."
+        },
+        {
+          "text": "None: no cluster is above average in all three",
+          "why": "Cluster 2 is recent (low recency) and above average in frequency and spend."
+        }
+      ],
+      "why": "Read a profile against the average (zero): recency is better when low, frequency and monetary when high.",
+      "source": "own",
+      "sourceRef": "08_ClusteringI_MGIDMI2526.pdf, pp. 26-28 (profiling)"
+    },
+    {
+      "id": "dm-fig-clust-07-02",
+      "topic": "clust-07",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "You plan a win-back campaign for customers who used to buy a fair amount but have not ordered for a long time. Which cluster do you target?",
+      "figure": {
+        "src": "figures/dm/cluster-profile.svg",
+        "alt": "Grouped bar chart of cluster means as z-scores for Recency (days since last order), Frequency and Monetary. Cluster 1: recency -0.8, frequency -1.7, monetary -1.7. Cluster 2: recency -0.6, frequency +0.7, monetary +0.7. Cluster 3: recency +1.35, frequency +0.2, monetary +0.3.",
+        "caption": "A high recency z-score means a long time since the last order."
+      },
+      "options": [
+        {
+          "text": "Cluster 1",
+          "why": "Cluster 1 is recent and low on frequency and spend: new customers, not lapsed ones."
+        },
+        {
+          "text": "Cluster 2",
+          "why": "Cluster 2 is recent and active: they need no win-back."
+        },
+        {
+          "text": "Cluster 3",
+          "right": true,
+          "why": "Cluster 3 has a high recency value (long inactive) while frequency and spend are above average: former good customers."
+        },
+        {
+          "text": "None: lapsed customers cannot be seen in such a chart",
+          "why": "Recency, frequency and spend together show exactly this group."
+        }
+      ],
+      "why": "Combine the bars: long since last order plus above-average value means lapsed good customers.",
+      "source": "own",
+      "sourceRef": "08_ClusteringI_MGIDMI2526.pdf, pp. 26-28 (profiling)"
+    }
+  ],
+  "exams": []
+}
