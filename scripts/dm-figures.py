@@ -168,7 +168,8 @@ def fig_som_umatrix_hits():
     d = ((X[:, None, None, :] - W[None]) ** 2).sum(-1).reshape(len(X), -1)
     hits = np.bincount(d.argmin(1), minlength=s * s).reshape(s, s)
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.4, 3.5))
-    im = a1.imshow(U, cmap='magma_r', origin='upper'); a1.set_title('U-matrix')
+    # high = bright: the bank's captions and options say "bright ridges, dark valleys" (magma_r once drew it the other way round)
+    im = a1.imshow(U, cmap='magma', origin='upper'); a1.set_title('U-matrix')
     cb = fig.colorbar(im, ax=a1, fraction=.046, pad=.03); cb.set_label('distance to neighbouring nodes')
     ys, xs = np.mgrid[0:s, 0:s]
     h = hits.ravel(); xf, yf = xs.ravel(), ys.ravel()

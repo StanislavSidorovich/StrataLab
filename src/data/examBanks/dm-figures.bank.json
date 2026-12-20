@@ -642,7 +642,7 @@
       "figure": {
         "src": "figures/dm/som-umatrix-hits.svg",
         "alt": "Left, a U-matrix of a 10 by 10 map: three darker low-distance regions separated by bright high-distance ridges. Right, the hits map of the same grid: large dots where many records land, small x marks on nodes that got no records, mostly along the ridges.",
-        "caption": "Left: U-matrix (bright = prototypes far from their neighbours). Right: hits map (dot size = number of records; x = no hits)."
+        "caption": "Left: U-matrix (bright yellow = prototypes far from their neighbours, a ridge; dark = close, a valley). Right: hits map (dot size = number of records; x = no hits)."
       },
       "options": [
         {
@@ -677,7 +677,7 @@
       "figure": {
         "src": "figures/dm/som-umatrix-hits.svg",
         "alt": "Left, a U-matrix of a 10 by 10 map: three darker low-distance regions separated by bright high-distance ridges. Right, the hits map of the same grid: large dots where many records land, small x marks on nodes that got no records, mostly along the ridges.",
-        "caption": "Left: U-matrix (bright = prototypes far from their neighbours). Right: hits map (dot size = number of records; x = no hits)."
+        "caption": "Left: U-matrix (bright yellow = prototypes far from their neighbours, a ridge; dark = close, a valley). Right: hits map (dot size = number of records; x = no hits)."
       },
       "options": [
         {
@@ -712,7 +712,7 @@
       "figure": {
         "src": "figures/dm/som-umatrix-hits.svg",
         "alt": "Left, a U-matrix of a 10 by 10 map: three darker low-distance regions separated by bright high-distance ridges. Right, the hits map of the same grid: large dots where many records land, small x marks on nodes that got no records, mostly along the ridges.",
-        "caption": "Left: U-matrix (bright = prototypes far from their neighbours). Right: hits map (dot size = number of records; x = no hits)."
+        "caption": "Left: U-matrix (bright yellow = prototypes far from their neighbours, a ridge; dark = close, a valley). Right: hits map (dot size = number of records; x = no hits)."
       },
       "options": [
         {
