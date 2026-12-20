@@ -74,6 +74,8 @@ export interface PracticeExampleCell {
   kind: 'example'
   id: string
   title: string
+  /** Data Mining Code tab only: the id of the bank topic this belongs to (src/data/examBanks/dm.bank.json), one per cell; tests/dmCodeTopics.test.ts holds it to the bank */
+  topic?: string
   /** ready to run */
   code: string
   /** one note per line of `code` (null = none), shown beside the lines (src/core/annotated.ts); Run and Copy still get the plain code */
@@ -94,6 +96,8 @@ export interface PracticeTaskCell {
   kind: 'task'
   id: string
   title: string
+  /** Data Mining Code tab only: the id of the bank topic this belongs to (src/data/examBanks/dm.bank.json), one per cell; tests/dmCodeTopics.test.ts holds it to the bank */
+  topic?: string
   /** Exam prep page only (docs/exam-levels-2026-12-11.md): shown by the task and under its number in the switcher */
   level?: PracticeLevel
   /** with `level: 'exam'`: what to watch for, in at most 40 characters */

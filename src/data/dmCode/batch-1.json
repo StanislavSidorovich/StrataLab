@@ -12,6 +12,7 @@
       {
         "kind": "example",
         "id": "dm-code-vis-ex1",
+        "topic": "vis-01",
         "title": "Inspect shape, types, and top rows",
         "code": "students.shape                                    # (rows, columns) tuple of the table\nstudents.dtypes.value_counts()                    # count how many columns have each dtype\nstudents.head(3)                                  # preview the first 3 student records",
         "sees": "651 rows by 33 columns (16 numeric, 17 text/object), plus the first 3 rows of student records."
@@ -19,6 +20,7 @@
       {
         "kind": "task",
         "id": "dm-code-vis-01",
+        "topic": "vis-01",
         "title": "Count total rows",
         "level": "basic",
         "question": "Return the total number of rows currently in `students` as a single integer.",
@@ -34,6 +36,7 @@
       {
         "kind": "task",
         "id": "dm-code-vis-02",
+        "topic": "vis-01",
         "title": "Fix the column count check",
         "level": "basic",
         "question": "Fix the broken line so it returns the number of columns in `students` as a single integer.",
@@ -55,6 +58,7 @@
       {
         "kind": "example",
         "id": "dm-code-vis-ex2",
+        "topic": "vis-03",
         "title": "Summarize numeric and categorical columns separately",
         "code": "num_sum = students.describe().T[['count', 'mean', '50%', 'max']]  # numeric spread and medians\ncat_sum = students.select_dtypes(exclude='number').describe().T   # categorical cardinality and top label\nstudents['Mjob'].value_counts(dropna=False)                       # frequencies including NaN and '?'",
         "sees": "`Mjob` shows 5 valid jobs plus `NaN` (5) and `'?'` (3) — a hidden placeholder that default `isna()` would miss."
@@ -62,6 +66,7 @@
       {
         "kind": "task",
         "id": "dm-code-vis-03",
+        "topic": "vis-03",
         "title": "Pick the line that exposes missing categories",
         "level": "basic",
         "question": "Which line counts every distinct label in `students['Mjob']` AND includes `NaN` missing entries in the output?",
@@ -108,6 +113,7 @@
       {
         "kind": "example",
         "id": "dm-code-vis-ex3",
+        "topic": "vis-11",
         "title": "Plot grade histogram and absence boxplot side by side",
         "code": "import matplotlib.pyplot as plt\nimport seaborn as sns\nfig, axes = plt.subplots(1, 2, figsize=(9, 3.5))   # create a 1x2 figure layout\nsns.histplot(data=students, x='G3', bins=20, ax=axes[0])  # histogram of final grades\nsns.boxplot(data=students, x='absences', ax=axes[1])      # horizontal boxplot of absences\nplt.tight_layout()                                        # prevent overlapping labels",
         "sees": "`G3` clusters around 10–14 out of 20 with a small zero-grade spike, while `absences` is strongly right-skewed with outliers reaching 32."
@@ -115,6 +121,7 @@
       {
         "kind": "task",
         "id": "dm-code-vis-04",
+        "topic": "vis-05",
         "title": "Compare mean, median, and skewness",
         "level": "core",
         "question": "For columns `['G3', 'absences', 'studytime']` in that exact row order, return a DataFrame with columns `['mean', 'median', 'skew']` rounded to 2 decimal places.",
@@ -130,6 +137,7 @@
       {
         "kind": "task",
         "id": "dm-code-vis-05",
+        "topic": "vis-11",
         "title": "Pick the right boxplot call",
         "level": "core",
         "question": "Which seaborn call correctly draws a horizontal boxplot of the `absences` column from `students`?",
@@ -176,6 +184,7 @@
       {
         "kind": "example",
         "id": "dm-code-vis-ex4",
+        "topic": "vis-04",
         "title": "Compare grades by higher-education goal and filter at-risk rows",
         "code": "grp = students.groupby('higher')['G3'].agg(['count', 'mean', 'median']).round(2)  # G3 stats by higher-ed goal\nat_risk = students[(students['failures'] >= 2) & (students['G3'] < 10)]           # compound boolean mask with &\nlen(at_risk)                                                                      # count matching at-risk students",
         "sees": "Students aiming for higher education (`higher == 'yes'`) average over 3 points higher in `G3` than `'no'`."
@@ -183,6 +192,7 @@
       {
         "kind": "task",
         "id": "dm-code-vis-06",
+        "topic": "vis-03",
         "title": "Fix the compound boolean filter",
         "level": "core",
         "question": "Fix the filter so it returns the integer count of rows in `students` where `failures >= 2` AND `G3 < 10`.",
@@ -204,6 +214,7 @@
       {
         "kind": "example",
         "id": "dm-code-vis-ex5",
+        "topic": "vis-09",
         "title": "Compute a Pearson correlation matrix",
         "code": "cols = ['studytime', 'failures', 'absences', 'Walc', 'G1', 'G2', 'G3']  # subset of numeric columns\ncorr = students[cols].corr(method='pearson').round(2)                   # pairwise Pearson correlations\ncorr                                                                    # display the 7x7 correlation table",
         "sees": "`G1`, `G2`, and `G3` correlate above 0.82 with each other, while `failures` correlates negatively with `G3` (~ -0.39)."
@@ -211,6 +222,7 @@
       {
         "kind": "task",
         "id": "dm-code-vis-07",
+        "topic": "vis-08",
         "title": "Fix correlation on a mixed-type table",
         "level": "exam",
         "trap": "corr() fails on text columns",
@@ -228,6 +240,7 @@
       {
         "kind": "task",
         "id": "dm-code-vis-08",
+        "topic": "vis-04",
         "title": "Group grades by higher-education goal",
         "level": "exam",
         "trap": "Keep exact column names and sort order",
@@ -255,6 +268,7 @@
       {
         "kind": "example",
         "id": "dm-code-prep-ex1",
+        "topic": "prep-14",
         "title": "Inspect all duplicate copies and deduplicate",
         "code": "dups = students[students.duplicated(keep=False)]   # show both the original and duplicate copies\nclean = students.drop_duplicates().copy()          # keep one copy per unique row\nclean.shape                                        # verify row count drops from 651 to 649",
         "sees": "`dups` has 4 rows (2 pairs of identical students), and `clean` has shape `(649, 33)`."
@@ -262,6 +276,7 @@
       {
         "kind": "task",
         "id": "dm-code-prep-01",
+        "topic": "prep-14",
         "title": "Fix the duplicate audit count",
         "level": "basic",
         "question": "Fix the line so it returns the total number of rows in `students` that belong to any duplicated pair (both original and copy, not just the extra copy).",
@@ -283,6 +298,7 @@
       {
         "kind": "example",
         "id": "dm-code-prep-ex2",
+        "topic": "prep-03",
         "title": "Replace '?' placeholders with np.nan",
         "code": "clean = students.drop_duplicates().copy()                  # start from deduplicated rows\nclean['Mjob'] = clean['Mjob'].replace('?', np.nan)         # turn sentinel '?' into real NaN\nint(clean['Mjob'].isna().sum())                            # recount missing values in Mjob",
         "sees": "Missing values in `Mjob` rise from 5 to 8 once the 3 `'?'` entries become real `np.nan`."
@@ -290,6 +306,7 @@
       {
         "kind": "task",
         "id": "dm-code-prep-02",
+        "topic": "prep-03",
         "title": "Fix the '?' placeholder replacement",
         "level": "basic",
         "question": "Deduplicate `students`, convert `'?'` in `Mjob` to real missing values, and return the integer count of missing entries in `Mjob`.",
@@ -306,6 +323,7 @@
       {
         "kind": "task",
         "id": "dm-code-prep-03",
+        "topic": "prep-03",
         "title": "Build a missing-value audit table",
         "level": "basic",
         "question": "Deduplicate `students`, replace `'?'` with `np.nan`, and return a DataFrame of columns with at least 1 missing value, with columns `['missing', 'pct']` (`pct` = % of 649 rows rounded to 2 decimals), sorted by `'missing'` descending.",
@@ -327,6 +345,7 @@
       {
         "kind": "example",
         "id": "dm-code-prep-ex3",
+        "topic": "prep-05",
         "title": "Compare dropna row count side by side with median/mode imputation",
         "code": "clean = students.drop_duplicates().replace('?', np.nan).copy()              # deduplicate and fix '?'\nrows_if_drop = len(clean.dropna())                                          # rows left if we drop nulls\nnum_cols = clean.select_dtypes(include='number').columns                    # numeric column names\nclean[num_cols] = clean[num_cols].fillna(clean[num_cols].median())          # median impute numeric cols\nfor col in clean.select_dtypes(exclude='number').columns:                   # loop over text columns\n    clean[col] = clean[col].fillna(clean[col].mode().iloc[0])               # mode impute each text col\npd.Series({'rows_if_drop': rows_if_drop, 'rows_after_impute': len(clean)})  # compare both branches",
         "sees": "Dropping loses 21 rows (628 left, 3.24% loss), whereas median/mode imputation keeps all 649 rows with 0 remaining nulls."
@@ -334,6 +353,7 @@
       {
         "kind": "task",
         "id": "dm-code-prep-04",
+        "topic": "prep-05",
         "title": "Choose the right numeric imputer for skewed data",
         "level": "core",
         "question": "Why do we impute missing values in `absences` with the `.median()` instead of the `.mean()`?",
@@ -371,6 +391,7 @@
       {
         "kind": "task",
         "id": "dm-code-prep-05",
+        "topic": "prep-05",
         "title": "Run Fork 1: dropna vs. median/mode impute",
         "level": "core",
         "question": "Deduplicate `students` and convert `'?'` to `np.nan`. Compute `rows_if_drop` (`len(clean.dropna())`), then impute numeric columns with median and non-numeric columns with mode. Return a Series indexed by `['rows_if_drop', 'rows_after_impute', 'remaining_nulls']` in that exact order.",
@@ -391,6 +412,7 @@
       {
         "kind": "example",
         "id": "dm-code-prep-ex4",
+        "topic": "prep-07",
         "title": "Cap extreme absences at the IQR upper fence",
         "code": "clean = students.drop_duplicates().copy()                       # deduplicate first\ns = clean['absences'].fillna(clean['absences'].median())        # median-impute absences\nq1, q3 = s.quantile([0.25, 0.75])                               # first and third quartiles\nupper = q3 + 1.5 * (q3 - q1)                                    # Tukey upper fence\ns_capped = s.clip(upper=upper)                                  # cap values above the fence\nround(float(s_capped.max()), 2)                                 # verify new maximum equals upper",
         "sees": "For `absences`, Q1 = 0, Q3 = 6, so the upper fence is 15.0; capping pulls the max down from 32.0 to 15.0 without dropping any student."
@@ -398,6 +420,7 @@
       {
         "kind": "task",
         "id": "dm-code-prep-06",
+        "topic": "prep-07",
         "title": "Count and cap IQR outliers in absences",
         "level": "core",
         "question": "Deduplicate `students` and median-impute `absences`. Using the IQR upper fence `q3 + 1.5 * (q3 - q1)`, return a Series indexed by `['upper_fence', 'n_above', 'max_after_clip']` (rounded to 2 decimals).",
@@ -418,6 +441,7 @@
       {
         "kind": "task",
         "id": "dm-code-prep-07",
+        "topic": "prep-11",
         "title": "Fix redundant dummy columns",
         "level": "core",
         "question": "Fix the one-hot encoding of `['higher', 'internet', 'schoolsup']` on deduplicated `students` so it avoids redundant mirror columns (`drop_first=True`, integer 0/1) and returns the column means rounded to 3 decimals.",
@@ -439,6 +463,7 @@
       {
         "kind": "example",
         "id": "dm-code-prep-ex5",
+        "topic": "prep-08",
         "title": "Compare hand-coded Min-Max and Z-Score on absences",
         "code": "clean = students.drop_duplicates().copy()                       # deduplicate rows\ns = clean['absences'].fillna(clean['absences'].median())        # median-impute absences\nmm = (s - s.min()) / (s.max() - s.min())                        # Min-Max formula into [0, 1]\nzs = (s - s.mean()) / s.std(ddof=0)                             # Z-score formula (population std)\npd.DataFrame({'mm': mm, 'zs': zs}).agg(['min', 'median', 'max']).T.round(3)  # compare scaled ranges",
         "sees": "Min-Max maps `absences` to `[0, 1]` with median `0.062` (squashed near 0 by max=32), while Z-score spans `-0.790` to `6.155` (median `-0.356`)."
@@ -446,6 +471,7 @@
       {
         "kind": "task",
         "id": "dm-code-prep-08",
+        "topic": "prep-08",
         "title": "Spot the outlier effect on Min-Max scaling",
         "level": "exam",
         "trap": "Outliers crush Min-Max into tiny band",
@@ -484,6 +510,7 @@
       {
         "kind": "task",
         "id": "dm-code-prep-09",
+        "topic": "prep-08",
         "title": "Scale absences by hand (Min-Max and Z-Score)",
         "level": "exam",
         "trap": "Use ddof=0 for population std",
