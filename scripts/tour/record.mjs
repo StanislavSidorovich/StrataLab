@@ -1,17 +1,18 @@
 // Shoots the guided tour of the live site, one PNG per step, taken just before the action:
-//   node scripts/tour/record.mjs [--only=1,2,3] [--site=https://lab.quaera.app]
+//   node scripts/tour/record.mjs [--only=1,2,3,4] [--site=https://lab.quaera.app]
+// Chapter 4 (Data Mining mock exam, shots named dm-NN.png) needs the live site to carry the audited DM bank (>= 0.160.2) and stops if it does not (--skip-version-check turns that off).
 // Output in scripts/tour/out/: img/NN.png and steps.json (chapter, caption, note, action kind, box as % of the image, edit words).
 // Then: node scripts/tour/encode.mjs  (WebP + steps.js into public/tour/).
 // A step that fails (a selector changed on the live site) stops the run with its name and writes nothing.
 import { chromium } from '@playwright/test'
-import { mkdirSync, rmSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync, existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? '').split('=')[1] ?? d
 const SITE = arg('site', 'https://lab.quaera.app')
-const ONLY = arg('only', '1,2,3').split(',').map(Number)
+const ONLY = arg('only', '1,2,3,4').split(',').map(Number)
 const OUT = join(here, 'out')
 const IMG = join(OUT, 'img')
 const QUIZ_DIR = process.env.TOUR_IMG ?? 'C:/Users/gl502vs/Desktop/Quaera class 2026-12-17/img'
@@ -21,7 +22,7 @@ mkdirSync(IMG, { recursive: true })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 const QUIZ = ['lab-quiz-board.jpg', 'lab-quiz-phone.jpg']
-for (const f of QUIZ) if (!existsSync(join(QUIZ_DIR, f))) { console.error(`Missing image ${join(QUIZ_DIR, f)} (set TOUR_IMG to the folder)`); process.exit(1) }
+if (ONLY.includes(1)) for (const f of QUIZ) if (!existsSync(join(QUIZ_DIR, f))) { console.error(`Missing image ${join(QUIZ_DIR, f)} (set TOUR_IMG to the folder)`); process.exit(1) }
 
 // the only thing injected into the page: the quiz still (no cursor, no caption: the player draws those)
 const overlay = () => {
@@ -121,7 +122,18 @@ async function step(kind, caption, opts = {}) {
   try {
     let box = null
     const extra = {}
-    if (opts.target) {
+    if (opts.union) {
+      // one box around several elements (e.g. two cards side by side)
+      for (const l of opts.union) await l.first().waitFor({ state: 'visible', timeout: 20000 })
+      await intoView(opts.union[0], opts.view ?? 'center')
+      if (opts.before) await opts.before()
+      await sleep(200)
+      const bs = await Promise.all(opts.union.map((l) => l.first().boundingBox()))
+      const x0 = Math.min(...bs.map((b) => b.x)), y0 = Math.min(...bs.map((b) => b.y))
+      const x1 = Math.max(...bs.map((b) => b.x + b.width)), y1 = Math.max(...bs.map((b) => b.y + b.height))
+      const pad = opts.pad ?? 0
+      box = { x: Math.max(0, x0 - pad), y: Math.max(0, y0 - pad), width: Math.min(W, x1 + pad) - Math.max(0, x0 - pad), height: Math.min(H, y1 + pad) - Math.max(0, y0 - pad) }
+    } else if (opts.target) {
       const el = await intoView(opts.target, opts.view ?? 'center')
       if (opts.before) await opts.before()
       await sleep(200)
@@ -145,14 +157,14 @@ async function step(kind, caption, opts = {}) {
       box = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }
     } else if (opts.before) await opts.before()
     const n = steps.length + 1
-    const file = `${String(n).padStart(2, '0')}.png`
+    const file = `${current.prefix ?? ''}${String(n).padStart(2, '0')}.png`
     await page.screenshot({ path: join(IMG, file) })
     steps.push({ n, chapter: current.id, kind, caption, ...(opts.note ? { note: opts.note } : {}), img: file, box: box ? pct(box) : null, ...extra, ...(opts.dwell ? { dwell: opts.dwell } : {}) })
     if (opts.act) await opts.act()
     await sleep(opts.settle ?? 400)
   } catch (e) { e.message = `${lastStep}\n${e.message}`; throw e }
 }
-const chapter = (id, title) => { current = { id, title }; chapters.push(current) }
+const chapter = (id, title, prefix) => { current = { id, title, ...(prefix ? { prefix } : {}) }; chapters.push(current) }
 const click = (loc) => async () => { await loc.first().click() }
 const shownResult = async () => { await task().getByText(/\d+ rows? · \d+ ms/).waitFor({ timeout: 120000 }); await sleep(400) }
 const answers = () => page.getByRole('radiogroup', { name: 'Answers' }).getByRole('radio')
@@ -160,10 +172,12 @@ const answers = () => page.getByRole('radiogroup', { name: 'Answers' }).getByRol
 try {
   // ---------- boot: fresh profile, wait for the engine ----------
   lastStep = 'open the site'
-  await page.goto(`${SITE}/#practice=exam&task=ex2-fix-left-join`)
-  await page.getByText(/saved in this browser/).waitFor({ timeout: 90000 })
-  await task().getByText(/Task 2\.3/).waitFor({ timeout: 30000 })
-  await sleep(1200)
+  if ([1, 2, 3].some((c) => ONLY.includes(c))) {
+    await page.goto(`${SITE}/#practice=exam&task=ex2-fix-left-join`)
+    await page.getByText(/saved in this browser/).waitFor({ timeout: 90000 })
+    await task().getByText(/Task 2\.3/).waitFor({ timeout: 30000 })
+    await sleep(1200)
+  }
 
   // ================= 1 In class =================
   if (ONLY.includes(1)) {
@@ -243,6 +257,66 @@ try {
     const link = T('mock-review').locator('li', { hasText: /^CROSS JOIN & INNER JOIN/ }).first().getByRole('link', { name: /^Task 2\.3/ })
     await step('click', 'One click from a weak topic to its tasks', { target: link, view: 'center', act: async () => { await link.click(); await task().getByText(/Task 2\.3/).waitFor({ timeout: 15000 }); await sleep(600) } })
     await step('look', 'You land on the task, ready to practise', { target: task().getByText(/Task 2\.3/), view: 'start', pad: 8, dwell: 3 })
+  }
+
+  // ================= 4 Data Mining mock exam =================
+  // Fixed paper: Exam level, seed 10 (Q1 text, Q2 text, the U-matrix question is Q9), so every reshoot shows the same questions.
+  // The paper is drawn from the bank by src/core/examBank.ts; if the bank changes, check the seed with the Exam level + figure at Q9 below.
+  if (ONLY.includes(4)) {
+    chapter(4, 'Data Mining mock exam', 'dm-')
+    const SEED = 10, FIG_Q = 9
+    const MARK = 'inter-cluster distance is the mean of all pairwise' // a sentence added by the 2026-12-20 audit (v0.160.2)
+    let fixed = false
+    page.on('response', async (r) => { if (!fixed && /\.(js|json)(\?|$)/.test(r.url())) { try { if ((await r.text()).includes(MARK)) fixed = true } catch { /* redirect or body gone */ } } })
+    lastStep = 'open #mock=dm'
+    await page.goto(`${SITE}/#mock=dm`)
+    await T('preset-exam').waitFor({ timeout: 90000 })
+    await page.getByText(/DuckDB/).first().waitFor({ state: 'hidden', timeout: 90000 }).catch(() => {}) // the header status would be in every shot
+    await sleep(2500)
+    if (!fixed && !process.argv.includes('--skip-version-check')) throw new Error(`${SITE} does not serve the audited DM bank yet (>= 0.160.2): wait for the deploy, do not shoot`)
+    const chip = (k) => T('mock-chips').getByRole('button', { name: new RegExp(`^Question ${k}(,|$)`) })
+    const examBtn = T('preset-exam'), hardBtn = T('preset-exam-hard')
+    // a seeded paper, so the shots repeat; the click on the card is what the learner does, the address is the same paper with a fixed seed
+    const startSeeded = async () => { await examBtn.click(); await T('mock-attempt').waitFor({ timeout: 15000 }); const h = await page.evaluate(() => location.hash); await page.goto(`${SITE}/${h.replace(/seed=\d+/, `seed=${SEED}`)}`); await page.reload(); await T('mock-attempt').waitFor({ timeout: 15000 }); await page.getByText(/DuckDB/).first().waitFor({ state: 'hidden', timeout: 90000 }).catch(() => {}); await sleep(800) }
+    // silent: answers every question that has none, so the result screen shows a real mix: the right option for two questions in three
+    // (found by its text in the bank files), the first option otherwise
+    const norm = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '')
+    const BANK = ['dm.bank.json', 'dm-figures.bank.json'].flatMap((f) => JSON.parse(readFileSync(join(here, '..', '..', 'src', 'data', 'examBanks', f), 'utf8')).questions)
+    const rightOf = new Map(BANK.filter((q) => q.kind === 'mcq' && q.options?.some((o) => o.right)).map((q) => [norm(q.stem).slice(0, 60), norm(q.options.find((o) => o.right).text).slice(0, 40)]))
+    const fillRest = async () => {
+      for (let k = 1; k <= 30; k++) {
+        await chip(k).click()
+        if (await answers().evaluateAll((els) => els.some((e) => e.getAttribute('aria-checked') === 'true'))) continue
+        const stem = norm(await T('mock-stem').innerText()).slice(0, 60)
+        const right = rightOf.get(stem)
+        const texts = (await answers().allInnerTexts()).map(norm)
+        const at = right && k % 3 !== 0 ? texts.findIndex((t) => t.includes(right)) : -1
+        await answers().nth(at >= 0 ? at : 0).click()
+      }
+    }
+    await step('look', 'Open lab.quaera.app/#mock=dm: the Data Mining mock exam', { union: [page.getByText('Mock exam (beta)').first(), page.getByText('Data Mining', { exact: true }).first()], pad: 8, note: 'Pick Data Mining here, or go straight to this address', dwell: 3.6 })
+    await step('look', 'Two papers close to the real exam: "Exam level" and "Harder than the exam"', { union: [examBtn, hardBtn], pad: 6, note: '30 questions, 45 minutes, out of 20. A wrong answer costs a quarter of a right one', dwell: 4.2 })
+    await step('click', 'Start the Exam level paper', { target: examBtn, act: startSeeded, note: 'Every Start draws a new random set of 30 questions', settle: 600 })
+    await step('choose', 'A text question: pick one answer (A to D, or press the letter)', { target: answers().first(), note: 'Each question is 0.67 of a point; the timer runs in the corner', act: click(answers().first()) })
+    await step('click', 'The question map: jump to any question, or use Next. Here, question 9', { target: chip(FIG_Q), act: click(chip(FIG_Q)), settle: 700, dwell: 3.2 })
+    await step('look', 'A figure question: read the U-matrix of a Self-Organizing Map (SOM) in the question', { target: T('question-figure'), view: 'start', pad: 6, before: async () => { await T('question-figure').evaluate((n) => n.scrollIntoView({ block: 'center' })); await sleep(400) }, note: 'Bright cells are far-apart neighbours, dark ones are close', dwell: 3.8 })
+    await step('click', 'Enlarge opens the picture full size', { target: T('question-figure-open'), act: async () => { await T('question-figure-open').click(); await T('question-figure-zoom').waitFor({ timeout: 8000 }); await sleep(500) }, settle: 300 })
+    await step('look', 'Full size, easier to read. Close it with the cross or a click', { target: T('question-figure-zoom').locator('img').first(), pad: 6, dwell: 3.2, act: async () => { await T('question-figure-close').click(); await sleep(400) } })
+    await step('choose', 'Pick the answer, then Submit when you are done', { target: answers().first(), act: click(answers().first()) })
+    await step('click', 'Submit, then confirm: unanswered or flagged questions are listed first', {
+      target: T('mock-submit'), before: async () => { await fillRest(); await chip(FIG_Q).click(); await sleep(300) },
+      act: async () => { await T('mock-submit').click(); await T('mock-confirm').waitFor({ timeout: 8000 }); await sleep(500); await T('mock-submit-final').click(); await T('mock-result').waitFor({ timeout: 15000 }); await sleep(800) },
+    })
+    await step('look', 'The score screen, as in a real exam: points out of 20, time taken, the seed', { target: page.locator('.mk-score').first(), view: 'start', pad: 6, note: 'Retry wrong only practises just your misses; Back to the list starts a new paper', dwell: 4.4 })
+    await step('look', 'What to review: weakest topics first, with the slides to reread', { target: T('mock-review').locator('li', { hasText: 'Deck' }).first(), view: 'center', pad: 6, note: 'Each topic names the slides (deck and pages) and links to its study card', dwell: 4.2 })
+    // the wrong answer with the shortest text, so the card fits on the picture
+    const wrongs = page.locator('[data-testid="mock-rq"][data-state="wrong"]')
+    const lens = await wrongs.evaluateAll((els) => els.map((e) => (e.querySelector('[data-testid="question-figure"]') ? 1e9 : e.textContent.length)))
+    const wrong = wrongs.nth(lens.indexOf(Math.min(...lens)))
+    await step('look', 'Every question after the exam: your answer in red, the right one in green, and why', { target: wrong, view: 'start', pad: 4, before: async () => { await sleep(600); await wrong.evaluate((n) => n.scrollIntoView({ block: 'start' })); await page.evaluate(() => window.scrollBy(0, -130)); await sleep(500) }, note: 'The "Why" explains the rule; Study this topic opens the lesson', dwell: 4.4 })
+    const study = wrong.getByTestId('mock-study')
+    await step('click', 'Study this topic: one click to the revision page', { target: study, view: 'center', act: async () => { await study.click(); await page.getByText(/Formula or rule/i).first().waitFor({ timeout: 20000 }); await sleep(900) } })
+    await step('look', 'Theory on the left (a study card), the topic\'s own questions on the right, with no timer', { union: [page.getByText(/^Formula or rule$/i).first(), page.getByText(/^Question 1 of/).first()], view: 'start', pad: 6, note: 'The card gives the rule, a worked example and the exam trap', dwell: 4.4 })
   }
 } catch (e) { await fail(e) }
 
