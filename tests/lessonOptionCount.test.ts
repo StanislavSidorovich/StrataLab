@@ -35,7 +35,7 @@ describe('option count: in the label and back', () => {
   })
 
   it('the room state passes the label through as the server gives it (the phone splits it)', () => {
-    const r = parseRoomState({ q_key: 'p:jorge:1', q_label: 'Step 6 of 12 · A–C', open: true, counts: { A: 1, B: 0, C: 2, D: 0 } })
+    const r = parseRoomState({ q_key: 'p:lecturer:1', q_label: 'Step 6 of 12 · A–C', open: true, counts: { A: 1, B: 0, C: 2, D: 0 } })
     expect(splitLabel(r!.q_label)).toEqual({ label: 'Step 6 of 12', options: 3 })
   })
 
@@ -57,15 +57,15 @@ describe('option count: votes beyond the options are ignored', () => {
   it('the live bars on the projector: a D on a 3-option question is not counted', () => {
     const live = teacherReduce(teacherReduce(teacherStart(), { t: 'created', code: 'K7M2P', secret: '123e4567-e89b-42d3-a456-426614174000' }), {
       t: 'poll',
-      room: { q_key: 'p:jorge:1', q_label: 'Step 6 of 12 · A–C', open: true, counts: { A: 2, B: 0, C: 1, D: 3 }, total: 6 },
+      room: { q_key: 'p:lecturer:1', q_label: 'Step 6 of 12 · A–C', open: true, counts: { A: 2, B: 0, C: 1, D: 3 }, total: 6 },
     })
-    const v = teacherView(live, { key: 'p:jorge:1', label: 'Step 6 of 12 · A–C', options: 3 })
+    const v = teacherView(live, { key: 'p:lecturer:1', label: 'Step 6 of 12 · A–C', options: 3 })
     expect(v.total).toBe(3)
     expect(v.shares!.map((s) => s.count)).toEqual([2, 0, 1, 0])
     expect(v.shares!.map((s) => s.pct)).toEqual([67, 0, 33, 0])
     // only out-of-range votes: no bars, as with no votes
-    const onlyD = teacherReduce(live, { t: 'poll', room: { q_key: 'p:jorge:1', q_label: 'x', open: true, counts: { A: 0, B: 0, C: 0, D: 2 }, total: 2 } })
-    expect(teacherView(onlyD, { key: 'p:jorge:1', label: 'x', options: 3 })).toMatchObject({ total: 0, shares: null })
+    const onlyD = teacherReduce(live, { t: 'poll', room: { q_key: 'p:lecturer:1', q_label: 'x', open: true, counts: { A: 0, B: 0, C: 0, D: 2 }, total: 2 } })
+    expect(teacherView(onlyD, { key: 'p:lecturer:1', label: 'x', options: 3 })).toMatchObject({ total: 0, shares: null })
   })
 
   const ITEMS: ResultItem[] = [
