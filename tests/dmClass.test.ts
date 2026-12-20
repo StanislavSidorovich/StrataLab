@@ -1,9 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
-import { CLASS_TEST_MIN, buildClassTest, classPool, dmClassFromHash, dmClassHash, dmClassQuizHash, groupOfTask, planClass, taskKind, topicsOfGroup } from '../src/core/dmClass'
+import { CLASS_TEST_MIN, PHONE_TEST_SIZE, buildClassTest, dmPhonePack, phonePool, classPool, dmClassFromHash, dmClassHash, dmClassQuizHash, groupOfTask, planClass, taskKind, topicsOfGroup } from '../src/core/dmClass'
 import { readCodeBook } from '../src/core/dmCode'
+import { readPack } from '../src/core/lessonPack'
+import { classPackText } from '../src/core/sectionTest'
 import { courseFromHash } from '../src/core/courseLink'
-import { isRight, scorePaper, type ExamBank } from '../src/core/examBank'
+import { isRight, mergeBanks, scorePaper, type ExamBank } from '../src/core/examBank'
 import { DM_CLASS_GROUPS, DM_CLASS_KINDS, DM_CLASS_TEST_SIZE, DM_GROUPS } from '../src/data/dmClass'
 import { tasksOf } from '../src/data/practiceBook'
 
@@ -151,5 +153,63 @@ describe('the class test', () => {
     const big = buildClassTest(bank, ['kmeans'], DM_GROUPS, 500)!
     expect(big.note).toMatch(/^Only \d+ questions/)
     expect(big.paper.items.length).toBe(classPool(bank, ['kmeans']).length)
+  })
+})
+
+describe('the test on phones', () => {
+  const dmBank = (() => {
+    const dir = 'src/data/examBanks'
+    return mergeBanks(readdirSync(dir).filter((f) => /^dm(-.*)?\.bank\.json$/.test(f)).map((f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')))).bank
+  })()
+
+  test('no picture, no Exam level, only what a phone can show', () => {
+    const pool = phonePool(dmBank, DM_CLASS_GROUPS)
+    expect(pool.length).toBeGreaterThan(0)
+    for (const q of pool) {
+      expect(q.figure, q.id).toBeUndefined()
+      expect(q.level, q.id).not.toBe('exam')
+    }
+    const t = buildClassTest(dmBank, DM_CLASS_GROUPS, DM_GROUPS, PHONE_TEST_SIZE, 1, true)!
+    expect(t.paper.items.length).toBeLessThanOrEqual(PHONE_TEST_SIZE)
+    expect(t.paper.examId).not.toBe(buildClassTest(dmBank, DM_CLASS_GROUPS, DM_GROUPS, 10, 1)!.paper.examId)
+  })
+
+  test('the pack reads, every question has 2 to 4 options, a true/false is True and False', () => {
+    const t = buildClassTest(dmBank, DM_CLASS_GROUPS, DM_GROUPS, PHONE_TEST_SIZE, 1, true)!
+    const pack = dmPhonePack(dmBank, t, 1)
+    expect(pack.id.startsWith('class-')).toBe(true)
+    expect(pack.id.length).toBeLessThanOrEqual(32)
+    expect(pack.count).toBe(t.paper.items.length)
+    const r = readPack(pack.text)
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(pack.text).not.toMatch(/\$[A-Za-z]{1,3}\$/)
+    for (const q of r.pack.questions) {
+      expect(q.options.length).toBeGreaterThanOrEqual(2)
+      expect(q.options.length).toBeLessThanOrEqual(4)
+      expect(q.right).toBeLessThan(q.options.length)
+    }
+    // the same test is the same pack (one room), another seed another id
+    expect(dmPhonePack(dmBank, t, 1).id).toBe(pack.id)
+    expect(dmPhonePack(dmBank, t, 2).id).not.toBe(pack.id)
+  })
+
+  test('a true/false question becomes A = True, B = False with the right letter', () => {
+    const tf = dmBank.questions.find((q) => q.kind === 'tf' && !q.figure && q.level !== 'exam')!
+    const bank2: ExamBank = { ...dmBank, questions: [tf] }
+    const paper = { examId: 'x', seed: 1, items: [{ id: tf.id, points: 1, order: [] }], short: 0 }
+    const r = readPack(classPackText(bank2, paper, 'dm', 1, { id: 'class-x-1', title: 'T' }).text)
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.pack.questions[0].options.map((o) => o.text)).toEqual(['True', 'False'])
+    expect(r.pack.questions[0].right).toBe(tf.answer ? 0 : 1)
+  })
+
+  test('few eligible questions: the test is what there is, with a note; none: no test', () => {
+    const one: ExamBank = { ...dmBank, questions: dmBank.questions.filter((q) => phonePool(dmBank, DM_CLASS_GROUPS).slice(0, 2).some((p) => p.id === q.id)) }
+    const t = buildClassTest(one, DM_CLASS_GROUPS, DM_GROUPS, PHONE_TEST_SIZE, 1, true)!
+    expect(t.paper.items).toHaveLength(2)
+    expect(t.note).toContain('Only 2 questions')
+    expect(buildClassTest({ ...dmBank, questions: [] }, DM_CLASS_GROUPS, DM_GROUPS, PHONE_TEST_SIZE, 1, true)).toBeNull()
   })
 })

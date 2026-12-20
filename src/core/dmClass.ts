@@ -2,6 +2,7 @@
 // topics, split by kind (Fix the code and pick-one in class, write-it-yourself at home), and an end test on those topics only.
 // The page is src/ui/DmClass.tsx, the config src/data/dmClass.ts. Pure TypeScript; tests/dmClass.test.ts.
 import { hashString, mulberry32, type BankQuestion, type ExamBank } from './examBank'
+import { classPackText, CLASS_TEST_PREFIX } from './sectionTest'
 import { gradableIn, paperFrom, spreadDraw, type DmTest } from './dmTest'
 import { stepsOf } from './practiceSteps'
 import type { PracticeBlock, PracticeSection, PracticeTaskCell } from '../data/practiceBook'
@@ -108,13 +109,21 @@ export const classPool = (bank: ExamBank, groups: readonly string[]): BankQuesti
 /** The least questions a class test is worth giving. */
 export const CLASS_TEST_MIN = 3
 
-/** The end-of-class test: a seeded draw spread over the topics, one point each, no penalty. Null when the groups hold too few questions. */
-export function buildClassTest(bank: ExamBank, groups: readonly string[], names: Record<string, string>, size: number, seed = 1): DmTest | null {
+/** The questions a phone can run: no picture (a phone shows only the answer letters), Basic and Core (Exam+ stays for home and the mock exams). */
+export const phonePool = (bank: ExamBank, groups: readonly string[]): BankQuestion[] => classPool(bank, groups).filter((q) => !q.figure && q.level !== 'exam')
+
+/** A class test on phones asks this many questions (fewer when the topics hold fewer). */
+export const PHONE_TEST_SIZE = 10
+/** Under this many the page says the test is short. */
+export const PHONE_TEST_WANTED = 8
+
+/** The end-of-class test: a seeded draw spread over the topics, one point each, no penalty. Null when the groups hold too few questions. `phones`: the test for the room (see phonePool), null only when it has no question. */
+export function buildClassTest(bank: ExamBank, groups: readonly string[], names: Record<string, string>, size: number, seed = 1, phones = false): DmTest | null {
   const known = [...new Set(groups)].filter((g) => topicsOfGroup(bank, g).length > 0)
-  const pool = classPool(bank, known)
-  if (pool.length < CLASS_TEST_MIN) return null
+  const pool = phones ? phonePool(bank, known) : classPool(bank, known)
+  if (pool.length < (phones ? 1 : CLASS_TEST_MIN)) return null
   const s = seed > 0 ? seed : 1
-  const examId = `dm-class-${known.join('-')}`
+  const examId = `dm-${phones ? 'phone' : 'class'}-${known.join('-')}`
   const paper = paperFrom(examId, s, spreadDraw(pool, size, mulberry32(hashString(`${examId}|${s}`))), 1)
   return {
     kind: 'class',
@@ -126,8 +135,16 @@ export function buildClassTest(bank: ExamBank, groups: readonly string[], names:
     penalty: 0,
     parts: [],
     topic: null,
-    note: pool.length < size ? `Only ${pool.length} questions on these topics, so the test has ${pool.length}.` : null,
+    note: pool.length < (phones ? PHONE_TEST_WANTED : size) ? `Only ${pool.length} question${pool.length === 1 ? '' : 's'} on these topics${phones ? ' that a phone can show' : ''}, so the test has ${pool.length}.` : null,
     back: { href: dmClassHash(), label: 'Back to the class' },
     another: dmClassQuizHash(s + 1),
   }
+}
+
+/** The phone test as a lesson question pack: id starts with `class-` (so Exit lesson comes back to the class), same test = same room. */
+export function dmPhonePack(bank: ExamBank, test: DmTest, seed: number): { id: string; text: string; count: number } {
+  const id = `${CLASS_TEST_PREFIX}dm-${hashString(test.paper.examId).toString(36)}-${seed}`.slice(0, 32)
+  const made = classPackText(bank, test.paper, 'dm', seed, { id, title: test.title.replace(/^Class test/, 'Class test on phones') })
+  // the bank writes a symbol as $K$; the lesson page shows text as it is, so the dollar signs go
+  return { ...made, text: made.text.replace(/\$([^$\\\n"]{1,40})\$/g, '$1') }
 }

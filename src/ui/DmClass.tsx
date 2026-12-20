@@ -2,8 +2,8 @@
 // pick-one tasks of the class's topics, one per screen, then a test on those topics only; the write-it-yourself tasks of the same
 // topics are linked at the end as work for home. The task screen is the Code tab's own (DmCodeView), so answers and progress are
 // shared with it. Rules in src/core/dmClass.ts, the topics of the next class in src/data/dmClass.ts.
-import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, ClipboardCheck, Copy, Loader2, Users, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ArrowRight, ClipboardCheck, Copy, Loader2, QrCode as QrIcon, Users, X } from 'lucide-react'
 import { DmCodeView, useDmCode } from './DmCode'
 import { DmTestView } from './DmTest'
 import { QrCode } from './QrCode'
@@ -11,7 +11,8 @@ import { closeCourse } from './DmCourse'
 import { readBests } from './dmTestStore'
 import { retryPython, startPython, useLab } from './store'
 import { courseHash } from '../core/courseLink'
-import { KIND_NAMES, buildClassTest, dmClassHash, dmClassQuizHash, planClass, taskKind, topicsOfGroup, type ClassPlan, type DmClassRoute } from '../core/dmClass'
+import { ClassQuizButton } from './SectionTestBar'
+import { KIND_NAMES, PHONE_TEST_SIZE, buildClassTest, dmClassHash, dmPhonePack, dmClassQuizHash, planClass, taskKind, topicsOfGroup, type ClassPlan, type DmClassRoute } from '../core/dmClass'
 import { showPoints, type ExamBank } from '../core/examBank'
 import { DM_CLASS_GROUPS, DM_CLASS_KINDS, DM_CLASS_TEST_SIZE, DM_GROUPS } from '../data/dmClass'
 import { loadPublicBank } from '../data/examBanks'
@@ -91,6 +92,37 @@ function Homework({ plan, bank }: { plan: ClassPlan; bank: ExamBank | null | und
   )
 }
 
+/** "Run on phones": the class test's questions that a phone can show (no picture, Basic and Core), as the lesson room with QR and anonymous shares. */
+export function PhoneTest({ bank }: { bank: ExamBank | null | undefined }) {
+  const test = useMemo(() => (bank ? buildClassTest(bank, DM_CLASS_GROUPS, DM_GROUPS, PHONE_TEST_SIZE, 1, true) : null), [bank])
+  const load = useCallback(async () => (bank && test ? { bank, paper: test.paper } : null), [bank, test])
+  if (!bank) return null
+  if (!test)
+    return (
+      <div className="dcl-phones" data-testid="dm-class-phones">
+        <button type="button" className="mk-btn" disabled data-testid="dm-class-phones-run"><QrIcon size={15} /> Run on phones</button>
+        <p className="mk-muted m-0" data-testid="dm-class-phones-note">No question on these topics that a phone can show (the ones with a picture or at Exam level stay for home). The test above still works on each device.</p>
+      </div>
+    )
+  return (
+    <div className="dcl-phones" data-testid="dm-class-phones">
+      <ClassQuizButton
+        sectionId="dm"
+        seed={1}
+        load={load}
+        makePack={(got) => dmPhonePack(got.bank, test, 1)}
+        returnTo={dmClassHash()}
+        label="Run on phones"
+        testId="dm-class-phones-run"
+        className="mk-btn"
+      />
+      <p className="mk-muted m-0" data-testid="dm-class-phones-note">
+        {test.paper.items.length} question{test.paper.items.length === 1 ? '' : 's'} on the projector, students answer A, B, C or D on their phones (QR code), anonymous shares after each. {test.note ?? ''} Pictures and Exam-level questions are left out.
+      </p>
+    </div>
+  )
+}
+
 function TestCard({ bank }: { bank: ExamBank | null | undefined }) {
   const test = useMemo(() => (bank ? buildClassTest(bank, DM_CLASS_GROUPS, DM_GROUPS, DM_CLASS_TEST_SIZE) : null), [bank])
   if (bank === undefined) return <p className="mk-muted">Loading the test…</p>
@@ -101,6 +133,7 @@ function TestCard({ bank }: { bank: ExamBank | null | undefined }) {
       <div className="font-semibold flex items-center gap-2"><ClipboardCheck size={18} /> Class test</div>
       <p className="m-0">{test.paper.items.length} short pick-one and true/false questions on today's topics, one per screen. At the end: your score and what to review.{best ? ` Best so far: ${showPoints(best.score)} / ${showPoints(best.max)}.` : ''}</p>
       <a className="mk-btn primary" href={dmClassQuizHash(1)} data-testid="dm-class-start-test">Start the test <ArrowRight size={15} /></a>
+      <PhoneTest bank={bank} />
     </div>
   )
 }
@@ -209,5 +242,10 @@ function ClassQuiz({ bank, seed }: { bank: ExamBank; seed: number | null }) {
     return (
       <p className="mk-warn" data-testid="dm-class-noquiz">There is no test for these topics yet: too few questions. <a href={dmClassHash()}>Back to the class</a></p>
     )
-  return <DmTestView bank={bank} chapters={[]} route={{ course: 'dm', topic: null, q: null, gen: null, seed: null }} given={given} />
+  return (
+    <>
+      <div className="mk-card dcl-test" data-testid="dm-class-phones-card"><PhoneTest bank={bank} /></div>
+      <DmTestView bank={bank} chapters={[]} route={{ course: 'dm', topic: null, q: null, gen: null, seed: null }} given={given} />
+    </>
+  )
 }
