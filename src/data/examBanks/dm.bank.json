@@ -2358,7 +2358,7 @@
         {
           "text": "Each interior neuron has 6 equidistant neighbors instead of 4, giving smoother isotropic updates",
           "right": true,
-          "why": "Correct: hexagonal connectivity gives 6 equidistant first-ring neighbors (vs 4 orthogonal + 4 diagonal at unequal distances in a square grid)."
+          "why": "Correct: hexagonal connectivity gives 6 equidistant first-ring neighbors (vs 4 in a square grid, where the diagonal cells are farther away)."
         },
         {
           "text": "Each interior neuron has zero border effect without ever needing cylindrical or toroidal wrapping",
@@ -2732,15 +2732,15 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "When inspecting Component Planes for Income and Spend (dark = high, light = low) on the same SOM, high values occupy the top-left of Income and bottom-right of Spend. What does this show?",
+      "stem": "When inspecting Component Planes for Income and Spend (bright = high, dark = low) on the same SOM, high values occupy the top-left of Income and bottom-right of Spend. What does this show?",
       "options": [
         {
           "text": "Income and Spend are strongly positively correlated across mapped customers",
-          "why": "Incorrect: positive correlation would place dark (high) values in the exact same grid cells on both planes."
+          "why": "Incorrect: positive correlation would place bright (high) values in the exact same grid cells on both planes."
         },
         {
           "text": "Income contains missing values in every neuron at the bottom-right corner",
-          "why": "Incorrect: light shading represents low feature values, not missing data."
+          "why": "Incorrect: dark shading represents low feature values, not missing data."
         },
         {
           "text": "Spend was omitted from SOM distance calculations during competition",
@@ -2752,7 +2752,7 @@
           "why": "Correct: opposite color gradients across identical grid coordinates show that neurons high in Income are low in Spend (negative correlation)."
         }
       ],
-      "why": "Component Planes align neuron by neuron across features: matching dark/light patterns indicate positive correlation, whereas opposite gradients (dark vs light in the same cells) reveal negative correlation.",
+      "why": "Component Planes align neuron by neuron across features: matching bright/dark patterns indicate positive correlation, whereas opposite gradients (bright vs dark in the same cells) reveal negative correlation.",
       "source": "own",
       "sourceRef": "SOM.pdf, pp. 23–24"
     },
@@ -4735,8 +4735,8 @@
           "why": "Incorrect: RFM depends strictly on historical purchases and cannot score prospects with zero transaction history."
         },
         {
-          "text": "It treats Frequency and Monetary as strictly uncorrelated in every retail transaction log.",
-          "why": "Incorrect: Frequency and total Monetary spend are often positively correlated, which is mitigated by using Average Monetary = Monetary / Frequency."
+          "text": "It assumes Frequency and Monetary are perfectly correlated, so Monetary is dropped from the score.",
+          "why": "Incorrect: standard RFM keeps all three scores; the slides only warn that Frequency and Monetary are co-linear."
         },
         {
           "text": "It relies strictly on historical purchases within a fixed window and can suffer from F–M collinearity.",
@@ -5386,12 +5386,12 @@
       "level": "core",
       "calc": false,
       "stem": "Compare rule-based RFM segmentation against algorithmic clustering (such as K-Means or Self-Organizing Maps) for CRM customer segmentation, covering interpretability, feature scope, and operational trade-offs.",
-      "modelAnswer": "RFM uses three domain-fixed transaction metrics—Recency, Frequency, and Monetary—grouped by quantile cuts or behavioral grids, making it fast, transparent, and directly tied to campaign action and Break-Even Rate (BER). However, RFM is purely backward-looking, ignores product mix, demographics, and profit margins, relies on arbitrary quantile boundaries, and suffers from Frequency–Monetary collinearity. By contrast, algorithmic clustering such as K-Means or Self-Organizing Maps (SOM) incorporates many diverse behavioral, demographic, and usage features simultaneously, discovering data-driven segments and non-linear topologies (via SOM grids and U-Matrices) without rigid bin edges. Yet clustering requires careful preprocessing (scaling, outlier treatment, feature selection), hyperparameter tuning (choosing K or map size), and post-hoc profiling via Leverage or external variables to become actionable. Both approaches struggle with brand-new prospects lacking transaction history.",
+      "modelAnswer": "RFM uses three domain-fixed transaction metrics—Recency, Frequency, and Monetary—grouped by quantile cuts or behavioral grids, making it fast, transparent, and directly tied to campaign action and Break-Even Rate (BER). However, RFM is purely backward-looking, ignores product mix, demographics, and profit margins, relies on arbitrary quantile boundaries, and suffers from Frequency–Monetary collinearity. By contrast, algorithmic clustering such as K-Means or Self-Organizing Maps (SOM) incorporates many diverse behavioral, demographic, and usage features simultaneously, discovering data-driven segments and non-linear topologies (via SOM grids and U-Matrices) without rigid bin edges. Yet clustering requires careful preprocessing (scaling, outlier treatment, feature selection), hyperparameter tuning (choosing K or map size), and post-hoc profiling via Leverage or external variables to become actionable. RFM cannot score prospects without purchase history; clustering can place a new prospect only if its input features (e.g. demographics) are available.",
       "rubric": [
         "Describes RFM's strengths: speed, simplicity, transparency, and direct link to CRM actions and BER.",
         "States RFM limitations: limited to 3 historical metrics, arbitrary quantile cuts, F–M collinearity, ignores margins/demographics.",
         "Contrasts K-Means/SOM: multi-feature discovery, data-driven boundaries/topology, plus preprocessing, hyperparameter tuning, and post-hoc Leverage profiling.",
-        "Notes shared dependency on historical data (unsuitable for brand-new prospects without purchase records)."
+        "Notes that RFM is limited to existing buyers, whereas clustering depends on which features are available for new prospects."
       ],
       "why": "Tests strategic comparison between heuristic RFM binning and unsupervised clustering pipelines in real CRM workflows.",
       "source": "own",
@@ -10385,8 +10385,8 @@
           "right": true
         },
         {
-          "text": "-1.50",
-          "why": "-1.50 divides by n^2 - 1 = 24 instead of n * (n^2 - 1) = 120 (or plugs raw differences directly)."
+          "text": "-0.50",
+          "why": "-0.50 results from dividing by n^2 - 1 = 24 instead of n * (n^2 - 1) = 120, i.e. 1 - 36 / 24."
         }
       ],
       "why": "1. Rank ascending (1 = smallest): Rank_x = [1, 2, 3, 4, 5]; for y, sorted order is 4(1), 12(2), 18(3), 30(4), 90(5), so Rank_y = [2, 3, 1, 4, 5]. 2. d_i = [-1, -1, 2, 0, 0], sum(d_i^2) = 1 + 1 + 4 + 0 + 0 = 6. 3. rho = 1 - (6 * 6) / (5 * 24) = 1 - 36 / 120 = 0.70.",
