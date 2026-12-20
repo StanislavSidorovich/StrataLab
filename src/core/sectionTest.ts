@@ -200,13 +200,14 @@ function tableText(q: BankQuestion): string {
 }
 
 /** The paper's questions as a lesson question pack (text of a `*.lesson-pack.json`), options in the order the paper shows them, so a phone's letter is the self-test's letter. */
-export function classPackText(bank: ExamBank, paper: Paper, sectionId: string, seed: number): { id: string; text: string; count: number } {
+export function classPackText(bank: ExamBank, paper: Paper, sectionId: string, seed: number, as?: { id: string; title: string }): { id: string; text: string; count: number } {
   const byId = new Map(bank.questions.map((q) => [q.id, q] as const))
   const name = SECTION_NAMES[sectionId]
   const questions = paper.items.flatMap((it, i) => {
     const q = byId.get(it.id)
-    if (!q || !q.options) return []
-    const options = it.order.map((oi) => q.options![oi])
+    if (!q || (!q.options && q.kind !== 'tf')) return []
+    // a true/false question is a two-option one for a phone: A = True, B = False
+    const options = q.kind === 'tf' ? [{ text: 'True', right: q.answer === true, why: undefined as string | undefined }, { text: 'False', right: q.answer === false, why: undefined as string | undefined }] : it.order.map((oi) => q.options![oi])
     const table = tableText(q)
     const question = [q.stem, table, q.code ?? ''].filter(Boolean).join('\n\n')
     return [
@@ -222,8 +223,8 @@ export function classPackText(bank: ExamBank, paper: Paper, sectionId: string, s
     ]
   })
   const own = isClassExam(paper.examId) // a class test keeps its own id and title: another room than the section's test
-  const id = own ? `${paper.examId}-${seed}`.slice(0, 32) : classPackId(sectionId, seed)
-  const title = own ? bank.exams.find((e) => e.id === paper.examId)?.title ?? 'Class test' : name ? `Section ${name[0]} test: ${name[1]}` : `Section test: ${sectionId}`
+  const id = as?.id ?? (own ? `${paper.examId}-${seed}`.slice(0, 32) : classPackId(sectionId, seed))
+  const title = as?.title ?? (own ? bank.exams.find((e) => e.id === paper.examId)?.title ?? 'Class test' : name ? `Section ${name[0]} test: ${name[1]}` : `Section test: ${sectionId}`)
   const text = JSON.stringify({ format: 'quaera-lesson-pack', version: 1, id, title, author: 'Quaera Lab', questions })
   return { id, text, count: questions.length }
 }

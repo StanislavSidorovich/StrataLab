@@ -26,7 +26,7 @@ export async function roomReachable(): Promise<boolean> {
 }
 
 /** "Run as class quiz (QR)": the test's questions open in lesson mode as a question pack, one plan, so one room (the lesson page's Start button makes it). */
-export function ClassQuizButton({ sectionId, seed, load, className = 'mk-btn', onProblem }: { sectionId: string; seed: number; load: () => Promise<{ bank: ExamBank; paper: Paper } | null>; className?: string; onProblem?: (text: string | null) => void }) {
+export function ClassQuizButton({ sectionId, seed, load, className = 'mk-btn', onProblem, makePack, returnTo, label, testId = 'section-test-class' }: { sectionId: string; seed: number; load: () => Promise<{ bank: ExamBank; paper: Paper } | null>; className?: string; onProblem?: (text: string | null) => void; /** another way to make the pack (the DM class test) */ makePack?: (got: { bank: ExamBank; paper: Paper }) => { id: string; text: string; count: number }; /** where Exit lesson goes */ returnTo?: string; label?: string; testId?: string }) {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [force, setForce] = useState(false)
@@ -49,10 +49,10 @@ export function ClassQuizButton({ sectionId, seed, load, className = 'mk-btn', o
       }
       const got = await load()
       if (!got || got.paper.items.length === 0) return say('There are no test questions for this section yet.')
-      const pack = classPackText(got.bank, got.paper, sectionId, seed)
+      const pack = makePack ? makePack(got) : classPackText(got.bank, got.paper, sectionId, seed)
       const opened = openPack(pack.text, (o) => window.confirm(`The question pack "${o.title}" is open. Replace it with this test? One pack at a time.`))
       if (!opened) return
-      rememberQuizReturn(pack.id, isClassExam(got.paper.examId) ? (classOrigin() ?? classHash(1)) : sectionPageHash(sectionId))
+      rememberQuizReturn(pack.id, returnTo ?? (isClassExam(got.paper.examId) ? (classOrigin() ?? classHash(1)) : sectionPageHash(sectionId)))
       location.hash = classQuizHash(pack.id, pack.count)
     } finally {
       going.current = false
@@ -61,10 +61,10 @@ export function ClassQuizButton({ sectionId, seed, load, className = 'mk-btn', o
   }
   return (
     <>
-      <button type="button" className={className} onClick={run} disabled={busy} data-testid="section-test-class" title="Show the questions on the projector; students answer from their phones, anonymously (QR code)">
-        <QrCode size={15} /> {force && problem ? 'Open as class quiz anyway' : 'Run as class quiz (QR)'}
+      <button type="button" className={className} onClick={run} disabled={busy} data-testid={testId} title="Show the questions on the projector; students answer from their phones, anonymously (QR code)">
+        <QrCode size={15} /> {force && problem ? 'Open as class quiz anyway' : label ?? 'Run as class quiz (QR)'}
       </button>
-      {problem && !onProblem && <span className="mk-warn" role="alert" data-testid="section-test-room-problem">{problem}</span>}
+      {problem && !onProblem && <span className="mk-warn" role="alert" data-testid={testId === 'section-test-class' ? 'section-test-room-problem' : `${testId}-problem`}>{problem}</span>}
     </>
   )
 }
