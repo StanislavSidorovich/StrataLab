@@ -21,8 +21,8 @@ test('Courses menu → list → scaling task: wrong, then right answers; solutio
   await page.getByRole('button', { name: 'Courses', exact: true }).click()
   await page.getByRole('menuitem', { name: /^Calculation practice: Data Mining/ }).click()
   await expect(page).toHaveURL(/#course=dm&gen=all$/)
-  await expect(page.locator('[data-gen]')).toHaveCount(6)
-  await page.locator('[data-gen="scaling"]').click()
+  await expect(page.locator('[data-gen]:not([data-testid="dm-rail-gen"])')).toHaveCount(6)
+  await page.locator('[data-gen="scaling"]:not([data-testid="dm-rail-gen"])').click()
   await expect(page).toHaveURL(/#course=dm&gen=scaling&seed=\d+$/)
   const seed = Number(await page.getByTestId('gen-seed').innerText())
 

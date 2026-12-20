@@ -43,7 +43,7 @@ export function useDmCode(order: readonly string[]): DmCodeBook | null {
   return book
 }
 
-const useCodeProgress = progressStore('stratalab.dm-code.v1')
+export const useCodeProgress = progressStore('stratalab.dm-code.v1')
 
 /** The cell as a Python tab of the workbench has to write it: there the table is not a variable yet. */
 function asPythonTab(code: string): string {
@@ -105,9 +105,13 @@ interface Props {
   /** the class page (src/ui/DmClass.tsx): this in place of the Code tab's labels, and the end card's unit and what follows it */
   label?: ReactNode
   finish?: { unit: string; after: ReactNode }
+  /** the topic page (src/ui/DmCourse.tsx): this step header in place of the chapter's own, Next goes to `onForward`,; `active` false leaves the address alone */
+  header?: (head: ReactNode) => ReactNode
+  onForward?: () => void
+  active?: boolean
 }
 
-export function DmCodeView({ sections, section, t, tabs, address, nextChapter, onAll, project, label, finish }: Props) {
+export function DmCodeView({ sections, section, t, tabs, address, nextChapter, onAll, project, label, finish, header, onForward, active = true }: Props) {
   const isProject = project !== undefined
   const useProgress = isProject ? useProjectProgress : useCodeProgress
   const engine = useMemo(() => engineFor(sections, isProject), [sections, isProject])
@@ -123,13 +127,14 @@ export function DmCodeView({ sections, section, t, tabs, address, nextChapter, o
   }
   // the address follows the task (replaced, not pushed: Back leaves the tab)
   useEffect(() => {
-    history.replaceState(null, '', address(Math.min(index + 1, count)))
-  }, [index]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (active) history.replaceState(null, '', address(Math.min(index + 1, count)))
+  }, [index, active]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (t !== null) setIndex(clamp(t - 1))
   }, [t]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (!active || header !== undefined) return
       if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
       e.preventDefault()
       e.stopPropagation()
@@ -137,7 +142,7 @@ export function DmCodeView({ sections, section, t, tabs, address, nextChapter, o
     }
     window.addEventListener('keydown', key, true)
     return () => window.removeEventListener('keydown', key, true)
-  }, [count]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [count, active, header !== undefined]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** A term's "where was it": the task whose theory has the note. */
   const jump = (intro: TermIntro) => {
@@ -181,7 +186,8 @@ export function DmCodeView({ sections, section, t, tabs, address, nextChapter, o
                 onNext={(id) => ids.includes(id) && to(ids.indexOf(id))}
                 head={head}
                 finish={finish}
-                step={{ index, back: () => to(index - 1), forward: () => to(index + 1), to, nextSection: nextChapter, reveal: null, onUnsolved: () => to(Math.max(0, ids.findIndex((id) => !useProgress.getState().solved.includes(id)))), onAll }}
+                header={header?.(head)}
+                step={{ index, back: () => to(index - 1), forward: onForward ?? (() => to(index + 1)), to, nextSection: nextChapter, reveal: null, onUnsolved: () => to(Math.max(0, ids.findIndex((id) => !useProgress.getState().solved.includes(id)))), onAll }}
               />
             </div>
             {menu && <Menu items={menu.items} at={menu.at} close={() => setMenu(null)} />}

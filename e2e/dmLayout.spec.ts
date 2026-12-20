@@ -57,16 +57,16 @@ test('desktop: chapters on the left fold out, a topic has its card, tasks and ca
   await shot(page, 'layout-topic-1366')
 
   // the calculation is a task in the right column, and its address keeps the topic
-  await page.getByTestId('tab-calc').click()
+  await page.locator('.ps-chip[data-task="scaling"]').click()
   await expect(page.getByTestId('gen-task')).toHaveAttribute('data-gen', 'scaling')
   await expect(page).toHaveURL(/#course=dm&topic=prep-08&gen=scaling&seed=\d+$/)
   await expect(page.getByTestId('topic-card')).toBeVisible()
   await shot(page, 'layout-calc-1366')
   await page.reload()
   await expect(page.getByTestId('gen-task')).toBeVisible()
-  await page.getByTestId('tab-questions').click()
+  await page.locator('.ps-chip[data-task^="dm-prep-08"]').first().click()
   await expect(page.getByTestId('course-question')).toBeVisible()
-  await expect(page).toHaveURL(/topic=prep-08&q=1$/)
+  await expect(page).toHaveURL(/topic=prep-08&q=\d+$/)
   // the answered mark reaches the list on the left
   await page.getByTestId('course-option').first().click()
   await page.getByTestId('course-check-btn').click()
@@ -120,16 +120,21 @@ test('chapter test: answers, a reload keeps them, another topic and back, score,
   done()
 })
 
+/** Next until the finish card of the topic (a topic now walks its questions, Code tasks and calculation). */
+async function toTheEnd(page: Page) {
+  for (let i = 0; i < 40 && (await page.getByTestId('topic-test').count()) === 0; i++) await page.getByTestId('step-next').click()
+}
+
 test('every topic has a topic test since v0.146.0 (4 questions at least); the finish card offers both tests; unknown test says so', async ({ page }) => {
   const done = watchErrors(page)
   await page.goto('/#course=dm&topic=kmeans-03&q=5')
-  await page.getByTestId('step-next').click()
+  await toTheEnd(page)
   await page.getByTestId('topic-test').click()
   await expect(page).toHaveURL(/test=kmeans-03$/)
   await expect(page.locator('.ps-chip')).toHaveCount(4)
   // intro-04 had too few questions for a test before v0.146.0 (the cases of a thin topic are in tests/dmTest.test.ts)
   await page.goto('/#course=dm&topic=intro-04&q=5')
-  await page.getByTestId('step-next').click()
+  await toTheEnd(page)
   await expect(page.getByTestId('topic-test')).toHaveCount(1)
   await page.goto('/#course=dm&test=nope')
   await expect(page.getByTestId('dm-test-none')).toContainText('questions coming')

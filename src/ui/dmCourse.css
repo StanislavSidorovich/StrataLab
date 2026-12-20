@@ -161,3 +161,6 @@ button.dc-rail-row:hover { background: var(--panel-2); }
 .dcl-home, .dcl-test { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .dcl-homelist { margin: 4px 0 0; padding-left: 18px; }
 @media (max-width: 480px) { .dcl-page .mk-h1 { font-size: 17px; } }
+
+.dc-deeper { margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--panel); }
+.dc-deeper > summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--accent); }

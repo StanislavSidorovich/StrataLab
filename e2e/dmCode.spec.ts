@@ -70,7 +70,8 @@ test('the Code tab: run an example, solve a written and a broken task, keep the 
   const done = watchErrors(page)
   await page.setViewportSize({ width: 1366, height: 768 })
   await open(page, '#course=dm&topic=vis-01')
-  await page.getByTestId('tab-code').click()
+  // the topic's Code tasks are chips of its own right column (In class: fix and pick; At home: write it yourself)
+  await page.locator('.ps-chip[data-task="dm-code-vis-01"]').click()
   await expect(page).toHaveURL(/#course=dm&topic=vis-01&code=vis&t=1$/)
   await expect(page.getByTestId('dm-code-label')).toHaveText('Hands-on: how it is done in Python (not asked on the exam)')
 
@@ -83,7 +84,7 @@ test('the Code tab: run an example, solve a written and a broken task, keep the 
   await check(page)
   await expect.poll(() => solved(page), { timeout: 170_000 }).toContain('dm-code-vis-01')
 
-  await page.keyboard.press('Alt+ArrowRight')
+  await page.locator('.ps-chip[data-task="dm-code-vis-02"]').click()
   await expect(page).toHaveURL(/&t=2$/)
   // the broken code is in the cell, and Check says what it does
   await check(page)
@@ -98,10 +99,17 @@ test('the Code tab: run an example, solve a written and a broken task, keep the 
   await expect(page).toHaveURL(/&code=vis&t=2$/)
   expect(await solved(page)).toEqual(['dm-code-vis-01', 'dm-code-vis-02'])
 
-  await page.getByTestId('tab-questions').click()
+  // a question chip of the same topic: back to the questions; the address follows and a reload keeps it
+  await page.locator('.ps-chip[data-task^="dm-vis-01"]').first().click()
   await expect(page.getByTestId('course-question')).toBeVisible()
-  await page.goBack()
+  await expect(page).toHaveURL(/#course=dm&topic=vis-01&q=\d+$/)
+  await page.reload()
+  await expect(page.getByTestId('course-question')).toBeVisible()
+  // the old Code tab address of the same task still lands on it, with the solved mark kept
+  await page.goto('/#course=dm&code=vis&t=2')
   await expect(page.getByTestId('dm-code')).toBeVisible()
+  await expect(page.getByTestId('step-title')).toContainText('Data Formats')
+  expect(await solved(page)).toEqual(['dm-code-vis-01', 'dm-code-vis-02'])
   done()
 })
 

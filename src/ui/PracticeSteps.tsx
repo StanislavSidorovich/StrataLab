@@ -139,6 +139,9 @@ export interface StepGroups {
   /** the section's test, after the class tasks */
   onTest?: () => void
   onDeeper?: () => void
+  /** the Data Mining topic page: a group with nothing in it is not drawn, and `homeExtra` (a link to the project stage) goes in At home */
+  hideEmpty?: boolean
+  homeExtra?: React.ReactNode
 }
 
 /** "Joins · 3 / 8", the tasks by number (solved ones ticked), and how many are solved. */
@@ -154,7 +157,7 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numb
     const Icon = type && TYPE_ICONS[type]
     const about = [type && TASK_TYPE_HELP[type], level && levelLabel({ level, trap })].filter(Boolean).join(' · ')
     return (
-      <button key={i} type="button" className="ps-chip" data-solved={ok || undefined} data-type={type ?? undefined} aria-current={i === index ? 'step' : undefined} aria-label={`Task ${n}${type ? `, ${TASK_TYPE_NAMES[type]}` : ''}${ok ? ', solved' : ''}`} title={about || undefined} onClick={() => i !== index && onTask(i)}>
+      <button key={i} type="button" className="ps-chip" data-task={tasks[i].id} data-solved={ok || undefined} data-type={type ?? undefined} aria-current={i === index ? 'step' : undefined} aria-label={`Task ${n}${type ? `, ${TASK_TYPE_NAMES[type]}` : ''}${ok ? ', solved' : ''}`} title={about || undefined} onClick={() => i !== index && onTask(i)}>
         {Icon && (
           <span className="ps-chip-type" aria-hidden="true">
             <Icon size={9} />
@@ -196,10 +199,12 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numb
                 </div>
               </div>
             )}
+            {(!groups.hideEmpty || total > groups.inClass || groups.homeExtra) && (
             <div role="group" aria-label="At home" className="ps-group" data-testid="group-home">
               <span className="ps-group-name">At home</span>
               <div className="ps-chips" data-levels={levels || undefined}>
                 {solved.slice(groups.inClass).map((_, i) => chip(groups.inClass + i))}
+                {groups.homeExtra}
                 {groups.onDeeper && (
                   <button type="button" className="ps-extra" onClick={groups.onDeeper} data-testid="group-deeper">
                     <BookOpen size={13} aria-hidden="true" /> Go deeper
@@ -207,6 +212,7 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numb
                 )}
               </div>
             </div>
+            )}
           </div>
         ) : (
           <div role="group" aria-label="Tasks in this section" className="ps-chips" data-levels={levels || undefined}>
