@@ -4,10 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
-    <title>Quaera Lab in 3 steps</title>
+    <title>Quaera Lab: guided tour</title>
     <!-- A step-by-step tour of lab.quaera.app: screenshots of the live site (scripts/tour/record.mjs) with the click, the edit or the
          area to read drawn on top in HTML/CSS. Static: steps.js holds the steps (so it also opens from a folder on disk), NN.webp the pictures.
-         Boxes are stored as percentages of the picture, so they scale with it. Stores nothing in the browser. -->
+         Boxes are stored as percentages of the picture, so they scale with it. Stores nothing in the browser.
+         A chapter opens directly by its number in the address: /tour/#chapter=4 (also #c=4 or #4); the address follows the chapter on screen. -->
     <style>
       :root { --g: #15803d; --gd: #166534; --ink: #1f2937; --mute: #6b7280; --line: #e5e7eb; --bg: #f6f7f9; --red: #dc2626; }
       * { box-sizing: border-box; }
@@ -85,7 +86,7 @@
   </head>
   <body>
     <main>
-      <h1>Quaera Lab in 3 steps</h1>
+      <h1>Quaera Lab: guided tour</h1>
       <p class="sub">A tour of the live site, one screen at a time: where to click, what changes, what to read. Pause any time.</p>
       <div class="chapters" id="chapters" role="group" aria-label="Steps"></div>
       <div class="player" id="player"><div class="stage" id="stage"><img id="a" alt="" /><img id="b" alt="" /><div class="ov" id="ov"></div></div>
@@ -170,8 +171,12 @@
           $('note').textContent = s.note || ''
           $('fill').style.width = ((i + 1) / N) * 100 + '%'
           Array.prototype.forEach.call($('chapters').children, function (b, k) { b.setAttribute('aria-current', String(T.chapters[k].id === s.chapter)) })
+          if (history.replaceState && chapterIn(location.hash) !== s.chapter) history.replaceState(null, '', '#chapter=' + s.chapter)
           schedule()
         }
+        // #chapter=4, #c=4 or #4 -> the first step of that chapter (a number that is no chapter is ignored)
+        function chapterIn(h) { var m = /^#(?:chapter=|c=)?(\d+)$/.exec(h || ''); return m ? Number(m[1]) : null }
+        function chapterStart(h) { var c = chapterIn(h); return c == null ? -1 : S.findIndex(function (s) { return s.chapter === c }) }
         function chapterTitle(id) { return T.chapters.filter(function (c) { return c.id === id })[0].id + ' ' + T.chapters.filter(function (c) { return c.id === id })[0].title }
         function schedule() {
           clearTimeout(timer)
@@ -216,7 +221,8 @@
         })
         // a focused button would also press itself when Space is released (Firefox): the key is ours, so swallow that
         document.addEventListener('keyup', function (e) { if (e.code === 'Space') e.preventDefault() })
-        show(0, true)
+        show(Math.max(0, chapterStart(location.hash)), true)
+        window.addEventListener('hashchange', function () { var k = chapterStart(location.hash); if (k >= 0 && S[k].chapter !== S[i].chapter) show(k, true) })
       })()
     </script>
   </body>

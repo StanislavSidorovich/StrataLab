@@ -1454,8 +1454,8 @@
           "why": "Ward's method penalizes variance growth and prefers compact, spherical clusters rather than elongated chains."
         },
         {
-          "text": "Centroid linkage, because merging is driven solely by the distance between cluster means rather than bridge points.",
-          "why": "Centroid distance depends on the cluster mean vectors, which are much less affected by a few sparse bridge points."
+          "text": "Average linkage, because inter-cluster distance is the mean of all pairwise distances between the two clusters.",
+          "why": "Average linkage takes the mean over all cross-cluster pairs, so a few bridge points are diluted by the many far pairs and chaining is far weaker than with single linkage."
         }
       ],
       "why": "Single linkage measures cluster proximity by the minimum pairwise distance, making it vulnerable to chaining two dense clusters across sparse bridge points.",
@@ -1809,9 +1809,9 @@
           "why": "Incorrect: standard Euclidean distances are unbounded, so untreated outliers affect clustering behavior in both methods."
         },
         {
-          "text": "SOM resists outliers better through fractional updates and peripheral neurons",
+          "text": "K-Means centroids are arithmetic means, so extreme outliers pull them away from the bulk of the data",
           "right": true,
-          "why": "Correct: outliers pull K-Means arithmetic centroids directly, whereas SOM updates incrementally with alpha < 1 and isolates outliers at map edges."
+          "why": "Correct: each K-Means centroid is the arithmetic mean of its points, so extreme values drag it; the slides list outliers among the cases where K-Means struggles."
         },
         {
           "text": "K-Means resists outliers better because arithmetic means ignore single distant points",
@@ -1822,9 +1822,9 @@
           "why": "Incorrect: assigning -1 to noise points is DBSCAN behavior; SOM still maps every observation to a BMU."
         }
       ],
-      "why": "K-Means recomputes centroids as arithmetic averages of all assigned points, allowing extreme outliers to drag cluster centers. SOM dampens individual outlier pull via fractional learning-rate steps and tends to absorb outliers on peripheral neurons.",
+      "why": "K-Means recomputes centroids as arithmetic averages of all assigned points, allowing extreme outliers to drag cluster centers (outliers are a listed difficulty for K-Means on the slides). The slides do not rank SOM against K-Means on outliers.",
       "source": "own",
-      "sourceRef": "SOM.pdf, pp. 4, 10; 08_ClusteringI_MGIDMI2526.pdf, pp. 50–63"
+      "sourceRef": "1a Fase DM.pdf (2021) Q4 (outliers make K-Means struggle); SOM.pdf, p. 10; 08_ClusteringI_MGIDMI2526.pdf, pp. 50-63"
     },
     {
       "id": "dm-som-01-003",
@@ -1874,13 +1874,12 @@
       "kind": "essay",
       "level": "core",
       "calc": false,
-      "stem": "Compare how K-Means and Self-Organizing Maps (SOM) differ in structure, update mechanism, cluster output, and sensitivity to outliers.",
-      "modelAnswer": "K-Means treats cluster centroids as independent vectors without spatial relationships, whereas a SOM arranges neurons on a fixed low-dimensional lattice where neighboring units interact to preserve input-space topology. During training, standard K-Means alternates batch assignment of all points to their nearest centroid with full mean recomputation. By contrast, SOM uses sequential competitive learning: each observation activates a Best Matching Unit, and both the winner and its grid neighbors shift incrementally via a decaying learning rate and neighborhood radius. Consequently, K-Means directly outputs k final clusters, while a SOM produces prototype neurons that require post-processing such as U-Matrix inspection or K-Means on codebook vectors. Finally, K-Means centroids are strongly pulled by extreme outliers, whereas SOM dampens outlier impact through fractional updates and peripheral neuron isolation.",
+      "stem": "Compare how K-Means and Self-Organizing Maps (SOM) differ in structure, update mechanism, and cluster output.",
+      "modelAnswer": "K-Means treats cluster centroids as independent vectors without spatial relationships, whereas a SOM arranges neurons on a fixed low-dimensional lattice where neighboring units interact to preserve input-space topology. During training, standard K-Means alternates batch assignment of all points to their nearest centroid with full mean recomputation. By contrast, SOM uses sequential competitive learning: each observation activates a Best Matching Unit, and both the winner and its grid neighbors shift incrementally via a decaying learning rate and neighborhood radius. Consequently, K-Means directly outputs k final clusters, while a SOM produces prototype neurons that require post-processing such as U-Matrix inspection or K-Means on codebook vectors.",
       "rubric": [
         "Contrast independent K-Means centroids with SOM's fixed topological lattice and neighbor cooperation.",
         "Distinguish K-Means batch assignment/mean updates from SOM sequential competitive updates with decaying learning rate and radius.",
-        "Explain that K-Means directly yields k clusters, whereas SOM yields prototype units grouped via U-Matrix or K-Means SOM.",
-        "Note higher outlier sensitivity in K-Means centroids compared to SOM's incremental updates and peripheral isolation."
+        "Explain that K-Means directly yields k clusters, whereas SOM yields prototype units grouped via U-Matrix or K-Means SOM."
       ],
       "why": "Tests core architectural and algorithmic differences between centroid partitioning (K-Means) and topology-preserving competitive neural networks (SOM).",
       "source": "own",
@@ -2964,7 +2963,7 @@
       ],
       "why": "Real-world datasets are incomplete, noisy, inconsistent, and outlier-heavy; cleaning and structuring them prevents Garbage In, Garbage Out (GIGO) and takes roughly 60% of project time.",
       "source": "own",
-      "sourceRef": "04_Data Preprocessing_MGIDMI2526.pdf, pp. 7–9 (PREP-02)"
+      "sourceRef": "04_Data Preprocessing_MGIDMI2526.pdf, pp. 7-9 (p. 9 Forbes chart: cleaning and organizing 60%, collecting 19%, mining 9%, other 5%, refining algorithms 4%, building training sets 3%)"
     },
     {
       "id": "dm-prep-02-002",
@@ -2994,7 +2993,7 @@
       ],
       "why": "SMOTE addresses class imbalance by interpolating synthetic minority instances between nearest minority neighbors, which risks creating noisy points along overlapping class boundaries.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §1–2; exam 2024.pdf, Q10 (PREP-02)"
+      "sourceRef": "exam 2024.pdf, Q10 (question on p. 3, answer key on p. 6 = B); _digest/03-exam-format.md; SMOTE itself is not on the slides"
     },
     {
       "id": "dm-prep-02-003",
@@ -3006,7 +3005,7 @@
       "answer": false,
       "why": "Deleting majority-class records is random undersampling. SMOTE is an oversampling technique that generates synthetic minority-class instances by interpolating between existing minority observations and their nearest minority neighbors.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §1–2; exam 2024.pdf, Q10 (PREP-02)"
+      "sourceRef": "exam 2024.pdf, Q10 (question on p. 3, answer key on p. 6 = B); _digest/03-exam-format.md; SMOTE itself is not on the slides"
     },
     {
       "id": "dm-prep-03-001",
@@ -4333,7 +4332,7 @@
       ],
       "why": "A recurring exam misconception claims all PCs explain equal variance; in reality, PCA ranks orthogonal linear combinations in decreasing order of variance.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §2–3; _digest/01-theory.md (PREP-14)"
+      "sourceRef": "Exam 2024 Q1 (key B), 1a Fase DM.pdf (2021) Q11 and DM exam correction.pdf MCQ 1, DM Exam 2015.pdf Q1, DM Exam 2.pdf Q20 (PCA tested); 04_Data Preprocessing_MGIDMI2526.pdf, p. 61 (slides label PCA 'out of scope')"
     },
     {
       "id": "dm-prep-14-008",
@@ -4476,8 +4475,8 @@
       "stem": "Compared with standard t-SNE on a dataset of 100,000 customer records, what is a key advantage of UMAP?",
       "options": [
         {
-          "text": "UMAP runs faster on large datasets and preserves more global structure alongside local neighborhoods.",
-          "why": "UMAP scales better computationally than standard t-SNE and retains global topology more faithfully.",
+          "text": "UMAP is usually faster on large datasets and often keeps more of the global layout alongside local neighborhoods.",
+          "why": "UMAP usually scales better than standard t-SNE and often keeps more of the global layout, although neither method guarantees it.",
           "right": true
         },
         {
@@ -4493,7 +4492,7 @@
           "why": "UMAP uses stochastic optimization and depends on initialization and random seeds unless fixed."
         }
       ],
-      "why": "UMAP was designed to overcome t-SNE's heavy runtime scaling while preserving both local neighborhoods and broader global relationships.",
+      "why": "UMAP was designed to run faster than t-SNE on large data while often keeping more of the broader layout, not only local neighborhoods.",
       "source": "own",
       "sourceRef": "_digest/03-exam-format.md §2–3; _digest/01-theory.md (VIS-11, PREP-14)"
     },
@@ -4621,7 +4620,7 @@
       ],
       "why": "Step 1: Compute Cluster C's share of the customer base: 120 / 1000 = 0.12 (12%). Step 2: Compute Cluster C's share of total revenue: 42000 / 100000 = 0.42 (42%). Step 3: Divide revenue share by customer share: Leverage = 0.42 / 0.12 = 3.50.",
       "source": "own",
-      "sourceRef": "01-theory.md RFM-01; _digest/03-exam-format.md §3–4"
+      "sourceRef": "1a Fase DM.pdf (2021) Q5 and DM exam correction.pdf (Leverage = value share / customer share; chart 8.36 / 1.96 / 0.52 / 0.48 checks out); _digest/03-exam-format.md"
     },
     {
       "id": "dm-rfm-01-002",
@@ -4651,7 +4650,7 @@
       ],
       "why": "Step 1: Identify cost per contact = EUR 1.50 and net margin per response = EUR 25.00. Step 2: Compute BER = 1.50 / 25.00 = 0.06 (6%), meaning at least 6% of contacted customers must buy for campaign benefit to equal cost.",
       "source": "own",
-      "sourceRef": "01-theory.md RFM-01; _digest/03-exam-format.md §3–4; Training for DM exam 1 1 1.pdf"
+      "sourceRef": "Training for DM exam 1 1 1.pdf, Q2 (BER: response rate at which the benefit of sending to an RFM group equals the cost; BER = cost per contact / margin per response)"
     },
     {
       "id": "dm-rfm-01-003",
@@ -4716,7 +4715,7 @@
       ],
       "why": "Leverage equals (% of total value) / (% of customers) and captures value concentration per customer rather than aggregate cluster size. Even though C2 contributes the highest share of total bank revenue (42%), C4 has the highest Leverage (3.60), meaning C4 contains the most valuable customers on average.",
       "source": "own",
-      "sourceRef": "01-theory.md RFM-01; _digest/03-exam-format.md §3"
+      "sourceRef": "1a Fase DM.pdf (2021) Q5 and DM exam correction.pdf (Leverage = value share / customer share; chart 8.36 / 1.96 / 0.52 / 0.48 checks out); _digest/03-exam-format.md"
     },
     {
       "id": "dm-rfm-01-004",
@@ -4758,7 +4757,7 @@
       "answer": true,
       "why": "Leverage is defined as (% of total value) / (% of customer base). A Leverage strictly below 1.00 occurs if and only if the cluster's share of total value is smaller than its share of total customers, indicating below-average value per customer.",
       "source": "own",
-      "sourceRef": "01-theory.md RFM-01; _digest/03-exam-format.md §3–4"
+      "sourceRef": "1a Fase DM.pdf (2021) Q5 and DM exam correction.pdf (Leverage = value share / customer share; chart 8.36 / 1.96 / 0.52 / 0.48 checks out); _digest/03-exam-format.md"
     },
     {
       "id": "dm-rfm-01-006",
@@ -5201,7 +5200,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "In a cell-based segmentation migration matrix, which cell group represents the highest-priority target for win-back and downgrade-recovery marketing budgets?",
+      "stem": "In a cell-based segmentation migration matrix, which cell group represents the highest-priority target by value for win-back and downgrade-recovery marketing budgets?",
       "options": [
         {
           "text": "New entrants appearing in the lowest usage tier during Period 2",
@@ -5209,7 +5208,7 @@
         },
         {
           "text": "Customers remaining along the main diagonal of the lowest usage tier",
-          "why": "Incorrect: stable low-tier customers have lower unit value and higher baseline churn than former top-tier buyers."
+          "why": "Incorrect: stable low-tier customers have lower unit value than former top-tier buyers."
         },
         {
           "text": "Former top-tier buyers who churned or downgraded to lower tiers",
@@ -6397,7 +6396,7 @@
       "calc": false,
       "stem": "Relative to a Normal distribution (kurtosis = 3), a distribution with kurtosis greater than 3 has heavier tails and more frequent extreme values.",
       "answer": true,
-      "why": "True. Kurtosis measures tail heaviness compared with a Normal distribution (kurtosis = 3). Values above 3 indicate heavier tails and more extreme outliers than a Normal curve (note that Lecture 2 slide 29 swaps the leptokurtic/platykurtic labels, so rely on the kurtosis > 3 heavy-tail property).",
+      "why": "True. Kurtosis measures tail heaviness compared with a Normal distribution (kurtosis = 3). Values above 3 indicate heavier tails and more extreme outliers than a Normal curve. Standard names: kurtosis > 3 is leptokurtic (heavy tails), < 3 is platykurtic; Lecture 2 slide 29 prints the two names the other way round, so rely on the kurtosis > 3 heavy-tail property. Past exams never use the names (they only ask that a Normal distribution has kurtosis 3).",
       "source": "own",
       "sourceRef": "02_Data_Visualization.pptx, slide 29; _digest/01-theory.md VIS-05"
     },
@@ -6560,7 +6559,7 @@
       "options": [
         {
           "text": "`Branch_Code` and `Debt_Ratio` are perfectly collinear, so `Branch_Code` duplicates `Debt_Ratio`",
-          "why": "Incorrect: if two variables were perfectly collinear and relevant, the surface would not isolate one flat axis while sloping on the other; flat response indicates irrelevance."
+          "why": "Incorrect: collinearity is between two inputs; a flat response along Branch_Code means it is irrelevant to the target."
         },
         {
           "text": "`Branch_Code` is the dominant driver of `E(Default)` and should replace `Debt_Ratio`",
@@ -7484,7 +7483,7 @@
       ],
       "why": "Tests the bias-variance trade-off and why low training error does not guarantee good generalization on unseen data.",
       "source": "own",
-      "sourceRef": "01_Introduction to Data Mining I_MGIDMI2526.pdf, pp. 22–24, 44 (_digest/01-theory.md INTRO-03; _digest/03-exam-format.md §2–3)"
+      "sourceRef": "04_Data Preprocessing_MGIDMI2526.pdf, p. 57 (overfitting in supervised problems); Exam 2018.pdf Q21 and Training for DM exam 1 1 1.pdf Q58 (overfitting occurs when a model...)"
     },
     {
       "id": "dm-intro-03-003",
@@ -7564,29 +7563,29 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "When partitioning labeled data into Training, Validation, and Test sets, why should hyperparameter tuning use the Validation set rather than repeatedly checking the Test set?",
+      "stem": "A team splits its labeled data into a training set and a test set (the CRISP-DM test design). Why should the test set not be used repeatedly to choose between candidate models or hyperparameters?",
       "options": [
         {
-          "text": "Because the Training set only stores missing values while the Test set computes model weights.",
-          "why": "Incorrect: model parameters/weights are learned on the Training set, not the Test set."
+          "text": "Because the training set only stores missing values while the test set computes model weights.",
+          "why": "Incorrect: model parameters/weights are learned on the training set, not the test set."
         },
         {
-          "text": "Because the Validation set always has more observations than the Training set to prevent bias.",
-          "why": "Incorrect: the Training set is typically the largest partition, used to fit the candidate models."
+          "text": "Because the test set must always be larger than the training set to prevent bias.",
+          "why": "Incorrect: the training set is typically the largest partition, and no rule requires a bigger test set."
         },
         {
-          "text": "Because tuning on the Test set leaks information into model selection and inflates the estimate",
-          "why": "Correct: using the Test set to pick hyperparameters turns it into part of training, making final generalization estimates overly optimistic.",
+          "text": "Because choosing a model by its test score leaks the test set into model selection and inflates the estimate.",
+          "why": "Correct: once the test set is used to pick models or hyperparameters it effectively becomes part of training, making the final generalization estimate overly optimistic.",
           "right": true
         },
         {
-          "text": "Because CRISP-DM forbids running any evaluation metrics on the Validation set before Deployment.",
-          "why": "Incorrect: evaluating candidate models on the Validation set during Modelling is standard practice before final testing."
+          "text": "Because CRISP-DM forbids evaluating any model before Deployment.",
+          "why": "Incorrect: CRISP-DM's Modelling phase includes a test design and assessing the model before it is deployed."
         }
       ],
-      "why": "Tests the distinct roles of Training (fitting), Validation (tuning/stopping), and Test (unbiased final evaluation) splits in preventing overfitting to evaluation data.",
+      "why": "Tests the roles of the training set (fitting) and the held-out test set (estimating quality on unseen data): using the test set repeatedly for model choice turns it into part of training. A separate validation set is a common optional refinement for tuning, but the key does not depend on it.",
       "source": "own",
-      "sourceRef": "01_Introduction to Data Mining I_MGIDMI2526.pdf, p. 44 (_digest/01-theory.md INTRO-07; _digest/03-exam-format.md §2–3)"
+      "sourceRef": "01_Introduction to Data Mining I_MGIDMI2526.pdf, CRISP-DM Modelling, 'Generate test design' (separate the dataset into train and test set); card intro-07"
     },
     {
       "id": "dm-intro-07-002",
@@ -7606,17 +7605,17 @@
       "kind": "essay",
       "level": "core",
       "calc": false,
-      "stem": "Outline the six iterative phases of CRISP-DM and explain why Business Understanding and Data Preparation together dominate real-world data mining project effort.",
-      "modelAnswer": "CRISP-DM organizes data mining into six iterative phases: Business Understanding, Data Understanding, Data Preparation, Modelling, Evaluation, and Deployment. Bidirectional loops connect phases—such as Business and Data Understanding, Data Preparation and Modelling, and Evaluation back to Business Understanding—because discoveries frequently require revising earlier choices. Business Understanding is decisive early on because skipping problem framing, objectives, and success criteria risks producing accurate answers to the wrong questions. Meanwhile, Data Preparation dominates execution time—roughly 60% of a data scientist's effort—because raw data is typically incomplete, noisy, inconsistent, outlier-heavy, or poorly formatted. Tasks like cleaning, imputation, scaling, encoding, and feature selection are essential to avoid Garbage In, Garbage Out, whereas fitting and tuning algorithms consume only a small fraction of total project effort.",
+      "stem": "Outline the six iterative phases of CRISP-DM and explain why Data Preparation takes the largest share of the effort in a real data mining project (about 60% on the course slides).",
+      "modelAnswer": "CRISP-DM organizes data mining into six iterative phases: Business Understanding, Data Understanding, Data Preparation, Modelling, Evaluation, and Deployment. Bidirectional loops connect phases, such as Business and Data Understanding, Data Preparation and Modelling, and Evaluation back to Business Understanding, because discoveries frequently require revising earlier choices. Data Preparation takes the largest share of effort, roughly 60% according to the Preprocessing slides (the Forbes chart there gives 60% to cleaning and organizing data, against 9% for mining data for patterns and 4% for refining algorithms), because raw data is typically incomplete, noisy, inconsistent, outlier-heavy, or poorly formatted. Tasks like cleaning, imputation, scaling, encoding, and feature selection are needed to avoid Garbage In, Garbage Out.",
       "rubric": [
         "Names all six CRISP-DM phases in logical order (Business Understanding, Data Understanding, Data Preparation, Modelling, Evaluation, Deployment)",
         "Explains the iterative nature with key backward/bidirectional feedback loops",
-        "Explains why Business Understanding is critical (aligning objectives and criteria to avoid solving the wrong problem)",
-        "Explains why Data Preparation dominates project effort (~60% vs small modeling share) due to messy raw data and avoiding GIGO"
+        "Names typical Data Preparation tasks (cleaning, imputation, scaling, encoding, feature selection)",
+        "Explains why Data Preparation takes the largest share of effort (~60% on the slides) because raw data is messy, and links it to avoiding GIGO"
       ],
-      "why": "Assesses end-to-end grasp of CRISP-DM's iterative lifecycle and why problem framing plus data preparation outweigh algorithm fitting in practice.",
+      "why": "Assesses grasp of CRISP-DM's iterative lifecycle and of why Data Preparation takes the largest share of project effort (about 60% on Preprocessing slide 8) because raw data is messy.",
       "source": "own",
-      "sourceRef": "01_Introduction to Data Mining I_MGIDMI2526.pdf, pp. 36–49; 04_Data Preprocessing_MGIDMI2526.pdf, p. 9 (_digest/01-theory.md INTRO-07, PREP-02)"
+      "sourceRef": "01_Introduction to Data Mining I_MGIDMI2526.pdf, pp. 36-49; 04_Data Preprocessing_MGIDMI2526.pdf, pp. 8-9 (60% of effort; Forbes chart)"
     },
     {
       "id": "dm-intro-10-001",
@@ -8140,7 +8139,7 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Two customers both sit in the Hibernating segment (R = 1, F = 2). Customer X is Platinum (M = 5) while Customer Y is Bronze (M = 1). Who receives retention priority?",
+      "stem": "Two customers both sit in the Hibernating segment (R = 1, F = 2). Customer X is Platinum while Customer Y is Bronze. Who receives retention priority?",
       "options": [
         {
           "text": "Neither customer, because Hibernating accounts are excluded from tiers",
@@ -8149,7 +8148,7 @@
         {
           "text": "Customer X, because Platinum spend signals higher value worth recovering",
           "right": true,
-          "why": "Correct: pairing the Hibernating R-F segment with Platinum (M=5) prioritizes Customer X over a Bronze (M=1) peer."
+          "why": "Correct: pairing the Hibernating R-F segment with Platinum spend prioritizes Customer X over a Bronze peer."
         },
         {
           "text": "Customer Y, because Bronze accounts need deeper discounts to return",
@@ -8160,7 +8159,7 @@
           "why": "Incorrect: even though the 10-cluster grid uses R and F, Monetary tiers are paired with it to differentiate budget priority."
         }
       ],
-      "why": "When two customers share the same R-F behavioral segment (such as Hibernating, R=1, F=2), Monetary tiering prioritizes Platinum (M=5) over Bronze (M=1) for retention spend.",
+      "why": "When two customers share the same R-F behavioral segment (such as Hibernating, R=1, F=2), Monetary tiering prioritizes Platinum over Bronze for retention spend.",
       "source": "own",
       "sourceRef": "card rfm-04"
     },
@@ -8785,7 +8784,7 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "What is the correct sequence of stages in a cluster-then-predict workflow for scoring new unseen observations?",
+      "stem": "What is the correct sequence of stages in a cluster-then-predict workflow, where a classifier predicts the cluster ID of new unseen observations?",
       "options": [
         {
           "text": "Supervised Classifier -> Unlabeled Data -> Clustering -> Predict IDs",
@@ -8940,8 +8939,8 @@
           "why": "Data Mining applies predictive and descriptive algorithms, not just rule-based SQL queries."
         },
         {
-          "text": "Data Mining applies predictive and descriptive pattern discovery in large datasets to support decisions.",
-          "why": "Correct: ML studies algorithms that learn from data, while Data Mining bridges ML and BI to discover actionable patterns.",
+          "text": "Data Mining uses the predictive power of machine learning to extract previously unknown knowledge from large datasets.",
+          "why": "Correct: the Introduction slides define Data Mining as using the predictive force of machine learning to extract previously unknown knowledge from large datasets, while ML itself studies algorithms that learn from data.",
           "right": true
         },
         {
@@ -8949,9 +8948,9 @@
           "why": "Autonomous robotics is broader AI, and summarizing known monthly sales metrics is Business Intelligence."
         }
       ],
-      "why": "Within Data Science, Machine Learning focuses on algorithms that learn from data, Business Intelligence answers known questions, and Data Mining sits at their overlap to discover unknown patterns for decisions.",
+      "why": "Within Data Science, Machine Learning focuses on algorithms that learn from data, Business Intelligence answers known questions, and Data Mining (per the Introduction slides) uses the predictive force of ML to extract previously unknown knowledge from large datasets.",
       "source": "own",
-      "sourceRef": "card intro-01"
+      "sourceRef": "01_Introduction to Data Mining I_MGIDMI2526.pdf, p. 20 (Data Mining definition); card intro-01"
     },
     {
       "id": "dm-intro-01-005",
@@ -9413,7 +9412,7 @@
       "options": [
         {
           "text": "Phase 5 tunes model hyperparameters on the test set, whereas Phase 4 extracts raw database tables.",
-          "why": "Data extraction happens in Phases 2-3, and hyperparameter tuning uses validation data in Phase 4."
+          "why": "Incorrect: data extraction happens in Phases 2-3, and model building and tuning belong to Modelling (Phase 4); the test set is kept for the final check."
         },
         {
           "text": "Phase 5 cleans missing values in features, whereas Phase 4 presents project goals to stakeholders.",
@@ -9429,9 +9428,9 @@
           "why": "Deployment is Phase 6, and checking business objectives is the core of Phase 5."
         }
       ],
-      "why": "A key CRISP-DM exam distinction is between Assess Model in Phase 4 (technical metrics on train/validation/test splits) and Evaluate Results in Phase 5 (verifying whether the model actually achieves business objectives before Deployment).",
+      "why": "A key CRISP-DM exam distinction is between Assess Model in Phase 4 (technical metrics on the train/test split) and Evaluate Results in Phase 5 (verifying whether the model actually achieves business objectives before Deployment).",
       "source": "own",
-      "sourceRef": "card intro-07"
+      "sourceRef": "01_Introduction to Data Mining I_MGIDMI2526.pdf, CRISP-DM Modelling and Evaluation phases (train/test split); card intro-07"
     },
     {
       "id": "dm-intro-10-002",
@@ -12206,9 +12205,9 @@
           "why": "The database scan still filters candidates against minsup, so infrequent sets do not enter L_k."
         },
         {
-          "text": "Extra invalid candidates reach the scan, worsening costly I/O passes.",
+          "text": "Extra doomed candidates reach the scan and must be counted, inflating work per pass.",
           "right": true,
-          "why": "Skipping subset pruning forces Apriori to count candidates already doomed by downward closure, inflating scan work."
+          "why": "Skipping subset pruning forces Apriori to count candidates already doomed by downward closure, inflating the work of every scan (the number of passes stays at most k)."
         },
         {
           "text": "The algorithm terminates after `L_2` without checking larger itemsets.",
@@ -12219,9 +12218,9 @@
           "why": "Omitting pruning keeps too many candidates rather than removing valid ones."
         }
       ],
-      "why": "Skipping k-subset pruning does not alter the correctness of L_k because the database scan still checks minsup, but it retains avoidable candidates in C_{k+1} and wastes expensive I/O passes during candidate explosion.",
+      "why": "Skipping k-subset pruning does not alter the correctness of L_k because the database scan still checks minsup, nor the number of passes (at most k), but it keeps avoidable candidates in C_{k+1} that must all be counted, inflating the work of each scan.",
       "source": "own",
-      "sourceRef": "card assoc-07"
+      "sourceRef": "06_AssociationRules and RFM_MGIDMI2526.pdf, p. 28 (at most k passes); card assoc-07"
     },
     {
       "id": "dm-assoc-08-018",
@@ -13231,8 +13230,8 @@
           "right": true
         },
         {
-          "text": "Standard SOM only produces hard clusters when the lattice neuron count equals the target k.",
-          "why": "Incorrect: reducing a SOM grid to k neurons is not a substitute for K-Means SOM or U-Matrix partitioning."
+          "text": "Standard SOM outputs hard clusters automatically once the learning rate reaches 0.",
+          "why": "Incorrect: learning-rate decay only ends training; it never labels clusters."
         },
         {
           "text": "Standard SOM automatically prunes redundant codebook neurons until exactly 4 final clusters remain.",
