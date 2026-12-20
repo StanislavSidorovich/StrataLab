@@ -1,6 +1,6 @@
 # Lab: lesson question pack from a file (spec, hub 2026-12-05)
 
-Goal: a lecturer's quiz questions (first case: Jorge's Music Festivals quiz, 23 questions) run in Lab's lesson mode
+Goal: a lecturer's quiz questions (first case: the DBMS lecturer's Music Festivals quiz, 23 questions) run in Lab's lesson mode
 **without being in the public repo or on a server**. The code is open; the questions live in a file the owner keeps.
 The teacher opens the file, ticks the questions for today on the existing plan builder, runs the lesson as now.
 
@@ -81,7 +81,7 @@ practice book); v1 refuses a pack that has only `tasks` with a clear message, ig
 
 - Unit: validator (every bad case above), codec round trip, `parsePlan`/`planFromHash` with `p:` items, scores with a
   pack item.
-- An example pack on the demo shop in `tests/fixtures/lesson-pack-demo.json` (our own questions, public; never Jorge's).
+- An example pack on the demo shop in `tests/fixtures/lesson-pack-demo.json` (our own questions, public; never the lecturer's).
 - e2e on the production build (`lab-preview`): open the fixture file, untick two, start, vote from one phone page,
   results slide, scores CSV includes the pack items; reload keeps the pack; damaged link message.
 - `.gitignore`: add `private/` (course packs live in `lab/private/course/`, never committed).

@@ -1,6 +1,6 @@
 # NOVA IMS DBMS, classes 9, 10 and 11: digest for Lab
 
-Source: `D:/docs/2. study/9. abroad/NOVA/study/4. dbms/lesson 10,11/` (`Class 9.pdf` 96 slides, `Class10_without_solutions (2).pdf` 53, `Class11-without_solutions.pdf` 50+; teacher Jorge Nelson Neves, 2026/2027). Written 2026-11-26 as a brief for a design review (Opus). Nothing here is built yet. The slides were read as extracted text, not as images, so diagrams and the "Show solution" slides were not seen.
+Source: the course slides of classes 9, 10 and 11 of the DBMS course (96, 53 and 50+ slides; the owner's copy of the PDFs is not in the repo; DBMS lecturer, 2026/2027). Written 2026-11-26 as a brief for a design review (Opus). Nothing here is built yet. The slides were read as extracted text, not as images, so diagrams and the "Show solution" slides were not seen.
 
 Lab's SQL practice today (`src/data/sqlPractice/`, rules in `RULES.md`): 13 sections, about 150 tasks, on the Kaiyo Trading data, in T-SQL for Fabric Warehouse, written for someone who has learnt SQL before. The course teaches from zero on other data, in SQL Server. So the question is not "copy the course" but "which course traps and exercises make Lab better for a student taking it".
 
