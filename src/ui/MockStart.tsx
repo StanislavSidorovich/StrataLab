@@ -157,6 +157,7 @@ export function MockStart({ course, bank, onPreset, onExam }: { course: string; 
         <label>
           <input type="checkbox" checked={choice.timer} onChange={(e) => keep({ timer: e.target.checked })} data-testid="standard-timer" /> Timer on Standard
         </label>
+        <a className="mk-checked mk-muted" data-testid="mock-verify" href={`/for-teachers/#verify-${course === 'dm' ? 'dm' : 'dbms'}`} target="_blank" rel="noopener">Answer key checked: how we checked it</a>
       </div>
     </section>
   )
