@@ -891,7 +891,7 @@
         },
         {
           "text": "4, 3, 2 and 1",
-          "why": "That is with `ALTER DATABASE … SET RECURSIVE_TRIGGERS ON`: the trigger fires itself until its WHERE finds no row."
+          "why": "That is with `ALTER DATABASE … SET RECURSIVE_TRIGGERS ON`: the trigger fires itself again and again. The WHERE alone does not end it (an AFTER trigger also fires for an INSERT that adds no row: Msg 217 at level 32); it needs `IF @@ROWCOUNT = 0 RETURN;`."
         },
         {
           "text": "An error: a trigger may not change its own table",
