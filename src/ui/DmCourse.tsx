@@ -18,7 +18,7 @@ import { courseFromHash, courseHash, type CourseRoute } from '../core/courseLink
 import { checkMap, courseParts, topicQuestions } from '../core/dmCourse'
 import { mockHash } from '../core/mockLink'
 import { chapterHasTest, partOfTopic, topicHasTest } from '../core/dmTest'
-import { DmRail, DmSelect } from './DmNav'
+import { DmRail, DmSelect, type RailMode } from './DmNav'
 import { PracticeNav } from './PracticeNav'
 import { DmTestView } from './DmTest'
 import { QuestionStem, Rich, LETTER as L, type CourseChapter } from './DmParts'
@@ -428,6 +428,10 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
   const projectHome = !!route.projectHome && !route.project && !test
   const projectStage = test ? null : route.projectHome ? (route.project ? (stageOf(route.project) ?? PROJECT_STAGES[0]) : null) : route.project ? stageOf(route.project) : null
   const projectSection = projectStage && projectBook ? (projectBook.sections.find((s) => s.id === `code-${projectStage.id}`) ?? null) : null
+  // what the rail shows: the project's structure on its pages (also an unknown stage), the generators on the calculation pages
+  // (not a calculation inside a topic's tab: that keeps its topic lit), else the chapters
+  const genPage = !!route.gen && !(route.topic && route.gen !== 'all' && (bank === undefined || cur))
+  const railMode: RailMode = test ? 'study' : route.project || route.projectHome ? 'project' : genPage ? 'calc' : 'study'
   const overview = bank !== undefined && bank !== null && !cur && !test && !route.gen && !route.code && !route.project && !route.projectHome
   useEffect(() => {
     if (!overview) return
@@ -467,10 +471,10 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
       </header>
       <div className="dc-body">
       {bank === undefined && <PracticeNav reserved={0} fallback={232}>{null}</PracticeNav>}
-      {bank && <DmRail bank={bank} chapters={parts} progress={progress} topic={test || projectStage ? null : (codeTopic?.topic.id ?? cur?.topic.id ?? null)} test={test} project={projectStage?.id ?? null} projectHome={projectHome} projectStages={projectStages} />}
+      {bank && <DmRail bank={bank} chapters={parts} progress={progress} topic={test || projectStage ? null : (codeTopic?.topic.id ?? cur?.topic.id ?? null)} test={test} project={projectStage?.id ?? null} projectHome={projectHome} projectStages={projectStages} mode={railMode} gen={genPage ? route.gen : null} />}
       <div className="dc-main" ref={main}>
       {bank === undefined && <div className="dc-select"><select className="field w-full" aria-label="Go to topic" disabled /></div>}
-      {bank && <DmSelect bank={bank} chapters={parts} topic={test || projectStage ? null : (codeTopic?.topic.id ?? cur?.topic.id ?? null)} test={test} project={projectStage?.id ?? null} projectHome={projectHome} projectStages={projectStages} />}
+      {bank && <DmSelect bank={bank} chapters={parts} topic={test || projectStage ? null : (codeTopic?.topic.id ?? cur?.topic.id ?? null)} test={test} project={projectStage?.id ?? null} projectHome={projectHome} projectStages={projectStages} mode={railMode} gen={genPage ? route.gen : null} />}
       <div className="mk-wrap">
         {route.gen && !(route.topic && route.gen !== 'all' && (bank === undefined || cur)) ? (
           route.gen === 'all' ? <GeneratorList topicTitle={topicTitle} /> : <GeneratorTask key={`${route.gen}:${route.seed ?? ''}`} id={route.gen} seed={route.seed} topicTitle={topicTitle} />
@@ -532,7 +536,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
           <>
             <h1 className="mk-h1">Data Mining</h1>
             <p className="mk-muted">Study cards and self-check questions, topic by topic. Open a topic: its card on the left (idea, formula, worked example, the usual exam trap), its questions one per screen on the right, with no timer and no score. Each chapter ends with a short test; for a timed paper use the <a href={mockHash({ course: 'dm' })}>mock exam</a>.</p>
-            <p className="mk-muted" data-testid="course-source">The questions are written from the course slides and lectures, in the format the lecturer described.</p>
+            <p className="mk-muted" data-testid="course-source">The questions are written from the course slides and lectures, in the format the lecturer described. <a href="/for-teachers/#verify-dm" target="_blank" rel="noopener" data-testid="course-verify">How the answers were checked</a>: every calculation re-computed in a Colab notebook you can run yourself.</p>
             <p className="mk-muted"><b>Exam+</b> topics carry the most exam points, <b>Core</b> are the ideas they build on, <b>Basic</b> is background.</p>
             {route.project && <p className="mk-warn" data-testid="course-unknown">There is no project stage “{route.project}”. Pick one below.</p>}
             {route.topic && <p className="mk-warn" data-testid="course-unknown">There is no topic “{route.topic}” in this course. Pick one below, or press the big button.</p>}

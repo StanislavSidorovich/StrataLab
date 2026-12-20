@@ -36,9 +36,10 @@ test('the menu item opens the project home: head and stages first, a second clic
   await expect(page.getByTestId('project-question')).toContainText('Which groups of students are there')
   await expect(page.getByTestId('project-strip')).toContainText('what we get')
   await expect(page.getByTestId('project-stage-list').locator('a')).toHaveCount(6)
-  // the theory chapters are still there, one click away, and the project is set apart in the rail
-  await expect(page.getByTestId('dm-rail')).toBeVisible()
-  await expect(page.getByTestId('dm-rail-project-block')).toContainText('One dataset, six stages, end to end')
+  // the rail shows the project's own structure (v0.163.0); the theory chapters are one click away behind "Topics"
+  await expect(page.getByTestId('dm-rail')).toHaveAttribute('data-mode', 'project')
+  await expect(page.getByTestId('dm-rail-stage')).toHaveCount(6)
+  await expect(page.getByTestId('dm-rail-back')).toBeVisible()
   await expect(page.getByTestId('project-head')).toHaveCount(0)
   await shot(page, 'project-home-1366')
   const before = await page.evaluate(() => history.length)
