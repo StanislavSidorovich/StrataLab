@@ -88,7 +88,7 @@ def colour_check(name: str, mappable) -> None:
     """The colormap a figure draws with must be the declared one, and its high end must look the way the texts say."""
     decl = COLOUR_TEXT.get(name)
     check(decl is not None, f'{name} draws a colour scale but has no entry in dm-figures-colours.json')
-    cmap = mappable.get_cmap()
+    cmap = mappable.cmap  # a property in every matplotlib version (get_cmap() is on its way out)
     check(cmap.name == decl['cmap'], f"{name}: drawn with {cmap.name}, declared {decl['cmap']}")
     lo, hi = cmap(0.0), cmap(1.0)
     if decl['scale'] == 'sequential':

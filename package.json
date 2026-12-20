@@ -15,7 +15,9 @@
     "extensions": "node scripts/fetch-duckdb-extensions.mjs",
     "python-packages": "node scripts/fetch-python-packages.mjs",
     "bank:check": "node scripts/bank-check.mjs",
-    "dm-code": "node scripts/dm-code.mjs"
+    "dm-code": "node scripts/dm-code.mjs",
+    "dm:kit": "node scripts/dm-verify-kit.mjs",
+    "dm:kit-run": "python scripts/dm-notebook-run.py"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.3",
