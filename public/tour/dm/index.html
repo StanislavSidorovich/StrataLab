@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Data Mining mock exam: guided tour</title>
+    <!-- The Data Mining chapter of /tour/ on its own address (no # needed, so messengers cannot cut it). Same player, styles, steps and pictures
+         as /tour/: <base href="../"> points every relative file at /tour/, TOUR_ONLY keeps the player on chapter 4. -->
+    <base href="../" />
+    <link rel="stylesheet" href="tour.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Data Mining mock exam: guided tour</h1>
+      <p class="sub">A tour of the mock exam, one screen at a time: where to click, what changes, what to read. Pause any time.</p>
+      <div class="player" id="player"><div class="stage" id="stage"><img id="a" alt="" /><img id="b" alt="" /><div class="ov" id="ov"></div></div>
+      <div class="cap" aria-live="polite"><small id="count"></small><div class="t" id="cap"></div><div class="n" id="note"></div></div>
+      <div class="bar" id="bar" title="Click to jump"><i id="fill"></i></div>
+      <div class="ctl">
+        <button id="play" type="button">Pause</button>
+        <button id="prev" type="button" title="Previous step (Left arrow)">&larr; Previous</button>
+        <button id="next" type="button" title="Next step (Right arrow)">Next &rarr;</button>
+        <button id="replay" type="button">Replay</button>
+        <button id="full" type="button" class="fsbtn" title="Full screen (F)">Full screen</button>
+        <span class="spd" id="spd" role="group" aria-label="Speed"></span>
+      </div>
+      <a id="end" class="endlink" href="https://lab.quaera.app/#mock=dm" hidden>Open the mock &rarr;</a></div>
+      <p class="hint">Keys: Space pauses, Left and Right arrows go one step back or forward, F toggles full screen.</p>
+      <footer>Part of <a href="https://quaera.app">Quaera</a> · unofficial student project · <a href="https://lab.quaera.app">lab.quaera.app</a></footer>
+    </main>
+    <noscript><p style="padding:16px">This page needs JavaScript. Open the mock directly: <a href="https://lab.quaera.app/#mock=dm">lab.quaera.app/#mock=dm</a></p></noscript>
+    <script>window.TOUR_ONLY = { chapter: 4 }</script>
+    <script src="steps.js"></script>
+    <script src="player.js"></script>
+  </body>
+</html>
