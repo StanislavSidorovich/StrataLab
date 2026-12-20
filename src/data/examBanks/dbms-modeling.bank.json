@@ -450,7 +450,7 @@
         },
         {
           "text": "Children inherit only the parent's primary identifier, never its other attributes",
-          "why": "In conceptual inheritance, children inherit all information from the parent."
+          "why": "Conceptually the children inherit all of the parent's information; slide 26 notes that some tools, such as PowerDesigner, make this configurable."
         }
       ],
       "why": "Inheritance factors shared attributes into the parent entity while keeping specialized attributes on children.",
@@ -817,7 +817,7 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "When Loans is changed from a dependent entity to a normal entity in the Library ER model, what happens to its relationship lines in the Relational diagram?",
+      "stem": "When Loans is changed from a dependent entity to a normal entity in the Library ER model, what happens to the keys of the Loans table in the Relational diagram?",
       "options": [
         {
           "text": "IDMember, IDBook, and IDCopy remain part of Loans' primary key (<pk,fk>)",
@@ -949,7 +949,7 @@
       "options": [
         {
           "text": "To ensure every participant can only ever be an Actor and never also be a Director or Technician",
-          "why": "The hierarchy factors out shared personal/contact data while keeping role-specific relationships separate."
+          "why": "The parent exists to hold the shared name, phone and email; the slides do not make the roles mutually exclusive."
         },
         {
           "text": "To turn Name, Phone, and Email into a composite primary key",
@@ -1406,7 +1406,7 @@
         },
         {
           "text": "None; any table with a composite primary key is automatically in 2NF",
-          "why": "Partial dependencies can only occur when the primary key is composite."
+          "why": "A table with a composite key can still be in 2NF; only a partial dependency on part of that key breaks 2NF, as Publisher does here."
         }
       ],
       "why": "A non-key attribute depending on only part of a composite PK violates 2NF.",
@@ -1482,7 +1482,7 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "In an unnormalized table storing books alongside Publisher and Publisher Address, Wiley's address is updated on only one of its two book rows. What anomaly is this?",
+      "stem": "In the table (Book [PK], Publisher, Publisher Address), which is in 2NF but not in 3NF, Wiley's address is updated on only one of its two book rows. What anomaly is this?",
       "options": [
         {
           "text": "Insertion anomaly",
@@ -1513,7 +1513,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "In the unnormalized table (Book [PK], Publisher, Publisher Address), deleting 'Pride and Prejudice' removes the only row mentioning Dover Publications. What anomaly occurs, and what is the insertion counterpart?",
+      "stem": "In the table (Book [PK], Publisher, Publisher Address), which is in 2NF but not in 3NF, deleting 'Pride and Prejudice' removes the only row mentioning Dover Publications. What anomaly occurs, and what is the insertion counterpart?",
       "options": [
         {
           "text": "Deletion anomaly (Dover's info is lost); insertion: no new Publisher without a Book",
@@ -1533,7 +1533,7 @@
           "why": "Losing independent publisher facts when deleting a book is a classic deletion anomaly solved by 3NF."
         }
       ],
-      "why": "Unnormalized tables suffer deletion anomalies (losing publisher facts on book delete) and insertion anomalies (needing a book to store a publisher).",
+      "why": "Tables not in 3NF suffer deletion anomalies (losing publisher facts on book delete) and insertion anomalies (needing a book to store a publisher).",
       "source": "own",
       "sourceRef": "Class04_without_solutions.pdf, pp. 21–22; Class05.pdf, pp. 21–23"
     },
@@ -1859,7 +1859,7 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "In the Car-pooling CDM, how are constraints that cannot be expressed purely by cardinalities and keys (such as valid frequencies or max car capacity) documented?",
+      "stem": "In the Car-pooling CDM, how are constraints that cannot be expressed purely by cardinalities and keys (such as Partial Price <= Price, or validating the number of accepted participants) documented?",
       "options": [
         {
           "text": "They are omitted from the CDM completely, since the database enforces them later anyway",
@@ -1957,7 +1957,7 @@
       "options": [
         {
           "text": "REQUESTS and EVALUATIONS",
-          "why": "REQUESTS and EVALUATIONS are child tables that depend on RIDES, REPETITIONS, and USERS."
+          "why": "REQUESTS references USERS, ITINERARY and REPETITIONS, and EVALUATIONS references REQUESTS and USERS, so they come last."
         },
         {
           "text": "RIDES and ITINERARY",
@@ -1988,7 +1988,7 @@
       "options": [
         {
           "text": "Because `REPETITIONS` has no primary key in the PDM",
-          "why": "`REPETITIONS` has a composite/plain `int` PK, not an `IDENTITY` column."
+          "why": "REPETITIONS has a primary key, the composite (ID_RIDE, ID_REPETITION); neither column is an IDENTITY."
         },
         {
           "text": "Because REPETITIONS is always empty in export_CAR_POOLING.xls, so there is nothing to load into it",
@@ -2015,7 +2015,7 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "After running the Import and Export Wizard for the Car-pooling database, how do the slides verify that all 9 tables were populated?",
+      "stem": "After running the Import and Export Wizard for the Car-pooling database, how do the slides check that the data arrived?",
       "options": [
         {
           "text": "By dropping and recreating the database diagram",
@@ -2026,16 +2026,16 @@
           "why": "Re-running the DDL script would fail on existing tables or recreate empty ones."
         },
         {
-          "text": "By running `SELECT COUNT(*)` queries on the 9 tables",
+          "text": "By running `SELECT COUNT(*)` queries and comparing the counts with the sheets",
           "right": true,
-          "why": "Step 10 checks the row count of each table with `SELECT COUNT(*)` to confirm the data arrived."
+          "why": "Step 10 runs `SELECT COUNT(*)` on a few tables (COUNTRIES, USERS, RIDES, EVALUATIONS) and compares the counts with the Excel sheets."
         },
         {
           "text": "By turning off Windows Authentication in SSMS and reconnecting to the server",
           "why": "Authentication settings do not verify imported rows."
         }
       ],
-      "why": "Running `SELECT COUNT(*)` on each table confirms that the expected rows were loaded.",
+      "why": "Running `SELECT COUNT(*)` and comparing the counts with the source sheets confirms that the expected rows were loaded.",
       "source": "own",
       "sourceRef": "Class05.pdf, p. 72"
     }
