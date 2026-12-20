@@ -100,18 +100,9 @@ A fictional company; the data is part of Quaera's learning content, licensed und
 Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0):
 https://creativecommons.org/licenses/by-nc-sa/4.0/
 
-## Student Performance, adapted (`dm/student_por_study.csv`)
-
-For the Code tab of the Data Mining course page. Source: P. Cortez, *Student Performance*, UCI Machine Learning Repository,
-https://archive.ics.uci.edu/dataset/320/student+performance (the Portuguese language class, `student-por.csv`).
-Licence: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/.
-
-Changed for teaching, with a fixed seed: comma-separated; 18 values removed (`absences`, `studytime`, `Mjob`), 3 values of
-`Mjob` replaced by `?`, 2 rows repeated (651 rows × 33 columns).
-
 ## Wholesale customers, adapted (`dm/project/`)
 
-For the "Whole project" chapter of the Data Mining course page. Source: M. Cardoso, *Wholesale customers*, UCI Machine Learning
+For the "Whole project" chapter and the Code tab of the Data Mining course page (both read `customers_raw.csv`). Source: M. Cardoso, *Wholesale customers*, UCI Machine Learning
 Repository, https://doi.org/10.24432/C5030X (https://archive.ics.uci.edu/dataset/292/wholesale+customers). Licence: Creative
 Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/. Please cite: Cardoso, M. (2013). Wholesale
 customers [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5030X

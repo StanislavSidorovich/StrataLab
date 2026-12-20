@@ -16,11 +16,11 @@
   "dm-code-kmeans-ex2": "kmeans-03", "dm-code-kmeans-03": "kmeans-03", "dm-code-kmeans-04": "kmeans-03", "dm-code-kmeans-05": "kmeans-03",
   "dm-code-kmeans-ex3": "kmeans-01", "dm-code-kmeans-06": "kmeans-01", "dm-code-kmeans-07": "kmeans-01",
   "dm-code-hier-ex1": "hier-01", "dm-code-hier-01": "hier-01", "dm-code-hier-02": "hier-01", "dm-code-hier-03": "hier-02",
-  "dm-code-hier-ex2": "hier-01", "dm-code-hier-04": "hier-01", "dm-code-hier-05": "hier-01", "dm-code-hier-06": "hier-01",
+  "dm-code-hier-ex2": "hier-01", "dm-code-hier-04": "hier-01", "dm-code-hier-05": "eval-01", "dm-code-hier-06": "eval-01",
   "dm-code-som-ex1": "som-06", "dm-code-som-01": "som-05", "dm-code-som-02": "som-06", "dm-code-som-03": "som-02", "dm-code-som-04": "som-05",
   "dm-code-som-ex2": "som-07", "dm-code-som-05": "som-07", "dm-code-som-06": "som-07",
   "dm-code-dbscan-ex1": "dbscan-02", "dm-code-dbscan-01": "dbscan-02", "dm-code-dbscan-02": "dbscan-01", "dm-code-dbscan-03": "dbscan-02", "dm-code-dbscan-04": "dbscan-01",
   "dm-code-dbscan-ex2": "dbscan-01", "dm-code-dbscan-05": "dbscan-02", "dm-code-dbscan-06": "dbscan-01",
   "dm-code-eval-ex1": "eval-01", "dm-code-eval-01": "eval-03", "dm-code-eval-02": "eval-03",
-  "dm-code-eval-ex2": "eval-01", "dm-code-eval-03": "eval-01", "dm-code-eval-04": "eval-01", "dm-code-eval-05": "eval-01", "dm-code-eval-06": "eval-01"
+  "dm-code-eval-ex2": "clust-07", "dm-code-eval-03": "clust-07", "dm-code-eval-04": "clust-07", "dm-code-eval-05": "clust-07", "dm-code-eval-06": "clust-07"
 }

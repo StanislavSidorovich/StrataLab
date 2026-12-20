@@ -6,15 +6,15 @@
       {
         "kind": "note",
         "topic": "Fork 2: MinMaxScaler vs. StandardScaler",
-        "text": "Distance-based clustering treats 1 unit in `absences` (0–32) the same as 1 unit in `failures` (0–3) unless features are scaled. `MinMaxScaler` maps every feature into [0, 1], while `StandardScaler` (Z-score) centers each feature at mean 0 and standard deviation 1."
+        "text": "Distance-based clustering treats 1 unit of `Fresh` (up to 112,151) the same as 1 unit of `Detergents_Paper` (up to 40,827) unless features are scaled, and a few huge customers stretch the range. `MinMaxScaler` maps every feature into [0, 1], while `StandardScaler` (Z-score) centers each feature at mean 0 and standard deviation 1."
       },
       {
         "kind": "example",
         "id": "dm-code-prep-ex6",
         "topic": "prep-08",
         "title": "Fit MinMaxScaler and StandardScaler side by side",
-        "code": "from sklearn.preprocessing import MinMaxScaler, StandardScaler      # import both scalers\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']  # 6 non-redundant features\nclean = students.drop_duplicates().replace('?', np.nan).copy()      # deduplicate and fix '?'\nclean[features] = clean[features].fillna(clean[features].median())  # median-impute numeric nulls\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(clean[features]), columns=features)  # [0, 1] scaled\nX_zs = pd.DataFrame(StandardScaler().fit_transform(clean[features]), columns=features) # z-score scaled\nX_mm.agg(['min', 'median', 'max']).T.round(3)                       # inspect Min-Max bounds",
-        "sees": "Every column in `X_mm` spans `[0.0, 1.0]`, while `absences` has median `0.062` because max = 32 compresses normal values."
+        "code": "from sklearn.preprocessing import MinMaxScaler, StandardScaler      # import both scalers\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 non-redundant features\nclean = customers.drop_duplicates().replace('?', np.nan).copy()      # deduplicate and fix '?'\nclean[features] = clean[features].fillna(clean[features].median())  # median-impute numeric nulls\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(clean[features]), columns=features)  # [0, 1] scaled\nX_zs = pd.DataFrame(StandardScaler().fit_transform(clean[features]), columns=features) # z-score scaled\nX_mm.agg(['min', 'median', 'max']).T.round(3)                       # inspect Min-Max bounds",
+        "sees": "Every column in `X_mm` spans `[0.0, 1.0]`, while `Frozen` has median `0.025` because max = 60,869 compresses normal values."
       },
       {
         "kind": "task",
@@ -22,14 +22,14 @@
         "topic": "prep-08",
         "title": "Scale six features with MinMaxScaler",
         "level": "basic",
-        "question": "Deduplicate `students`, median-impute `features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']`, and scale them with `MinMaxScaler()`. Wrap the result in a DataFrame with `columns=features` and return its `['min', 'max']` summary (rows = `features`, columns = `['min', 'max']`) rounded to 2 decimals.",
+        "question": "Deduplicate `customers`, median-impute `features = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']`, and scale them with `MinMaxScaler()`. Wrap the result in a DataFrame with `columns=features` and return its `['min', 'max']` summary (rows = `features`, columns = `['min', 'max']`) rounded to 2 decimals.",
         "ordered": true,
         "hints": [
           "Import `MinMaxScaler` from `sklearn.preprocessing` and call `.fit_transform(clean[features])`.",
           "Wrap the NumPy array in `pd.DataFrame(..., columns=features)` then call `.agg(['min', 'max']).T.round(2)`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(clean[features]), columns=features)\nX_mm.agg(['min', 'max']).T.round(2)"
+          "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(clean[features]), columns=features)\nX_mm.agg(['min', 'max']).T.round(2)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(clean[features]), columns=features)\nX_mm.agg(['min', 'max']).T.round(2)",
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(clean[features]), columns=features)\nX_mm.agg(['min', 'max']).T.round(2)",
         "why": "Wrapping `fit_transform(...)` back into a named DataFrame preserves column labels for correlation checks, clustering, and debugging. Confirming `[0.0, 1.0]` on every feature verifies that no column will dominate Euclidean distance."
       },
       {
@@ -40,14 +40,14 @@
         "level": "basic",
         "question": "Fix the broken `StandardScaler` snippet so it fits and transforms `clean[features]`, returning a Series of column maximums rounded to 3 decimals.",
         "ordered": true,
-        "start": "from sklearn.preprocessing import StandardScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_zs = pd.DataFrame(StandardScaler().transform(clean[features]), columns=features)\nX_zs.max().round(3)",
+        "start": "from sklearn.preprocessing import StandardScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_zs = pd.DataFrame(StandardScaler().transform(clean[features]), columns=features)\nX_zs.max().round(3)",
         "hints": [
           "Calling `.transform()` on a brand-new scaler fails with `NotFittedError`.",
           "Use `.fit_transform(clean[features])` so the scaler learns each column's mean and standard deviation first.",
-          "from sklearn.preprocessing import StandardScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_zs = pd.DataFrame(StandardScaler().fit_transform(clean[features]), columns=features)\nX_zs.max().round(3)"
+          "from sklearn.preprocessing import StandardScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_zs = pd.DataFrame(StandardScaler().fit_transform(clean[features]), columns=features)\nX_zs.max().round(3)"
         ],
-        "solution": "from sklearn.preprocessing import StandardScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_zs = pd.DataFrame(StandardScaler().fit_transform(clean[features]), columns=features)\nX_zs.max().round(3)",
-        "why": "Every scikit-learn transformer must learn parameters from data via `.fit()` or `.fit_transform()` before `.transform()` can run. Notice `absences` reaches `6.155` standard deviations above the mean — exposing the right tail immediately."
+        "solution": "from sklearn.preprocessing import StandardScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_zs = pd.DataFrame(StandardScaler().fit_transform(clean[features]), columns=features)\nX_zs.max().round(3)",
+        "why": "Every scikit-learn transformer must learn parameters from data via `.fit()` or `.fit_transform()` before `.transform()` can run. Notice `Frozen` reaches `12.059` standard deviations above the mean: the right tail shows immediately."
       },
       {
         "kind": "task",
@@ -74,13 +74,13 @@
             "why": "Neither scaler imputes `NaN` values; missing values must be handled before scaling."
           },
           {
-            "text": "MinMaxScaler works on text columns like `Mjob` without encoding",
+            "text": "MinMaxScaler works on text columns like `Region` without encoding",
             "right": false,
             "why": "Both scalers require purely numeric arrays and raise a `ValueError` on string columns."
           }
         ],
         "hints": [
-          "Recall Fork 2: what happens to `absences` (max = 32) under each scaler?",
+          "Recall Fork 2: what happens to `Frozen` (max = 60,869) under each scaler?",
           "Check which scaler produces bounded `[0, 1]` outputs and which produces mean-0, std-1 scores.",
           "MinMaxScaler bounds all features to [0, 1] but compresses normal values when a feature has extreme outliers; StandardScaler preserves spread better on bell-shaped or mild-tail data."
         ],
@@ -91,42 +91,42 @@
         "kind": "task",
         "id": "dm-code-prep-13",
         "topic": "prep-08",
-        "title": "Compare MinMaxScaler and StandardScaler on absences",
+        "title": "Compare MinMaxScaler and StandardScaler on Frozen",
         "level": "core",
-        "question": "On deduplicated `students` with `features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']` median-imputed, fit both `MinMaxScaler()` and `StandardScaler()`. Return a Series indexed by `['mm_median', 'mm_max', 'zs_median', 'zs_max']` for the `absences` column, rounded to 3 decimals.",
+        "question": "On deduplicated `customers` with `features = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']` median-imputed, fit both `MinMaxScaler()` and `StandardScaler()`. Return a Series indexed by `['mm_median', 'mm_max', 'zs_median', 'zs_max']` for the `Frozen` column, rounded to 3 decimals.",
         "ordered": true,
         "hints": [
           "Transform `clean[features]` with both scalers and wrap each in a DataFrame with `columns=features`.",
-          "Extract `.median()` and `.max()` from the `'absences'` column of each scaled DataFrame.",
-          "from sklearn.preprocessing import MinMaxScaler, StandardScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(clean[features]), columns=features)\nX_zs = pd.DataFrame(StandardScaler().fit_transform(clean[features]), columns=features)\npd.Series({'mm_median': X_mm['absences'].median(), 'mm_max': X_mm['absences'].max(), 'zs_median': X_zs['absences'].median(), 'zs_max': X_zs['absences'].max()}).round(3)"
+          "Extract `.median()` and `.max()` from the `'Frozen'` column of each scaled DataFrame.",
+          "from sklearn.preprocessing import MinMaxScaler, StandardScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(clean[features]), columns=features)\nX_zs = pd.DataFrame(StandardScaler().fit_transform(clean[features]), columns=features)\npd.Series({'mm_median': X_mm['Frozen'].median(), 'mm_max': X_mm['Frozen'].max(), 'zs_median': X_zs['Frozen'].median(), 'zs_max': X_zs['Frozen'].max()}).round(3)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler, StandardScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(clean[features]), columns=features)\nX_zs = pd.DataFrame(StandardScaler().fit_transform(clean[features]), columns=features)\npd.Series({'mm_median': X_mm['absences'].median(), 'mm_max': X_mm['absences'].max(), 'zs_median': X_zs['absences'].median(), 'zs_max': X_zs['absences'].max()}).round(3)",
-        "why": "These numbers match the hand-coded formulas from Batch 1 to the third decimal place (`0.062`, `1.0`, `-0.356`, `6.155`), proving that scikit-learn's `StandardScaler` uses `ddof=0`."
+        "solution": "from sklearn.preprocessing import MinMaxScaler, StandardScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(clean[features]), columns=features)\nX_zs = pd.DataFrame(StandardScaler().fit_transform(clean[features]), columns=features)\npd.Series({'mm_median': X_mm['Frozen'].median(), 'mm_max': X_mm['Frozen'].max(), 'zs_median': X_zs['Frozen'].median(), 'zs_max': X_zs['Frozen'].max()}).round(3)",
+        "why": "These numbers match the hand-coded formulas from the earlier cells to the third decimal place (`0.025`, `1.0`, `-0.314`, `12.059`), proving that scikit-learn's `StandardScaler` uses `ddof=0`."
       },
       {
         "kind": "example",
         "id": "dm-code-prep-ex7",
         "topic": "prep-08",
-        "title": "Transform a new unseen student using the already-fitted scaler",
-        "code": "from sklearn.preprocessing import MinMaxScaler                       # import MinMaxScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']  # 6 clustering features\nclean = students.drop_duplicates().copy()                            # deduplicate table\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute nulls\nscaler = MinMaxScaler().fit(clean[features])                         # fit ONLY on training data\nnew_s = pd.DataFrame([{'studytime': 1, 'failures': 2, 'absences': 14, 'goout': 4, 'Walc': 4, 'G3': 8}])  # 1 new student\npd.Series(scaler.transform(new_s)[0], index=features).round(3)       # reuse fitted scaler.transform",
-        "sees": "Using `scaler.transform(new_s)` maps the new student onto the training `[0, 1]` scale (`studytime=0.0`, `failures=0.667`, `absences=0.438`, `G3=0.421`)."
+        "title": "Transform a new unseen customer using the already-fitted scaler",
+        "code": "from sklearn.preprocessing import MinMaxScaler                       # import MinMaxScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 clustering features\nclean = customers.drop_duplicates().copy()                            # deduplicate table\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute nulls\nscaler = MinMaxScaler().fit(clean[features])                         # fit ONLY on training data\nnew_s = pd.DataFrame([{'Fresh': 30000, 'Milk': 2000, 'Grocery': 3000, 'Frozen': 5000, 'Detergents_Paper': 500, 'Delicassen': 1500}])  # 1 new customer\npd.Series(scaler.transform(new_s)[0], index=features).round(3)       # reuse fitted scaler.transform",
+        "sees": "Using `scaler.transform(new_s)` maps the new customer onto the training `[0, 1]` scale (`Fresh=0.267`, `Milk=0.026`, `Grocery=0.032`, `Frozen=0.082`, `Detergents_Paper=0.012`, `Delicassen=0.031`)."
       },
       {
         "kind": "task",
         "id": "dm-code-prep-14",
         "topic": "prep-08",
-        "title": "Fix scaling leakage on a new student record",
+        "title": "Fix scaling leakage on a new customer record",
         "level": "exam",
         "trap": "Never fit_transform a single new row",
         "question": "Fix the code so `new_s` is transformed using the `scaler` already fitted on `clean[features]`, returning a Series indexed by `features` rounded to 3 decimals.",
         "ordered": true,
-        "start": "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nscaler = MinMaxScaler().fit(clean[features])\nnew_s = pd.DataFrame([{'studytime': 1, 'failures': 2, 'absences': 14, 'goout': 4, 'Walc': 4, 'G3': 8}])\npd.Series(scaler.fit_transform(new_s)[0], index=features).round(3)",
+        "start": "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nscaler = MinMaxScaler().fit(clean[features])\nnew_s = pd.DataFrame([{'Fresh': 30000, 'Milk': 2000, 'Grocery': 3000, 'Frozen': 5000, 'Detergents_Paper': 500, 'Delicassen': 1500}])\npd.Series(scaler.fit_transform(new_s)[0], index=features).round(3)",
         "hints": [
           "Calling `fit_transform` on a 1-row DataFrame sets `min == max`, turning every feature into `0.0`.",
           "Change `scaler.fit_transform(new_s)` to `scaler.transform(new_s)`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nscaler = MinMaxScaler().fit(clean[features])\nnew_s = pd.DataFrame([{'studytime': 1, 'failures': 2, 'absences': 14, 'goout': 4, 'Walc': 4, 'G3': 8}])\npd.Series(scaler.transform(new_s)[0], index=features).round(3)"
+          "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nscaler = MinMaxScaler().fit(clean[features])\nnew_s = pd.DataFrame([{'Fresh': 30000, 'Milk': 2000, 'Grocery': 3000, 'Frozen': 5000, 'Detergents_Paper': 500, 'Delicassen': 1500}])\npd.Series(scaler.transform(new_s)[0], index=features).round(3)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nscaler = MinMaxScaler().fit(clean[features])\nnew_s = pd.DataFrame([{'studytime': 1, 'failures': 2, 'absences': 14, 'goout': 4, 'Walc': 4, 'G3': 8}])\npd.Series(scaler.transform(new_s)[0], index=features).round(3)",
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nscaler = MinMaxScaler().fit(clean[features])\nnew_s = pd.DataFrame([{'Fresh': 30000, 'Milk': 2000, 'Grocery': 3000, 'Frozen': 5000, 'Detergents_Paper': 500, 'Delicassen': 1500}])\npd.Series(scaler.transform(new_s)[0], index=features).round(3)",
         "why": "Re-fitting a scaler on new or test data destroys the learned coordinate frame: on a 1-row record, `min == max`, so every feature collapses to `0.0`. Always fit once on training data and call `.transform()` on new records."
       },
       {
@@ -141,10 +141,10 @@
         "hints": [
           "Store `scaler = MinMaxScaler()`, compute `X_mm = scaler.fit_transform(clean[features])`, then call `scaler.inverse_transform(X_mm)`.",
           "Compute `np.abs(clean[features].to_numpy() - restored).max()` and round to 6 decimals.",
-          "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nscaler = MinMaxScaler()\nX_mm = scaler.fit_transform(clean[features])\nrestored = scaler.inverse_transform(X_mm)\nround(float(np.abs(clean[features].to_numpy() - restored).max()), 6)"
+          "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nscaler = MinMaxScaler()\nX_mm = scaler.fit_transform(clean[features])\nrestored = scaler.inverse_transform(X_mm)\nround(float(np.abs(clean[features].to_numpy() - restored).max()), 6)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nscaler = MinMaxScaler()\nX_mm = scaler.fit_transform(clean[features])\nrestored = scaler.inverse_transform(X_mm)\nround(float(np.abs(clean[features].to_numpy() - restored).max()), 6)",
-        "why": "Keeping the fitted `scaler` object lets you invert K-Means `cluster_centers_` back into real grades and absences (`0.0` round-trip error) so plots and segment summaries stay interpretable."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nscaler = MinMaxScaler()\nX_mm = scaler.fit_transform(clean[features])\nrestored = scaler.inverse_transform(X_mm)\nround(float(np.abs(clean[features].to_numpy() - restored).max()), 6)",
+        "why": "Keeping the fitted `scaler` object lets you invert K-Means `cluster_centers_` back into real spend (`0.0` round-trip error) so plots and segment summaries stay interpretable."
       }
     ]
   },
@@ -155,15 +155,15 @@
       {
         "kind": "note",
         "topic": "Partitional clustering and SSE (inertia)",
-        "text": "K-Means partitions observations into k spherical clusters by minimizing within-cluster Sum of Squared Errors (SSE), stored in `km.inertia_`. Always set `n_init=10` and `random_state=42` so centroid initialization is reproducible."
+        "text": "K-Means partitions observations into k spherical clusters by minimizing within-cluster Sum of Squared Errors (SSE), stored in `km.inertia_`. Always set `n_init=10` and `random_state=42` so centroid initialization is reproducible. The spend columns are very skewed (skew 2.6 to 11), so from here the cells take `np.log1p` before `MinMaxScaler`, as the Whole project does; without the log, the 13 biggest customers become a cluster of their own and the rest are split on small differences."
       },
       {
         "kind": "example",
         "id": "dm-code-kmeans-ex1",
         "topic": "kmeans-01",
         "title": "Fit K-Means (k=3) on Min-Max scaled features",
-        "code": "from sklearn.preprocessing import MinMaxScaler                       # scale features before K-Means\nfrom sklearn.cluster import KMeans                                   # import KMeans\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']  # 6 behavioral features\nclean = students.drop_duplicates().copy()                            # deduplicate students\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute nulls\nX_mm = MinMaxScaler().fit_transform(clean[features])                 # scale to [0, 1]\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)      # fit reproducible K-Means\nround(float(km.inertia_), 2)                                         # within-cluster SSE",
-        "sees": "At `k = 3`, `km.inertia_` is `141.56` on the `[0, 1]^6` feature space."
+        "code": "from sklearn.preprocessing import MinMaxScaler                       # scale features before K-Means\nfrom sklearn.cluster import KMeans                                   # import KMeans\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 spend features\nclean = customers.drop_duplicates().copy()                            # deduplicate customers\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute nulls\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))                 # log, then scale to [0, 1]\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)      # fit reproducible K-Means\nround(float(km.inertia_), 2)                                         # within-cluster SSE",
+        "sees": "At `k = 3`, `km.inertia_` is `34.53` on the `[0, 1]^6` feature space."
       },
       {
         "kind": "task",
@@ -171,14 +171,14 @@
         "topic": "kmeans-01",
         "title": "Compute K-Means inertia at k=3",
         "level": "basic",
-        "question": "On deduplicated, median-imputed, `MinMaxScaler`-scaled `features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']`, fit `KMeans(n_clusters=3, n_init=10, random_state=42)` and return `km.inertia_` as a float rounded to 2 decimals.",
+        "question": "On deduplicated, median-imputed, `MinMaxScaler`-scaled `features = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']`, fit `KMeans(n_clusters=3, n_init=10, random_state=42)` and return `km.inertia_` as a float rounded to 2 decimals.",
         "ordered": false,
         "hints": [
           "Scale `clean[features]` with `MinMaxScaler().fit_transform(...)` before fitting `KMeans`.",
           "Access the SSE attribute `km.inertia_` and wrap with `round(float(...), 2)`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nround(float(km.inertia_), 2)"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nround(float(km.inertia_), 2)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nround(float(km.inertia_), 2)",
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nround(float(km.inertia_), 2)",
         "why": "Every K-Means model exposes `.inertia_` (total squared Euclidean distance from points to their assigned centroid). Lower inertia means tighter clusters, though inertia alone always drops as `k` grows."
       },
       {
@@ -189,14 +189,14 @@
         "level": "basic",
         "question": "Fix the bug where `KMeans(n_clusters=3, n_init=10, random_state=42)` is fitted on unscaled `clean[features]` instead of `MinMaxScaler`-scaled `X_mm`, and return `round(float(silhouette_score(X_mm, km.labels_)), 3)`.",
         "ordered": false,
-        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(clean[features])\nround(float(silhouette_score(X_mm, km.labels_)), 3)",
+        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(clean[features])\nround(float(silhouette_score(X_mm, km.labels_)), 3)",
         "hints": [
           "Look at the argument passed to `.fit(...)` on the K-Means line.",
           "Replace `.fit(clean[features])` with `.fit(X_mm)` so Euclidean distance is balanced across all 6 features.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nround(float(silhouette_score(X_mm, km.labels_)), 3)"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nround(float(silhouette_score(X_mm, km.labels_)), 3)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nround(float(silhouette_score(X_mm, km.labels_)), 3)",
-        "why": "Fitting K-Means on unscaled data lets `absences` (0–32) and `G3` (0–19) overwhelm `failures` (0–3) and `studytime` (1–4), collapsing the scaled Silhouette score."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nround(float(silhouette_score(X_mm, km.labels_)), 3)",
+        "why": "Fitting K-Means on raw spend lets the largest numbers (`Fresh` up to 112,151) decide the groups and leaves the small ones (`Delicassen`, `Detergents_Paper`) unheard: the Silhouette seen on the scaled space falls from `0.258` to `0.056`."
       },
       {
         "kind": "note",
@@ -208,8 +208,8 @@
         "id": "dm-code-kmeans-ex2",
         "topic": "kmeans-03",
         "title": "Plot Elbow SSE and Silhouette curves for k = 2..8",
-        "code": "import matplotlib.pyplot as plt\nfrom sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom sklearn.cluster import KMeans                                   # KMeans import\nfrom sklearn.metrics import silhouette_score                         # Silhouette import\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']  # 6 features\nclean = students.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_mm = MinMaxScaler().fit_transform(clean[features])                 # scale to [0, 1]\nks, sse, sil = list(range(2, 9)), [], []                             # store metrics per k\nfor k in ks:                                                         # loop k = 2..8\n    km = KMeans(n_clusters=k, n_init=10, random_state=42).fit(X_mm)  # fit model\n    sse.append(km.inertia_)                                          # record SSE\n    sil.append(silhouette_score(X_mm, km.labels_))                   # record Silhouette\nfig, ax = plt.subplots(1, 2, figsize=(9, 3.5))                       # 1x2 figure\nax[0].plot(ks, sse, marker='o'); ax[0].set_title('Elbow SSE')        # Elbow panel\nax[1].plot(ks, sil, marker='o'); ax[1].set_title('Silhouette')       # Silhouette panel\nplt.tight_layout()                                                   # tidy layout",
-        "sees": "SSE drops steadily from `165.58` (k=2) to `88.07` (k=8); Silhouette peaks at `k=2` (`0.273`), with `k=3` (`0.226`) adding a distinct high-study achiever segment."
+        "code": "import matplotlib.pyplot as plt\nfrom sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom sklearn.cluster import KMeans                                   # KMeans import\nfrom sklearn.metrics import silhouette_score                         # Silhouette import\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 features\nclean = customers.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))                 # log, then scale to [0, 1]\nks, sse, sil = list(range(2, 9)), [], []                             # store metrics per k\nfor k in ks:                                                         # loop k = 2..8\n    km = KMeans(n_clusters=k, n_init=10, random_state=42).fit(X_mm)  # fit model\n    sse.append(km.inertia_)                                          # record SSE\n    sil.append(silhouette_score(X_mm, km.labels_))                   # record Silhouette\nfig, ax = plt.subplots(1, 2, figsize=(9, 3.5))                       # 1x2 figure\nax[0].plot(ks, sse, marker='o'); ax[0].set_title('Elbow SSE')        # Elbow panel\nax[1].plot(ks, sil, marker='o'); ax[1].set_title('Silhouette')       # Silhouette panel\nplt.tight_layout()                                                   # tidy layout",
+        "sees": "SSE drops steadily from `40.65` (k=2) to `23.08` (k=8); Silhouette peaks at `k=2` (`0.299`), with `k=3` (`0.258`) adding a distinct shelf-and-cleaning segment."
       },
       {
         "kind": "task",
@@ -243,7 +243,7 @@
         ],
         "hints": [
           "Think about what happens to distance-to-nearest-centroid when you add another centroid.",
-          "What would SSE equal if every student were their own cluster (`k = 649`)?",
+          "What would SSE equal if every customer were their own cluster (`k = 440`)?",
           "It decreases monotonically because adding centroids can only reduce or preserve squared distances."
         ],
         "solution": "",
@@ -255,15 +255,15 @@
         "topic": "kmeans-03",
         "title": "Build the Elbow and Silhouette table (k=2..8)",
         "level": "core",
-        "question": "On `MinMaxScaler`-scaled `features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']`, loop `k` from 2 to 8 with `KMeans(n_clusters=k, n_init=10, random_state=42)`. Return a DataFrame indexed by `k` (2..8) with columns `['inertia', 'silhouette']`, where `inertia` is rounded to 2 decimals and `silhouette` to 3 decimals.",
+        "question": "On `MinMaxScaler`-scaled `features = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']`, loop `k` from 2 to 8 with `KMeans(n_clusters=k, n_init=10, random_state=42)`. Return a DataFrame indexed by `k` (2..8) with columns `['inertia', 'silhouette']`, where `inertia` is rounded to 2 decimals and `silhouette` to 3 decimals.",
         "ordered": true,
         "hints": [
           "Collect a list of dicts `{'k': k, 'inertia': round(km.inertia_, 2), 'silhouette': round(silhouette_score(X_mm, km.labels_), 3)}`.",
           "Convert to `pd.DataFrame(rows).set_index('k')`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nrows = []\nfor k in range(2, 9):\n    km = KMeans(n_clusters=k, n_init=10, random_state=42).fit(X_mm)\n    rows.append({'k': k, 'inertia': round(float(km.inertia_), 2), 'silhouette': round(float(silhouette_score(X_mm, km.labels_)), 3)})\npd.DataFrame(rows).set_index('k')"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nrows = []\nfor k in range(2, 9):\n    km = KMeans(n_clusters=k, n_init=10, random_state=42).fit(X_mm)\n    rows.append({'k': k, 'inertia': round(float(km.inertia_), 2), 'silhouette': round(float(silhouette_score(X_mm, km.labels_)), 3)})\npd.DataFrame(rows).set_index('k')"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nrows = []\nfor k in range(2, 9):\n    km = KMeans(n_clusters=k, n_init=10, random_state=42).fit(X_mm)\n    rows.append({'k': k, 'inertia': round(float(km.inertia_), 2), 'silhouette': round(float(silhouette_score(X_mm, km.labels_)), 3)})\npd.DataFrame(rows).set_index('k')",
-        "why": "Putting Elbow SSE and Silhouette in one table lets you see the exact trade-off: `k = 2` has the highest Silhouette (`0.273`), while `k = 3` (`0.226`) captures a clear elbow drop (`165.58 → 141.56`) and three actionable student groups."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nrows = []\nfor k in range(2, 9):\n    km = KMeans(n_clusters=k, n_init=10, random_state=42).fit(X_mm)\n    rows.append({'k': k, 'inertia': round(float(km.inertia_), 2), 'silhouette': round(float(silhouette_score(X_mm, km.labels_)), 3)})\npd.DataFrame(rows).set_index('k')",
+        "why": "Putting Elbow SSE and Silhouette in one table lets you see the exact trade-off: `k = 2` has the highest Silhouette (`0.299`), while `k = 3` (`0.258`) still sits at the elbow (`40.65 → 34.53`, then smaller steps) and gives three actionable customer groups."
       },
       {
         "kind": "task",
@@ -271,11 +271,11 @@
         "topic": "kmeans-03",
         "title": "Justify k=3 over max-Silhouette k=2",
         "level": "core",
-        "question": "In the table above, `k = 2` has a higher Silhouette (`0.273`) than `k = 3` (`0.226`). Why do we still choose `k = 3` for student segmentation?",
+        "question": "In the table above, `k = 2` has a higher Silhouette (`0.299`) than `k = 3` (`0.258`). Why do we still choose `k = 3` for customer segmentation?",
         "ordered": false,
         "choice": [
           {
-            "text": "k=2 only makes a coarse two-way split, while k=3 separates High-Study Achievers, Steady Core, and High-Social/At-Risk students with actionable profiles",
+            "text": "k=2 only makes a coarse two-way split, while k=3 separates Big all-round buyers, Fresh and frozen restockers, and Shelf and cleaning buyers with actionable profiles",
             "right": true,
             "why": "Silhouette often favors `k = 2`; practical clustering balances internal scores with meaningful, actionable segments."
           },
@@ -287,29 +287,29 @@
           {
             "text": "k=3 has higher inertia than k=2, which is always better",
             "right": false,
-            "why": "Lower inertia is tighter, and `k = 3` actually has *lower* inertia (`141.56 < 165.58`) than `k = 2`."
+            "why": "Lower inertia is tighter, and `k = 3` actually has *lower* inertia (`34.53 < 40.65`) than `k = 2`."
           },
           {
-            "text": "Silhouette scores below 0.25 are invalid in scikit-learn",
+            "text": "Silhouette scores below 0.30 are invalid in scikit-learn",
             "right": false,
-            "why": "Silhouette ranges from `-1` to `+1`; real human-behavior clouds commonly score in `0.15–0.35`."
+            "why": "Silhouette ranges from `-1` to `+1`; real customer-spending clouds commonly score in `0.15–0.35`."
           }
         ],
         "hints": [
-          "Think about Fork 3: what does a teacher gain from 3 groups instead of just 2?",
+          "Think about Fork 3: what does an account manager gain from 3 groups instead of just 2?",
           "Compare metric-only selection against domain interpretability.",
-          "k=2 only makes a coarse two-way split, while k=3 separates High-Study Achievers, Steady Core, and High-Social/At-Risk students with actionable profiles."
+          "k=2 only makes a coarse two-way split, while k=3 separates Big all-round buyers, Fresh and frozen restockers, and Shelf and cleaning buyers with actionable profiles."
         ],
         "solution": "",
-        "why": "Triangulating Elbow SSE, Silhouette, and segment interpretability prevents over-relying on a single number. Here `k = 3` isolates a distinct high-study group (`studytime = 3.25`, `G3 = 13.35`) that `k = 2` merges."
+        "why": "Triangulating Elbow SSE, Silhouette, and segment interpretability prevents over-relying on a single number. Here `k = 3` isolates a distinct shelf-and-cleaning group (`Grocery` about 9,900, `Detergents_Paper` about 3,600) that `k = 2` merges with the big all-round buyers."
       },
       {
         "kind": "example",
         "id": "dm-code-kmeans-ex3",
         "topic": "kmeans-01",
         "title": "Attach cluster labels to unscaled data and invert centroids",
-        "code": "from sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom sklearn.cluster import KMeans                                   # KMeans import\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']  # 6 features\nclean = students.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nscaler = MinMaxScaler()                                              # keep fitted scaler\nX_mm = scaler.fit_transform(clean[features])                         # scale to [0, 1]\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)      # fit k=3\nclean['label_km'] = km.labels_                                       # attach labels to unscaled table\ncentroids = pd.DataFrame(scaler.inverse_transform(km.cluster_centers_), columns=features).round(2)  # raw-unit centers\ncentroids                                                            # show unscaled centroids",
-        "sees": "Centroids in original units: Cluster 0 (`G3=12.02`, `Walc=1.52`), Cluster 1 (`studytime=3.25`, `G3=13.35`), Cluster 2 (`goout=4.05`, `Walc=3.70`, `G3=10.97`)."
+        "code": "from sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom sklearn.cluster import KMeans                                   # KMeans import\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 features\nclean = customers.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nscaler = MinMaxScaler()                                              # keep fitted scaler\nX_mm = scaler.fit_transform(np.log1p(clean[features]))                         # log, then scale to [0, 1]\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)      # fit k=3\nclean['label_km'] = km.labels_                                       # attach labels to unscaled table\ncentroids = pd.DataFrame(np.expm1(scaler.inverse_transform(km.cluster_centers_)), columns=features).round(2)  # raw-unit centers\ncentroids                                                            # show unscaled centroids",
+        "sees": "Centroids in original units (a typical value, since the log makes it close to a median): Cluster 0 (`Grocery` 9,911.61, `Detergents_Paper` 3,591.83), Cluster 1 (`Fresh` 7,938.40, `Milk` 1,594.93), Cluster 2 (`Fresh` 10,713.39, `Milk` 8,373.02, `Grocery` 10,637.15)."
       },
       {
         "kind": "task",
@@ -320,14 +320,14 @@
         "trap": "Fitted attributes end with underscore _",
         "question": "Fix the broken attribute name so `clean['label_km']` receives the K-Means cluster labels (`k=3`) and return cluster sizes sorted by cluster ID (`0, 1, 2`).",
         "ordered": true,
-        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nclean['label_km'] = km.labels\nclean['label_km'].value_counts().sort_index()",
+        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nclean['label_km'] = km.labels\nclean['label_km'].value_counts().sort_index()",
         "hints": [
           "Scikit-learn appends a trailing underscore `_` to attributes learned during `.fit()`.",
           "Change `km.labels` to `km.labels_`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nclean['label_km'] = km.labels_\nclean['label_km'].value_counts().sort_index()"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nclean['label_km'] = km.labels_\nclean['label_km'].value_counts().sort_index()"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nclean['label_km'] = km.labels_\nclean['label_km'].value_counts().sort_index()",
-        "why": "Every learned attribute in scikit-learn (`labels_`, `inertia_`, `cluster_centers_`) ends with `_`. Checking cluster sizes (`311`, `118`, `220`) also verifies that no degenerate tiny cluster formed."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nclean['label_km'] = km.labels_\nclean['label_km'].value_counts().sort_index()",
+        "why": "Every learned attribute in scikit-learn (`labels_`, `inertia_`, `cluster_centers_`) ends with `_`. Checking cluster sizes (`83`, `221`, `136`) also verifies that no degenerate tiny cluster formed."
       },
       {
         "kind": "task",
@@ -339,12 +339,12 @@
         "question": "Fit `MinMaxScaler()` and `KMeans(n_clusters=3, n_init=10, random_state=42)` on median-imputed `clean[features]`. Inverse-transform `km.cluster_centers_` back to original units and return a DataFrame with `columns=features`, rounded to 2 decimals.",
         "ordered": true,
         "hints": [
-          "Keep the fitted `scaler` so you can call `scaler.inverse_transform(km.cluster_centers_)`.",
+          "Keep the fitted `scaler` so you can call `np.expm1(scaler.inverse_transform(km.cluster_centers_))`.",
           "Wrap the returned array in `pd.DataFrame(..., columns=features).round(2)`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nscaler = MinMaxScaler()\nX_mm = scaler.fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\npd.DataFrame(scaler.inverse_transform(km.cluster_centers_), columns=features).round(2)"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nscaler = MinMaxScaler()\nX_mm = scaler.fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\npd.DataFrame(np.expm1(scaler.inverse_transform(km.cluster_centers_)), columns=features).round(2)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nscaler = MinMaxScaler()\nX_mm = scaler.fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\npd.DataFrame(scaler.inverse_transform(km.cluster_centers_), columns=features).round(2)",
-        "why": "Plotting or reporting raw `[0, 1]` `cluster_centers_` is meaningless to a coordinator. Inverting with `scaler.inverse_transform` restores real scales (`G3` out of 20, `absences` in days) directly."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nscaler = MinMaxScaler()\nX_mm = scaler.fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\npd.DataFrame(np.expm1(scaler.inverse_transform(km.cluster_centers_)), columns=features).round(2)",
+        "why": "Plotting or reporting raw `[0, 1]` `cluster_centers_` is meaningless to an account manager. Inverting with `scaler.inverse_transform` and then `np.expm1` (the undo of `np.log1p`) restores real spend in monetary units directly."
       }
     ]
   },
@@ -355,15 +355,15 @@
       {
         "kind": "note",
         "topic": "Agglomerative Ward linkage and dendrograms",
-        "text": "Agglomerative hierarchical clustering starts with each observation as its own cluster and merges the closest pair step by step. Ward's method merges the pair that causes the smallest increase in total within-cluster variance (ESS), producing an `(n - 1) x 4` linkage matrix `Z`."
+        "text": "Agglomerative hierarchical clustering starts with each observation as its own cluster and merges the closest pair step by step. Ward's method merges the pair that causes the smallest increase in total within-cluster variance (ESS), producing an `(n - 1) x 4` linkage matrix `Z` (439 rows for 440 customers)."
       },
       {
         "kind": "example",
         "id": "dm-code-hier-ex1",
         "topic": "hier-01",
         "title": "Compute Ward linkage and plot a truncated dendrogram",
-        "code": "import matplotlib.pyplot as plt\nfrom sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom scipy.cluster.hierarchy import linkage, dendrogram              # scipy hierarchy tools\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']  # 6 features\nclean = students.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_mm = MinMaxScaler().fit_transform(clean[features])                 # scale to [0, 1]\nZ = linkage(X_mm, method='ward')                                     # Ward linkage matrix (648 x 4)\nfig, ax = plt.subplots(figsize=(8, 3.5))                             # create figure\ndendrogram(Z, truncate_mode='lastp', p=12, show_leaf_counts=True, ax=ax)  # show top 12 merged leaves\nplt.tight_layout()                                                   # tidy layout",
-        "sees": "A readable 12-leaf dendrogram whose top merge heights jump from `6.895` to `9.995`."
+        "code": "import matplotlib.pyplot as plt\nfrom sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom scipy.cluster.hierarchy import linkage, dendrogram              # scipy hierarchy tools\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 features\nclean = customers.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))                 # log, then scale to [0, 1]\nZ = linkage(X_mm, method='ward')                                     # Ward linkage matrix (439 x 4)\nfig, ax = plt.subplots(figsize=(8, 3.5))                             # create figure\ndendrogram(Z, truncate_mode='lastp', p=12, show_leaf_counts=True, ax=ax)  # show top 12 merged leaves\nplt.tight_layout()                                                   # tidy layout",
+        "sees": "A readable 12-leaf dendrogram whose top merge heights jump from `3.123` to `5.617`."
       },
       {
         "kind": "task",
@@ -371,15 +371,15 @@
         "topic": "hier-01",
         "title": "Check the Ward linkage merge count",
         "level": "basic",
-        "question": "Compute `Z = linkage(X_mm, method='ward')` on `MinMaxScaler`-scaled `features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']` and return the integer number of merges (`Z.shape[0]`).",
+        "question": "Compute `Z = linkage(X_mm, method='ward')` on `MinMaxScaler`-scaled `features = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']` and return the integer number of merges (`Z.shape[0]`).",
         "ordered": false,
         "hints": [
           "Import `linkage` from `scipy.cluster.hierarchy`.",
-          "With `n = 649` deduplicated students, merging all points into 1 cluster takes `n - 1` steps.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom scipy.cluster.hierarchy import linkage\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nZ = linkage(X_mm, method='ward')\nint(Z.shape[0])"
+          "With `n = 440` deduplicated customers, merging all points into 1 cluster takes `n - 1` steps.",
+          "from sklearn.preprocessing import MinMaxScaler\nfrom scipy.cluster.hierarchy import linkage\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nZ = linkage(X_mm, method='ward')\nint(Z.shape[0])"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom scipy.cluster.hierarchy import linkage\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nZ = linkage(X_mm, method='ward')\nint(Z.shape[0])",
-        "why": "Every merge reduces the number of clusters by 1, so agglomerative clustering on 649 rows always performs exactly `648` merges. Column 2 of `Z` stores the merge distance at each step."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom scipy.cluster.hierarchy import linkage\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nZ = linkage(X_mm, method='ward')\nint(Z.shape[0])",
+        "why": "Every merge reduces the number of clusters by 1, so agglomerative clustering on 440 rows always performs exactly `439` merges. Column 2 of `Z` stores the merge distance at each step."
       },
       {
         "kind": "task",
@@ -403,7 +403,7 @@
           {
             "text": "Always cut at height 0 so every cluster has zero variance",
             "right": false,
-            "why": "Cutting at height 0 leaves every single observation as its own singleton cluster (`k = 649`)."
+            "why": "Cutting at height 0 leaves every single observation as its own singleton cluster (`k = 440`)."
           },
           {
             "text": "Pick the lowest merge bar on the chart",
@@ -417,7 +417,7 @@
           "Draw a horizontal line through the longest vertical gap without crossing any merge, and count how many vertical lines it intersects."
         ],
         "solution": "",
-        "why": "Truncating the dendrogram (`truncate_mode='lastp', p=12`) keeps 649-row plots fast and legible in the browser while preserving the top merge heights where the cut decision happens."
+        "why": "Truncating the dendrogram (`truncate_mode='lastp', p=12`) keeps 440-row plots fast and legible in the browser while preserving the top merge heights where the cut decision happens."
       },
       {
         "kind": "task",
@@ -427,14 +427,14 @@
         "level": "core",
         "question": "Fix the linkage method so it uses `'ward'` instead of `'single'`, and return the last 5 merge heights (`Z[-5:, 2]`) as a Series rounded to 3 decimals.",
         "ordered": true,
-        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom scipy.cluster.hierarchy import linkage\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nZ = linkage(X_mm, method='single')\npd.Series(Z[-5:, 2]).round(3)",
+        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom scipy.cluster.hierarchy import linkage\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nZ = linkage(X_mm, method='single')\npd.Series(Z[-5:, 2]).round(3)",
         "hints": [
           "Single linkage suffers from chaining on continuous data; change `method='single'` to `method='ward'`.",
           "Column index `2` of `Z` holds the merge distances, and `Z[-5:, 2]` gives the final 5 merges.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom scipy.cluster.hierarchy import linkage\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nZ = linkage(X_mm, method='ward')\npd.Series(Z[-5:, 2]).round(3)"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom scipy.cluster.hierarchy import linkage\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nZ = linkage(X_mm, method='ward')\npd.Series(Z[-5:, 2]).round(3)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom scipy.cluster.hierarchy import linkage\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nZ = linkage(X_mm, method='ward')\npd.Series(Z[-5:, 2]).round(3)",
-        "why": "Single linkage chains points together through narrow bridges (producing tiny merge heights), whereas Ward minimizes variance increase and yields compact, balanced clusters (`4.397 → 9.995`)."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom scipy.cluster.hierarchy import linkage\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nZ = linkage(X_mm, method='ward')\npd.Series(Z[-5:, 2]).round(3)",
+        "why": "Single linkage chains points together through narrow bridges (producing tiny merge heights, `0.404 → 0.577`), whereas Ward minimizes variance increase and yields compact, balanced clusters (`2.309 → 5.617`)."
       },
       {
         "kind": "note",
@@ -446,8 +446,8 @@
         "id": "dm-code-hier-ex2",
         "topic": "hier-01",
         "title": "Fit AgglomerativeClustering (Ward) and compare with K-Means via ARI",
-        "code": "from sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom sklearn.cluster import KMeans, AgglomerativeClustering          # both clustering models\nfrom sklearn.metrics import adjusted_rand_score                      # permutation-invariant agreement\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']  # 6 features\nclean = students.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_mm = MinMaxScaler().fit_transform(clean[features])                 # scale to [0, 1]\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)      # K-Means labels\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit(X_mm) # Ward labels\nround(float(adjusted_rand_score(km.labels_, ward.labels_)), 3)       # ARI agreement",
-        "sees": "ARI between K-Means (k=3) and Ward (k=3) is `0.409` — moderate agreement on a continuous student cloud."
+        "code": "from sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom sklearn.cluster import KMeans, AgglomerativeClustering          # both clustering models\nfrom sklearn.metrics import adjusted_rand_score                      # permutation-invariant agreement\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 features\nclean = customers.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))                 # log, then scale to [0, 1]\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)      # K-Means labels\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit(X_mm) # Ward labels\nround(float(adjusted_rand_score(km.labels_, ward.labels_)), 3)       # ARI agreement",
+        "sees": "ARI between K-Means (k=3) and Ward (k=3) is `0.567`: good agreement on a continuous cloud of customers, but not identical groups."
       },
       {
         "kind": "task",
@@ -455,38 +455,38 @@
         "topic": "hier-01",
         "title": "Fit Ward AgglomerativeClustering (k=3)",
         "level": "core",
-        "question": "Fit `AgglomerativeClustering(n_clusters=3, linkage='ward')` on `MinMaxScaler`-scaled `features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']` and return the cluster sizes as a Series sorted by cluster label (`0, 1, 2`).",
+        "question": "Fit `AgglomerativeClustering(n_clusters=3, linkage='ward')` on `MinMaxScaler`-scaled `features = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']` and return the cluster sizes as a Series sorted by cluster label (`0, 1, 2`).",
         "ordered": true,
         "hints": [
           "Import `AgglomerativeClustering` from `sklearn.cluster` and call `.fit(X_mm)`.",
           "Wrap `ward.labels_` in `pd.Series(...).value_counts().sort_index()`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import AgglomerativeClustering\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit(X_mm)\npd.Series(ward.labels_).value_counts().sort_index()"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import AgglomerativeClustering\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit(X_mm)\npd.Series(ward.labels_).value_counts().sort_index()"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import AgglomerativeClustering\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit(X_mm)\npd.Series(ward.labels_).value_counts().sort_index()",
-        "why": "Ward produces deterministic clusters (`318`, `147`, `184`) with no random seed needed, making it a strong cross-check against K-Means."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import AgglomerativeClustering\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit(X_mm)\npd.Series(ward.labels_).value_counts().sort_index()",
+        "why": "Ward produces deterministic clusters (`200`, `119`, `121`) with no random seed needed, making it a strong cross-check against K-Means."
       },
       {
         "kind": "task",
         "id": "dm-code-hier-05",
-        "topic": "hier-01",
+        "topic": "eval-01",
         "title": "Fix the cluster agreement metric (ARI vs. accuracy)",
         "level": "exam",
         "trap": "Never use accuracy_score for clusters",
         "question": "Fix the metric comparing `km.labels_` and `ward.labels_` (`k=3`) so it is invariant to label numbering (use `adjusted_rand_score`) and return the float rounded to 3 decimals.",
         "ordered": false,
-        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans, AgglomerativeClustering\nfrom sklearn.metrics import accuracy_score\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit(X_mm)\nround(float(accuracy_score(km.labels_, ward.labels_)), 3)",
+        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans, AgglomerativeClustering\nfrom sklearn.metrics import accuracy_score\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit(X_mm)\nround(float(accuracy_score(km.labels_, ward.labels_)), 3)",
         "hints": [
           "Cluster IDs `0, 1, 2` are arbitrary labels — `accuracy_score` penalizes identical partitions whose IDs are swapped.",
           "Import and call `adjusted_rand_score(km.labels_, ward.labels_)` from `sklearn.metrics`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans, AgglomerativeClustering\nfrom sklearn.metrics import adjusted_rand_score\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit(X_mm)\nround(float(adjusted_rand_score(km.labels_, ward.labels_)), 3)"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans, AgglomerativeClustering\nfrom sklearn.metrics import adjusted_rand_score\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit(X_mm)\nround(float(adjusted_rand_score(km.labels_, ward.labels_)), 3)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans, AgglomerativeClustering\nfrom sklearn.metrics import adjusted_rand_score\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit(X_mm)\nround(float(adjusted_rand_score(km.labels_, ward.labels_)), 3)",
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans, AgglomerativeClustering\nfrom sklearn.metrics import adjusted_rand_score\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit(X_mm)\nround(float(adjusted_rand_score(km.labels_, ward.labels_)), 3)",
         "why": "Adjusted Rand Index (ARI) measures pair co-membership adjusted for chance (`1.0` = identical partitions regardless of numbering, `0.0` = random), whereas `accuracy_score` breaks whenever two algorithms number clusters differently."
       },
       {
         "kind": "task",
         "id": "dm-code-hier-06",
-        "topic": "hier-01",
+        "topic": "eval-01",
         "title": "Cross-tabulate K-Means and Ward labels",
         "level": "exam",
         "trap": "Rows = K-Means, columns = Ward",
@@ -495,10 +495,10 @@
         "hints": [
           "Fit both models on the same `X_mm` array.",
           "Pass `km.labels_` as the first argument (rows) and `ward.labels_` as the second argument (columns) to `pd.crosstab`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans, AgglomerativeClustering\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit(X_mm)\npd.crosstab(km.labels_, ward.labels_)"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans, AgglomerativeClustering\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit(X_mm)\npd.crosstab(km.labels_, ward.labels_)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans, AgglomerativeClustering\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit(X_mm)\npd.crosstab(km.labels_, ward.labels_)",
-        "why": "A contingency table (`crosstab`) immediately shows which Ward cluster aligns with which K-Means cluster and where the two methods split borderline students differently."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans, AgglomerativeClustering\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit(X_mm)\npd.crosstab(km.labels_, ward.labels_)",
+        "why": "A contingency table (`crosstab`) immediately shows which Ward cluster aligns with which K-Means cluster (for example K-Means 1 sends 187 of its 221 customers to Ward 0) and where the two methods split borderline customers differently."
       }
     ]
   },
@@ -516,8 +516,8 @@
         "id": "dm-code-som-ex1",
         "topic": "som-06",
         "title": "Train a 10x10 MiniSom and plot the U-Matrix",
-        "code": "import matplotlib.pyplot as plt\nfrom sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom minisom import MiniSom                                          # bundled pure-Python SOM\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']  # 6 features\nclean = students.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_arr = MinMaxScaler().fit_transform(clean[features]).astype(np.float64) # float64 NumPy array\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42) # 10x10 grid\nsom.pca_weights_init(X_arr)                                          # deterministic PCA init\nsom.train_batch(X_arr, num_iteration=1000)                           # fast batch training\nfig, ax = plt.subplots(figsize=(5, 4))                               # create figure\nim = ax.pcolor(som.distance_map().T, cmap='bone_r')                  # plot U-Matrix\nfig.colorbar(im, ax=ax)                                              # add distance scale bar",
-        "sees": "A 10x10 U-Matrix trained in ~0.4 s (`QE = 0.2019`, `TE = 0.1156`), showing dark low-distance valleys separated by lighter boundary ridges."
+        "code": "import matplotlib.pyplot as plt\nfrom sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom minisom import MiniSom                                          # bundled pure-Python SOM\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 features\nclean = customers.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_arr = MinMaxScaler().fit_transform(np.log1p(clean[features])).astype(np.float64) # float64 NumPy array\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42) # 10x10 grid\nsom.pca_weights_init(X_arr)                                          # deterministic PCA init\nsom.train_batch(X_arr, num_iteration=1000)                           # fast batch training\nfig, ax = plt.subplots(figsize=(5, 4))                               # create figure\nim = ax.pcolor(som.distance_map().T, cmap='bone_r')                  # plot U-Matrix\nfig.colorbar(im, ax=ax)                                              # add distance scale bar",
+        "sees": "A 10x10 U-Matrix trained in about a second (`QE = 0.1273`, `TE = 0.1182`), showing dark low-distance valleys separated by lighter boundary ridges."
       },
       {
         "kind": "task",
@@ -525,15 +525,15 @@
         "topic": "som-05",
         "title": "Train a 10x10 MiniSom and read quantization error",
         "level": "basic",
-        "question": "On `MinMaxScaler`-scaled `X_arr` (`float64` NumPy array of `features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']`), train `MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)` using `pca_weights_init(X_arr)` and `train_batch(X_arr, 1000)`. Return `som.quantization_error(X_arr)` rounded to 4 decimals.",
+        "question": "On `MinMaxScaler`-scaled `X_arr` (`float64` NumPy array of `features = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']`), train `MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)` using `pca_weights_init(X_arr)` and `train_batch(X_arr, 1000)`. Return `som.quantization_error(X_arr)` rounded to 4 decimals.",
         "ordered": false,
         "hints": [
           "Import `MiniSom` from `minisom` and pass a `float64` NumPy array (`X_arr`).",
           "Call `som.pca_weights_init(X_arr)`, then `som.train_batch(X_arr, 1000)`, then `round(float(som.quantization_error(X_arr)), 4)`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom minisom import MiniSom\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(clean[features]).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nround(float(som.quantization_error(X_arr)), 4)"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom minisom import MiniSom\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(np.log1p(clean[features])).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nround(float(som.quantization_error(X_arr)), 4)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom minisom import MiniSom\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(clean[features]).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nround(float(som.quantization_error(X_arr)), 4)",
-        "why": "Quantization error (`0.2019`) measures the average distance between each student and their BMU neuron. Using `pca_weights_init` and `random_seed=42` keeps SOM training fast and reproducible."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom minisom import MiniSom\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(np.log1p(clean[features])).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nround(float(som.quantization_error(X_arr)), 4)",
+        "why": "Quantization error (`0.1273`) measures the average distance between each customer and their BMU neuron. Using `pca_weights_init` and `random_seed=42` keeps SOM training fast and reproducible."
       },
       {
         "kind": "task",
@@ -550,7 +550,7 @@
             "why": "High inter-neuron distance means adjacent map cells represent dissimilar profiles, marking boundaries between homogeneous valleys."
           },
           {
-            "text": "The densest cluster centers where many identical students land",
+            "text": "The densest cluster centers where many similar customers land",
             "right": false,
             "why": "Dense, homogeneous regions have *small* inter-neuron distances (valleys), not high-distance ridges."
           },
@@ -579,15 +579,15 @@
         "topic": "som-02",
         "title": "Fix passing a DataFrame into MiniSom",
         "level": "core",
-        "question": "Fix the MiniSom input type so training succeeds, and return the `(row, col)` BMU grid coordinates of the first student (`X_arr[0]`) as a Series indexed by `['row', 'col']`.",
+        "question": "Fix the MiniSom input type so training succeeds, and return the `(row, col)` BMU grid coordinates of the first customer (`X_arr[0]`) as a Series indexed by `['row', 'col']`.",
         "ordered": true,
-        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom minisom import MiniSom\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(clean[features]), columns=features)\nsom = MiniSom(10, 10, X_mm.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_mm)\nsom.train_batch(X_mm, 1000)\nr, c = som.winner(X_mm[0])\npd.Series({'row': int(r), 'col': int(c)})",
+        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom minisom import MiniSom\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = pd.DataFrame(MinMaxScaler().fit_transform(np.log1p(clean[features])), columns=features)\nsom = MiniSom(10, 10, X_mm.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_mm)\nsom.train_batch(X_mm, 1000)\nr, c = som.winner(X_mm[0])\npd.Series({'row': int(r), 'col': int(c)})",
         "hints": [
           "MiniSom indexes rows with `data[i]`, which fails on a pandas DataFrame (columns are indexed by name, not row position).",
           "Convert `X_mm` to a NumPy array (`X_arr = X_mm.to_numpy(dtype=np.float64)`) before calling MiniSom.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom minisom import MiniSom\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(clean[features]).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nr, c = som.winner(X_arr[0])\npd.Series({'row': int(r), 'col': int(c)})"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom minisom import MiniSom\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(np.log1p(clean[features])).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nr, c = som.winner(X_arr[0])\npd.Series({'row': int(r), 'col': int(c)})"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom minisom import MiniSom\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(clean[features]).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nr, c = som.winner(X_arr[0])\npd.Series({'row': int(r), 'col': int(c)})",
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom minisom import MiniSom\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(np.log1p(clean[features])).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nr, c = som.winner(X_arr[0])\npd.Series({'row': int(r), 'col': int(c)})",
         "why": "Passing a pandas DataFrame directly into MiniSom (or SOMPY) is one of the most frequent practical bugs. Always convert to a 2D NumPy `float64` array before training or querying `som.winner(x)`."
       },
       {
@@ -601,18 +601,18 @@
         "hints": [
           "MiniSom provides `.quantization_error(X_arr)` and `.topographic_error(X_arr)`.",
           "Wrap both floats in `pd.Series({...}).round(4)`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom minisom import MiniSom\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(clean[features]).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\npd.Series({'quantization_error': som.quantization_error(X_arr), 'topographic_error': som.topographic_error(X_arr)}).round(4)"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom minisom import MiniSom\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(np.log1p(clean[features])).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\npd.Series({'quantization_error': som.quantization_error(X_arr), 'topographic_error': som.topographic_error(X_arr)}).round(4)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom minisom import MiniSom\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(clean[features]).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\npd.Series({'quantization_error': som.quantization_error(X_arr), 'topographic_error': som.topographic_error(X_arr)}).round(4)",
-        "why": "Quantization error checks how closely prototypes match observations, while topographic error (`0.1156`) checks the fraction of points whose 1st and 2nd BMUs are not adjacent on the 2D lattice."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom minisom import MiniSom\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(np.log1p(clean[features])).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\npd.Series({'quantization_error': som.quantization_error(X_arr), 'topographic_error': som.topographic_error(X_arr)}).round(4)",
+        "why": "Quantization error checks how closely prototypes match observations, while topographic error (`0.1182`) checks the fraction of points whose 1st and 2nd BMUs are not adjacent on the 2D lattice."
       },
       {
         "kind": "example",
         "id": "dm-code-som-ex2",
         "topic": "som-07",
         "title": "Two-stage SOM clustering (K-Means on 100 neurons + BMU projection)",
-        "code": "from sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom sklearn.cluster import KMeans                                   # KMeans for neuron codebook\nfrom minisom import MiniSom                                          # MiniSom import\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']  # 6 features\nclean = students.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_arr = MinMaxScaler().fit_transform(clean[features]).astype(np.float64) # float64 array\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42) # 10x10 SOM\nsom.pca_weights_init(X_arr); som.train_batch(X_arr, 1000)            # init and train\nweights = som.get_weights().reshape(-1, X_arr.shape[1])              # 100 x 6 neuron codebook\nneuron_lbl = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(weights).reshape(10, 10) # cluster neurons\nstudent_lbl = [neuron_lbl[som.winner(x)] for x in X_arr]             # project each student via BMU\npd.Series(student_lbl).value_counts().sort_index()                   # count 649 students per cluster",
-        "sees": "Two-stage SOM+KMeans assigns all 649 students into 3 clusters (`0: 235`, `1: 191`, `2: 223`)."
+        "code": "from sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom sklearn.cluster import KMeans                                   # KMeans for neuron codebook\nfrom minisom import MiniSom                                          # MiniSom import\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 features\nclean = customers.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_arr = MinMaxScaler().fit_transform(np.log1p(clean[features])).astype(np.float64) # float64 array\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42) # 10x10 SOM\nsom.pca_weights_init(X_arr); som.train_batch(X_arr, 1000)            # init and train\nweights = som.get_weights().reshape(-1, X_arr.shape[1])              # 100 x 6 neuron codebook\nneuron_lbl = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(weights).reshape(10, 10) # cluster neurons\ncustomer_lbl = [neuron_lbl[som.winner(x)] for x in X_arr]             # project each customer via BMU\npd.Series(customer_lbl).value_counts().sort_index()                   # count 440 customers per cluster",
+        "sees": "Two-stage SOM+KMeans assigns all 440 customers into 3 clusters (`0: 213`, `1: 140`, `2: 87`)."
       },
       {
         "kind": "task",
@@ -620,17 +620,17 @@
         "topic": "som-07",
         "title": "Fix missing BMU projection in two-stage SOM",
         "level": "exam",
-        "trap": "Project 100 neuron labels to 649 rows",
-        "question": "Fix the code so it projects the 10x10 `neuron_lbl` map onto all 649 students via `som.winner(x)` and returns the sorted student cluster sizes (`Series` summing to 649).",
+        "trap": "Project 100 neuron labels to 440 rows",
+        "question": "Fix the code so it projects the 10x10 `neuron_lbl` map onto all 440 customers via `som.winner(x)` and returns the sorted customer cluster sizes (`Series` summing to 440).",
         "ordered": true,
-        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom minisom import MiniSom\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(clean[features]).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nweights = som.get_weights().reshape(-1, X_arr.shape[1])\nneuron_lbl = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(weights).reshape(10, 10)\npd.Series(neuron_lbl.ravel()).value_counts().sort_index()",
+        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom minisom import MiniSom\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(np.log1p(clean[features])).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nweights = som.get_weights().reshape(-1, X_arr.shape[1])\nneuron_lbl = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(weights).reshape(10, 10)\npd.Series(neuron_lbl.ravel()).value_counts().sort_index()",
         "hints": [
-          "`neuron_lbl.ravel()` has only 100 entries (the 10x10 map cells), not 649 students.",
-          "Map each student with `student_lbl = [neuron_lbl[som.winner(x)] for x in X_arr]` before calling `value_counts()`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom minisom import MiniSom\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(clean[features]).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nweights = som.get_weights().reshape(-1, X_arr.shape[1])\nneuron_lbl = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(weights).reshape(10, 10)\nstudent_lbl = [neuron_lbl[som.winner(x)] for x in X_arr]\npd.Series(student_lbl).value_counts().sort_index()"
+          "`neuron_lbl.ravel()` has only 100 entries (the 10x10 map cells), not 440 customers.",
+          "Map each customer with `customer_lbl = [neuron_lbl[som.winner(x)] for x in X_arr]` before calling `value_counts()`.",
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom minisom import MiniSom\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(np.log1p(clean[features])).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nweights = som.get_weights().reshape(-1, X_arr.shape[1])\nneuron_lbl = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(weights).reshape(10, 10)\ncustomer_lbl = [neuron_lbl[som.winner(x)] for x in X_arr]\npd.Series(customer_lbl).value_counts().sort_index()"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom minisom import MiniSom\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(clean[features]).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nweights = som.get_weights().reshape(-1, X_arr.shape[1])\nneuron_lbl = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(weights).reshape(10, 10)\nstudent_lbl = [neuron_lbl[som.winner(x)] for x in X_arr]\npd.Series(student_lbl).value_counts().sort_index()",
-        "why": "Confusing the 100 neuron labels with the 649 observation labels is the #1 Practical 5 mistake. Each student must inherit the cluster of its Best Matching Unit (`som.winner(x)`)."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom minisom import MiniSom\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(np.log1p(clean[features])).astype(np.float64)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nweights = som.get_weights().reshape(-1, X_arr.shape[1])\nneuron_lbl = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(weights).reshape(10, 10)\ncustomer_lbl = [neuron_lbl[som.winner(x)] for x in X_arr]\npd.Series(customer_lbl).value_counts().sort_index()",
+        "why": "Confusing the 100 neuron labels with the 440 observation labels is the #1 Practical 5 mistake. Each customer must inherit the cluster of its Best Matching Unit (`som.winner(x)`)."
       },
       {
         "kind": "task",
@@ -638,16 +638,16 @@
         "topic": "som-07",
         "title": "Compare two-stage SOM+KMeans with direct K-Means",
         "level": "exam",
-        "trap": "Use ARI on 649 student-level labels",
-        "question": "Compute `adjusted_rand_score` between direct `KMeans(n_clusters=3, n_init=10, random_state=42)` labels and two-stage `SOM(10x10)+KMeans(3)` student labels on `X_arr`, rounded to 3 decimals.",
+        "trap": "Use ARI on 440 customer-level labels",
+        "question": "Compute `adjusted_rand_score` between direct `KMeans(n_clusters=3, n_init=10, random_state=42)` labels and two-stage `SOM(10x10)+KMeans(3)` customer labels on `X_arr`, rounded to 3 decimals.",
         "ordered": false,
         "hints": [
-          "Compute both `km_lbl` (length 649) and `som_lbl = [neuron_lbl[som.winner(x)] for x in X_arr]` (length 649).",
+          "Compute both `km_lbl` (length 440) and `som_lbl = [neuron_lbl[som.winner(x)] for x in X_arr]` (length 440).",
           "Return `round(float(adjusted_rand_score(km_lbl, som_lbl)), 3)`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\nfrom minisom import MiniSom\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(clean[features]).astype(np.float64)\nkm_lbl = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_arr)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nweights = som.get_weights().reshape(-1, X_arr.shape[1])\nneuron_lbl = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(weights).reshape(10, 10)\nsom_lbl = [neuron_lbl[som.winner(x)] for x in X_arr]\nround(float(adjusted_rand_score(km_lbl, som_lbl)), 3)"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\nfrom minisom import MiniSom\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(np.log1p(clean[features])).astype(np.float64)\nkm_lbl = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_arr)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nweights = som.get_weights().reshape(-1, X_arr.shape[1])\nneuron_lbl = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(weights).reshape(10, 10)\nsom_lbl = [neuron_lbl[som.winner(x)] for x in X_arr]\nround(float(adjusted_rand_score(km_lbl, som_lbl)), 3)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\nfrom minisom import MiniSom\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(clean[features]).astype(np.float64)\nkm_lbl = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_arr)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nweights = som.get_weights().reshape(-1, X_arr.shape[1])\nneuron_lbl = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(weights).reshape(10, 10)\nsom_lbl = [neuron_lbl[som.winner(x)] for x in X_arr]\nround(float(adjusted_rand_score(km_lbl, som_lbl)), 3)",
-        "why": "ARI (`0.447`) confirms that clustering the 100 SOM prototypes recovers much of the same macro structure as direct K-Means while also giving you a 2D topological map."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\nfrom minisom import MiniSom\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_arr = MinMaxScaler().fit_transform(np.log1p(clean[features])).astype(np.float64)\nkm_lbl = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_arr)\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42)\nsom.pca_weights_init(X_arr)\nsom.train_batch(X_arr, 1000)\nweights = som.get_weights().reshape(-1, X_arr.shape[1])\nneuron_lbl = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(weights).reshape(10, 10)\nsom_lbl = [neuron_lbl[som.winner(x)] for x in X_arr]\nround(float(adjusted_rand_score(km_lbl, som_lbl)), 3)",
+        "why": "ARI (`0.854`) confirms that clustering the 100 SOM prototypes recovers most of the same structure as direct K-Means while also giving you a 2D topological map."
       }
     ]
   },
@@ -665,8 +665,8 @@
         "id": "dm-code-dbscan-ex1",
         "topic": "dbscan-02",
         "title": "Plot the sorted k-distance curve to choose eps",
-        "code": "import matplotlib.pyplot as plt\nfrom sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom sklearn.neighbors import NearestNeighbors                       # k-NN distance helper\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']  # 6 features\nclean = students.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_mm = MinMaxScaler().fit_transform(clean[features])                 # scale to [0, 1]\nmin_s = 2 * X_mm.shape[1]                                            # 2 * d = 12 rule of thumb\ndists = np.sort(NearestNeighbors(n_neighbors=min_s).fit(X_mm).kneighbors(X_mm)[0][:, -1])  # 12th NN dists\nfig, ax = plt.subplots(figsize=(7, 3.5))                             # create figure\nax.plot(dists); ax.axhline(0.35, color='red', linestyle='--')        # mark eps = 0.35 knee\nax.set_title('Sorted 12-NN distance curve'); plt.tight_layout()      # label and tidy",
-        "sees": "Sorted 12-NN distances rise smoothly with 75th percentile `0.357` and 90th percentile `0.481`, guiding `eps = 0.35`."
+        "code": "import matplotlib.pyplot as plt\nfrom sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom sklearn.neighbors import NearestNeighbors                       # k-NN distance helper\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 features\nclean = customers.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))                 # log, then scale to [0, 1]\nmin_s = 2 * X_mm.shape[1]                                            # 2 * d = 12 rule of thumb\ndists = np.sort(NearestNeighbors(n_neighbors=min_s).fit(X_mm).kneighbors(X_mm)[0][:, -1])  # 12th NN dists\nfig, ax = plt.subplots(figsize=(7, 3.5))                             # create figure\nax.plot(dists); ax.axhline(0.3, color='red', linestyle='--')        # mark eps = 0.3 knee\nax.set_title('Sorted 12-NN distance curve'); plt.tight_layout()      # label and tidy",
+        "sees": "Sorted 12-NN distances rise smoothly with 75th percentile `0.227` and 90th percentile `0.309`, guiding `eps = 0.3`."
       },
       {
         "kind": "task",
@@ -674,15 +674,15 @@
         "topic": "dbscan-02",
         "title": "Compute k-distance quantiles for min_samples = 12",
         "level": "basic",
-        "question": "On `MinMaxScaler`-scaled `features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']`, compute sorted `min_s = 12` nearest-neighbor distances (`NearestNeighbors(n_neighbors=12)`) and return a Series of quantiles `[0.5, 0.75, 0.9]` rounded to 3 decimals.",
+        "question": "On `MinMaxScaler`-scaled `features = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']`, compute sorted `min_s = 12` nearest-neighbor distances (`NearestNeighbors(n_neighbors=12)`) and return a Series of quantiles `[0.5, 0.75, 0.9]` rounded to 3 decimals.",
         "ordered": true,
         "hints": [
           "Fit `NearestNeighbors(n_neighbors=12).fit(X_mm)` and take `kneighbors(X_mm)[0][:, -1]`.",
           "Wrap in `pd.Series(dists).quantile([0.5, 0.75, 0.9]).round(3)`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.neighbors import NearestNeighbors\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\ndists = np.sort(NearestNeighbors(n_neighbors=12).fit(X_mm).kneighbors(X_mm)[0][:, -1])\npd.Series(dists).quantile([0.5, 0.75, 0.9]).round(3)"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.neighbors import NearestNeighbors\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\ndists = np.sort(NearestNeighbors(n_neighbors=12).fit(X_mm).kneighbors(X_mm)[0][:, -1])\npd.Series(dists).quantile([0.5, 0.75, 0.9]).round(3)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.neighbors import NearestNeighbors\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\ndists = np.sort(NearestNeighbors(n_neighbors=12).fit(X_mm).kneighbors(X_mm)[0][:, -1])\npd.Series(dists).quantile([0.5, 0.75, 0.9]).round(3)",
-        "why": "Checking the k-distance distribution anchors `eps` on the `[0, 1]^6` scale (`0.271`, `0.357`, `0.481`) instead of guessing blindly."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.neighbors import NearestNeighbors\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\ndists = np.sort(NearestNeighbors(n_neighbors=12).fit(X_mm).kneighbors(X_mm)[0][:, -1])\npd.Series(dists).quantile([0.5, 0.75, 0.9]).round(3)",
+        "why": "Checking the k-distance distribution anchors `eps` on the `[0, 1]^6` scale (`0.174`, `0.227`, `0.309`) instead of guessing blindly."
       },
       {
         "kind": "task",
@@ -690,28 +690,28 @@
         "topic": "dbscan-01",
         "title": "Fix invalid DBSCAN parameter and count noise points",
         "level": "basic",
-        "question": "Fix the broken `DBSCAN` call (`n_clusters` is invalid) to use `eps=0.35, min_samples=12` on `X_mm`, and return the integer count of noise points (`label == -1`).",
+        "question": "Fix the broken `DBSCAN` call (`n_clusters` is invalid) to use `eps=0.3, min_samples=12` on `X_mm`, and return the integer count of noise points (`label == -1`).",
         "ordered": false,
-        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import DBSCAN\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\ndb = DBSCAN(n_clusters=3, eps=0.35, min_samples=12).fit(X_mm)\nint((db.labels_ == -1).sum())",
+        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import DBSCAN\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\ndb = DBSCAN(n_clusters=3, eps=0.3, min_samples=12).fit(X_mm)\nint((db.labels_ == -1).sum())",
         "hints": [
           "DBSCAN discovers the number of clusters from density — it never accepts `n_clusters=`.",
-          "Remove `n_clusters=3` so the call is `DBSCAN(eps=0.35, min_samples=12).fit(X_mm)`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import DBSCAN\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\ndb = DBSCAN(eps=0.35, min_samples=12).fit(X_mm)\nint((db.labels_ == -1).sum())"
+          "Remove `n_clusters=3` so the call is `DBSCAN(eps=0.3, min_samples=12).fit(X_mm)`.",
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import DBSCAN\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\ndb = DBSCAN(eps=0.3, min_samples=12).fit(X_mm)\nint((db.labels_ == -1).sum())"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import DBSCAN\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\ndb = DBSCAN(eps=0.35, min_samples=12).fit(X_mm)\nint((db.labels_ == -1).sum())",
-        "why": "DBSCAN flags 79 of 649 students (`12.2%`) as `-1` noise and merges the remaining 570 into one connected cloud."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import DBSCAN\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\ndb = DBSCAN(eps=0.3, min_samples=12).fit(X_mm)\nint((db.labels_ == -1).sum())",
+        "why": "DBSCAN flags 17 of 440 customers (`3.9%`) as `-1` noise and merges the remaining 423 into one connected cloud."
       },
       {
         "kind": "task",
         "id": "dm-code-dbscan-03",
         "topic": "dbscan-02",
-        "title": "Explain why DBSCAN merges student data into one cluster",
+        "title": "Explain why DBSCAN merges customer data into one cluster",
         "level": "core",
-        "question": "Why does `DBSCAN(eps=0.35, min_samples=12)` put 570 students into a single cluster plus 79 noise points?",
+        "question": "Why does `DBSCAN(eps=0.3, min_samples=12)` put 423 customers into a single cluster plus 17 noise points?",
         "ordered": false,
         "choice": [
           {
-            "text": "Individual student habits form one continuous cloud without empty low-density gaps between groups",
+            "text": "Customer spending forms one continuous cloud without empty low-density gaps between groups",
             "right": true,
             "why": "DBSCAN chains density-reachable neighbors together; without sparse gaps separating islands, one giant component forms."
           },
@@ -721,7 +721,7 @@
             "why": "DBSCAN discovers any number of clusters when distinct dense islands are separated by low-density space (as in `make_moons`)."
           },
           {
-            "text": "MinMaxScaler removed all differences between students",
+            "text": "MinMaxScaler removed all differences between customers",
             "right": false,
             "why": "MinMaxScaler preserves relative ordering and distances within each feature; the lack of empty gaps is intrinsic to the data."
           },
@@ -733,11 +733,11 @@
         ],
         "hints": [
           "Recall Fork 4: what geometric property does DBSCAN need to separate two clusters?",
-          "Contrast a continuous cloud of student survey scores against two separated crescents.",
-          "Individual student habits form one continuous cloud without empty low-density gaps between groups."
+          "Contrast a continuous cloud of customer spending against two separated crescents.",
+          "Customer spending forms one continuous cloud without empty low-density gaps between groups."
         ],
         "solution": "",
-        "why": "Seeing DBSCAN merge continuous student data teaches algorithm-geometry fit: use K-Means/Ward/SOM to partition a continuous cloud, and DBSCAN when true density islands or outliers exist."
+        "why": "Seeing DBSCAN merge continuous customer data teaches algorithm-geometry fit: use K-Means/Ward/SOM to partition a continuous cloud, and DBSCAN when true density islands or outliers exist."
       },
       {
         "kind": "task",
@@ -745,15 +745,15 @@
         "topic": "dbscan-01",
         "title": "Summarize DBSCAN clusters and noise percentage",
         "level": "core",
-        "question": "Fit `DBSCAN(eps=0.35, min_samples=12)` on `MinMaxScaler`-scaled `clean[features]`. Return a Series indexed by `['n_clusters', 'n_noise', 'noise_pct']`, excluding `-1` from `n_clusters` and rounding `noise_pct` to 1 decimal.",
+        "question": "Fit `DBSCAN(eps=0.3, min_samples=12)` on `MinMaxScaler`-scaled `clean[features]`. Return a Series indexed by `['n_clusters', 'n_noise', 'noise_pct']`, excluding `-1` from `n_clusters` and rounding `noise_pct` to 1 decimal.",
         "ordered": true,
         "hints": [
           "Count real clusters with `len(set(db.labels_) - {-1})`.",
           "Compute `n_noise = int((db.labels_ == -1).sum())` and `noise_pct = round(n_noise / len(db.labels_) * 100, 1)`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import DBSCAN\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\ndb = DBSCAN(eps=0.35, min_samples=12).fit(X_mm)\nn_cl = len(set(db.labels_) - {-1})\nn_noise = int((db.labels_ == -1).sum())\npd.Series({'n_clusters': n_cl, 'n_noise': n_noise, 'noise_pct': round(n_noise / len(db.labels_) * 100, 1)})"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import DBSCAN\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\ndb = DBSCAN(eps=0.3, min_samples=12).fit(X_mm)\nn_cl = len(set(db.labels_) - {-1})\nn_noise = int((db.labels_ == -1).sum())\npd.Series({'n_clusters': n_cl, 'n_noise': n_noise, 'noise_pct': round(n_noise / len(db.labels_) * 100, 1)})"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import DBSCAN\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\ndb = DBSCAN(eps=0.35, min_samples=12).fit(X_mm)\nn_cl = len(set(db.labels_) - {-1})\nn_noise = int((db.labels_ == -1).sum())\npd.Series({'n_clusters': n_cl, 'n_noise': n_noise, 'noise_pct': round(n_noise / len(db.labels_) * 100, 1)})",
-        "why": "Always exclude `-1` when counting DBSCAN clusters (`n_clusters = 1`, not 2) and report `noise_pct` (`12.2%`) alongside it so you know how many records were left unclustered."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import DBSCAN\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\ndb = DBSCAN(eps=0.3, min_samples=12).fit(X_mm)\nn_cl = len(set(db.labels_) - {-1})\nn_noise = int((db.labels_ == -1).sum())\npd.Series({'n_clusters': n_cl, 'n_noise': n_noise, 'noise_pct': round(n_noise / len(db.labels_) * 100, 1)})",
+        "why": "Always exclude `-1` when counting DBSCAN clusters (`n_clusters = 1`, not 2) and report `noise_pct` (`3.9%`) alongside it so you know how many records were left unclustered."
       },
       {
         "kind": "example",
@@ -814,8 +814,8 @@
         "id": "dm-code-eval-ex1",
         "topic": "eval-01",
         "title": "Build a unified model comparison table",
-        "code": "from sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom sklearn.cluster import KMeans, AgglomerativeClustering, DBSCAN  # candidate models\nfrom sklearn.metrics import silhouette_score                         # internal validity metric\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']  # 6 features\nclean = students.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_mm = MinMaxScaler().fit_transform(clean[features])                 # scale to [0, 1]\ndef eval_sol(X, labels):                                             # helper excluding -1 noise\n    mask = labels != -1                                              # keep clustered points only\n    n_cl = len(set(labels[mask]))                                    # count real clusters\n    sil = round(float(silhouette_score(X[mask], labels[mask])), 3) if n_cl >= 2 else np.nan  # guard n_cl < 2\n    return {'clusters': n_cl, 'noise_pct': round(float((~mask).mean() * 100), 1), 'silhouette': sil}  # summary dict\nkm_l = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_mm)     # KMeans\nwd_l = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X_mm) # Ward\ndb_l = DBSCAN(eps=0.35, min_samples=12).fit_predict(X_mm)                      # DBSCAN\npd.DataFrame({'KMeans': eval_sol(X_mm, km_l), 'Ward': eval_sol(X_mm, wd_l), 'DBSCAN': eval_sol(X_mm, db_l)}).T  # table",
-        "sees": "K-Means leads with Silhouette `0.226` (3 clusters, 0% noise) over Ward (`0.163`) and DBSCAN (1 cluster, 12.2% noise, Silhouette `NaN`)."
+        "code": "from sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom sklearn.cluster import KMeans, AgglomerativeClustering, DBSCAN  # candidate models\nfrom sklearn.metrics import silhouette_score                         # internal validity metric\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 features\nclean = customers.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))                 # log, then scale to [0, 1]\ndef eval_sol(X, labels):                                             # helper excluding -1 noise\n    mask = labels != -1                                              # keep clustered points only\n    n_cl = len(set(labels[mask]))                                    # count real clusters\n    sil = round(float(silhouette_score(X[mask], labels[mask])), 3) if n_cl >= 2 else np.nan  # guard n_cl < 2\n    return {'clusters': n_cl, 'noise_pct': round(float((~mask).mean() * 100), 1), 'silhouette': sil}  # summary dict\nkm_l = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_mm)     # KMeans\nwd_l = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X_mm) # Ward\ndb_l = DBSCAN(eps=0.3, min_samples=12).fit_predict(X_mm)                      # DBSCAN\npd.DataFrame({'KMeans': eval_sol(X_mm, km_l), 'Ward': eval_sol(X_mm, wd_l), 'DBSCAN': eval_sol(X_mm, db_l)}).T  # table",
+        "sees": "K-Means leads with Silhouette `0.258` (3 clusters, 0% noise) over Ward (`0.189`); DBSCAN finds 1 cluster with 3.9% noise, so its Silhouette is `NaN`."
       },
       {
         "kind": "task",
@@ -823,15 +823,15 @@
         "topic": "eval-03",
         "title": "Compute Silhouette score for K-Means (k=3)",
         "level": "basic",
-        "question": "Compute `silhouette_score` on `MinMaxScaler`-scaled `features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']` for `KMeans(n_clusters=3, n_init=10, random_state=42)` and return the float rounded to 3 decimals.",
+        "question": "Compute `silhouette_score` on `MinMaxScaler`-scaled `features = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']` for `KMeans(n_clusters=3, n_init=10, random_state=42)` and return the float rounded to 3 decimals.",
         "ordered": false,
         "hints": [
           "Import `silhouette_score` from `sklearn.metrics`.",
           "Call `round(float(silhouette_score(X_mm, km.labels_)), 3)`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nround(float(silhouette_score(X_mm, km.labels_)), 3)"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nround(float(silhouette_score(X_mm, km.labels_)), 3)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nround(float(silhouette_score(X_mm, km.labels_)), 3)",
-        "why": "Silhouette (`0.226`) provides a single internal benchmark for comparing K-Means against Ward, SOM+K-Means, and DBSCAN on the exact same scaled feature matrix."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import silhouette_score\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X_mm)\nround(float(silhouette_score(X_mm, km.labels_)), 3)",
+        "why": "Silhouette (`0.258`) provides a single internal benchmark for comparing K-Means against Ward, SOM+K-Means, and DBSCAN on the exact same scaled feature matrix."
       },
       {
         "kind": "task",
@@ -839,41 +839,41 @@
         "topic": "eval-03",
         "title": "Fix Silhouette calculation on DBSCAN with noise",
         "level": "basic",
-        "question": "Fix the Silhouette evaluation of `DBSCAN(eps=0.30, min_samples=12)` so `-1` noise points are excluded before calling `silhouette_score`, returning the float rounded to 3 decimals.",
+        "question": "Fix the Silhouette evaluation of `DBSCAN(eps=0.14, min_samples=5)` (a tight setting that finds small groups) so `-1` noise points are excluded before calling `silhouette_score`, returning the float rounded to 3 decimals.",
         "ordered": false,
-        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import DBSCAN\nfrom sklearn.metrics import silhouette_score\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nlabels = DBSCAN(eps=0.30, min_samples=12).fit_predict(X_mm)\nround(float(silhouette_score(X_mm, labels)), 3)",
+        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import DBSCAN\nfrom sklearn.metrics import silhouette_score\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nlabels = DBSCAN(eps=0.14, min_samples=5).fit_predict(X_mm)\nround(float(silhouette_score(X_mm, labels)), 3)",
         "hints": [
           "Build a boolean mask `mask = labels != -1` to keep only clustered observations.",
           "Pass `X_mm[mask]` and `labels[mask]` to `silhouette_score`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import DBSCAN\nfrom sklearn.metrics import silhouette_score\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nlabels = DBSCAN(eps=0.30, min_samples=12).fit_predict(X_mm)\nmask = labels != -1\nround(float(silhouette_score(X_mm[mask], labels[mask])), 3)"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import DBSCAN\nfrom sklearn.metrics import silhouette_score\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nlabels = DBSCAN(eps=0.14, min_samples=5).fit_predict(X_mm)\nmask = labels != -1\nround(float(silhouette_score(X_mm[mask], labels[mask])), 3)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import DBSCAN\nfrom sklearn.metrics import silhouette_score\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nlabels = DBSCAN(eps=0.30, min_samples=12).fit_predict(X_mm)\nmask = labels != -1\nround(float(silhouette_score(X_mm[mask], labels[mask])), 3)",
-        "why": "Including `-1` noise treats scattered outliers as a fake cluster and severely drags down Silhouette. Filtering with `mask = labels != -1` evaluates only the actual discovered clusters."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import DBSCAN\nfrom sklearn.metrics import silhouette_score\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nlabels = DBSCAN(eps=0.14, min_samples=5).fit_predict(X_mm)\nmask = labels != -1\nround(float(silhouette_score(X_mm[mask], labels[mask])), 3)",
+        "why": "Including `-1` noise treats scattered outliers as a fake cluster and drags down Silhouette. Filtering with `mask = labels != -1` evaluates only the 3 discovered clusters (`0.251`); this setting leaves 146 of 440 customers as noise, so the number says little about them."
       },
       {
         "kind": "note",
         "topic": "Profiling and naming segments on unscaled data",
-        "text": "Fit models on `X_mm`, then attach the winning labels to unscaled `clean` so segment means stay in real human units (`G3` out of 20, `absences` in days). Dividing each cluster's mean by the overall dataset mean gives a relative index (`rel_idx`, where `1.0` = average) for objective segment naming."
+        "text": "Fit models on `X_mm`, then attach the winning labels to unscaled `clean` so segment means stay in real units (monetary units of yearly spend). Dividing each cluster's mean by the overall dataset mean gives a relative index (`rel_idx`, where `1.0` = average) for objective segment naming."
       },
       {
         "kind": "example",
         "id": "dm-code-eval-ex2",
-        "topic": "eval-01",
-        "title": "Compute unscaled profiles, relative index, and a 3-panel summary",
-        "code": "import matplotlib.pyplot as plt\nimport seaborn as sns\nfrom sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom sklearn.cluster import KMeans                                   # winning model\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']  # 6 features\nclean = students.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_mm = MinMaxScaler().fit_transform(clean[features])                 # scale to [0, 1]\nclean['label_km'] = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_mm)  # attach labels\nprof = clean.groupby('label_km')[features].mean().round(2)           # unscaled segment means\nrel_idx = (clean.groupby('label_km')[features].mean() / clean[features].mean()).round(2) # relative index\nfig, ax = plt.subplots(1, 2, figsize=(10, 3.5))                      # 2-panel executive view\nsns.heatmap(rel_idx, annot=True, cmap='RdYlGn', center=1.0, ax=ax[0]) # centered at 1.0 = average\nsns.boxplot(data=clean, x='label_km', y='G3', ax=ax[1])              # grade spread by segment\nplt.tight_layout()                                                   # tidy layout",
-        "sees": "Cluster 1 (`studytime` 1.69x, `G3` 1.12x) = High-Study Achievers; Cluster 0 (`Walc` 0.67x, `G3` 1.01x) = Steady Low-Alcohol Core; Cluster 2 (`Walc` 1.62x, `failures` 1.39x, `absences` 1.26x) = High-Social / At-Risk."
+        "topic": "clust-07",
+        "title": "Compute unscaled profiles, relative index, and a 2-panel summary",
+        "code": "import matplotlib.pyplot as plt\nimport seaborn as sns\nfrom sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom sklearn.cluster import KMeans                                   # winning model\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 features\nclean = customers.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))                 # log, then scale to [0, 1]\nclean['label_km'] = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_mm)  # attach labels\nprof = clean.groupby('label_km')[features].mean().round(2)           # unscaled segment means\nrel_idx = (clean.groupby('label_km')[features].mean() / clean[features].mean()).round(2) # relative index\nfig, ax = plt.subplots(1, 2, figsize=(10, 3.5))                      # 2-panel executive view\nsns.heatmap(rel_idx, annot=True, cmap='RdYlGn', center=1.0, ax=ax[0]) # centered at 1.0 = average\nsns.boxplot(data=clean, x='label_km', y='Grocery', ax=ax[1])              # Grocery spend by segment\nplt.tight_layout()                                                   # tidy layout",
+        "sees": "Cluster 2 (every column 1.35x to 1.90x) = Big all-round buyers; Cluster 1 (`Fresh` 1.03x, `Frozen` 1.09x, the rest 0.14x to 0.63x) = Fresh and frozen restockers; Cluster 0 (`Detergents_Paper` 1.97x, `Grocery` 1.60x, `Milk` 1.19x) = Shelf and cleaning buyers."
       },
       {
         "kind": "task",
         "id": "dm-code-eval-03",
-        "topic": "eval-01",
+        "topic": "clust-07",
         "title": "Pick why profiles use unscaled data",
         "level": "core",
         "question": "After fitting K-Means on `X_mm`, why do we compute segment profiles on unscaled `clean` instead of `X_mm`?",
         "ordered": false,
         "choice": [
           {
-            "text": "Original units (e.g., G3 = 13.35/20, absences = 2.53 days) are directly interpretable to educators and stakeholders",
+            "text": "Original units (e.g., Grocery = 12,704 against 2,699 monetary units) are directly interpretable to account managers and stakeholders",
             "right": true,
             "why": "Scaled `[0, 1]` numbers are essential for fair distance computation, but real units are essential for human interpretation and action."
           },
@@ -894,9 +894,9 @@
           }
         ],
         "hints": [
-          "Compare saying 'Cluster 1 averages G3 = 13.35/20' vs. 'Cluster 1 averages G3 = 0.703'.",
+          "Compare saying 'Cluster 1 averages Grocery = 13.35/20' vs. 'Cluster 1 averages Grocery = 0.703'.",
           "Think about who reads the final segment profile table.",
-          "Original units (e.g., G3 = 13.35/20, absences = 2.53 days) are directly interpretable to educators and stakeholders."
+          "Original units (e.g., Grocery = 12,704 against 2,699 monetary units) are directly interpretable to account managers and stakeholders."
         ],
         "solution": "",
         "why": "Maintaining `clean` (human units) alongside `X_mm` (model space) is the core invariant of the entire clustering workflow: fit on scaled data, profile and name on unscaled data."
@@ -904,41 +904,41 @@
       {
         "kind": "task",
         "id": "dm-code-eval-04",
-        "topic": "eval-01",
+        "topic": "clust-07",
         "title": "Compare K-Means and Ward in one table",
         "level": "core",
-        "question": "On `MinMaxScaler`-scaled `features = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']`, compare `KMeans(n_clusters=3, n_init=10, random_state=42)` and `AgglomerativeClustering(n_clusters=3, linkage='ward')`. Return a DataFrame with index `['KMeans', 'Ward']` and columns `['clusters', 'silhouette']` (`silhouette` rounded to 3 decimals).",
+        "question": "On `MinMaxScaler`-scaled `features = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']`, compare `KMeans(n_clusters=3, n_init=10, random_state=42)` and `AgglomerativeClustering(n_clusters=3, linkage='ward')`. Return a DataFrame with index `['KMeans', 'Ward']` and columns `['clusters', 'silhouette']` (`silhouette` rounded to 3 decimals).",
         "ordered": true,
         "hints": [
           "Fit both models on `X_mm` and compute `silhouette_score(X_mm, labels)` for each.",
           "Build `pd.DataFrame({'clusters': [3, 3], 'silhouette': [...]}, index=['KMeans', 'Ward'])`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans, AgglomerativeClustering\nfrom sklearn.metrics import silhouette_score\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm_l = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_mm)\nwd_l = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X_mm)\npd.DataFrame({'clusters': [len(set(km_l)), len(set(wd_l))], 'silhouette': [round(float(silhouette_score(X_mm, km_l)), 3), round(float(silhouette_score(X_mm, wd_l)), 3)]}, index=['KMeans', 'Ward'])"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans, AgglomerativeClustering\nfrom sklearn.metrics import silhouette_score\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm_l = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_mm)\nwd_l = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X_mm)\npd.DataFrame({'clusters': [len(set(km_l)), len(set(wd_l))], 'silhouette': [round(float(silhouette_score(X_mm, km_l)), 3), round(float(silhouette_score(X_mm, wd_l)), 3)]}, index=['KMeans', 'Ward'])"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans, AgglomerativeClustering\nfrom sklearn.metrics import silhouette_score\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nkm_l = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_mm)\nwd_l = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X_mm)\npd.DataFrame({'clusters': [len(set(km_l)), len(set(wd_l))], 'silhouette': [round(float(silhouette_score(X_mm, km_l)), 3), round(float(silhouette_score(X_mm, wd_l)), 3)]}, index=['KMeans', 'Ward'])",
-        "why": "Evaluating every candidate with the same metric on the same scaled matrix gives an objective rationale for picking K-Means (`0.226`) over Ward (`0.163`) as the winning partition."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans, AgglomerativeClustering\nfrom sklearn.metrics import silhouette_score\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nkm_l = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_mm)\nwd_l = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X_mm)\npd.DataFrame({'clusters': [len(set(km_l)), len(set(wd_l))], 'silhouette': [round(float(silhouette_score(X_mm, km_l)), 3), round(float(silhouette_score(X_mm, wd_l)), 3)]}, index=['KMeans', 'Ward'])",
+        "why": "Evaluating every candidate with the same metric on the same scaled matrix gives an objective rationale for picking K-Means (`0.258`) over Ward (`0.189`) as the winning partition."
       },
       {
         "kind": "task",
         "id": "dm-code-eval-05",
-        "topic": "eval-01",
-        "title": "Fix profiling on scaled instead of unscaled grades",
+        "topic": "clust-07",
+        "title": "Fix profiling on scaled instead of unscaled spend",
         "level": "exam",
         "trap": "Never profile segments on scaled data",
-        "question": "Fix the snippet so it attaches `KMeans(k=3)` labels to unscaled `clean` (not `X_df`) and returns the mean unscaled `G3` per cluster (Series rounded to 2 decimals, sorted by cluster ID).",
+        "question": "Fix the snippet so it attaches `KMeans(k=3)` labels to unscaled `clean` (not `X_df`) and returns the mean unscaled `Grocery` per cluster (Series rounded to 2 decimals, sorted by cluster ID).",
         "ordered": true,
-        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_df = pd.DataFrame(MinMaxScaler().fit_transform(clean[features]), columns=features, index=clean.index)\nlabels = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_df)\nX_df['label_km'] = labels\nX_df.groupby('label_km')['G3'].mean().round(2)",
+        "start": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_df = pd.DataFrame(MinMaxScaler().fit_transform(np.log1p(clean[features])), columns=features, index=clean.index)\nlabels = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_df)\nX_df['label_km'] = labels\nX_df.groupby('label_km')['Grocery'].mean().round(2)",
         "hints": [
-          "The last two lines attach `labels` to `X_df` (which is scaled to `[0, 1]`), producing grades like `0.63` instead of `12.02`.",
+          "The last two lines attach `labels` to `X_df` (which is scaled to `[0, 1]`), producing fractions like `0.78` instead of `12,704.40`.",
           "Attach `labels` to `clean['label_km']` and group `clean` instead of `X_df`.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_df = pd.DataFrame(MinMaxScaler().fit_transform(clean[features]), columns=features, index=clean.index)\nlabels = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_df)\nclean['label_km'] = labels\nclean.groupby('label_km')['G3'].mean().round(2)"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_df = pd.DataFrame(MinMaxScaler().fit_transform(np.log1p(clean[features])), columns=features, index=clean.index)\nlabels = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_df)\nclean['label_km'] = labels\nclean.groupby('label_km')['Grocery'].mean().round(2)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_df = pd.DataFrame(MinMaxScaler().fit_transform(clean[features]), columns=features, index=clean.index)\nlabels = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_df)\nclean['label_km'] = labels\nclean.groupby('label_km')['G3'].mean().round(2)",
-        "why": "Attaching labels to unscaled `clean` immediately shows real grade differences across segments (`12.02`, `13.35`, `10.97` out of 20) instead of opaque `[0, 1]` fractions."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_df = pd.DataFrame(MinMaxScaler().fit_transform(np.log1p(clean[features])), columns=features, index=clean.index)\nlabels = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_df)\nclean['label_km'] = labels\nclean.groupby('label_km')['Grocery'].mean().round(2)",
+        "why": "Attaching labels to unscaled `clean` immediately shows real spend differences across segments (`12,704.40`, `2,698.52`, `13,586.21` monetary units of `Grocery`) instead of opaque `[0, 1]` fractions."
       },
       {
         "kind": "task",
         "id": "dm-code-eval-06",
-        "topic": "eval-01",
+        "topic": "clust-07",
         "title": "Compute the relative index table for segment naming",
         "level": "exam",
         "trap": "Relative index = cluster mean / overall",
@@ -947,10 +947,10 @@
         "hints": [
           "Compute `clean.groupby('label_km')[features].mean()` and divide by `clean[features].mean()`.",
           "Round the resulting 3x6 DataFrame to 2 decimal places.",
-          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nclean['label_km'] = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_mm)\n(clean.groupby('label_km')[features].mean() / clean[features].mean()).round(2)"
+          "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nclean['label_km'] = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_mm)\n(clean.groupby('label_km')[features].mean() / clean[features].mean()).round(2)"
         ],
-        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['studytime', 'failures', 'absences', 'goout', 'Walc', 'G3']\nclean = students.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(clean[features])\nclean['label_km'] = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_mm)\n(clean.groupby('label_km')[features].mean() / clean[features].mean()).round(2)",
-        "why": "Values above `1.0` are above average and values below `1.0` are below average — making objective segment naming immediate: Cluster 0 = Steady Low-Alcohol Core, Cluster 1 = High-Study Achievers (`1.69x` studytime), Cluster 2 = High-Social / At-Risk (`1.62x` weekend alcohol, `1.39x` failures)."
+        "solution": "from sklearn.preprocessing import MinMaxScaler\nfrom sklearn.cluster import KMeans\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\nclean = customers.drop_duplicates().copy()\nclean[features] = clean[features].fillna(clean[features].median())\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))\nclean['label_km'] = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_mm)\n(clean.groupby('label_km')[features].mean() / clean[features].mean()).round(2)",
+        "why": "Values above `1.0` are above average and values below `1.0` are below average, so naming is immediate: Cluster 0 = Shelf and cleaning buyers (`1.97x` Detergents_Paper), Cluster 1 = Fresh and frozen restockers (`1.03x` Fresh, `1.09x` Frozen), Cluster 2 = Big all-round buyers (above `1.3x` on every column)."
       }
     ]
   }

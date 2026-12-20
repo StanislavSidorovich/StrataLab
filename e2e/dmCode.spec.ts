@@ -1,5 +1,5 @@
 // The Code tab of the Data Mining course page, on the production build, with the real chapters (src/data/dmCode):
-// no tab for a chapter without tasks, the tab and its address, the students table read from the site, Check on a
+// no tab for a chapter without tasks, the tab and its address, the customers table read from the site, Check on a
 // written and on a broken-to-fix task, progress after a reload, every chapter run by the browser's Python (MiniSom
 // and DBSCAN too), Open in Lab and a phone. Needs public/pyodide. SHOTS=<folder> keeps screenshots.
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
@@ -152,7 +152,7 @@ test('Open in Lab: the example becomes a Python tab that reads the table itself'
   await expect(page.getByTestId('course-page')).toHaveCount(0)
   await expect(page.locator('.cm-content').first()).toContainText('pd.read_csv(open_url(')
   await page.locator('button.btn-run', { hasText: 'Run all' }).click()
-  await expect(page.getByRole('cell', { name: 'GP' }).first()).toBeVisible({ timeout: 170_000 })
+  await expect(page.getByRole('cell', { name: 'Retail' }).first()).toBeVisible({ timeout: 170_000 })
   done()
 })
 

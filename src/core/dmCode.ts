@@ -4,11 +4,11 @@
 import type { PracticeBlock, PracticeLevel, PracticeSection, PracticeTaskCell } from '../data/practiceBook'
 import type { ChoiceOption } from './examPrep'
 
-/** The table every cell of the tab has ready, and the file it is read from (a public path: keep it stable). */
-export const DM_TABLE = 'students'
-export const DM_TABLE_URL = 'datasets/dm/student_por_study.csv'
+/** The table every cell of the tab has ready, and the file it is read from (a public path: keep it stable). It is the Whole project's raw table (one file, made by scripts/dm-customers-raw.py): 2 duplicate rows, "?" and gaps, as the prep cells need. */
+export const DM_TABLE = 'customers'
+export const DM_TABLE_URL = 'datasets/dm/project/customers_raw.csv'
 /** its columns, shown under the tab (tests/dmCode.test.ts holds them to the file) */
-export const DM_COLUMNS = ['school', 'sex', 'age', 'address', 'famsize', 'Pstatus', 'Medu', 'Fedu', 'Mjob', 'Fjob', 'reason', 'guardian', 'traveltime', 'studytime', 'failures', 'schoolsup', 'famsup', 'paid', 'activities', 'nursery', 'higher', 'internet', 'romantic', 'famrel', 'freetime', 'goout', 'Dalc', 'Walc', 'health', 'absences', 'G1', 'G2', 'G3']
+export const DM_COLUMNS = ['Channel', 'Region', 'Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']
 export const DM_CODE_LABEL = 'Hands-on: how it is done in Python (not asked on the exam)'
 
 interface RawChoice {

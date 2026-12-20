@@ -3,12 +3,13 @@
 // page's worker). `DMCODE_FILE=<batch.json>` checks a batch that is not in the folder yet, together with what is
 // (scripts/dm-code.mjs). The run is skipped without public/pyodide (`npm run python-packages`).
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { basename, dirname, join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Table } from 'apache-arrow'
 import { loadPyodide, type PyodideInterface } from 'pyodide'
 import { compareResults } from '../src/core/check'
 import { DM_COLUMNS, DM_TABLE, DM_TABLE_URL, readCodeBook, type DmCodeFile } from '../src/core/dmCode'
+import { PROJECT_RAW, PROJECT_TABLES } from '../src/core/dmProject'
 import { resultRows } from '../src/db/export'
 import { arrowFromFrame } from '../src/python/columns'
 import type { CellResult } from '../src/python/pythonWorker'
@@ -22,15 +23,19 @@ const read = (path: string, name = basename(path)): DmCodeFile => ({ name, chapt
 // a batch being checked replaces the file of its name
 const own = readdirSync(DIR).filter((f) => f.endsWith('.json') && f !== (extra && basename(extra)))
 const files = [...own.map((f) => read(join(DIR, f))), ...(extra ? [read(extra)] : [])]
-const tableFile = [extra && join(dirname(extra), 'student_por_study.csv'), join('public', DM_TABLE_URL)].find((p) => p && existsSync(p)) as string | undefined
+const tableFile = join('public', DM_TABLE_URL)
 
 describe('DM Code tab: reading the files', () => {
   const note = { kind: 'note', text: 'A sentence.' }
   const task = { kind: 'task', id: 'a-1', title: 'T', level: 'basic', question: 'Q', ordered: false, hints: ['h'], solution: '1' }
   const one = (blocks: unknown[], chapter = 'vis') => readCodeBook([{ name: 'x.json', chapters: [{ chapter, title: 'C', blocks }] }], order)
 
-  it.skipIf(!tableFile)('names the columns of the table', () => {
-    expect(readFileSync(tableFile!, 'utf8').split(/\r?\n/)[0].split(',')).toEqual(DM_COLUMNS)
+  it('names the columns of the table', () => {
+    expect(readFileSync(tableFile, 'utf8').split(/\r?\n/)[0].split(',')).toEqual(DM_COLUMNS)
+  })
+  it('reads the Whole project\'s raw table: one file, one name', () => {
+    expect(DM_TABLE).toBe(PROJECT_RAW)
+    expect(DM_TABLE_URL).toBe(PROJECT_TABLES.find((t) => t.name === PROJECT_RAW)!.path)
   })
   it('has no errors in the files of the folder', () => {
     expect(readCodeBook(files, order).errors).toEqual([])

@@ -168,7 +168,7 @@ export function DmCodeView({ sections, section, t, tabs, address, nextChapter, o
       )}
       <details className="dc-columns">
         <summary>
-          Table <code>{DM_TABLE}</code>: one row per student
+          Table <code>{DM_TABLE}</code>: one row per customer (UCI Wholesale customers: yearly spend on six kinds of goods)
         </summary>
         <p>{DM_COLUMNS.join(', ')}</p>
       </details>
