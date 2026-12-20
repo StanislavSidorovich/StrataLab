@@ -206,7 +206,8 @@
   <a href="#mock"><b>3b</b>Mock exam</a>
   <a href="#trust"><b>4</b>Can you trust it</a>
   <a href="#dm"><b>5</b>Second course</a>
-  <a href="#verify-dm"><b>5b</b>Verify the bank</a>
+  <a href="#verify-dm"><b>5b</b>Verify the DM bank</a>
+  <a href="#verify-dbms"><b>5c</b>Verify the DBMS bank</a>
   <a href="#next">Next</a>
 </nav>
 
@@ -359,6 +360,25 @@
     </div>
   </section>
 
+  <section id="verify-dbms" class="step">
+    <h2><span class="num">5c</span>Verify the DBMS bank yourself</h2>
+    <p>The DBMS answers are T-SQL, so the honest check is to run them on a real SQL Server. One script does that on your own server and reports PASS or FAIL for every question. It reads nothing of yours.</p>
+    <div class="stats" aria-label="What was checked">
+      <div class="stat ok"><b>127 / 127</b><span>SQL answers pass on SQL Server (of 151 questions in the DBMS banks)</span></div>
+      <div class="stat"><b>24</b><span>skipped: no SQL to run (an essay, a model to draw, a definition), each with its reason</span></div>
+      <div class="stat"><b>~1 min</b><span>to run, one click</span></div>
+    </div>
+    <p><b>How to run it.</b> Download <code>dbms-check.sql</code>, open it in SQL Server Management Studio (SSMS), connect to SQL Server 2019 or newer and press <i>F5</i>. In the Messages tab the last line reads <code>RESULT: PASS 127 / FAIL 0 / SKIP 24</code>.</p>
+    <p><b>What it touches.</b> It creates its own scratch database <code>dbms_check</code>, works only inside it and drops it at the end. It needs the right to create a database. On an older server, or without that right, it stops at the start and changes nothing.</p>
+    <div class="try-push">
+      <div class="try-row">
+        <a class="try" href="dbms-check.sql" download="dbms-check.sql">Download dbms-check.sql</a>
+        <a class="try" href="../#mock=dbms">Try the mock exam</a>
+        <a class="try" href="../tour/">See the tour</a>
+      </div>
+    </div>
+  </section>
+
   <section id="next" class="step soon">
     <div><span class="tag">Direction · not built yet</span></div>
     <h2 style="margin-top:10px">Lesson mode, class by class</h2>
@@ -380,6 +400,13 @@
   <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close">&times;</button>
   <img id="lightbox-img" alt="">
 </div>
+<script>
+// A link like #verify-dbms: lazy pictures above the block change the layout after the browser scrolled, so scroll again once all is loaded
+addEventListener('load', () => {
+  const el = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)))
+  if (el) el.scrollIntoView({ behavior: 'instant' })
+})
+</script>
 <script>
 (() => {
   const key = 'quaera.teachers.scale';

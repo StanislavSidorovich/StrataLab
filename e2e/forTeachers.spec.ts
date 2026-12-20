@@ -23,6 +23,12 @@ const OPENS: Record<string, string | null> = {
   '../#course=dm': 'text=Study cards and self-check questions',
   '../#course=dm&gen=scaling&seed=7': 'text=z-score and min-max scaling',
   '../#mock=dm': 'mock-exam',
+  // the verify blocks (5b, 5c): downloads and outside pages, only listed, not opened here
+  'https://colab.research.google.com/github/StanislavSidorovich/StrataLab/blob/main/notebooks/dm-bank-check.ipynb': null,
+  'dm-bank-answers.csv': null,
+  'dbms-check.sql': null,
+  '../tour/': null,
+  '../tour/#chapter=4': null,
 }
 
 async function load(page: Page) {
@@ -90,8 +96,8 @@ test('loads with its pictures and every Try it link opens its page', async ({ pa
   await expect(page.locator('#lightbox')).not.toHaveClass(/open/)
 
   const hrefs = await page.locator('a.try').evaluateAll((l) => l.map((a) => a.getAttribute('href')!))
-  expect([...hrefs].sort()).toEqual(Object.keys(OPENS).sort())
-  for (const href of hrefs) {
+  expect([...new Set(hrefs)].sort()).toEqual(Object.keys(OPENS).sort())
+  for (const href of new Set(hrefs)) {
     const id = OPENS[href]
     if (!id) continue
     await page.goto('about:blank')
