@@ -415,7 +415,7 @@ ORDER BY p.loans DESC, m.full_name;`,
       choice: [
         { text: 'Only 4', why: 'The trigger does run once, for your INSERT.' },
         { text: '4 and 3', right: true, why: "The trigger runs for your INSERT and adds 3; its own INSERT does not fire it." },
-        { text: '4, 3, 2 and 1', why: 'That is with `ALTER DATABASE … SET RECURSIVE_TRIGGERS ON`: the trigger fires itself until its WHERE finds no row.' },
+        { text: '4, 3, 2 and 1', why: 'That is with `ALTER DATABASE … SET RECURSIVE_TRIGGERS ON`: the trigger fires itself again and again. The WHERE alone does not end it (an AFTER trigger also fires for an INSERT that adds no row: Msg 217 at level 32); it needs `IF @@ROWCOUNT = 0 RETURN;`.' },
         { text: 'An error: a trigger may not change its own table', why: 'It may. What it cannot do by default is fire itself again.' },
       ],
       why: 'With RECURSIVE_TRIGGERS ON the chain goes on until the trigger stops it, at most 32 levels. An AFTER trigger runs even when its statement inserted nothing, so a recursive one starts with `IF @@ROWCOUNT = 0 RETURN;`. The last task of this section turns it on.',
