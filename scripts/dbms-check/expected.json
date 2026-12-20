@@ -1,0 +1,602 @@
+{
+ "dbms-select-null-001#opt1": {
+  "errors": "",
+  "cols": 2,
+  "rows": "Bruno Dias | Porto¶Eva Moreira | Braga¶Filipe Rocha | Porto¶Hugo Matos | Coimbra¶João Faria | Faro",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-select-null-001#opt2*": {
+  "errors": "",
+  "cols": 2,
+  "rows": "Bruno Dias | Porto¶David Silva | NULL¶Eva Moreira | Braga¶Filipe Rocha | Porto¶Hugo Matos | Coimbra¶Irene Lopes | NULL¶João Faria | Faro",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-select-null-001#opt3": {
+  "errors": "",
+  "cols": 2,
+  "rows": "Bruno Dias | Porto¶Eva Moreira | Braga¶Filipe Rocha | Porto¶Hugo Matos | Coimbra¶João Faria | Faro",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-select-null-001#opt4": {
+  "errors": "",
+  "cols": 2,
+  "rows": "Bruno Dias | Porto¶Eva Moreira | Braga¶Filipe Rocha | Porto¶Hugo Matos | Coimbra¶João Faria | Faro",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-select-null-002#opt1*": {
+  "errors": "",
+  "cols": 1,
+  "rows": "David Silva¶Filipe Rocha¶Irene Lopes¶João Faria¶Kátia Reis",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-select-null-002#opt2": {
+  "errors": "",
+  "cols": 1,
+  "rows": "Eva Moreira¶Hugo Matos¶João Faria¶Rita Alves",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-select-null-002#opt3": {
+  "errors": "",
+  "cols": 1,
+  "rows": "",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-select-null-002#opt4": {
+  "errors": "",
+  "cols": 1,
+  "rows": "",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-joins-001#opt1": {
+  "errors": "",
+  "cols": 2,
+  "rows": "Bruno Dias | 18¶Bruno Dias | 23¶Carla Nunes | 19¶Gabriela Pinto | 20¶Hugo Matos | 17¶Rita Alves | 21",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-joins-001#opt2": {
+  "errors": "",
+  "cols": 2,
+  "rows": "Bruno Dias | 18¶Bruno Dias | 23¶Carla Nunes | 19¶Gabriela Pinto | 20¶Hugo Matos | 17¶João Faria | NULL¶Kátia Reis | NULL¶Rita Alves | 21",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-joins-001#opt3": {
+  "errors": "",
+  "cols": 2,
+  "rows": "Bruno Dias | 18¶Bruno Dias | 23¶Carla Nunes | 19¶Gabriela Pinto | 20¶Hugo Matos | 17¶Rita Alves | 21",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-joins-001#opt4*": {
+  "errors": "",
+  "cols": 2,
+  "rows": "Bruno Dias | 18¶Bruno Dias | 23¶Carla Nunes | 19¶David Silva | NULL¶Eva Moreira | NULL¶Filipe Rocha | NULL¶Gabriela Pinto | 20¶Hugo Matos | 17¶Irene Lopes | NULL¶João Faria | NULL¶Kátia Reis | NULL¶Rita Alves | 21",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-subqueries-001#opt1": {
+  "errors": "",
+  "cols": 1,
+  "rows": "Bruno Dias¶Carla Nunes¶David Silva¶Eva Moreira¶Filipe Rocha¶Gabriela Pinto¶Hugo Matos¶Irene Lopes¶Rita Alves",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-subqueries-001#opt2": {
+  "errors": "",
+  "cols": 1,
+  "rows": "Bruno Dias¶Carla Nunes¶David Silva¶Eva Moreira¶Filipe Rocha¶Gabriela Pinto¶Hugo Matos¶Irene Lopes¶Rita Alves",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-subqueries-001#opt3*": {
+  "errors": "",
+  "cols": 1,
+  "rows": "Bruno Dias¶Bruno Dias¶Bruno Dias¶Bruno Dias¶Carla Nunes¶Carla Nunes¶Carla Nunes¶David Silva¶David Silva¶Eva Moreira¶Eva Moreira¶Filipe Rocha¶Filipe Rocha¶Gabriela Pinto¶Gabriela Pinto¶Hugo Matos¶Hugo Matos¶Irene Lopes¶Irene Lopes¶Rita Alves¶Rita Alves¶Rita Alves¶Rita Alves",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-subqueries-001#opt4": {
+  "errors": "",
+  "cols": 1,
+  "rows": "Bruno Dias¶Carla Nunes¶David Silva¶Eva Moreira¶Filipe Rocha¶Gabriela Pinto¶Hugo Matos¶Irene Lopes¶Rita Alves",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-subqueries-002#opt1": {
+  "errors": "",
+  "cols": 2,
+  "rows": "1 | 4",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-subqueries-002#opt2*": {
+  "errors": "",
+  "cols": 2,
+  "rows": "1 | 4¶2 | 4",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-subqueries-002#opt3": {
+  "errors": "",
+  "cols": 2,
+  "rows": "2 | 4¶1 | 4",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-subqueries-002#opt4": {
+  "errors": "",
+  "cols": 2,
+  "rows": "NULL | 1",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-change-002#opt1": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-change-002#opt2": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-change-002#opt3*": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=9 loans=24 reviews=15 log=0"
+ },
+ "dbms-change-002#opt4": {
+  "errors": "547",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-constraints-001#opt1": {
+  "errors": "547",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-constraints-001#opt2*": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=16 log=0"
+ },
+ "dbms-constraints-001#opt3": {
+  "errors": "2627",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-constraints-001#opt4": {
+  "errors": "547",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-constraints-003#opt1": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=25 reviews=15 log=0"
+ },
+ "dbms-constraints-003#opt2": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=25 reviews=15 log=0"
+ },
+ "dbms-constraints-003#opt3": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=25 reviews=15 log=0"
+ },
+ "dbms-constraints-003#opt4*": {
+  "errors": "547",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-constraints-005#opt1": {
+  "errors": "547",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-constraints-005#opt2*": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=7 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-constraints-005#opt3": {
+  "errors": "547",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-constraints-005#opt4": {
+  "errors": "547",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-procedures-003#stem1": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-triggers-views-001#stem1": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l09-004#opt1": {
+  "errors": "",
+  "cols": 1,
+  "rows": "NULL¶Crime¶Crime¶History¶History¶History¶Nature¶Nature¶Novel¶Novel¶Novel¶Novel¶Novel¶Tech¶Tech",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l09-004#opt2": {
+  "errors": "",
+  "cols": 1,
+  "rows": "NULL¶Crime¶History¶Nature¶Novel¶Tech",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l09-004#opt3": {
+  "errors": "",
+  "cols": 1,
+  "rows": "",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l09-004#opt4*": {
+  "errors": "",
+  "cols": 1,
+  "rows": "Crime¶History¶Nature¶Novel¶Tech",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l09-017#opt1*": {
+  "errors": "",
+  "cols": 1,
+  "rows": "1",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l09-017#opt2": {
+  "errors": "",
+  "cols": 1,
+  "rows": "",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l09-017#opt3": {
+  "errors": "",
+  "cols": 1,
+  "rows": "1¶4¶6",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l09-017#opt4": {
+  "errors": "",
+  "cols": 1,
+  "rows": "1¶1¶4¶6",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l09-020#opt1": {
+  "errors": "",
+  "cols": 1,
+  "rows": "1¶11¶13¶16¶2¶3¶5¶6¶7¶9",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l09-020#opt2": {
+  "errors": "",
+  "cols": 1,
+  "rows": "1¶10¶11¶12¶13¶15¶16¶2¶3¶5¶6¶7¶8¶9",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l09-020#opt3*": {
+  "errors": "",
+  "cols": 1,
+  "rows": "10¶12¶15¶8",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l09-020#opt4": {
+  "errors": "",
+  "cols": 1,
+  "rows": "",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-004#opt1": {
+  "errors": "",
+  "cols": 1,
+  "rows": "A Short History of Tiles¶Harbour Lights¶Learning SQL by Hand¶Learning SQL by Hand¶Madrid at Night¶Northern Gardens¶Rivers of Lagos¶The Salt Road¶Winter Birds",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-004#opt2": {
+  "errors": "",
+  "cols": 1,
+  "rows": "A Short History of Tiles¶Cold Ledger¶Cork and Stone¶Data Without Tears¶Harbour Lights¶Learning SQL by Hand¶Madrid at Night¶Northern Gardens¶Paper Cranes¶Rivers of Lagos¶Small Engines¶The Olive Ledger¶The Quiet Lake¶The Salt Road¶Tide Tables¶Winter Birds",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-004#opt3*": {
+  "errors": "",
+  "cols": 1,
+  "rows": "A Short History of Tiles¶Harbour Lights¶Learning SQL by Hand¶Madrid at Night¶Northern Gardens¶Rivers of Lagos¶The Salt Road¶Winter Birds",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-004#opt4": {
+  "errors": "",
+  "cols": 1,
+  "rows": "A Short History of Tiles¶Learning SQL by Hand¶The Quiet Lake¶The Salt Road",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-006#opt1*": {
+  "errors": "",
+  "cols": 2,
+  "rows": "5 | C1",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-006#opt2": {
+  "errors": "",
+  "cols": 2,
+  "rows": "",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-006#opt3": {
+  "errors": "",
+  "cols": 2,
+  "rows": "",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-006#opt4": {
+  "errors": "",
+  "cols": 2,
+  "rows": "",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-009#code": {
+  "errors": "",
+  "cols": 2,
+  "rows": "Amara Okafor | 2¶Daniel Kraus | 2¶Hanna Berg | 1¶Oskar Lind | 1¶Tomás Reis | 1",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-011#opt1": {
+  "errors": "",
+  "cols": 3,
+  "rows": "1 | Rita Alves | 4¶2 | Bruno Dias | 4¶3 | Carla Nunes | 3¶4 | David Silva | 2¶5 | Eva Moreira | 2¶6 | Filipe Rocha | 2¶7 | Gabriela Pinto | 2¶8 | Hugo Matos | 2¶9 | Irene Lopes | 2",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-011#opt2*": {
+  "errors": "",
+  "cols": 3,
+  "rows": "1 | Rita Alves | 4¶10 | João Faria | 0¶11 | Kátia Reis | 0¶2 | Bruno Dias | 4¶3 | Carla Nunes | 3¶4 | David Silva | 2¶5 | Eva Moreira | 2¶6 | Filipe Rocha | 2¶7 | Gabriela Pinto | 2¶8 | Hugo Matos | 2¶9 | Irene Lopes | 2",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-011#opt3": {
+  "errors": "",
+  "cols": 3,
+  "rows": "1 | Rita Alves | 4¶10 | João Faria | 1¶11 | Kátia Reis | 1¶2 | Bruno Dias | 4¶3 | Carla Nunes | 3¶4 | David Silva | 2¶5 | Eva Moreira | 2¶6 | Filipe Rocha | 2¶7 | Gabriela Pinto | 2¶8 | Hugo Matos | 2¶9 | Irene Lopes | 2",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-011#opt4": {
+  "errors": "",
+  "cols": 3,
+  "rows": "1 | Rita Alves | 4¶2 | Bruno Dias | 4¶3 | Carla Nunes | 3¶4 | David Silva | 2¶5 | Eva Moreira | 2¶6 | Filipe Rocha | 2¶7 | Gabriela Pinto | 2¶8 | Hugo Matos | 2¶9 | Irene Lopes | 2",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-014#opt1*": {
+  "errors": "",
+  "cols": 2,
+  "rows": "7 | The Quiet Lake",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-014#opt2": {
+  "errors": "",
+  "cols": 2,
+  "rows": "1 | The Salt Road¶10 | Small Engines¶11 | Learning SQL by Hand¶12 | Data Without Tears¶13 | Madrid at Night¶14 | The Olive Ledger¶15 | Tide Tables¶16 | Paper Cranes¶2 | Harbour Lights¶3 | A Short History of Tiles¶4 | Cork and Stone¶5 | Northern Gardens¶6 | Winter Birds¶7 | The Quiet Lake¶8 | Cold Ledger¶9 | Rivers of Lagos",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-014#opt3": {
+  "errors": "",
+  "cols": 2,
+  "rows": "",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-014#opt4": {
+  "errors": "",
+  "cols": 2,
+  "rows": "",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-020#opt1": {
+  "errors": "8121",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-020#opt2": {
+  "errors": "147",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-020#opt3*": {
+  "errors": "",
+  "cols": 1,
+  "rows": "1¶4¶5¶6¶7",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l10-020#opt4": {
+  "errors": "",
+  "cols": 1,
+  "rows": "1¶2¶4¶5¶6¶7",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l11-003#opt1": {
+  "errors": "",
+  "cols": 1,
+  "rows": "2",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l11-003#opt2*": {
+  "errors": "",
+  "cols": 1,
+  "rows": "2¶5",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l11-003#opt3": {
+  "errors": "130",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l11-003#opt4": {
+  "errors": "1062",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l11-004#code": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l11-005#opt1": {
+  "errors": "",
+  "cols": 2,
+  "rows": "",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l11-005#opt2": {
+  "errors": "",
+  "cols": 2,
+  "rows": "",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l11-005#opt3": {
+  "errors": "",
+  "cols": 2,
+  "rows": "1 | Rita Alves¶10 | João Faria¶11 | Kátia Reis¶2 | Bruno Dias¶3 | Carla Nunes¶4 | David Silva¶5 | Eva Moreira¶6 | Filipe Rocha¶7 | Gabriela Pinto¶8 | Hugo Matos¶9 | Irene Lopes",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l11-005#opt4*": {
+  "errors": "",
+  "cols": 2,
+  "rows": "10 | João Faria¶11 | Kátia Reis",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l12-004#code": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l12-007#code": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l12-008#code": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-l12-017#code": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-open-001#model": {
+  "errors": "",
+  "cols": 2,
+  "rows": "9 | Irene Lopes",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-open-002#model": {
+  "errors": "",
+  "cols": 3,
+  "rows": "Daniel Kraus | 2 | 33.5¶Clara Mendes | 2 | 17.7¶Amara Okafor | 3 | 16.666666¶Lucía Ferrer | 2 | 15.25¶Oskar Lind | 2 | 14.75",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-open-003#model": {
+  "errors": "",
+  "cols": 4,
+  "rows": "8 | Cold Ledger | Crime | 15.5¶3 | A Short History of Tiles | History | 24¶4 | Cork and Stone | History | 22¶9 | Rivers of Lagos | Novel | 19¶16 | Paper Cranes | Novel | 19¶1 | The Salt Road | Novel | 18.9¶11 | Learning SQL by Hand | Tech | 35",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-open-004#model": {
+  "errors": "",
+  "cols": 3,
+  "rows": "4 | Cork and Stone | Tomás Reis¶14 | The Olive Ledger | Lucía Ferrer",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-open-005#model": {
+  "errors": "",
+  "cols": 3,
+  "rows": "2 | Tomás Reis | 3¶5 | Amara Okafor | 3",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-open-006#model": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-open-007#model": {
+  "errors": "",
+  "cols": 1,
+  "rows": "1",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-open-008#model": {
+  "errors": "",
+  "cols": 3,
+  "rows": "1 | Rita Alves | 0¶2 | Bruno Dias | 2¶3 | Carla Nunes | 3¶4 | David Silva | 6¶5 | Eva Moreira | 3.5¶6 | Filipe Rocha | 0¶7 | Gabriela Pinto | 0¶8 | Hugo Matos | 0¶9 | Irene Lopes | 0¶10 | João Faria | 0¶11 | Kátia Reis | 0",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-open-009#model": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-open-010#model": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-open-017#code": {
+  "errors": "",
+  "cols": 3,
+  "rows": "1 | Rita Alves | 4¶2 | Bruno Dias | 4¶3 | Carla Nunes | 3¶4 | David Silva | 2¶5 | Eva Moreira | 2¶6 | Filipe Rocha | 2¶7 | Gabriela Pinto | 2¶8 | Hugo Matos | 2¶9 | Irene Lopes | 2",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-open-017#model": {
+  "errors": "",
+  "cols": 3,
+  "rows": "1 | Rita Alves | 4¶10 | João Faria | 0¶11 | Kátia Reis | 0¶2 | Bruno Dias | 4¶3 | Carla Nunes | 3¶4 | David Silva | 2¶5 | Eva Moreira | 2¶6 | Filipe Rocha | 2¶7 | Gabriela Pinto | 2¶8 | Hugo Matos | 2¶9 | Irene Lopes | 2",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-open-018#code": {
+  "errors": "",
+  "cols": 2,
+  "rows": "",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-open-018#model": {
+  "errors": "",
+  "cols": 2,
+  "rows": "10 | João Faria¶11 | Kátia Reis",
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-open-019#code": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ },
+ "dbms-open-019#model": {
+  "errors": "",
+  "cols": 0,
+  "rows": null,
+  "state": "shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0"
+ }
+}

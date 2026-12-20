@@ -3038,7 +3038,7 @@
         },
         {
           "text": "Three books: `300`, `300`, and `100` pages",
-          "why": "That only happens when `RECURSIVE_TRIGGERS` is `ON`."
+          "why": "That only happens when `RECURSIVE_TRIGGERS` is `ON` (and the trigger ends with `IF @@ROWCOUNT = 0 RETURN;`: with only a WHERE it never stops, Msg 217)."
         },
         {
           "text": "An error: recursive triggers are forbidden when `RECURSIVE_TRIGGERS` is `OFF`",
@@ -3056,7 +3056,7 @@
       "kind": "mcq",
       "level": "core",
       "calc": true,
-      "stem": "`RECURSIVE_TRIGGERS` is `ON`. Trigger on `R(A, B)` (`AFTER INSERT`) inserts `(a - 1, b + 1)` whenever `a * b > 10`. You insert `(4, 3)`. Which tuples end up in `R`?",
+      "stem": "`RECURSIVE_TRIGGERS` is `ON`. Trigger on `R(A, B)` (`AFTER INSERT`) inserts `(a - 1, b + 1)` whenever `a * b > 10`, and starts with `IF @@ROWCOUNT = 0 RETURN;` so that it ends as soon as a level inserts nothing. You insert `(4, 3)`. Which tuples end up in `R`?",
       "options": [
         {
           "text": "`(4, 3)` only",
@@ -3069,14 +3069,14 @@
         {
           "text": "`(4, 3)`, `(3, 4)`, and `(2, 5)`",
           "right": true,
-          "why": "Level 1: `(4, 3)` (`12 > 10`) inserts `(3, 4)`. Level 2: `(3, 4)` (`12 > 10`) inserts `(2, 5)`. Level 3: `2 * 5 = 10` (not `> 10`), stops."
+          "why": "Level 1: `(4, 3)` (`12 > 10`) inserts `(3, 4)`. Level 2: `(3, 4)` (`12 > 10`) inserts `(2, 5)`. Level 3: `2 * 5 = 10` (not `> 10`): nothing is inserted and the guard ends the trigger."
         },
         {
           "text": "An error at nesting level 32",
-          "why": "The `WHERE a * b > 10` stop condition halts recursion at `(2, 5)`."
+          "why": "The chain stops at `(2, 5)`: that INSERT adds no row and the guard `IF @@ROWCOUNT = 0 RETURN;` ends the trigger, far below level 32."
         }
       ],
-      "why": "Recursion stops when the `WHERE` condition matches 0 rows (`2 * 5 = 10` is not `> 10`).",
+      "why": "Recursion stops when a level inserts no row (`2 * 5 = 10` is not `> 10`) and the guard `IF @@ROWCOUNT = 0 RETURN;` ends the trigger. Without the guard the WHERE alone does not end it: an AFTER trigger also fires for an INSERT that adds no row, so SQL Server runs on to level 32 and fails (Msg 217).",
       "source": "own",
       "sourceRef": "Class13-without_solutions.pdf, slides 31–32"
     },
