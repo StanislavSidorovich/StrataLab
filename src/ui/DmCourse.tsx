@@ -10,7 +10,7 @@ import { ArrowLeft, ArrowRight, Check, Target, X } from 'lucide-react'
 import { continueTarget, solvedIn } from '../core/practiceSteps'
 import { writeLastPractice } from '../core/practiceLast'
 import { isRight, startIndex } from '../core/dmProgress'
-import type { PracticeTaskCell } from '../data/practiceBook'
+import type { PracticeExampleCell, PracticeTaskCell } from '../data/practiceBook'
 import { ExampleButton, FinishCard, LevelTag, SplitHandle, StepHeader, useStepSplit, type StepNav } from './PracticeSteps'
 import { readLast, recordDm, useDmProgress, writeLast } from './dmProgressStore'
 import { optionOrder, type BankQuestion, type ExamBank } from '../core/examBank'
@@ -26,7 +26,11 @@ import { loadPublicBank } from '../data/examBanks'
 import { Figure } from './QuestionFigure'
 import { CARD_TOPIC, DM_CARDS, type DmCard } from '../data/dmCards'
 import { generatorById, generatorsForTopic, GENERATORS } from '../core/dmGen'
-import { codeTasksOfTopic, firstCodeTopic, planTopic, projectStageOfTopic, topicOfCodeTask, type TopicStep } from '../core/dmTopicSteps'
+import { codeTasksOfTopic, exampleOfTopic, firstCodeTopic, planTopic, projectStageOfTopic, topicOfCodeTask, yourTurnTask, type TopicStep } from '../core/dmTopicSteps'
+import { splitComments } from '../core/annotated'
+import { KIND_NAMES } from '../core/dmClass'
+import { AnnotatedCode } from './AnnotatedCode'
+import { Prose } from './Prose'
 import { tasksOf } from '../data/practiceBook'
 import { useTheoryOnly, setTheoryOnly } from './dmTheoryOnlyStore'
 import { GeneratorList, GeneratorTask } from './DmGenerators'
@@ -45,7 +49,20 @@ export const closeCourse = () => {
   window.dispatchEvent(new HashChangeEvent('hashchange'))
 }
 
-function Card({ card, bare = false }: { card: DmCard; bare?: boolean }) {
+/** The topic's example from the Code tab: each line's `# comment` as a note beside it (under it where the column is narrow). */
+function CodeExample({ example }: { example: PracticeExampleCell }) {
+  const split = useMemo(() => (example.notes ? { code: example.code, notes: example.notes } : splitComments(example.code)), [example])
+  return (
+    <section data-testid="card-code">
+      <h3 className="mk-h3">In Python: {example.title}</h3>
+      {/\bcustomers\b/.test(example.code) && <p className="mk-muted dc-table"><code>customers</code> is the table of the Code tab: yearly spend of wholesale customers on six kinds of goods.</p>}
+      <AnnotatedCode code={split.code} notes={split.notes} className="dc-code" />
+      {example.sees && <p className="dc-sees"><b>You will see: </b><Prose text={example.sees} /></p>}
+    </section>
+  )
+}
+
+function Card({ card, bare = false, example = null, yourTurn = null }: { card: DmCard; bare?: boolean; example?: PracticeExampleCell | null; yourTurn?: { href: string; open: (e: React.MouseEvent) => void } | null }) {
   // the example: its first line sets it up, lines that start "1." are steps
   const [intro, ...rest] = card.example
   const isStep = (l: string) => /^\d+\.\s/.test(l)
@@ -67,6 +84,7 @@ function Card({ card, bare = false }: { card: DmCard; bare?: boolean }) {
           {rest.map((l, i) => (isStep(l) ? <li key={i} className="dc-step"><Rich text={l} /></li> : <li key={i} className="dc-note"><Rich text={l} /></li>))}
         </ul>
       )}
+      {example && <CodeExample example={example} />}
       <h3 className="mk-h3">Exam trap</h3>
       <p className="mk-warn dc-trap" data-testid="course-trap"><Rich text={card.trap} /></p>
       {card.remember.length > 0 && (
@@ -74,6 +92,11 @@ function Card({ card, bare = false }: { card: DmCard; bare?: boolean }) {
           <summary>Go deeper: what to remember</summary>
           <ul className="dc-remember">{card.remember.map((r, i) => <li key={i}><Rich text={r} /></li>)}</ul>
         </details>
+      )}
+      {yourTurn && (
+        <a className="btn btn-primary dc-yourturn" href={yourTurn.href} onClick={yourTurn.open} data-testid="your-turn">
+          Your turn: write it in Code <ArrowRight size={14} />
+        </a>
       )}
     </article>
   )
@@ -198,6 +221,7 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
   const [exampleOpen, setExampleOpen] = useState(false)
   const gens = generatorsForTopic(cur.topic.id)
   const code = useMemo(() => (codeBook ? codeTasksOfTopic(codeBook.sections, cur.topic.id) : []), [codeBook, cur.topic.id])
+  const example = useMemo(() => (codeBook ? exampleOfTopic(codeBook.sections, cur.topic.id) : null), [codeBook, cur.topic.id])
   const taskById = useMemo(() => new Map((codeBook?.sections ?? []).flatMap((s) => tasksOf(s)).map((t) => [t.id, t])), [codeBook])
   const plan = useMemo(() => planTopic(qs.map((q) => ({ id: q.id, level: q.level })), code, gens.map((g) => g.id)), [qs, code]) // eslint-disable-line react-hooks/exhaustive-deps
   const steps = plan.steps
@@ -232,8 +256,35 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
     if (seen.current === routeKey) return
     seen.current = routeKey
     const k = fromRoute(route)
-    if (k) setCursor(k)
+    if (k) {
+      setCursor(k)
+      if (!route.code) beforeTurn.current = undefined
+    } else if (beforeTurn.current !== undefined && !route.code) {
+      // Back from the Code tab: an address of the topic alone puts the card back with what was beside it
+      setCursor(beforeTurn.current && !beforeTurn.current.startsWith('code:') ? beforeTurn.current : (steps.find((s) => s.kind !== 'code') ? keyOf(steps.find((s) => s.kind !== 'code')!) : null))
+      beforeTurn.current = undefined
+    }
   }, [routeKey, codeBook]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // "Your turn" on the card: the step before it, for Back to return to the card
+  const beforeTurn = useRef<string | null | undefined>(undefined)
+  const turn = yourTurnTask(code)
+  const yourTurn = turn
+    ? {
+        href: courseHash({ course: 'dm', topic: cur.topic.id, code: turn.chapter, t: turn.t }),
+        open: (e: React.MouseEvent) => {
+          // a modified click opens the link in a new tab as usual
+          if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+          // the card (and this link) is gone before the browser would follow it: the history entry is made here, so Back returns
+          e.preventDefault()
+          location.hash = courseHash({ course: 'dm', topic: cur.topic.id, code: turn.chapter, t: turn.t })
+          beforeTurn.current = cursor
+          // the way into the code: the tasks column comes back; the step moves here too, the address may not change
+          setTheoryOnly(false)
+          setCursor(`code:${turn.id}`)
+        },
+      }
+    : null
 
   const at = cursor === 'end' ? total : Math.max(0, cursor ? keys.indexOf(cursor) : 0)
   const step = at < total ? steps[at] : null
@@ -284,6 +335,7 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
         groups={{
           inClass: plan.inClass,
           hideEmpty: true,
+          codeKind: (i) => (steps[i]?.code ? KIND_NAMES[steps[i].code.kind] : undefined),
           onTest: topicHasTest(bank, cur.topic.id) ? () => (location.hash = courseHash({ course: 'dm', test: cur.topic.id })) : undefined,
           homeExtra: stage ? (
             <a className="ps-extra" href={courseHash({ course: 'dm', project: stage.id })} data-testid="group-project" title={`Where this topic is used in the Whole project: ${stage.title}`}>
@@ -300,7 +352,7 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
   const card = (
     <>
       <h3 className="ps-card-title">{cur.title}</h3>
-      {cur.card ? <Card card={cur.card} bare /> : <p className="mk-note">This topic has no study card yet; the questions still work.</p>}
+      {cur.card ? <Card card={cur.card} bare example={example} yourTurn={yourTurn} /> : <p className="mk-note">This topic has no study card yet; the questions still work.</p>}
       {gens.length > 0 && (
         <div className="dc-practice" data-testid="gen-practice">
           <h3 className="mk-h3">Practice the calculation</h3>
@@ -347,7 +399,7 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
         <div ref={grid} className="ps-grid" style={{ '--ps-split': split } as CSSProperties}>
           <SplitHandle grid={grid} split={split} onSplit={setSplit} />
           {header ?? plain()}
-          <ExampleButton open={exampleOpen} onToggle={() => setExampleOpen(!exampleOpen)} />
+          <ExampleButton open={exampleOpen} noun="theory card" onToggle={() => setExampleOpen(!exampleOpen)} />
           <div className="ps-card" data-open={exampleOpen || undefined} data-testid="topic-card">{card}</div>
           {step?.kind === 'calc' && (
             <div className="ps-task" ref={taskBox}>

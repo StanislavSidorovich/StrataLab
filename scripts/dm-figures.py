@@ -614,21 +614,23 @@ def fig_card_dbscan_types():
     db = DBSCAN(eps=eps, min_samples=minpts).fit(X)
     nb = (np.linalg.norm(X[:, None] - X[None], axis=-1) <= eps).sum(1)
     core = set(db.core_sample_indices_.tolist())
-    picked = {'core': 0, 'border': 6, 'noise': 7}
+    picked = {'core': 5, 'border': 6, 'noise': 7}  # the core point shown is the one whose circle holds the border point
     kind_of = lambda i: 'core' if i in core else 'noise' if db.labels_[i] == -1 else 'border'
     fig, ax = plt.subplots(figsize=(5.4, 3.4))
     for i, p in enumerate(X):
         ax.scatter(*p, s=55, zorder=3, **{'core': dict(color=BLUE), 'border': dict(color=ORANGE, marker='s'), 'noise': dict(color=GREY, marker='X')}[kind_of(i)])
+    colours = {'core': BLUE, 'border': ORANGE, 'noise': GREY}
     for kind, i in picked.items():
-        ax.add_patch(Circle(X[i], eps, fill=False, ls='--', lw=1.4, color=RED))
+        ax.add_patch(Circle(X[i], eps, fill=False, ls='--' if kind != 'border' else ':', lw=2.0 if kind == 'core' else 1.6, color=colours[kind]))
         text = {'core': f'core: {nb[i]} points', 'border': f'border: only {nb[i]}', 'noise': f'noise: only {nb[i]}'}[kind]
-        ax.annotate(text, X[i] + (0, eps), ha='center', va='bottom', fontweight='bold', fontsize=11.5)
-    ax.set_aspect('equal'); ax.set_xlim(.2, 7.3); ax.set_ylim(.4, 5.1); bare(ax)
+        below = kind == 'border'  # its circle overlaps the core one: its name goes under it
+        ax.annotate(text, X[i] + (0, -eps - .14 if below else eps), ha='center', va='top' if below else 'bottom', fontweight='bold', fontsize=11.5, color='#8a5d00' if below else 'black')
+    ax.set_aspect('equal'); ax.set_xlim(.2, 7.3); ax.set_ylim(.15, 5.1); bare(ax)
     ax.text(.02, .03, f'dashed circle: radius ε;  MinPts = {minpts} (the point counts)', transform=ax.transAxes, fontsize=10, color=GREY)
     fig.tight_layout(); save(fig, 'card-dbscan-types')
     kinds = {k: kind_of(i) for k, i in picked.items()}
     check(kinds == {k: k for k in picked}, (kinds, nb.tolist()))
-    check(np.linalg.norm(X[6] - X[5]) <= eps and 5 in core, 'the border point must lie inside a core circle')
+    check(picked['core'] in core and np.linalg.norm(X[picked['border']] - X[picked['core']]) <= eps, 'the border point must lie inside the drawn core circle')
     return dict(points_in_circle={k: int(nb[i]) for k, i in picked.items()})
 
 

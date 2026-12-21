@@ -22,5 +22,12 @@
   "dm-code-dbscan-ex1": "dbscan-02", "dm-code-dbscan-01": "dbscan-02", "dm-code-dbscan-02": "dbscan-01", "dm-code-dbscan-03": "dbscan-02", "dm-code-dbscan-04": "dbscan-01",
   "dm-code-dbscan-ex2": "dbscan-01", "dm-code-dbscan-05": "dbscan-02", "dm-code-dbscan-06": "dbscan-01",
   "dm-code-eval-ex1": "eval-01", "dm-code-eval-01": "eval-03", "dm-code-eval-02": "eval-03",
-  "dm-code-eval-ex2": "clust-07", "dm-code-eval-03": "clust-07", "dm-code-eval-04": "clust-07", "dm-code-eval-05": "clust-07", "dm-code-eval-06": "clust-07"
+  "dm-code-eval-ex2": "clust-07", "dm-code-eval-03": "clust-07", "dm-code-eval-04": "clust-07", "dm-code-eval-05": "clust-07", "dm-code-eval-06": "clust-07",
+  "dm-code-vis-ex6": "vis-05",
+  "dm-code-vis-ex7": "vis-08",
+  "dm-code-prep-ex8": "prep-11",
+  "dm-code-hier-ex3": "hier-02",
+  "dm-code-som-ex3": "som-05",
+  "dm-code-som-ex4": "som-02",
+  "dm-code-eval-ex3": "eval-03"
 }

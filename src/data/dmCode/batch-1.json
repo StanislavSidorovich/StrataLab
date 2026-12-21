@@ -119,6 +119,14 @@
         "sees": "`Grocery` piles up below about 15,000 with a long tail to 92,780, while `Frozen` is strongly right-skewed: the median is 1,526 and a handful of customers reach 60,869."
       },
       {
+        "kind": "example",
+        "id": "dm-code-vis-ex6",
+        "topic": "vis-05",
+        "title": "Mean, median and skewness of one column",
+        "code": "milk = customers['Milk'].dropna()            # one spending column, gaps left out\npd.Series({'mean': milk.mean(),              # the average, pulled up by big buyers\n           'median': milk.median(),          # the middle customer\n           'skew': milk.skew()}).round(2)    # above 0: a long tail of big values",
+        "sees": "The mean of `Milk` is well above its median and the skew is positive: a few very large customers form a long right tail."
+      },
+      {
         "kind": "task",
         "id": "dm-code-vis-04",
         "topic": "vis-05",
@@ -218,6 +226,14 @@
         "title": "Compute a Pearson correlation matrix",
         "code": "cols = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # the six spend columns\ncorr = customers[cols].corr(method='pearson').round(2)                          # pairwise Pearson correlations\ncorr                                                                            # display the 6x6 correlation table",
         "sees": "`Grocery` and `Detergents_Paper` correlate at 0.93 and `Milk` with `Grocery` at 0.73, while `Fresh` is close to unrelated to `Grocery` (-0.01)."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-vis-ex7",
+        "topic": "vis-08",
+        "title": "Correlation of every numeric column with one column",
+        "code": "num = customers.select_dtypes('number')    # numbers only: text columns cannot be correlated\nr = num.corrwith(num['Milk'])              # Pearson r of each column with Milk\nr.sort_values(ascending=False).round(2)    # strongest positive first",
+        "sees": "`Milk` itself comes first at 1.0, then the columns that rise with it; a value near 0 means no linear link."
       },
       {
         "kind": "task",
@@ -437,6 +453,14 @@
         "kind": "note",
         "topic": "One-hot encoding categorical variables",
         "text": "Numeric algorithms cannot read text labels like `'yes'` or `'no'`. `pd.get_dummies(df[cols], drop_first=True, dtype=int)` creates clean 0/1 indicator columns while dropping one redundant mirror column per category."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-prep-ex8",
+        "topic": "prep-11",
+        "title": "One-hot encode a text column",
+        "code": "col = customers['Channel']                                              # two labels: Horeca and Retail\nfull = pd.get_dummies(col, dtype=int)                                   # one 0/1 column per label\nshort = pd.get_dummies(col, drop_first=True, dtype=int)                 # first label dropped: the rest implies it\npd.concat([full, short], axis=1, keys=['all', 'drop_first']).head(3)    # both side by side",
+        "sees": "Under `all` the two columns always add up to 1, so one repeats the other; under `drop_first` only `Retail` is left."
       },
       {
         "kind": "task",

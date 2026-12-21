@@ -58,3 +58,28 @@ export function writeHideNotes(hide: boolean, storage: Pick<Storage, 'setItem' |
     /* kept in memory only */
   }
 }
+
+/** Where the comment of a line of Python starts: the first `#` outside quotes, -1 for none. */
+function commentAt(line: string): number {
+  let quote = ''
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i]
+    if (quote) {
+      if (c === '\\') i++
+      else if (c === quote) quote = ''
+    } else if (c === "'" || c === '"') quote = c
+    else if (c === '#') return i
+  }
+  return -1
+}
+
+/** Python with `# comments` at the ends of its lines, as code and notes. A line that is only a comment stays in the code. */
+export function splitComments(code: string): { code: string; notes: LineNotes | undefined } {
+  const rows = code.split('\n').map((line): [string, string | null] => {
+    const at = commentAt(line)
+    const before = at < 0 ? '' : line.slice(0, at).trimEnd()
+    return before ? [before, line.slice(at + 1).trim() || null] : [line, null]
+  })
+  const notes = rows.map(([, n]) => n)
+  return { code: rows.map(([l]) => l).join('\n'), notes: notes.some(Boolean) ? notes : undefined }
+}

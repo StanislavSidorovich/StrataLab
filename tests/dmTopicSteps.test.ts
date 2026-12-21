@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import bank from '../src/data/examBanks/dm.bank.json'
 import { readCodeBook } from '../src/core/dmCode'
-import { codeTasksOfTopic, firstCodeTopic, planTopic, projectStageOfTopic, topicOfCodeTask } from '../src/core/dmTopicSteps'
+import { codeTasksOfTopic, exampleOfTopic, firstCodeTopic, planTopic, projectStageOfTopic, topicOfCodeTask, yourTurnTask } from '../src/core/dmTopicSteps'
 import { PROJECT_STAGES } from '../src/core/dmProject'
 import { readTheoryOnly, writeTheoryOnly, THEORY_ONLY_KEY } from '../src/core/dmTheoryOnly'
 
@@ -103,5 +103,27 @@ describe('Theory only, remembered', () => {
     expect(writeTheoryOnly(bad, true)).toBe(false)
     expect(readTheoryOnly(null)).toBe(false)
     expect(writeTheoryOnly(null, true)).toBe(false)
+  })
+})
+
+describe('the card\'s code example and "Your turn"', () => {
+  const codeTopics = bank.topics.map((t) => t.id).filter((id) => codeTasksOfTopic(book.sections, id).length > 0)
+  it('every topic with Code tasks has an example', () => {
+    expect(codeTopics.filter((id) => !exampleOfTopic(book.sections, id))).toEqual([])
+  })
+  it('takes the first example of the topic; a topic without one has none', () => {
+    expect(exampleOfTopic(book.sections, 'vis-01')!.id).toBe('dm-code-vis-ex1')
+    expect(exampleOfTopic(book.sections, 'prep-08')!.id).toBe('dm-code-prep-ex5')
+    expect(exampleOfTopic(book.sections, 'intro-01')).toBeNull()
+  })
+  it('an example without a task of its topic is still found', () => {
+    expect(codeTasksOfTopic(book.sections, 'vis-09')).toEqual([])
+    expect(exampleOfTopic(book.sections, 'vis-09')).not.toBeNull()
+  })
+  it('opens the first Write task, else the first other, else none', () => {
+    const c = (id: string, kind: 'write' | 'fix' | 'pick') => ({ id, kind, level: 'core' as const, chapter: 'x', t: 1 })
+    expect(yourTurnTask([c('a', 'fix'), c('b', 'write'), c('d', 'write')])!.id).toBe('b')
+    expect(yourTurnTask([c('a', 'pick'), c('b', 'fix')])!.id).toBe('a')
+    expect(yourTurnTask([])).toBeNull()
   })
 })

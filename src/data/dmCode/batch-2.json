@@ -366,6 +366,14 @@
         "sees": "A readable 12-leaf dendrogram whose top merge heights jump from `3.123` to `5.617`."
       },
       {
+        "kind": "example",
+        "id": "dm-code-hier-ex3",
+        "topic": "hier-02",
+        "title": "Choose the linkage rule on five points",
+        "code": "from scipy.cluster.hierarchy import linkage                       # builds the merge tree\npts = np.array([[1, 1], [1.5, 1], [2.2, 1], [5, 5], [6, 5]])      # five customers, two features\nZ = linkage(pts, method='average')                                # method: how the gap between two clusters is measured\npd.DataFrame(Z, columns=['a', 'b', 'height', 'size']).round(2)    # one row per merge",
+        "sees": "Four merges for five points. `height` grows from the closest pair to the last merge, which joins the two far groups."
+      },
+      {
         "kind": "task",
         "id": "dm-code-hier-01",
         "topic": "hier-01",
@@ -518,6 +526,22 @@
         "title": "Train a 10x10 MiniSom and plot the U-Matrix",
         "code": "import matplotlib.pyplot as plt\nfrom sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom minisom import MiniSom                                          # bundled pure-Python SOM\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 features\nclean = customers.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_arr = MinMaxScaler().fit_transform(np.log1p(clean[features])).astype(np.float64) # float64 NumPy array\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42) # 10x10 grid\nsom.pca_weights_init(X_arr)                                          # deterministic PCA init\nsom.train_batch(X_arr, num_iteration=1000)                           # fast batch training\nfig, ax = plt.subplots(figsize=(5, 4))                               # create figure\nim = ax.pcolor(som.distance_map().T, cmap='bone_r')                  # plot U-Matrix\nfig.colorbar(im, ax=ax)                                              # add distance scale bar",
         "sees": "A 10x10 U-Matrix trained in about a second (`QE = 0.1273`, `TE = 0.1182`), showing dark low-distance valleys separated by lighter boundary ridges."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-som-ex3",
+        "topic": "som-05",
+        "title": "Quantization error before and after training",
+        "code": "from minisom import MiniSom                                                   # the small SOM library\nx = np.log1p(customers[['Fresh', 'Milk']].dropna()).to_numpy(float)           # two features as a float array\nx = (x - x.min(axis=0)) / (x.max(axis=0) - x.min(axis=0))                     # Min-Max to [0, 1] by hand\nsom = MiniSom(4, 4, 2, sigma=1.0, learning_rate=0.5, random_seed=1)           # 4 x 4 map, 2 inputs\nsom.random_weights_init(x)                                                    # start the neurons on random customers\nbefore = som.quantization_error(x)                                            # mean distance from a row to its nearest neuron\nsom.train_random(x, 500)                                                      # 500 training steps\npd.Series({'before': before, 'after': som.quantization_error(x)}).round(3)    # lower is a closer fit",
+        "sees": "The error after training is lower than before: the 16 neurons have moved to where the customers are."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-som-ex4",
+        "topic": "som-02",
+        "title": "Find the best matching unit of a row",
+        "code": "from minisom import MiniSom                                                 # the small SOM library\nframe = customers[['Milk', 'Grocery']].dropna()                             # a DataFrame with two columns\nx = np.log1p(frame).to_numpy(float)                                         # MiniSom reads rows of a NumPy array\nsom = MiniSom(3, 3, 2, random_seed=1)                                       # 3 x 3 map, 2 inputs\nsom.random_weights_init(x)                                                  # start the neurons on random customers\nsom.train_random(x, 300)                                                    # 300 training steps\npd.DataFrame([som.winner(row) for row in x[:3]], columns=['row', 'col'])    # BMU of the first 3",
+        "sees": "Three grid positions, one per customer: the neuron whose weights are nearest to that row (its BMU)."
       },
       {
         "kind": "task",
@@ -816,6 +840,14 @@
         "title": "Build a unified model comparison table",
         "code": "from sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom sklearn.cluster import KMeans, AgglomerativeClustering, DBSCAN  # candidate models\nfrom sklearn.metrics import silhouette_score                         # internal validity metric\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 features\nclean = customers.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features]))                 # log, then scale to [0, 1]\ndef eval_sol(X, labels):                                             # helper excluding -1 noise\n    mask = labels != -1                                              # keep clustered points only\n    n_cl = len(set(labels[mask]))                                    # count real clusters\n    sil = round(float(silhouette_score(X[mask], labels[mask])), 3) if n_cl >= 2 else np.nan  # guard n_cl < 2\n    return {'clusters': n_cl, 'noise_pct': round(float((~mask).mean() * 100), 1), 'silhouette': sil}  # summary dict\nkm_l = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_mm)     # KMeans\nwd_l = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X_mm) # Ward\ndb_l = DBSCAN(eps=0.3, min_samples=12).fit_predict(X_mm)                      # DBSCAN\npd.DataFrame({'KMeans': eval_sol(X_mm, km_l), 'Ward': eval_sol(X_mm, wd_l), 'DBSCAN': eval_sol(X_mm, db_l)}).T  # table",
         "sees": "K-Means leads with Silhouette `0.258` (3 clusters, 0% noise) over Ward (`0.189`); DBSCAN finds 1 cluster with 3.9% noise, so its Silhouette is `NaN`."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-eval-ex3",
+        "topic": "eval-03",
+        "title": "Silhouette with and without the noise label",
+        "code": "from sklearn.metrics import silhouette_score                                         # from -1 to 1, higher is better\npts = np.array([[1, 1], [1, 2], [2, 1], [8, 8], [8, 9], [9, 8], [5, 1]])             # seven points\nlabels = np.array([0, 0, 0, 1, 1, 1, -1])                                            # -1 is DBSCAN's noise, not a cluster\nkept = labels != -1                                                                  # True for points that belong to a cluster\npd.Series({'noise counted as a cluster': silhouette_score(pts, labels),              # the misleading number\n           'noise left out': silhouette_score(pts[kept], labels[kept])}).round(3)    # the fair one",
+        "sees": "Two numbers for the same clustering: counting the lone noise point as a third cluster lowers the score."
       },
       {
         "kind": "task",

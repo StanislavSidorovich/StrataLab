@@ -1,6 +1,6 @@
 // Annotated code (src/core/annotated.ts): the format, the guard on every content file, the saved "Hide notes" choice.
 import { describe, expect, it } from 'vitest'
-import { annotate, codeLines, HIDE_NOTES_KEY, notesFit, notesOf, readHideNotes, writeHideNotes } from '../src/core/annotated'
+import { annotate, codeLines, HIDE_NOTES_KEY, notesFit, notesOf, readHideNotes, splitComments, writeHideNotes } from '../src/core/annotated'
 import { SECTIONS } from '../src/data/examPrep'
 import { DEEP_THEORY } from '../src/data/deepTheory'
 
@@ -67,5 +67,15 @@ describe('the saved "Hide notes" choice', () => {
     const bad = { getItem: () => { throw new Error('denied') }, setItem: () => { throw new Error('denied') }, removeItem: () => { throw new Error('denied') } }
     expect(readHideNotes(bad)).toBe(false)
     expect(() => writeHideNotes(true, bad)).not.toThrow()
+  })
+})
+
+describe('splitComments: the # comment of a line becomes its note', () => {
+  it('splits at the first # outside quotes and trims the padding', () => {
+    expect(splitComments("a = 1        # one\nb = '#333'  # a colour")).toEqual({ code: "a = 1\nb = '#333'", notes: ['one', 'a colour'] })
+    expect(splitComments('s = "it\\"s # here"')).toEqual({ code: 's = "it\\"s # here"', notes: undefined })
+  })
+  it('keeps a line that is only a comment, and code without comments, as it is', () => {
+    expect(splitComments('# setup\nx\n\ny  #')).toEqual({ code: '# setup\nx\n\ny', notes: undefined })
   })
 })

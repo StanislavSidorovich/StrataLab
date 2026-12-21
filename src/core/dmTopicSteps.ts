@@ -4,7 +4,7 @@
 // walking order changes. Pure; tests/dmTopicSteps.test.ts.
 import { stepsOf } from './practiceSteps'
 import { taskKind, type DmTaskKind } from './dmClass'
-import { tasksOf, type PracticeLevel, type PracticeSection, type PracticeTaskCell } from '../data/practiceBook'
+import { examplesOf, tasksOf, type PracticeExampleCell, type PracticeLevel, type PracticeSection, type PracticeTaskCell } from '../data/practiceBook'
 
 const RANK: Record<PracticeLevel, number> = { basic: 0, core: 1, exam: 2 }
 
@@ -67,6 +67,20 @@ export function codeTasksOfTopic(sections: readonly PracticeSection[], topic: st
     })
   }
   return out
+}
+
+/** The topic's code example for its study card: the first of the Code tab with that `topic`, null when there is none. */
+export function exampleOfTopic(sections: readonly PracticeSection[], topic: string): PracticeExampleCell | null {
+  for (const s of sections) {
+    const hit = examplesOf(s).find((e) => e.topic === topic)
+    if (hit) return hit
+  }
+  return null
+}
+
+/** The Code task "Your turn" opens: the first Write one, else the first Fix or Pick one, null for a topic without tasks. */
+export function yourTurnTask(code: readonly TopicCode[]): TopicCode | null {
+  return code.find((c) => c.kind === 'write') ?? code[0] ?? null
 }
 
 /** The topic of the n-th (1-based) Code task of a chapter: null for a chapter or a task that is not there. */

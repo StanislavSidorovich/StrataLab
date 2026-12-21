@@ -57,6 +57,7 @@ function engineFor(sections: PracticeSection[], project: boolean): BookEngine {
   return {
     kind: 'python',
     title: project ? 'Data Mining: the whole project' : 'Data Mining in Python',
+    cardName: 'theory card',
     sections,
     tasks: sectionTasks(sections),
     useProgress: project ? useProjectProgress : useCodeProgress,

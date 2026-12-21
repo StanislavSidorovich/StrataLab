@@ -178,3 +178,17 @@ button.dc-rail-row:hover { background: var(--panel-2); }
 
 /* Theory only: the header already names the topic, so the card does not say it again (v0.170.0) */
 .ps-grid[data-theory-only] .ps-card-title { display: none; }
+
+/* The code example of a topic (the Code tab's own block) on its study card */
+.dc-table { margin: 0 0 6px; font-size: 13px; }
+.dc-card .ac-grid, .dc-card pre.dc-code { background: var(--panel-2); border: 1px solid var(--line); }
+.dc-sees { margin: 6px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.dc-card .dc-yourturn { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; min-height: 36px; }
+/* a phone: a long line scrolls inside the block, its note stays in view under it */
+@media (max-width: 767px) {
+  .dc-card .ac-grid { overflow-x: auto; container-type: inline-size; }
+  .dc-card .ac-row { grid-template-columns: max-content; }
+  .dc-card .ac-code { white-space: pre; overflow-wrap: normal; }
+  .dc-card .ac-note { position: sticky; left: 24px; width: calc(100cqw - 36px); }
+  .dc-card pre.dc-code { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+}

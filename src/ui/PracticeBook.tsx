@@ -119,6 +119,8 @@ interface BookRun {
 
 /** A page's language: how it runs a cell and what it says. */
 export interface BookEngine {
+  /** what the button that reveals the card calls it on a phone; "example" by default */
+  cardName?: string
   kind: BookKind
   title: string
   /** one line under the title: what the book is for */
@@ -1720,7 +1722,7 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
           <WarmUp section={section} onNext={onNext} />
         </div>
       )}
-      {current && !folded && current.theory.length > 0 && <ExampleButton open={exampleOpen} onToggle={() => setExampleOpen(!exampleOpen)} />}
+      {current && !folded && current.theory.length > 0 && <ExampleButton open={exampleOpen} noun={book.cardName} onToggle={() => setExampleOpen(!exampleOpen)} />}
       {open &&
         chunks.map((chunk) => {
           const blocks = chunk.items.map((i) => {

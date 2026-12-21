@@ -3,7 +3,7 @@
 // task, the switch between the two views, the tip about solving a couple before moving on, and "Course coverage".
 // Rules in src/core/practiceSteps.ts.
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ClipboardCheck, ListChecks, Pencil, PieChart, Wrench } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ClipboardCheck, CodeXml, ListChecks, Pencil, PieChart, Wrench } from 'lucide-react'
 import type { PracticeMode } from '../core/practiceSteps'
 import { SPLIT_DEFAULT, SPLIT_KEY, SPLIT_MAX, SPLIT_MIN, clampSplit, keySplit, parseSplit, splitAt } from '../core/stepSplit'
 import { LEVEL_NAMES, levelLabel, type PracticeLevel, type PracticeTaskCell } from '../data/practiceBook'
@@ -142,6 +142,8 @@ export interface StepGroups {
   /** the Data Mining topic page: a group with nothing in it is not drawn, and `homeExtra` (a link to the project stage) goes in At home */
   hideEmpty?: boolean
   homeExtra?: React.ReactNode
+  /** the Data Mining topic page: the kind name of a Code task, undefined for any other; Code tasks get their own "Code" row in each group, the name on the chip */
+  codeKind?: (i: number) => string | undefined
 }
 
 /** "Joins · 3 / 8", the tasks by number (solved ones ticked), and how many are solved. */
@@ -149,7 +151,7 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numb
   const total = solved.length
   const levels = tasks.some((t) => t.level)
   const done = solved.filter(Boolean).length
-  const chip = (i: number) => {
+  const chip = (i: number, label?: string) => {
     const { level, trap } = tasks[i]
     const ok = solved[i]
     const n = numbers?.[i] ?? i + 1
@@ -157,16 +159,41 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numb
     const Icon = type && TYPE_ICONS[type]
     const about = [type && TASK_TYPE_HELP[type], level && levelLabel({ level, trap })].filter(Boolean).join(' · ')
     return (
-      <button key={i} type="button" className="ps-chip" data-task={tasks[i].id} data-solved={ok || undefined} data-type={type ?? undefined} aria-current={i === index ? 'step' : undefined} aria-label={`Task ${n}${type ? `, ${TASK_TYPE_NAMES[type]}` : ''}${ok ? ', solved' : ''}`} title={about || undefined} onClick={() => i !== index && onTask(i)}>
+      <button key={i} type="button" className="ps-chip" data-task={tasks[i].id} data-solved={ok || undefined} data-type={type ?? undefined} aria-current={i === index ? 'step' : undefined} aria-label={`Task ${n}${label ? `, Code: ${label}` : type ? `, ${TASK_TYPE_NAMES[type]}` : ''}${ok ? ', solved' : ''}`} title={about || undefined} onClick={() => i !== index && onTask(i)}>
         {Icon && (
           <span className="ps-chip-type" aria-hidden="true">
             <Icon size={9} />
           </span>
         )}
         {n}
+        {label && <span className="ps-chip-kind">{label}</span>}
         {ok && <Check size={11} strokeWidth={3} />}
         {level && <LevelMark level={level} />}
       </button>
+    )
+  }
+  // one group's chips (places `from` to `to`): the plain ones, then what goes with them, then the Code tasks in a row of their own
+  const groupChips = (from: number, to: number, extra: React.ReactNode) => {
+    const places = Array.from({ length: Math.max(0, to - from) }, (_, k) => from + k)
+    const code = places.filter((i) => groups?.codeKind?.(i))
+    const plain = places.filter((i) => !groups?.codeKind?.(i))
+    return (
+      <>
+        <div className="ps-chips" data-levels={levels || undefined}>
+          {plain.map((i) => chip(i))}
+          {extra}
+        </div>
+        {code.length > 0 && (
+          <div className="ps-coderow" data-testid="code-row">
+            <span className="ps-code-name">
+              <CodeXml size={13} aria-hidden="true" /> Code
+            </span>
+            <div className="ps-chips" data-levels={levels || undefined}>
+              {code.map((i) => chip(i, groups!.codeKind!(i)))}
+            </div>
+          </div>
+        )}
+      </>
     )
   }
   return (
@@ -189,28 +216,32 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numb
             {(groups.inClass > 0 || groups.onTest) && (
               <div role="group" aria-label="In class" className="ps-group" data-testid="group-class">
                 <span className="ps-group-name">In class</span>
-                <div className="ps-chips" data-levels={levels || undefined}>
-                  {solved.slice(0, groups.inClass).map((_, i) => chip(i))}
-                  {groups.onTest && (
+                {groupChips(
+                  0,
+                  Math.min(groups.inClass, total),
+                  groups.onTest && (
                     <button type="button" className="ps-extra" onClick={groups.onTest} title="Test this section: after the class tasks" data-testid="group-test">
                       <ClipboardCheck size={13} aria-hidden="true" /> Test
                     </button>
-                  )}
-                </div>
+                  ),
+                )}
               </div>
             )}
             {(!groups.hideEmpty || total > groups.inClass || groups.homeExtra) && (
             <div role="group" aria-label="At home" className="ps-group" data-testid="group-home">
               <span className="ps-group-name">At home</span>
-              <div className="ps-chips" data-levels={levels || undefined}>
-                {solved.slice(groups.inClass).map((_, i) => chip(groups.inClass + i))}
-                {groups.homeExtra}
-                {groups.onDeeper && (
-                  <button type="button" className="ps-extra" onClick={groups.onDeeper} data-testid="group-deeper">
-                    <BookOpen size={13} aria-hidden="true" /> Go deeper
-                  </button>
-                )}
-              </div>
+              {groupChips(
+                groups.inClass,
+                total,
+                <>
+                  {groups.homeExtra}
+                  {groups.onDeeper && (
+                    <button type="button" className="ps-extra" onClick={groups.onDeeper} data-testid="group-deeper">
+                      <BookOpen size={13} aria-hidden="true" /> Go deeper
+                    </button>
+                  )}
+                </>,
+              )}
             </div>
             )}
           </div>
@@ -257,11 +288,11 @@ function StepArrows({ nav, total }: { nav: StepNav; total: number }) {
   )
 }
 
-/** In a narrow window the topic's card is behind this button, above the task. */
-export function ExampleButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+/** In a narrow window the topic's card is behind this button, above the task. `noun`: what the page calls the card. */
+export function ExampleButton({ open, onToggle, noun = 'example' }: { open: boolean; onToggle: () => void; noun?: string }) {
   return (
     <button type="button" className="btn ps-example-button" aria-expanded={open} onClick={onToggle} data-testid="show-example">
-      <BookOpen size={15} /> {open ? 'Hide example' : 'Show example'}
+      <BookOpen size={15} /> {open ? 'Hide' : 'Show'} {noun}
     </button>
   )
 }

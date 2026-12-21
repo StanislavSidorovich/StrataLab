@@ -46,7 +46,12 @@ test('a topic with questions, Code tasks and a calculation: In class, At home, T
   const levels = await page.locator('[data-testid="group-class"] .ps-chip').evaluateAll((l) => l.map((c) => c.querySelector('.ps-mark')?.getAttribute('data-level') ?? ''))
   const q = inClass.map((id, i) => ({ id, level: levels[i] })).filter((x) => x.id.startsWith('dm-prep-08-'))
   expect(q.map((x) => ['basic', 'core'].indexOf(x.level))).toEqual([...q.map((x) => ['basic', 'core'].indexOf(x.level))].sort())
-  expect(inClass.indexOf('scaling')).toBe(inClass.length - 1)
+  // the Code tasks sit in a row of their own, each chip naming its kind; the calculation stays with the questions
+  const rows = page.locator('[data-testid="code-row"] .ps-chip')
+  expect((await rows.evaluateAll((l) => l.map((c) => (c as HTMLElement).dataset.task!))).every((id) => id.startsWith('dm-code-'))).toBe(true)
+  await expect(page.locator('[data-testid="group-class"] [data-testid="code-row"] .ps-chip-kind').first()).toHaveText(/^(Fix the code|Pick the line)$/)
+  await expect(page.locator('[data-testid="group-home"] [data-testid="code-row"] .ps-chip-kind').first()).toHaveText('Write it yourself')
+  expect(inClass.indexOf('scaling')).toBeLessThan(inClass.findIndex((id) => id.startsWith('dm-code-')))
   await shot(page, 'topic-all-groups-1366')
 
   await page.getByTestId('group-test').click()

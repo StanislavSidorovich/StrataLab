@@ -165,3 +165,10 @@
   .ps-rail-h { display: none; }
   .ps-rail-v { display: inline; writing-mode: vertical-rl; transform: rotate(180deg); }
 }
+
+/* Code tasks of a Data Mining topic: a row of their own under the group's other chips, the kind named on each */
+.ps-coderow { flex-basis: 100%; display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+.ps-code-name { display: inline-flex; align-items: center; gap: 4px; height: 24px; color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ps-chip-kind { margin-left: 4px; font-variant-numeric: normal; }
+.ps-chip:has(.ps-chip-kind) { padding: 0 8px; }
+@media (max-width: 767px) { .ps-code-name { height: 40px; } }
