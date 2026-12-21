@@ -10,7 +10,7 @@ import { MSSQL, sql as sqlLang } from '@codemirror/lang-sql'
 import { python } from '@codemirror/lang-python'
 import { oneDark } from '@codemirror/theme-one-dark'
 import type { Table } from 'apache-arrow'
-import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ClipboardCheck, ChevronDown, ChevronRight, DatabaseBackup, ExternalLink, Eye, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ClipboardCheck, ChevronDown, ChevronRight, DatabaseBackup, ExternalLink, Eye, ShieldCheck, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
 import { create } from 'zustand'
 import { PracticeNav } from './PracticeNav'
 import { ClassPage } from './ClassPage'
@@ -73,6 +73,7 @@ import { DM_LAST_KEY, lastLabel, parseLast } from '../core/dmProgress'
 import { readProgress as readDmProgress } from './dmProgressStore'
 import { openCoursePage } from './courseOpen'
 import { PRACTICE_NAMES, readLastPractice, writeLastPractice, type PracticeKindName } from '../core/practiceLast'
+import { openVerifyKeys } from './VerifyKeys'
 import { TsqlSupportPanel, UnsupportedLink } from './TsqlSupport'
 
 const LINE = 20
@@ -2359,6 +2360,11 @@ function Page() {
           {book.kind === 'exam' && (
             <button type="button" className="btn btn-primary" onClick={openMockExam} title="Mock exam: 10, 20 or 30 questions" data-testid="head-mock">
               <GraduationCap size={14} /> Mock exam
+            </button>
+          )}
+          {book.kind === 'exam' && (
+            <button type="button" className="btn" onClick={() => openVerifyKeys('dbms')} title="Check the answer key yourself, outside Lab" data-testid="head-verify">
+              <ShieldCheck size={14} /> Verify the answer key
             </button>
           )}
           {book.kind === 'exam' && <RestoreButton header />}

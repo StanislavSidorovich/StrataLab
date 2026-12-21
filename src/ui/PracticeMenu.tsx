@@ -8,6 +8,7 @@ import { BookOpen, ChevronDown, FolderKanban, GraduationCap } from 'lucide-react
 import { Menu, type MenuItem } from './Menu'
 import { practiceContinue } from './PracticeBook'
 import { openCoursePage } from './courseOpen'
+import { openVerifyKeys } from './VerifyKeys'
 import { openSheet, resetSheet, restoreLibraryTables } from './starterSheets'
 import { chooseSqlPractice, openBuild, openPipeline, openPractice, openPracticeBook, openPracticeMenu, useLab } from './store'
 import { PRACTICE_NAMES } from '../core/practiceLast'
@@ -49,6 +50,8 @@ function groups(ready: boolean) {
     // one entry like DBMS: the course page holds the cards, tests, Calculation practice and the Whole project in its own rail
     ['Data Mining: theory and practice', () => openCoursePage('dm'), { keys: '79 topics' }],
     ['Mock exam: Data Mining (beta)', () => openMockExam('dm')],
+    'separator',
+    ['Verify the answer keys (DBMS, DM)', () => openVerifyKeys()],
   ]
   const projects: MenuItem[] = [
     ['Build it by hand', () => openBuild('kaiyo-sales')],
