@@ -78,7 +78,7 @@ async function fakeServer(ctx: BrowserContext): Promise<Fake> {
 const errorsOf = (page: Page): string[] => {
   const out: string[] = []
   page.on('pageerror', (e) => out.push(`pageerror: ${e.message}`))
-  page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text()) && out.push(`console: ${m.text()}`))
+  page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_FAILED|CORS request did not succeed/.test(m.text()) && out.push(`console: ${m.text()}`))
   return out
 }
 
@@ -238,6 +238,8 @@ test('the timer: length by default, a kept preset, amber, red, counting on; no E
   await page.clock.install()
   await page.goto('/#lesson=sql&plan=d1,d2,r&i=1')
   await expect(page.getByTestId('quiz-end')).toBeVisible()
+  // freeze the clock: an installed clock keeps running with real time, and a slow engine (WebKit) would add a second between the clicks
+  await page.clock.pauseAt(new Date(Date.now() + 2000))
   await expect(page.getByTestId('timer-preset')).toHaveValue('auto')
   await page.getByTestId('timer-preset').selectOption('30')
   await expect(page.getByTestId('timer-time')).toHaveText('30 s')

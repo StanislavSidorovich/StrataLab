@@ -150,7 +150,8 @@ test('an empty open answer is allowed, scores nothing and still shows the model 
   expectNoErrors()
 })
 
-test('Copy for an AI check puts the question, the answer and the rubric on the clipboard', async ({ page, context }) => {
+test('Copy for an AI check puts the question, the answer and the rubric on the clipboard', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright can grant clipboard permissions in Chromium only')
   const expectNoErrors = watchErrors(page)
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await startFormat(page)

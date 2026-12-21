@@ -68,7 +68,7 @@ async function serve(ctx: BrowserContext, f: Fake, who = 'teacher') {
 
 const errorsOf = (page: Page, out: string[]) => {
   page.on('pageerror', (e) => out.push(`pageerror: ${e.message}`))
-  page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text()) && out.push(`console: ${m.text()}`))
+  page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_FAILED|CORS request did not succeed/.test(m.text()) && out.push(`console: ${m.text()}`))
 }
 
 /** Nothing of the slide runs past the screen. */

@@ -77,6 +77,7 @@ for (const course of ['dm', 'dbms']) {
     const b = page.getByTestId('mock-verify')
     await expect(b).toBeVisible()
     await expect(b).toHaveJSProperty('tagName', 'BUTTON')
+    await b.focus() // Safari does not focus a button on click, so the page would have nothing to give back
     await b.click()
     await expect(page.getByTestId(`verify-${course}-body`)).toBeVisible()
     await page.getByTestId('verify-close').click()
@@ -87,7 +88,8 @@ for (const course of ['dm', 'dbms']) {
   })
 }
 
-test('Courses menu row opens the panel; the tabs switch course; Tab stays inside', async ({ page }) => {
+test('Courses menu row opens the panel; the tabs switch course; Tab stays inside', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'Safari Tab skips buttons and links unless the user turned that on; the trap cannot be driven with plain Tab')
   const done = watchErrors(page)
   await page.goto('/')
   await page.getByRole('button', { name: 'Courses', exact: true }).click()
