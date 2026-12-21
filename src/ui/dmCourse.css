@@ -170,3 +170,6 @@ button.dc-rail-row:hover { background: var(--panel-2); }
   .ps-grid[data-theory-only] > .ps-head { grid-column: 1; }
   .ps-grid[data-theory-only] > .ps-card { grid-column: 1; grid-row: 2; }
 }
+
+/* Theory only: the header already names the topic, so the card does not say it again (v0.170.0) */
+.ps-grid[data-theory-only] .ps-card-title { display: none; }

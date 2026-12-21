@@ -350,3 +350,13 @@ describe('the example pack on the demo shop data', () => {
     expect(resultRows(duck.query('SELECT SUM(price) AS s FROM demo.products')).rows[0][0]).toBe(before)
   })
 })
+
+describe('packCourseLabel (v0.170.0)', () => {
+  it('names Data Mining for the DM class test pack and SQL for every other pack', async () => {
+    const { packCourseLabel } = await import('../src/core/lessonPack')
+    expect(packCourseLabel('class-dm-1x2y-1')).toBe('Data Mining')
+    expect(packCourseLabel('class-abc12-3')).toBe('SQL')
+    expect(packCourseLabel('music-festivals')).toBe('SQL')
+    expect(packCourseLabel('')).toBe('SQL')
+  })
+})

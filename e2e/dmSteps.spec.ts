@@ -29,7 +29,7 @@ test('All topics → Start → One by one: answer with Check (double click count
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('/')
   await page.getByRole('button', { name: 'Courses', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^Study cards and questions: Data Mining/ }).click()
+  await page.getByRole('menuitem', { name: /^Data Mining: theory and practice/ }).click()
   await expect(page.getByTestId('course-parts')).toBeVisible()
   await expect(page.getByTestId('course-progress')).toContainText('0 of')
   const big = page.getByTestId('continue-big')

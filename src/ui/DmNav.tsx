@@ -133,6 +133,7 @@ function OtherSections() {
         <span className="dc-rail-t">Calculation practice</span>
         <span className="dc-rail-c"><ArrowRight size={13} aria-hidden="true" /></span>
       </button>
+      <p className="dc-rail-note" data-testid="dm-rail-calc-note">Compute by hand: scaling, support and confidence, SOM update, Lie Factor, imputation</p>
       <button type="button" className="dc-rail-row" onClick={() => go(projectHash(''))} data-testid="dm-rail-project">
         <span className="dc-rail-n" />
         <span className="dc-rail-t">Whole project</span>

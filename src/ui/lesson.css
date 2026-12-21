@@ -11,7 +11,19 @@
 .lesson-switches { display: flex; gap: 16px; align-items: center; justify-content: flex-end; flex-wrap: wrap; padding: 6px 16px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--panel); }
 .lesson-switches label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 .lesson-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
-.lesson-crumb { color: var(--muted); font-weight: 600; }
+/* The title takes one or two lines and gives way; the position group and the action (Reveal, Run all) keep their place and width, so
+   they do not wrap or move from step to step (v0.170.0). Under 700 px (a narrow window) the bar may wrap again. */
+.lesson-bar { flex-wrap: nowrap; }
+.lesson-crumb { color: var(--muted); font-weight: 600; flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.lesson-bar .lesson-nav { flex: none; white-space: nowrap; }
+.lesson-bar .lesson-nav b { display: inline-block; min-width: 8.5em; text-align: center; font-variant-numeric: tabular-nums; } /* "Step 10 of 10" */
+.lesson-bar .lesson-act { min-width: 9.5rem; justify-content: flex-end; } /* Reveal, Stop, Run all four: one place */
+.lesson-bar .lesson-act .btn { min-width: 9.5rem; justify-content: center; }
+@media (max-width: 700px) {
+  .lesson-bar { flex-wrap: wrap; }
+  .lesson-bar .lesson-nav b { min-width: 0; }
+  .lesson-bar .lesson-act, .lesson-bar .lesson-act .btn { min-width: 0; }
+}
 .lesson-crumb b { color: var(--text); }
 .lesson-nav { display: inline-flex; gap: 8px; align-items: center; }
 .lesson-body { padding: 12px 16px; display: grid; gap: 12px; }

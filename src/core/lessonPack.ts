@@ -171,6 +171,12 @@ export function readPack(text: string): PackRead {
 export const fileTooLarge = (bytes: number): string | null => (bytes > PACK_MAX_BYTES ? `This file is ${(bytes / 1_000_000).toFixed(1)} MB; a question pack is at most 2 MB.` : null)
 
 /** The plan key of question n (1-based) of a pack. */
+/**
+ * What the lesson header names before the pack's title: "Data Mining" for the phone test of the DM class (its id is `class-dm-…`, made by
+ * `dmPhonePack`), "SQL" for every other pack. The links stay `#lesson=sql&plan=…`: phones and QR codes already hold them.
+ */
+export const packCourseLabel = (packId: string): string => (/^class-dm-/.test(packId) ? 'Data Mining' : 'SQL')
+
 export const packItemKey = (packId: string, n: number): string => `p:${packId}:${n}`
 
 // ------------------------------------------------------------------ the link: `#lesson=sql&pack=<data>`

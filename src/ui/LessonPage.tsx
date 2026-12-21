@@ -35,7 +35,7 @@ import { ResultsSlide, SchemaSlide, ScopeContext, isShopPlan, itemLength, itemOp
 import { RESULTS_KEY, TEACHER_POLL_MS, closedHere, isRevealed, labelWithOptions, roomKeyForPlan, roomKeyForSet, teacherView, votedText, votesText, withRevealed, withoutLesson, type Revealed, type RoomQuestion } from '../core/voting'
 import { openAndRun, runPracticeQuery, useLab } from './store'
 import { readScores } from '../core/voteApi'
-import { PACK_LINK_MAX, decodePack, encodePack, fileTooLarge, hashWithoutPack, isWriteSql, packDataFromHash, packInFileOrder, addBeforeResults, withPackSlides, packItemKey, packLinkText, rolledBack, type LessonPack } from '../core/lessonPack'
+import { PACK_LINK_MAX, decodePack, encodePack, fileTooLarge, hashWithoutPack, isWriteSql, packCourseLabel, packDataFromHash, packInFileOrder, addBeforeResults, withPackSlides, packItemKey, packLinkText, rolledBack, type LessonPack } from '../core/lessonPack'
 import { closePack, openPack, usePack } from './lessonPackStore'
 import { openCourseScript } from './CourseScriptDialog'
 import { PHONE_MAX_WIDTH, boardZoom } from '../core/boardZoom'
@@ -1114,9 +1114,9 @@ function QuizView({ qkey, crumb, question, options, why, item, nav, tables, answ
   return (
     <>
       <div className="lesson-bar">
-        <span className="lesson-crumb">{crumb}</span>
+        <span className="lesson-crumb" title={crumb}>{crumb}</span>
         <Nav nav={nav} />
-        <span className="lesson-nav">
+        <span className="lesson-nav lesson-act">
           {!revealed ? (
             <button
               className="btn btn-primary"
@@ -1699,7 +1699,7 @@ function PackView({ pack, q, nav }: { pack: LessonPack; q: number; nav: NavSpec 
       <PackTablesNote pack={pack} />
       <QuizView
         qkey={planKey({ kind: 'p', pack: pack.id, n: q })}
-        crumb={`SQL · ${pack.title}${item.topic ? ` · ${item.topic}` : ''} · ${item.level}`}
+        crumb={`${packCourseLabel(pack.id)} · ${pack.title}${item.topic ? ` · ${item.topic}` : ''} · ${item.level}`}
         question={item.question}
         options={options}
         why={item.why}

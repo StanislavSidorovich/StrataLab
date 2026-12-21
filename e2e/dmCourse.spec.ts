@@ -26,7 +26,7 @@ test('Courses → Data Mining study page → a topic: card, then a question answ
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('/')
   await page.getByRole('button', { name: 'Courses', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^Study cards and questions: Data Mining/ }).click()
+  await page.getByRole('menuitem', { name: /^Data Mining: theory and practice/ }).click()
   await expect(page).toHaveURL(/#course=dm$/)
   await expect(page.getByTestId('course-parts')).toBeVisible()
   await expect(page.locator('.dc-topic')).toHaveCount(79)

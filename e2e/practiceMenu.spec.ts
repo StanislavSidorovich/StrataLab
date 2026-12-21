@@ -26,7 +26,7 @@ test('three menus by what the learner is after, and no Continue before anything 
   await expect(button(page)).toBeEnabled()
   const items: Record<string, RegExp[]> = {
     Practice: [/^SQL for Analysis/, /^Library sheet/, /^Demo shop sheet/, /^Restore library tables/, /^Reset this sheet/, /^Python \(Kaiyo Trading\)/, /^Power BI \(Kaiyo Trading\)/],
-    Courses: [/^Database Development \(T-SQL\)/, /^Mock exam: DBMS/, /^Study cards and questions: Data Mining/, /^Mock exam: Data Mining/],
+    Courses: [/^Database Development \(T-SQL\)/, /^Mock exam: DBMS/, /^Data Mining: theory and practice/, /^Mock exam: Data Mining/],
     Projects: [/^Build it by hand/, /^Data pipeline: an overview/, /^Worked examples: demo shop/],
   }
   for (const [name, list] of Object.entries(items)) {
