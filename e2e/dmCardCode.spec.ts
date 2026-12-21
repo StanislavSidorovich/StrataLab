@@ -20,10 +20,16 @@ test('the card shows the example with notes; Your turn opens the first Write tas
   const done = watchErrors(page)
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('/#course=dm&topic=kmeans-01')
-  await expect(page.getByTestId('card-code')).toContainText('In Python: Fit K-Means')
+  await expect(page.getByTestId('card-code')).toContainText('In Python')
+  await expect(page.getByTestId('card-code')).toContainText('Fit K-Means')
   await expect(card(page).locator('.ac-note').first()).toBeVisible()
   await expect(page.getByTestId('card-code')).toContainText('You will see:')
-  expect(await page.getByTestId('topic-card').evaluate((e) => e.scrollTop)).toBe(0)
+  // the topic opens on its first Code task, the card scrolled to the Python part
+  await expect(page.getByTestId('dm-code')).toBeVisible()
+  await expect.poll(() => page.getByTestId('topic-card').evaluate((e) => e.scrollTop)).toBeGreaterThan(0)
+  // on to a question: the way into Code and Back starts from there
+  await page.getByTestId('step-next').click()
+  await expect(page.getByTestId('course-question')).toBeVisible()
   const question = await page.locator('.ps-chip[aria-current="step"]').getAttribute('data-task')
   await page.getByTestId('your-turn').click()
   await expect(page.getByTestId('dm-code')).toBeVisible()

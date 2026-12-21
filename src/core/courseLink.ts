@@ -25,6 +25,8 @@ export interface CourseRoute {
    * (the page resolves it: this file does not know the stages). `project` holds the stage id then, when there is one.
    */
   projectHome?: boolean
+  /** on a project stage: the topic the learner came from (`&from=prep-05`), for the way back */
+  from?: string
   /** the number of questions of a `mix` */
   n?: number | null
 }
@@ -48,7 +50,8 @@ export function courseFromHash(hash: string): CourseRoute | null {
   const pj = p.get('project') ?? ''
   if (/^[a-z]{1,20}$/.test(pj)) {
     const at = /^[1-9][0-9]{0,2}$/.test(p.get('t') ?? '') ? Number(p.get('t')) : null
-    return { course, topic: null, q: null, gen: null, seed: null, project: pj, t: at }
+    const from = p.get('from') ?? ''
+    return { course, topic: null, q: null, gen: null, seed: null, project: pj, t: at, ...(/^[a-z0-9-]{1,40}$/.test(from) ? { from } : {}) }
   }
   const c = p.get('code') ?? ''
   if (/^[a-z]{1,20}$/.test(c)) {
@@ -69,7 +72,7 @@ export function courseFromHash(hash: string): CourseRoute | null {
   return { course, topic: okTopic, q: okTopic ? q : null, gen: null, seed: null }
 }
 
-export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null; code?: string | null; t?: number | null; project?: string | null; projectHome?: boolean }): string {
+export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null; code?: string | null; t?: number | null; project?: string | null; projectHome?: boolean; from?: string | null }): string {
   const p = new URLSearchParams()
   p.set('course', r.course)
   if (r.test) {
@@ -83,6 +86,7 @@ export function courseHash(r: { course: string; topic?: string | null; q?: numbe
   if (r.project) {
     p.set('project', r.project)
     if (r.t && r.t > 0) p.set('t', String(Math.floor(r.t)))
+    if (r.from) p.set('from', r.from)
     return '#' + p.toString()
   }
   if (r.code) {

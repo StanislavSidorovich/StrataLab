@@ -1,10 +1,12 @@
 // The right column of a Data Mining topic (`#course=dm&topic=<id>`): that topic's questions, Code tasks and calculation, in two
 // groups as on the DBMS exam page. In class: Basic and Core questions, "Fix the code" and "Pick the line" tasks, the calculation.
-// At home: Exam+ questions and "Write it yourself" tasks. A task keeps its number whatever the group (as `classHome.ts`), only the
-// walking order changes. Pure; tests/dmTopicSteps.test.ts.
+// At home: Exam+ questions and "Write it yourself" tasks. Questions, Code tasks and calculations are numbered each on their own.
+// A question keeps its place in the bank (as `&q=`); Code tasks and calculations are numbered in walking order, so their rows read
+// 1, 2, 3. Walking order: the first Code task in class comes first (theory, its example, the task), then the questions.
+// Pure; tests/dmTopicSteps.test.ts.
 import { stepsOf } from './practiceSteps'
 import { taskKind, type DmTaskKind } from './dmClass'
-import { examplesOf, tasksOf, type PracticeExampleCell, type PracticeLevel, type PracticeSection, type PracticeTaskCell } from '../data/practiceBook'
+import { examplesOf, tasksOf, type PracticeExampleCell, type PracticeLevel, type PracticeNote, type PracticeSection, type PracticeTaskCell } from '../data/practiceBook'
 
 const RANK: Record<PracticeLevel, number> = { basic: 0, core: 1, exam: 2 }
 
@@ -28,7 +30,7 @@ export interface TopicStep {
   /** question id, code task id or generator id */
   id: string
   level: PracticeLevel | undefined
-  /** the number on its chip: questions first (their place in the bank, as `&q=`), then Code tasks, then calculations; it does not move with the group */
+  /** the number on its chip, counted within its own kind: a question's place in the bank (as `&q=`), a Code task's and a calculation's place in walking order */
   n: number
   group: 'class' | 'home'
   /** question: 1-based place in the topic (`&q=`) */
@@ -48,12 +50,17 @@ const byLevel = <T extends { level: PracticeLevel | undefined }>(list: T[]) => l
 export function planTopic(questions: readonly TopicQuestion[], code: readonly TopicCode[], gens: readonly string[]): TopicPlan {
   const all: TopicStep[] = [
     ...questions.map((q, i): TopicStep => ({ kind: 'question', id: q.id, level: q.level, n: i + 1, group: q.level === 'exam' ? 'home' : 'class', q: i + 1 })),
-    ...code.map((c, i): TopicStep => ({ kind: 'code', id: c.id, level: c.level, n: questions.length + i + 1, group: c.kind === 'write' ? 'home' : 'class', code: c })),
-    ...gens.map((g, i): TopicStep => ({ kind: 'calc', id: g, level: undefined, n: questions.length + code.length + i + 1, group: 'class' })),
+    ...code.map((c, i): TopicStep => ({ kind: 'code', id: c.id, level: c.level, n: i + 1, group: c.kind === 'write' ? 'home' : 'class', code: c })),
+    ...gens.map((g, i): TopicStep => ({ kind: 'calc', id: g, level: undefined, n: i + 1, group: 'class' })),
   ]
   const part = (group: 'class' | 'home') => (['question', 'code', 'calc'] as const).flatMap((k) => byLevel(all.filter((s) => s.group === group && s.kind === k)))
-  const inClass = part('class')
-  return { steps: [...inClass, ...part('home')], inClass: inClass.length }
+  const sorted = part('class')
+  // the first Code task in class leads: the card's example is read, then it is tried, then the questions
+  const lead = sorted.find((s) => s.kind === 'code')
+  const inClass = lead ? [lead, ...sorted.filter((s) => s !== lead)] : sorted
+  const count = { code: 0, calc: 0 }
+  const steps = [...inClass, ...part('home')].map((s) => (s.kind === 'question' ? s : { ...s, n: ++count[s.kind] }))
+  return { steps, inClass: inClass.length }
 }
 
 /** The Code tasks of a bank topic, in the chapters' order. A task without a `topic` belongs to no topic. */
@@ -76,6 +83,23 @@ export function exampleOfTopic(sections: readonly PracticeSection[], topic: stri
     if (hit) return hit
   }
   return null
+}
+
+/** A piece of Code-tab theory on the study card: a chapter note or an example. */
+export type CardTheory = { kind: 'note'; key: string; block: PracticeNote } | { kind: 'example'; key: string; block: PracticeExampleCell }
+
+/** What the chapter shows above this task (its notes and examples, as on the Code tab); empty for an id that is not a task. */
+export function theoryOfTask(sections: readonly PracticeSection[], taskId: string): CardTheory[] {
+  for (const s of sections) {
+    const step = stepsOf(s.blocks).find((x) => (s.blocks[x.task] as PracticeTaskCell).id === taskId)
+    if (!step) continue
+    return step.theory.flatMap((i): CardTheory[] => {
+      const block = s.blocks[i]
+      if (block.kind === 'note') return [{ kind: 'note', key: `${s.id}-${i}`, block }]
+      return block.kind === 'example' ? [{ kind: 'example', key: block.id, block }] : []
+    })
+  }
+  return []
 }
 
 /** The Code task "Your turn" opens: the first Write one, else the first Fix or Pick one, null for a topic without tasks. */

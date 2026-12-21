@@ -3,7 +3,7 @@
 // task, the switch between the two views, the tip about solving a couple before moving on, and "Course coverage".
 // Rules in src/core/practiceSteps.ts.
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ClipboardCheck, CodeXml, ListChecks, Pencil, PieChart, Wrench } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Calculator, Check, CheckCircle2, ClipboardCheck, CodeXml, ListChecks, Pencil, PieChart, Wrench } from 'lucide-react'
 import type { PracticeMode } from '../core/practiceSteps'
 import { SPLIT_DEFAULT, SPLIT_KEY, SPLIT_MAX, SPLIT_MIN, clampSplit, keySplit, parseSplit, splitAt } from '../core/stepSplit'
 import { LEVEL_NAMES, levelLabel, type PracticeLevel, type PracticeTaskCell } from '../data/practiceBook'
@@ -144,10 +144,14 @@ export interface StepGroups {
   homeExtra?: React.ReactNode
   /** the Data Mining topic page: the kind name of a Code task, undefined for any other; Code tasks get their own "Code" row in each group, the name on the chip */
   codeKind?: (i: number) => string | undefined
+  /** the Data Mining topic page: a calculation's title, undefined for any other; calculations get their own "Calc" row in each group */
+  calcTitle?: (i: number) => string | undefined
+  /** the Data Mining topic page: a last row of At home (the Whole project's tasks of the topic) */
+  homeRow?: React.ReactNode
 }
 
 /** "Joins · 3 / 8", the tasks by number (solved ones ticked), and how many are solved. */
-export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numbers, groups, noCount, types, children }: { /** the exam page: an icon of the task's type in each number */ types?: boolean; /** the title stands alone, without "· 3 / 8" */ noCount?: boolean; title: string; index: number; tasks: PracticeTaskCell[]; /** one per task */ solved: boolean[]; onTask: (i: number) => void; nav: StepNav; /** the quiet line under the title while fewer than the needed are solved; never blocks anything */ tip?: { need: number; done: number } | null; /** the number of the task at each place (they are not in order when grouped) */ numbers?: number[]; groups?: StepGroups; children?: React.ReactNode }) {
+export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numbers, groups, noCount, position, types, children }: { /** in place of "3 / 8" where the rows number on their own */ position?: string; /** the exam page: an icon of the task's type in each number */ types?: boolean; /** the title stands alone, without "· 3 / 8" */ noCount?: boolean; title: string; index: number; tasks: PracticeTaskCell[]; /** one per task */ solved: boolean[]; onTask: (i: number) => void; nav: StepNav; /** the quiet line under the title while fewer than the needed are solved; never blocks anything */ tip?: { need: number; done: number } | null; /** the number of the task at each place (they are not in order when grouped) */ numbers?: number[]; groups?: StepGroups; children?: React.ReactNode }) {
   const total = solved.length
   const levels = tasks.some((t) => t.level)
   const done = solved.filter(Boolean).length
@@ -155,11 +159,12 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numb
     const { level, trap } = tasks[i]
     const ok = solved[i]
     const n = numbers?.[i] ?? i + 1
-    const type = types ? taskType(tasks[i]) : null
+    const calc = groups?.calcTitle?.(i)
+    const type = types && !calc ? taskType(tasks[i]) : null
     const Icon = type && TYPE_ICONS[type]
-    const about = [type && TASK_TYPE_HELP[type], level && levelLabel({ level, trap })].filter(Boolean).join(' · ')
+    const about = [calc, type && TASK_TYPE_HELP[type], level && levelLabel({ level, trap })].filter(Boolean).join(' · ')
     return (
-      <button key={i} type="button" className="ps-chip" data-task={tasks[i].id} data-solved={ok || undefined} data-type={type ?? undefined} aria-current={i === index ? 'step' : undefined} aria-label={`Task ${n}${label ? `, Code: ${label}` : type ? `, ${TASK_TYPE_NAMES[type]}` : ''}${ok ? ', solved' : ''}`} title={about || undefined} onClick={() => i !== index && onTask(i)}>
+      <button key={i} type="button" className="ps-chip" data-task={tasks[i].id} data-solved={ok || undefined} data-type={type ?? undefined} aria-current={i === index ? 'step' : undefined} aria-label={`${calc ? 'Calc' : 'Task'} ${n}${calc ? `: ${calc}` : label ? `, Code: ${label}` : type ? `, ${TASK_TYPE_NAMES[type]}` : ''}${ok ? ', solved' : ''}`} title={about || undefined} onClick={() => i !== index && onTask(i)}>
         {Icon && (
           <span className="ps-chip-type" aria-hidden="true">
             <Icon size={9} />
@@ -176,7 +181,8 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numb
   const groupChips = (from: number, to: number, extra: React.ReactNode) => {
     const places = Array.from({ length: Math.max(0, to - from) }, (_, k) => from + k)
     const code = places.filter((i) => groups?.codeKind?.(i))
-    const plain = places.filter((i) => !groups?.codeKind?.(i))
+    const calc = places.filter((i) => groups?.calcTitle?.(i))
+    const plain = places.filter((i) => !groups?.codeKind?.(i) && !groups?.calcTitle?.(i))
     return (
       <>
         <div className="ps-chips" data-levels={levels || undefined}>
@@ -193,6 +199,16 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numb
             </div>
           </div>
         )}
+        {calc.length > 0 && (
+          <div className="ps-coderow" data-testid="calc-row">
+            <span className="ps-code-name">
+              <Calculator size={13} aria-hidden="true" /> Calc
+            </span>
+            <div className="ps-chips" data-levels={levels || undefined}>
+              {calc.map((i) => chip(i))}
+            </div>
+          </div>
+        )}
       </>
     )
   }
@@ -200,7 +216,7 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numb
     <div className="ps-head" data-testid="step-header">
       <div className="ps-row">
         <h2 className="m-0 text-base font-semibold" data-testid="step-title">
-          {title}{noCount ? '' : ` · ${numbers && index < total ? numbers[index] : Math.min(index + 1, total)} / ${total}`}
+          {title}{noCount ? '' : ` · ${position ?? `${numbers && index < total ? numbers[index] : Math.min(index + 1, total)} / ${total}`}`}
         </h2>
         {children}
         {tip && (
@@ -227,7 +243,7 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numb
                 )}
               </div>
             )}
-            {(!groups.hideEmpty || total > groups.inClass || groups.homeExtra) && (
+            {(!groups.hideEmpty || total > groups.inClass || groups.homeExtra || groups.homeRow) && (
             <div role="group" aria-label="At home" className="ps-group" data-testid="group-home">
               <span className="ps-group-name">At home</span>
               {groupChips(
@@ -242,6 +258,7 @@ export function StepHeader({ title, index, tasks, solved, onTask, nav, tip, numb
                   )}
                 </>,
               )}
+              {groups.homeRow}
             </div>
             )}
           </div>

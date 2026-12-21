@@ -110,9 +110,29 @@ interface Props {
   header?: (head: ReactNode) => ReactNode
   onForward?: () => void
   active?: boolean
+  /** the topic page: no card of its own, the header and the task go into the page's grid */
+  hosted?: boolean
 }
 
-export function DmCodeView({ sections, section, t, tabs, address, nextChapter, onAll, project, label, finish, header, onForward, active = true }: Props) {
+/** Runnable Code-tab examples outside the tasks view: the topic page's study card. */
+export function CodeCardScope({ sections, children }: { sections: PracticeSection[]; children: ReactNode }) {
+  const engine = useMemo(() => engineFor(sections, false), [sections])
+  const [menu, setMenu] = useState<{ at: { x: number; y: number }; items: MenuItem[] } | null>(null)
+  return (
+    <BookContext.Provider value={engine}>
+      <IndexContext.Provider value={NO_TERMS}>
+        <MenuContext.Provider value={(at, items) => setMenu({ at, items })}>
+          {children}
+          {menu && <Menu items={menu.items} at={menu.at} close={() => setMenu(null)} />}
+        </MenuContext.Provider>
+      </IndexContext.Provider>
+    </BookContext.Provider>
+  )
+}
+
+const NO_TERMS = buildIndex('python', [])
+
+export function DmCodeView({ sections, section, t, tabs, address, nextChapter, onAll, project, label, finish, header, onForward, active = true, hosted }: Props) {
   const isProject = project !== undefined
   const useProgress = isProject ? useProjectProgress : useCodeProgress
   const engine = useMemo(() => engineFor(sections, isProject), [sections, isProject])
@@ -180,7 +200,7 @@ export function DmCodeView({ sections, section, t, tabs, address, nextChapter, o
       <IndexContext.Provider value={engine.index}>
         <MenuContext.Provider value={(at, items) => setMenu({ at, items })}>
           <JumpContext.Provider value={jump}>
-            <div className="ps-fill" data-testid="dm-code" ref={box}>
+            <div className={hosted ? 'dc-host' : 'ps-fill'} data-testid="dm-code" ref={box}>
               <SectionView
                 section={section}
                 chosen={section}
@@ -188,6 +208,7 @@ export function DmCodeView({ sections, section, t, tabs, address, nextChapter, o
                 head={head}
                 finish={finish}
                 header={header?.(head)}
+                hosted={hosted}
                 step={{ index, back: () => to(index - 1), forward: onForward ?? (() => to(index + 1)), to, nextSection: nextChapter, reveal: null, onUnsolved: () => to(Math.max(0, ids.findIndex((id) => !useProgress.getState().solved.includes(id)))), onAll }}
               />
             </div>

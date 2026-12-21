@@ -172,3 +172,17 @@
 .ps-chip-kind { margin-left: 4px; font-variant-numeric: normal; }
 .ps-chip:has(.ps-chip-kind) { padding: 0 8px; }
 @media (max-width: 767px) { .ps-code-name { height: 40px; } }
+
+/* The Data Mining topic page keeps its own card while a Code task is on screen: the tasks view lends its header and task to the page's grid. */
+.ps-hosted, .dc-host { display: contents !important; }
+.dc-grid .ps-head { order: -2; }
+.dc-grid > .ps-example-button { order: -1; }
+.dc-codenote { font-size: 13.5px; }
+.dc-codenote p { margin: 0 0 6px; }
+.dc-back { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; font-weight: 600; }
+a.ps-chip { text-decoration: none; }
+/* On a phone the rows of a topic with many tasks would push the task far down: the type icon stands for the kind, the chip's
+   name for a screen reader, and each row stays one line where it can. */
+@media (max-width: 767px) {
+  .dc-grid .ps-chip-kind { display: none; }
+}

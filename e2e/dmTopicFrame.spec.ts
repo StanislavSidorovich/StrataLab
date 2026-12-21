@@ -41,24 +41,26 @@ test('a topic with questions, Code tasks and a calculation: In class, At home, T
   // At home: Exam+ questions and "Write it yourself" tasks, then the project stage
   expect(home.length).toBeGreaterThan(0)
   await expect(page.getByTestId('group-test')).toBeVisible()
-  await expect(page.getByTestId('group-project')).toContainText('Project: stage 3')
+  await expect(page.getByTestId('project-row')).toContainText('Stage 3')
   // questions come before Code tasks before the calculation inside the group, the easier question first
   const levels = await page.locator('[data-testid="group-class"] .ps-chip').evaluateAll((l) => l.map((c) => c.querySelector('.ps-mark')?.getAttribute('data-level') ?? ''))
   const q = inClass.map((id, i) => ({ id, level: levels[i] })).filter((x) => x.id.startsWith('dm-prep-08-'))
   expect(q.map((x) => ['basic', 'core'].indexOf(x.level))).toEqual([...q.map((x) => ['basic', 'core'].indexOf(x.level))].sort())
-  // the Code tasks sit in a row of their own, each chip naming its kind; the calculation stays with the questions
+  // the Code tasks sit in a row of their own, each chip naming its kind; the calculation in a Calc row under it
   const rows = page.locator('[data-testid="code-row"] .ps-chip')
   expect((await rows.evaluateAll((l) => l.map((c) => (c as HTMLElement).dataset.task!))).every((id) => id.startsWith('dm-code-'))).toBe(true)
   await expect(page.locator('[data-testid="group-class"] [data-testid="code-row"] .ps-chip-kind').first()).toHaveText(/^(Fix the code|Pick the line)$/)
   await expect(page.locator('[data-testid="group-home"] [data-testid="code-row"] .ps-chip-kind').first()).toHaveText('Write it yourself')
-  expect(inClass.indexOf('scaling')).toBeLessThan(inClass.findIndex((id) => id.startsWith('dm-code-')))
+  await expect(page.locator('[data-testid="calc-row"] .ps-chip')).toHaveAttribute('data-task', 'scaling')
   await shot(page, 'topic-all-groups-1366')
 
   await page.getByTestId('group-test').click()
   await expect(page).toHaveURL(/#course=dm&test=prep-08$/)
   await page.goBack()
-  await page.getByTestId('group-project').click()
-  await expect(page).toHaveURL(/#course=dm&project=scale(&t=1)?$/)
+  await page.getByTestId('project-row').locator('a').first().click()
+  await expect(page).toHaveURL(/#course=dm&project=scale&t=\d+&from=prep-08$/)
+  await page.getByTestId('project-back').click()
+  await expect(page.getByTestId('task-groups')).toBeVisible()
   done()
 })
 
@@ -97,7 +99,7 @@ test('Theory only: no tasks column on any topic, remembered, and it works with s
   await expect(page.getByTestId('topic-card')).toBeVisible()
   // Show tasks (in the page) turns it off
   await page.getByTestId('theory-only-off').click()
-  await expect(page.getByTestId('course-question')).toBeVisible()
+  await expect(page.getByTestId('dm-code')).toBeVisible()
   await expect(page.getByTestId('theory-only')).toHaveAttribute('aria-pressed', 'false')
   done()
 })
@@ -164,7 +166,7 @@ test('old addresses: a Code task lands on its topic, a calculation on its chip, 
 test('progress is kept between the groups: an answer, a Code task chip and back', async ({ page }) => {
   const done = watchErrors(page)
   await page.setViewportSize({ width: 1366, height: 768 })
-  await page.goto('/#course=dm&topic=kmeans-03')
+  await page.goto('/#course=dm&topic=kmeans-03&q=1')
   const first = (await current(page))!
   await page.getByTestId('course-option').first().click()
   await page.getByTestId('course-check-btn').click()

@@ -62,6 +62,68 @@ export const stageTaskIds = (sections: readonly PracticeSection[], id: string) =
   return s ? tasksOf(s).map((t) => t.id) : []
 }
 
+/**
+ * Project task -> the bank topic whose page shows it in the "Project" row. Written out on purpose, as CARD_TOPIC: a new or renamed
+ * task must break tests/dmProject.test.ts, not silently miss its topic. null: the task stays in the project only.
+ */
+export const PROJECT_TASK_TOPIC: Record<string, string | null> = {
+  'dm-proj-explore-01': 'prep-14',
+  'dm-proj-explore-02': 'prep-14',
+  'dm-proj-explore-03': 'prep-03',
+  'dm-proj-explore-04': 'prep-03',
+  'dm-proj-explore-05': 'vis-03',
+  'dm-proj-explore-06': 'vis-05',
+  'dm-proj-clean-01': 'prep-03',
+  'dm-proj-clean-02': 'prep-14',
+  'dm-proj-clean-03': 'prep-05',
+  'dm-proj-clean-04': 'prep-05',
+  'dm-proj-clean-05': 'prep-05',
+  'dm-proj-scale-07': 'vis-03',
+  'dm-proj-scale-01': 'prep-09',
+  'dm-proj-scale-02': 'vis-09',
+  'dm-proj-scale-03': 'prep-08',
+  'dm-proj-scale-04': 'prep-08',
+  'dm-proj-scale-05': 'prep-08',
+  'dm-proj-scale-06': 'prep-09',
+  'dm-proj-kmeans-01': 'kmeans-01',
+  'dm-proj-kmeans-02': 'eval-02',
+  'dm-proj-kmeans-03': 'eval-03',
+  'dm-proj-kmeans-04': 'kmeans-01',
+  'dm-proj-kmeans-05': 'hier-02',
+  'dm-proj-kmeans-06': 'eval-01',
+  'dm-proj-kmeans-07': 'kmeans-03',
+  'dm-proj-alt-01': 'som-06',
+  'dm-proj-alt-02': 'som-05',
+  'dm-proj-alt-03': 'dbscan-01',
+  'dm-proj-alt-04': 'dbscan-02',
+  'dm-proj-alt-05': 'dbscan-02',
+  'dm-proj-alt-06': 'dbscan-01',
+  'dm-proj-profile-01': 'clust-07',
+  'dm-proj-profile-02': 'clust-07',
+  'dm-proj-profile-03': 'clust-07',
+  'dm-proj-profile-04': 'clust-07',
+  'dm-proj-profile-05': 'eval-03',
+  'dm-proj-profile-06': 'eval-01',
+  'dm-proj-profile-07': 'clust-07',
+  'dm-proj-profile-08': 'clust-07',
+}
+
+export interface TopicProjectTask {
+  id: string
+  title: string
+  stage: ProjectStage
+  /** 1-based place among the stage's tasks (`&t=`) */
+  t: number
+}
+
+/** The project tasks of a topic, in the project's order. */
+export function projectTasksOfTopic(sections: readonly PracticeSection[], topic: string): TopicProjectTask[] {
+  return PROJECT_STAGES.flatMap((stage) => {
+    const section = sections.find((s) => s.id === `code-${stage.id}`)
+    return (section ? tasksOf(section) : []).flatMap((task, i) => (PROJECT_TASK_TOPIC[task.id] === topic ? [{ id: task.id, title: task.title, stage, t: i + 1 }] : []))
+  })
+}
+
 /** The tables a cell reads by name, with their files (what the page loads before it runs). */
 export const tablesRead = (code: string) => Object.keys(PROJECT_FILES).filter((name) => readsName(code, name))
 

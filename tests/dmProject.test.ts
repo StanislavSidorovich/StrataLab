@@ -10,7 +10,8 @@ import type { Table } from 'apache-arrow'
 import { loadPyodide, type PyodideInterface } from 'pyodide'
 import { compareResults } from '../src/core/check'
 import { readCodeBook, type DmCodeFile } from '../src/core/dmCode'
-import { PROJECT_IDS, PROJECT_RAW, PROJECT_STAGES, PROJECT_TABLES, projectNotebookCells, tableInfo, tablesRead, withNotes } from '../src/core/dmProject'
+import bank from '../src/data/examBanks/dm.bank.json'
+import { PROJECT_IDS, PROJECT_RAW, PROJECT_STAGES, PROJECT_TABLES, PROJECT_TASK_TOPIC, projectNotebookCells, projectTasksOfTopic, tableInfo, tablesRead, withNotes } from '../src/core/dmProject'
 import { courseFromHash, courseHash } from '../src/core/courseLink'
 import { toNotebook } from '../src/core/ipynb'
 import { notesFit } from '../src/core/annotated'
@@ -231,4 +232,31 @@ describe.skipIf(!HAS)('Whole project: every cell runs', () => {
     const db = want[0].indexOf('label_db')
     expect(r.rows!.rows.map((x) => String(x[0]))).toEqual(want.slice(1).map((x) => x[db]))
   }, 120_000)
+})
+
+describe('Project tasks on the topic pages', () => {
+  const ids = book.sections.flatMap((s) => tasksOf(s).map((t) => t.id))
+  const topics = new Set(bank.topics.map((t) => t.id))
+  it('the map lists every project task and no other, and names only bank topics that have questions', () => {
+    expect(Object.keys(PROJECT_TASK_TOPIC).sort()).toEqual([...ids].sort())
+    for (const [task, topic] of Object.entries(PROJECT_TASK_TOPIC)) {
+      if (topic === null) continue
+      expect(topics.has(topic), `${task} -> ${topic}`).toBe(true)
+      // the row lives in the step header, which a topic without questions, code or calculations does not draw
+      expect(bank.questions.some((q) => q.topic === topic), `${topic} has no question`).toBe(true)
+    }
+  })
+  it('gives a topic its tasks with the stage and the place in it', () => {
+    const found = projectTasksOfTopic(book.sections, 'prep-05')
+    expect(found.map((t) => t.id)).toEqual(['dm-proj-clean-03', 'dm-proj-clean-04', 'dm-proj-clean-05'])
+    for (const t of found) expect(tasksOf(book.sections.find((s) => s.id === `code-${t.stage.id}`)!)[t.t - 1].id).toBe(t.id)
+    expect(projectTasksOfTopic(book.sections, 'assoc-02')).toEqual([])
+    expect(projectTasksOfTopic([], 'prep-05')).toEqual([])
+  })
+  it('keeps the topic the learner came from in the address, and ignores a malformed one', () => {
+    const hash = courseHash({ course: 'dm', project: 'clean', t: 3, from: 'prep-05' })
+    expect(hash).toBe('#course=dm&project=clean&t=3&from=prep-05')
+    expect(courseFromHash(hash)).toMatchObject({ project: 'clean', t: 3, from: 'prep-05' })
+    expect(courseFromHash('#course=dm&project=clean&from=%3Cx')!.from).toBeUndefined()
+  })
 })

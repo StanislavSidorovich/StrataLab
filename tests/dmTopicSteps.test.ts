@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import bank from '../src/data/examBanks/dm.bank.json'
 import { readCodeBook } from '../src/core/dmCode'
-import { codeTasksOfTopic, exampleOfTopic, firstCodeTopic, planTopic, projectStageOfTopic, topicOfCodeTask, yourTurnTask } from '../src/core/dmTopicSteps'
+import { codeTasksOfTopic, exampleOfTopic, firstCodeTopic, planTopic, projectStageOfTopic, theoryOfTask, topicOfCodeTask, yourTurnTask } from '../src/core/dmTopicSteps'
 import { PROJECT_STAGES } from '../src/core/dmProject'
 import { readTheoryOnly, writeTheoryOnly, THEORY_ONLY_KEY } from '../src/core/dmTheoryOnly'
 
@@ -23,14 +23,29 @@ describe('planTopic: In class / At home', () => {
       ],
       ['gen'],
     )
-    expect(plan.steps.map((s) => s.id)).toEqual(['q2', 'q3', 'c2', 'gen', 'q1', 'c1'])
+    expect(plan.steps.map((s) => s.id)).toEqual(['c2', 'q2', 'q3', 'gen', 'q1', 'c1'])
     expect(plan.inClass).toBe(4)
     expect(plan.steps.map((s) => s.group)).toEqual(['class', 'class', 'class', 'class', 'home', 'home'])
   })
+  it('the first Code task in class leads; the other Code tasks stay after the questions; a topic without code keeps its order', () => {
+    const c = (id: string, level: 'basic' | 'core' | 'exam', kind: 'fix' | 'write') => ({ id, level, kind, chapter: 'x', t: 1 })
+    const plan = planTopic([q('a', 'basic'), q('b', 'core')], [c('hard', 'core', 'fix'), c('easy', 'basic', 'fix'), c('own', 'basic', 'write')], ['g'])
+    expect(plan.steps.map((s) => s.id)).toEqual(['easy', 'a', 'b', 'hard', 'g', 'own'])
+    expect(plan.inClass).toBe(5)
+    // only a write-it task: it is for home, so the questions still come first
+    expect(planTopic([q('a', 'core')], [c('own', 'basic', 'write')], []).steps.map((s) => s.id)).toEqual(['a', 'own'])
+    expect(planTopic([q('a', 'core')], [], ['g']).steps.map((s) => s.id)).toEqual(['a', 'g'])
+  })
   it('a task keeps its number whatever its group', () => {
     const plan = planTopic([q('q1', 'exam'), q('q2', 'basic')], [{ id: 'c1', level: 'basic', kind: 'pick', chapter: 'x', t: 3 }], ['g'])
-    expect(Object.fromEntries(plan.steps.map((s) => [s.id, s.n]))).toEqual({ q1: 1, q2: 2, c1: 3, g: 4 })
+    expect(Object.fromEntries(plan.steps.map((s) => [s.id, s.n]))).toEqual({ q1: 1, q2: 2, c1: 1, g: 1 })
     expect(plan.steps.find((s) => s.id === 'q1')!.q).toBe(1)
+  })
+  it('numbers Code tasks and calculations in walking order, so their rows have no gaps', () => {
+    const c = (id: string, level: 'basic' | 'exam', kind: 'fix' | 'write') => ({ id, level, kind, chapter: 'x', t: 1 })
+    const plan = planTopic([q('a', 'basic')], [c('hard', 'exam', 'fix'), c('own', 'basic', 'write'), c('easy', 'basic', 'fix')], ['g', 'h'])
+    expect(plan.steps.filter((s) => s.kind === 'code').map((s) => [s.id, s.n])).toEqual([['easy', 1], ['hard', 2], ['own', 3]])
+    expect(plan.steps.filter((s) => s.kind === 'calc').map((s) => s.n)).toEqual([1, 2])
   })
   it('orders each kind simple to hard and keeps the file order of equals', () => {
     const plan = planTopic([q('a', 'core'), q('b', 'basic'), q('c', 'core')], [], [])
@@ -63,6 +78,18 @@ describe('Code tasks by topic (real files)', () => {
   it('a topic with no tasks has none (theory only)', () => {
     expect(codeTasksOfTopic(book.sections, 'intro-01')).toEqual([])
   })
+})
+
+describe('what a task needs from the Code chapter (the study card)', () => {
+  it('every Code task has an example to show, its note with it', () => {
+    for (const t of bank.topics)
+      for (const c of codeTasksOfTopic(book.sections, t.id)) {
+        const theory = theoryOfTask(book.sections, c.id)
+        expect(theory.some((x) => x.kind === 'example'), c.id).toBe(true)
+      }
+    expect(theoryOfTask(book.sections, 'dm-code-prep-02').map((x) => x.kind)).toEqual(['note', 'example'])
+  })
+  it('an unknown task has nothing', () => expect(theoryOfTask(book.sections, 'nope')).toEqual([]))
 })
 
 describe('project stage of a topic', () => {
