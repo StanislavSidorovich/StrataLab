@@ -29,6 +29,7 @@ import { HomeworkPage } from './HomeworkPage'
 import { MockHost } from './MockHost'
 import { CourseHost } from './CourseHost'
 import { SqlServerHost } from './SqlServerHost'
+import { ProjectHost } from './project/ProjectHost'
 import { openSqlServerCheck } from './sqlserverOpen'
 import { PipelinePage } from './PipelinePage'
 import { BuildPage } from './build/BuildPage'
@@ -222,6 +223,7 @@ export function App() {
         <MockHost />
         <CourseHost />
         <SqlServerHost />
+        <ProjectHost />
         <div className="shrink-0 hidden md:block relative" style={{ width: sideW }}>
           <Sidebar />
           <div

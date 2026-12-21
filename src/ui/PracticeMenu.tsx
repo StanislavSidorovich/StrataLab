@@ -8,6 +8,7 @@ import { BookOpen, ChevronDown, FolderKanban, GraduationCap } from 'lucide-react
 import { Menu, type MenuItem } from './Menu'
 import { practiceContinue } from './PracticeBook'
 import { openCoursePage } from './courseOpen'
+import { openTriggerProject } from './project/projectOpen'
 import { openVerifyKeys } from './VerifyKeys'
 import { openSheet, resetSheet, restoreLibraryTables } from './starterSheets'
 import { chooseSqlPractice, openBuild, openPipeline, openPractice, openPracticeBook, openPracticeMenu, useLab } from './store'
@@ -56,6 +57,7 @@ function groups(ready: boolean) {
   const projects: MenuItem[] = [
     ['Build it by hand', () => openBuild('kaiyo-sales')],
     ['Data pipeline: an overview', () => openPipeline('kaiyo-sellout')],
+    ['Trigger project: River Kayaks (T-SQL)', () => openTriggerProject('kayaks')],
     ['Worked examples: demo shop', () => openPractice()],
   ]
   return { practice, courses, projects }

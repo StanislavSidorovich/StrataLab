@@ -1,0 +1,192 @@
+// The trigger project "River Kayaks" (`#project=kayaks`, src/ui/project/ProjectPage.tsx), step 1 from an empty editor to the
+// downloaded file, on the production build. Also: the user's own `rentals` table is not touched, the page works without
+// localStorage, and the menu opens it. Fails on any console error. PROJECT_OUT=<folder> keeps the file and the pictures.
+import { readFileSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+
+const OUT = process.env.PROJECT_OUT ?? 'test-results'
+const RIGHT = `CREATE OR ALTER TRIGGER trg_rentals_insert ON rentals
+INSTEAD OF INSERT AS
+BEGIN
+  SET NOCOUNT ON;
+  INSERT INTO rentals (kayak_id, customer_id, start_at, hours, voucher_code)
+  SELECT i.kayak_id, i.customer_id, i.start_at, i.hours, i.voucher_code
+  FROM inserted i
+  JOIN kayaks k ON k.kayak_id = i.kayak_id
+  WHERE k.status = 'In'; -- my own comment
+END`
+const ROLLBACK = `CREATE OR ALTER TRIGGER trg_rentals_insert ON rentals AFTER INSERT AS
+BEGIN
+  IF EXISTS (SELECT 1 FROM inserted i JOIN kayaks k ON k.kayak_id = i.kayak_id WHERE k.status <> 'In') ROLLBACK;
+END`
+
+function watchErrors(page: Page) {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('console', (m) => m.type() === 'error' && errors.push(`console.error: ${m.text()}`))
+  return () => expect(errors, 'console errors and page errors').toEqual([])
+}
+
+async function write(page: Page, code: string) {
+  // the editor is made when it comes into view
+  await page.getByRole('region', { name: 'Your trigger' }).evaluate((e) => e.scrollIntoView())
+  const editor = page.getByTestId('project-page').locator('.cm-content')
+  await editor.click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.press('Delete')
+  if (code) await page.keyboard.insertText(code)
+  await page.keyboard.press('Escape')
+}
+const check = (page: Page) => page.getByTestId('project-check').click()
+const results = (page: Page) => page.getByTestId('project-cases').locator('li.tp-case').evaluateAll((l) => l.map((e) => e.getAttribute('data-result')))
+
+test('step 1: empty, blanks, a syntax error, ROLLBACK, the right answer, reload, download', async ({ page }) => {
+  const done = watchErrors(page)
+  await page.setViewportSize({ width: 1500, height: 900 })
+  await page.goto('/#project=kayaks')
+  await expect(page.getByTestId('project-page')).toHaveAttribute('data-step', 'only-in')
+  await expect(page).toHaveURL(/#project=kayaks&step=only-in$/)
+  await expect(page.getByRole('dialog')).toHaveCount(0) // no welcome over a link to a page
+  await expect(page.getByTestId('project-steps').locator('[data-soon]')).toHaveCount(5)
+
+  // the skeleton as it is
+  await check(page)
+  await expect(page.getByTestId('project-problem')).toHaveAttribute('data-kind', 'blank')
+  await write(page, '')
+  await check(page)
+  await expect(page.getByTestId('project-problem')).toHaveAttribute('data-kind', 'empty')
+
+  // a typo is one message, not a row of FAILs
+  await write(page, RIGHT.replace('FROM inserted', 'FORM inserted'))
+  await check(page)
+  await expect(page.getByTestId('project-problem')).toHaveAttribute('data-kind', 'error')
+  await expect(page.getByTestId('project-problem')).toContainText('line 7')
+  expect(await results(page)).toEqual([null, null, null, null])
+
+  await write(page, ROLLBACK)
+  await check(page)
+  await expect(page.getByTestId('project-score')).toContainText('2 of 4 cases pass')
+  expect(await results(page)).toEqual(['pass', 'fail', 'fail', 'pass'])
+  await expect(page.getByTestId('case-1c')).toContainText('no rows')
+  await expect(page.getByTestId('project-why')).toHaveCount(0)
+  await page.screenshot({ path: `${OUT}/project-fail.png` })
+
+  // a double click is one Check
+  await write(page, RIGHT)
+  await expect(page.getByTestId('project-stale')).toBeVisible()
+  await page.getByTestId('project-check').dblclick()
+  await expect(page.getByTestId('project-passed')).toContainText('4 of 4 cases pass')
+  expect(await results(page)).toEqual(['pass', 'pass', 'pass', 'pass'])
+  await page.getByTestId('case-1c').getByRole('button', { name: /Triggers that fired/ }).click()
+  await expect(page.getByTestId('case-1c').getByTestId('trigger-trace')).toContainText('inserted 4 rows')
+  await expect(page.getByTestId('project-why')).toBeVisible()
+  await page.screenshot({ path: `${OUT}/project-pass.png` })
+
+  await page.reload()
+  await expect(page.getByTestId('project-steps').locator('[data-done="own"]')).toHaveCount(1)
+  await expect(page.getByTestId('project-page').locator('.cm-content')).toContainText('my own comment')
+  await expect(page.getByTestId('project-file')).toContainText('trg_rentals_insert')
+
+  const dl = page.waitForEvent('download')
+  await page.getByTestId('project-download').click()
+  const file = await dl
+  expect(file.suggestedFilename()).toBe('river_kayaks.sql')
+  await file.saveAs(`${OUT}/river_kayaks.sql`)
+  const text = readFileSync(`${OUT}/river_kayaks.sql`, 'utf8')
+  expect(text).toContain('my own comment')
+  expect(text).toContain('as of step 1 (my own)')
+  done()
+})
+
+test('example, Guess first, hints and the solution, marked in the file', async ({ page }) => {
+  const done = watchErrors(page)
+  await page.goto('/#project=kayaks&step=only-in')
+  await page.getByTestId('example-run').click()
+  await expect(page.getByTestId('example-result')).toContainText('Mia')
+  await expect(page.getByTestId('example-result')).not.toContainText('Leo6')
+  const guess = page.getByTestId('project-guess')
+  await guess.getByRole('checkbox').first().check()
+  await page.getByTestId('guess-answer').click()
+  await expect(guess).toContainText('3 of 4 right')
+  for (let i = 0; i < 3; i++) await page.getByTestId('project-hint').click()
+  await expect(page.getByTestId('project-hints').locator('li')).toHaveCount(3)
+  await page.getByTestId('project-solution-show').click()
+  await page.getByRole('button', { name: 'Put it in the editor' }).click()
+  await check(page)
+  await expect(page.getByTestId('project-passed')).toBeVisible()
+  await expect(page.getByTestId('project-file')).toContainText('the solution')
+  // a step whose texts are not written yet, and an address that is none
+  await page.getByTestId('project-steps').locator('a').nth(1).click()
+  await expect(page.getByTestId('project-soon')).toContainText('coming soon')
+  await page.goto('/#project=kayaks&step=nothing')
+  await expect(page.getByTestId('project-page')).toHaveAttribute('data-step', 'only-in')
+  done()
+})
+
+test('the user\'s own rentals table stays as it is; the menu opens the page, closing goes back to the workbench', async ({ page }) => {
+  const done = watchErrors(page)
+  await page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1'))
+  await page.setViewportSize({ width: 1500, height: 900 })
+  await page.goto('/#practice=exam')
+  await page.goto('/')
+  const run = async (sql: string) => {
+    const editor = page.locator('.work-centre .cm-content')
+    await editor.click()
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.insertText(sql)
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.press('ControlOrMeta+Enter')
+  }
+  await expect(page.locator('[data-menu-button="Projects"]')).toBeEnabled()
+  await run("CREATE OR REPLACE TABLE rentals AS SELECT 'my own row' AS mine;")
+  await expect(page.locator('body')).toContainText('rentals')
+  await page.locator('[data-menu-button="Projects"]').click()
+  await page.getByRole('menuitem', { name: /Trigger project: River Kayaks/ }).click()
+  await write(page, RIGHT)
+  await check(page)
+  await expect(page.getByTestId('project-passed')).toBeVisible()
+  await page.getByRole('button', { name: 'Close this page' }).click()
+  await expect(page.getByTestId('project-page')).toHaveCount(0)
+  await run('SELECT mine, count(*) AS n FROM rentals GROUP BY mine;')
+  await expect(page.locator('.work-centre')).toContainText('my own row')
+  done()
+})
+
+test('without localStorage the page works and says that nothing is kept', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get: () => { throw new DOMException('denied', 'SecurityError') } })
+  })
+  await page.goto('/#project=kayaks')
+  await expect(page.getByTestId('project-unsaved')).toBeVisible()
+  await write(page, RIGHT)
+  await check(page)
+  await expect(page.getByTestId('project-passed')).toBeVisible()
+})
+
+for (const theme of ['light', 'dark'] as const)
+  test(`looks, ${theme}: 1500 px and 375 px, nothing wider than the screen`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem('stratalab.theme', t), theme)
+    const root = page.getByTestId('project-page')
+    const shot = async (name: string) => {
+      expect(await root.evaluate((e) => e.scrollWidth - e.clientWidth), `${name}: sideways scroll`).toBeLessThanOrEqual(0)
+      await page.screenshot({ path: `${OUT}/project-${name}-${theme}.png` })
+    }
+    await page.setViewportSize({ width: 1500, height: 900 })
+    await page.goto('/#project=kayaks')
+    await expect(root).toBeVisible()
+    await shot('1500-start')
+    await write(page, ROLLBACK)
+    await check(page)
+    await expect(page.getByTestId('project-score')).toBeVisible()
+    await root.evaluate((e) => e.scrollTo(0, 0))
+    await shot('1500-checked')
+    await page.setViewportSize({ width: 375, height: 812 })
+    await shot('375-top')
+    await page.getByTestId('project-cases').evaluate((e) => e.scrollIntoView())
+    await shot('375-cases')
+    await page.getByTestId('project-check').evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await shot('375-editor')
+    await page.getByTestId('project-guess').evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await shot('375-guess')
+  })
