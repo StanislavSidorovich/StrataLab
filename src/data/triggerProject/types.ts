@@ -1,0 +1,91 @@
+// The shape of a trigger project (`#project=kayaks`): one T-SQL file built step by step. Two layers, kept apart on purpose:
+// the pack (kayaks.ts: tables, rules, cases, reference solutions, typical wrong answers; compared with SQL Server 2025) and the
+// lessons (lessons/<step id>.ts: the texts a student reads). A step without a lesson shows as "coming soon", while its cases and
+// solutions are already tested. How to write a lesson: docs/trigger-project-format.md.
+import type { LineNotes } from '../../core/annotated'
+
+export interface ProjectCase {
+  id: string
+  /** what the case tries, in a few words */
+  what: string
+  /** the statement(s) Check runs, after the triggers are made */
+  do: string
+  /** the query that shows what came of it */
+  look: string
+  /** the names of the columns of `look`, for the table on the page */
+  columns: string[]
+  /** the rows `look` must give: values joined by `|`, rows by `;`, NULL as NULL; '' is no rows */
+  expect: string
+}
+
+export interface WrongAnswer {
+  id: string
+  why: string
+  /** the triggers of a typical wrong answer: every one of them must fail at least one case of its step */
+  sql: string[]
+}
+
+export interface ProjectStep {
+  id: string
+  title: string
+  rule: string
+  /** the tables the rule reads or writes */
+  tables: string[]
+  /** the trigger this step writes (steps 1-4 grow the same one) */
+  trigger: string
+  /** what is new here (for authors, not shown) */
+  teaches: string
+  /** the reference file after this step: every trigger so far, the step's own one last */
+  solution: string[]
+  cases: ProjectCase[]
+  wrong: WrongAnswer[]
+}
+
+export interface TriggerProject {
+  id: string
+  title: string
+  /** the database the downloaded file makes */
+  database: string
+  intro: string
+  /** T-SQL that makes the tables and fills them */
+  setup: string
+  /** the tables, for the page's schema card; in the order they can be dropped (a table before the ones it points at) */
+  tables: { name: string; columns: string; about: string }[]
+  steps: ProjectStep[]
+}
+
+export interface StepLesson {
+  /** a tiny trigger on ANOTHER table, a note at each line; it must not solve the step */
+  example: {
+    title: string
+    /** tables and rows it needs, run before `code`; shown under "The table" */
+    setup: string
+    code: string
+    notes: LineNotes
+    /** run after the trigger is made; ends with a SELECT whose rows are shown */
+    then: string
+    /** what the last SELECT gives, as in ProjectCase.expect */
+    expect: string
+    sees: string
+  }
+  guess: {
+    /** one sentence: the situation and what to tick ("Tick the rows that end up in rentals.") */
+    prompt: string
+    /** run on the project's tables with this step's solution in place */
+    statement: string
+    /** the rows to tick; `why` is shown after the answer */
+    rows: { label: string; yes: boolean; why: string; /** how `look` shows this row, when `yes` */ key?: string }[]
+    /** gives exactly the `key` of the rows with `yes`, in their order (the test runs it) */
+    look: string
+    /** said once after the answer */
+    after: string
+  }
+  /** the editor's first text when the student has no trigger of that name yet; `____` marks a blank */
+  start: string
+  /** three, one at a time: the idea, the skeleton, the line */
+  hints: [string, string, string]
+  /** 2-3 sentences: why it matters */
+  why: string
+  /** a frequent mistake: the id of one of the step's wrong answers, and what goes wrong with it */
+  mistake: { wrong: string; text: string }
+}
