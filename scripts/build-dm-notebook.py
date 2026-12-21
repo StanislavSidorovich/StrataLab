@@ -193,15 +193,16 @@ failed = df.loc[df['OK'] != 'OK', 'id'].tolist() if len(df) else []
 record('calculation questions recomputed', not failed and not problems and len(df) > 0, f'{n_ok} / {len(df)} match' + (f'; failing: {failed}' if failed else '') + (f'; {len(problems)} problem(s)' if problems else ''))
 ''')
 
+N_DRAWN = len(list((ROOT / 'public' / 'figures' / 'dm').glob('*.svg')))
 md("""
 ## C. Redraw the figures and check their colours
 
 The figure questions ("which panel is the k = 1 model?", "which cluster is the best customers?") show pictures that are **not** copies of anything: `scripts/dm-figures.py` generates each one from synthetic data with fixed random seeds, and **asserts the fact each answer relies on** (for example that the k = 1 panel really is the ragged one, that there are exactly three outliers). If a library update or a changed seed moved a picture away from its key, the script stops with `FAIL`.
 
-The cells below save the script and a small file saying what the colours of each colour-scale figure mean (`dm-figures-colours.json`), run it, and show four of the figures.
+The cells below save the script and a small file saying what the colours of each colour-scale figure mean (`dm-figures-colours.json`), run it, and show four of the figures. The same script also draws the pictures of the study cards (file names starting with `card-`), with the numbers written on them asserted in the same way.
 
-**Expect:** one line per figure (18 figures) and `ok: every asserted fact matches the answer key`; no `FAIL`.
-""")
+**Expect:** one line per figure ({N_DRAWN} figures) and `ok: every asserted fact matches the answer key`; no `FAIL`.
+""".replace('{N_DRAWN}', str(N_DRAWN)))
 script_cell('dm-figures.py')
 script_cell('dm-figures-colours.json')
 
@@ -219,7 +220,7 @@ made = sorted(p.stem for p in Path(f'{WORK}/public/figures/dm').glob('*.svg'))
 needed = sorted({Path(q['figure']['src']).stem for q in ALL_Q if q.get('figure')})
 missing = [n for n in needed if n not in made]
 record('figures regenerated and every asserted fact holds', r.returncode == 0 and not fails and not missing,
-       f'{len(made)} drawn, {len(needed)} used by the bank' + (f'; missing {missing}' if missing else '') + (f'; {len(fails)} failed' if fails else ''))
+       f'{len(made)} drawn ({sum(n.startswith("card-") for n in made)} for study cards), {len(needed)} used by the bank' + (f'; missing {missing}' if missing else '') + (f'; {len(fails)} failed' if fails else ''))
 for name in ('knn-panels', 'som-umatrix-hits', 'dbscan-types', 'corr-heatmap'):
     if name in made:
         print(name); display(SVG(filename=f'{WORK}/public/figures/dm/{name}.svg'))

@@ -7,6 +7,7 @@ export const CARDS: DmCard[] = [
     title: "K-Nearest Neighbors (KNN) & KNN Imputation",
     level: "Exam+",
     oneLine: "Non-parametric distance-based method that predicts a query's class (or imputes a missing value) from its k closest training neighbors.",
+    figure: { src: 'figures/dm/card-knn.svg', caption: "The card's example: four labelled points and the query Q.", see: "the circle grows until it holds k points. Here both k = 1 and k = 3 answer A." },
     formula: ["d(q, p) = √( ∑ (q_v − p_v)² )","Predict majority class (or mean/mode for imputation) among the k smallest distances."],
     example: ["Training points P1=(1,1, A), P2=(2,1, A), P3=(4,4, B), P4=(5,4, B); query Q=(2,2).","1. d(Q,P1)=√2 ≈ 1.41 (A); d(Q,P2)=√1 = 1.00 (A); d(Q,P3)=√8 ≈ 2.83 (B); d(Q,P4)=√13 ≈ 3.61 (B).","2. 1-NN picks P2 -> Class A.","3. 3-NN picks {P2(A), P1(A), P3(B)} -> 2 A vs 1 B -> Class A."],
     trap: "Confusing k in KNN (voting neighbors in supervised learning) with k in K-Means (clusters in unsupervised learning). Small k gives jagged, noisy boundaries; large k smooths boundaries.",

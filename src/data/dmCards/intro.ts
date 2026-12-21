@@ -17,6 +17,7 @@ export const CARDS: DmCard[] = [
     title: "ML Algorithm Families & Evaluation Metrics Overview",
     level: "Core",
     oneLine: "Groups ML algorithms into families (trees, clustering, neural nets, instance-based, etc.) and pairs metrics to task and class balance.",
+    figure: { src: 'figures/dm/card-confusion.svg', caption: "Two confusion matrices for 1000 transactions with 10 frauds. TN, FP, FN, TP: true or false, negative or positive.", see: "the useless model has the higher accuracy. Recall (the share of frauds caught) shows the difference." },
     formula: ["Match metric to task: Classification (Accuracy, F1, AUC, Entropy), Regression (MAE, MSE, R²), Clustering (Silhouette, SSE)."],
     example: ["On a dataset with 99% non-fraud and 1% fraud, predicting all non-fraud gives 99% Accuracy yet catches 0 fraud; use F1, Precision/Recall, or AUC instead."],
     trap: "Judging regression with Accuracy, or evaluating imbalanced classification with raw Accuracy alone.",

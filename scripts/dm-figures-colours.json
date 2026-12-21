@@ -3,6 +3,8 @@
   "figures": {
     "som-umatrix-hits": { "cmap": "magma", "scale": "sequential", "high": "bright", "low": "dark" },
     "som-planes": { "cmap": "viridis", "scale": "sequential", "high": "bright", "low": "dark" },
-    "corr-heatmap": { "cmap": "RdBu_r", "scale": "diverging", "high": "red", "low": "blue" }
+    "corr-heatmap": { "cmap": "RdBu_r", "scale": "diverging", "high": "red", "low": "blue" },
+    "card-corr-matrix": { "cmap": "RdBu_r", "scale": "diverging", "high": "red", "low": "blue" },
+    "card-umatrix": { "cmap": "magma", "scale": "sequential", "high": "bright", "low": "dark" }
   }
 }

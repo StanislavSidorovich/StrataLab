@@ -7,6 +7,7 @@ export const CARDS: DmCard[] = [
     title: "RFM 10-Cluster Behavioral Segmentation & Retention Actions",
     level: "Exam+",
     oneLine: "Maps (R, F) quintile pairs to 10 behavioral CRM segments (and tracks segment retention/churn in cell-based transition tables).",
+    figure: { src: 'figures/dm/card-rfm-grid.svg', caption: "The ten segments on the grid of Recency and Frequency scores.", see: "find R across, then F up: (5, 1) is New, (5, 2) is a Potential loyalist, (1, 5) is one you cannot afford to lose." },
     formula: ["Retention rate = stayers / row_total,   Churn rate = lost / row_total","Net cluster change = entrances − exits","Net total change = acquisitions − total_churn"],
     example: ["Cluster A starts with 100 customers (80 stay, 10 move to B, 10 churn), 20 move from B into A, and 15 new acquisitions join A (B also loses 10 to churn).","1. A retention = 80 / 100 = 80%; A churn = 10 / 100 = 10%.","2. Net change in A = (20 + 15) − (10 + 10) = 35 − 20 = +15 (A grows to 115).","3. Overall net customer change = 15 − (10 + 10) = −5."],
     trap: "Confusing RFM grid segments (e.g., R=5, F=2 is Potential Loyalists, not New Customers R=5, F=1; R=1-2, F=5 is Can't lose them, not Hibernating).",

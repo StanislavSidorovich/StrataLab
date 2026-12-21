@@ -25,6 +25,11 @@
 .dc-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .dc-actions .dc-verdict { margin: 0; }
 .dc-soon { margin: 0; }
+/* a card's picture: the column's width up to 560px, on a white plate in both themes */
+.dc-card .mk-figure { margin: 10px 0 4px; max-width: 560px; }
+.dc-card .mk-figure-btn { width: 100%; padding-bottom: 28px; }
+.dc-card .mk-figure-btn img { width: 100%; max-height: none; }
+.dc-see { margin: 6px 0 0; font-size: 14px; overflow-wrap: anywhere; }
 .dc-bare { margin: 0; }
 .dc-bare > .dc-lead:first-of-type { margin-top: 4px; }
 .dc-total { margin: 10px 0 4px; }

@@ -23,6 +23,7 @@ import { PracticeNav } from './PracticeNav'
 import { DmTestView } from './DmTest'
 import { QuestionStem, Rich, LETTER as L, type CourseChapter } from './DmParts'
 import { loadPublicBank } from '../data/examBanks'
+import { Figure } from './QuestionFigure'
 import { CARD_TOPIC, DM_CARDS, type DmCard } from '../data/dmCards'
 import { generatorById, generatorsForTopic, GENERATORS } from '../core/dmGen'
 import { codeTasksOfTopic, firstCodeTopic, planTopic, projectStageOfTopic, topicOfCodeTask, type TopicStep } from '../core/dmTopicSteps'
@@ -55,6 +56,7 @@ function Card({ card, bare = false }: { card: DmCard; bare?: boolean }) {
         <span className="mk-muted">{LEVEL_NOTE[card.level]}</span>
       </div>
       <p className="dc-lead">{card.oneLine}</p>
+      {card.figure && <Figure key={card.figure.src} src={card.figure.src} alt={card.figure.caption} caption={card.figure.caption} note={card.figure.see} testid="card-figure" />}
       <h3 className="mk-h3">Formula or rule</h3>
       <pre className="dc-formula">{card.formula.join('\n')}</pre>
 

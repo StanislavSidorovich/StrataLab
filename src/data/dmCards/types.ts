@@ -5,6 +5,8 @@ export interface DmCard {
   title: string
   level: 'Basic' | 'Core' | 'Exam+'
   oneLine: string
+  /** a picture of the card's own idea, drawn by scripts/dm-figures.py (`card-*`); `see` says what to notice in it */
+  figure?: { src: string; caption: string; see: string }
   /** lines of the rule or formula, shown in monospace */
   formula: string[]
   /** the worked example: the set-up, then its steps, one line each */
