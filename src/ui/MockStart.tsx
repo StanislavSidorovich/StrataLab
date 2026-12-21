@@ -18,6 +18,7 @@ import {
   type PresetId,
 } from '../core/mockPreset'
 import { safeStore } from '../core/voteStorage'
+import { openVerifyKeys } from './VerifyKeys'
 
 const local = safeStore(() => localStorage)
 
@@ -157,7 +158,7 @@ export function MockStart({ course, bank, onPreset, onExam }: { course: string; 
         <label>
           <input type="checkbox" checked={choice.timer} onChange={(e) => keep({ timer: e.target.checked })} data-testid="standard-timer" /> Timer on Standard
         </label>
-        <a className="mk-checked mk-muted" data-testid="mock-verify" href={`/for-teachers/#verify-${course === 'dm' ? 'dm' : 'dbms'}`} target="_blank" rel="noopener">Answer key checked: how we checked it</a>
+        <button type="button" className="mk-btn mk-checked" data-testid="mock-verify" onClick={() => openVerifyKeys(course === 'dm' ? 'dm' : 'dbms')} title="Check the answer key yourself, outside Lab">Verify the answer key</button>
       </div>
     </section>
   )

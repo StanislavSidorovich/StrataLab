@@ -8,6 +8,7 @@ import { BookOpen, ChevronDown, FolderKanban, GraduationCap } from 'lucide-react
 import { Menu, type MenuItem } from './Menu'
 import { practiceContinue } from './PracticeBook'
 import { openCoursePage, openProjectPage } from './courseOpen'
+import { openVerifyKeys } from './VerifyKeys'
 import { openSheet, resetSheet, restoreLibraryTables } from './starterSheets'
 import { chooseSqlPractice, openBuild, openPipeline, openPractice, openPracticeBook, openPracticeMenu, useLab } from './store'
 import { PRACTICE_NAMES } from '../core/practiceLast'
@@ -50,6 +51,7 @@ function groups(ready: boolean) {
     ['Whole project: from raw data to an answer', () => openProjectPage('dm'), { keys: '6 stages' }],
     ['Calculation practice: Data Mining', () => openCoursePage('dm', null, 'all'), { keys: '6 generators' }],
     ['Mock exam: Data Mining (beta)', () => openMockExam('dm')],
+    ['Verify the answer keys', () => openVerifyKeys()],
   ]
   const projects: MenuItem[] = [
     ['Build it by hand', () => openBuild('kaiyo-sales')],

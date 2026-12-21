@@ -19,6 +19,7 @@ import { WelcomeDialog } from './WelcomeDialog'
 import { CourseScriptDialog, openCourseScript } from './CourseScriptDialog'
 import { TsqlSupportDialog, openTsqlSupport } from './TsqlSupport'
 import { AboutDialog } from './AboutDialog'
+import { VerifyKeysDialog } from './VerifyKeys'
 import { ShareDialog } from './ShareDialog'
 import { PracticeDialog, TaskBar } from './Practice'
 import { PracticeMenu } from './PracticeMenu'
@@ -291,6 +292,7 @@ export function App() {
       <CourseScriptDialog />
       <TsqlSupportDialog />
       <AboutDialog />
+      <VerifyKeysDialog />
       <ShareDialog />
       <PracticeDialog />
       <GuideDialog />
