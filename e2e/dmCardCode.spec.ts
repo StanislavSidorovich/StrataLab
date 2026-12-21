@@ -24,9 +24,11 @@ test('the card shows the example with notes; Your turn opens the first Write tas
   await expect(page.getByTestId('card-code')).toContainText('Fit K-Means')
   await expect(card(page).locator('.ac-note').first()).toBeVisible()
   await expect(page.getByTestId('card-code')).toContainText('You will see:')
-  // the topic opens on its first Code task, the card scrolled to the Python part
+  // the topic opens on its first Code task, but the card stays at its first line: the theory is read first
   await expect(page.getByTestId('dm-code')).toBeVisible()
-  await expect.poll(() => page.getByTestId('topic-card').evaluate((e) => e.scrollTop)).toBeGreaterThan(0)
+  const scrolled = () => page.getByTestId('topic-card').evaluate((e) => e.scrollTop)
+  await page.waitForTimeout(500)
+  expect(await scrolled()).toBe(0)
   // on to a question: the way into Code and Back starts from there
   await page.getByTestId('step-next').click()
   await expect(page.getByTestId('course-question')).toBeVisible()
@@ -35,6 +37,8 @@ test('the card shows the example with notes; Your turn opens the first Write tas
   await expect(page.getByTestId('dm-code')).toBeVisible()
   await expect(page.locator('.ps-chip[aria-current="step"]')).toHaveAttribute('data-task', 'dm-code-kmeans-01')
   await expect(page).toHaveURL(/#course=dm&topic=kmeans-01&code=clust&t=\d+$/)
+  // a Code task the learner picks scrolls the card to its Python part
+  await expect.poll(scrolled).toBeGreaterThan(0)
   await page.goBack()
   await expect(card(page)).toBeVisible()
   await expect(page.locator('.ps-chip[aria-current="step"]')).toHaveAttribute('data-task', question!)

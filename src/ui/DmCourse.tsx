@@ -404,8 +404,10 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook, projectBook }:
     if (codeOn && codeBook && step) return theoryOfTask(codeBook.sections, step.id)
     return example ? [{ kind: 'example', key: example.id, block: example }] : []
   }, [codeOn, codeBook, step?.id, example]) // eslint-disable-line react-hooks/exhaustive-deps
-  // with a Code task on screen the card is scrolled to its Python part; on any other step it stays where the learner left it
+  // a Code task the learner picks scrolls the card to its Python part; on any other step it stays where the learner left it.
+  // The task a topic opens on by itself does not: the theory is read from its first line
   const cardBox = useRef<HTMLDivElement>(null)
+  const openedOn = useRef<string | null>(route.code ? '' : null)
   const toCode = () => {
     const box = cardBox.current
     const at = box?.querySelector('[data-testid="card-code"]')
@@ -420,6 +422,10 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook, projectBook }:
   }
   // pictures and fonts that arrive late move the Python part: keep it in place for a few seconds, until the learner takes over
   useEffect(() => {
+    if (!step) return // still loading: not the learner's choice
+    if (openedOn.current === null) openedOn.current = keyOf(step)
+    if (openedOn.current === keyOf(step)) return
+    openedOn.current = ''
     const box = cardBox.current
     const article = box?.querySelector('[data-testid="course-card"]')
     if (!codeOn || !box || !article) return
