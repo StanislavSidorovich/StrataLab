@@ -349,7 +349,7 @@
       <div class="stat ok"><b>33</b><span>figures redrawn from data, each answer's fact asserted</span></div>
       <div class="stat"><b>429 + 33</b><span>text + figure questions; the text ones also read against slides and past exams</span></div>
     </div>
-    <p>The notebook ends with one line, <i>ALL CHECKS PASSED</i>, or a list of what failed. Prefer to skim? The CSV holds every question with its correct answer and its source slide, ready for Excel (separator <code>;</code>, UTF-8).</p>
+    <p>The notebook ends with one line, <i>ALL CHECKS PASSED</i>, or a list of what failed. Prefer to skim? The CSV holds every question with its correct answer and its source slide, ready for Excel (separator <code>;</code>, UTF-8). The same steps are inside the app: the <i>Verify the answer key</i> button in the Data Mining course opens them next to the questions.</p>
     <div class="try-push">
       <div class="try-row">
         <a class="try" href="https://colab.research.google.com/github/StanislavSidorovich/StrataLab/blob/main/notebooks/dm-bank-check.ipynb" target="_blank" rel="noopener">Open in Colab</a>
@@ -369,7 +369,7 @@
       <div class="stat"><b>~1 min</b><span>to run, one click</span></div>
     </div>
     <p><b>How to run it.</b> Download <code>dbms-check.sql</code>, open it in SQL Server Management Studio (SSMS), connect to SQL Server 2019 or newer and press <i>F5</i>. In the Messages tab the last line reads <code>RESULT: PASS 127 / FAIL 0 / SKIP 24</code>.</p>
-    <p><b>What it touches.</b> It creates its own scratch database <code>dbms_check</code>, works only inside it and drops it at the end. It needs the right to create a database. On an older server, or without that right, it stops at the start and changes nothing.</p>
+    <p><b>What it touches.</b> It creates its own scratch database <code>dbms_check</code>, works only inside it and drops it at the end. It needs the right to create a database. On an older server, or without that right, it stops at the start and changes nothing. The same steps are inside the app: the <i>Verify the answer key</i> button on the exam page and on the mock exam start screen opens them with the download.</p>
     <div class="try-push">
       <div class="try-row">
         <a class="try" href="dbms-check.sql" download="dbms-check.sql">Download dbms-check.sql</a>
