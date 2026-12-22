@@ -48,8 +48,12 @@ test('class/dm/test opens the test, class/dm the class, class the DBMS practice'
   await expect(page).toHaveURL(/\/#course=dm&class=1&quiz=1$/)
   await expect(page.getByTestId('dm-class-page')).toBeVisible()
   await expect(page.getByTestId('dm-class-phones-card')).toBeVisible()
+  // the app is still loading its files: leaving at once makes WebKit report the dropped fetch as an error
+  await page.waitForLoadState('networkidle')
   await page.goto('/class/dm/')
   await expect(page).toHaveURL(/#course=dm&class=1$/)
+  // the app is still loading its files: leaving at once makes WebKit report the dropped fetch as an error
+  await page.waitForLoadState('networkidle')
   await page.goto('/class/')
   await expect(page).toHaveURL(/#practice=exam/)
   done()
