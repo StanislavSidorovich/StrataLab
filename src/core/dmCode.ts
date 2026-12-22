@@ -3,6 +3,7 @@
 // (batch 1 and batch 2 both add to `prep`): their blocks are joined in file order.
 import type { PracticeBlock, PracticeLevel, PracticeSection, PracticeTaskCell } from '../data/practiceBook'
 import type { ChoiceOption } from './examPrep'
+import { hashString, mulberry32 } from './examBank'
 
 /** The table every cell of the tab has ready, and the file it is read from (a public path: keep it stable). It is the Whole project's raw table (one file, made by scripts/dm-customers-raw.py): 2 duplicate rows, "?" and gaps, as the prep cells need. */
 export const DM_TABLE = 'customers'
@@ -39,6 +40,17 @@ function choiceOption(o: RawChoice): ChoiceOption {
   const text = String(o.text ?? '')
   const why = String(o.why ?? '')
   return str(o.code) ? { text: o.code, code: true, right: o.right === true, why: text ? `${text.replace(/\.$/, '')}. ${why}` : why } : { text, right: o.right === true, why }
+}
+
+/** The files write the right option first: shown in an order seeded by the task id, the same on every visit. No text may name an option by letter or place. */
+function shuffledOptions(list: ChoiceOption[], id: string): ChoiceOption[] {
+  const rnd = mulberry32(hashString(id))
+  const a = [...list]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
 }
 
 function block(raw: Raw, at: string, ids: Set<string>, errors: string[]): PracticeBlock | null {
@@ -86,7 +98,7 @@ function block(raw: Raw, at: string, ids: Set<string>, errors: string[]): Practi
     if (options.filter((o) => o.right).length !== 1) return bad('`choice` needs exactly one right option')
     if (options.some((o) => !str(o.text) || !str(o.why))) return bad('every option needs `text` and `why`')
     if (str(raw.start)) return bad('a task cannot have both `choice` and `start`')
-    return { ...task, solution: '', choice: options }
+    return { ...task, solution: '', choice: shuffledOptions(options, id) }
   }
   if (!str(task.solution)) return bad('`solution` is missing')
   if (str(raw.start)) {
