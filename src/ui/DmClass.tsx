@@ -40,6 +40,7 @@ function Teacher({ plan }: { plan: ClassPlan }) {
           <p className="m-0">Students open <b data-testid="dm-class-url">{url}</b> on a laptop or a phone. Nothing to install, no account.</p>
           <p className="mk-muted m-0">Today: {plan.groups.map((g) => groupName(g.id)).join(', ') || 'no topic'}. Change it in <code>src/data/dmClass.ts</code> (<code>DM_CLASS_GROUPS</code>) before a class.</p>
           <p className="mk-muted m-0">Fix and pick-one tasks run in the class; the answer and the reason show after Check. Typing code is easier on a laptop.</p>
+          <p className="mk-muted m-0">For the last ten minutes, straight to the test: <b data-testid="dm-class-test-url">{`${url}/test`}</b></p>
           <button type="button" className="mk-btn" onClick={copy} data-testid="dm-class-copy"><Copy size={14} /> {copied ? 'Copied' : 'Copy the link'}</button>
         </div>
         <QrCode text={url} size={112} label="QR code of the class link" />
@@ -159,12 +160,12 @@ export default function DmClass({ route }: { route: DmClassRoute }) {
   const header = (
     <header className="mk-top">
       <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); closeCourse() }}>Quaera Lab</a>
-      <span className="mk-muted">Class</span>
+      <span className="mk-muted max-sm:hidden">Class</span>
       <span className="mk-courses" role="group" aria-label="Page">
         <a className="mk-course" href={dmClassHash()} aria-current="page">Data Mining</a>
       </span>
       {!route.quiz && (
-        <a className="mk-btn" href={dmClassQuizHash(1)} data-testid="dm-class-to-test" title="Go straight to the test"><ClipboardCheck size={14} /> Test</a>
+        <a className="mk-btn primary" href={dmClassQuizHash(1)} data-testid="dm-class-to-test" title="Go straight to the test (short address: class/dm/test)"><ClipboardCheck size={14} /> End-of-class test</a>
       )}
       {route.quiz && <a className="mk-link" href={dmClassHash()} data-testid="dm-class-back">Back to the class</a>}
       <a className="mk-link max-sm:hidden" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>

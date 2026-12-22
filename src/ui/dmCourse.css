@@ -27,7 +27,7 @@
 .dc-soon { margin: 0; }
 /* a card's picture: the column's width up to 560px, on a white plate in both themes */
 .dc-card .mk-figure { margin: 10px 0 4px; max-width: 560px; }
-.dc-card .mk-figure-btn { width: 100%; padding-bottom: 28px; }
+.dc-card .mk-figure-btn { width: 100%; }
 .dc-card .mk-figure-btn img { width: 100%; max-height: none; }
 .dc-see { margin: 6px 0 0; font-size: 14px; overflow-wrap: anywhere; }
 .dc-bare { margin: 0; }
