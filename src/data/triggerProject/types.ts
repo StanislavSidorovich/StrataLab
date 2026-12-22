@@ -16,6 +16,8 @@ export interface ProjectCase {
   columns: string[]
   /** the rows `look` must give: values joined by `|`, rows by `;`, NULL as NULL; '' is no rows */
   expect: string
+  /** true: the statement must be refused with an error, and `look` still gives `expect` (a constraint) */
+  fails?: boolean
 }
 
 export interface WrongAnswer {
@@ -33,8 +35,12 @@ export interface ProjectStep {
   tables: string[]
   /** the trigger this step writes (steps 1-4 grow the same one) */
   trigger: string
+  /** the table the trigger is on; left out: the first of `tables` */
+  on?: string
+  /** true: the step's code is a plain script (a table with its constraints), not a trigger; `trigger` names its file section */
+  script?: boolean
   /** what is new here (for authors, not shown) */
-  teaches: string
+  teaches?: string
   /** the reference file after this step: every trigger so far, the step's own one last */
   solution: string[]
   cases: ProjectCase[]
@@ -79,6 +85,8 @@ export interface StepLesson {
     look: string
     /** said once after the answer */
     after: string
+    /** what stands before `why` for a row with `yes` and one without; left out: "Saved." and "Left out." */
+    words?: [string, string]
   }
   /** the editor's first text when the student has no trigger of that name yet; `____` marks a blank */
   start: string
@@ -88,4 +96,15 @@ export interface StepLesson {
   why: string
   /** a frequent mistake: the id of one of the step's wrong answers, and what goes wrong with it */
   mistake: { wrong: string; text: string }
+  // ---- optional parts of the page ----
+  /** the rule in simple words */
+  simple?: string
+  /** short theory, one paragraph per entry */
+  theory?: string[]
+  /** multiple choice questions, a reason for every option */
+  quiz?: { question: string; options: { text: string; right: boolean; why: string }[] }[]
+  /** one note per line of the step's own solution */
+  solutionNotes?: LineNotes
+  /** where this pattern turns up again */
+  where?: string
 }

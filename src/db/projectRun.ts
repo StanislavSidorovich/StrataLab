@@ -7,10 +7,10 @@ import { runDatabaseOp, searchPathSql, type DatabaseEngine, type DbSession } fro
 import { examSeedSql } from '../core/examPrep'
 import { fkContext, FK_COMMENTS_SQL, FK_CONSTRAINTS_SQL, type CommentRow, type ConstraintRow } from '../core/fkActions'
 import { identityTables, IDENTITY_COLUMNS_SQL, type ColumnRow } from '../core/identityColumns'
-import { errorText, rowsText, type CaseResult, type DraftProblem, draftProblem } from '../core/triggerProject'
+import { errorText, rowsText, type CaseResult, type DraftProblem, draftProblem, stepTable } from '../core/triggerProject'
 import { runTsqlScript, ROUTINES_TABLE, type QueryResult, type TsqlRunResult } from '../core/tsqlRun'
 import type { TranslatedStatement } from '../dialects/tsql'
-import type { ProjectCase, TriggerProject } from '../data/triggerProject/types'
+import type { ProjectCase, ProjectStep, TriggerProject } from '../data/triggerProject/types'
 import { resultRows } from './export'
 
 export interface ProjectIo {
@@ -26,9 +26,6 @@ export interface ScriptRun {
   trace?: TsqlRunResult['trace']
   stoppedBy?: string
 }
-
-/** Every trigger of the project is on this table. */
-const TRIGGER_TABLE = 'rentals'
 
 /** `river_kayaks.rentals` → `rentals` */
 const last = (key: unknown) => String(key).split('.').pop()!
@@ -174,21 +171,26 @@ export class ProjectDb {
     const look = await this.run(c.look)
     if (look.errors.length) errors.push(...look.errors.map(errorText))
     const rows = look.table?.rows ?? []
-    return { id: c.id, ok: !errors.length && rowsText(rows) === c.expect, rows, errors, trace: done.trace }
+    // a case that must be refused: the statement has its error, and nothing else went wrong
+    const asExpected = c.fails ? done.errors.length > 0 && errors.length === done.errors.length : !errors.length
+    return { id: c.id, ok: asExpected && rowsText(rows) === c.expect, rows, errors, trace: done.trace }
   }
 
   /** Makes the student's trigger on fresh tables and says what stops it from being checked; null when Check can go on. */
-  async tryDraft(project: TriggerProject, others: readonly string[], draft: string, trigger: string): Promise<DraftProblem | null> {
-    const early = draftProblem(draft, trigger)
+  async tryDraft(project: TriggerProject, others: readonly string[], draft: string, step: ProjectStep): Promise<DraftProblem | null> {
+    const { trigger, script } = step
+    const table = stepTable(step)
+    const early = draftProblem(draft, trigger, table, script)
     if (early) return early
     await this.fresh(project.setup, others)
     const before = await this.dataNow(project)
     const r = await this.run(draft)
-    if (r.errors.length) return { kind: 'error', title: 'The trigger could not be created', text: r.errors.map(errorText).join('\n') }
+    if (r.errors.length) return { kind: 'error', title: script ? 'Your script stops with an error' : 'The trigger could not be created', text: r.errors.map(errorText).join('\n') }
+    if (script) return null
     const made = (await this.rows(`SELECT key, parent FROM ${ROUTINES_TABLE} WHERE coalesce(parent, '') <> ''`)).map((m) => ({ name: last(m.key), table: last(m.parent) }))
     const mine = made.find((m) => m.name === trigger)
     if (!mine) return { kind: 'name', title: `There is no trigger called ${trigger} yet`, text: `This step checks a trigger with exactly this name: ${trigger}.` }
-    if (mine.table !== TRIGGER_TABLE) return { kind: 'table', title: `Your trigger is on ${mine.table}`, text: `The rule is about ${TRIGGER_TABLE}: write ON ${TRIGGER_TABLE}.` }
+    if (mine.table.toLowerCase() !== table.toLowerCase()) return { kind: 'table', title: `Your trigger is on ${mine.table}`, text: `The rule is about ${table}: write ON ${table}.` }
     if ((await this.dataNow(project)) !== before)
       return { kind: 'data', title: 'Your code also changes the tables', text: 'Leave only the trigger in the editor. Check runs the statements of the cases itself, each on fresh tables.' }
     return null

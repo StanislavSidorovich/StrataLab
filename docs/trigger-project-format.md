@@ -62,3 +62,26 @@ The first file runs every lesson: the example must give `expect`, the guess must
 ## How it runs
 
 The page has a DuckDB of its own, in memory (`openPrivateDb` in `src/db/engine.ts`), so the user's tables called `rentals` or `customers` are never touched. Every case starts from an empty database: tables, rows, the other triggers of the file, the student's trigger, then the statement of the case (`src/db/projectRun.ts`). After its own cases a step runs the cases of the earlier steps that are passed. Drafts and passed code live in localStorage (`stratalab.project-kayaks.v1`).
+
+## A project from a file (`#project=file`)
+
+"Open project file…" on the project page (or a drop on it) reads one `*.project.json` of the user's own. It is kept in localStorage (`stratalab.project-file.v1`), never uploaded; progress is per project id (`stratalab.project-file.<id>.v1`). Reader and limits: `src/core/projectFile.ts` (2 MB, every problem listed at once).
+
+```
+{ "format": "quaera-trigger-project", "version": 1,
+  "project": TriggerProject,            // types.ts
+  "lessons": { "<step id>": StepLesson } }   // a step without one is "coming soon"
+```
+
+Optional fields, on top of the above:
+
+| Where | Field | What |
+|---|---|---|
+| step | `on` | the table of the trigger (default: first of `tables`) |
+| step | `script: true` | the code is a plain script (a table with constraints), no trigger; `trigger` names its file section |
+| case | `fails: true` | the statement must be refused with an error, and `look` still gives `expect` |
+| lesson | `simple`, `theory[]`, `quiz[]`, `solutionNotes`, `where` | the rule in simple words, theory, multiple choice with a reason per option, a note per solution line, where it turns up again |
+| guess | `words` | two words in place of "Saved." / "Left out." |
+
+A tiny invented project: `tests/helpers/tinyProject.ts`. The style test and the line-by-line rules above are for River Kayaks only.
+

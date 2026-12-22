@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { KAYAKS } from '../src/data/triggerProject/kayaks'
 import { KAYAK_LESSONS } from '../src/data/triggerProject/lessons'
+import { TINY_SCRIPT, TINY_TRIGGER, tinyProject } from '../tests/helpers/tinyProject'
 
 const OUT = process.env.PROJECT_OUT ?? 'test-results'
 const RIGHT = `CREATE OR ALTER TRIGGER trg_rentals_insert ON rentals
@@ -243,3 +244,55 @@ for (const theme of ['light', 'dark'] as const)
     await page.getByTestId('project-guess').evaluate((e) => e.scrollIntoView({ block: 'center' }))
     await shot('375-guess')
   })
+
+test('a project of the user\'s own: refused file, open, solve, reload, close, open again by drop', async ({ page }) => {
+  const done = watchErrors(page)
+  await page.setViewportSize({ width: 1500, height: 900 })
+  await page.goto('/#project=file')
+  await expect(page.getByTestId('project-none')).toContainText('Nothing is uploaded')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const pick = (name: string, body: string) => page.getByTestId('project-file-input').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(body) })
+  await pick('bad.project.json', '{"format":"quaera-trigger-project","version":1}')
+  await expect(page.getByTestId('project-file-errors')).toContainText('project should be an object')
+
+  const body = JSON.stringify(tinyProject())
+  await pick('bikes.project.json', body)
+  await expect(page).toHaveURL(/#project=file&step=loan-1$/)
+  await expect(page.getByTestId('project-page').getByRole('heading', { level: 1 })).toContainText('Bike Stand')
+  await expect(page.getByTestId('project-theory')).toContainText('holds the new rows')
+  await page.getByTestId('project-quiz').getByRole('radio').first().check()
+  await expect(page.getByTestId('project-quiz')).toContainText('Right.')
+
+  await write(page, TINY_TRIGGER)
+  await check(page)
+  await expect(page.getByTestId('project-passed')).toContainText('1 of 1 cases pass')
+  await expect(page.getByTestId('project-why')).toContainText('Check against a parent row')
+  for (let i = 0; i < 3; i++) await page.getByTestId('project-hint').click()
+  await page.getByTestId('project-solution-show').click()
+  await expect(page.getByTestId('project-solution')).toContainText('Only good bikes.')
+
+  await page.reload()
+  await expect(page.getByTestId('project-steps').locator('[data-done="own"]')).toHaveCount(1)
+  await expect(page.getByTestId('project-quiz')).toContainText('Right.')
+  await expect(page.getByTestId('project-hints').locator('li')).toHaveCount(3)
+
+  // the script step: a refused statement passes its case
+  await page.getByRole('link', { name: /One dock per bike/ }).first().click()
+  await write(page, TINY_SCRIPT)
+  await check(page)
+  await expect(page.getByTestId('project-passed')).toContainText('3 of 3 cases pass')
+
+  await page.getByTestId('project-forget').click()
+  await expect(page.getByTestId('project-none')).toBeVisible()
+  expect(await page.evaluate(() => [localStorage.getItem('stratalab.project-file.v1'), localStorage.getItem('stratalab.project-kayaks.v1')])).toEqual([null, null])
+
+  // the same file again, dropped on the page: the progress is there, and it is not taken for a table
+  const data = await page.evaluateHandle((text) => {
+    const d = new DataTransfer()
+    d.items.add(new File([text], 'bikes.project.json', { type: 'application/json' }))
+    return d
+  }, body)
+  await page.getByTestId('project-page').dispatchEvent('drop', { dataTransfer: data })
+  await expect(page.getByTestId('project-steps').locator('[data-done="own"]')).toHaveCount(2)
+  done()
+})

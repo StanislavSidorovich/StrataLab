@@ -4,12 +4,13 @@
 .tp-root .mk-h3 { margin-top: 0; }
 .tp-root .mk-title .mk-muted { font-weight: 500; margin-left: 4px; }
 .tp-download { margin-left: auto; }
+.tp-problem ul { margin: 4px 0; padding-left: 20px; list-style: disc; }
 .tp-root .tp-close { margin-left: 0; }
 .tp-intro { max-width: 60rem; }
 .tp-h { font-size: 20px; font-weight: 700; line-height: 1.3; margin: 10px 0; }
 .tp-h .mk-muted { font-weight: 500; margin-right: 6px; }
 
-.tp-steps { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.tp-steps { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(var(--tp-n, 6), minmax(0, 1fr)); gap: 6px; }
 .tp-root a.tp-step { display: flex; gap: 8px; align-items: flex-start; height: 100%; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); text-decoration: none; font-size: 13px; line-height: 1.3; }
 .tp-step:hover { background: var(--panel-2); }
 .tp-root a.tp-step[aria-current='step'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); font-weight: 600; }
@@ -23,7 +24,7 @@
 .tp-grid .mk-card { min-width: 0; }
 .tp-rule { font-size: 16px; }
 .tp-tables { margin: 8px 0; display: grid; gap: 6px; font-size: 13.5px; }
-.tp-tables > div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 8px; }
+.tp-tables > div { display: grid; grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr); gap: 8px; }
 .tp-tables dt { font-weight: 700; }
 .tp-tables dd { margin: 0; overflow-wrap: anywhere; }
 .tp-tables .mk-muted { font-size: 12px; }

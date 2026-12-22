@@ -1,10 +1,11 @@
 // A trigger project, one step per screen: on the left what to read (rule, tables, example, Guess first), on the right what to do (the
 // cases, the editor, Check, why it matters). The cases are the task: they are there before the first line of code, and Check fills
 // them in. Data: src/data/triggerProject/; rules: src/core/triggerProject.ts; running: src/db/projectRun.ts.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { MSSQL, sql } from '@codemirror/lang-sql'
-import { Check, ChevronRight, Download, FileCode2, Lightbulb, Loader2, Play, RotateCcw, Square, X } from 'lucide-react'
-import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passedFrom, projectFile, projectFileName, projectHash, startFromHere, startText, type CaseResult, type DraftProblem } from '../../core/triggerProject'
+import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Play, RotateCcw, Square, X } from 'lucide-react'
+import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passedFrom, projectFile, projectFileName, projectFromHash, projectHash, startFromHere, startText, stepTable, type CaseResult, type DraftProblem } from '../../core/triggerProject'
+import { fileProgressKey, type ProjectBundle } from '../../core/projectFile'
 import { KAYAKS } from '../../data/triggerProject/kayaks'
 import { KAYAK_LESSONS } from '../../data/triggerProject/lessons'
 import type { ProjectCase, ProjectStep, StepLesson } from '../../data/triggerProject/types'
@@ -15,59 +16,173 @@ import { BookContext, CellEditor, SQL_ENGINE } from '../PracticeBook'
 import { Prose } from '../Prose'
 import { TriggerTrace } from '../TriggerTrace'
 import { stopProject, warmProject, withProjectDb } from './projectEngine'
+import { forgetProjectFile, openProjectFile, useProjectFile } from './projectFileStore'
 import { closeTriggerProject } from './projectOpen'
-import { useProject } from './projectStore'
+import { PROJECT_KEY, projectStore, type ProjectStore } from './projectStore'
 import './project.css'
 
-const STEPS = KAYAKS.steps
 const words = (e: unknown) => String(e instanceof Error ? e.message : e)
 
+/** The open project: River Kayaks, or the user's file. */
+interface Open extends ProjectBundle {
+  /** its id in the address */
+  route: string
+  steps: ProjectStep[]
+  useProject: ProjectStore
+}
+
+const Ctx = createContext<Open | null>(null)
+const useOpen = () => useContext(Ctx)!
+
+function openOf(route: string, { project, lessons }: ProjectBundle): Open {
+  const key = route === 'file' ? fileProgressKey(project.id) : PROJECT_KEY
+  return { route, project, lessons, steps: project.steps, useProject: projectStore(key, project.steps.map((s) => s.id)) }
+}
+
 /** The editor knows the project's tables, not the workbench's. */
-const COLUMNS: Record<string, string[]> = Object.fromEntries(KAYAKS.tables.map((t) => [t.name, t.columns.split(', ').map((c) => c.split(' ')[0])]))
-const EDITOR = { ...SQL_ENGINE, language: () => sql({ dialect: MSSQL, schema: { ...COLUMNS, inserted: COLUMNS.rentals, deleted: COLUMNS.rentals }, upperCaseKeywords: true }) }
+function editorFor(open: Open, step: ProjectStep) {
+  const columns: Record<string, string[]> = Object.fromEntries(open.project.tables.map((t) => [t.name, t.columns.split(', ').map((c) => c.split(' ')[0])]))
+  const rows = columns[stepTable(step)] ?? []
+  return { ...SQL_ENGINE, language: () => sql({ dialect: MSSQL, schema: { ...columns, inserted: rows, deleted: rows }, upperCaseKeywords: true }) }
+}
 
 /** Where the page opens without a step: the first one that is ready and not passed, else the last ready one. */
-function openingStep(asked: string | null): ProjectStep {
-  const known = STEPS.find((s) => s.id === asked)
+function openingStep(open: Open, asked: string | null): ProjectStep {
+  const known = open.steps.find((s) => s.id === asked)
   if (known) return known
-  const ready = STEPS.filter((s) => KAYAK_LESSONS[s.id])
-  const { progress } = useProject.getState()
+  const ready = open.steps.filter((s) => open.lessons[s.id])
+  const { progress } = open.useProject.getState()
   return ready.find((s) => !progress[s.id]?.passed) ?? ready[ready.length - 1]
 }
 
-export default function ProjectPage({ step: asked }: { step: string | null }) {
-  const step = useMemo(() => openingStep(asked), [asked])
-  const lesson = KAYAK_LESSONS[step.id]
+const KAYAK_BUNDLE: ProjectBundle = { project: KAYAKS, lessons: KAYAK_LESSONS }
+
+export default function ProjectPage({ project: route, step }: { project: string; step: string | null }) {
+  const file = useProjectFile((s) => s.bundle)
+  const revision = useProjectFile((s) => s.revision)
+  const bundle = route === 'file' ? file : KAYAK_BUNDLE
+  const open = useMemo(() => bundle && openOf(route, bundle), [route, bundle])
+  if (!open) return <NoProject />
+  return (
+    <Ctx.Provider value={open}>
+      <Project key={`${route} ${revision}`} asked={step} />
+    </Ctx.Provider>
+  )
+}
+
+/** The frame of the page. A project file can be dropped anywhere on it (`data-pack-drop`: not a table for the workbench). */
+function Frame({ children, ...rest }: { children: ReactNode; step?: string; root?: React.Ref<HTMLDivElement> }) {
+  const drop = (e: DragEvent) => {
+    const file = e.dataTransfer.files[0]
+    if (!file) return
+    e.preventDefault()
+    void take(file)
+  }
+  return (
+    <div className="mk-root tp-root" data-testid="project-page" data-step={rest.step} data-pack-drop="" ref={rest.root} onDrop={drop}
+      onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }}>
+      {children}
+    </div>
+  )
+}
+
+async function take(file: File) {
+  // read before the file opens: the page that comes with it writes its own step into the address
+  const was = projectFromHash(location.hash)?.project
+  if (!(await openProjectFile(file))) document.querySelector('.tp-root')?.scrollTo(0, 0)
+  else if (was !== 'file') location.hash = projectHash('file')
+}
+
+function OpenButton({ primary = false }: { primary?: boolean }) {
+  const input = useRef<HTMLInputElement>(null)
+  return (
+    <>
+      <input ref={input} type="file" accept=".json,application/json" hidden data-testid="project-file-input"
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void take(f) }} />
+      <button type="button" className={`mk-btn${primary ? ' primary' : ''}`} onClick={() => input.current?.click()} data-testid="project-open"
+        title="A .project.json file of your own. It is read in this browser and not uploaded."><FolderOpen size={15} aria-hidden="true" /> <span>Open project file…</span></button>
+    </>
+  )
+}
+
+function FileErrors() {
+  const errors = useProjectFile((s) => s.errors)
+  if (!errors.length) return null
+  return (
+    <div className="tp-problem" role="alert" data-testid="project-file-errors">
+      <b>This file did not open.</b>
+      <ul>{errors.map((e, i) => <li key={i}>{e}</li>)}</ul>
+    </div>
+  )
+}
+
+const Brand = () => <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); closeTriggerProject() }}>Quaera Lab</a>
+const CloseButton = () => <button type="button" className="mk-btn mk-close tp-close" onClick={closeTriggerProject} aria-label="Close this page" title="Close"><X size={16} /></button>
+
+/** `#project=file` with no file open. */
+function NoProject() {
+  return (
+    <Frame>
+      <header className="mk-top">
+        <Brand />
+        <h1 className="mk-title">A project of your own <span className="mk-muted">T-SQL triggers, step by step</span></h1>
+        <span className="tp-download" />
+        <CloseButton />
+      </header>
+      <div className="mk-wrap tp-wrap">
+        <FileErrors />
+        <div className="mk-card" data-testid="project-none">
+          <p>Open a trigger project file (<code className="mono">.project.json</code>), or drop it on this page.</p>
+          <p className="mk-muted">The file is read and kept in this browser. Nothing is uploaded.</p>
+          <div className="mk-row"><OpenButton primary /><a className="mk-btn" href={projectHash(KAYAKS.id)}>Try the sample project, {KAYAKS.title}</a></div>
+        </div>
+      </div>
+    </Frame>
+  )
+}
+
+function Project({ asked }: { asked: string | null }) {
+  const open = useOpen()
+  const { route, lessons, steps, useProject } = open
+  const { title, intro } = open.project
+  const step = useMemo(() => openingStep(open, asked), [open, asked])
+  const lesson = lessons[step.id]
   const progress = useProject((s) => s.progress)
   const saved = useProject((s) => s.saved)
+  const memoryOnly = useProjectFile((s) => s.memoryOnly)
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     // a phone waits for the first tap: the engine is a second copy in memory
-    if (window.innerWidth >= 768) warmProject()
-  }, [])
+    if (window.innerWidth >= 768) warmProject(open.project)
+  }, [open])
   useEffect(() => {
     root.current?.scrollTo(0, 0)
-    if (location.hash !== projectHash(KAYAKS.id, step.id)) history.replaceState(history.state, '', location.pathname + location.search + projectHash(KAYAKS.id, step.id))
-  }, [step])
-  const n = STEPS.indexOf(step) + 1
+    if (location.hash !== projectHash(route, step.id)) history.replaceState(history.state, '', location.pathname + location.search + projectHash(route, step.id))
+  }, [route, step])
+  const n = steps.indexOf(step) + 1
   return (
-    <div className="mk-root tp-root" data-testid="project-page" data-step={step.id} ref={root}>
+    <Frame step={step.id} root={root}>
       <header className="mk-top">
-        <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); closeTriggerProject() }}>Quaera Lab</a>
-        <h1 className="mk-title">{KAYAKS.title} <span className="mk-muted">T-SQL triggers, step by step</span></h1>
+        <Brand />
+        <h1 className="mk-title">{title} <span className="mk-muted">T-SQL triggers, step by step</span></h1>
         <FileButton />
-        <button type="button" className="mk-btn mk-close tp-close" onClick={closeTriggerProject} aria-label="Close this page" title="Close"><X size={16} /></button>
+        <OpenButton />
+        {route === 'file' && <button type="button" className="mk-btn" onClick={forgetProjectFile} data-testid="project-forget" title="Forget this file. Your progress stays for the next time you open it.">Close this project</button>}
+        <CloseButton />
       </header>
       <div className="mk-wrap tp-wrap">
+        <FileErrors />
+        {route === 'file' && <p className="mk-muted" data-testid="project-private">Opened from your file. It is read and kept in this browser; nothing is uploaded.</p>}
+        {route === 'file' && memoryOnly && <p className="mk-warn" data-testid="project-memory">This browser could not keep the file: after a reload, open it again.</p>}
         {!saved && <p className="mk-warn" data-testid="project-unsaved">This browser does not keep data for this site. Your work is lost when you close the page: use Download .sql first.</p>}
         <nav aria-label="Steps of the project">
-          <ol className="tp-steps" data-testid="project-steps">
-            {STEPS.map((s, i) => {
+          <ol className="tp-steps" data-testid="project-steps" style={{ '--tp-n': Math.min(steps.length, 9) } as React.CSSProperties}>
+            {steps.map((s, i) => {
               const passed = progress[s.id]?.passed
-              const ready = !!KAYAK_LESSONS[s.id]
+              const ready = !!lessons[s.id]
               return (
                 <li key={s.id}>
-                  <a className="tp-step" href={projectHash(KAYAKS.id, s.id)} aria-current={s === step ? 'step' : undefined} data-done={passed ? passed.from : undefined} data-soon={!ready || undefined}>
+                  <a className="tp-step" href={projectHash(route, s.id)} aria-current={s === step ? 'step' : undefined} data-done={passed ? passed.from : undefined} data-soon={!ready || undefined}>
                     <span className="tp-step-n">{passed ? <Check size={13} aria-label="passed" /> : i + 1}</span>
                     <span className="tp-step-t">{s.title}{!ready && <span className="tp-soon"> coming soon</span>}</span>
                   </a>
@@ -76,34 +191,37 @@ export default function ProjectPage({ step: asked }: { step: string | null }) {
             })}
           </ol>
         </nav>
-        {n === 1 && !progress[step.id]?.passed && <p className="tp-intro">{KAYAKS.intro}</p>}
-        <h2 className="tp-h"><span className="mk-muted">Step {n} of {STEPS.length}</span> {step.title}</h2>
+        {n === 1 && !progress[step.id]?.passed && <p className="tp-intro">{intro}</p>}
+        <h2 className="tp-h"><span className="mk-muted">Step {n} of {steps.length}</span> {step.title}</h2>
         {lesson ? <Step key={step.id} step={step} lesson={lesson} /> : <Soon step={step} />}
       </div>
-    </div>
+    </Frame>
   )
 }
 
 function Soon({ step }: { step: ProjectStep }) {
-  const first = STEPS.find((s) => KAYAK_LESSONS[s.id])!
+  const { route, steps, lessons } = useOpen()
+  const first = steps.find((s) => lessons[s.id])!
   return (
     <div className="mk-card" data-testid="project-soon">
       <p><b>Rule.</b> <Prose text={step.rule} /></p>
       <p className="mk-muted">This step is coming soon. Its example, hints and checks are being written.</p>
-      <a className="mk-btn primary" href={projectHash(KAYAKS.id, first.id)}>Go to step {STEPS.indexOf(first) + 1}</a>
+      <a className="mk-btn primary" href={projectHash(route, first.id)}>Go to step {steps.indexOf(first) + 1}</a>
     </div>
   )
 }
 
-function save() {
-  download(projectFile(KAYAKS, useProject.getState().progress), projectFileName(KAYAKS), 'application/sql;charset=utf-8')
+function save({ project, useProject }: Open) {
+  download(projectFile(project, useProject.getState().progress), projectFileName(project), 'application/sql;charset=utf-8')
 }
 
 function FileButton() {
-  const count = useProject((s) => STEPS.filter((x) => s.progress[x.id]?.passed).length)
+  const open = useOpen()
+  const { steps } = open
+  const count = open.useProject((s) => steps.filter((x) => s.progress[x.id]?.passed).length)
   return (
-    <button type="button" className="mk-btn tp-download" onClick={save} data-testid="project-download" title="The tables, their rows and your triggers in one file for SQL Server (SSMS)">
-      <Download size={15} aria-hidden="true" /> <span>Download .sql</span> <span className="mk-muted tp-count">{count} of {STEPS.length} rules</span>
+    <button type="button" className="mk-btn tp-download" onClick={() => save(open)} data-testid="project-download" title="The tables, their rows and your triggers in one file for SQL Server (SSMS)">
+      <Download size={15} aria-hidden="true" /> <span>Download .sql</span> <span className="mk-muted tp-count">{count} of {steps.length} rules</span>
     </button>
   )
 }
@@ -138,11 +256,11 @@ function CaseRow({ c, r, stale }: { c: ProjectCase; r?: CaseResult; stale: boole
         <b>{c.id}</b> {c.what}
         <details><summary>The statement</summary><pre className="mono gd-code">{c.do}</pre></details>
       </div>
-      <div className="tp-cell"><span className="tp-lab">Expected</span><Rows columns={c.columns} rows={want} label={`Expected in case ${c.id}`} /></div>
+      <div className="tp-cell"><span className="tp-lab">Expected{c.fails ? ': refused with an error, and then' : ''}</span><Rows columns={c.columns} rows={want} label={`Expected in case ${c.id}`} /></div>
       <div className="tp-cell">
         <span className="tp-lab">Got</span>
         {r ? <Rows columns={c.columns} rows={r.rows} other={want} label={`Got in case ${c.id}`} /> : <span className="tp-none">not run yet</span>}
-        {r?.errors.map((e, i) => <p key={i} className="tp-err">{e}</p>)}
+        {r?.errors.map((e, i) => <p key={i} className={c.fails && r.ok ? 'tp-none' : 'tp-err'}>{e}</p>)}
       </div>
       <div className="tp-verdict">{r && <span className="tp-badge" data-ok={r.ok || undefined}>{r.ok ? 'PASS' : 'FAIL'}</span>}</div>
       {r?.trace && <div className="tp-trace"><TriggerTrace trace={r.trace} folded /></div>}
@@ -166,18 +284,54 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
         <section className="mk-card">
           <h3 className="mk-h3">1. Rule</h3>
           <p className="tp-rule"><Prose text={step.rule} /></p>
+          {lesson.simple && <p data-testid="project-simple"><b>In simple words.</b> <Prose text={lesson.simple} /></p>}
           <Tables step={step} />
         </section>
+        {!!lesson.theory?.length && (
+          <section className="mk-card" data-testid="project-theory">
+            <h3 className="mk-h3">Theory</h3>
+            {lesson.theory.map((p, i) => <p key={i}><Prose text={p} /></p>)}
+          </section>
+        )}
         <Example lesson={lesson} />
         <Guess step={step} lesson={lesson} />
+        <Quiz step={step} lesson={lesson} />
       </div>
       <Work step={step} lesson={lesson} />
     </div>
   )
 }
 
+function Quiz({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
+  const { useProject } = useOpen()
+  const kept = useProject((s) => s.progress[step.id]?.quiz)
+  const patch = useProject((s) => s.patch)
+  const quiz = lesson.quiz
+  if (!quiz?.length) return null
+  const picked = (q: number) => kept?.[q] ?? -1
+  return (
+    <section className="mk-card" data-testid="project-quiz">
+      <h3 className="mk-h3">Quick questions</h3>
+      {quiz.map((q, i) => (
+        <div key={i}>
+          <p><b><Prose text={q.question} /></b></p>
+          <ul className="tp-guess">
+            {q.options.map((o, j) => (
+              <li key={j} data-right={picked(i) === j ? o.right : undefined}>
+                <label><input type="radio" name={`quiz-${step.id}-${i}`} checked={picked(i) === j} onChange={() => patch(step.id, { quiz: quiz.map((_, k) => (k === i ? j : picked(k))) })} /> <Prose text={o.text} /></label>
+                {picked(i) === j && <p className="tp-because" role="status"><b>{o.right ? 'Right.' : 'Not this one.'}</b> <Prose text={o.why} /></p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  )
+}
+
 function Tables({ step }: { step: ProjectStep }) {
-  const mine = KAYAKS.tables.filter((t) => step.tables.includes(t.name))
+  const { project } = useOpen()
+  const mine = project.tables.filter((t) => step.tables.includes(t.name))
   return (
     <>
       <dl className="tp-tables">
@@ -185,19 +339,20 @@ function Tables({ step }: { step: ProjectStep }) {
           <div key={t.name}><dt className="mono">{t.name}</dt><dd>{t.about}<br /><span className="mono mk-muted">{t.columns}</span></dd></div>
         ))}
       </dl>
-      <details className="mk-ref"><summary>All five tables and their rows (SQL)</summary><pre className="mono gd-code tp-setup">{KAYAKS.setup.trim()}</pre></details>
+      <details className="mk-ref"><summary>All {project.tables.length} tables and their rows (SQL)</summary><pre className="mono gd-code tp-setup">{project.setup.trim()}</pre></details>
     </>
   )
 }
 
 function Example({ lesson }: { lesson: StepLesson }) {
   const e = lesson.example
+  const { project } = useOpen()
   const [run, setRun] = useState<{ message?: string; result?: ScriptRun; error?: string }>({})
   const exec = async () => {
     if (run.message) return
     setRun({ message: 'Running…' })
     try {
-      const result = await withProjectDb(async (db) => {
+      const result = await withProjectDb(project.database, async (db) => {
         await db.fresh(e.setup, [e.code])
         return db.run(e.then)
       }, (message) => setRun({ message }))
@@ -233,6 +388,8 @@ function Example({ lesson }: { lesson: StepLesson }) {
 
 function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const g = lesson.guess
+  const { useProject } = useOpen()
+  const [yes, no] = g.words ?? ['Saved.', 'Left out.']
   const kept = useProject((s) => s.progress[step.id]?.guess)
   const answered = kept?.length === g.rows.length ? kept : null
   const patch = useProject((s) => s.patch)
@@ -249,7 +406,7 @@ function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
             <label>
               <input type="checkbox" checked={ticks[i]} disabled={!!answered} onChange={(e) => setTicks(ticks.map((t, j) => (j === i ? e.target.checked : t)))} /> {r.label}
             </label>
-            {answered && <p className="tp-because"><b>{r.yes ? 'Saved.' : 'Left out.'}</b> <Prose text={r.why} /></p>}
+            {answered && <p className="tp-because"><b>{r.yes ? yes : no}</b> <Prose text={r.why} /></p>}
           </li>
         ))}
       </ul>
@@ -266,10 +423,13 @@ function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
 }
 
 function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
+  const open = useOpen()
+  const { project, steps, useProject } = open
+  const editor = useMemo(() => editorFor(open, step), [open, step])
   const progress = useProject((s) => s.progress)
   const mine = progress[step.id]
   const { patch, put } = useProject.getState()
-  const [text, setText] = useState(() => startText(STEPS, progress, step, lesson.start))
+  const [text, setText] = useState(() => startText(steps, progress, step, lesson.start))
   // the editor keeps its own text: a new `epoch` makes it again when the text comes from elsewhere
   const [epoch, setEpoch] = useState(0)
   const [checked, setChecked] = useState<Checked>({ status: 'idle' })
@@ -279,7 +439,7 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
     alive.current = true
     return () => void (alive.current = false)
   }, [])
-  const missing = missingBefore(STEPS, progress, step.id)
+  const missing = missingBefore(steps, progress, step.id)
   const say = (c: Checked) => alive.current && setChecked(c)
 
   const replace = (code: string, keep: boolean) => {
@@ -296,20 +456,20 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
     say({ status: 'running', message: 'Checking…' })
     try {
       const now = useProject.getState().progress
-      const others = otherTriggers(STEPS, now, step)
+      const others = otherTriggers(steps, now, step)
       // the cases of the steps before that are in the file: a new rule must not break an old one
-      const before = STEPS.slice(0, STEPS.indexOf(step)).filter((s) => now[s.id]?.passed).flatMap((s) => s.cases)
-      const out = await withProjectDb(async (db): Promise<Checked> => {
-        const problem = await db.tryDraft(KAYAKS, others, code, step.trigger)
+      const before = steps.slice(0, steps.indexOf(step)).filter((s) => now[s.id]?.passed).flatMap((s) => s.cases)
+      const out = await withProjectDb(project.database, async (db): Promise<Checked> => {
+        const problem = await db.tryDraft(project, others, code, step)
         if (problem) return { status: 'problem', problem }
         const all = [...step.cases, ...before]
         const got: CaseResult[] = []
         for (const c of all) {
           say({ status: 'running', message: `Case ${got.length + 1} of ${all.length}…` })
-          got.push(await db.runCase(KAYAKS, [...others, code], c))
+          got.push(await db.runCase(project, [...others, code], c))
         }
         const results = got.slice(0, step.cases.length)
-        const error = commonError(results)
+        const error = commonError(results.filter((_, i) => !step.cases[i].fails))
         if (error) return { status: 'problem', problem: { kind: 'error', title: 'The trigger stops with an error, whatever the rows are', text: error } }
         return { status: 'done', results, earlier: got.slice(step.cases.length), code, ok: got.every((r) => r.ok) }
       }, (message) => say({ status: 'running', message }))
@@ -336,26 +496,26 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
     <div className="tp-work">
       {missing.length > 0 && (
         <div className="mk-note" data-testid="start-from-here">
-          {missing.length === 1 ? `Step ${STEPS.indexOf(missing[0]) + 1} is` : `Steps ${missing.map((s) => STEPS.indexOf(s) + 1).join(', ')} are`} not done yet. You can start here anyway: ready code for {missing.length === 1 ? 'it' : 'them'} goes into your file, marked as not yours.
+          {missing.length === 1 ? `Step ${steps.indexOf(missing[0]) + 1} is` : `Steps ${missing.map((s) => steps.indexOf(s) + 1).join(', ')} are`} not done yet. You can start here anyway: ready code for {missing.length === 1 ? 'it' : 'them'} goes into your file, marked as not yours.
           <div className="mk-row">
             <button type="button" className="mk-btn" onClick={() => {
-              const next = startFromHere(STEPS, useProject.getState().progress, step.id)
+              const next = startFromHere(steps, useProject.getState().progress, step.id)
               put(next)
-              if (!next[step.id]?.draft) replace(startText(STEPS, next, step, lesson.start), false)
+              if (!next[step.id]?.draft) replace(startText(steps, next, step, lesson.start), false)
             }}>Start from here</button>
           </div>
         </div>
       )}
       <section className="mk-card" aria-label="Cases">
-        <h3 className="mk-h3">4. Cases: what your trigger must do</h3>
+        <h3 className="mk-h3">4. Cases: what your {step.script ? 'script' : 'trigger'} must do</h3>
         <p className="mk-muted tp-lead">Check makes the tables again for every case, runs its statement and compares the rows with the expected ones.</p>
         <ol className="tp-cases" data-testid="project-cases">
           {step.cases.map((c) => <CaseRow key={c.id} c={c} r={done?.results.find((r) => r.id === c.id)} stale={stale} />)}
         </ol>
       </section>
       <section className="mk-card" aria-label="Your trigger">
-        <h3 className="mk-h3">5. Your trigger</h3>
-        <BookContext.Provider value={EDITOR}>
+        <h3 className="mk-h3">5. Your {step.script ? 'script' : 'trigger'}</h3>
+        <BookContext.Provider value={editor}>
           <CellEditor key={epoch} value={text} label={`Your trigger ${step.trigger}`} minLines={11} onChange={(v) => { setText(v); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} />
         </BookContext.Provider>
         <div className="mk-row tp-actions">
@@ -368,7 +528,7 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
             <button type="button" className="mk-btn" onClick={() => patch(step.id, { solutionSeen: true })} data-testid="project-solution-show">Show the solution</button>
           )}
           <button type="button" className="mk-btn tp-again" onClick={() => {
-            const start = startText(STEPS, { ...progress, [step.id]: {} }, step, lesson.start)
+            const start = startText(steps, { ...progress, [step.id]: {} }, step, lesson.start)
             if (text === start || confirm('Put the starting code back? What you wrote in this editor is lost.')) replace(start, false)
           }}><RotateCcw size={13} aria-hidden="true" /> Start again</button>
           {running && <span className="mk-muted" role="status" data-testid="project-running"><Loader2 size={13} className="animate-spin tp-spin" aria-hidden="true" /> {checked.message}</span>}
@@ -381,7 +541,7 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
         {mine?.solutionSeen && (
           <div data-testid="project-solution">
             <h4 className="tp-h4">Solution</h4>
-            <pre className="mono gd-code">{ownSolution(step)}</pre>
+            <AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} />
             <div className="mk-row"><button type="button" className="mk-btn" onClick={() => replace(ownSolution(step), true)}>Put it in the editor</button><span className="mk-muted">Your file will say that this code is the solution.</span></div>
           </div>
         )}
@@ -407,7 +567,7 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
           <details className="mk-ref" open={brokeEarlier.length > 0} data-testid="project-earlier">
             <summary>Earlier steps: {done.earlier.length - brokeEarlier.length} of {done.earlier.length} cases still pass</summary>
             <ol className="tp-cases">
-              {(brokeEarlier.length ? brokeEarlier : done.earlier).map((r) => <CaseRow key={r.id} c={STEPS.flatMap((s) => s.cases).find((c) => c.id === r.id)!} r={r} stale={stale} />)}
+              {(brokeEarlier.length ? brokeEarlier : done.earlier).map((r) => <CaseRow key={r.id} c={steps.flatMap((s) => s.cases).find((c) => c.id === r.id)!} r={r} stale={stale} />)}
             </ol>
           </details>
         )}
@@ -419,16 +579,18 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
 }
 
 function After({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
+  const { route, steps, lessons } = useOpen()
   const wrong = step.wrong.find((w) => w.id === lesson.mistake.wrong)
-  const next = STEPS[STEPS.indexOf(step) + 1]
+  const next = steps[steps.indexOf(step) + 1]
   return (
     <section className="mk-card tp-after" data-testid="project-why">
       <h3 className="mk-h3">Why it matters</h3>
       <p><Prose text={lesson.why} /></p>
       <p><b>A frequent mistake.</b> <Prose text={lesson.mistake.text} /></p>
       {wrong && <details className="mk-ref"><summary>The code of that mistake</summary><pre className="mono gd-code">{wrong.sql[wrong.sql.length - 1]}</pre></details>}
-      {next && (KAYAK_LESSONS[next.id]
-        ? <a className="mk-btn primary" href={projectHash(KAYAKS.id, next.id)}>Next: {next.title} <ChevronRight size={14} aria-hidden="true" /></a>
+      {lesson.where && <p><b>Where you will meet this again.</b> <Prose text={lesson.where} /></p>}
+      {next && (lessons[next.id]
+        ? <a className="mk-btn primary" href={projectHash(route, next.id)}>Next: {next.title} <ChevronRight size={14} aria-hidden="true" /></a>
         : <p className="mk-muted">Next: {next.title} (coming soon).</p>)}
     </section>
   )
@@ -437,8 +599,10 @@ function After({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
 const FROM = { own: 'your code', solution: 'the solution', given: 'ready code' }
 
 function YourFile() {
+  const open = useOpen()
+  const { project, steps, useProject } = open
   const progress = useProject((s) => s.progress)
-  const sections = fileSections(STEPS, progress)
+  const sections = fileSections(steps, progress)
   return (
     <section className="mk-card" data-testid="project-file">
       <h3 className="mk-h3">Your file</h3>
@@ -446,12 +610,12 @@ function YourFile() {
         <p className="mk-muted">When all cases pass, your trigger goes into one .sql file, which grows from step to step.</p>
       ) : (
         <ul className="tp-file">
-          {sections.map((s) => <li key={s.trigger}><FileCode2 size={14} aria-hidden="true" /> <code className="mono">{s.trigger}</code> <span className="mk-muted">step {STEPS.indexOf(s.step) + 1}, {FROM[s.from]}</span></li>)}
+          {sections.map((s) => <li key={s.trigger}><FileCode2 size={14} aria-hidden="true" /> <code className="mono">{s.trigger}</code> <span className="mk-muted">step {steps.indexOf(s.step) + 1}, {FROM[s.from]}</span></li>)}
         </ul>
       )}
       <div className="mk-row">
-        <button type="button" className="mk-btn" onClick={save}><Download size={15} aria-hidden="true" /> Download .sql</button>
-        <span className="mk-muted">Open it in SSMS and press F5. It makes its own database, <code className="mono">{KAYAKS.database}</code>.</span>
+        <button type="button" className="mk-btn" onClick={() => save(open)}><Download size={15} aria-hidden="true" /> Download .sql</button>
+        <span className="mk-muted">Open it in SSMS and press F5. It makes its own database, <code className="mono">{project.database}</code>.</span>
       </div>
     </section>
   )

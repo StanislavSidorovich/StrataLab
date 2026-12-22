@@ -17,7 +17,7 @@ export function ProjectHost() {
   if (!route) return null
   return (
     <Suspense fallback={<div className="mk-root" data-testid="project-loading"><p className="mk-wrap">Loading the project…</p></div>}>
-      <ProjectPage step={route.step} />
+      <ProjectPage project={route.project} step={route.step} />
     </Suspense>
   )
 }

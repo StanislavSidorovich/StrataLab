@@ -4,7 +4,7 @@
 import { openPrivateDb, type EngineProgress } from '../../db/engine'
 import { ProjectDb, ProjectStopped } from '../../db/projectRun'
 import { translateWith, type TranslatorProgress } from '../../dialects/tsql'
-import { KAYAKS } from '../../data/triggerProject/kayaks'
+import type { TriggerProject } from '../../data/triggerProject/types'
 
 interface Open {
   db: ProjectDb
@@ -20,7 +20,7 @@ let say: (message: string) => void = () => {}
 const engineSays = (p: EngineProgress) => say(p.step === 'start' ? 'Starting the database…' : p.percent === null ? 'Loading the database…' : `Loading the database ${p.percent}%`)
 const translatorSays = (p: TranslatorProgress) => say(p === 'download' ? 'Getting the T-SQL translator (once)…' : 'Starting the T-SQL translator…')
 
-async function start(): Promise<Open> {
+async function start(database: string): Promise<Open> {
   const { db, conn } = await openPrivateDb(engineSays)
   let over = false
   let stop = () => {}
@@ -32,7 +32,7 @@ async function start(): Promise<Open> {
   })
   stopped.catch(() => {}) // nobody may be waiting
   return {
-    db: new ProjectDb({ translate: (script, context) => translateWith(script, context, translatorSays), query: (sql) => conn.query(sql), stopped: () => over }, KAYAKS.database),
+    db: new ProjectDb({ translate: (script, context) => translateWith(script, context, translatorSays), query: (sql) => conn.query(sql), stopped: () => over }, database),
     end: () => {
       stop()
       void db.terminate().catch(() => {})
@@ -41,13 +41,20 @@ async function start(): Promise<Open> {
   }
 }
 
+/** the database of the project the engine was started for */
+let openFor = ''
 let queue: Promise<unknown> = Promise.resolve()
 
 /** Runs a job on the project's database, after the one before it. `onSay` hears what is being loaded the first time. */
-export function withProjectDb<T>(job: (db: ProjectDb) => Promise<T>, onSay: (message: string) => void): Promise<T> {
+export function withProjectDb<T>(database: string, job: (db: ProjectDb) => Promise<T>, onSay: (message: string) => void): Promise<T> {
   const next = queue.then(async () => {
     say = onSay
-    open ??= start().catch((e) => {
+    if (open && openFor !== database) {
+      ;(await open).end()
+      open = null
+    }
+    openFor = database
+    open ??= start(database).catch((e) => {
       open = null
       throw e
     })
@@ -74,4 +81,4 @@ export function stopProject(): boolean {
 }
 
 /** Has the database and the translator ready before the first click. Failing here says nothing: the click will. */
-export const warmProject = () => void withProjectDb((db) => db.fresh(KAYAKS.setup, []), () => {}).catch(() => {})
+export const warmProject = (project: TriggerProject) => void withProjectDb(project.database, (db) => db.fresh(project.setup, []), () => {}).catch(() => {})

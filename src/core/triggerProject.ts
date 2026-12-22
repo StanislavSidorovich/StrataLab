@@ -6,7 +6,10 @@ import type { TriggerTrace } from './triggerTrace'
 
 // ---- the address ----
 
-export const PROJECT_IDS = ['kayaks']
+/** `file`: a project the user opened from their own disk (src/core/projectFile.ts). */
+export const PROJECT_IDS = ['kayaks', 'file']
+
+export const STEP_ID_RE = /^[a-z0-9-]{1,30}$/
 
 export interface ProjectRoute {
   project: string
@@ -21,7 +24,7 @@ export function projectFromHash(hash: string): ProjectRoute | null {
   const project = (p.get('project') ?? '').toLowerCase()
   if (!PROJECT_IDS.includes(project)) return null
   const step = (p.get('step') ?? '').toLowerCase()
-  return { project, step: /^[a-z-]{1,30}$/.test(step) ? step : null }
+  return { project, step: STEP_ID_RE.test(step) ? step : null }
 }
 
 export const projectHash = (project: string, step?: string | null) => `#project=${project}${step ? `&step=${step}` : ''}`
@@ -84,12 +87,13 @@ export function triggerName(sql: string): string | null {
 }
 
 /** What can be said about a draft without running it. */
-export function draftProblem(draft: string, trigger: string): DraftProblem | null {
+export function draftProblem(draft: string, trigger: string, table = 'rentals', script = false): DraftProblem | null {
   const code = bare(draft)
   if (!code.trim()) return { kind: 'empty', title: 'The editor is empty', text: `Write the trigger ${trigger}, then press Check. A hint can get you started.` }
   if (code.includes('____')) return { kind: 'blank', title: 'There is still a blank to fill in', text: 'Replace every ____ with your own code, then press Check.' }
+  if (script) return null
   const name = triggerName(draft)
-  if (!name) return { kind: 'no-trigger', title: 'There is no CREATE TRIGGER in your code', text: `Start with CREATE OR ALTER TRIGGER ${trigger} ON rentals.` }
+  if (!name) return { kind: 'no-trigger', title: 'There is no CREATE TRIGGER in your code', text: `Start with CREATE OR ALTER TRIGGER ${trigger} ON ${table}.` }
   if (name !== trigger) return { kind: 'name', title: `Your trigger is called ${name}`, text: `Call it ${trigger}: the next steps replace the trigger of that name, and two triggers on one table would both run.` }
   return null
 }
@@ -107,6 +111,8 @@ export interface StepProgress {
   /** hints opened */
   hints?: number
   solutionSeen?: boolean
+  /** the option picked in each question, -1: none yet */
+  quiz?: number[]
   /** Guess first: the ticks of the answer given */
   guess?: boolean[]
 }
@@ -133,6 +139,7 @@ export function readProgress(text: string | null, stepIds: readonly string[]): P
     if (s.passed && typeof s.passed.code === 'string' && FROM.includes(s.passed.from)) p.passed = { code: s.passed.code, from: s.passed.from }
     if (typeof s.hints === 'number' && s.hints > 0) p.hints = Math.min(3, Math.floor(s.hints))
     if (s.solutionSeen === true) p.solutionSeen = true
+    if (Array.isArray(s.quiz) && s.quiz.every((q) => Number.isInteger(q))) p.quiz = s.quiz
     if (Array.isArray(s.guess) && s.guess.every((g) => typeof g === 'boolean')) p.guess = s.guess
     out[id] = p
   }
@@ -192,6 +199,9 @@ export function startText(steps: readonly ProjectStep[], progress: Progress, ste
 const NOTE: Record<CodeFrom, string> = { own: 'my own', solution: 'taken from the solution', given: 'taken from the reference (Start from here)' }
 
 const line = (s: string) => `-- ${s}`.trimEnd()
+
+/** The table a step's trigger is on. */
+export const stepTable = (step: ProjectStep) => step.on ?? step.tables[0]
 
 /** `river_kayaks.sql`: the database, the tables with their rows, then a section per trigger. Runs in SSMS as it is, again and again. */
 export function projectFile(project: TriggerProject, progress: Progress): string {

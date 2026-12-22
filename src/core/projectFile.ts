@@ -1,0 +1,142 @@
+// A trigger project of the user's own (`*.project.json`, docs/trigger-project-format.md): the pack and the lessons in one file,
+// opened on the project page (`#project=file`). Nothing of it is in Lab's code or goes to a server. Checked when read: every
+// problem at once, and nothing opens when there is any. Pure.
+import type { ProjectStep, StepLesson, TriggerProject } from '../data/triggerProject/types'
+import { STEP_ID_RE } from './triggerProject'
+
+export const PROJECT_FORMAT = 'quaera-trigger-project'
+export const PROJECT_VERSION = 1
+export const PROJECT_MAX_BYTES = 2_000_000
+/** Where the open file is kept on this device (its text, checked again when read). */
+export const PROJECT_FILE_KEY = 'stratalab.project-file.v1'
+/** The progress of a project opened from a file: one entry per project id, so an updated file finds its own again. */
+export const fileProgressKey = (id: string) => `stratalab.project-file.${id}.v1`
+
+export interface ProjectBundle {
+  project: TriggerProject
+  lessons: Partial<Record<string, StepLesson>>
+}
+
+export type ProjectRead = { ok: true; bundle: ProjectBundle } | { ok: false; errors: string[] }
+
+export const projectTooLarge = (size: number) => (size > PROJECT_MAX_BYTES ? `This file is too large: a project file holds at most ${PROJECT_MAX_BYTES / 1_000_000} MB.` : null)
+
+const MAX_ERRORS = 20
+const NAME_RE = /^[A-Za-z_]\w{0,62}$/
+
+type Obj = Record<string, unknown>
+const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
+
+/** A check of one value: says what is wrong under the name `at`. */
+type Check = (v: unknown, at: string, say: (problem: string) => void) => void
+
+const text: Check = (v, at, say) => void (typeof v === 'string' || say(`${at} should be text.`))
+const full: Check = (v, at, say) => void ((typeof v === 'string' && v.trim() !== '') || say(`${at} is missing: it should be text.`))
+const flag: Check = (v, at, say) => void (typeof v === 'boolean' || say(`${at} should be true or false.`))
+const name: Check = (v, at, say) => void ((typeof v === 'string' && NAME_RE.test(v)) || say(`${at} should be a name: letters, digits and _, not starting with a digit.`))
+const id: Check = (v, at, say) => void ((typeof v === 'string' && STEP_ID_RE.test(v)) || say(`${at} should be an id of up to 30 small letters, digits and dashes.`))
+const notes: Check = (v, at, say) => void ((Array.isArray(v) && v.every((n) => n === null || typeof n === 'string')) || say(`${at} should be a list with a note or null for every line.`))
+const optional = (c: Check): Check => (v, at, say) => void (v === undefined || c(v, at, say))
+const list = (item: Check, min = 0, max = 1000): Check => (v, at, say) => {
+  if (!Array.isArray(v)) return say(`${at} should be a list.`)
+  if (v.length < min) return say(`${at} needs at least ${min} ${min === 1 ? 'entry' : 'entries'}.`)
+  if (v.length > max) return say(`${at} holds at most ${max} entries.`)
+  v.forEach((x, i) => item(x, `${at}[${i + 1}]`, say))
+}
+const object = (shape: Record<string, Check>): Check => (v, at, say) => {
+  if (!isObj(v)) return say(`${at} should be an object.`)
+  for (const [k, c] of Object.entries(shape)) c(v[k], at ? `${at}.${k}` : k, say)
+}
+const words: Check = (v, at, say) => void ((Array.isArray(v) && v.length === 2 && v.every((w) => typeof w === 'string')) || say(`${at} should be two texts.`))
+
+const step = object({
+  id,
+  title: full,
+  rule: full,
+  tables: list(name, 1),
+  trigger: name,
+  on: optional(name),
+  script: optional(flag),
+  teaches: optional(text),
+  solution: list(full, 1),
+  cases: list(object({ id: full, what: full, do: full, look: full, columns: list(full, 1), expect: text, fails: optional(flag) }), 1, 30),
+  wrong: list(object({ id: full, why: text, sql: list(full, 1) })),
+})
+
+const lesson = object({
+  example: object({ title: full, setup: text, code: full, notes, then: full, expect: text, sees: full }),
+  guess: object({ prompt: full, statement: full, rows: list(object({ label: full, yes: flag, why: full, key: optional(text) }), 1), look: full, after: full, words: optional(words) }),
+  start: full,
+  hints: list(full, 3, 3),
+  why: full,
+  mistake: object({ wrong: full, text: full }),
+  simple: optional(text),
+  theory: optional(list(full)),
+  quiz: optional(list(object({ question: full, options: list(object({ text: full, right: flag, why: full }), 2, 6) }), 0, 6)),
+  solutionNotes: optional(notes),
+  where: optional(text),
+})
+
+const project = object({
+  id,
+  title: full,
+  database: name,
+  intro: text,
+  setup: full,
+  tables: list(object({ name, columns: full, about: text }), 1, 40),
+  steps: list(step, 1, 30),
+})
+
+function repeated(ids: unknown[], what: string, say: (p: string) => void) {
+  const seen = new Set<unknown>()
+  for (const i of ids) {
+    if (seen.has(i)) say(`${what} "${String(i)}" is there twice.`)
+    seen.add(i)
+  }
+}
+
+/** The project in a file's text, or every problem found in it. */
+export function readProjectFile(source: string): ProjectRead {
+  const no = (...errors: string[]): ProjectRead => ({ ok: false, errors })
+  const body = source.replace(/^\uFEFF/, '')
+  if (!body.trim()) return no('This file is empty.')
+  const big = projectTooLarge(new TextEncoder().encode(body).length)
+  if (big) return no(big)
+  let raw: unknown
+  try {
+    raw = JSON.parse(body)
+  } catch (e) {
+    return no(`This is not a JSON file (${e instanceof Error ? e.message.split('\n')[0] : 'it could not be read'}).`)
+  }
+  if (!isObj(raw) || raw.format !== PROJECT_FORMAT) return no(`This is not a trigger project file: "format" should be "${PROJECT_FORMAT}".`)
+  if (typeof raw.version === 'number' && raw.version > PROJECT_VERSION) return no(`This file was made for a newer Lab (version ${raw.version}; this Lab reads version ${PROJECT_VERSION}). Reload Lab to update it.`)
+
+  const errors: string[] = []
+  const say = (p: string) => void errors.push(p)
+  if (raw.version !== PROJECT_VERSION) say(`"version" should be ${PROJECT_VERSION}.`)
+  project(raw.project, 'project', say)
+  if (!isObj(raw.lessons)) say('lessons should be an object: one lesson per step id.')
+  else for (const [k, v] of Object.entries(raw.lessons)) lesson(v, `lessons.${k}`, say)
+
+  // what only makes sense once every field has its shape
+  if (!errors.length) {
+    const p = raw.project as unknown as TriggerProject
+    const lessons = raw.lessons as ProjectBundle['lessons']
+    repeated(p.steps.map((s) => s.id), 'The step id', say)
+    repeated(p.steps.flatMap((s) => s.cases.map((c) => c.id)), 'The case id', say)
+    repeated(p.tables.map((t) => t.name.toLowerCase()), 'The table', say)
+    const byId = new Map<string, ProjectStep>(p.steps.map((s) => [s.id, s]))
+    if (!Object.keys(lessons).length) say('There is no lesson: write one for at least one step.')
+    for (const [k, l] of Object.entries(lessons)) {
+      const s = byId.get(k)
+      if (!s) say(`lessons.${k}: there is no step with this id.`)
+      else if (!s.wrong.some((w) => w.id === l!.mistake.wrong)) say(`lessons.${k}.mistake.wrong: the step has no wrong answer "${l!.mistake.wrong}".`)
+      l!.quiz?.forEach((q, i) => {
+        if (!q.options.some((o) => o.right)) say(`lessons.${k}.quiz[${i + 1}] has no right option.`)
+      })
+    }
+    if (!errors.length) return { ok: true, bundle: { project: p, lessons } }
+  }
+  if (errors.length > MAX_ERRORS) errors.splice(MAX_ERRORS, errors.length, `…and ${errors.length - MAX_ERRORS} more.`)
+  return no(...errors)
+}

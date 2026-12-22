@@ -61,7 +61,7 @@ for (const step of KAYAKS.steps) {
 }
 
 describe('a draft Check can\'t judge', { timeout: 60_000 }, () => {
-  const kind = async (draft: string) => (await db.tryDraft(KAYAKS, [], draft, step1.trigger))?.kind ?? null
+  const kind = async (draft: string) => (await db.tryDraft(KAYAKS, [], draft, step1))?.kind ?? null
   it('the solution can be checked, also with a plain CREATE and a schema', async () => {
     expect(await kind(good)).toBeNull()
     expect(await kind(good.replace('CREATE OR ALTER TRIGGER ', 'CREATE TRIGGER dbo.'))).toBeNull()
