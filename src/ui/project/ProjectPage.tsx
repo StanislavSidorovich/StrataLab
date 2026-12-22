@@ -176,7 +176,7 @@ function Project({ asked }: { asked: string | null }) {
         {route === 'file' && memoryOnly && <p className="mk-warn" data-testid="project-memory">This browser could not keep the file: after a reload, open it again.</p>}
         {!saved && <p className="mk-warn" data-testid="project-unsaved">This browser does not keep data for this site. Your work is lost when you close the page: use Download .sql first.</p>}
         <nav aria-label="Steps of the project">
-          <ol className="tp-steps" data-testid="project-steps" style={{ '--tp-n': Math.min(steps.length, 9) } as React.CSSProperties}>
+          <ol className="tp-steps" data-testid="project-steps" style={{ '--tp-n': steps.length > 9 ? Math.ceil(steps.length / 2) : steps.length } as React.CSSProperties}>
             {steps.map((s, i) => {
               const passed = progress[s.id]?.passed
               const ready = !!lessons[s.id]
