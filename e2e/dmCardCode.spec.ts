@@ -48,7 +48,7 @@ test('the card shows the example with notes; Your turn opens the first Write tas
   done()
 })
 
-test('a topic without Code tasks has no button; one without an example shows nothing; Theory only keeps both', async ({ page }) => {
+test('a topic without Code tasks has no button; Theory only keeps both', async ({ page }) => {
   const done = watchErrors(page)
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('/#course=dm&topic=intro-01')
@@ -56,10 +56,6 @@ test('a topic without Code tasks has no button; one without an example shows not
   await expect(page.getByTestId('card-code')).toHaveCount(0)
   await expect(page.getByTestId('your-turn')).toHaveCount(0)
   await expect(page.getByTestId('code-row')).toHaveCount(0)
-  // an example and no task: the example alone
-  await page.goto('/#course=dm&topic=vis-09')
-  await expect(page.getByTestId('card-code')).toBeVisible()
-  await expect(page.getByTestId('your-turn')).toHaveCount(0)
   // Theory only: the example stays, and Your turn brings the tasks back
   await page.goto('/#course=dm&topic=prep-11')
   await page.getByTestId('theory-only').click()

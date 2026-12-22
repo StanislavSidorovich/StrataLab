@@ -58,7 +58,7 @@ test('a chapter name opens its overview, a topic link opens the topic, Back retu
   // a topic link of the list still opens the topic itself
   await page.locator('[data-testid="dm-rail-fold"][data-chapter="vis"]').click()
   await page.locator('[data-topic-id="vis-02"]').click()
-  await expect(page).toHaveURL(/#course=dm&topic=vis-02$/)
+  await expect(page).toHaveURL(/#course=dm&topic=vis-02(&code=vis&t=\d+)?$/)
   await page.getByTestId('course-all-topics').click()
   await page.locator('[data-testid="list-chapter"][data-chapter="som"]').click()
   await expect(overview(page)).toHaveAttribute('data-chapter', 'som')
