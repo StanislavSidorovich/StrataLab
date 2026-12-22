@@ -33,7 +33,7 @@
 .tp-lead { margin-top: 0; }
 
 .tp-cases { list-style: none; margin: 0; padding: 0; }
-.tp-case { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 1.1fr) 54px; gap: 4px 12px; padding: 8px 0 8px 10px; border-top: 1px solid var(--line); border-left: 3px solid transparent; align-items: start; font-size: 14px; }
+.tp-case { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.1fr) minmax(0, 1.1fr) 54px; gap: 4px 12px; padding: 8px 0 8px 10px; border-top: 1px solid var(--line); border-left: 3px solid transparent; align-items: start; font-size: 14px; }
 .tp-case[data-result='pass'] { border-left-color: #2e8b57; }
 .tp-case[data-result='fail'] { border-left-color: var(--danger); }
 .tp-case[data-stale] { opacity: 0.55; }
@@ -43,7 +43,8 @@
 .tp-none { font-style: italic; color: var(--muted); font-size: 13px; }
 .tp-rows { margin: 2px 0; }
 .tp-rows .mk-table { font-size: 12px; }
-.tp-rows .mk-table th, .tp-rows .mk-table td { padding: 1px 7px; white-space: nowrap; }
+.tp-rows .mk-table th, .tp-rows .mk-table td { padding: 1px 7px; }
+.tp-rows .mk-table th { white-space: nowrap; }
 .tp-rows tr[data-odd] td { background: var(--danger-soft); color: var(--danger); font-weight: 700; }
 .tp-badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: var(--danger-soft); color: var(--danger); }
 .tp-badge[data-ok] { background: var(--accent-soft); color: var(--accent); }
@@ -70,6 +71,12 @@
 .tp-file { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .tp-file svg { display: inline; vertical-align: -2px; }
 
+/* a third column is too wide beside what the case tries: that text goes on a line of its own */
+@media (min-width: 641px) {
+  .tp-case:has(th:nth-child(3)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 54px; }
+  .tp-case:has(th:nth-child(3)) .tp-what { grid-column: 1 / -1; }
+}
+
 @media (max-width: 1000px) {
   .tp-grid { grid-template-columns: minmax(0, 1fr); }
   .tp-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -85,5 +92,7 @@
   .tp-what { grid-column: 1; }
   .tp-verdict { grid-column: 2; grid-row: 1; justify-self: end; }
   .tp-rows .mk-table { font-size: 11px; }
-  .tp-rows .mk-table th, .tp-rows .mk-table td { padding: 1px 4px; }
+  .tp-rows .mk-table th, .tp-rows .mk-table td { padding: 1px 3px; }
+  /* three columns do not fit twice side by side: Got goes under Expected */
+  .tp-case:has(th:nth-child(3)) .tp-cell { grid-column: 1 / -1; }
 }

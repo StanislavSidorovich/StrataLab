@@ -1,8 +1,10 @@
 // The trigger project "River Kayaks" (`#project=kayaks`, src/ui/project/ProjectPage.tsx), step 1 from an empty editor to the
-// downloaded file, on the production build. Also: the user's own `rentals` table is not touched, the page works without
+// downloaded file and a walk through all six steps, on the production build. Also: the user's own `rentals` table is not touched, the page works without
 // localStorage, and the menu opens it. Fails on any console error. PROJECT_OUT=<folder> keeps the file and the pictures.
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { KAYAKS } from '../src/data/triggerProject/kayaks'
+import { KAYAK_LESSONS } from '../src/data/triggerProject/lessons'
 
 const OUT = process.env.PROJECT_OUT ?? 'test-results'
 const RIGHT = `CREATE OR ALTER TRIGGER trg_rentals_insert ON rentals
@@ -47,7 +49,7 @@ test('step 1: empty, blanks, a syntax error, ROLLBACK, the right answer, reload,
   await expect(page.getByTestId('project-page')).toHaveAttribute('data-step', 'only-in')
   await expect(page).toHaveURL(/#project=kayaks&step=only-in$/)
   await expect(page.getByRole('dialog')).toHaveCount(0) // no welcome over a link to a page
-  await expect(page.getByTestId('project-steps').locator('[data-soon]')).toHaveCount(5)
+  await expect(page.getByTestId('project-steps').locator('[data-soon]')).toHaveCount(0)
 
   // the skeleton as it is
   await check(page)
@@ -115,11 +117,62 @@ test('example, Guess first, hints and the solution, marked in the file', async (
   await check(page)
   await expect(page.getByTestId('project-passed')).toBeVisible()
   await expect(page.getByTestId('project-file')).toContainText('the solution')
-  // a step whose texts are not written yet, and an address that is none
+  // the next step, and an address that is none
   await page.getByTestId('project-steps').locator('a').nth(1).click()
-  await expect(page.getByTestId('project-soon')).toContainText('coming soon')
+  await expect(page.getByTestId('project-page')).toHaveAttribute('data-step', 'voucher')
   await page.goto('/#project=kayaks&step=nothing')
-  await expect(page.getByTestId('project-page')).toHaveAttribute('data-step', 'only-in')
+  // without a known step the page opens where the student left off: step 1 is passed
+  await expect(page.getByTestId('project-page')).toHaveAttribute('data-step', 'voucher')
+  done()
+})
+
+test('all six steps: the typical mistake fails, the solution passes, progress survives a reload, 1366 and 390 px', async ({ page }) => {
+  test.setTimeout(300_000)
+  const done = watchErrors(page)
+  const root = page.getByTestId('project-page')
+  const fits = async (name: string) => expect(await root.evaluate((e) => Math.max(e.scrollWidth - e.clientWidth, document.documentElement.scrollWidth - window.innerWidth)), `${name}: sideways scroll`).toBeLessThanOrEqual(0)
+  await page.setViewportSize({ width: 1366, height: 900 })
+  await page.goto('/#project=kayaks')
+  for (const [i, step] of KAYAKS.steps.entries()) {
+    const lesson = KAYAK_LESSONS[step.id]!
+    await expect(root).toHaveAttribute('data-step', step.id)
+    await page.getByTestId('example-run').click()
+    await expect(page.getByTestId('example-result')).toBeVisible({ timeout: 60_000 })
+    const boxes = page.getByTestId('project-guess').getByRole('checkbox')
+    for (const [j, r] of lesson.guess.rows.entries()) if (r.yes) await boxes.nth(j).check()
+    await page.getByTestId('guess-answer').click()
+    await expect(page.getByTestId('project-guess')).toContainText(`${lesson.guess.rows.length} of ${lesson.guess.rows.length} right`)
+
+    const wrong = step.wrong.find((w) => w.id === lesson.mistake.wrong)!
+    await write(page, wrong.sql[wrong.sql.length - 1])
+    await check(page)
+    await expect(page.getByTestId('project-score').or(page.getByTestId('project-problem')), `${step.id}: the mistake`).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByTestId('project-passed')).toHaveCount(0)
+    await expect(page.getByTestId('project-why')).toHaveCount(0)
+
+    await write(page, step.solution[step.solution.length - 1])
+    await check(page)
+    await expect(page.getByTestId('project-passed'), `${step.id}: the solution`).toBeVisible({ timeout: 60_000 })
+    if (i) await expect(page.getByTestId('project-earlier').locator('> summary')).toContainText(/(\d+) of \1 cases still pass/)
+    await expect(page.getByTestId('project-why')).toContainText(lesson.mistake.text.replace(/`/g, ''))
+    for (let h = 0; h < 3; h++) await page.getByTestId('project-hint').click()
+
+    for (const [width, height] of [[1366, 3200], [390, 6400]]) {
+      await page.setViewportSize({ width, height })
+      await fits(`${step.id} ${width}`)
+      const cut = await page.getByTestId('project-cases').locator('.tp-rows').evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth).map((e) => [e.scrollWidth, e.clientWidth, e.textContent]))
+      expect(cut, `${step.id} ${width}: case tables cut off`).toEqual([])
+      await root.evaluate((e) => e.scrollTo(0, 0))
+      await page.screenshot({ path: `${OUT}/step${i + 1}-${width}.png` })
+    }
+    await page.setViewportSize({ width: 1366, height: 900 })
+    const next = KAYAKS.steps[i + 1]
+    if (next) await page.getByTestId('project-why').getByRole('link', { name: `Next: ${next.title}` }).click()
+  }
+  await page.reload()
+  await expect(page.getByTestId('project-steps').locator('[data-done="own"]')).toHaveCount(6)
+  await expect(page.getByTestId('project-file')).toContainText('trg_rentals_status')
+  await expect(page.getByTestId('project-guess')).toContainText('right')
   done()
 })
 

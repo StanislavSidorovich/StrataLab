@@ -5,7 +5,7 @@
 | Layer | File | State |
 |---|---|---|
 | Pack: rule, tables, cases, reference solution, typical wrong answers | `src/data/triggerProject/kayaks.ts` | all six steps, compared with SQL Server 2025 |
-| Lesson: the texts a student reads | `src/data/triggerProject/lessons/<step id>.ts` | step 1; a step without a lesson shows as "coming soon" |
+| Lesson: the texts a student reads | `src/data/triggerProject/lessons/<step id>.ts` | all six steps; a step without a lesson shows as "coming soon" |
 
 Adding a lesson is data only: write the file, add one line to `lessons/index.ts`. The page needs no change. Types with comments: `src/data/triggerProject/types.ts`. Model to copy: `lessons/only-in.ts`.
 
@@ -15,7 +15,7 @@ Adding a lesson is data only: write the file, add one line to `lessons/index.ts`
 
 | id | Trigger | The editor starts with | `mistake.wrong` can be |
 |---|---|---|---|
-| `only-in` (done) | `trg_rentals_insert` | `start` | `after-rollback`, `one-variable` |
+| `only-in` | `trg_rentals_insert` | `start` | `after-rollback`, `one-variable` |
 | `voucher` | the same, extended | the student's step 1 | `inner-join`, `keeps-code` |
 | `price` | the same, extended | the student's step 2 | `no-open-end`, `time-of-day`, `null-percent` |
 | `twice` | the same, extended | the student's step 3 | `not-compared` |
@@ -57,7 +57,7 @@ npx vitest run tests/triggerProject.test.ts tests/triggerProjectRules.test.ts
 npx tsc -p .
 ```
 
-The first file runs every lesson: the example must give `expect`, the guess must save exactly the `yes` rows, `start` must have a blank, `mistake.wrong` must exist. The pack itself (86 checks) is `tests/triggerProjectPack1.test.ts` and `…Pack2.test.ts`. In the browser: `E2E_PORT=4893 npx playwright test e2e/triggerProject.spec.ts --project=chromium` (it expects five "coming soon" steps: change the number when you add one).
+The first file runs every lesson: the example must give `expect`, the guess must save exactly the `yes` rows, `start` must have a blank, `mistake.wrong` must exist. The pack itself (86 checks) is `tests/triggerProjectPack1.test.ts` and `…Pack2.test.ts`. In the browser: `E2E_PORT=4893 npx playwright test e2e/triggerProject.spec.ts --project=chromium` (it walks all six steps: the example, Guess first, the typical mistake, the solution).
 
 ## How it runs
 

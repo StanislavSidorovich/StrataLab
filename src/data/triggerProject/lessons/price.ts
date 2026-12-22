@@ -1,0 +1,65 @@
+// Step 3 of River Kayaks: computing a value from a date-range table and an optional discount. The format: docs/trigger-project-format.md.
+import { annotate } from '../../../core/annotated'
+import type { StepLesson } from '../types'
+
+const example = annotate([
+  ['CREATE OR ALTER TRIGGER trg_stays_insert ON stays', 'Makes or replaces the trigger on `stays`.'],
+  ['INSTEAD OF INSERT AS', 'Runs in place of the INSERT, so the trigger can look up the fee before saving.'],
+  ['BEGIN'],
+  ['  SET NOCOUNT ON;', 'No extra "rows affected" messages.'],
+  ['  INSERT INTO stays (plate, entered_at, extra, fee)', 'Includes `fee`, which the trigger fills in. `stay_id` is filled by IDENTITY.'],
+  ['  SELECT i.plate, i.entered_at, i.extra,', 'What the command sent, kept as it is.'],
+  ['         t.day_fee + COALESCE(i.extra, 0)', '`COALESCE(x, 0)` gives `x`, or 0 when `x` is NULL. Without it, no extra would make the whole fee NULL.'],
+  ['  FROM inserted i', '`inserted` holds all the rows of the command.'],
+  ['  JOIN tariffs t', 'A plain JOIN leaves out any row that has no tariff for that day.'],
+  ['    ON t.starts_on <= CAST(i.entered_at AS DATE)', '`CAST(... AS DATE)` drops the time of day, so evening times still match the date.'],
+  ['   AND (t.ends_on IS NULL OR t.ends_on >= CAST(i.entered_at AS DATE));', '`ends_on IS NULL` means the tariff has no end date; parentheses keep the OR together.'],
+  ['END'],
+])
+
+export const PRICE: StepLesson = {
+  example: {
+    title: 'A parking lot picks the daily tariff active when a car enters',
+    setup: "CREATE TABLE tariffs (tariff_id INT PRIMARY KEY, starts_on DATE NOT NULL, ends_on DATE NULL, day_fee DECIMAL(6,2) NOT NULL);\nCREATE TABLE stays (stay_id INT IDENTITY(1,1) PRIMARY KEY, plate VARCHAR(10) NOT NULL, entered_at DATETIME NOT NULL, extra DECIMAL(6,2) NULL, fee DECIMAL(6,2) NULL);\nINSERT INTO tariffs VALUES (1, '2026-01-01', '2026-03-31', 5.00), (2, '2026-04-01', NULL, 7.00);",
+    ...example,
+    then: "INSERT INTO stays (plate, entered_at, extra) VALUES\n  ('AA-10', '2026-03-31T21:15:00', NULL),\n  ('BB-20', '2026-04-01T08:00:00', 2.50),\n  ('CC-30', '2025-12-20T10:00:00', NULL);\nSELECT plate, fee FROM stays ORDER BY plate;",
+    expect: 'AA-10|5.00;BB-20|9.50',
+    sees: 'AA-10 entered late on the last day of the old tariff and still got 5.00 because the time was dropped. BB-20 matched the tariff with no end and paid 2.50 extra. CC-30 had no tariff for 2025, so it was left out.',
+  },
+  guess: {
+    prompt: 'With the rate rule in place, one INSERT asks for four rentals. Which rows end up in `rentals`?',
+    statement: `INSERT INTO rentals (kayak_id, customer_id, start_at, hours, voucher_code) VALUES
+  (2, 1, '2026-05-31T19:00:00', 2, 'SUMMER10'),
+  (3, 2, '2026-08-15T14:00:00', 2, NULL),
+  (5, 3, '2026-03-15T10:00:00', 2, 'FRIEND25'),
+  (5, 1, '2026-10-31T17:30:00', 1, 'NOPE');`,
+    rows: [
+      { label: 'kayak 2, Heron (single), 31 May 19:00, 2h, SUMMER10', yes: true, key: '2|14.40', why: '31 May is still on the 8.00 rate, and 10 percent off gives 14.40.' },
+      { label: 'kayak 3, Seal (double), 15 Aug 14:00, 2h, no voucher', yes: true, key: '3|30.00', why: 'The double rate has no end date, and no voucher means 0 percent off.' },
+      { label: 'kayak 5, Manta (sea), 15 Mar 10:00, 2h, FRIEND25', yes: false, why: 'The sea rate starts on 1 April, so there is no rate for 15 March.' },
+      { label: 'kayak 5, Manta (sea), 31 Oct 17:30, 1h, voucher NOPE', yes: true, key: '5|20.00', why: '31 October is the last day of the sea rate, and an unknown voucher gives 0 percent off.' },
+    ],
+    look: 'SELECT kayak_id, price FROM rentals WHERE rental_id > 2 ORDER BY kayak_id',
+    after: 'Casting `start_at` to `DATE` keeps the last day of a rate valid until midnight, and `COALESCE` turns a missing voucher into 0 percent off. A row with no matching rate is left out.',
+  },
+  start: `CREATE OR ALTER TRIGGER trg_rentals_insert ON rentals
+INSTEAD OF INSERT AS
+BEGIN
+  SET NOCOUNT ON;
+  INSERT INTO rentals (kayak_id, customer_id, start_at, hours, voucher_code, price)
+  SELECT i.kayak_id, i.customer_id, i.start_at, i.hours, v.code,
+         ____
+  FROM inserted i
+  JOIN kayaks k ON k.kayak_id = i.kayak_id
+  JOIN rates r ON ____
+  LEFT JOIN vouchers v ON v.code = i.voucher_code
+  WHERE k.status = 'In';
+END`,
+  hints: [
+    'Join `rates` on the kayak kind and the start date (without the time of day), allowing a NULL `valid_to` as an open end. Use `COALESCE(x, 0)`, which gives 0 when `x` is NULL, so a missing voucher counts as 0 percent off.',
+    'Add `JOIN rates r ON r.kind = k.kind AND r.valid_from <= CAST(i.start_at AS DATE) AND (r.valid_to IS NULL OR …)`, then compute `i.hours * r.price_per_hour * (100 - COALESCE(…, 0)) / 100`.',
+    'Join with `r.valid_to >= CAST(i.start_at AS DATE)` inside the parentheses, and select `i.hours * r.price_per_hour * (100 - COALESCE(v.percent_off, 0)) / 100`.',
+  ],
+  why: 'Date ranges with a NULL end and timestamps with a time of day are two of the most common SQL traps. Casting to `DATE` keeps the last day whole until midnight, and `COALESCE` stops a missing voucher from turning the whole price into NULL.',
+  mistake: { wrong: 'no-open-end', text: '`BETWEEN r.valid_from AND r.valid_to` fails whenever `valid_to` is NULL, because comparing a date with NULL is never true. Every rental under an open-ended rate is left out.' },
+}

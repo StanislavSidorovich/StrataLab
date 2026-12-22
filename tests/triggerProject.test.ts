@@ -16,10 +16,18 @@ beforeAll(async () => {
 const step1 = KAYAKS.steps[0]
 const good = step1.solution[0]
 
-it('step 1 has a lesson, and every lesson belongs to a step', () => {
-  expect(KAYAK_LESSONS['only-in']).toBeDefined()
-  const ids = KAYAKS.steps.map((s) => s.id)
-  for (const id of Object.keys(KAYAK_LESSONS)) expect(ids).toContain(id)
+it('every step has a lesson, and every lesson belongs to a step', () => {
+  expect(Object.keys(KAYAK_LESSONS)).toEqual(KAYAKS.steps.map((s) => s.id))
+})
+
+it('steps 2 to 4 start from the solution of the step before, with blanks at the new places', () => {
+  const flat = (sql: string) => sql.replace(/;/g, '').replace(/\s+/g, ' ').trim()
+  for (const i of [1, 2, 3]) {
+    const step = KAYAKS.steps[i]
+    // every part of the skeleton between two blanks is in the step's solution, in the same order
+    const parts = flat(KAYAK_LESSONS[step.id]!.start).split('____').map((x) => x.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    expect(flat(step.solution[0]), step.id).toMatch(new RegExp(`^${parts.join('.*?')}$`))
+  }
 })
 
 for (const step of KAYAKS.steps) {
