@@ -62,6 +62,36 @@ test('Open in Lab opens a new tab with the blanks', async ({ page, context }) =>
   done()
 })
 
+test('the live count: nothing is sent without a class code; with one, the step is counted once', async ({ page }) => {
+  const done = watchErrors(page)
+  // the server is faked: nothing here reaches the real one
+  const votes: string[] = []
+  let requests = 0
+  await page.route('**/rest/v1/rpc/*', (route) => {
+    requests++
+    const state = route.request().url().endsWith('lesson_room_state')
+    if (!state) votes.push(`${route.request().postDataJSON().p_q_key} ${route.request().postDataJSON().p_letter}`)
+    const body = state ? { q_key: 'k:1', q_label: null, open: true, counts: { A: 0, B: 0, C: 0, D: 0 }, total: 0 } : 'ok'
+    return route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) })
+  })
+  await page.goto('/class/kayaks/')
+  await onLesson(page)
+  await expect(page.getByLabel('Class code')).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(3000)
+  expect(requests).toBe(0)
+
+  await page.goto('/class/kayaks/index.html#room=ABCDE')
+  await page.reload()
+  await page.getByRole('button', { name: 'Go to step 1' }).click()
+  await page.getByRole('button', { name: 'It works: my result matches' }).click()
+  await expect(page.getByRole('button', { name: /^Marked: it works/ })).toBeDisabled()
+  await expect.poll(() => votes.at(-1)).toBe('k:1 A')
+  await page.reload()
+  await expect(page.getByRole('button', { name: /^Marked: it works/ })).toBeDisabled()
+  done()
+})
+
 test('a phone reads it without scrolling the page sideways', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 })
   await page.goto('/class/kayaks/')
