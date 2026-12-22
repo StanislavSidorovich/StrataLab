@@ -54,6 +54,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(req).catch(() => caches.match('./class/dm/index.html', { ignoreSearch: true, ignoreVary: true }).then((hit) => hit ?? Response.error())))
     return
   }
+  // lab.quaera.app/class/kayaks is the triggers lesson itself (public/class/kayaks/index.html, one self-contained file): same rule.
+  if (req.mode === 'navigate' && /\/class\/kayaks(\/(index\.html)?)?$/i.test(url.pathname)) {
+    event.respondWith(fetch(req).catch(() => caches.match('./class/kayaks/index.html', { ignoreSearch: true, ignoreVary: true }).then((hit) => hit ?? Response.error())))
+    return
+  }
   if (req.mode === 'navigate' && /\/class(\/(index\.html)?)?$/i.test(url.pathname)) {
     event.respondWith(fetch(req).catch(() => caches.match('./class/index.html', { ignoreSearch: true, ignoreVary: true }).then((hit) => hit ?? Response.error())))
     return
