@@ -216,3 +216,16 @@ button.dc-rail-row:hover { background: var(--panel-2); }
 .dc-crumb { display: inline-block; margin: 0 0 2px; font-size: 12.5px; }
 .dc-part .mk-h2 a { color: inherit; text-decoration: none; }
 .dc-part .mk-h2 a:hover { text-decoration: underline; }
+
+/* "Course coverage" (src/ui/DmCoverage.tsx): a table of five columns and the topics without practice under it. */
+/* it hangs under the whole header (which wraps at some widths); vh, not measured pixels: the bigger-text setting zooms the page */
+.dc-root .mk-top:has(.dc-cov) { position: relative; z-index: 30; }
+.dc-root .ps-coverage .dc-cov { position: absolute; top: calc(100% + 4px); left: auto; right: 12px; width: min(620px, calc(100% - 24px)); max-height: 62vh; margin: 0; overflow: auto; font-size: 13px; }
+.dc-cov .ps-cov th, .dc-cov .ps-cov td { padding: 3px 0 3px 8px; font-size: 13px; }
+.dc-cov .ps-cov th:first-child { padding-left: 0; white-space: normal; }
+.dc-cov .ps-cov thead th { text-align: right; font-size: 11.5px; color: var(--muted); white-space: normal; vertical-align: bottom; }
+.dc-cov .ps-cov thead th:first-child { text-align: left; }
+.dc-cov-rule { margin: 8px 0; color: var(--muted); font-size: 12.5px; }
+.dc-cov-gaps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: 12.5px; }
+.dc-cov th a { color: var(--text); }
+.dc-cov-gaps a { color: var(--accent); }

@@ -22,6 +22,7 @@ import { DmRail, DmSelect, type RailMode } from './DmNav'
 import { PracticeNav } from './PracticeNav'
 import { DmTestView } from './DmTest'
 import { DmOverview } from './DmOverview'
+import { DmCoverageButton } from './DmCoverage'
 import { QuestionStem, Rich, LETTER as L, type CourseChapter } from './DmParts'
 import { loadPublicBank } from '../data/examBanks'
 import { Figure } from './QuestionFigure'
@@ -690,6 +691,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
         </span>
         <a className="mk-btn primary" href={mockHash({ course: 'dm' })} data-testid="dm-mock">Mock exam</a>
         <button type="button" className="mk-btn" onClick={() => openVerifyKeys('dm')} data-testid="verify-open" title="Check the answer key yourself, outside Lab">Verify the answer key</button>
+        {overview && bank && <DmCoverageButton bank={bank} parts={parts} code={codeBook?.sections ?? null} project={projectBook?.sections ?? null} />}
         {cur && !test && <button type="button" className="mk-btn" aria-pressed={theoryOnly} onClick={() => setTheoryOnly(!theoryOnly)} data-testid="theory-only" title="Hide the tasks column on every topic: read before a class, or on a phone">Theory only</button>}
         {(cur || test || route.chapter || route.gen || route.code || route.project || route.projectHome) && <a className="mk-link" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>}
         <button type="button" className="mk-btn mk-close" onClick={closeCourse} aria-label="Close the course page" title="Close"><X size={16} /></button>
