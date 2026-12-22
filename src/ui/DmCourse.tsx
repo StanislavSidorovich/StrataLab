@@ -21,6 +21,7 @@ import { chapterHasTest, partOfTopic, topicHasTest } from '../core/dmTest'
 import { DmRail, DmSelect, type RailMode } from './DmNav'
 import { PracticeNav } from './PracticeNav'
 import { DmTestView } from './DmTest'
+import { DmOverview } from './DmOverview'
 import { QuestionStem, Rich, LETTER as L, type CourseChapter } from './DmParts'
 import { loadPublicBank } from '../data/examBanks'
 import { Figure } from './QuestionFigure'
@@ -444,6 +445,7 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook, projectBook }:
   }, [codeOn, step?.id, !!codeBook]) // eslint-disable-line react-hooks/exhaustive-deps
   const cardBody = (
     <>
+      <a className="mk-link dc-crumb" href={courseHash({ course: 'dm', chapter: cur.part.id })} data-testid="topic-chapter">{cur.part.name}: overview</a>
       <h3 className="ps-card-title">{cur.title}</h3>
       {cur.card ? <Card card={cur.card} bare code={cardCode} yourTurn={yourTurn} /> : <p className="mk-note">This topic has no study card yet; the questions still work.</p>}
       {gens.length > 0 && (
@@ -579,7 +581,7 @@ function PartList({ bank, parts }: { bank: ExamBank; parts: CoursePart[] }) {
     <div data-testid="course-parts">
       {parts.map((p) => (
         <section key={p.id} className="dc-part" data-part={p.id}>
-          <h2 className="mk-h2">{p.name} <span className="mk-muted">{p.topics.length} topic{p.topics.length === 1 ? '' : 's'}</span></h2>
+          <h2 className="mk-h2"><a href={courseHash({ course: 'dm', chapter: p.id })} data-testid="list-chapter" data-chapter={p.id}>{p.name}</a> <span className="mk-muted">{p.topics.length} topic{p.topics.length === 1 ? '' : 's'}</span></h2>
           <ul className="dc-topics">
             {p.topics.map((t) => {
               const done = t.ids.filter((id) => isRight(progress[id])).length
@@ -620,7 +622,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
   }, [])
   useEffect(() => {
     main.current?.scrollTo({ top: 0 })
-  }, [route.topic, route.test])
+  }, [route.topic, route.test, route.chapter])
 
   const parts = useMemo(() => (bank ? courseParts(bank, DM_CARDS, CARD_TOPIC).map((p) => ({ ...p, topics: p.topics.map((t) => ({ ...t, ids: topicQuestions(bank, t.topic.id).map((q) => q.id) })) })) : []), [bank])
   const flat = useMemo(() => parts.flatMap((p) => p.topics.map((t) => ({ ...t, part: p }))), [parts])
@@ -636,6 +638,8 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
   const topicId = codeTopicId ?? route.topic
   const at = topicId ? flat.findIndex((t) => t.topic.id === topicId) : -1
   const cur = at >= 0 ? flat[at] : null
+  // a chapter's overview: an address of its own, a topic or a test on it wins
+  const chapterPage = !cur && !test && route.chapter ? (parts.find((p) => p.id === route.chapter) ?? null) : null
   const qs = useMemo(() => (bank && cur ? topicQuestions(bank, cur.topic.id) : []), [bank, cur])
   const unmapped = useMemo(() => (bank ? checkMap(bank, DM_CARDS, CARD_TOPIC).badCards.length : 0), [bank])
   const theoryOnly = useTheoryOnly()
@@ -651,7 +655,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
   // (not a calculation inside a topic's tab: that keeps its topic lit), else the chapters
   const genPage = !!route.gen && !(route.topic && route.gen !== 'all' && (bank === undefined || cur))
   const railMode: RailMode = test ? 'study' : route.project || route.projectHome ? 'project' : genPage ? 'calc' : 'study'
-  const overview = bank !== undefined && bank !== null && !cur && !test && !route.gen && !route.code && !route.project && !route.projectHome
+  const overview = bank !== undefined && bank !== null && !cur && !test && !chapterPage && !route.gen && !route.code && !route.project && !route.projectHome
   useEffect(() => {
     if (!overview) return
     writeLastPractice('dm', null)
@@ -687,15 +691,15 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
         <a className="mk-btn primary" href={mockHash({ course: 'dm' })} data-testid="dm-mock">Mock exam</a>
         <button type="button" className="mk-btn" onClick={() => openVerifyKeys('dm')} data-testid="verify-open" title="Check the answer key yourself, outside Lab">Verify the answer key</button>
         {cur && !test && <button type="button" className="mk-btn" aria-pressed={theoryOnly} onClick={() => setTheoryOnly(!theoryOnly)} data-testid="theory-only" title="Hide the tasks column on every topic: read before a class, or on a phone">Theory only</button>}
-        {(cur || test || route.gen || route.code || route.project || route.projectHome) && <a className="mk-link" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>}
+        {(cur || test || route.chapter || route.gen || route.code || route.project || route.projectHome) && <a className="mk-link" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>}
         <button type="button" className="mk-btn mk-close" onClick={closeCourse} aria-label="Close the course page" title="Close"><X size={16} /></button>
       </header>
       <div className="dc-body">
       {bank === undefined && <PracticeNav reserved={0} fallback={232}>{null}</PracticeNav>}
-      {bank && <DmRail bank={bank} chapters={parts} progress={progress} topic={test || projectStage ? null : (cur?.topic.id ?? null)} test={test} project={projectStage?.id ?? null} projectHome={projectHome} projectStages={projectStages} mode={railMode} gen={genPage ? route.gen : null} />}
+      {bank && <DmRail bank={bank} chapters={parts} progress={progress} chapter={chapterPage?.id ?? null} topic={test || projectStage ? null : (cur?.topic.id ?? null)} test={test} project={projectStage?.id ?? null} projectHome={projectHome} projectStages={projectStages} mode={railMode} gen={genPage ? route.gen : null} />}
       <div className="dc-main" ref={main}>
       {bank === undefined && <div className="dc-select"><select className="field w-full" aria-label="Go to topic" disabled /></div>}
-      {bank && <DmSelect bank={bank} chapters={parts} topic={test || projectStage ? null : (cur?.topic.id ?? null)} test={test} project={projectStage?.id ?? null} projectHome={projectHome} projectStages={projectStages} mode={railMode} gen={genPage ? route.gen : null} />}
+      {bank && <DmSelect bank={bank} chapters={parts} chapter={chapterPage?.id ?? null} topic={test || projectStage ? null : (cur?.topic.id ?? null)} test={test} project={projectStage?.id ?? null} projectHome={projectHome} projectStages={projectStages} mode={railMode} gen={genPage ? route.gen : null} />}
       <div className="mk-wrap">
         {route.gen && !(route.topic && route.gen !== 'all' && (bank === undefined || cur)) ? (
           route.gen === 'all' ? <GeneratorList topicTitle={topicTitle} /> : <GeneratorTask key={`${route.gen}:${route.seed ?? ''}`} id={route.gen} seed={route.seed} topicTitle={topicTitle} />
@@ -705,6 +709,8 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
           <p className="mk-warn">The Data Mining questions could not be loaded. Reload the page, or try again with a network.</p>
         ) : test ? (
           <DmTestView bank={bank} chapters={parts} route={route} />
+        ) : chapterPage ? (
+          <DmOverview bank={bank} chapters={parts} part={chapterPage} progress={progress} />
         ) : projectStage && !projectBook ? (
           <p className="mk-muted">Loading the project…</p>
         ) : projectStage && projectSection ? (
@@ -748,6 +754,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
             <p className="mk-muted" data-testid="course-source">The questions are written from the course slides and lectures, in the format the lecturer described. <a href="/for-teachers/#verify-dm" target="_blank" rel="noopener" data-testid="course-verify">How the answers were checked</a>: every calculation re-computed in a Colab notebook you can run yourself.</p>
             <p className="mk-muted"><b>Exam+</b> topics carry the most exam points, <b>Core</b> are the ideas they build on, <b>Basic</b> is background.</p>
             {route.project && <p className="mk-warn" data-testid="course-unknown">There is no project stage “{route.project}”. Pick one below.</p>}
+            {route.chapter && <p className="mk-warn" data-testid="course-unknown">There is no chapter “{route.chapter}” in this course. Pick one below.</p>}
             {route.topic && <p className="mk-warn" data-testid="course-unknown">There is no topic “{route.topic}” in this course. Pick one below, or press the big button.</p>}
             {unmapped > 0 && <p className="mk-warn">{unmapped} study card{unmapped === 1 ? '' : 's'} could not be matched to a topic.</p>}
             {go && (

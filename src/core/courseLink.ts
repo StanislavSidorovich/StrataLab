@@ -14,6 +14,8 @@ export interface CourseRoute {
   test?: string
   /** the chapters of a `mix` */
   parts?: string[]
+  /** a chapter's overview (`&chapter=prep`), shown before its first topic */
+  chapter?: string
   /** the Code tab of this chapter (`&code=prep`), and its task, 1-based (`&t=3`) */
   code?: string
   t?: number | null
@@ -67,12 +69,14 @@ export function courseFromHash(hash: string): CourseRoute | null {
     const n = /^[1-9][0-9]{0,2}$/.test(p.get('n') ?? '') ? Number(p.get('n')) : null
     return { course, topic: null, q: null, gen: null, seed: sd || null, test: t, ...(t === 'mix' || t === 'pick' ? { parts, n } : {}) }
   }
+  const ch = p.get('chapter') ?? ''
+  if (!gen && !topic && /^[a-z]{1,20}$/.test(ch)) return { course, topic: null, q: null, gen: null, seed: null, chapter: ch }
   // `&topic=<id>&gen=<id>`: the calculation as a task of that topic's page
   if (gen) return { course, topic: gen === 'all' ? null : okTopic, q: null, gen, seed: gen === 'all' || !sd ? null : sd }
   return { course, topic: okTopic, q: okTopic ? q : null, gen: null, seed: null }
 }
 
-export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null; code?: string | null; t?: number | null; project?: string | null; projectHome?: boolean; from?: string | null }): string {
+export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null; code?: string | null; t?: number | null; project?: string | null; projectHome?: boolean; from?: string | null; chapter?: string | null }): string {
   const p = new URLSearchParams()
   p.set('course', r.course)
   if (r.test) {
@@ -101,6 +105,7 @@ export function courseHash(r: { course: string; topic?: string | null; q?: numbe
     if (r.seed && r.gen !== 'all') p.set('seed', String(Math.floor(r.seed)))
     return '#' + p.toString()
   }
+  if (r.chapter && !r.topic) p.set('chapter', r.chapter)
   if (r.topic) p.set('topic', r.topic)
   if (r.topic && r.q && r.q > 0) p.set('q', String(Math.floor(r.q)))
   return '#' + p.toString()
