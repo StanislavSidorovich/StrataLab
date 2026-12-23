@@ -104,6 +104,14 @@
 @media (min-width: 1001px) and (min-height: 700px) {
   .tp-stick { top: calc(60px + var(--tp-map-h, 72px)); max-height: calc(var(--tp-page-h, 100vh) - 68px - var(--tp-map-h, 72px)); }
 }
+/* Tiles: only the tiles stick. A taller block would be pushed up under the map near the end of the code, the first tiles with it */
+@media (min-width: 1001px) {
+  .tp-desk[data-desk='tiles'] .tp-stick { display: contents; }
+  .tp-desk[data-desk='tiles'] .tp-bank { position: sticky; top: 60px; z-index: 1; align-content: flex-start; max-height: calc(var(--tp-page-h, 100vh) - 68px); overflow-y: auto; margin-top: 0; padding: 3px; background: var(--panel); }
+}
+@media (min-width: 1001px) and (min-height: 700px) {
+  .tp-desk[data-desk='tiles'] .tp-bank { top: calc(60px + var(--tp-map-h, 72px)); max-height: calc(var(--tp-page-h, 100vh) - 68px - var(--tp-map-h, 72px)); }
+}
 @media (max-width: 1000px) {
   .tp-desk-side { margin-top: 10px; }
   /* Tiles: the tiles are a bar stuck to the bottom while the code is on screen. Its boxes have to go, or it could only stick within them.
@@ -166,7 +174,9 @@
 .tp-tile[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
 .tp-tile:disabled { opacity: 0.35; border-style: dashed; cursor: default; }
 .tp-root .tp-bank-say { flex-basis: 100%; margin: 0; font-size: 12.5px; }
-.tp-hint-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+/* several to a row until a hint is open, so the tables below them stay near */
+.tp-hint-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.tp-hint-list li:has(.tp-blank-hint) { flex-basis: 100%; }
 .tp-hint-list li { display: flex; gap: 8px; align-items: baseline; }
 .tp-blank-hints { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; align-items: baseline; }
 .tp-blank-hint { flex-basis: 100%; }

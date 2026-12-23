@@ -329,6 +329,10 @@ test('tiles stay in sight, and a tile can be dragged to a blank that starts off 
     return there
   }, { intervals: [20] }).toBe(true)
   await expect(b, 'the tiles followed').toBeInViewport()
+  // and none of them is under the map, also at the very end of the code
+  await last.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  const under = await page.locator('.tp-bank').evaluate((bank) => document.querySelector('[data-testid="project-stages"]')!.getBoundingClientRect().bottom - bank.getBoundingClientRect().top)
+  expect(under).toBeLessThanOrEqual(1)
   const to = (await last.boundingBox())!
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 })
   await page.mouse.up()
