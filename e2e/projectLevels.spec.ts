@@ -292,3 +292,62 @@ test('the card of the code takes the whole width: See has its notes beside the c
   expect(await beside('.tp-desk-main', '.tp-desk-side')).toBe(false)
   done()
 })
+
+/** The invented trigger with a tail of comment lines, so that it is taller than the window. */
+function tall() {
+  const p = tinyLevels()
+  const tail = Array.from({ length: 40 }, (_, i) => `\n  -- line ${i + 1} of a long body`).join('')
+  const s = p.project.steps[1] as { solution: string[] }
+  s.solution = [s.solution[0].replace('\nEND', `${tail}\n  SELECT 1 FROM inserted;\nEND`)]
+  p.lessons['loan-1'].solutionNotes = []
+  p.lessons['loan-1'].gaps.push({ line: s.solution[0].split('\n').length - 1, text: 'inserted', level: 'tiles', means: 'The new rows.', decoys: [] })
+  p.lessons['loan-1'].gaps.sort((a, b) => a.line - b.line)
+  return JSON.stringify(p)
+}
+
+test('tiles stay in sight, and a tile can be dragged to a blank that starts off screen', async ({ page }) => {
+  const done = watchErrors(page)
+  await page.setViewportSize({ width: 1366, height: 700 })
+  await open(page, tall())
+  await step(page, /A broken bike stays/)
+  await page.getByTestId('project-levels').getByTestId('level-tiles').click()
+  const last = page.getByTestId('level-board').locator('[data-blank]').last()
+  await page.getByTestId('level-board').evaluate((e) => e.scrollIntoView())
+  const b = tile(page, 'b.broken = 0')
+  await expect(b).toBeInViewport()
+  await expect(last).not.toBeInViewport()
+  const from = (await b.boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(600, 400, { steps: 5 })
+  await expect.poll(async () => {
+    await page.mouse.move(600 + Math.random() * 4, 640)
+    const there = await last.evaluate((e) => e.getBoundingClientRect().bottom < innerHeight - 70)
+    if (there) await page.mouse.move(600, 400, { steps: 3 }) // away from the edge: the page stands still
+    return there
+  }, { intervals: [20] }).toBe(true)
+  await expect(b, 'the tiles followed').toBeInViewport()
+  const to = (await last.boundingBox())!
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 })
+  await page.mouse.up()
+  await expect(last).toContainText('b.broken = 0')
+
+  // the narrow screen: a bar at the bottom, and the blank in focus stops above it
+  await page.setViewportSize({ width: 375, height: 700 })
+  await page.getByTestId('level-board').evaluate((e) => e.scrollIntoView())
+  const bar = page.locator('.tp-bank')
+  await expect(bar).toBeInViewport()
+  expect((await bar.boundingBox())!.y + (await bar.boundingBox())!.height).toBeGreaterThan(690)
+  const blanks = page.getByTestId('level-board').locator('[data-blank]')
+  for (const i of [0, 1, 2, 3]) {
+    await blanks.nth(i).focus()
+    await expect.poll(async () => (await blanks.nth(i).boundingBox())!.y + (await blanks.nth(i).boundingBox())!.height <= (await bar.boundingBox())!.y, { message: `blank ${i + 1} above the bar` }).toBe(true)
+  }
+  // press a tile, then a blank, by keyboard
+  await tile(page, 'deleted').focus()
+  await page.keyboard.press('Enter')
+  await blanks.nth(1).focus()
+  await page.keyboard.press('Enter')
+  await expect(blanks.nth(1)).toContainText('deleted')
+  done()
+})

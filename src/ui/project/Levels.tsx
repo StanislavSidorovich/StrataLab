@@ -1,11 +1,12 @@
 // The levels of a step ("How much is on you", src/core/projectLevels.ts): the switch, and the work of Tiles, Type and Lines. See is
 // the annotated solution and Blank the editor, both in ProjectPage.tsx. Everything typed is kept per level as it is typed.
-import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, Lightbulb } from 'lucide-react'
 import { bankOf, blanksOf, hintsFor, LEVEL_NAME, LEVEL_WHAT, levelDots, levelNumber, tilesOf, type Blank, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import type { CodeBlock } from '../../data/triggerProject/types'
 import { Prose } from '../Prose'
 import { BlockHead } from './Stages'
+import { useDragScroll } from './dragScroll'
 
 export function LevelSwitch({ levels, level, done, disabled, onPick }: { levels: Level[]; level: Level; done: (l: Level) => boolean; disabled: boolean; onPick: (l: Level) => void }) {
   return (
@@ -69,6 +70,20 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, tables, 
   const [held, setHeld] = useState<{ text: string; from: string } | null>(null)
   const [target, setTarget] = useState<string | null>(null)
   const dragged = useRef<{ text: string; from: string } | null>(null)
+  const scroll = useDragScroll()
+  // on a narrow screen the tiles are a bar at the bottom: the blank in hand has to stop above it, however tall it is
+  const bank = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = bank.current
+    const page = el?.closest<HTMLElement>('.tp-root')
+    if (!el || !page) return
+    const seen = new ResizeObserver(() => page.style.setProperty('--tp-bank-h', `${el.offsetHeight}px`))
+    seen.observe(el)
+    return () => seen.disconnect()
+  }, [level])
+  const inSight = (el: HTMLElement) => {
+    if (level === 'tiles' && window.matchMedia('(max-width: 1000px)').matches) el.scrollIntoView({ block: 'nearest' })
+  }
 
   const set = (key: string, value: string) => onAnswers({ ...answers, [key]: value })
   const place = (key: string, tile: { text: string; from: string }) => {
@@ -120,11 +135,12 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, tables, 
     return (
       <button type="button" className="tp-slot tp-hole mono" data-blank={b.n} data-empty={bad || undefined} data-filled={value ? '' : undefined} data-target={target === b.key || undefined} data-held={held?.from === b.key || undefined}
         aria-label={value ? `${name}: ${value}` : `${name}, empty`} draggable={!!value}
-        onDragStart={(e) => { dragged.current = { text: value, from: b.key }; e.dataTransfer.setData('text/plain', value); e.dataTransfer.effectAllowed = 'move' }}
+        onDragStart={(e) => { dragged.current = { text: value, from: b.key }; e.dataTransfer.setData('text/plain', value); e.dataTransfer.effectAllowed = 'move'; scroll(e) }}
         onDragEnd={() => (dragged.current = null)}
+        onFocus={(e) => inSight(e.currentTarget)}
         onDragOver={(e) => { if (dragged.current) e.preventDefault() }}
         onDrop={(e) => { if (!dragged.current) return; e.preventDefault(); place(b.key, dragged.current); dragged.current = null }}
-        onClick={() => { if (held && held.from !== b.key) place(b.key, held); else if (value) back(b.key); else setTarget(target === b.key ? null : b.key) }}>
+        onClick={(e) => { inSight(e.currentTarget); if (held && held.from !== b.key) place(b.key, held); else if (value) back(b.key); else setTarget(target === b.key ? null : b.key) }}>
         <span className="tp-slot-n" aria-hidden="true">{b.n}</span>{value || shadow(b) || '\u00a0'}
       </button>
     )
@@ -173,10 +189,10 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, tables, 
     <div className="tp-desk-side" data-testid="project-side">
       <div className="tp-stick">
       {level === 'tiles' && (
-        <div className="tp-bank" role="group" aria-label="Tiles" data-testid="level-tiles">
+        <div className="tp-bank" ref={bank} role="group" aria-label="Tiles" data-testid="level-tiles">
           {tiles.map((t, i) => (
             <button key={i} type="button" className="tp-tile mono" disabled={!inBank[i]} draggable={inBank[i]} aria-pressed={held?.from === `bank ${i}`}
-              onDragStart={(e) => { dragged.current = { text: t, from: `bank ${i}` }; e.dataTransfer.setData('text/plain', t); e.dataTransfer.effectAllowed = 'move' }}
+              onDragStart={(e) => { dragged.current = { text: t, from: `bank ${i}` }; e.dataTransfer.setData('text/plain', t); e.dataTransfer.effectAllowed = 'move'; scroll(e) }}
               onDragEnd={() => (dragged.current = null)}
               onClick={() => {
                 const tile = { text: t, from: `bank ${i}` }

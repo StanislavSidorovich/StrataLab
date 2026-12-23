@@ -7,13 +7,17 @@ import { Prose } from '../Prose'
 
 /** `onPick` is for a step with code: a stage leads to its card. On a step that is only read the map just shows the stage. */
 export function StageMap({ stage, open, onPick }: { stage: number; open: boolean; onPick?: (n: number) => void }) {
-  // what sticks below the map (the tiles, the tables) has to know how tall the map is: it takes one or two lines
+  // what sticks below the map (the tiles, the tables) has to know how tall the map is (one or two lines) and the page
   const map = useRef<HTMLElement>(null)
   useEffect(() => {
     const el = map.current!
     const page = el.closest<HTMLElement>('.tp-root')
-    const seen = new ResizeObserver(() => page?.style.setProperty('--tp-map-h', `${el.offsetHeight}px`))
+    const seen = new ResizeObserver(() => {
+      page?.style.setProperty('--tp-map-h', `${el.offsetHeight}px`)
+      page?.style.setProperty('--tp-page-h', `${page.clientHeight}px`)
+    })
     seen.observe(el)
+    if (page) seen.observe(page)
     return () => seen.disconnect()
   }, [])
   return (
