@@ -423,3 +423,25 @@ for (const app of ['light', 'dark'] as const)
     await expect(page.locator('html')).toHaveClass(app === 'dark' ? /dark/ : /^(?!.*\bdark\b)/)
     done()
   })
+
+test('an opened statement takes the width of its case, with rows expected or none', async ({ page }) => {
+  const p = tinyLevels()
+  const s = p.project.steps[1] as { cases: { id: string; columns: string[]; expect: string; do: string }[] }
+  const long = `INSERT INTO loans (bike_id, rider) VALUES (1, 'a rider with a very long name to make this line long'), (2, 'another');`
+  s.cases.push({ ...s.cases[0], id: 'none', columns: ['bike_id', 'rider', 'loan_id'], expect: '', do: long })
+  s.cases.push({ ...s.cases[0], id: 'two', columns: ['bike_id', 'rider'], expect: '', do: long })
+  await open(page, JSON.stringify(p))
+  await step(page, /A broken bike stays/)
+  for (const width of [1366, 375]) {
+    await page.setViewportSize({ width, height: 800 })
+    for (const id of ['none', 'two']) {
+      const row = page.getByTestId(`case-${id}`)
+      const statement = row.locator('.tp-statement')
+      if (!(await statement.getAttribute('open') !== null)) await statement.locator('summary').click()
+      const [a, b] = [(await row.boundingBox())!, (await statement.locator('pre').boundingBox())!]
+      expect(b.width, `${id} ${width}`).toBeGreaterThan(a.width - 30)
+    }
+    await expect(page.getByTestId('case-none')).toHaveAttribute('data-wide', 'true')
+    await expect(page.getByTestId('case-two')).not.toHaveAttribute('data-wide')
+  }
+})

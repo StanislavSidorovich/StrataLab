@@ -38,8 +38,9 @@
 .tp-case[data-result='pass'] { border-left-color: #2e8b57; }
 .tp-case[data-result='fail'] { border-left-color: var(--danger); }
 .tp-case[data-stale] { opacity: 0.55; }
-.tp-what details { font-size: 12.5px; margin-top: 2px; }
-.tp-what summary { cursor: pointer; color: var(--muted); }
+/* a line of its own across the case: the statement is never squeezed into one column */
+.tp-statement { grid-column: 1 / -1; min-width: 0; font-size: 12.5px; }
+.tp-statement summary { cursor: pointer; color: var(--muted); width: fit-content; }
 .tp-lab { display: block; font-size: 11.5px; color: var(--muted); }
 .tp-none { font-style: italic; color: var(--muted); font-size: 13px; }
 .tp-rows { margin: 2px 0; }
@@ -74,8 +75,8 @@
 
 /* a third column is too wide beside what the case tries: that text goes on a line of its own */
 @media (min-width: 641px) {
-  .tp-case:has(th:nth-child(3)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 54px; }
-  .tp-case:has(th:nth-child(3)) .tp-what { grid-column: 1 / -1; }
+  .tp-case[data-wide] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 54px; }
+  .tp-case[data-wide] .tp-what { grid-column: 1 / -1; }
 }
 
 /* ---- the card of the code spans both columns; on a wide screen what one needs while writing stands beside it ---- */
@@ -121,7 +122,7 @@
   .tp-rows .mk-table { font-size: 11px; }
   .tp-rows .mk-table th, .tp-rows .mk-table td { padding: 1px 3px; }
   /* three columns do not fit twice side by side: Got goes under Expected */
-  .tp-case:has(th:nth-child(3)) .tp-cell { grid-column: 1 / -1; }
+  .tp-case[data-wide] .tp-cell { grid-column: 1 / -1; }
 }
 
 /* ---- how much is on you: one tone, from light to dark; the word and the dots always say the same ---- */

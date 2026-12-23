@@ -316,10 +316,9 @@ function Rows({ columns, rows, other, label }: { columns: string[]; rows: readon
 function CaseRow({ c, r, stale }: { c: ProjectCase; r?: CaseResult; stale: boolean }) {
   const want = expectedRows(c.expect)
   return (
-    <li className="tp-case" data-testid={`case-${c.id}`} data-result={r ? (r.ok ? 'pass' : 'fail') : undefined} data-stale={stale || undefined}>
+    <li className="tp-case" data-testid={`case-${c.id}`} data-result={r ? (r.ok ? 'pass' : 'fail') : undefined} data-stale={stale || undefined} data-wide={c.columns.length >= 3 || undefined}>
       <div className="tp-what">
         <b>{c.id}</b> {c.what}
-        <details><summary>The statement</summary><SqlPre code={c.do} /></details>
       </div>
       <div className="tp-cell"><span className="tp-lab">Expected{c.fails ? ': refused with an error, and then' : ''}</span><Rows columns={c.columns} rows={want} label={`Expected in case ${c.id}`} /></div>
       <div className="tp-cell">
@@ -328,6 +327,7 @@ function CaseRow({ c, r, stale }: { c: ProjectCase; r?: CaseResult; stale: boole
         {r?.errors.map((e, i) => <p key={i} className={c.fails && r.ok ? 'tp-none' : 'tp-err'}>{e}</p>)}
       </div>
       <div className="tp-verdict">{r && <span className="tp-badge" data-ok={r.ok || undefined}>{r.ok ? 'PASS' : 'FAIL'}</span>}</div>
+      <details className="tp-statement"><summary>The statement</summary><SqlPre code={c.do} /></details>
       {r?.trace && <div className="tp-trace"><TriggerTrace trace={r.trace} folded /></div>}
     </li>
   )
