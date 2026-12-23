@@ -133,11 +133,21 @@ A skeleton uses general names only (`your_table`, `parent_table`, `key_id`, `you
 
 ```
 { "id": "map", "title": "…", "rule": "one or two sentences at the top", "tables": [],
-  "read": { "blocks": [ { "title": "…", "text": ["…"], "schema": […], "table": { "columns": […], "rows": [[…]] }, "code": "…", "notes": […], "after": ["…"] } ],
+  "read": { "blocks": [ { "title": "…", "text": ["…"], "schema": […], "table": { "columns": […], "rows": [[…]] }, "diagram": { … }, "code": "…", "notes": […], "after": ["…"] } ],
             "quiz": [ …as in a lesson, at least one ] } }
 ```
 
-A block needs only its `title`. `schema` draws tables as boxes: `{ name, about, columns: [{ name, key: "PK" | "FK", note }] }`. The step is done when every question has an answer; it has no lesson, no trigger and is not counted as a rule.
+A block needs only its `title`. `schema` draws tables as boxes: `{ name, about, columns: [{ name, key: "PK" | "FK", note }] }`.
+
+`diagram` draws boxes with arrows (`src/core/diagram.ts`, `src/ui/project/Diagram.tsx`):
+
+```
+"diagram": { "boxes":  [{ "id": "loans", "title": "loans", "order": 3, "rows": ["loan_id", "bike_id"], "about": "…" },
+                        { "id": "bikes", "title": "bikes", "order": 1 }],
+             "arrows": [{ "from": "loans", "to": "bikes", "label": "bike_id" }] }
+```
+
+A box needs `id` and `title`; `order` is a number badge (filled 1st, 2nd…) and the boxes are drawn in that order, those without it last. An arrow goes from the table that refers (`from`) to the one it refers to (`to`); `label` stands in the box it starts from. 1 to 20 boxes and 1 to 40 arrows. The reader refuses a repeated box id, an arrow to an unknown id and an empty list. A screen reader gets the same picture as a list of sentences. The step is done when every question has an answer; it has no lesson, no trigger and is not counted as a rule.
 
 Tiny invented projects: `tests/helpers/tinyProject.ts`, and `tinyLevels.ts` with all of the above. The style test and the line-by-line rules above are for River Kayaks only.
 

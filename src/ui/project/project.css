@@ -183,6 +183,18 @@
 .tp-col-note { grid-column: 2; color: var(--muted); font-size: 12.5px; }
 .tp-read-table { overflow-x: auto; }
 
+/* boxes in one column, the arrows in the margin beside them (src/ui/project/Diagram.tsx) */
+.tp-diagram { margin: 8px 0; max-width: 30rem; }
+.tp-dia { position: relative; display: grid; gap: 10px; }
+.tp-dia-lines { position: absolute; left: 0; top: 0; overflow: visible; fill: none; stroke: var(--accent); stroke-width: 1.5; }
+.tp-dia-box { border: 1px solid var(--muted); border-radius: 8px; background: var(--panel); padding: 6px 10px; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+.tp-dia-head { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.tp-dia-order { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 20px; height: 20px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700; }
+.tp-dia-box p { margin: 2px 0; }
+.tp-dia-box ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.tp-dia-port { margin-top: 4px; padding-top: 3px; border-top: 1px solid var(--line); }
+.tp-diagram figcaption { margin-top: 6px; }
+
 .tp-defence { margin: 8px 0 0; padding-left: 20px; list-style: decimal; display: grid; gap: 12px; }
 .tp-defence textarea { display: block; width: 100%; margin: 4px 0 6px; resize: vertical; font: inherit; font-size: 14px; }
 .tp-root .tp-sample { margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--accent-soft); }

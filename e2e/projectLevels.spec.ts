@@ -445,3 +445,37 @@ test('an opened statement takes the width of its case, with rows expected or non
     await expect(page.getByTestId('case-two')).not.toHaveAttribute('data-wide')
   }
 })
+
+test('a diagram: an arrow per reference, beside the boxes and never over their text, in words for a screen reader', async ({ page }) => {
+  const done = watchErrors(page)
+  for (const [width, app] of [[1366, 'light'], [375, 'dark']] as const) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.addInitScript((t) => localStorage.setItem('stratalab.theme', t), app)
+    await open(page)
+    await page.goto('/#project=file&step=map-0')
+    await page.reload() // the app theme is read when the page loads
+    const figure = page.getByTestId('diagram')
+    await figure.scrollIntoViewIfNeeded()
+    await expect(figure.locator('.tp-dia-box .tp-dia-head b')).toHaveText(['docks', 'riders', 'bikes', 'loans'])
+    await expect(figure.locator('path')).toHaveCount(4)
+    // every line ends at the left edge of a box and stays in the margin
+    const beyond = await figure.locator('.tp-dia').evaluate((dia) => {
+      const edge = Math.min(...[...dia.querySelectorAll('.tp-dia-box')].map((b) => b.getBoundingClientRect().left))
+      return [...dia.querySelectorAll('path')].map((p) => p.getBoundingClientRect().right - edge).filter((d) => d > 1)
+    })
+    expect(beyond, `${width}`).toEqual([])
+    // each arrow starts level with its line in the box and ends level with a head, whatever the zoom of the page
+    await expect.poll(() => figure.locator('.tp-dia').evaluate((dia) => {
+      const mids = (q: string) => [...dia.querySelectorAll(q)].map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2 })
+      const near = (y: number, all: number[]) => all.some((m) => Math.abs(m - y) < 2.5)
+      return [...dia.querySelectorAll<SVGPathElement>('path')].filter((p) => {
+        const at = (length: number) => p.getPointAtLength(length).matrixTransform(p.getScreenCTM()!).y
+        return !near(at(0), mids('[data-port]')) || !near(at(p.getTotalLength() - 0.1), mids('[data-head]').flatMap((m) => [m, m + 4, m + 5]))
+      }).length
+    })).toBe(0)
+    await expect(figure.getByRole('listitem').filter({ hasText: 'Refers to docks (dock_id), bikes (bike_id), riders.' })).toHaveCount(1)
+    expect(await page.getByTestId('project-page').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
+    await figure.screenshot({ path: `${OUT}/diagram-${width}-${app}.png` })
+  }
+  done()
+})

@@ -55,6 +55,12 @@ const stage: Check = (v, at, say) => void ((Number.isInteger(v) && (v as number)
 const quiz = (min: number) => list(object({ question: full, options: list(object({ text: full, right: flag, why: full }), 2, 6) }), min, 12)
 const row: Check = (v, at, say) => void ((Array.isArray(v) && v.every((c) => c === null || typeof c === 'string')) || say(`${at} should be a list of texts (null for NULL).`))
 
+const place: Check = (v, at, say) => void ((Number.isInteger(v) && (v as number) >= 1) || say(`${at} should be a whole number from 1.`))
+const diagram = object({
+  boxes: list(object({ id: full, title: full, order: optional(place), rows: optional(list(full, 0, 30)), about: optional(text) }), 1, 20),
+  arrows: list(object({ from: full, to: full, label: optional(text) }), 1, 40),
+})
+
 const readPage = object({
   stage: optional(stage),
   blocks: list(
@@ -63,6 +69,7 @@ const readPage = object({
       text: optional(list(full)),
       schema: optional(list(object({ name: full, about: optional(text), columns: list(object({ name: full, key: optional(text), note: optional(text) }), 1, 60) }), 1, 40)),
       table: optional(object({ columns: list(full, 1), rows: list(row, 0, 200) })),
+      diagram: optional(diagram),
       code: optional(full),
       notes: optional(notes),
       after: optional(list(full)),
@@ -161,6 +168,16 @@ export function readProjectFile(source: string): ProjectRead {
     repeated(p.steps.flatMap((s) => s.cases.map((c) => c.id)), 'The case id', say)
     repeated(p.tables.map((t) => t.name.toLowerCase()), 'The table', say)
     const byId = new Map<string, ProjectStep>(p.steps.map((s) => [s.id, s]))
+    for (const s of p.steps)
+      s.read?.blocks.forEach((b, i) => {
+        if (!b.diagram) return
+        const at = `The step "${s.id}": read.blocks[${i + 1}].diagram`
+        const ids = b.diagram.boxes.map((x) => x.id)
+        repeated(ids, `${at}: The box id`, say)
+        b.diagram.arrows.forEach((a, j) => {
+          for (const end of [a.from, a.to]) if (!ids.includes(end)) say(`${at}.arrows[${j + 1}]: there is no box "${end}".`)
+        })
+      })
     for (const s of p.steps)
       s.read?.quiz.forEach((q, i) => {
         if (!q.options.some((o) => o.right)) say(`The step "${s.id}": read.quiz[${i + 1}] has no right option.`)

@@ -62,6 +62,21 @@ export interface ReadStep {
   quiz: Question[]
 }
 
+/** A box of a diagram: `order` is its badge ("filled 1st, 2nd…"). */
+export interface DiagramBox {
+  id: string
+  title: string
+  order?: number
+  rows?: string[]
+  about?: string
+}
+
+/** An arrow goes from the box that refers to the one it refers to. */
+export interface Diagram {
+  boxes: DiagramBox[]
+  arrows: { from: string; to: string; label?: string }[]
+}
+
 /** A card of a read step: a title, then what it has of these, in this order. */
 export interface ReadBlock {
   title: string
@@ -70,6 +85,8 @@ export interface ReadBlock {
   schema?: { name: string; about?: string; columns: { name: string; key?: string; note?: string }[] }[]
   /** rows to look at; a null cell is NULL */
   table?: { columns: string[]; rows: (string | null)[][] }
+  /** boxes with arrows, src/core/diagram.ts */
+  diagram?: Diagram
   code?: string
   notes?: LineNotes
   /** paragraphs after the picture, table or code */

@@ -26,6 +26,18 @@ export function tinyLevels() {
             stage: 2,
             blocks: [
               { title: 'The tables', text: ['A loan points at a `bike`.'], schema: [{ name: 'loans', columns: [{ name: 'loan_id', key: 'PK' }, { name: 'bike_id', key: 'FK', note: '→ bikes' }] }, { name: 'bikes', columns: [{ name: 'bike_id', key: 'PK' }] }] },
+              {
+                title: 'Who refers to whom',
+                diagram: {
+                  boxes: [
+                    { id: 'loans', title: 'loans', order: 3, rows: ['loan_id', 'bike_id', 'rider_id', 'dock_id'] },
+                    { id: 'docks', title: 'docks', order: 1, about: 'Where a bike stands.' },
+                    { id: 'bikes', title: 'bikes', order: 2 },
+                    { id: 'riders', title: 'riders', order: 1 },
+                  ],
+                  arrows: [{ from: 'loans', to: 'docks', label: 'dock_id' }, { from: 'loans', to: 'bikes', label: 'bike_id' }, { from: 'loans', to: 'riders' }, { from: 'bikes', to: 'docks' }],
+                },
+              },
               { title: 'The rows', table: { columns: ['bike_id', 'broken'], rows: [['1', '0'], ['2', null]] }, after: ['Bike 2 is broken.'] },
             ],
             quiz: [
