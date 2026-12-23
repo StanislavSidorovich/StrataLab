@@ -110,18 +110,19 @@
   .tp-desk-foot { grid-area: foot; }
   .tp-desk-side { grid-area: side; }
   /* it stays while the code scrolls, and scrolls by itself when it is taller than the window */
-  .tp-stick { position: sticky; top: 60px; max-height: calc(var(--tp-page-h, 100vh) - 68px); overflow-y: auto; padding: 0 4px 4px; overscroll-behavior: contain; }
+  .tp-stick { position: sticky; top: calc(60px + var(--tp-levels-h)); max-height: calc(var(--tp-page-h, 100vh) - 68px - var(--tp-levels-h)); overflow-y: auto; padding: 0 4px 4px; overscroll-behavior: contain; }
 }
 @media (min-width: 1001px) and (min-height: 700px) {
-  .tp-stick { top: calc(60px + var(--tp-map-h, 72px)); max-height: calc(var(--tp-page-h, 100vh) - 68px - var(--tp-map-h, 72px)); }
+  .tp-codecard .tp-levels-row { top: calc(52px + var(--tp-map-h, 72px)); }
+  .tp-stick { top: calc(60px + var(--tp-map-h, 72px) + var(--tp-levels-h)); max-height: calc(var(--tp-page-h, 100vh) - 68px - var(--tp-map-h, 72px) - var(--tp-levels-h)); }
 }
 /* Tiles: only the tiles stick. A taller block would be pushed up under the map near the end of the code, the first tiles with it */
 @media (min-width: 1001px) {
   .tp-desk[data-desk='tiles'] .tp-stick { display: contents; }
-  .tp-desk[data-desk='tiles'] .tp-bank { position: sticky; top: 60px; z-index: 1; align-content: flex-start; max-height: calc(var(--tp-page-h, 100vh) - 68px); overflow-y: auto; margin-top: 0; padding: 3px; background: var(--panel); }
+  .tp-desk[data-desk='tiles'] .tp-bank { position: sticky; top: calc(60px + var(--tp-levels-h)); z-index: 1; align-content: flex-start; max-height: calc(var(--tp-page-h, 100vh) - 68px - var(--tp-levels-h)); overflow-y: auto; margin-top: 0; padding: 3px; background: var(--panel); }
 }
 @media (min-width: 1001px) and (min-height: 700px) {
-  .tp-desk[data-desk='tiles'] .tp-bank { top: calc(60px + var(--tp-map-h, 72px)); max-height: calc(var(--tp-page-h, 100vh) - 68px - var(--tp-map-h, 72px)); }
+  .tp-desk[data-desk='tiles'] .tp-bank { top: calc(60px + var(--tp-map-h, 72px) + var(--tp-levels-h)); max-height: calc(var(--tp-page-h, 100vh) - 68px - var(--tp-map-h, 72px) - var(--tp-levels-h)); }
 }
 @media (max-width: 1000px) {
   .tp-desk-side { margin-top: 10px; }
@@ -152,10 +153,12 @@
 }
 
 /* ---- how much is on you: one tone, from light to dark; the word and the dots always say the same ---- */
-.tp-levels { margin-bottom: 12px; }
 .tp-levels-h { display: block; font-size: 13px; margin-bottom: 4px; }
-.tp-levels-row { display: flex; gap: 4px; }
-.tp-level { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 5px 4px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--accent) var(--tone, 4%), var(--panel)); color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.25; cursor: pointer; }
+/* the levels stay in sight while the code scrolls: looking back at the level before is part of learning. --tp-levels-h: its height */
+.tp-levels-row { display: flex; gap: 4px; position: sticky; top: 52px; z-index: 2; padding: 4px 3px; margin: 0 -3px; background: var(--panel); }
+.tp-codecard { --tp-levels-h: 0px; }
+.tp-codecard:has(.tp-levels-row) { --tp-levels-h: 54px; }
+.tp-level { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; align-items: center; column-gap: 7px; flex: 1 1 0; min-width: 0; min-height: 38px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--accent) var(--tone, 4%), var(--panel)); color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.25; cursor: pointer; }
 .tp-level[data-level='2'] { --tone: 11%; }
 .tp-level[data-level='3'] { --tone: 19%; }
 .tp-level[data-level='4'] { --tone: 28%; }
@@ -163,8 +166,8 @@
 .tp-level[aria-pressed='true'] { outline: 2px solid var(--text); outline-offset: 1px; font-weight: 700; }
 .tp-level:disabled { cursor: not-allowed; opacity: 0.6; }
 .tp-level-name { display: flex; align-items: center; justify-content: center; gap: 3px; }
-.tp-dots { display: block; font-size: 10px; letter-spacing: 1px; }
-.tp-root .tp-level-what { margin: 6px 0 0; }
+.tp-dots { display: block; font-size: 9px; line-height: 1.1; letter-spacing: 1px; }
+.tp-root .tp-level-what { margin: 2px 0 12px; }
 
 .tp-code { background: var(--panel-2); border-radius: 6px; padding: 6px 8px; font-size: 13px; line-height: 2.1; }
 .tp-code-line { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); }

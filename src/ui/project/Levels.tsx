@@ -11,10 +11,11 @@ import { Segments } from './Sql'
 import { sliceSegments, sqlLines } from '../../core/sqlColor'
 
 export function LevelSwitch({ levels, level, done, disabled, onPick }: { levels: Level[]; level: Level; done: (l: Level) => boolean; disabled: boolean; onPick: (l: Level) => void }) {
+  // no box around the three: the row of levels has to stick within the whole card of the code
   return (
-    <div className="tp-levels" role="group" aria-labelledby="tp-levels-h" data-testid="project-levels">
+    <>
       <b id="tp-levels-h" className="tp-levels-h">How much is on you</b>
-      <div className="tp-levels-row">
+      <div className="tp-levels-row" role="group" aria-labelledby="tp-levels-h" data-testid="project-levels">
         {levels.map((l) => (
           <button key={l} type="button" className="tp-level" data-level={levelNumber(l)} aria-pressed={l === level} disabled={disabled && l !== level} onClick={() => onPick(l)} data-testid={`level-${l}`}>
             <span className="tp-level-name">{LEVEL_NAME[l]}{done(l) && <Check size={13} aria-label="passed" />}</span>
@@ -23,7 +24,7 @@ export function LevelSwitch({ levels, level, done, disabled, onPick }: { levels:
         ))}
       </div>
       <p className="mk-muted tp-level-what" data-testid="level-what">{LEVEL_WHAT[level]}</p>
-    </div>
+    </>
   )
 }
 
