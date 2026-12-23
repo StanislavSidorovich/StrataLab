@@ -2,6 +2,7 @@
 // opened on the project page (`#project=file`). Nothing of it is in Lab's code or goes to a server. Checked when read: every
 // problem at once, and nothing opens when there is any. Pure.
 import type { ProjectStep, StepLesson, TriggerProject } from '../data/triggerProject/types'
+import { gapProblems } from './projectLevels'
 import { STEP_ID_RE } from './triggerProject'
 
 export const PROJECT_FORMAT = 'quaera-trigger-project'
@@ -49,7 +50,31 @@ const object = (shape: Record<string, Check>): Check => (v, at, say) => {
 }
 const words: Check = (v, at, say) => void ((Array.isArray(v) && v.length === 2 && v.every((w) => typeof w === 'string')) || say(`${at} should be two texts.`))
 
-const step = object({
+const count: Check = (v, at, say) => void (Number.isInteger(v) || say(`${at} should be a whole number.`))
+const quiz = (min: number) => list(object({ question: full, options: list(object({ text: full, right: flag, why: full }), 2, 6) }), min, 12)
+const row: Check = (v, at, say) => void ((Array.isArray(v) && v.every((c) => c === null || typeof c === 'string')) || say(`${at} should be a list of texts (null for NULL).`))
+
+const readPage = object({
+  blocks: list(
+    object({
+      title: full,
+      text: optional(list(full)),
+      schema: optional(list(object({ name: full, about: optional(text), columns: list(object({ name: full, key: optional(text), note: optional(text) }), 1, 60) }), 1, 40)),
+      table: optional(object({ columns: list(full, 1), rows: list(row, 0, 200) })),
+      code: optional(full),
+      notes: optional(notes),
+      after: optional(list(full)),
+    }),
+    1,
+    30,
+  ),
+  quiz: quiz(1),
+})
+
+/** a step that is only read: no trigger, no cases */
+const readStep = object({ id, title: full, rule: full, tables: list(name), read: readPage })
+
+const codeStep = object({
   id,
   title: full,
   rule: full,
@@ -63,6 +88,8 @@ const step = object({
   wrong: list(object({ id: full, why: text, sql: list(full, 1) })),
 })
 
+const step: Check = (v, at, say) => (isObj(v) && v.read !== undefined ? readStep : codeStep)(v, at, say)
+
 const lesson = object({
   example: object({ title: full, setup: text, code: full, notes, then: full, expect: text, sees: full }),
   guess: object({ prompt: full, statement: full, rows: list(object({ label: full, yes: flag, why: full, key: optional(text) }), 1), look: full, after: full, words: optional(words) }),
@@ -72,9 +99,11 @@ const lesson = object({
   mistake: object({ wrong: full, text: full }),
   simple: optional(text),
   theory: optional(list(full)),
-  quiz: optional(list(object({ question: full, options: list(object({ text: full, right: flag, why: full }), 2, 6) }), 0, 6)),
+  quiz: optional(quiz(0)),
   solutionNotes: optional(notes),
   where: optional(text),
+  gaps: optional(list(object({ line: count, text: full, level: full, means: full, decoys: optional(list(full, 0, 6)) }), 0, 40)),
+  defence: optional(list(object({ question: full, answer: full }), 0, 12)),
 })
 
 const project = object({
@@ -120,17 +149,25 @@ export function readProjectFile(source: string): ProjectRead {
 
   // what only makes sense once every field has its shape
   if (!errors.length) {
-    const p = raw.project as unknown as TriggerProject
+    const given = raw.project as unknown as TriggerProject
+    // a read step gets the empty fields of a code step, so nothing after this has to ask which it is before it counts
+    const p: TriggerProject = { ...given, steps: given.steps.map((s) => (s.read ? { ...s, trigger: '', solution: [], cases: [], wrong: [] } : s)) }
     const lessons = raw.lessons as ProjectBundle['lessons']
     repeated(p.steps.map((s) => s.id), 'The step id', say)
     repeated(p.steps.flatMap((s) => s.cases.map((c) => c.id)), 'The case id', say)
     repeated(p.tables.map((t) => t.name.toLowerCase()), 'The table', say)
     const byId = new Map<string, ProjectStep>(p.steps.map((s) => [s.id, s]))
-    if (!Object.keys(lessons).length) say('There is no lesson: write one for at least one step.')
+    for (const s of p.steps)
+      s.read?.quiz.forEach((q, i) => {
+        if (!q.options.some((o) => o.right)) say(`The step "${s.id}": read.quiz[${i + 1}] has no right option.`)
+      })
+    if (!Object.keys(lessons).length && !p.steps.some((s) => s.read)) say('There is no lesson: write one for at least one step.')
     for (const [k, l] of Object.entries(lessons)) {
       const s = byId.get(k)
       if (!s) say(`lessons.${k}: there is no step with this id.`)
+      else if (s.read) say(`lessons.${k}: this step is only read, it has no lesson.`)
       else if (!s.wrong.some((w) => w.id === l!.mistake.wrong)) say(`lessons.${k}.mistake.wrong: the step has no wrong answer "${l!.mistake.wrong}".`)
+      if (s && !s.read) for (const problem of gapProblems(s, l!.gaps ?? [])) say(`lessons.${k}.${problem}`)
       l!.quiz?.forEach((q, i) => {
         if (!q.options.some((o) => o.right)) say(`lessons.${k}.quiz[${i + 1}] has no right option.`)
       })

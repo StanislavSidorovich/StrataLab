@@ -4,17 +4,20 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { MSSQL, sql } from '@codemirror/lang-sql'
 import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Play, RotateCcw, Square, X } from 'lucide-react'
-import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passedFrom, projectFile, projectFileName, projectFromHash, projectHash, startFromHere, startText, stepTable, type CaseResult, type DraftProblem } from '../../core/triggerProject'
+import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownFile, ownFileName, ownSections, ownSolution, passStep, projectFile, projectFileName, projectFromHash, projectHash, startFromHere, startText, stepDone, stepTable, type CaseResult, type DraftProblem } from '../../core/triggerProject'
+import { assemble, blanksOf, hintCount, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type Level, type LevelWork } from '../../core/projectLevels'
 import { fileProgressKey, type ProjectBundle } from '../../core/projectFile'
 import { KAYAKS } from '../../data/triggerProject/kayaks'
 import { KAYAK_LESSONS } from '../../data/triggerProject/lessons'
-import type { ProjectCase, ProjectStep, StepLesson } from '../../data/triggerProject/types'
+import type { ProjectCase, ProjectStep, ReadStep, StepLesson } from '../../data/triggerProject/types'
 import { download } from '../../db/export'
 import { ProjectStopped, type ScriptRun } from '../../db/projectRun'
 import { AnnotatedCode } from '../AnnotatedCode'
 import { BookContext, CellEditor, SQL_ENGINE } from '../PracticeBook'
 import { Prose } from '../Prose'
 import { TriggerTrace } from '../TriggerTrace'
+import { LevelBoard, LevelSwitch } from './Levels'
+import { Defence, Questions, ReadCard } from './ReadStep'
 import { stopProject, warmProject, withProjectDb } from './projectEngine'
 import { forgetProjectFile, openProjectFile, useProjectFile } from './projectFileStore'
 import { closeTriggerProject } from './projectOpen'
@@ -50,9 +53,9 @@ function editorFor(open: Open, step: ProjectStep) {
 function openingStep(open: Open, asked: string | null): ProjectStep {
   const known = open.steps.find((s) => s.id === asked)
   if (known) return known
-  const ready = open.steps.filter((s) => open.lessons[s.id])
+  const ready = open.steps.filter((s) => open.lessons[s.id] || s.read)
   const { progress } = open.useProject.getState()
-  return ready.find((s) => !progress[s.id]?.passed) ?? ready[ready.length - 1]
+  return ready.find((s) => !stepDone(s, progress[s.id])) ?? ready[ready.length - 1]
 }
 
 const KAYAK_BUNDLE: ProjectBundle = { project: KAYAKS, lessons: KAYAK_LESSONS }
@@ -179,23 +182,45 @@ function Project({ asked }: { asked: string | null }) {
           <ol className="tp-steps" data-testid="project-steps" style={{ '--tp-n': steps.length > 9 ? Math.ceil(steps.length / 2) : steps.length } as React.CSSProperties}>
             {steps.map((s, i) => {
               const passed = progress[s.id]?.passed
-              const ready = !!lessons[s.id]
+              const ready = !!lessons[s.id] || !!s.read
+              const done = stepDone(s, progress[s.id])
+              const level = passed?.from === 'own' && passed.level !== 'blank' ? passed.level : undefined
               return (
                 <li key={s.id}>
-                  <a className="tp-step" href={projectHash(route, s.id)} aria-current={s === step ? 'step' : undefined} data-done={passed ? passed.from : undefined} data-soon={!ready || undefined}>
-                    <span className="tp-step-n">{passed ? <Check size={13} aria-label="passed" /> : i + 1}</span>
-                    <span className="tp-step-t">{s.title}{!ready && <span className="tp-soon"> coming soon</span>}</span>
+                  <a className="tp-step" href={projectHash(route, s.id)} aria-current={s === step ? 'step' : undefined} data-done={done ? passed?.from ?? 'read' : undefined} data-soon={!ready || undefined}>
+                    <span className="tp-step-n">{done ? <Check size={13} aria-label="passed" /> : i + 1}</span>
+                    <span className="tp-step-t">{s.title}{!ready && <span className="tp-soon"> coming soon</span>}{level && <span className="tp-soon"> {LEVEL_NAME[level]} <span aria-hidden="true">{levelDots(level)}</span></span>}</span>
                   </a>
                 </li>
               )
             })}
           </ol>
         </nav>
-        {n === 1 && !progress[step.id]?.passed && <p className="tp-intro">{intro}</p>}
+        {n === 1 && !stepDone(step, progress[step.id]) && <p className="tp-intro">{intro}</p>}
         <h2 className="tp-h"><span className="mk-muted">Step {n} of {steps.length}</span> {step.title}</h2>
-        {lesson ? <Step key={step.id} step={step} lesson={lesson} /> : <Soon step={step} />}
+        {lesson ? <Step key={step.id} step={step} lesson={lesson} /> : step.read ? <Reading key={step.id} step={step} read={step.read} /> : <Soon step={step} />}
       </div>
     </Frame>
+  )
+}
+
+/** A step without code: cards to read, then questions. */
+function Reading({ step, read }: { step: ProjectStep; read: ReadStep }) {
+  const { useProject } = useOpen()
+  const mine = useProject((s) => s.progress[step.id])
+  const patch = useProject((s) => s.patch)
+  const left = read.quiz.filter((q, i) => !q.options[mine?.quiz?.[i] ?? -1]).length
+  return (
+    <div className="tp-reading" data-testid="project-read">
+      <p className="tp-rule"><Prose text={step.rule} /></p>
+      {read.blocks.map((b, i) => <ReadCard key={i} block={b} />)}
+      <section className="mk-card" data-testid="project-quiz">
+        <h3 className="mk-h3">Questions</h3>
+        <Questions name={step.id} quiz={read.quiz} picked={mine?.quiz} onPick={(quiz) => patch(step.id, { quiz })} />
+        <p role="status" data-testid="read-status">{left ? `This step is done when every question has an answer: ${left} to go.` : <b>This step is done.</b>}</p>
+        {!left && <NextStep step={step} />}
+      </section>
+    </div>
   )
 }
 
@@ -218,10 +243,11 @@ function save({ project, useProject }: Open) {
 function FileButton() {
   const open = useOpen()
   const { steps } = open
-  const count = open.useProject((s) => steps.filter((x) => s.progress[x.id]?.passed).length)
+  const code = steps.filter((x) => !x.read)
+  const count = open.useProject((s) => code.filter((x) => s.progress[x.id]?.passed).length)
   return (
     <button type="button" className="mk-btn tp-download" onClick={() => save(open)} data-testid="project-download" title="The tables, their rows and your triggers in one file for SQL Server (SSMS)">
-      <Download size={15} aria-hidden="true" /> <span>Download .sql</span> <span className="mk-muted tp-count">{count} of {steps.length} rules</span>
+      <Download size={15} aria-hidden="true" /> <span>Download .sql</span> <span className="mk-muted tp-count">{count} of {code.length} rules</span>
     </button>
   )
 }
@@ -308,23 +334,10 @@ function Quiz({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const patch = useProject((s) => s.patch)
   const quiz = lesson.quiz
   if (!quiz?.length) return null
-  const picked = (q: number) => kept?.[q] ?? -1
   return (
     <section className="mk-card" data-testid="project-quiz">
       <h3 className="mk-h3">Quick questions</h3>
-      {quiz.map((q, i) => (
-        <div key={i}>
-          <p><b><Prose text={q.question} /></b></p>
-          <ul className="tp-guess">
-            {q.options.map((o, j) => (
-              <li key={j} data-right={picked(i) === j ? o.right : undefined}>
-                <label><input type="radio" name={`quiz-${step.id}-${i}`} checked={picked(i) === j} onChange={() => patch(step.id, { quiz: quiz.map((_, k) => (k === i ? j : picked(k))) })} /> <Prose text={o.text} /></label>
-                {picked(i) === j && <p className="tp-because" role="status"><b>{o.right ? 'Right.' : 'Not this one.'}</b> <Prose text={o.why} /></p>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <Questions name={step.id} quiz={quiz} picked={kept} onPick={(q) => patch(step.id, { quiz: q })} />
     </section>
   )
 }
@@ -429,7 +442,12 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const progress = useProject((s) => s.progress)
   const mine = progress[step.id]
   const { patch, put } = useProject.getState()
-  const [text, setText] = useState(() => startText(steps, progress, step, lesson.start))
+  const levels = useMemo(() => levelsOf(step, lesson), [step, lesson])
+  const levelled = levels.length > 1
+  // someone who has already worked in the editor finds the editor; a step with blanks starts with reading
+  const level: Level = mine?.level && levels.includes(mine.level) ? mine.level : !lesson.gaps?.length || mine?.draft !== undefined || mine?.passed ? 'blank' : levels[0]
+  const skeleton = lesson.gaps?.length ? '' : lesson.start
+  const [text, setText] = useState(() => startText(steps, progress, step, skeleton))
   // the editor keeps its own text: a new `epoch` makes it again when the text comes from elsewhere
   const [epoch, setEpoch] = useState(0)
   const [checked, setChecked] = useState<Checked>({ status: 'idle' })
@@ -442,6 +460,29 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const missing = missingBefore(steps, progress, step.id)
   const say = (c: Checked) => alive.current && setChecked(c)
 
+  // ---- the open level ----
+  const work = mine?.levels?.[level]
+  const board = useMemo(() => (level === 'tiles' || level === 'type' || level === 'lines' ? levelCode(step, lesson, level) : null), [step, lesson, level])
+  const blanks = useMemo(() => (board ? blanksOf(board) : []), [board])
+  const answers = useMemo(() => knownAnswers(blanks, work?.answers, level === 'tiles' ? tilesOf(blanks) : undefined), [blanks, work, level])
+  const made = board ? assemble(board, answers) : { code: level === 'see' ? ownSolution(step) : text, missing: [] }
+  const [empty, setEmpty] = useState<string[]>([])
+  const patchLevel = (l: Level, w: Partial<LevelWork>) => {
+    const now = useProject.getState().progress[step.id]
+    patch(step.id, { levels: { ...now?.levels, [l]: { ...now?.levels?.[l], ...w } } })
+  }
+  const pickLevel = (l: Level) => {
+    patch(step.id, { level: l })
+    setChecked({ status: 'idle' })
+    setEmpty([])
+  }
+  /** this level from the start: the answers and the hints go, that it was passed stays */
+  const again = () => {
+    patchLevel(level, { answers: {}, hints: {} })
+    setChecked({ status: 'idle' })
+    setEmpty([])
+  }
+
   const replace = (code: string, keep: boolean) => {
     setText(code)
     setEpoch((e) => e + 1)
@@ -451,8 +492,13 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
 
   const check = async () => {
     if (busy.current) return // a double click is one Check
+    if (board && made.missing.length) {
+      setEmpty(made.missing.map((b) => b.key))
+      return say({ status: 'problem', problem: { kind: 'blank', title: missingText(made.missing, level), text: 'Fill it in, then press Check. A hint can help.' } })
+    }
     busy.current = true
-    const code = text
+    const code = made.code
+    const at = levelled ? level : undefined
     say({ status: 'running', message: 'Checking…' })
     try {
       const now = useProject.getState().progress
@@ -474,8 +520,7 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
         return { status: 'done', results, earlier: got.slice(step.cases.length), code, ok: got.every((r) => r.ok) }
       }, (message) => say({ status: 'running', message }))
       if (out.status === 'done' && out.ok) {
-        const kept = useProject.getState().progress[step.id]
-        patch(step.id, { draft: kept?.draft ?? code, passed: { code, from: passedFrom(step, code, kept) } })
+        patch(step.id, passStep(step, useProject.getState().progress[step.id], code, at))
       }
       say(out)
     } catch (e) {
@@ -487,10 +532,13 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
 
   const running = checked.status === 'running'
   const done = checked.status === 'done' ? checked : null
-  const stale = !!done && done.code !== text
+  const stale = !!done && done.code !== made.code
   const passes = done ? done.results.filter((r) => r.ok).length : 0
   const brokeEarlier = done?.earlier.filter((r) => !r.ok) ?? []
   const hints = mine?.hints ?? 0
+  const opened = hintCount(blanks, work?.hints)
+  const advice = levelled ? levelAdvice(levels, level, opened.answers) : null
+  const taken = levelled && level === 'blank' && done?.ok && !stale && mine?.passed?.from === 'solution'
 
   return (
     <div className="tp-work">
@@ -501,7 +549,7 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
             <button type="button" className="mk-btn" onClick={() => {
               const next = startFromHere(steps, useProject.getState().progress, step.id)
               put(next)
-              if (!next[step.id]?.draft) replace(startText(steps, next, step, lesson.start), false)
+              if (!next[step.id]?.draft) replace(startText(steps, next, step, skeleton), false)
             }}>Start from here</button>
           </div>
         </div>
@@ -515,30 +563,44 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
       </section>
       <section className="mk-card" aria-label="Your trigger">
         <h3 className="mk-h3">5. Your {step.script ? 'script' : 'trigger'}</h3>
-        <BookContext.Provider value={editor}>
+        {levelled && <LevelSwitch levels={levels} level={level} done={(l) => !!mine?.levels?.[l]?.done || (l === 'blank' && mine?.passed?.from === 'own' && !mine.passed.level)} disabled={running} onPick={pickLevel} />}
+        {level === 'see' && <AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} />}
+        {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
+          <LevelBoard key={level} level={level} code={board} answers={answers} work={work} empty={empty} onAnswers={(a) => patchLevel(level, { answers: a })}
+            onHint={(k, n) => patchLevel(level, { hints: { ...work?.hints, [k]: n } })} onCheck={() => void check()} />
+        )}
+        {level === 'blank' && <BookContext.Provider value={editor}>
           <CellEditor key={epoch} value={text} label={`Your trigger ${step.trigger}`} minLines={11} onChange={(v) => { setText(v); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} />
-        </BookContext.Provider>
+        </BookContext.Provider>}
         <div className="mk-row tp-actions">
           {/* Check keeps its place while it runs: the second click of a double click must not land on Stop */}
           <button type="button" className="mk-btn primary" disabled={running} onClick={() => void check()} title="Ctrl+Enter" data-testid="project-check"><Check size={15} aria-hidden="true" /> Check</button>
           {running && <button type="button" className="mk-btn" onClick={stopProject} data-testid="project-stop"><Square size={13} aria-hidden="true" /> Stop</button>}
-          {hints < 3 ? (
+          {level === 'blank' && (hints < 3 ? (
             <button type="button" className="mk-btn" onClick={() => patch(step.id, { hints: hints + 1 })} data-testid="project-hint"><Lightbulb size={14} aria-hidden="true" /> Hint {hints + 1} of 3</button>
           ) : !mine?.solutionSeen && (
             <button type="button" className="mk-btn" onClick={() => patch(step.id, { solutionSeen: true })} data-testid="project-solution-show">Show the solution</button>
-          )}
-          <button type="button" className="mk-btn tp-again" onClick={() => {
-            const start = startText(steps, { ...progress, [step.id]: {} }, step, lesson.start)
-            if (text === start || confirm('Put the starting code back? What you wrote in this editor is lost.')) replace(start, false)
-          }}><RotateCcw size={13} aria-hidden="true" /> Start again</button>
+          ))}
+          {level !== 'see' && <button type="button" className="mk-btn tp-again" onClick={() => {
+            if (board) {
+              if (!Object.values(answers).some((a) => a.trim()) || confirm('Empty this level? What you filled in here is lost.')) again()
+              return
+            }
+            const start = startText(steps, { ...progress, [step.id]: {} }, step, skeleton)
+            if (text === start || confirm('Put the starting code back? What you wrote in this editor is lost.')) {
+              replace(start, false)
+              // a new attempt from an empty editor: the hints and the solution close again
+              if (levelled) patch(step.id, { hints: undefined, solutionSeen: undefined })
+            }
+          }} data-testid="project-again"><RotateCcw size={13} aria-hidden="true" /> Start again</button>}
           {running && <span className="mk-muted" role="status" data-testid="project-running"><Loader2 size={13} className="animate-spin tp-spin" aria-hidden="true" /> {checked.message}</span>}
         </div>
-        {hints > 0 && (
+        {level === 'blank' && hints > 0 && (
           <ol className="tp-hints" data-testid="project-hints">
             {lesson.hints.slice(0, hints).map((h, i) => <li key={i}><Prose text={h} /></li>)}
           </ol>
         )}
-        {mine?.solutionSeen && (
+        {level === 'blank' && mine?.solutionSeen && (
           <div data-testid="project-solution">
             <h4 className="tp-h4">Solution</h4>
             <AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} />
@@ -550,6 +612,9 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
           {checked.status === 'problem' && (
             <div className="tp-problem" data-testid="project-problem" data-kind={checked.problem.kind}><b>{checked.problem.title}</b><p>{checked.problem.text}</p></div>
           )}
+          {board && !made.missing.length && (checked.status === 'problem' || (done && !done.ok)) && (
+            <details className="mk-ref" data-testid="level-made"><summary>The code your answers make</summary><pre className="mono gd-code">{made.code.split('\n').map((l, i) => `${String(i + 1).padStart(2)}  ${l}`).join('\n')}</pre></details>
+          )}
           {done && !done.ok && (
             <div className="tp-problem" data-testid="project-score">
               <b>{passes} of {done.results.length} cases pass.</b>
@@ -558,7 +623,15 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
           )}
           {done?.ok && !stale && (
             <div className="tp-passed" data-testid="project-passed">
-              <b>{passes} of {done.results.length} cases pass. The rule is in your file.</b>
+              <b>{passes} of {done.results.length} cases pass. {level === 'see' ? 'This is what the finished code does.' : 'The rule is in your file.'}</b>
+              {board && <p data-testid="level-hints">Answers opened: {opened.answers} of {blanks.length}. Other hints: {opened.other}.</p>}
+              {taken && <p>Your file says that this code is the solution. To make it yours, press Start again and write it from the empty editor.</p>}
+              {advice && (
+                <div className="mk-row" data-testid="level-advice">
+                  <button type="button" className="mk-btn primary" onClick={() => (advice.again ? again() : pickLevel(advice.level))}>{advice.again ? `${LEVEL_NAME[level]} once more` : `Next level: ${LEVEL_NAME[advice.level]}`} {!advice.again && <ChevronRight size={14} aria-hidden="true" />}</button>
+                  {advice.again && <span className="mk-muted">With at most one answer opened, the next level is worth trying. You can also pick any level above.</span>}
+                </div>
+              )}
             </div>
           )}
           {stale && <p className="mk-muted" data-testid="project-stale">The code has changed since this Check. Press Check again.</p>}
@@ -573,15 +646,23 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
         )}
       </section>
       {mine?.passed && <After step={step} lesson={lesson} />}
+      {mine?.passed && !!lesson.defence?.length && <Defence questions={lesson.defence} kept={mine.defence} onChange={(defence) => patch(step.id, { defence })} />}
       <YourFile />
     </div>
   )
 }
 
-function After({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
+function NextStep({ step }: { step: ProjectStep }) {
   const { route, steps, lessons } = useOpen()
-  const wrong = step.wrong.find((w) => w.id === lesson.mistake.wrong)
   const next = steps[steps.indexOf(step) + 1]
+  if (!next) return null
+  return lessons[next.id] || next.read
+    ? <a className="mk-btn primary" href={projectHash(route, next.id)}>Next: {next.title} <ChevronRight size={14} aria-hidden="true" /></a>
+    : <p className="mk-muted">Next: {next.title} (coming soon).</p>
+}
+
+function After({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
+  const wrong = step.wrong.find((w) => w.id === lesson.mistake.wrong)
   return (
     <section className="mk-card tp-after" data-testid="project-why">
       <h3 className="mk-h3">Why it matters</h3>
@@ -589,9 +670,7 @@ function After({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
       <p><b>A frequent mistake.</b> <Prose text={lesson.mistake.text} /></p>
       {wrong && <details className="mk-ref"><summary>The code of that mistake</summary><pre className="mono gd-code">{wrong.sql[wrong.sql.length - 1]}</pre></details>}
       {lesson.where && <p><b>Where you will meet this again.</b> <Prose text={lesson.where} /></p>}
-      {next && (lessons[next.id]
-        ? <a className="mk-btn primary" href={projectHash(route, next.id)}>Next: {next.title} <ChevronRight size={14} aria-hidden="true" /></a>
-        : <p className="mk-muted">Next: {next.title} (coming soon).</p>)}
+      <NextStep step={step} />
     </section>
   )
 }
@@ -600,9 +679,11 @@ const FROM = { own: 'your code', solution: 'the solution', given: 'ready code' }
 
 function YourFile() {
   const open = useOpen()
-  const { project, steps, useProject } = open
+  const { project, steps, lessons, useProject } = open
   const progress = useProject((s) => s.progress)
   const sections = fileSections(steps, progress)
+  const levelled = steps.some((s) => lessons[s.id] && levelsOf(s, lessons[s.id]!).length > 1)
+  const mine = ownSections(steps, progress)
   return (
     <section className="mk-card" data-testid="project-file">
       <h3 className="mk-h3">Your file</h3>
@@ -610,13 +691,19 @@ function YourFile() {
         <p className="mk-muted">When all cases pass, your trigger goes into one .sql file, which grows from step to step.</p>
       ) : (
         <ul className="tp-file">
-          {sections.map((s) => <li key={s.trigger}><FileCode2 size={14} aria-hidden="true" /> <code className="mono">{s.trigger}</code> <span className="mk-muted">step {steps.indexOf(s.step) + 1}, {FROM[s.from]}</span></li>)}
+          {sections.map((s) => <li key={s.trigger}><FileCode2 size={14} aria-hidden="true" /> <code className="mono">{s.trigger}</code> <span className="mk-muted">step {steps.indexOf(s.step) + 1}, {FROM[s.from]}{s.level && s.from === 'own' && <>, level {LEVEL_NAME[s.level]} <span aria-hidden="true">{levelDots(s.level)}</span></>}</span></li>)}
         </ul>
       )}
       <div className="mk-row">
         <button type="button" className="mk-btn" onClick={() => save(open)}><Download size={15} aria-hidden="true" /> Download .sql</button>
         <span className="mk-muted">Open it in SSMS and press F5. It makes its own database, <code className="mono">{project.database}</code>.</span>
       </div>
+      {levelled && (
+        <div className="tp-mine" data-testid="project-mine">
+          <button type="button" className="mk-btn" disabled={!mine.own.length} onClick={() => download(ownFile(project, progress), ownFileName(project), 'application/sql;charset=utf-8')} data-testid="project-mine-download"><Download size={15} aria-hidden="true" /> Only my own code</button>
+          <p className="mk-muted">The triggers you wrote on Blank without the solution, and nothing else: no tables, no rows.{mine.missing.length > 0 && <> Not there yet: {mine.missing.map((s, i) => <span key={s.id}>{i > 0 && ', '}step {steps.indexOf(s) + 1} <code className="mono">{s.trigger}</code></span>)}.</>}</p>
+        </div>
+      )}
     </section>
   )
 }

@@ -81,7 +81,44 @@ Optional fields, on top of the above:
 | step | `script: true` | the code is a plain script (a table with constraints), no trigger; `trigger` names its file section |
 | case | `fails: true` | the statement must be refused with an error, and `look` still gives `expect` |
 | lesson | `simple`, `theory[]`, `quiz[]`, `solutionNotes`, `where` | the rule in simple words, theory, multiple choice with a reason per option, a note per solution line, where it turns up again |
+| lesson | `gaps[]` | blanks for the levels Tiles and Type, below |
+| lesson | `defence[]` | `question` and `answer` for an oral defence, shown after the step is passed; the sample answer opens once the student has written one |
+| step | `read` | a step without code, below |
 | guess | `words` | two words in place of "Saved." / "Left out." |
 
-A tiny invented project: `tests/helpers/tinyProject.ts`. The style test and the line-by-line rules above are for River Kayaks only.
+### How much is on you: the levels of a step
+
+Rules: `src/core/projectLevels.ts`; screen: `src/ui/project/Levels.tsx`. Every level ends in one text of code and Check runs it against the same cases, so another right answer passes. Nothing is compared with the reference.
+
+| Level | What the student sees | Needs |
+|---|---|---|
+| See | the solution with its notes | `solutionNotes` |
+| Tiles | blanks and tiles, some of them extra | a gap with `level: "tiles"` |
+| Type | more blanks, no tiles | any gap |
+| Lines | only the notes; a line without a note is shown as it is | `solutionNotes` |
+| Blank | the editor | nothing |
+
+A step with one level (River Kayaks) shows no switch. Without `gaps` a step opens on Blank with `start` in the editor, as before; with `gaps` it opens on See, and Blank starts empty.
+
+```
+"gaps": [{ "line": 9, "text": "inserted", "level": "tiles",      // "tiles": on Tiles and Type; "type": only on Type
+           "means": "The table with the new rows.",               // the first hint
+           "decoys": ["deleted"] }]                               // extra tiles, optional
+```
+
+`line` counts from 1 in the step's own solution, and `text` must stand in that line exactly once (the reader checks). Good numbers: 3 to 5 gaps for Tiles with 2 or 3 extra tiles. An extra tile must make a case fail, so run it as a wrong answer. A note on Lines has to say enough to write the line from it: names, columns, brackets.
+
+Hints of a blank: `means`, the first letters, the answer; a line has its note already, so it starts with the first letters. With at most one answer opened the page offers the next level. The file keeps the code of the highest level passed; See puts nothing in it. "Only my own code" downloads what passed on Blank without the solution. Answers are kept under `line:text`, so an updated file drops only the blanks that changed.
+
+### A step that is only read
+
+```
+{ "id": "map", "title": "…", "rule": "one or two sentences at the top", "tables": [],
+  "read": { "blocks": [ { "title": "…", "text": ["…"], "schema": […], "table": { "columns": […], "rows": [[…]] }, "code": "…", "notes": […], "after": ["…"] } ],
+            "quiz": [ …as in a lesson, at least one ] } }
+```
+
+A block needs only its `title`. `schema` draws tables as boxes: `{ name, about, columns: [{ name, key: "PK" | "FK", note }] }`. The step is done when every question has an answer; it has no lesson, no trigger and is not counted as a rule.
+
+Tiny invented projects: `tests/helpers/tinyProject.ts`, and `tinyLevels.ts` with all of the above. The style test and the line-by-line rules above are for River Kayaks only.
 

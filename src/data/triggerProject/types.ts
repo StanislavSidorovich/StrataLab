@@ -45,6 +45,45 @@ export interface ProjectStep {
   solution: string[]
   cases: ProjectCase[]
   wrong: WrongAnswer[]
+  /** a step without code: something to read, then questions. The reader gives it an empty trigger, solution, cases and wrong */
+  read?: ReadStep
+}
+
+export interface Question {
+  question: string
+  options: { text: string; right: boolean; why: string }[]
+}
+
+/** The page of a step without code. Done when every question has an answer. */
+export interface ReadStep {
+  blocks: ReadBlock[]
+  quiz: Question[]
+}
+
+/** A card of a read step: a title, then what it has of these, in this order. */
+export interface ReadBlock {
+  title: string
+  text?: string[]
+  /** tables as boxes: a column with its key (`PK`, `FK`) and what it points at or means */
+  schema?: { name: string; about?: string; columns: { name: string; key?: string; note?: string }[] }[]
+  /** rows to look at; a null cell is NULL */
+  table?: { columns: string[]; rows: (string | null)[][] }
+  code?: string
+  notes?: LineNotes
+  /** paragraphs after the picture, table or code */
+  after?: string[]
+}
+
+/** A blank in the step's own solution (levels Tiles and Type): `text` stands in line `line` (from 1) exactly once. */
+export interface ProjectGap {
+  line: number
+  text: string
+  /** `tiles`: a blank on Tiles and on Type; `type`: only on Type */
+  level: 'tiles' | 'type'
+  /** what belongs here, in words: the first hint */
+  means: string
+  /** extra tiles that do not belong anywhere */
+  decoys?: string[]
 }
 
 export interface TriggerProject {
@@ -102,9 +141,13 @@ export interface StepLesson {
   /** short theory, one paragraph per entry */
   theory?: string[]
   /** multiple choice questions, a reason for every option */
-  quiz?: { question: string; options: { text: string; right: boolean; why: string }[] }[]
+  quiz?: Question[]
   /** one note per line of the step's own solution */
   solutionNotes?: LineNotes
   /** where this pattern turns up again */
   where?: string
+  /** blanks for the levels Tiles and Type (src/core/projectLevels.ts); with them Blank starts from an empty editor */
+  gaps?: ProjectGap[]
+  /** questions of an oral defence with a sample answer, for after the step is passed; never graded */
+  defence?: { question: string; answer: string }[]
 }

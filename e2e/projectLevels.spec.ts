@@ -1,0 +1,237 @@
+// "How much is on you" on the project page (src/ui/project/Levels.tsx), on the invented bike stand: a read step, all five levels of
+// one trigger with hints, another right answer, a reload, the file of one's own code, keyboard, no storage, 375 px, light and dark.
+import { readFileSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+import { LEVEL_TRIGGER, tinyLevels } from '../tests/helpers/tinyLevels'
+
+const OUT = process.env.PROJECT_OUT ?? 'test-results'
+const body = () => JSON.stringify(tinyLevels())
+const open = async (page: Page, text = body()) => {
+  if (!page.url().includes('#project=file')) await page.goto('/#project=file')
+  await page.getByTestId('project-file-input').setInputFiles({ name: 'levels.project.json', mimeType: 'application/json', buffer: Buffer.from(text) })
+  await expect(page.getByTestId('project-page').getByRole('heading', { level: 1 })).toContainText('Bike Stand')
+}
+const step = (page: Page, name: RegExp) => page.getByTestId('project-steps').getByRole('link', { name }).click()
+const check = (page: Page) => page.getByTestId('project-check').click()
+const passed = (page: Page) => expect(page.getByTestId('project-passed')).toContainText('1 of 1 cases pass')
+const blank = (page: Page, n: number) => page.getByTestId('level-board').locator(`[data-blank="${n}"]`)
+const tile = (page: Page, name: string) => page.getByTestId('level-tiles').getByRole('button', { name, exact: true })
+function watchErrors(page: Page) {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('console', (m) => m.type() === 'error' && errors.push(`console.error: ${m.text()}`))
+  return () => expect(errors, 'console errors and page errors').toEqual([])
+}
+
+test('a read step, then the five levels of one trigger, a reload, the file of one\'s own code', async ({ page }) => {
+  const done = watchErrors(page)
+  await page.setViewportSize({ width: 1500, height: 900 })
+  await open(page)
+
+  // ---- a step without code ----
+  await expect(page.getByTestId('project-page')).toHaveAttribute('data-step', 'map-0')
+  await expect(page.getByTestId('read-status')).toContainText('2 to go')
+  await expect(page.getByTestId('project-check')).toHaveCount(0)
+  await page.getByRole('radio', { name: 'a dock' }).check()
+  await page.getByRole('radio', { name: 'bike 2' }).check()
+  await expect(page.getByTestId('read-status')).toContainText('done')
+  await expect(page.getByTestId('project-steps').locator('[data-done="read"]')).toHaveCount(1)
+  await expect(page.getByTestId('project-download')).toContainText('0 of 2 rules')
+  await page.getByRole('link', { name: 'Next: A broken bike stays' }).click()
+
+  // ---- See: reading, nothing in the file ----
+  await expect(page.getByTestId('level-see')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('annotated-code').last()).toContainText('Only bikes that are not broken.')
+  await check(page)
+  await passed(page)
+  await expect(page.getByTestId('project-file')).toContainText('When all cases pass')
+  await expect(page.getByTestId('project-why')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Next level: Tiles' }).click()
+
+  // ---- Tiles: empty, a wrong tile, moving, dragging ----
+  await check(page)
+  await expect(page.getByTestId('project-problem')).toContainText('Blanks 1, 2 and 3 are still empty.')
+  await tile(page, 'AFTER INSERT').click()
+  await blank(page, 1).click()
+  await expect(blank(page, 1)).toContainText('AFTER INSERT')
+  await expect(tile(page, 'AFTER INSERT')).toBeDisabled()
+  await blank(page, 1).click() // the tile goes back
+  await expect(tile(page, 'AFTER INSERT')).toBeEnabled()
+  await blank(page, 1).click() // the blank first, then the tile
+  await tile(page, 'INSTEAD OF INSERT').click()
+  await tile(page, 'deleted').dragTo(blank(page, 2))
+  await expect(blank(page, 2)).toContainText('deleted')
+  await tile(page, 'b.broken = 0').click()
+  await blank(page, 3).click()
+  await check(page)
+  await expect(page.getByTestId('project-score').or(page.getByTestId('project-problem'))).toBeVisible()
+  await expect(page.getByTestId('level-made')).toHaveCount(1)
+  await tile(page, 'inserted').click()
+  await blank(page, 2).click()
+  await expect(tile(page, 'deleted')).toBeEnabled()
+  await page.screenshot({ path: `${OUT}/levels-tiles.png` })
+  // two answers opened: this level once more
+  for (const n of [1, 2]) for (let i = 0; i < 3; i++) await page.getByTestId(`hints-${n}`).getByRole('button').click()
+  await page.getByTestId('project-check').dblclick()
+  await passed(page)
+  await expect(page.getByTestId('level-hints')).toHaveText('Answers opened: 2 of 3. Other hints: 4.')
+  await expect(page.getByTestId('level-advice')).toContainText('Tiles once more')
+  await expect(page.getByTestId('project-file')).toContainText('level Tiles')
+  await expect(page.getByTestId('project-mine')).toContainText('Not there yet: step 2 trg_loans_insert, step 3 docks_rules')
+  await expect(page.getByTestId('project-mine-download')).toBeDisabled()
+
+  // ---- Type: by keyboard, other case and spaces ----
+  await page.getByTestId('level-type').click()
+  await blank(page, 1).focus()
+  await page.keyboard.type('  instead of   insert ')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('insert into')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Inserted')
+  // the levels keep what was typed
+  await page.getByTestId('project-levels').getByTestId('level-tiles').click()
+  await expect(blank(page, 2)).toContainText('inserted')
+  await page.getByTestId('level-type').click()
+  await expect(blank(page, 3)).toHaveValue('Inserted')
+  await page.getByTestId('hints-4').getByRole('button').click()
+  await expect(page.getByTestId('hints-4')).toContainText('The bike works.')
+  await page.getByTestId('hints-4').getByRole('button').click()
+  await expect(blank(page, 4)).toHaveAttribute('placeholder', 'b.b····· = 0')
+  await blank(page, 4).fill('NOT b.broken <> 0') // another right answer
+  await page.keyboard.press('ControlOrMeta+Enter')
+  await passed(page)
+  await expect(page.getByTestId('project-file')).toContainText('level Type')
+  await page.getByRole('button', { name: 'Next level: Lines' }).click()
+
+  // ---- Lines: another right trigger, one line left out on purpose ----
+  await expect(page.getByTestId('level-board')).not.toContainText('INSERT INTO')
+  await blank(page, 1).fill('create or alter trigger trg_loans_insert on loans')
+  await blank(page, 2).fill('instead of insert as')
+  await blank(page, 3).fill('insert loans (bike_id, rider)')
+  await blank(page, 4).fill('select bike_id, rider\nfrom inserted')
+  await blank(page, 5).fill('--')
+  await check(page)
+  await expect(page.getByTestId('project-problem')).toContainText('Line 6 is still empty.')
+  await blank(page, 6).fill('where bike_id in (select bike_id from bikes where broken = 0);')
+  await check(page)
+  await passed(page)
+  await page.screenshot({ path: `${OUT}/levels-lines.png` })
+  await page.reload()
+  await expect(page.getByTestId('level-lines')).toHaveAttribute('aria-pressed', 'true')
+  await expect(blank(page, 4)).toHaveValue('select bike_id, rider\nfrom inserted')
+
+  // ---- Blank: an empty editor ----
+  await page.getByTestId('level-blank').click()
+  await check(page)
+  await expect(page.getByTestId('project-problem')).toHaveAttribute('data-kind', 'empty')
+  await page.getByTestId('project-page').locator('.cm-content').click()
+  await page.keyboard.insertText(LEVEL_TRIGGER.replace('BEGIN', 'BEGIN -- mine'))
+  await page.keyboard.press('Escape')
+  await check(page)
+  await passed(page)
+  await expect(page.getByTestId('level-advice')).toHaveCount(0)
+
+  // going back for practice does not take the own code away
+  await page.getByTestId('project-levels').getByTestId('level-tiles').click()
+  await check(page)
+  await passed(page)
+  const dl = page.waitForEvent('download')
+  await page.getByTestId('project-mine-download').click()
+  const file = await dl
+  expect(file.suggestedFilename()).toBe('bike_stand_my_triggers.sql')
+  await file.saveAs(`${OUT}/my_triggers.sql`)
+  const text = readFileSync(`${OUT}/my_triggers.sql`, 'utf8')
+  expect(text).toContain('BEGIN -- mine')
+  expect(text).toContain('-- Not in this file yet: docks_rules')
+  expect(text).not.toContain('CREATE TABLE')
+
+  // ---- the defence: the sample answer waits for one's own ----
+  const defence = page.getByTestId('project-defence')
+  await expect(defence.getByRole('button', { name: 'Show the sample answer' })).toBeDisabled()
+  await defence.getByRole('textbox').fill('to keep the good rows')
+  await defence.getByRole('button', { name: 'Show the sample answer' }).click()
+  await expect(defence).toContainText('Only the good rows are written.')
+  await page.reload()
+  await expect(defence.getByRole('textbox')).toHaveValue('to keep the good rows')
+  await expect(page.locator('.tp-level [aria-label="passed"]')).toHaveCount(5)
+
+  // ---- an updated file with other blanks: what fits stays, nothing breaks ----
+  const p = tinyLevels()
+  p.lessons['loan-1'].gaps.splice(1, 1)
+  await open(page, JSON.stringify(p))
+  await page.getByTestId('project-steps').getByRole('link', { name: /A broken bike stays/ }).click()
+  await expect(page.getByTestId('level-board').locator('[data-filled]')).toHaveCount(2)
+  await expect(page.getByTestId('project-steps').locator('[data-done="own"]')).toHaveCount(1)
+  done()
+})
+
+test('the solution on Blank is not one\'s own code until it is written again', async ({ page }) => {
+  await open(page)
+  await step(page, /A broken bike stays/)
+  await page.getByTestId('level-blank').click()
+  for (let i = 0; i < 3; i++) await page.getByTestId('project-hint').click()
+  await page.getByTestId('project-solution-show').click()
+  await page.getByRole('button', { name: 'Put it in the editor' }).click()
+  await check(page)
+  await expect(page.getByTestId('project-passed')).toContainText('this code is the solution')
+  await expect(page.getByTestId('project-mine-download')).toBeDisabled()
+  page.once('dialog', (d) => void d.accept())
+  await page.getByTestId('project-again').click()
+  await expect(page.getByTestId('project-solution')).toHaveCount(0)
+  await page.getByTestId('project-page').locator('.cm-content').click()
+  await page.keyboard.insertText(LEVEL_TRIGGER)
+  await page.keyboard.press('Escape')
+  await check(page)
+  await passed(page)
+  await expect(page.getByTestId('project-mine-download')).toBeEnabled()
+})
+
+test('without localStorage the levels work until the page is closed', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get: () => { throw new DOMException('denied', 'SecurityError') } })
+  })
+  await open(page)
+  await step(page, /A broken bike stays/)
+  await page.getByTestId('level-type').click()
+  for (const [i, v] of ['INSTEAD OF INSERT', 'INSERT INTO', 'inserted', 'b.broken = 0'].entries()) await blank(page, i + 1).fill(v)
+  await check(page)
+  await passed(page)
+})
+
+for (const theme of ['light', 'dark'] as const)
+  test(`looks, ${theme}: every level at 1500 and 375 px, nothing wider than the screen, readable level buttons`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem('stratalab.theme', t), theme)
+    const root = page.getByTestId('project-page')
+    await page.setViewportSize({ width: 1500, height: 1000 })
+    await open(page)
+    const shot = async (name: string, width: number) => {
+      expect(await root.evaluate((e) => Math.max(e.scrollWidth - e.clientWidth, document.documentElement.scrollWidth - innerWidth)), `${name} ${width}`).toBeLessThanOrEqual(0)
+      await page.screenshot({ path: `${OUT}/levels-${name}-${width}-${theme}.png` })
+    }
+    for (const width of [1500, 375]) {
+      await page.setViewportSize({ width, height: 1000 })
+      await page.goto('/#project=file&step=map-0')
+      await shot('read', width)
+      await page.goto('/#project=file&step=loan-1')
+      for (const l of ['see', 'tiles', 'type', 'lines', 'blank']) {
+        await page.getByTestId('project-levels').getByTestId(`level-${l}`).click()
+        await page.getByTestId('project-levels').evaluate((e) => e.scrollIntoView())
+        await shot(l, width)
+      }
+    }
+    const poor = await page.locator('.tp-level').evaluateAll((l) => {
+      const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+      const lum = (color: string) => {
+        c.fillStyle = color
+        c.fillRect(0, 0, 1, 1)
+        const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      return l.map((e) => {
+        const s = getComputedStyle(e)
+        const [a, b] = [lum(s.color), lum(s.backgroundColor)].sort((x, y) => y - x)
+        return [e.textContent, (a + 0.05) / (b + 0.05)] as const
+      }).filter(([, r]) => r < 4.5)
+    })
+    expect(poor).toEqual([])
+  })

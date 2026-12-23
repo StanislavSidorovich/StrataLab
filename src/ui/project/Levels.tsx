@@ -1,0 +1,180 @@
+// The levels of a step ("How much is on you", src/core/projectLevels.ts): the switch, and the work of Tiles, Type and Lines. See is
+// the annotated solution and Blank the editor, both in ProjectPage.tsx. Everything typed is kept per level as it is typed.
+import { useRef, useState, type KeyboardEvent } from 'react'
+import { Check, Lightbulb } from 'lucide-react'
+import { bankOf, blanksOf, hintsFor, LEVEL_NAME, LEVEL_WHAT, levelDots, levelNumber, tilesOf, type Blank, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
+import { Prose } from '../Prose'
+
+export function LevelSwitch({ levels, level, done, disabled, onPick }: { levels: Level[]; level: Level; done: (l: Level) => boolean; disabled: boolean; onPick: (l: Level) => void }) {
+  return (
+    <div className="tp-levels" role="group" aria-labelledby="tp-levels-h" data-testid="project-levels">
+      <b id="tp-levels-h" className="tp-levels-h">How much is on you</b>
+      <div className="tp-levels-row">
+        {levels.map((l) => (
+          <button key={l} type="button" className="tp-level" data-level={levelNumber(l)} aria-pressed={l === level} disabled={disabled && l !== level} onClick={() => onPick(l)} data-testid={`level-${l}`}>
+            <span className="tp-level-name">{LEVEL_NAME[l]}{done(l) && <Check size={13} aria-label="passed" />}</span>
+            <span className="tp-dots" aria-label={`${levelNumber(l)} of 5`} role="img">{levelDots(l)}</span>
+          </button>
+        ))}
+      </div>
+      <p className="mk-muted tp-level-what" data-testid="level-what">{LEVEL_WHAT[level]}</p>
+    </div>
+  )
+}
+
+function Hints({ blank, open, label, onOpen }: { blank: Blank; open: number; label: string; onOpen: () => void }) {
+  const all = hintsFor(blank)
+  const next = all[open]
+  return (
+    <div className="tp-blank-hints" data-testid={`hints-${blank.n}`}>
+      {all.slice(0, open).map((h) => (
+        <span key={h.kind} className="tp-blank-hint" data-kind={h.kind}>
+          {h.kind === 'means' ? <Prose text={h.text} /> : <>{h.kind === 'ghost' ? 'First letters: ' : 'Answer: '}<code className="mono">{h.text}</code></>}
+        </span>
+      ))}
+      {next && (
+        <button type="button" className="mk-link tp-hint-btn" onClick={onOpen} aria-label={`${label}: ${next.kind === 'answer' ? 'show the answer' : 'hint'}`}>
+          <Lightbulb size={13} aria-hidden="true" /> {next.kind === 'means' ? 'Hint' : next.kind === 'ghost' ? 'First letters' : 'Show the answer'}
+        </button>
+      )}
+    </div>
+  )
+}
+
+interface BoardProps {
+  level: 'tiles' | 'type' | 'lines'
+  code: CodeLine[]
+  answers: Record<string, string>
+  work: LevelWork | undefined
+  /** keys of the blanks a Check found empty */
+  empty: string[]
+  onAnswers: (a: Record<string, string>) => void
+  onHint: (key: string, open: number) => void
+  onCheck: () => void
+}
+
+/** The code of a level with its blanks, the tiles, and the hints of every blank. */
+export function LevelBoard({ level, code, answers, work, empty, onAnswers, onHint, onCheck }: BoardProps) {
+  const blanks = blanksOf(code)
+  const tiles = level === 'tiles' ? tilesOf(blanks) : []
+  const inBank = bankOf(tiles, blanks, answers)
+  const box = useRef<HTMLDivElement>(null)
+  /** the tile in hand (from the bank or from a blank), or the blank waiting for one */
+  const [held, setHeld] = useState<{ text: string; from: string } | null>(null)
+  const [target, setTarget] = useState<string | null>(null)
+  const dragged = useRef<{ text: string; from: string } | null>(null)
+
+  const set = (key: string, value: string) => onAnswers({ ...answers, [key]: value })
+  const place = (key: string, tile: { text: string; from: string }) => {
+    const next = { ...answers }
+    delete next[tile.from] // a tile moved from another blank leaves it
+    next[key] = tile.text
+    onAnswers(next)
+    setHeld(null)
+    setTarget(null)
+  }
+  const back = (key: string) => {
+    const next = { ...answers }
+    delete next[key]
+    onAnswers(next)
+    setHeld(null)
+  }
+  const field = (n: number) => box.current?.querySelector<HTMLElement>(`[data-blank="${n}"]`)
+  const keys = (e: KeyboardEvent, n: number) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault()
+      onCheck()
+    } else if (!e.shiftKey) {
+      e.preventDefault()
+      field(n + 1)?.focus()
+    }
+  }
+  const typing = { autoCapitalize: 'off', autoCorrect: 'off', autoComplete: 'off', spellCheck: false } as const
+  const opened = (b: Blank) => work?.hints?.[b.key] ?? 0
+  /** the first letters, once that hint is open */
+  const shadow = (b: Blank) => hintsFor(b).slice(0, opened(b)).find((h) => h.kind === 'ghost')?.text ?? ''
+
+  const slot = (b: Blank) => {
+    const value = answers[b.key] ?? ''
+    const name = `Blank ${b.n}`
+    const bad = empty.includes(b.key) && !value.trim()
+    if (level === 'type')
+      return (
+        <span className="tp-slot">
+          <span className="tp-slot-n" aria-hidden="true">{b.n}</span>
+          <input type="text" className="mono" {...typing} data-blank={b.n} data-empty={bad || undefined} aria-label={name} aria-invalid={bad || undefined} value={value} placeholder={shadow(b)}
+            style={{ width: `${Math.max(8, b.text.length + 1, value.length + 1)}ch` }} onChange={(e) => set(b.key, e.target.value)} onKeyDown={(e) => keys(e, b.n)} />
+        </span>
+      )
+    return (
+      <button type="button" className="tp-slot tp-hole mono" data-blank={b.n} data-empty={bad || undefined} data-filled={value ? '' : undefined} data-target={target === b.key || undefined} data-held={held?.from === b.key || undefined}
+        aria-label={value ? `${name}: ${value}` : `${name}, empty`} draggable={!!value}
+        onDragStart={(e) => { dragged.current = { text: value, from: b.key }; e.dataTransfer.setData('text/plain', value); e.dataTransfer.effectAllowed = 'move' }}
+        onDragEnd={() => (dragged.current = null)}
+        onDragOver={(e) => { if (dragged.current) e.preventDefault() }}
+        onDrop={(e) => { if (!dragged.current) return; e.preventDefault(); place(b.key, dragged.current); dragged.current = null }}
+        onClick={() => { if (held && held.from !== b.key) place(b.key, held); else if (value) back(b.key); else setTarget(target === b.key ? null : b.key) }}>
+        <span className="tp-slot-n" aria-hidden="true">{b.n}</span>{value || shadow(b) || '\u00a0'}
+      </button>
+    )
+  }
+
+  if (level === 'lines')
+    return (
+      <div className="tp-lines" ref={box} data-testid="level-board">
+        <p className="mk-muted tp-lead">Enter goes to the next line, Shift+Enter adds a row to this one. To leave a line out on purpose, write <code className="mono">--</code>.</p>
+        {code.map((l) => {
+          const p = l.pieces.find((x): x is { blank: Blank } => 'blank' in x)
+          if (!p) return <div key={l.line} className="tp-line tp-line-given mono">{l.pieces.map((x) => ('text' in x ? x.text : '')).join('') || '\u00a0'}</div>
+          const b = p.blank
+          const value = answers[b.key] ?? ''
+          const bad = empty.includes(b.key) && !value.trim()
+          return (
+            <div key={l.line} className="tp-line">
+              <label htmlFor={`tp-line-${b.n}`}><span className="tp-slot-n">{b.n}</span> <span><Prose text={l.note!} /></span></label>
+              <textarea id={`tp-line-${b.n}`} className="mono" {...typing} rows={Math.max(1, value.split('\n').length)} data-blank={b.n} data-empty={bad || undefined} aria-invalid={bad || undefined} value={value} placeholder={shadow(b)}
+                onChange={(e) => set(b.key, e.target.value)} onKeyDown={(e) => keys(e, b.n)} />
+              <Hints blank={b} open={opened(b)} label={`Line ${b.n}`} onOpen={() => onHint(b.key, opened(b) + 1)} />
+            </div>
+          )
+        })}
+      </div>
+    )
+
+  return (
+    <div ref={box} data-testid="level-board">
+      <div className="tp-code mono" role="group" aria-label="The code with blanks">
+        {code.map((l) => (
+          <div key={l.line} className="tp-code-line">
+            <span className="tp-code-n" aria-hidden="true">{l.line}</span>
+            <span className="tp-code-t">{l.pieces.map((p, i) => ('blank' in p ? <span key={i}>{slot(p.blank)}</span> : <span key={i}>{p.text}</span>))}</span>
+          </div>
+        ))}
+      </div>
+      {level === 'tiles' && (
+        <div className="tp-bank" role="group" aria-label="Tiles" data-testid="level-tiles">
+          {tiles.map((t, i) => (
+            <button key={i} type="button" className="tp-tile mono" disabled={!inBank[i]} draggable={inBank[i]} aria-pressed={held?.from === `bank ${i}`}
+              onDragStart={(e) => { dragged.current = { text: t, from: `bank ${i}` }; e.dataTransfer.setData('text/plain', t); e.dataTransfer.effectAllowed = 'move' }}
+              onDragEnd={() => (dragged.current = null)}
+              onClick={() => {
+                const tile = { text: t, from: `bank ${i}` }
+                if (target) {
+                  const n = blanks.find((b) => b.key === target)?.n
+                  place(target, tile)
+                  if (n) field(n)?.focus()
+                } else setHeld(held?.from === tile.from ? null : tile)
+              }}>{t}</button>
+          ))}
+          <p className="mk-muted tp-bank-say" role="status">{held ? 'Now press the blank it belongs in.' : target ? 'Now press the tile for this blank.' : 'Press a filled blank to take its tile back.'}</p>
+        </div>
+      )}
+      <ul className="tp-hint-list" aria-label="Hints for the blanks">
+        {blanks.map((b) => (
+          <li key={b.key}><span className="tp-slot-n">{b.n}</span><Hints blank={b} open={opened(b)} label={`Blank ${b.n}`} onOpen={() => onHint(b.key, opened(b) + 1)} /></li>
+        ))}
+      </ul>
+    </div>
+  )
+}

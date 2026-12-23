@@ -2,6 +2,7 @@
 // the student's file that grows from step to step, and what is kept between visits. Running: src/db/projectRun.ts; the page:
 // src/ui/project/; the data: src/data/triggerProject/.
 import type { ProjectStep, TriggerProject } from '../data/triggerProject/types'
+import { LEVEL_NAME, LEVELS, type Level, type LevelWork } from './projectLevels'
 import type { TriggerTrace } from './triggerTrace'
 
 // ---- the address ----
@@ -107,7 +108,7 @@ export interface StepProgress {
   /** the editor's text */
   draft?: string
   /** the code that passed, or was put in */
-  passed?: { code: string; from: CodeFrom }
+  passed?: { code: string; from: CodeFrom; /** the level it was made on; none: the editor (Blank), or ready code */ level?: Level }
   /** hints opened */
   hints?: number
   solutionSeen?: boolean
@@ -115,11 +116,32 @@ export interface StepProgress {
   quiz?: number[]
   /** Guess first: the ticks of the answer given */
   guess?: boolean[]
+  /** the level that is open */
+  level?: Level
+  /** the work on each level but Blank, which is `draft` */
+  levels?: Partial<Record<Level, LevelWork>>
+  /** the oral defence: per question what the student wrote, and whether the sample answer is open */
+  defence?: Record<string, { text: string; open?: boolean }>
 }
 
 export type Progress = Record<string, StepProgress>
 
 const FROM: CodeFrom[] = ['own', 'solution', 'given']
+const isLevel = (v: unknown): v is Level => LEVELS.includes(v as Level)
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+/** the entries of a saved record that have the right shape */
+const only = <T>(v: unknown, fits: (x: unknown) => x is T): Record<string, T> => (isObj(v) ? Object.fromEntries(Object.entries(v).filter((e): e is [string, T] => fits(e[1]))) : {})
+const isText = (v: unknown): v is string => typeof v === 'string'
+const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0
+
+function readLevels(v: unknown): StepProgress['levels'] {
+  const out: NonNullable<StepProgress['levels']> = {}
+  if (isObj(v)) for (const l of LEVELS) {
+    const w = v[l]
+    if (isObj(w)) out[l] = { answers: only(w.answers, isText), hints: only(w.hints, isCount), ...(w.done === true ? { done: true } : {}) }
+  }
+  return Object.keys(out).length ? out : undefined
+}
 
 /** What was saved, with anything that does not fit left out: an old or broken entry never stops the page. */
 export function readProgress(text: string | null, stepIds: readonly string[]): Progress {
@@ -136,13 +158,39 @@ export function readProgress(text: string | null, stepIds: readonly string[]): P
     if (!s || typeof s !== 'object') continue
     const p: StepProgress = {}
     if (typeof s.draft === 'string') p.draft = s.draft
-    if (s.passed && typeof s.passed.code === 'string' && FROM.includes(s.passed.from)) p.passed = { code: s.passed.code, from: s.passed.from }
+    if (s.passed && typeof s.passed.code === 'string' && FROM.includes(s.passed.from)) p.passed = { code: s.passed.code, from: s.passed.from, ...(isLevel(s.passed.level) ? { level: s.passed.level } : {}) }
     if (typeof s.hints === 'number' && s.hints > 0) p.hints = Math.min(3, Math.floor(s.hints))
     if (s.solutionSeen === true) p.solutionSeen = true
     if (Array.isArray(s.quiz) && s.quiz.every((q) => Number.isInteger(q))) p.quiz = s.quiz
     if (Array.isArray(s.guess) && s.guess.every((g) => typeof g === 'boolean')) p.guess = s.guess
+    if (isLevel(s.level)) p.level = s.level
+    const levels = readLevels(s.levels)
+    if (levels) p.levels = levels
+    if (isObj(s.defence)) p.defence = only(s.defence, (d): d is { text: string; open?: boolean } => isObj(d) && isText(d.text))
     out[id] = p
   }
+  return out
+}
+
+/** Is a step finished: its code passed, or every question of a read step answered. */
+export const stepDone = (step: ProjectStep, p: StepProgress | undefined): boolean =>
+  step.read ? step.read.quiz.every((q, i) => !!q.options[p?.quiz?.[i] ?? -1]) : !!p?.passed
+
+const rank = (level: Level | undefined) => LEVELS.indexOf(level ?? 'blank')
+
+/**
+ * What a passed Check changes. The file keeps the code of the highest level passed: going back to Tiles for practice never takes
+ * the code of an empty editor away. See is reading, so it puts nothing in the file.
+ */
+export function passStep(step: ProjectStep, p: StepProgress | undefined, code: string, level?: Level): Partial<StepProgress> {
+  const out: Partial<StepProgress> = {}
+  if (level) out.levels = { ...p?.levels, [level]: { ...p?.levels?.[level], done: true } }
+  if (level === 'see') return out
+  const blank = !level || level === 'blank'
+  if (blank) out.draft = p?.draft ?? code
+  const kept = p?.passed
+  if (!kept || kept.from === 'given' || rank(level) >= rank(kept.level))
+    out.passed = { code, from: blank ? passedFrom(step, code, p) : 'own', ...(level ? { level } : {}) }
   return out
 }
 
@@ -158,6 +206,7 @@ export interface FileSection {
   trigger: string
   code: string
   from: CodeFrom
+  level?: Level
   /** the last step this version passed */
   step: ProjectStep
 }
@@ -171,7 +220,7 @@ export function fileSections(steps: readonly ProjectStep[], progress: Progress, 
   for (const step of steps) {
     if (step.id === until) break
     const passed = progress[step.id]?.passed
-    if (passed) out.set(step.trigger, { trigger: step.trigger, code: passed.code, from: passed.from, step })
+    if (passed) out.set(step.trigger, { trigger: step.trigger, code: passed.code, from: passed.from, level: passed.level, step })
   }
   return [...out.values()]
 }
@@ -182,7 +231,7 @@ export const otherTriggers = (steps: readonly ProjectStep[], progress: Progress,
 
 /** Steps before this one that are not passed: Start from here puts their reference code in. */
 export const missingBefore = (steps: readonly ProjectStep[], progress: Progress, id: string): ProjectStep[] =>
-  steps.slice(0, Math.max(0, steps.findIndex((s) => s.id === id))).filter((s) => !progress[s.id]?.passed)
+  steps.slice(0, Math.max(0, steps.findIndex((s) => s.id === id))).filter((s) => !s.read && !progress[s.id]?.passed)
 
 /** Start from here: every earlier step that is not passed gets its reference code, marked as given. */
 export function startFromHere(steps: readonly ProjectStep[], progress: Progress, id: string): Progress {
@@ -197,6 +246,9 @@ export function startText(steps: readonly ProjectStep[], progress: Progress, ste
 }
 
 const NOTE: Record<CodeFrom, string> = { own: 'my own', solution: 'taken from the solution', given: 'taken from the reference (Start from here)' }
+
+/** Where the code of a section came from, with its level when it was made with help. */
+const noteOf = (s: FileSection) => (s.from === 'own' && s.level && s.level !== 'blank' ? `my own, level ${LEVEL_NAME[s.level]}` : NOTE[s.from])
 
 const line = (s: string) => `-- ${s}`.trimEnd()
 
@@ -215,7 +267,7 @@ export function projectFile(project: TriggerProject, progress: Progress): string
     line(''),
     line('Contents'),
     line('  1. Database, tables and rows'),
-    ...(sections.length ? sections.map((s, i) => line(`  ${i + 2}. ${s.trigger}, as of step ${last(s)} (${NOTE[s.from]})`)) : [line('  (no trigger passed yet)')]),
+    ...(sections.length ? sections.map((s, i) => line(`  ${i + 2}. ${s.trigger}, as of step ${last(s)} (${noteOf(s)})`)) : [line('  (no trigger passed yet)')]),
     line(''),
     line(`Running it makes the database ${project.database} and its tables again from scratch.`),
     rule,
@@ -232,7 +284,7 @@ export function projectFile(project: TriggerProject, progress: Progress): string
     'GO',
   ]
   sections.forEach((s, i) => {
-    out.push('', rule, line(`${i + 2}. ${s.trigger}: ${s.step.title}`), ...wrap(s.step.rule).map(line), line(`Code: ${NOTE[s.from]}`), rule, s.code.trim(), 'GO')
+    out.push('', rule, line(`${i + 2}. ${s.trigger}: ${s.step.title}`), ...wrap(s.step.rule).map(line), line(`Code: ${noteOf(s)}`), rule, s.code.trim(), 'GO')
   })
   return out.join('\n') + '\n'
 }
@@ -247,3 +299,24 @@ function wrap(text: string, width = 90): string[] {
 }
 
 export const projectFileName = (project: TriggerProject) => `${project.database}.sql`
+
+// ---- only what was written from an empty editor ----
+
+const isOwn = (p: StepProgress | undefined) => p?.passed?.from === 'own' && rank(p.passed.level) === rank('blank')
+
+/** The triggers written on Blank without the solution, and the steps that have none yet (of steps with the same trigger the last counts). */
+export function ownSections(steps: readonly ProjectStep[], progress: Progress): { own: ProjectStep[]; missing: ProjectStep[] } {
+  const last = steps.filter((s, i) => !s.read && !steps.slice(i + 1).some((x) => x.trigger === s.trigger))
+  return { own: last.filter((s) => isOwn(progress[s.id])), missing: last.filter((s) => !isOwn(progress[s.id])) }
+}
+
+/** The student's own triggers and nothing else: no tables, no notes of Lab. What is missing is said at the top. */
+export function ownFile(project: TriggerProject, progress: Progress): string {
+  const { own, missing } = ownSections(project.steps, progress)
+  return [
+    ...(missing.length ? [line(`Not in this file yet: ${missing.map((s) => s.trigger).join(', ')}`), ''] : []),
+    ...own.flatMap((s) => [progress[s.id]!.passed!.code.trim(), 'GO', '']),
+  ].join('\n')
+}
+
+export const ownFileName = (project: TriggerProject) => `${project.database}_my_triggers.sql`
