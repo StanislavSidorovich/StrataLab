@@ -201,3 +201,26 @@
   .tp-map-row button, .tp-map-i { justify-content: center; min-width: 34px; padding: 3px; }
   .tp-map-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+
+/* ---- what do you need to do now: the questions, then one move with its skeleton, a note under or beside each line ---- */
+.tp-recipes { margin-top: 10px; }
+.tp-recipes [aria-expanded='true'] .tp-chevron { transform: rotate(180deg); }
+.tp-recipes-panel { margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 10px; container-type: inline-size; }
+.tp-questions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.tp-questions button { min-height: 36px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 13px; line-height: 1.3; text-align: left; cursor: pointer; }
+.tp-questions button:hover { background: var(--panel-2); }
+.tp-questions button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
+.tp-recipe { display: grid; gap: 8px; min-width: 0; border-top: 1px solid var(--line); padding-top: 10px; }
+.tp-recipe p { margin: 0; }
+.tp-idea { font-weight: 600; }
+.tp-skeleton { list-style: none; margin: 0; padding: 6px 8px; background: var(--panel-2); border-radius: 6px; }
+.tp-skeleton li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 12px; padding: 3px 0; }
+.tp-skeleton li + li { border-top: 1px solid var(--line); }
+.tp-skeleton code { font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tp-skeleton span { color: var(--muted); font-size: 12.5px; }
+@container (min-width: 44rem) {
+  .tp-skeleton li { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+}
+@container (max-width: 22rem) {
+  .tp-questions { grid-template-columns: minmax(0, 1fr); }
+}

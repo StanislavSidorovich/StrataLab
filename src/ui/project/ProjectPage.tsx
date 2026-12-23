@@ -19,6 +19,7 @@ import { BookContext, CellEditor, SQL_ENGINE } from '../PracticeBook'
 import { Prose } from '../Prose'
 import { TriggerTrace } from '../TriggerTrace'
 import { LevelBoard, LevelSwitch } from './Levels'
+import { Recipes } from './Recipes'
 import { Defence, Questions, ReadCard } from './ReadStep'
 import { BlockHead, Plan, StageMap, StageTag } from './Stages'
 import { stopProject, warmProject, withProjectDb } from './projectEngine'
@@ -500,6 +501,7 @@ function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson
   const [epoch, setEpoch] = useState(0)
   const [checked, setChecked] = useState<Checked>({ status: 'idle' })
   const busy = useRef(false)
+  const insert = useRef<((snippet: string) => void) | null>(null)
   const alive = useRef(true)
   useEffect(() => {
     alive.current = true
@@ -623,7 +625,7 @@ function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson
         )}
         {level === 'blank' && !!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}
         {level === 'blank' && <BookContext.Provider value={editor}>
-          <CellEditor key={epoch} value={text} label={`Your trigger ${step.trigger}`} minLines={11} onChange={(v) => { setText(v); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} />
+          <CellEditor key={epoch} insert={insert} value={text} label={`Your trigger ${step.trigger}`} minLines={11} onChange={(v) => { setText(v); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} />
         </BookContext.Provider>}
         <div className="mk-row tp-actions">
           {/* Check keeps its place while it runs: the second click of a double click must not land on Stop */}
@@ -648,6 +650,7 @@ function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson
           }} data-testid="project-again"><RotateCcw size={13} aria-hidden="true" /> Start again</button>}
           {running && <span className="mk-muted" role="status" data-testid="project-running"><Loader2 size={13} className="animate-spin tp-spin" aria-hidden="true" /> {checked.message}</span>}
         </div>
+        {(level === 'blank' || level === 'lines') && <Recipes key={`recipes-${level}`} onInsert={level === 'blank' ? (s) => insert.current?.(s) : undefined} />}
         {level === 'blank' && hints > 0 && (
           <ol className="tp-hints" data-testid="project-hints">
             {lesson.hints.slice(0, hints).map((h, i) => <li key={i}><Prose text={h} /></li>)}

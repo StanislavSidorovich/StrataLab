@@ -1,10 +1,11 @@
 // One long page of practice on Kaiyo Trading (`#practice=sql`, `#practice=python`): a note, an example
 // to run, a task to solve, and so on. It lies over the workbench and shares its engines. Only the
 // editors on screen exist; the rest show their text, so a page of 70 cells stays light.
-import { Fragment, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react'
 import { openSqlServerCheck } from './sqlserverOpen'
 import { EditorView, basicSetup } from 'codemirror'
 import { Decoration, keymap, placeholder, ViewPlugin, type DecorationSet } from '@codemirror/view'
+import { isolateHistory } from '@codemirror/commands'
 import { Compartment, Prec, type Extension } from '@codemirror/state'
 import { MSSQL, sql as sqlLang } from '@codemirror/lang-sql'
 import { python } from '@codemirror/lang-python'
@@ -17,6 +18,7 @@ import { ClassPage } from './ClassPage'
 import { GoDeeper } from './GoDeeper'
 import { AnnotatedCode, NotesToggle } from './AnnotatedCode'
 import { notesOf } from '../core/annotated'
+import { placeSnippet } from '../core/snippetPlace'
 import { useNotes } from './notesState'
 import { useDeeper } from './deeperState'
 import { SectionTestCard, openSectionTest } from './SectionTestCard'
@@ -386,7 +388,7 @@ function termMarks(needles: string[], ignoreCase: boolean): Extension {
   )
 }
 
-export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, label, marks }: { value: string; onChange: (v: string) => void; onRun: () => void; onCheck?: () => void; minLines: number; hint?: string; label: string; /** words to mark (an example's link to its note) */ marks?: string[] }) {
+export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, label, marks, insert }: { value: string; onChange: (v: string) => void; onRun: () => void; onCheck?: () => void; minLines: number; hint?: string; label: string; /** words to mark (an example's link to its note) */ marks?: string[]; /** filled while the editor stands: puts a skeleton at the cursor */ insert?: MutableRefObject<((snippet: string) => void) | null> }) {
   const box = useRef<HTMLDivElement>(null)
   const host = useRef<HTMLDivElement>(null)
   const text = useRef(value)
@@ -401,6 +403,26 @@ export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, la
   const [language] = useState(() => new Compartment())
   const [look] = useState(() => new Compartment())
   const marksKey = marks?.join(' ') ?? ''
+  // until the learner has put the cursor somewhere, a skeleton goes to the end of the text, not above its first line
+  const touched = useRef(false)
+
+  useEffect(() => {
+    if (!insert) return
+    insert.current = (snippet) => {
+      const view = live.current
+      if (!view) return
+      const doc = view.state.doc.toString()
+      const sel = view.state.selection.main
+      const at = touched.current ? sel : { from: doc.length, to: doc.length }
+      const p = placeSnippet(doc, at.from, at.to, snippet)
+      // one step of its own in the history: Ctrl+Z takes the skeleton out and nothing else
+      view.dispatch({ changes: { from: p.from, to: p.to, insert: p.insert }, selection: p.select, annotations: isolateHistory.of('full'), userEvent: 'input' })
+      view.contentDOM.focus({ preventScroll: true })
+      // the editor comes into sight after a double click is over: a page that jumps at once puts the second click on something else
+      setTimeout(() => live.current === view && view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: 'nearest' }) }), 500)
+    }
+    return () => void (insert.current = null)
+  }, [insert])
 
   useEffect(() => {
     // The last entry is the current one: after a jump to a linked task two can arrive together, the older "not in view" first.
@@ -435,6 +457,7 @@ export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, la
         marks?.length ? termMarks(marks, book.kind === 'sql') : [],
         EditorView.contentAttributes.of({ 'aria-label': label }),
         EditorView.updateListener.of((u) => {
+          if (u.selectionSet || (u.focusChanged && u.view.hasFocus)) touched.current = true
           if (!u.docChanged) return
           text.current = u.state.doc.toString()
           handlers.current.onChange(text.current)

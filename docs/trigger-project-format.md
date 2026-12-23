@@ -119,6 +119,12 @@ Hints of a blank: `means`, the first letters, the answer; a line has its note al
 
 "How a database rule is built" (`src/core/projectStages.ts`, `src/ui/project/Stages.tsx`): read the rule, find the place, list the cases, choose the tool, write it, check, export. It is the same on every step of every project, and a file adds nothing to it. The cards belong to stages by `data-stage`; pressing a stage goes to its card, and the current one follows the card the student works in. A step that is only read says its stage in `read.stage` (1 to 7, default 1); on the first step, when it is one of these, the whole map is open.
 
+### What do you need to do now?
+
+A panel under the editor on Blank (on Lines it is there to read and copy; See, Tiles and Type have none). Eleven questions, each with the move in one sentence, a skeleton with a note per line and a frequent mistake. "Insert at the cursor" puts the skeleton on lines of its own without removing anything, selects its first `____` and is one step for Ctrl+Z (`src/core/snippetPlace.ts`). The same for every project, a file adds nothing: `src/data/triggerProject/recipes.ts`.
+
+A skeleton uses general names only (`your_table`, `parent_table`, `key_id`, `your_id`, `your_column`, `start_col`, `end_col`), so it never solves a step. `tests/recipes.test.ts` runs each one in the interpreter with the names of a school schema: a new or changed skeleton needs its run there.
+
 ### Export SQL
 
 `src/core/sqlExport.ts`. From any level: `USE`, then every object once (its last version that passed a Check) in the order of the steps, `GO` after each. No tables, no rows, no words of Lab, no comments (`Keep comments` leaves the student's). `CREATE TRIGGER` becomes `CREATE OR ALTER TRIGGER`, so the file runs again and again; a script step has to be repeatable by itself (`DROP TABLE IF EXISTS` first). Ready code of "Start from here" was never checked, so it stays out, and the page lists what is missing. "Download .sql with tables" is the study file, with the levels in its notes.
