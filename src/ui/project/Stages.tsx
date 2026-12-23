@@ -1,5 +1,5 @@
 // The map of stages at the top of a step and the parts of the code (`blocks` of a lesson). Texts: src/core/projectStages.ts.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ListTree } from 'lucide-react'
 import { STAGES, stageName } from '../../core/projectStages'
 import type { CodeBlock } from '../../data/triggerProject/types'
@@ -7,9 +7,18 @@ import { Prose } from '../Prose'
 
 /** `onPick` is for a step with code: a stage leads to its card. On a step that is only read the map just shows the stage. */
 export function StageMap({ stage, open, onPick }: { stage: number; open: boolean; onPick?: (n: number) => void }) {
+  // what sticks below the map (the tiles, the tables) has to know how tall the map is: it takes one or two lines
+  const map = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = map.current!
+    const page = el.closest<HTMLElement>('.tp-root')
+    const seen = new ResizeObserver(() => page?.style.setProperty('--tp-map-h', `${el.offsetHeight}px`))
+    seen.observe(el)
+    return () => seen.disconnect()
+  }, [])
   return (
     <>
-    <section className="tp-map" aria-label="How a database rule is built" data-testid="project-stages" data-current={stage}>
+    <section className="tp-map" ref={map} aria-label="How a database rule is built" data-testid="project-stages" data-current={stage}>
         <ol className="tp-map-row">
           {STAGES.map((s) => {
             const inside = <><span className="tp-map-n">{s.n}</span> <span className="tp-map-t">{s.name}</span></>

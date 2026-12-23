@@ -78,6 +78,7 @@ test('a read step, then the five levels of one trigger, a reload, the export', a
   await expect(tile(page, 'AFTER INSERT')).toBeEnabled()
   await blank(page, 1).click() // the blank first, then the tile
   await tile(page, 'INSTEAD OF INSERT').click()
+  await blank(page, 2).scrollIntoViewIfNeeded()
   await tile(page, 'deleted').dragTo(blank(page, 2))
   await expect(blank(page, 2)).toContainText('deleted')
   await tile(page, 'b.broken = 0').click()
@@ -260,3 +261,34 @@ for (const theme of ['light', 'dark'] as const)
     })
     expect(poor).toEqual([])
   })
+
+test('the card of the code takes the whole width: See has its notes beside the code, the others their side column', async ({ page }) => {
+  const done = watchErrors(page)
+  await page.setViewportSize({ width: 1366, height: 800 })
+  await open(page)
+  await step(page, /A broken bike stays/)
+  const card = page.getByRole('region', { name: 'Your trigger' })
+  const beside = (a: string, b: string) => card.evaluate((root, [a, b]) => {
+    const [x, y] = [root.querySelector(a)!.getBoundingClientRect(), root.querySelector(b)!.getBoundingClientRect()]
+    return y.left >= x.right - 1 && y.top < x.bottom
+  }, [a, b])
+  for (const width of [1280, 1366, 1536, 1920]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.getByTestId('level-see').click()
+    const grid = (await page.locator('.tp-grid').boundingBox())!
+    expect((await card.boundingBox())!.width, `${width}`).toBeGreaterThan(grid.width - 2)
+    const noted = card.locator('.ac-row[data-noted]')
+    expect(await noted.evaluateAll((l) => l.filter((r) => r.querySelector('.ac-note')!.getBoundingClientRect().left < r.querySelector('.ac-code')!.getBoundingClientRect().right).length), `notes beside, ${width}`).toBe(0)
+    for (const l of ['tiles', 'type', 'lines', 'blank']) {
+      await page.getByTestId(`level-${l}`).click()
+      expect(await beside('.tp-desk-main', '.tp-desk-side'), `${l} ${width}`).toBe(true)
+      await expect(page.getByTestId('project-side')).toContainText('Tables of this rule')
+    }
+  }
+  // the map still goes to the card
+  await page.getByTestId('stage-5').click()
+  await expect(card).toBeInViewport()
+  await page.setViewportSize({ width: 900, height: 800 })
+  expect(await beside('.tp-desk-main', '.tp-desk-side')).toBe(false)
+  done()
+})

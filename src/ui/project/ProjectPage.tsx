@@ -592,7 +592,16 @@ function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson
   const advice = levelled ? levelAdvice(levels, level, opened.answers) : null
   const taken = levelled && level === 'blank' && done?.ok && !stale && mine?.passed?.from === 'solution'
 
+  const side = level === 'lines' || level === 'blank'
+  const tables = (
+    <div className="tp-side-tables">
+      <h4 className="tp-h4">Tables of this rule</h4>
+      <Tables step={step} />
+    </div>
+  )
+
   return (
+    <>
     <div className="tp-work">
       {missing.length > 0 && (
         <div className="mk-note" data-testid="start-from-here">
@@ -614,19 +623,23 @@ function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson
           {step.cases.map((c) => <CaseRow key={c.id} c={c} r={done?.results.find((r) => r.id === c.id)} stale={stale} />)}
         </ol>
       </section>
-      <section className="mk-card" aria-label="Your trigger" data-stage={5} tabIndex={-1}>
+    </div>
+      <section className="mk-card tp-codecard" aria-label="Your trigger" data-stage={5} tabIndex={-1}>
         <StageTag n={5} />
         <h3 className="mk-h3">Your {step.script ? 'script' : 'trigger'}</h3>
         {levelled && <LevelSwitch levels={levels} level={level} done={(l) => !!mine?.levels?.[l]?.done || (l === 'blank' && mine?.passed?.from === 'own' && !mine.passed.level)} disabled={running} onPick={pickLevel} />}
-        {level === 'see' && <AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} />}
+        <div className="tp-desk" data-desk={level}>
+        {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} /></div>}
         {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
-          <LevelBoard key={level} level={level} code={board} blocks={lesson.blocks} answers={answers} work={work} empty={empty} onAnswers={(a) => patchLevel(level, { answers: a })}
+          <LevelBoard key={level} level={level} code={board} blocks={lesson.blocks} answers={answers} work={work} empty={empty} tables={tables} onAnswers={(a) => patchLevel(level, { answers: a })}
             onHint={(k, n) => patchLevel(level, { hints: { ...work?.hints, [k]: n } })} onCheck={() => void check()} />
         )}
-        {level === 'blank' && !!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}
-        {level === 'blank' && <BookContext.Provider value={editor}>
-          <CellEditor key={epoch} insert={insert} value={text} label={`Your trigger ${step.trigger}`} minLines={11} onChange={(v) => { setText(v); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} />
-        </BookContext.Provider>}
+        {level === 'blank' && <div className="tp-desk-main">
+          {!!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}
+          <BookContext.Provider value={editor}>
+            <CellEditor key={epoch} insert={insert} value={text} label={`Your trigger ${step.trigger}`} minLines={11} onChange={(v) => { setText(v); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} />
+          </BookContext.Provider>
+        </div>}
         <div className="mk-row tp-actions">
           {/* Check keeps its place while it runs: the second click of a double click must not land on Stop */}
           <button type="button" className="mk-btn primary" disabled={running} onClick={() => void check()} title="Ctrl+Enter" data-testid="project-check" data-stage={6}><Check size={15} aria-hidden="true" /> Check</button>
@@ -650,7 +663,15 @@ function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson
           }} data-testid="project-again"><RotateCcw size={13} aria-hidden="true" /> Start again</button>}
           {running && <span className="mk-muted" role="status" data-testid="project-running"><Loader2 size={13} className="animate-spin tp-spin" aria-hidden="true" /> {checked.message}</span>}
         </div>
-        {(level === 'blank' || level === 'lines') && <Recipes key={`recipes-${level}`} onInsert={level === 'blank' ? (s) => insert.current?.(s) : undefined} />}
+        {side && (
+          <div className="tp-desk-side" data-testid="project-side">
+            <div className="tp-stick">
+              {tables}
+              <Recipes key={`recipes-${level}`} onInsert={level === 'blank' ? (s) => insert.current?.(s) : undefined} />
+            </div>
+          </div>
+        )}
+        <div className="tp-desk-foot">
         {level === 'blank' && hints > 0 && (
           <ol className="tp-hints" data-testid="project-hints">
             {lesson.hints.slice(0, hints).map((h, i) => <li key={i}><Prose text={h} /></li>)}
@@ -700,11 +721,15 @@ function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson
             </ol>
           </details>
         )}
+        </div>
+        </div>
       </section>
+    <div className="tp-rest">
       {mine?.passed && stepDone(step, mine) && <After step={step} lesson={lesson} />}
       {mine?.passed && stepDone(step, mine) && !!lesson.defence?.length && <Defence questions={lesson.defence} kept={mine.defence} onChange={(defence) => patch(step.id, { defence })} />}
       <YourFile />
     </div>
+    </>
   )
 }
 

@@ -79,6 +79,8 @@ test('only on Lines and Blank; insert in the middle of a text, undo, reload', as
   const kept = await text(page)
   await page.reload()
   await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false')
+  // the editor is made when it comes into sight
+  await toggle(page).scrollIntoViewIfNeeded()
   await expect.poll(() => text(page)).toBe(kept)
   // no cursor yet after a reload: the end of the text, not above its first line
   await toggle(page).click()

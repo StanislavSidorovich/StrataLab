@@ -1,6 +1,6 @@
 // The levels of a step ("How much is on you", src/core/projectLevels.ts): the switch, and the work of Tiles, Type and Lines. See is
 // the annotated solution and Blank the editor, both in ProjectPage.tsx. Everything typed is kept per level as it is typed.
-import { Fragment, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, Lightbulb } from 'lucide-react'
 import { bankOf, blanksOf, hintsFor, LEVEL_NAME, LEVEL_WHAT, levelDots, levelNumber, tilesOf, type Blank, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import type { CodeBlock } from '../../data/triggerProject/types'
@@ -52,13 +52,15 @@ interface BoardProps {
   work: LevelWork | undefined
   /** keys of the blanks a Check found empty */
   empty: string[]
+  /** the rule's tables, shown beside the code of Tiles and Type */
+  tables?: ReactNode
   onAnswers: (a: Record<string, string>) => void
   onHint: (key: string, open: number) => void
   onCheck: () => void
 }
 
 /** The code of a level with its blanks, the tiles, and the hints of every blank. */
-export function LevelBoard({ level, code, blocks, answers, work, empty, onAnswers, onHint, onCheck }: BoardProps) {
+export function LevelBoard({ level, code, blocks, answers, work, empty, tables, onAnswers, onHint, onCheck }: BoardProps) {
   const blanks = blanksOf(code)
   const tiles = level === 'tiles' ? tilesOf(blanks) : []
   const inBank = bankOf(tiles, blanks, answers)
@@ -130,7 +132,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, onAnswer
 
   if (level === 'lines')
     return (
-      <div className="tp-lines" ref={box} data-testid="level-board">
+      <div className="tp-lines tp-desk-main" ref={box} data-testid="level-board">
         <p className="mk-muted tp-lead">Enter goes to the next line, Shift+Enter adds a row to this one. To leave a line out on purpose, write <code className="mono">--</code>.</p>
         {code.map((l) => {
           const p = l.pieces.find((x): x is { blank: Blank } => 'blank' in x)
@@ -154,7 +156,8 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, onAnswer
     )
 
   return (
-    <div ref={box} data-testid="level-board">
+    <>
+    <div className="tp-desk-main" ref={box} data-testid="level-board">
       <div className="tp-code mono" role="group" aria-label="The code with blanks">
         {code.map((l) => (
           <Fragment key={l.line}>
@@ -166,6 +169,9 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, onAnswer
           </Fragment>
         ))}
       </div>
+    </div>
+    <div className="tp-desk-side" data-testid="project-side">
+      <div className="tp-stick">
       {level === 'tiles' && (
         <div className="tp-bank" role="group" aria-label="Tiles" data-testid="level-tiles">
           {tiles.map((t, i) => (
@@ -189,6 +195,9 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, onAnswer
           <li key={b.key}><span className="tp-slot-n">{b.n}</span><Hints blank={b} open={opened(b)} label={`Blank ${b.n}`} onOpen={() => onHint(b.key, opened(b) + 1)} /></li>
         ))}
       </ul>
+      {tables}
+      </div>
     </div>
+    </>
   )
 }
