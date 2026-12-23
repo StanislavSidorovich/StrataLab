@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Check, ChevronDown, Copy, Signpost, TextCursorInput } from 'lucide-react'
 import { RECIPES, skeletonOf, type Recipe } from '../../data/triggerProject/recipes'
 import { Prose } from '../Prose'
+import { sqlNodes } from './Sql'
 
 export function Recipes({ onInsert }: { onInsert?: (skeleton: string) => void }) {
   const [open, setOpen] = useState(false)
@@ -31,14 +32,15 @@ export function Recipes({ onInsert }: { onInsert?: (skeleton: string) => void })
 function One({ recipe, onInsert }: { recipe: Recipe; onInsert?: (skeleton: string) => void }) {
   const [copied, setCopied] = useState<boolean | null>(null)
   const code = skeletonOf(recipe)
+  const coloured = sqlNodes(recipe.lines.map(([line]) => line).join('\n'))
   return (
     <div className="tp-recipe" role="region" aria-label={recipe.question} data-testid="recipe">
       <p className="tp-idea"><Prose text={recipe.idea} /></p>
       <p className="mk-muted"><Prose text={recipe.where} /> Put your own names for <code className="mono">your_table</code> and the like, and fill every <code className="mono">____</code>.</p>
       <ol className="tp-skeleton" aria-label="The skeleton, line by line">
-        {recipe.lines.map(([line, note], i) => (
+        {recipe.lines.map(([, note], i) => (
           <li key={i}>
-            <code className="mono">{line}</code>
+            <code className="mono">{coloured[i]}</code>
             <span><Prose text={note} /></span>
           </li>
         ))}

@@ -43,11 +43,13 @@ function CopyButton({ code }: { code: string }) {
 
 /** Read-only code with notes. Without notes (or with the notes hidden) it is the plain block, as before. `heads`: something to
  *  show above a line (the key is the line, from 1); it stays when the notes are hidden. */
-export function AnnotatedCode({ code, notes, className = '', copy = true, heads }: { code: string; notes?: LineNotes; className?: string; copy?: boolean; heads?: Record<number, ReactNode> }) {
+export function AnnotatedCode({ code, notes, className = '', copy = true, heads, colour }: { code: string; notes?: LineNotes; className?: string; copy?: boolean; heads?: Record<number, ReactNode>; /** the code coloured, one node per line */ colour?: (code: string) => ReactNode[] }) {
   const hidden = useNotes((s) => s.hidden)
   const fit = notesOf(code, notes)
-  if (!fit) return <pre className={`mono gd-code ${className}`}>{code}</pre>
   const lines = code.split('\n')
+  const drawn: ReactNode[] = colour ? colour(code) : lines
+  const whole = colour ? drawn.map((l, i) => <Fragment key={i}>{i > 0 && '\n'}{l}</Fragment>) : code
+  if (!fit) return <pre className={`mono gd-code ${className}`}>{whole}</pre>
   return (
     <div className={`ac ${className}`} data-testid="annotated-code">
       <div className="ac-bar">
@@ -56,14 +58,14 @@ export function AnnotatedCode({ code, notes, className = '', copy = true, heads 
         <NotesToggle />
       </div>
       {hidden && !heads ? (
-        <pre className="mono gd-code">{code}</pre>
+        <pre className="mono gd-code">{whole}</pre>
       ) : (
         <div className="ac-grid" role="group" aria-label="Code with a note beside each line">
           {lines.map((line, i) => (
             <Fragment key={i}>
               {heads?.[i + 1]}
               <div className="ac-row" data-noted={fit[i] && !hidden ? '' : undefined}>
-                <code className="ac-code mono">{line || '\u00a0'}</code>
+                <code className="ac-code mono">{line ? drawn[i] : '\u00a0'}</code>
                 {fit[i] && !hidden && (
                   <span className="ac-note">
                     <span className="sr-only">Note: </span>

@@ -218,6 +218,8 @@ test('without localStorage the levels work until the page is closed', async ({ p
   })
   await open(page)
   await step(page, /A broken bike stays/)
+  await page.getByTestId('code-theme').click()
+  await expect(page.getByTestId('project-page')).toHaveAttribute('data-code', 'dark')
   await page.getByTestId('level-type').click()
   for (const [i, v] of ['INSTEAD OF INSERT', 'INSERT INTO', 'inserted', 'b.broken = 0'].entries()) await blank(page, i + 1).fill(v)
   await check(page)
@@ -351,3 +353,73 @@ test('tiles stay in sight, and a tile can be dragged to a blank that starts off 
   await expect(blanks.nth(1)).toContainText('deleted')
   done()
 })
+
+/** Every text inside a block of code, and every blank, with a contrast under 4.5 against what is behind it. */
+const poorInCode = (page: Page) => page.locator('.tp-root').evaluate((root) => {
+  const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+  const rgb = (color: string) => {
+    c.clearRect(0, 0, 1, 1)
+    c.fillStyle = color
+    c.fillRect(0, 0, 1, 1)
+    return [...c.getImageData(0, 0, 1, 1).data]
+  }
+  const lum = ([r, g, b]: number[]) => {
+    const [x, y, z] = [r, g, b].map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * x + 0.7152 * y + 0.0722 * z
+  }
+  const behind = (e: Element | null): number[] => {
+    for (; e; e = e.parentElement) {
+      const bg = rgb(getComputedStyle(e).backgroundColor)
+      if (bg[3] > 250) return bg
+    }
+    return [255, 255, 255]
+  }
+  const out: string[] = []
+  for (const box of root.querySelectorAll('pre.gd-code, .ac-grid, .tp-code, .tp-line textarea, .tp-line-given, .tp-skeleton, .tp-editor .cm-editor'))
+    for (const e of [box, ...box.querySelectorAll('*')]) {
+      const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())
+      if (!own || !e.getClientRects().length || (e as HTMLButtonElement).disabled) continue
+      const [a, b] = [lum(rgb(getComputedStyle(e).color)), lum(behind(e))].sort((x, y) => y - x)
+      if ((a + 0.05) / (b + 0.05) < 4.5) out.push(`${e.className} "${e.textContent!.slice(0, 30)}" ${((a + 0.05) / (b + 0.05)).toFixed(2)}`)
+    }
+  return out
+})
+
+for (const app of ['light', 'dark'] as const)
+  test(`code colours under the ${app} app theme: coloured everywhere, both code themes readable, the choice kept`, async ({ page }) => {
+    const done = watchErrors(page)
+    await page.addInitScript((t) => localStorage.setItem('stratalab.theme', t), app)
+    await page.setViewportSize({ width: 1366, height: 800 })
+    await open(page)
+    await step(page, /A broken bike stays/)
+    const root = page.getByTestId('project-page')
+    const button = page.getByTestId('code-theme')
+    await expect(root).toHaveAttribute('data-code', app) // without a choice the code follows the app
+    for (const code of [app, app === 'light' ? 'dark' : 'light']) {
+      if (code !== app) await button.dblclick() // a double click is one switch
+      await expect(root).toHaveAttribute('data-code', code)
+      for (const level of ['see', 'tiles', 'type', 'lines', 'blank']) {
+        await page.getByTestId('project-levels').getByTestId(`level-${level}`).click()
+        if (level === 'blank') {
+          await page.getByTestId('project-plan').scrollIntoViewIfNeeded()
+          await page.locator('.tp-editor .cm-content').click()
+          await page.keyboard.press('ControlOrMeta+a')
+          await page.keyboard.insertText("CREATE TRIGGER t ON loans INSTEAD OF INSERT AS -- why\nIF EXISTS (SELECT 1 FROM inserted) THROW 50001, 'no', 1;")
+          await page.keyboard.press('Escape')
+          await page.getByTestId('recipes-open').click()
+          await page.getByTestId('recipe-keep-good').click()
+          for (const [word, name] of [['CREATE', 'kw'], ["'no'", 'str'], ['50001', 'num'], ['-- why', 'com']] as const)
+            await expect.poll(() => page.locator('.tp-editor .cm-line span').filter({ hasText: word }).first().evaluate((e, n) => getComputedStyle(e).color === getComputedStyle(e).getPropertyValue(`--c-${n}`) || getComputedStyle(e).color !== getComputedStyle(e.closest('.cm-line')!).color, name)).toBe(true)
+        } else {
+          const block = level === 'see' ? '.tp-desk .ac-grid' : level === 'lines' ? '.tp-line-given, .tp-lines' : '.tp-code'
+          if (level !== 'lines') await expect(page.locator(block).first().locator('.tp-t-kw').first()).toBeVisible()
+        }
+        expect(await poorInCode(page), `${app} app, ${code} code, ${level}`).toEqual([])
+      }
+    }
+    const other = app === 'light' ? 'dark' : 'light'
+    await page.reload()
+    await expect(root).toHaveAttribute('data-code', other)
+    await expect(page.locator('html')).toHaveClass(app === 'dark' ? /dark/ : /^(?!.*\bdark\b)/)
+    done()
+  })

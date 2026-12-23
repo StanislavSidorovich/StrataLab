@@ -388,7 +388,7 @@ function termMarks(needles: string[], ignoreCase: boolean): Extension {
   )
 }
 
-export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, label, marks, insert }: { value: string; onChange: (v: string) => void; onRun: () => void; onCheck?: () => void; minLines: number; hint?: string; label: string; /** words to mark (an example's link to its note) */ marks?: string[]; /** filled while the editor stands: puts a skeleton at the cursor */ insert?: MutableRefObject<((snippet: string) => void) | null> }) {
+export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, label, marks, insert, look: own }: { value: string; onChange: (v: string) => void; onRun: () => void; onCheck?: () => void; minLines: number; hint?: string; label: string; /** words to mark (an example's link to its note) */ marks?: string[]; /** filled while the editor stands: puts a skeleton at the cursor */ insert?: MutableRefObject<((snippet: string) => void) | null>; /** its own colours, in place of the app theme's */ look?: Extension }) {
   const box = useRef<HTMLDivElement>(null)
   const host = useRef<HTMLDivElement>(null)
   const text = useRef(value)
@@ -450,7 +450,7 @@ export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, la
         // No clipping box around the editor, so the completion list can reach out of it: round the editor itself.
         EditorView.theme({ '&': { borderRadius: '5px' }, '.cm-scroller': { borderRadius: '5px' }, '.cm-gutters': { borderRadius: '5px 0 0 5px' } }),
         language.of(book.language(tables)),
-        look.of(dark ? [Prec.high(darkBackground), oneDark] : lightTheme),
+        look.of(own ?? (dark ? [Prec.high(darkBackground), oneDark] : lightTheme)),
         // The current-line band is neutral grey in a task cell (not the accent green) and absent in an example (nothing to point at).
         Prec.highest(EditorView.theme({ '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: handlers.current.onCheck ? 'color-mix(in srgb, var(--text) 5%, transparent)' : 'transparent' } })),
         hint ? placeholder(hint) : [],
@@ -474,9 +474,9 @@ export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, la
   }, [visible, marksKey])
 
   useEffect(() => {
-    live.current?.dispatch({ effects: [language.reconfigure(book.language(tables)), look.reconfigure(dark ? [Prec.high(darkBackground), oneDark] : lightTheme)] })
+    live.current?.dispatch({ effects: [language.reconfigure(book.language(tables)), look.reconfigure(own ?? (dark ? [Prec.high(darkBackground), oneDark] : lightTheme))] })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dark, tables])
+  }, [dark, tables, own])
 
   const lines = Math.max(minLines, text.current.split('\n').length)
   return (

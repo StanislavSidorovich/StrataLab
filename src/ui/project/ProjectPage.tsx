@@ -2,12 +2,13 @@
 // cases, the editor, Check, why it matters). The cases are the task: they are there before the first line of code, and Check fills
 // them in. Data: src/data/triggerProject/; rules: src/core/triggerProject.ts; running: src/db/projectRun.ts.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
-import { MSSQL, sql } from '@codemirror/lang-sql'
-import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Play, RotateCcw, Square, X } from 'lucide-react'
+import { sql } from '@codemirror/lang-sql'
+import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, Square, X } from 'lucide-react'
 import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, projectHash, startFromHere, startText, stepDone, stepTable, type CaseResult, type DraftProblem } from '../../core/triggerProject'
 import { assemble, blanksOf, hintCount, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type Level, type LevelWork } from '../../core/projectLevels'
 import { exportName, exportSql, notExported } from '../../core/sqlExport'
 import { openingStage } from '../../core/projectStages'
+import { PROJECT_SQL } from '../../core/sqlColor'
 import { fileProgressKey, type ProjectBundle } from '../../core/projectFile'
 import { KAYAKS } from '../../data/triggerProject/kayaks'
 import { KAYAK_LESSONS } from '../../data/triggerProject/lessons'
@@ -19,6 +20,9 @@ import { BookContext, CellEditor, SQL_ENGINE } from '../PracticeBook'
 import { Prose } from '../Prose'
 import { TriggerTrace } from '../TriggerTrace'
 import { LevelBoard, LevelSwitch } from './Levels'
+import { CODE_LOOK } from './codeLook'
+import { useCodeTheme } from './codeTheme'
+import { sqlNodes, SqlPre } from './Sql'
 import { Recipes } from './Recipes'
 import { Defence, Questions, ReadCard } from './ReadStep'
 import { BlockHead, Plan, StageMap, StageTag } from './Stages'
@@ -50,7 +54,7 @@ function openOf(route: string, { project, lessons }: ProjectBundle): Open {
 function editorFor(open: Open, step: ProjectStep) {
   const columns: Record<string, string[]> = Object.fromEntries(open.project.tables.map((t) => [t.name, t.columns.split(', ').map((c) => c.split(' ')[0])]))
   const rows = columns[stepTable(step)] ?? []
-  return { ...SQL_ENGINE, language: () => sql({ dialect: MSSQL, schema: { ...columns, inserted: rows, deleted: rows }, upperCaseKeywords: true }) }
+  return { ...SQL_ENGINE, language: () => sql({ dialect: PROJECT_SQL, schema: { ...columns, inserted: rows, deleted: rows }, upperCaseKeywords: true }) }
 }
 
 /** Where the page opens without a step: the first one that is ready and not passed, else the last ready one. */
@@ -85,8 +89,9 @@ function Frame({ children, ...rest }: { children: ReactNode; step?: string; root
     e.preventDefault()
     void take(file)
   }
+  const { theme } = useCodeTheme()
   return (
-    <div className="mk-root tp-root" data-testid="project-page" data-step={rest.step} data-pack-drop="" ref={rest.root} onDrop={drop}
+    <div className="mk-root tp-root" data-testid="project-page" data-step={rest.step} data-code={theme} data-pack-drop="" ref={rest.root} onDrop={drop}
       onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }}>
       {children}
     </div>
@@ -120,6 +125,18 @@ function FileErrors() {
       <b>This file did not open.</b>
       <ul>{errors.map((e, i) => <li key={i}>{e}</li>)}</ul>
     </div>
+  )
+}
+
+/** One choice for every block of code on the page, apart from the app's theme. */
+function CodeThemeButton() {
+  const { theme, toggle } = useCodeTheme()
+  const Icon = theme === 'dark' ? Moon : Sun
+  return (
+    // the second click of a double click would put it back
+    <button type="button" className="mk-btn" onClick={(e) => e.detail < 2 && toggle()} data-testid="code-theme" title={`Show the code ${theme === 'dark' ? 'light' : 'dark'}`}>
+      <Icon size={15} aria-hidden="true" /> <span>Code: {theme === 'dark' ? 'Dark' : 'Light'}</span>
+    </button>
   )
 }
 
@@ -173,6 +190,7 @@ function Project({ asked }: { asked: string | null }) {
         <Brand />
         <h1 className="mk-title">{title} <span className="mk-muted">T-SQL triggers, step by step</span></h1>
         {route === 'file' ? <ExportButton /> : <FileButton />}
+        <CodeThemeButton />
         <OpenButton />
         {route === 'file' && <button type="button" className="mk-btn" onClick={forgetProjectFile} data-testid="project-forget" title="Forget this file. Your progress stays for the next time you open it.">Close this project</button>}
         <CloseButton />
@@ -301,7 +319,7 @@ function CaseRow({ c, r, stale }: { c: ProjectCase; r?: CaseResult; stale: boole
     <li className="tp-case" data-testid={`case-${c.id}`} data-result={r ? (r.ok ? 'pass' : 'fail') : undefined} data-stale={stale || undefined}>
       <div className="tp-what">
         <b>{c.id}</b> {c.what}
-        <details><summary>The statement</summary><pre className="mono gd-code">{c.do}</pre></details>
+        <details><summary>The statement</summary><SqlPre code={c.do} /></details>
       </div>
       <div className="tp-cell"><span className="tp-lab">Expected{c.fails ? ': refused with an error, and then' : ''}</span><Rows columns={c.columns} rows={want} label={`Expected in case ${c.id}`} /></div>
       <div className="tp-cell">
@@ -399,7 +417,7 @@ function Tables({ step }: { step: ProjectStep }) {
           <div key={t.name}><dt className="mono">{t.name}</dt><dd>{t.about}<br /><span className="mono mk-muted">{t.columns}</span></dd></div>
         ))}
       </dl>
-      <details className="mk-ref"><summary>All {project.tables.length} tables and their rows (SQL)</summary><pre className="mono gd-code tp-setup">{project.setup.trim()}</pre></details>
+      <details className="mk-ref"><summary>All {project.tables.length} tables and their rows (SQL)</summary><SqlPre code={project.setup.trim()} className="tp-setup" /></details>
     </>
   )
 }
@@ -426,9 +444,9 @@ function Example({ lesson }: { lesson: StepLesson }) {
       <StageTag n={4} />
       <h3 className="mk-h3">Example, on another table</h3>
       <p><b>{e.title}.</b></p>
-      <AnnotatedCode code={e.code} notes={e.notes} />
+      <AnnotatedCode code={e.code} notes={e.notes} colour={sqlNodes} />
       <p className="tp-try">Then a command with several rows:</p>
-      <pre className="mono gd-code">{e.then}</pre>
+      <SqlPre code={e.then} />
       <div className="mk-row">
         <button type="button" className="mk-btn" onClick={() => void exec()} disabled={!!run.message} data-testid="example-run">
           {run.message ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Play size={14} aria-hidden="true" />} Run the example
@@ -461,7 +479,7 @@ function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
       <StageTag n={3} />
       <h3 className="mk-h3">Guess first</h3>
       <p><Prose text={g.prompt} /></p>
-      <details className="mk-ref"><summary>The statement</summary><pre className="mono gd-code">{g.statement}</pre></details>
+      <details className="mk-ref"><summary>The statement</summary><SqlPre code={g.statement} /></details>
       <ul className="tp-guess">
         {g.rows.map((r, i) => (
           <li key={i} data-right={answered ? answered[i] === r.yes : undefined}>
@@ -487,6 +505,7 @@ function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
 function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson; onCheck: () => void }) {
   const open = useOpen()
   const { project, steps, useProject } = open
+  const { theme } = useCodeTheme()
   const editor = useMemo(() => editorFor(open, step), [open, step])
   const progress = useProject((s) => s.progress)
   const mine = progress[step.id]
@@ -629,7 +648,7 @@ function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson
         <h3 className="mk-h3">Your {step.script ? 'script' : 'trigger'}</h3>
         {levelled && <LevelSwitch levels={levels} level={level} done={(l) => !!mine?.levels?.[l]?.done || (l === 'blank' && mine?.passed?.from === 'own' && !mine.passed.level)} disabled={running} onPick={pickLevel} />}
         <div className="tp-desk" data-desk={level}>
-        {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} /></div>}
+        {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} /></div>}
         {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
           <LevelBoard key={level} level={level} code={board} blocks={lesson.blocks} answers={answers} work={work} empty={empty} tables={tables} onAnswers={(a) => patchLevel(level, { answers: a })}
             onHint={(k, n) => patchLevel(level, { hints: { ...work?.hints, [k]: n } })} onCheck={() => void check()} />
@@ -637,7 +656,7 @@ function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson
         {level === 'blank' && <div className="tp-desk-main">
           {!!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}
           <BookContext.Provider value={editor}>
-            <CellEditor key={epoch} insert={insert} value={text} label={`Your trigger ${step.trigger}`} minLines={11} onChange={(v) => { setText(v); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} />
+            <div className="tp-editor"><CellEditor look={CODE_LOOK[theme]} key={epoch} insert={insert} value={text} label={`Your trigger ${step.trigger}`} minLines={11} onChange={(v) => { setText(v); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
           </BookContext.Provider>
         </div>}
         <div className="mk-row tp-actions">
@@ -680,7 +699,7 @@ function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson
         {level === 'blank' && mine?.solutionSeen && (
           <div data-testid="project-solution">
             <h4 className="tp-h4">Solution</h4>
-            <AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} />
+            <AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} />
             <div className="mk-row"><button type="button" className="mk-btn" onClick={() => replace(ownSolution(step), true)}>Put it in the editor</button><span className="mk-muted">Your file will say that this code is the solution.</span></div>
           </div>
         )}
@@ -690,7 +709,7 @@ function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson
             <div className="tp-problem" data-testid="project-problem" data-kind={checked.problem.kind}><b>{checked.problem.title}</b><p>{checked.problem.text}</p></div>
           )}
           {board && !made.missing.length && (checked.status === 'problem' || (done && !done.ok)) && (
-            <details className="mk-ref" data-testid="level-made"><summary>The code your answers make</summary><pre className="mono gd-code">{made.code.split('\n').map((l, i) => `${String(i + 1).padStart(2)}  ${l}`).join('\n')}</pre></details>
+            <details className="mk-ref" data-testid="level-made"><summary>The code your answers make</summary><SqlPre code={made.code} numbered /></details>
           )}
           {done && !done.ok && (
             <div className="tp-problem" data-testid="project-score">
@@ -749,7 +768,7 @@ function After({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
       <h3 className="mk-h3">Why it matters</h3>
       <p><Prose text={lesson.why} /></p>
       <p><b>A frequent mistake.</b> <Prose text={lesson.mistake.text} /></p>
-      {wrong && <details className="mk-ref"><summary>The code of that mistake</summary><pre className="mono gd-code">{wrong.sql[wrong.sql.length - 1]}</pre></details>}
+      {wrong && <details className="mk-ref"><summary>The code of that mistake</summary><SqlPre code={wrong.sql[wrong.sql.length - 1]} /></details>}
       {lesson.where && <p><b>Where you will meet this again.</b> <Prose text={lesson.where} /></p>}
       <NextStep step={step} />
     </section>

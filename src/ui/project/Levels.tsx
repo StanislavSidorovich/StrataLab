@@ -7,6 +7,8 @@ import type { CodeBlock } from '../../data/triggerProject/types'
 import { Prose } from '../Prose'
 import { BlockHead } from './Stages'
 import { useDragScroll } from './dragScroll'
+import { Segments } from './Sql'
+import { sliceSegments, sqlLines } from '../../core/sqlColor'
 
 export function LevelSwitch({ levels, level, done, disabled, onPick }: { levels: Level[]; level: Level; done: (l: Level) => boolean; disabled: boolean; onPick: (l: Level) => void }) {
   return (
@@ -100,6 +102,17 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, tables, 
     onAnswers(next)
     setHeld(null)
   }
+  // coloured as the whole code with its right answers, then cut around the blanks: a fragment alone would not parse
+  const coloured = sqlLines(code.map((l) => l.pieces.map((p) => ('blank' in p ? p.blank.text : p.text)).join('')).join('\n'))
+  const given = (at: number) => {
+    let from = 0
+    return code[at].pieces.map((p) => {
+      const length = ('blank' in p ? p.blank.text : p.text).length
+      const part = 'blank' in p ? null : <Segments of={sliceSegments(coloured[at], from, from + length)} />
+      from += length
+      return part
+    })
+  }
   const head = (line: number) => {
     const b = blocks?.find((x) => x.from === line)
     return b && <BlockHead block={b} />
@@ -150,9 +163,9 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, tables, 
     return (
       <div className="tp-lines tp-desk-main" ref={box} data-testid="level-board">
         <p className="mk-muted tp-lead">Enter goes to the next line, Shift+Enter adds a row to this one. To leave a line out on purpose, write <code className="mono">--</code>.</p>
-        {code.map((l) => {
+        {code.map((l, at) => {
           const p = l.pieces.find((x): x is { blank: Blank } => 'blank' in x)
-          if (!p) return <Fragment key={l.line}>{head(l.line)}<div className="tp-line tp-line-given mono">{l.pieces.map((x) => ('text' in x ? x.text : '')).join('') || '\u00a0'}</div></Fragment>
+          if (!p) return <Fragment key={l.line}>{head(l.line)}<div className="tp-line tp-line-given mono">{l.pieces.some((x) => 'text' in x && x.text) ? <span><Segments of={coloured[at]} /></span> : '\u00a0'}</div></Fragment>
           const b = p.blank
           const value = answers[b.key] ?? ''
           const bad = empty.includes(b.key) && !value.trim()
@@ -175,15 +188,18 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, tables, 
     <>
     <div className="tp-desk-main" ref={box} data-testid="level-board">
       <div className="tp-code mono" role="group" aria-label="The code with blanks">
-        {code.map((l) => (
+        {code.map((l, at) => {
+          const parts = given(at)
+          return (
           <Fragment key={l.line}>
           {head(l.line)}
           <div className="tp-code-line">
             <span className="tp-code-n" aria-hidden="true">{l.line}</span>
-            <span className="tp-code-t">{l.pieces.map((p, i) => ('blank' in p ? <span key={i}>{slot(p.blank)}</span> : <span key={i}>{p.text}</span>))}</span>
+            <span className="tp-code-t">{l.pieces.map((p, i) => <span key={i}>{'blank' in p ? slot(p.blank) : parts[i]}</span>)}</span>
           </div>
           </Fragment>
-        ))}
+          )
+        })}
       </div>
     </div>
     <div className="tp-desk-side" data-testid="project-side">

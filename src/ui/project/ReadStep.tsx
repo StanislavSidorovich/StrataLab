@@ -5,6 +5,7 @@ import type { Question, ReadBlock } from '../../data/triggerProject/types'
 import type { StepProgress } from '../../core/triggerProject'
 import { AnnotatedCode } from '../AnnotatedCode'
 import { Prose } from '../Prose'
+import { sqlNodes } from './Sql'
 
 const Paragraphs = ({ text }: { text?: string[] }) => <>{text?.map((p, i) => <p key={i}><Prose text={p} /></p>)}</>
 
@@ -36,7 +37,7 @@ export function ReadCard({ block: b }: { block: ReadBlock }) {
           </table>
         </div>
       )}
-      {b.code && <AnnotatedCode code={b.code} notes={b.notes} />}
+      {b.code && <AnnotatedCode code={b.code} notes={b.notes} colour={sqlNodes} />}
       <Paragraphs text={b.after} />
     </section>
   )

@@ -228,6 +228,28 @@
   .tp-map-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
+/* ---- the colours of the code ("Code: Light / Dark"): light as SQL Server Management Studio, dark as VS Code Dark+ ---- */
+.tp-root[data-code='light'] { --c-bg: #ffffff; --c-text: #000000; --c-muted: #595959; --c-line: #d0d7de; --c-accent: #0a5fb4; --c-accent-ink: #ffffff; --c-accent-soft: #eaf2fc; --c-danger: #b3261e; --c-danger-soft: #fdecea; --c-select: #add6ff;
+  --c-kw: #0000ff; --c-type: #0000ff; --c-fn: #a000a0; --c-str: #c00000; --c-num: #7a4b00; --c-com: #007000; }
+.tp-root[data-code='dark'] { --c-bg: #1e1e1e; --c-text: #d4d4d4; --c-muted: #a6a6a6; --c-line: #454545; --c-accent: #4fc1ff; --c-accent-ink: #08263a; --c-accent-soft: #1f2f3d; --c-danger: #f48771; --c-danger-soft: #3f2523; --c-select: #264f78;
+  --c-kw: #569cd6; --c-type: #4ec9b0; --c-fn: #dcdcaa; --c-str: #ce9178; --c-num: #b5cea8; --c-com: #74a65f; }
+/* inside a block of code every colour is the code's own, so notes, blanks and hints read the same under either app theme */
+.tp-root :is(pre.gd-code, .ac-grid, .tp-code, .tp-line textarea, .tp-line-given, .tp-skeleton, .tp-editor) {
+  --panel: var(--c-bg); --panel-2: var(--c-bg); --text: var(--c-text); --muted: var(--c-muted); --line: var(--c-line); --code-bg: var(--c-bg);
+  --accent: var(--c-accent); --accent-ink: var(--c-accent-ink); --accent-soft: var(--c-accent-soft); --danger: var(--c-danger); --danger-soft: var(--c-danger-soft);
+  color: var(--c-text);
+}
+.tp-root :is(pre.gd-code, .ac-grid, .tp-code, .tp-line-given, .tp-skeleton) { background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 6px; }
+.tp-root .tp-line-given { padding: 3px 7px; color: var(--c-text); }
+.tp-num { color: var(--c-muted); user-select: none; }
+.tp-t-kw { color: var(--c-kw); }
+.tp-t-type { color: var(--c-type); }
+.tp-t-fn { color: var(--c-fn); }
+.tp-t-str { color: var(--c-str); }
+.tp-t-num { color: var(--c-num); }
+.tp-t-com { color: var(--c-com); }
+.tp-t-text { color: var(--c-text); }
+
 /* ---- what do you need to do now: the questions, then one move with its skeleton, a note under or beside each line ---- */
 .tp-recipes { margin-top: 10px; }
 .tp-recipes [aria-expanded='true'] .tp-chevron { transform: rotate(180deg); }
