@@ -32,6 +32,10 @@ test('a read step, then the five levels of one trigger, a reload, the export', a
   await expect(page.getByTestId('project-page')).toHaveAttribute('data-step', 'map-0')
   await expect(page.getByTestId('read-status')).toContainText('2 to go')
   await expect(page.getByTestId('project-check')).toHaveCount(0)
+  const map = page.getByTestId('project-stages')
+  await expect(map).toHaveAttribute('data-current', '2')
+  await expect(map.getByRole('button')).toHaveCount(0)
+  await expect(page.getByTestId('stage-all')).toHaveAttribute('open', '') // the first step explains the whole map
   await page.getByRole('radio', { name: 'a dock' }).check()
   await page.getByRole('radio', { name: 'bike 2' }).check()
   await expect(page.getByTestId('read-status')).toContainText('done')
@@ -44,13 +48,24 @@ test('a read step, then the five levels of one trigger, a reload, the export', a
   // ---- See: reading; the export takes it and the page says whose code it is ----
   await expect(page.getByTestId('level-see')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByTestId('annotated-code').last()).toContainText('Only bikes that are not broken.')
+  await expect(page.getByTestId('stage-all')).not.toHaveAttribute('open')
+  await expect(map).toHaveAttribute('data-current', '1')
+  await page.getByTestId('stage-5').click()
+  await expect(page.getByRole('region', { name: 'Your trigger' })).toBeInViewport()
+  await expect(page.getByTestId('stage-now')).toContainText('5. Write it.')
+  await expect(page.getByTestId('code-block')).toHaveCount(3)
+  await page.getByTestId('notes-toggle').last().click() // the questions stay without the notes
+  await expect(page.getByTestId('code-block')).toHaveCount(3)
+  await page.getByTestId('notes-toggle').last().click()
   await check(page)
   await passed(page)
   await expect(page.getByTestId('project-file')).toContainText('the solution, level See')
   await expect(page.getByTestId('project-steps').locator('[data-done]')).toHaveCount(1) // reading does not finish the step
   await expect(page.getByTestId('export-left')).not.toContainText('trg_loans_insert')
   await expect(page.getByTestId('project-why')).toHaveCount(0)
+  await expect(map).toHaveAttribute('data-current', '6')
   await page.getByRole('button', { name: 'Next level: Tiles' }).click()
+  await expect(page.getByTestId('code-block')).toHaveCount(3)
 
   // ---- Tiles: empty, a wrong tile, moving, dragging ----
   await check(page)
@@ -107,6 +122,7 @@ test('a read step, then the five levels of one trigger, a reload, the export', a
 
   // ---- Lines: another right trigger, one line left out on purpose ----
   await expect(page.getByTestId('level-board')).not.toContainText('INSERT INTO')
+  await expect(page.getByTestId('code-block')).toHaveCount(3)
   await blank(page, 1).fill('create or alter trigger trg_loans_insert on loans')
   await blank(page, 2).fill('instead of insert as')
   await blank(page, 3).fill('insert loans (bike_id, rider)')
@@ -124,6 +140,9 @@ test('a read step, then the five levels of one trigger, a reload, the export', a
 
   // ---- Blank: an empty editor ----
   await page.getByTestId('level-blank').click()
+  await expect(page.getByTestId('code-block')).toHaveCount(0)
+  await page.getByTestId('project-plan').click()
+  await expect(page.getByTestId('project-plan-list').getByRole('listitem')).toHaveText([/When does the code run/, /What do we save/, /Which rows are good/])
   await check(page)
   await expect(page.getByTestId('project-problem')).toHaveAttribute('data-kind', 'empty')
   await page.getByTestId('project-page').locator('.cm-content').click()

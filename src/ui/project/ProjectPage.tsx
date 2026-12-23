@@ -7,6 +7,7 @@ import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader
 import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, projectHash, startFromHere, startText, stepDone, stepTable, type CaseResult, type DraftProblem } from '../../core/triggerProject'
 import { assemble, blanksOf, hintCount, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type Level, type LevelWork } from '../../core/projectLevels'
 import { exportName, exportSql, notExported } from '../../core/sqlExport'
+import { openingStage } from '../../core/projectStages'
 import { fileProgressKey, type ProjectBundle } from '../../core/projectFile'
 import { KAYAKS } from '../../data/triggerProject/kayaks'
 import { KAYAK_LESSONS } from '../../data/triggerProject/lessons'
@@ -19,6 +20,7 @@ import { Prose } from '../Prose'
 import { TriggerTrace } from '../TriggerTrace'
 import { LevelBoard, LevelSwitch } from './Levels'
 import { Defence, Questions, ReadCard } from './ReadStep'
+import { BlockHead, Plan, StageMap, StageTag } from './Stages'
 import { stopProject, warmProject, withProjectDb } from './projectEngine'
 import { forgetProjectFile, openProjectFile, useProjectFile } from './projectFileStore'
 import { closeTriggerProject } from './projectOpen'
@@ -207,12 +209,13 @@ function Project({ asked }: { asked: string | null }) {
 
 /** A step without code: cards to read, then questions. */
 function Reading({ step, read }: { step: ProjectStep; read: ReadStep }) {
-  const { useProject } = useOpen()
+  const { steps, useProject } = useOpen()
   const mine = useProject((s) => s.progress[step.id])
   const patch = useProject((s) => s.patch)
   const left = read.quiz.filter((q, i) => !q.options[mine?.quiz?.[i] ?? -1]).length
   return (
     <div className="tp-reading" data-testid="project-read">
+      <StageMap stage={read.stage ?? 1} open={steps[0] === step} />
       <p className="tp-rule"><Prose text={step.rule} /></p>
       {read.blocks.map((b, i) => <ReadCard key={i} block={b} />)}
       <section className="mk-card" data-testid="project-quiz">
@@ -321,17 +324,41 @@ type Checked =
   | { status: 'done'; results: CaseResult[]; earlier: CaseResult[]; code: string; ok: boolean }
 
 function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
+  const { useProject } = useOpen()
+  // the map follows the student: the card a hand or the keyboard is in says the stage, and Check is one of its own
+  const [stage, setStage] = useState(() => {
+    const p = useProject.getState().progress[step.id]
+    return openingStage(stepDone(step, p), !!p?.level || p?.draft !== undefined || !!p?.passed)
+  })
+  const root = useRef<HTMLDivElement>(null)
+  const follow = (e: { target: EventTarget }) => {
+    const n = e.target instanceof Element && e.target.closest('[data-stage]')?.getAttribute('data-stage')
+    if (n) setStage(Number(n))
+  }
+  const go = (n: number) => {
+    setStage(n)
+    const card = root.current?.querySelector<HTMLElement>(`[data-stage="${n}"][data-main]`) ?? root.current?.querySelector<HTMLElement>(`[data-stage="${n}"]`)
+    card?.scrollIntoView({ block: 'start' })
+    card?.focus({ preventScroll: true })
+  }
   return (
-    <div className="tp-grid">
+    <>
+    <StageMap stage={stage} open={false} onPick={go} />
+    <div className="tp-grid" ref={root} onPointerDownCapture={follow} onFocusCapture={follow}>
       <div className="tp-read">
-        <section className="mk-card">
-          <h3 className="mk-h3">1. Rule</h3>
+        <section className="mk-card" data-stage={1} tabIndex={-1}>
+          <StageTag n={1} />
+          <h3 className="mk-h3">Rule</h3>
           <p className="tp-rule"><Prose text={step.rule} /></p>
           {lesson.simple && <p data-testid="project-simple"><b>In simple words.</b> <Prose text={lesson.simple} /></p>}
-          <Tables step={step} />
+          <div className="tp-place" data-stage={2} tabIndex={-1}>
+            <StageTag n={2} />
+            <Tables step={step} />
+          </div>
         </section>
         {!!lesson.theory?.length && (
-          <section className="mk-card" data-testid="project-theory">
+          <section className="mk-card" data-testid="project-theory" data-stage={4} tabIndex={-1}>
+            <StageTag n={4} />
             <h3 className="mk-h3">Theory</h3>
             {lesson.theory.map((p, i) => <p key={i}><Prose text={p} /></p>)}
           </section>
@@ -340,8 +367,9 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
         <Guess step={step} lesson={lesson} />
         <Quiz step={step} lesson={lesson} />
       </div>
-      <Work step={step} lesson={lesson} />
+      <Work step={step} lesson={lesson} onCheck={() => setStage(6)} />
     </div>
+    </>
   )
 }
 
@@ -352,7 +380,8 @@ function Quiz({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const quiz = lesson.quiz
   if (!quiz?.length) return null
   return (
-    <section className="mk-card" data-testid="project-quiz">
+    <section className="mk-card" data-testid="project-quiz" data-stage={4}>
+      <StageTag n={4} />
       <h3 className="mk-h3">Quick questions</h3>
       <Questions name={step.id} quiz={quiz} picked={kept} onPick={(q) => patch(step.id, { quiz: q })} />
     </section>
@@ -392,8 +421,9 @@ function Example({ lesson }: { lesson: StepLesson }) {
     }
   }
   return (
-    <section className="mk-card" data-testid="project-example">
-      <h3 className="mk-h3">2. Example, on another table</h3>
+    <section className="mk-card" data-testid="project-example" data-stage={4} tabIndex={-1}>
+      <StageTag n={4} />
+      <h3 className="mk-h3">Example, on another table</h3>
       <p><b>{e.title}.</b></p>
       <AnnotatedCode code={e.code} notes={e.notes} />
       <p className="tp-try">Then a command with several rows:</p>
@@ -426,8 +456,9 @@ function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const [ticks, setTicks] = useState<boolean[]>(() => answered ?? g.rows.map(() => false))
   const right = answered ? g.rows.filter((r, i) => r.yes === answered[i]).length : 0
   return (
-    <section className="mk-card" data-testid="project-guess">
-      <h3 className="mk-h3">3. Guess first</h3>
+    <section className="mk-card" data-testid="project-guess" data-stage={3}>
+      <StageTag n={3} />
+      <h3 className="mk-h3">Guess first</h3>
       <p><Prose text={g.prompt} /></p>
       <details className="mk-ref"><summary>The statement</summary><pre className="mono gd-code">{g.statement}</pre></details>
       <ul className="tp-guess">
@@ -452,7 +483,7 @@ function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   )
 }
 
-function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
+function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson; onCheck: () => void }) {
   const open = useOpen()
   const { project, steps, useProject } = open
   const editor = useMemo(() => editorFor(open, step), [open, step])
@@ -509,6 +540,7 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
 
   const check = async () => {
     if (busy.current) return // a double click is one Check
+    onCheck()
     if (board && made.missing.length) {
       setEmpty(made.missing.map((b) => b.key))
       return say({ status: 'problem', problem: { kind: 'blank', title: missingText(made.missing, level), text: 'Fill it in, then press Check. A hint can help.' } })
@@ -547,6 +579,7 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
     }
   }
 
+  const heads = useMemo(() => (lesson.blocks?.length ? Object.fromEntries(lesson.blocks.map((b) => [b.from, <BlockHead key={b.from} block={b} />])) : undefined), [lesson])
   const running = checked.status === 'running'
   const done = checked.status === 'done' ? checked : null
   const stale = !!done && done.code !== made.code
@@ -571,27 +604,30 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
           </div>
         </div>
       )}
-      <section className="mk-card" aria-label="Cases">
-        <h3 className="mk-h3">4. Cases: what your {step.script ? 'script' : 'trigger'} must do</h3>
+      <section className="mk-card" aria-label="Cases" data-stage={3} data-main="" tabIndex={-1}>
+        <StageTag n={3} />
+        <h3 className="mk-h3">Cases: what your {step.script ? 'script' : 'trigger'} must do</h3>
         <p className="mk-muted tp-lead">Check makes the tables again for every case, runs its statement and compares the rows with the expected ones.</p>
         <ol className="tp-cases" data-testid="project-cases">
           {step.cases.map((c) => <CaseRow key={c.id} c={c} r={done?.results.find((r) => r.id === c.id)} stale={stale} />)}
         </ol>
       </section>
-      <section className="mk-card" aria-label="Your trigger">
-        <h3 className="mk-h3">5. Your {step.script ? 'script' : 'trigger'}</h3>
+      <section className="mk-card" aria-label="Your trigger" data-stage={5} tabIndex={-1}>
+        <StageTag n={5} />
+        <h3 className="mk-h3">Your {step.script ? 'script' : 'trigger'}</h3>
         {levelled && <LevelSwitch levels={levels} level={level} done={(l) => !!mine?.levels?.[l]?.done || (l === 'blank' && mine?.passed?.from === 'own' && !mine.passed.level)} disabled={running} onPick={pickLevel} />}
-        {level === 'see' && <AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} />}
+        {level === 'see' && <AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} />}
         {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
-          <LevelBoard key={level} level={level} code={board} answers={answers} work={work} empty={empty} onAnswers={(a) => patchLevel(level, { answers: a })}
+          <LevelBoard key={level} level={level} code={board} blocks={lesson.blocks} answers={answers} work={work} empty={empty} onAnswers={(a) => patchLevel(level, { answers: a })}
             onHint={(k, n) => patchLevel(level, { hints: { ...work?.hints, [k]: n } })} onCheck={() => void check()} />
         )}
+        {level === 'blank' && !!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}
         {level === 'blank' && <BookContext.Provider value={editor}>
           <CellEditor key={epoch} value={text} label={`Your trigger ${step.trigger}`} minLines={11} onChange={(v) => { setText(v); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} />
         </BookContext.Provider>}
         <div className="mk-row tp-actions">
           {/* Check keeps its place while it runs: the second click of a double click must not land on Stop */}
-          <button type="button" className="mk-btn primary" disabled={running} onClick={() => void check()} title="Ctrl+Enter" data-testid="project-check"><Check size={15} aria-hidden="true" /> Check</button>
+          <button type="button" className="mk-btn primary" disabled={running} onClick={() => void check()} title="Ctrl+Enter" data-testid="project-check" data-stage={6}><Check size={15} aria-hidden="true" /> Check</button>
           {running && <button type="button" className="mk-btn" onClick={stopProject} data-testid="project-stop"><Square size={13} aria-hidden="true" /> Stop</button>}
           {level === 'blank' && (hints < 3 ? (
             <button type="button" className="mk-btn" onClick={() => patch(step.id, { hints: hints + 1 })} data-testid="project-hint"><Lightbulb size={14} aria-hidden="true" /> Hint {hints + 1} of 3</button>
@@ -620,11 +656,11 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
         {level === 'blank' && mine?.solutionSeen && (
           <div data-testid="project-solution">
             <h4 className="tp-h4">Solution</h4>
-            <AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} />
+            <AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} />
             <div className="mk-row"><button type="button" className="mk-btn" onClick={() => replace(ownSolution(step), true)}>Put it in the editor</button><span className="mk-muted">Your file will say that this code is the solution.</span></div>
           </div>
         )}
-        <div aria-live="polite" data-testid="project-verdict">
+        <div aria-live="polite" data-testid="project-verdict" data-stage={6}>
           {checked.status === 'stopped' && <p className="mk-note">Stopped. Nothing was changed.</p>}
           {checked.status === 'problem' && (
             <div className="tp-problem" data-testid="project-problem" data-kind={checked.problem.kind}><b>{checked.problem.title}</b><p>{checked.problem.text}</p></div>
@@ -703,7 +739,8 @@ function YourFile() {
   const left = notExported(steps, progress)
   const none = left.length === steps.filter((s) => !s.read).length
   return (
-    <section className="mk-card" data-testid="project-file">
+    <section className="mk-card" data-testid="project-file" data-stage={7} tabIndex={-1}>
+      <StageTag n={7} />
       <h3 className="mk-h3">Your file</h3>
       {sections.length === 0 ? (
         <p className="mk-muted">When all cases pass, your trigger goes into one .sql file, which grows from step to step.</p>

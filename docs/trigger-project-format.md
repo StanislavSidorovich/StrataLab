@@ -111,6 +111,14 @@ A step with one level (River Kayaks) shows no switch. Without `gaps` a step open
 
 Hints of a blank: `means`, the first letters, the answer; a line has its note already, so it starts with the first letters. With at most one answer opened the page offers the next level. The file keeps the code of the highest level passed (on one level the latest); after See it is the solution, the page says so, and the step is not finished yet. Answers are kept under `line:text`, so an updated file drops only the blanks that changed.
 
+### The parts of the code (`blocks`)
+
+`blocks: [{ from, to, question, why }]`, lines of the step's own solution, in order, without overlaps (not every line has to be in one). `question` is what this part answers ("Which rows came in?", "What do we save?"), `why` is one sentence. See, Tiles, Type and Lines show it above the first line of the part; Blank has them behind "Show the plan", which is not counted as a hint. So write them without code: the plan must not give the answer.
+
+### The map of stages
+
+"How a database rule is built" (`src/core/projectStages.ts`, `src/ui/project/Stages.tsx`): read the rule, find the place, list the cases, choose the tool, write it, check, export. It is the same on every step of every project, and a file adds nothing to it. The cards belong to stages by `data-stage`; pressing a stage goes to its card, and the current one follows the card the student works in. A step that is only read says its stage in `read.stage` (1 to 7, default 1); on the first step, when it is one of these, the whole map is open.
+
 ### Export SQL
 
 `src/core/sqlExport.ts`. From any level: `USE`, then every object once (its last version that passed a Check) in the order of the steps, `GO` after each. No tables, no rows, no words of Lab, no comments (`Keep comments` leaves the student's). `CREATE TRIGGER` becomes `CREATE OR ALTER TRIGGER`, so the file runs again and again; a script step has to be repeatable by itself (`DROP TABLE IF EXISTS` first). Ready code of "Start from here" was never checked, so it stays out, and the page lists what is missing. "Download .sql with tables" is the study file, with the levels in its notes.

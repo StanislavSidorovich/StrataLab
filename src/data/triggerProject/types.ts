@@ -56,6 +56,8 @@ export interface Question {
 
 /** The page of a step without code. Done when every question has an answer. */
 export interface ReadStep {
+  /** the stage of the map this step is about, 1 to 7 (src/core/projectStages.ts); left out: 1 */
+  stage?: number
   blocks: ReadBlock[]
   quiz: Question[]
 }
@@ -84,6 +86,14 @@ export interface ProjectGap {
   means: string
   /** extra tiles that do not belong anywhere */
   decoys?: string[]
+}
+
+/** A part of the step's own solution: lines `from` to `to` (from 1), the question they answer and why the part is needed. */
+export interface CodeBlock {
+  from: number
+  to: number
+  question: string
+  why: string
 }
 
 export interface TriggerProject {
@@ -150,6 +160,8 @@ export interface StepLesson {
   where?: string
   /** blanks for the levels Tiles and Type (src/core/projectLevels.ts); with them Blank starts from an empty editor */
   gaps?: ProjectGap[]
+  /** the parts of the solution, in order: shown above their lines, and on Blank as a plan to open */
+  blocks?: CodeBlock[]
   /** questions of an oral defence with a sample answer, for after the step is passed; never graded */
   defence?: { question: string; answer: string }[]
 }

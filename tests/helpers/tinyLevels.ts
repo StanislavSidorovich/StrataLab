@@ -23,6 +23,7 @@ export function tinyLevels() {
         {
           id: 'map-0', title: 'The bike stand', rule: 'Two tables, one rule.', tables: [],
           read: {
+            stage: 2,
             blocks: [
               { title: 'The tables', text: ['A loan points at a `bike`.'], schema: [{ name: 'loans', columns: [{ name: 'loan_id', key: 'PK' }, { name: 'bike_id', key: 'FK', note: '→ bikes' }] }, { name: 'bikes', columns: [{ name: 'bike_id', key: 'PK' }] }] },
               { title: 'The rows', table: { columns: ['bike_id', 'broken'], rows: [['1', '0'], ['2', null]] }, after: ['Bike 2 is broken.'] },
@@ -47,6 +48,11 @@ export function tinyLevels() {
           { line: 6, text: 'inserted', level: 'tiles', means: 'The new rows.', decoys: ['deleted'] },
           { line: 7, text: 'b.broken = 0', level: 'tiles', means: 'The bike works.' },
           { line: 4, text: 'INSERT INTO', level: 'type', means: 'The command that saves rows.' },
+        ],
+        blocks: [
+          { from: 1, to: 3, question: 'When does the code run?', why: 'The name, the table and the event.' },
+          { from: 4, to: 5, question: 'What do we save?', why: 'The same columns the person sent.' },
+          { from: 6, to: 7, question: 'Which rows are good?', why: 'The new rows, compared with `bikes`.' },
         ],
         defence: [{ question: 'Why `INSTEAD OF`?', answer: 'Only the good rows are written.' }],
       },

@@ -2,7 +2,7 @@
 // opened on the project page (`#project=file`). Nothing of it is in Lab's code or goes to a server. Checked when read: every
 // problem at once, and nothing opens when there is any. Pure.
 import type { ProjectStep, StepLesson, TriggerProject } from '../data/triggerProject/types'
-import { gapProblems } from './projectLevels'
+import { blockProblems, gapProblems } from './projectLevels'
 import { STEP_ID_RE } from './triggerProject'
 
 export const PROJECT_FORMAT = 'quaera-trigger-project'
@@ -51,10 +51,12 @@ const object = (shape: Record<string, Check>): Check => (v, at, say) => {
 const words: Check = (v, at, say) => void ((Array.isArray(v) && v.length === 2 && v.every((w) => typeof w === 'string')) || say(`${at} should be two texts.`))
 
 const count: Check = (v, at, say) => void (Number.isInteger(v) || say(`${at} should be a whole number.`))
+const stage: Check = (v, at, say) => void ((Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 7) || say(`${at} should be a stage of the map, 1 to 7.`))
 const quiz = (min: number) => list(object({ question: full, options: list(object({ text: full, right: flag, why: full }), 2, 6) }), min, 12)
 const row: Check = (v, at, say) => void ((Array.isArray(v) && v.every((c) => c === null || typeof c === 'string')) || say(`${at} should be a list of texts (null for NULL).`))
 
 const readPage = object({
+  stage: optional(stage),
   blocks: list(
     object({
       title: full,
@@ -103,6 +105,7 @@ const lesson = object({
   solutionNotes: optional(notes),
   where: optional(text),
   gaps: optional(list(object({ line: count, text: full, level: full, means: full, decoys: optional(list(full, 0, 6)) }), 0, 40)),
+  blocks: optional(list(object({ from: count, to: count, question: full, why: full }), 0, 12)),
   defence: optional(list(object({ question: full, answer: full }), 0, 12)),
 })
 
@@ -168,7 +171,7 @@ export function readProjectFile(source: string): ProjectRead {
       if (!s) say(`lessons.${k}: there is no step with this id.`)
       else if (s.read) say(`lessons.${k}: this step is only read, it has no lesson.`)
       else if (!s.wrong.some((w) => w.id === l!.mistake.wrong)) say(`lessons.${k}.mistake.wrong: the step has no wrong answer "${l!.mistake.wrong}".`)
-      if (s && !s.read) for (const problem of gapProblems(s, l!.gaps ?? [])) say(`lessons.${k}.${problem}`)
+      if (s && !s.read) for (const problem of [...gapProblems(s, l!.gaps ?? []), ...blockProblems(s, l!.blocks ?? [])]) say(`lessons.${k}.${problem}`)
       l!.quiz?.forEach((q, i) => {
         if (!q.options.some((o) => o.right)) say(`lessons.${k}.quiz[${i + 1}] has no right option.`)
       })

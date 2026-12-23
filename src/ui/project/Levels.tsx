@@ -1,9 +1,11 @@
 // The levels of a step ("How much is on you", src/core/projectLevels.ts): the switch, and the work of Tiles, Type and Lines. See is
 // the annotated solution and Blank the editor, both in ProjectPage.tsx. Everything typed is kept per level as it is typed.
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useRef, useState, type KeyboardEvent } from 'react'
 import { Check, Lightbulb } from 'lucide-react'
 import { bankOf, blanksOf, hintsFor, LEVEL_NAME, LEVEL_WHAT, levelDots, levelNumber, tilesOf, type Blank, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
+import type { CodeBlock } from '../../data/triggerProject/types'
 import { Prose } from '../Prose'
+import { BlockHead } from './Stages'
 
 export function LevelSwitch({ levels, level, done, disabled, onPick }: { levels: Level[]; level: Level; done: (l: Level) => boolean; disabled: boolean; onPick: (l: Level) => void }) {
   return (
@@ -44,6 +46,8 @@ function Hints({ blank, open, label, onOpen }: { blank: Blank; open: number; lab
 interface BoardProps {
   level: 'tiles' | 'type' | 'lines'
   code: CodeLine[]
+  /** the parts of the code, each above its first line */
+  blocks?: CodeBlock[]
   answers: Record<string, string>
   work: LevelWork | undefined
   /** keys of the blanks a Check found empty */
@@ -54,7 +58,7 @@ interface BoardProps {
 }
 
 /** The code of a level with its blanks, the tiles, and the hints of every blank. */
-export function LevelBoard({ level, code, answers, work, empty, onAnswers, onHint, onCheck }: BoardProps) {
+export function LevelBoard({ level, code, blocks, answers, work, empty, onAnswers, onHint, onCheck }: BoardProps) {
   const blanks = blanksOf(code)
   const tiles = level === 'tiles' ? tilesOf(blanks) : []
   const inBank = bankOf(tiles, blanks, answers)
@@ -78,6 +82,10 @@ export function LevelBoard({ level, code, answers, work, empty, onAnswers, onHin
     delete next[key]
     onAnswers(next)
     setHeld(null)
+  }
+  const head = (line: number) => {
+    const b = blocks?.find((x) => x.from === line)
+    return b && <BlockHead block={b} />
   }
   const field = (n: number) => box.current?.querySelector<HTMLElement>(`[data-blank="${n}"]`)
   const keys = (e: KeyboardEvent, n: number) => {
@@ -126,17 +134,20 @@ export function LevelBoard({ level, code, answers, work, empty, onAnswers, onHin
         <p className="mk-muted tp-lead">Enter goes to the next line, Shift+Enter adds a row to this one. To leave a line out on purpose, write <code className="mono">--</code>.</p>
         {code.map((l) => {
           const p = l.pieces.find((x): x is { blank: Blank } => 'blank' in x)
-          if (!p) return <div key={l.line} className="tp-line tp-line-given mono">{l.pieces.map((x) => ('text' in x ? x.text : '')).join('') || '\u00a0'}</div>
+          if (!p) return <Fragment key={l.line}>{head(l.line)}<div className="tp-line tp-line-given mono">{l.pieces.map((x) => ('text' in x ? x.text : '')).join('') || '\u00a0'}</div></Fragment>
           const b = p.blank
           const value = answers[b.key] ?? ''
           const bad = empty.includes(b.key) && !value.trim()
           return (
-            <div key={l.line} className="tp-line">
+            <Fragment key={l.line}>
+            {head(l.line)}
+            <div className="tp-line">
               <label htmlFor={`tp-line-${b.n}`}><span className="tp-slot-n">{b.n}</span> <span><Prose text={l.note!} /></span></label>
               <textarea id={`tp-line-${b.n}`} className="mono" {...typing} rows={Math.max(1, value.split('\n').length)} data-blank={b.n} data-empty={bad || undefined} aria-invalid={bad || undefined} value={value} placeholder={shadow(b)}
                 onChange={(e) => set(b.key, e.target.value)} onKeyDown={(e) => keys(e, b.n)} />
               <Hints blank={b} open={opened(b)} label={`Line ${b.n}`} onOpen={() => onHint(b.key, opened(b) + 1)} />
             </div>
+            </Fragment>
           )
         })}
       </div>
@@ -146,10 +157,13 @@ export function LevelBoard({ level, code, answers, work, empty, onAnswers, onHin
     <div ref={box} data-testid="level-board">
       <div className="tp-code mono" role="group" aria-label="The code with blanks">
         {code.map((l) => (
-          <div key={l.line} className="tp-code-line">
+          <Fragment key={l.line}>
+          {head(l.line)}
+          <div className="tp-code-line">
             <span className="tp-code-n" aria-hidden="true">{l.line}</span>
             <span className="tp-code-t">{l.pieces.map((p, i) => ('blank' in p ? <span key={i}>{slot(p.blank)}</span> : <span key={i}>{p.text}</span>))}</span>
           </div>
+          </Fragment>
         ))}
       </div>
       {level === 'tiles' && (

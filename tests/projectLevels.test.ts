@@ -2,6 +2,7 @@
 // says about blanks and read steps; what a passed level does to the student's file.
 import { describe, expect, it } from 'vitest'
 import { assemble, bankOf, blanksOf, cleanAnswer, ghost, hintCount, hintsFor, knownAnswers, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf } from '../src/core/projectLevels'
+import { openingStage, STAGES } from '../src/core/projectStages'
 import { readProjectFile } from '../src/core/projectFile'
 import { fileSections, missingBefore, passStep, projectFile, readProgress, startFromHere, stepDone, type Progress } from '../src/core/triggerProject'
 import { KAYAKS } from '../src/data/triggerProject/kayaks'
@@ -154,5 +155,33 @@ describe('progress and the file', () => {
     expect(readProgress(JSON.stringify({ 'loan-1': good }), ['loan-1'])).toEqual({ 'loan-1': good })
     const bad = { level: 'top', levels: { type: { answers: { a: 1, b: 'y' }, hints: 'no' }, lines: 3, other: {} }, defence: [1], passed: { code: 'c', from: 'own', level: 'x' } }
     expect(readProgress(JSON.stringify({ 'loan-1': bad }), ['loan-1'])).toEqual({ 'loan-1': { levels: { type: { answers: { b: 'y' }, hints: {} } }, passed: { code: 'c', from: 'own' } } })
+  })
+})
+
+describe('the map and the parts of the code', () => {
+  const errors = (change: (p: ReturnType<typeof tinyLevels>) => void) => {
+    const p = tinyLevels()
+    change(p)
+    const r = readProjectFile(JSON.stringify(p))
+    return r.ok ? [] : r.errors
+  }
+  it('have seven stages, and a step opens where the work stands', () => {
+    expect(STAGES.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7])
+    expect([openingStage(false, false), openingStage(false, true), openingStage(true, true)]).toEqual([1, 5, 7])
+    expect(map.read!.stage).toBe(2)
+  })
+  it('refuses a stage that is not on the map', () => {
+    for (const stage of [0, 8, 1.5]) expect(errors((p) => void (p.project.steps[0] = { ...p.project.steps[0], read: { ...map.read!, stage } } as never))).toEqual(['project.steps[1].read.stage should be a stage of the map, 1 to 7.'])
+  })
+  it('keeps the parts, and names a part outside the code, backwards or over another one', () => {
+    expect(lesson.blocks).toHaveLength(3)
+    const part = (from: number, to: number) => ({ from, to, question: 'q', why: 'w' })
+    const said = (...blocks: ReturnType<typeof part>[]) => errors((p) => void (p.lessons['loan-1'].blocks = blocks))
+    expect(said()).toEqual([])
+    expect(said(part(0, 2))).toEqual(['lessons.loan-1.blocks[1] is lines 0 to 2: the solution has lines 1 to 8.'])
+    expect(said(part(7, 9))).toHaveLength(1)
+    expect(said(part(3, 2))).toHaveLength(1)
+    expect(said(part(1, 3), part(3, 4))).toEqual(['lessons.loan-1.blocks[2] starts at line 3, but the part before it ends at line 3.'])
+    expect(said({ ...part(1, 2), why: '' })).toEqual(['lessons.loan-1.blocks[1].why is missing: it should be text.'])
   })
 })

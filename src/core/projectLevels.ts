@@ -1,6 +1,6 @@
 // "How much is on you": the five levels of a step of a trigger project, from code to read to an empty editor. Every level ends in
 // one text of code, which Check runs against the same cases: an answer is never compared with the reference. Pure, no React.
-import type { ProjectGap, ProjectStep, StepLesson } from '../data/triggerProject/types'
+import type { CodeBlock, ProjectGap, ProjectStep, StepLesson } from '../data/triggerProject/types'
 import { codeLines, notesOf } from './annotated'
 
 export const LEVELS = ['see', 'tiles', 'type', 'lines', 'blank'] as const
@@ -51,6 +51,19 @@ export function gapProblems(step: ProjectStep, gaps: readonly ProjectGap[]): str
     const before = taken.get(g.line) ?? []
     if (before.some(([a, b]) => from < b && a < to)) say(`"${g.text}" overlaps another gap of line ${g.line}.`)
     taken.set(g.line, [...before, [from, to]])
+  })
+  return out
+}
+
+/** What is wrong with the parts of a step's code: they lie inside it, in order, and do not overlap. */
+export function blockProblems(step: ProjectStep, blocks: readonly CodeBlock[]): string[] {
+  const lines = own(step).split('\n').length
+  const out: string[] = []
+  let last = 0
+  blocks.forEach((b, i) => {
+    if (b.from < 1 || b.to > lines || b.from > b.to) out.push(`blocks[${i + 1}] is lines ${b.from} to ${b.to}: the solution has lines 1 to ${lines}.`)
+    else if (b.from <= last) out.push(`blocks[${i + 1}] starts at line ${b.from}, but the part before it ends at line ${last}.`)
+    last = Math.max(last, b.to)
   })
   return out
 }

@@ -87,6 +87,7 @@ test('step 1: empty, blanks, a syntax error, ROLLBACK, the right answer, reload,
 
   await page.reload()
   await expect(page.getByTestId('project-steps').locator('[data-done="own"]')).toHaveCount(1)
+  await page.getByTestId('stage-5').click() // the editor is made when it comes near the screen
   await expect(page.getByTestId('project-page').locator('.cm-content')).toContainText('my own comment')
   await expect(page.getByTestId('project-file')).toContainText('trg_rentals_insert')
 
