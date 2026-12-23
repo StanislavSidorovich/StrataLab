@@ -111,7 +111,7 @@ function OpenButton({ primary = false }: { primary?: boolean }) {
     <>
       <input ref={input} type="file" accept=".json,application/json" hidden data-testid="project-file-input"
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void take(f) }} />
-      <button type="button" className={`mk-btn${primary ? ' primary' : ''}`} onClick={() => input.current?.click()} data-testid="project-open"
+      <button type="button" className={`mk-btn${primary ? ' primary' : ''} tp-open`} onClick={() => input.current?.click()} data-testid="project-open" aria-label="Open project file…"
         title="A .project.json file of your own. It is read in this browser and not uploaded."><FolderOpen size={15} aria-hidden="true" /> <span>Open project file…</span></button>
     </>
   )
@@ -134,7 +134,7 @@ function CodeThemeButton() {
   const Icon = theme === 'dark' ? Moon : Sun
   return (
     // the second click of a double click would put it back
-    <button type="button" className="mk-btn" onClick={(e) => e.detail < 2 && toggle()} data-testid="code-theme" title={`Show the code ${theme === 'dark' ? 'light' : 'dark'}`}>
+    <button type="button" className="mk-btn" onClick={(e) => e.detail < 2 && toggle()} data-testid="code-theme" aria-label={`Code: ${theme === 'dark' ? 'Dark' : 'Light'}`} title={`Show the code ${theme === 'dark' ? 'light' : 'dark'}`}>
       <Icon size={15} aria-hidden="true" /> <span>Code: {theme === 'dark' ? 'Dark' : 'Light'}</span>
     </button>
   )

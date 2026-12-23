@@ -479,3 +479,14 @@ test('a diagram: an arrow per reference, beside the boxes and never over their t
   }
   done()
 })
+
+test('the header with "Code: …" keeps the close button on the line of the others', async ({ page }) => {
+  await open(page)
+  for (const [width, rows] of [[1920, 1], [1366, 1], [375, 2]] as const) {
+    await page.setViewportSize({ width, height: 800 })
+    await step(page, /A broken bike stays/)
+    const tops = await page.locator('.tp-root .mk-top > :is(button, a)').evaluateAll((l) => new Set(l.filter((e) => e.getClientRects().length).map((e) => Math.round((e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2) / 10))).size)
+    expect(tops, `${width}`).toBeLessThanOrEqual(rows)
+    await expect(page.getByRole('button', { name: /^Code: (Light|Dark)$/ })).toBeVisible()
+  }
+})

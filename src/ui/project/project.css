@@ -6,6 +6,9 @@
 .tp-download { margin-left: auto; }
 .tp-problem ul { margin: 4px 0; padding-left: 20px; list-style: disc; }
 .tp-root .tp-close { margin-left: 0; }
+/* the header stays on one line beside "Code: …" on a laptop, and on two on a phone */
+@media (max-width: 1500px) { .tp-root .mk-title .mk-muted { display: none; } }
+@media (max-width: 640px) { .tp-root .mk-top :is([data-testid='code-theme'], .tp-open) span { display: none; } }
 .tp-intro { max-width: 60rem; }
 .tp-h { font-size: 20px; font-weight: 700; line-height: 1.3; margin: 10px 0; }
 .tp-h .mk-muted { font-weight: 500; margin-right: 6px; }
@@ -84,6 +87,11 @@
 .tp-rest { display: grid; gap: 12px; }
 .tp-desk > * { min-width: 0; }
 .tp-side-tables .tp-h4 { margin-top: 0; }
+/* beside the code the columns come first, and a long description cannot push them out of sight */
+.tp-side-tables .tp-tables > div { display: block; }
+.tp-side-tables .tp-tables dd { display: flex; flex-direction: column-reverse; }
+.tp-side-tables .tp-tables dd br { display: none; }
+.tp-side-tables .tp-tables dd .mk-muted { color: var(--text); }
 @media (min-width: 1001px) {
   .tp-desk:not([data-desk='see']) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(17rem, 30%, 27rem); grid-template-rows: auto auto 1fr; grid-template-areas: 'main side' 'actions side' 'foot side'; column-gap: 14px; }
   .tp-desk-main { grid-area: main; }
