@@ -1,5 +1,5 @@
 // "How much is on you" on the project page (src/ui/project/Levels.tsx), on the invented bike stand: a read step, all five levels of
-// one trigger with hints, another right answer, a reload, the file of one's own code, keyboard, no storage, 375 px, light and dark.
+// one trigger with hints, another right answer, a reload, the clean export, keyboard, no storage, 375 px, light and dark.
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { LEVEL_TRIGGER, tinyLevels } from '../tests/helpers/tinyLevels'
@@ -23,7 +23,7 @@ function watchErrors(page: Page) {
   return () => expect(errors, 'console errors and page errors').toEqual([])
 }
 
-test('a read step, then the five levels of one trigger, a reload, the file of one\'s own code', async ({ page }) => {
+test('a read step, then the five levels of one trigger, a reload, the export', async ({ page }) => {
   const done = watchErrors(page)
   await page.setViewportSize({ width: 1500, height: 900 })
   await open(page)
@@ -36,15 +36,19 @@ test('a read step, then the five levels of one trigger, a reload, the file of on
   await page.getByRole('radio', { name: 'bike 2' }).check()
   await expect(page.getByTestId('read-status')).toContainText('done')
   await expect(page.getByTestId('project-steps').locator('[data-done="read"]')).toHaveCount(1)
-  await expect(page.getByTestId('project-download')).toContainText('0 of 2 rules')
+  await expect(page.getByTestId('project-export-open')).toContainText('0 of 2 rules')
+  await expect(page.getByTestId('project-export')).toBeDisabled()
+  await expect(page.getByTestId('export-left')).toContainText('step 2 trg_loans_insert, step 3 docks_rules')
   await page.getByRole('link', { name: 'Next: A broken bike stays' }).click()
 
-  // ---- See: reading, nothing in the file ----
+  // ---- See: reading; the export takes it and the page says whose code it is ----
   await expect(page.getByTestId('level-see')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByTestId('annotated-code').last()).toContainText('Only bikes that are not broken.')
   await check(page)
   await passed(page)
-  await expect(page.getByTestId('project-file')).toContainText('When all cases pass')
+  await expect(page.getByTestId('project-file')).toContainText('the solution, level See')
+  await expect(page.getByTestId('project-steps').locator('[data-done]')).toHaveCount(1) // reading does not finish the step
+  await expect(page.getByTestId('export-left')).not.toContainText('trg_loans_insert')
   await expect(page.getByTestId('project-why')).toHaveCount(0)
   await page.getByRole('button', { name: 'Next level: Tiles' }).click()
 
@@ -77,8 +81,6 @@ test('a read step, then the five levels of one trigger, a reload, the file of on
   await expect(page.getByTestId('level-hints')).toHaveText('Answers opened: 2 of 3. Other hints: 4.')
   await expect(page.getByTestId('level-advice')).toContainText('Tiles once more')
   await expect(page.getByTestId('project-file')).toContainText('level Tiles')
-  await expect(page.getByTestId('project-mine')).toContainText('Not there yet: step 2 trg_loans_insert, step 3 docks_rules')
-  await expect(page.getByTestId('project-mine-download')).toBeDisabled()
 
   // ---- Type: by keyboard, other case and spaces ----
   await page.getByTestId('level-type').click()
@@ -135,15 +137,19 @@ test('a read step, then the five levels of one trigger, a reload, the file of on
   await page.getByTestId('project-levels').getByTestId('level-tiles').click()
   await check(page)
   await passed(page)
-  const dl = page.waitForEvent('download')
-  await page.getByTestId('project-mine-download').click()
-  const file = await dl
-  expect(file.suggestedFilename()).toBe('bike_stand_my_triggers.sql')
-  await file.saveAs(`${OUT}/my_triggers.sql`)
-  const text = readFileSync(`${OUT}/my_triggers.sql`, 'utf8')
-  expect(text).toContain('BEGIN -- mine')
-  expect(text).toContain('-- Not in this file yet: docks_rules')
-  expect(text).not.toContain('CREATE TABLE')
+  const save = async (what: string) => {
+    const dl = page.waitForEvent('download')
+    await page.getByTestId(what).click()
+    const file = await dl
+    await file.saveAs(`${OUT}/export.sql`)
+    return [file.suggestedFilename(), readFileSync(`${OUT}/export.sql`, 'utf8')]
+  }
+  expect(await save('project-export')).toEqual(['bike_stand_export.sql', `USE bike_stand;\nGO\n\n${LEVEL_TRIGGER}\nGO\n`])
+  await page.getByRole('checkbox', { name: 'Keep comments' }).check()
+  expect((await save('project-export'))[1]).toContain('BEGIN -- mine')
+  expect((await save('project-study'))[1]).toContain('CREATE TABLE bikes')
+  await page.getByTestId('project-export-open').click()
+  await expect(page.getByTestId('project-export')).toBeFocused()
 
   // ---- the defence: the sample answer waits for one's own ----
   const defence = page.getByTestId('project-defence')
@@ -174,7 +180,7 @@ test('the solution on Blank is not one\'s own code until it is written again', a
   await page.getByRole('button', { name: 'Put it in the editor' }).click()
   await check(page)
   await expect(page.getByTestId('project-passed')).toContainText('this code is the solution')
-  await expect(page.getByTestId('project-mine-download')).toBeDisabled()
+  await expect(page.getByTestId('project-file')).toContainText('the solution, level Blank')
   page.once('dialog', (d) => void d.accept())
   await page.getByTestId('project-again').click()
   await expect(page.getByTestId('project-solution')).toHaveCount(0)
@@ -183,7 +189,7 @@ test('the solution on Blank is not one\'s own code until it is written again', a
   await page.keyboard.press('Escape')
   await check(page)
   await passed(page)
-  await expect(page.getByTestId('project-mine-download')).toBeEnabled()
+  await expect(page.getByTestId('project-file')).toContainText('your code, level Blank')
 })
 
 test('without localStorage the levels work until the page is closed', async ({ page }) => {

@@ -110,6 +110,7 @@ const project = object({
   id,
   title: full,
   database: name,
+  exportDatabase: optional(name),
   intro: text,
   setup: full,
   tables: list(object({ name, columns: full, about: text }), 1, 40),

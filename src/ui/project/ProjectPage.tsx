@@ -4,8 +4,9 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { MSSQL, sql } from '@codemirror/lang-sql'
 import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Play, RotateCcw, Square, X } from 'lucide-react'
-import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownFile, ownFileName, ownSections, ownSolution, passStep, projectFile, projectFileName, projectFromHash, projectHash, startFromHere, startText, stepDone, stepTable, type CaseResult, type DraftProblem } from '../../core/triggerProject'
+import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, projectHash, startFromHere, startText, stepDone, stepTable, type CaseResult, type DraftProblem } from '../../core/triggerProject'
 import { assemble, blanksOf, hintCount, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type Level, type LevelWork } from '../../core/projectLevels'
+import { exportName, exportSql, notExported } from '../../core/sqlExport'
 import { fileProgressKey, type ProjectBundle } from '../../core/projectFile'
 import { KAYAKS } from '../../data/triggerProject/kayaks'
 import { KAYAK_LESSONS } from '../../data/triggerProject/lessons'
@@ -168,7 +169,7 @@ function Project({ asked }: { asked: string | null }) {
       <header className="mk-top">
         <Brand />
         <h1 className="mk-title">{title} <span className="mk-muted">T-SQL triggers, step by step</span></h1>
-        <FileButton />
+        {route === 'file' ? <ExportButton /> : <FileButton />}
         <OpenButton />
         {route === 'file' && <button type="button" className="mk-btn" onClick={forgetProjectFile} data-testid="project-forget" title="Forget this file. Your progress stays for the next time you open it.">Close this project</button>}
         <CloseButton />
@@ -184,7 +185,7 @@ function Project({ asked }: { asked: string | null }) {
               const passed = progress[s.id]?.passed
               const ready = !!lessons[s.id] || !!s.read
               const done = stepDone(s, progress[s.id])
-              const level = passed?.from === 'own' && passed.level !== 'blank' ? passed.level : undefined
+              const level = passed?.level !== 'blank' ? passed?.level : undefined
               return (
                 <li key={s.id}>
                   <a className="tp-step" href={projectHash(route, s.id)} aria-current={s === step ? 'step' : undefined} data-done={done ? passed?.from ?? 'read' : undefined} data-soon={!ready || undefined}>
@@ -220,6 +221,7 @@ function Reading({ step, read }: { step: ProjectStep; read: ReadStep }) {
         <p role="status" data-testid="read-status">{left ? `This step is done when every question has an answer: ${left} to go.` : <b>This step is done.</b>}</p>
         {!left && <NextStep step={step} />}
       </section>
+      <YourFile />
     </div>
   )
 }
@@ -238,6 +240,21 @@ function Soon({ step }: { step: ProjectStep }) {
 
 function save({ project, useProject }: Open) {
   download(projectFile(project, useProject.getState().progress), projectFileName(project), 'application/sql;charset=utf-8')
+}
+
+/** On a project of one's own the header leads to the export: the card says what is not in it yet. */
+function ExportButton() {
+  const { steps, useProject } = useOpen()
+  const code = steps.filter((s) => !s.read).length
+  const left = useProject((s) => notExported(steps, s.progress).length)
+  return (
+    <button type="button" className="mk-btn tp-download" data-testid="project-export-open" onClick={() => {
+      document.querySelector('[data-testid="project-file"]')?.scrollIntoView({ block: 'center' })
+      document.querySelector<HTMLElement>('[data-testid="project-export"]')?.focus({ preventScroll: true })
+    }}>
+      <Download size={15} aria-hidden="true" /> <span>Export SQL</span> <span className="mk-muted tp-count">{code - left} of {code} rules</span>
+    </button>
+  )
 }
 
 function FileButton() {
@@ -445,7 +462,7 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const levels = useMemo(() => levelsOf(step, lesson), [step, lesson])
   const levelled = levels.length > 1
   // someone who has already worked in the editor finds the editor; a step with blanks starts with reading
-  const level: Level = mine?.level && levels.includes(mine.level) ? mine.level : !lesson.gaps?.length || mine?.draft !== undefined || mine?.passed ? 'blank' : levels[0]
+  const level: Level = mine?.level && levels.includes(mine.level) ? mine.level : !lesson.gaps?.length || mine?.draft !== undefined || (mine?.passed && !mine.passed.level) ? 'blank' : levels[0]
   const skeleton = lesson.gaps?.length ? '' : lesson.start
   const [text, setText] = useState(() => startText(steps, progress, step, skeleton))
   // the editor keeps its own text: a new `epoch` makes it again when the text comes from elsewhere
@@ -645,8 +662,8 @@ function Work({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
           </details>
         )}
       </section>
-      {mine?.passed && <After step={step} lesson={lesson} />}
-      {mine?.passed && !!lesson.defence?.length && <Defence questions={lesson.defence} kept={mine.defence} onChange={(defence) => patch(step.id, { defence })} />}
+      {mine?.passed && stepDone(step, mine) && <After step={step} lesson={lesson} />}
+      {mine?.passed && stepDone(step, mine) && !!lesson.defence?.length && <Defence questions={lesson.defence} kept={mine.defence} onChange={(defence) => patch(step.id, { defence })} />}
       <YourFile />
     </div>
   )
@@ -679,11 +696,12 @@ const FROM = { own: 'your code', solution: 'the solution', given: 'ready code' }
 
 function YourFile() {
   const open = useOpen()
-  const { project, steps, lessons, useProject } = open
+  const { project, steps, useProject } = open
   const progress = useProject((s) => s.progress)
+  const [comments, setComments] = useState(false)
   const sections = fileSections(steps, progress)
-  const levelled = steps.some((s) => lessons[s.id] && levelsOf(s, lessons[s.id]!).length > 1)
-  const mine = ownSections(steps, progress)
+  const left = notExported(steps, progress)
+  const none = left.length === steps.filter((s) => !s.read).length
   return (
     <section className="mk-card" data-testid="project-file">
       <h3 className="mk-h3">Your file</h3>
@@ -691,19 +709,19 @@ function YourFile() {
         <p className="mk-muted">When all cases pass, your trigger goes into one .sql file, which grows from step to step.</p>
       ) : (
         <ul className="tp-file">
-          {sections.map((s) => <li key={s.trigger}><FileCode2 size={14} aria-hidden="true" /> <code className="mono">{s.trigger}</code> <span className="mk-muted">step {steps.indexOf(s.step) + 1}, {FROM[s.from]}{s.level && s.from === 'own' && <>, level {LEVEL_NAME[s.level]} <span aria-hidden="true">{levelDots(s.level)}</span></>}</span></li>)}
+          {sections.map((s) => <li key={s.trigger}><FileCode2 size={14} aria-hidden="true" /> <code className="mono">{s.trigger}</code> <span className="mk-muted">step {steps.indexOf(s.step) + 1}, {FROM[s.from]}{s.level && <>, level {LEVEL_NAME[s.level]} <span aria-hidden="true">{levelDots(s.level)}</span></>}</span></li>)}
         </ul>
       )}
+      {left.length > 0 && <p data-testid="export-left"><b>Not in the export yet:</b> {left.map((s, i) => <span key={s.id}>{i > 0 && ', '}step {steps.indexOf(s) + 1} <code className="mono">{s.trigger}</code></span>)}.</p>}
       <div className="mk-row">
-        <button type="button" className="mk-btn" onClick={() => save(open)}><Download size={15} aria-hidden="true" /> Download .sql</button>
-        <span className="mk-muted">Open it in SSMS and press F5. It makes its own database, <code className="mono">{project.database}</code>.</span>
+        <button type="button" className="mk-btn primary" disabled={none} onClick={() => download(exportSql(project, progress, comments), exportName(project), 'application/sql;charset=utf-8')} data-testid="project-export"><Download size={15} aria-hidden="true" /> Export SQL</button>
+        <label className="tp-keep"><input type="checkbox" checked={comments} onChange={(e) => setComments(e.target.checked)} /> Keep comments</label>
       </div>
-      {levelled && (
-        <div className="tp-mine" data-testid="project-mine">
-          <button type="button" className="mk-btn" disabled={!mine.own.length} onClick={() => download(ownFile(project, progress), ownFileName(project), 'application/sql;charset=utf-8')} data-testid="project-mine-download"><Download size={15} aria-hidden="true" /> Only my own code</button>
-          <p className="mk-muted">The triggers you wrote on Blank without the solution, and nothing else: no tables, no rows.{mine.missing.length > 0 && <> Not there yet: {mine.missing.map((s, i) => <span key={s.id}>{i > 0 && ', '}step {steps.indexOf(s) + 1} <code className="mono">{s.trigger}</code></span>)}.</>}</p>
-        </div>
-      )}
+      <p className="mk-muted tp-lead">Clean code for the database <code className="mono">{project.exportDatabase ?? project.database}</code>: the version of each object that passed Check, without tables and rows. It can be run again and again.</p>
+      <div className="mk-row tp-study">
+        <button type="button" className="mk-btn" onClick={() => save(open)} data-testid="project-study"><Download size={15} aria-hidden="true" /> Download .sql with tables</button>
+        <span className="mk-muted">To study: open it in SSMS and press F5. It makes its own database, <code className="mono">{project.database}</code>.</span>
+      </div>
     </section>
   )
 }

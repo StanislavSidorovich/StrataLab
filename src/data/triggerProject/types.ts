@@ -91,6 +91,8 @@ export interface TriggerProject {
   title: string
   /** the database the downloaded file makes */
   database: string
+  /** the database Export SQL names in its USE; left out: `database` (which the study file makes from scratch) */
+  exportDatabase?: string
   intro: string
   /** T-SQL that makes the tables and fills them */
   setup: string

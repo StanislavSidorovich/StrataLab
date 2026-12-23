@@ -172,25 +172,24 @@ export function readProgress(text: string | null, stepIds: readonly string[]): P
   return out
 }
 
-/** Is a step finished: its code passed, or every question of a read step answered. */
+/** Is a step finished: its code passed (reading it on See is not that), or every question of a read step answered. */
 export const stepDone = (step: ProjectStep, p: StepProgress | undefined): boolean =>
-  step.read ? step.read.quiz.every((q, i) => !!q.options[p?.quiz?.[i] ?? -1]) : !!p?.passed
+  step.read ? step.read.quiz.every((q, i) => !!q.options[p?.quiz?.[i] ?? -1]) : !!p?.passed && p.passed.level !== 'see'
 
 const rank = (level: Level | undefined) => LEVELS.indexOf(level ?? 'blank')
 
 /**
  * What a passed Check changes. The file keeps the code of the highest level passed: going back to Tiles for practice never takes
- * the code of an empty editor away. See is reading, so it puts nothing in the file.
+ * the code of an empty editor away. On See the code is the solution, and the page says so.
  */
 export function passStep(step: ProjectStep, p: StepProgress | undefined, code: string, level?: Level): Partial<StepProgress> {
   const out: Partial<StepProgress> = {}
   if (level) out.levels = { ...p?.levels, [level]: { ...p?.levels?.[level], done: true } }
-  if (level === 'see') return out
   const blank = !level || level === 'blank'
   if (blank) out.draft = p?.draft ?? code
   const kept = p?.passed
   if (!kept || kept.from === 'given' || rank(level) >= rank(kept.level))
-    out.passed = { code, from: blank ? passedFrom(step, code, p) : 'own', ...(level ? { level } : {}) }
+    out.passed = { code, from: level === 'see' ? 'solution' : blank ? passedFrom(step, code, p) : 'own', ...(level ? { level } : {}) }
   return out
 }
 
@@ -299,24 +298,3 @@ function wrap(text: string, width = 90): string[] {
 }
 
 export const projectFileName = (project: TriggerProject) => `${project.database}.sql`
-
-// ---- only what was written from an empty editor ----
-
-const isOwn = (p: StepProgress | undefined) => p?.passed?.from === 'own' && rank(p.passed.level) === rank('blank')
-
-/** The triggers written on Blank without the solution, and the steps that have none yet (of steps with the same trigger the last counts). */
-export function ownSections(steps: readonly ProjectStep[], progress: Progress): { own: ProjectStep[]; missing: ProjectStep[] } {
-  const last = steps.filter((s, i) => !s.read && !steps.slice(i + 1).some((x) => x.trigger === s.trigger))
-  return { own: last.filter((s) => isOwn(progress[s.id])), missing: last.filter((s) => !isOwn(progress[s.id])) }
-}
-
-/** The student's own triggers and nothing else: no tables, no notes of Lab. What is missing is said at the top. */
-export function ownFile(project: TriggerProject, progress: Progress): string {
-  const { own, missing } = ownSections(project.steps, progress)
-  return [
-    ...(missing.length ? [line(`Not in this file yet: ${missing.map((s) => s.trigger).join(', ')}`), ''] : []),
-    ...own.flatMap((s) => [progress[s.id]!.passed!.code.trim(), 'GO', '']),
-  ].join('\n')
-}
-
-export const ownFileName = (project: TriggerProject) => `${project.database}_my_triggers.sql`

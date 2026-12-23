@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { assemble, bankOf, blanksOf, cleanAnswer, ghost, hintCount, hintsFor, knownAnswers, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf } from '../src/core/projectLevels'
 import { readProjectFile } from '../src/core/projectFile'
-import { fileSections, missingBefore, ownFile, ownSections, passStep, projectFile, readProgress, startFromHere, stepDone, type Progress } from '../src/core/triggerProject'
+import { fileSections, missingBefore, passStep, projectFile, readProgress, startFromHere, stepDone, type Progress } from '../src/core/triggerProject'
 import { KAYAKS } from '../src/data/triggerProject/kayaks'
 import { KAYAK_LESSONS } from '../src/data/triggerProject/lessons'
 import type { Question } from '../src/data/triggerProject/types'
@@ -119,8 +119,11 @@ describe('the reader', () => {
 
 describe('progress and the file', () => {
   const own = (code: string, level?: 'tiles' | 'blank') => ({ passed: { code, from: 'own' as const, ...(level ? { level } : {}) } })
-  it('See puts nothing in the file; a lower level never takes a higher one away', () => {
-    expect(passStep(loan, undefined, 'x', 'see')).toEqual({ levels: { see: { done: true } } })
+  it('See gives the solution and does not finish the step; a lower level never takes a higher one away', () => {
+    const see = passStep(loan, undefined, 'x', 'see')
+    expect(see).toEqual({ levels: { see: { done: true } }, passed: { code: 'x', from: 'solution', level: 'see' } })
+    expect(stepDone(loan, see)).toBe(false)
+    expect(passStep(loan, see, 'T', 'tiles').passed?.code).toBe('T')
     const tiles = passStep(loan, undefined, 'T', 'tiles')
     expect(tiles.passed).toEqual({ code: 'T', from: 'own', level: 'tiles' })
     const blank = { ...tiles, ...passStep(loan, tiles, 'B', 'blank') }
@@ -141,13 +144,10 @@ describe('progress and the file', () => {
     expect(missingBefore(project.steps, {}, 'docks-2').map((s) => s.id)).toEqual(['loan-1'])
     expect(Object.keys(startFromHere(project.steps, {}, 'docks-2'))).toEqual(['loan-1'])
   })
-  it('says the level in the file; the file of one\'s own code holds only Blank', () => {
+  it('says the level in the study file', () => {
     const p: Progress = { 'loan-1': own('CREATE TRIGGER t', 'tiles'), 'docks-2': own('CREATE TABLE d', 'blank') }
     expect(projectFile(project, p)).toContain('(my own, level Tiles)')
     expect(fileSections(project.steps, p).map((s) => s.level)).toEqual(['tiles', 'blank'])
-    expect(ownSections(project.steps, p).missing.map((s) => s.id)).toEqual(['loan-1'])
-    expect(ownFile(project, p)).toBe('-- Not in this file yet: trg_loans_insert\n\nCREATE TABLE d\nGO\n')
-    expect(ownSections(project.steps, { 'loan-1': { passed: { code: 'x', from: 'solution', level: 'blank' } } }).own).toEqual([])
   })
   it('what was saved comes back, broken parts are left out', () => {
     const good = { level: 'type', levels: { type: { answers: { a: 'x' }, hints: { a: 2 }, done: true } }, defence: { q: { text: 'me', open: true } } }

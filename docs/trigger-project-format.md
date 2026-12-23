@@ -84,6 +84,7 @@ Optional fields, on top of the above:
 | lesson | `gaps[]` | blanks for the levels Tiles and Type, below |
 | lesson | `defence[]` | `question` and `answer` for an oral defence, shown after the step is passed; the sample answer opens once the student has written one |
 | step | `read` | a step without code, below |
+| project | `exportDatabase` | the database that Export SQL names in `USE`; default `database`. Give it when the real database has another name: the study file makes `database` and its tables from scratch, so it must never be the real one |
 | guess | `words` | two words in place of "Saved." / "Left out." |
 
 ### How much is on you: the levels of a step
@@ -108,7 +109,11 @@ A step with one level (River Kayaks) shows no switch. Without `gaps` a step open
 
 `line` counts from 1 in the step's own solution, and `text` must stand in that line exactly once (the reader checks). Good numbers: 3 to 5 gaps for Tiles with 2 or 3 extra tiles. An extra tile must make a case fail, so run it as a wrong answer. A note on Lines has to say enough to write the line from it: names, columns, brackets.
 
-Hints of a blank: `means`, the first letters, the answer; a line has its note already, so it starts with the first letters. With at most one answer opened the page offers the next level. The file keeps the code of the highest level passed; See puts nothing in it. "Only my own code" downloads what passed on Blank without the solution. Answers are kept under `line:text`, so an updated file drops only the blanks that changed.
+Hints of a blank: `means`, the first letters, the answer; a line has its note already, so it starts with the first letters. With at most one answer opened the page offers the next level. The file keeps the code of the highest level passed (on one level the latest); after See it is the solution, the page says so, and the step is not finished yet. Answers are kept under `line:text`, so an updated file drops only the blanks that changed.
+
+### Export SQL
+
+`src/core/sqlExport.ts`. From any level: `USE`, then every object once (its last version that passed a Check) in the order of the steps, `GO` after each. No tables, no rows, no words of Lab, no comments (`Keep comments` leaves the student's). `CREATE TRIGGER` becomes `CREATE OR ALTER TRIGGER`, so the file runs again and again; a script step has to be repeatable by itself (`DROP TABLE IF EXISTS` first). Ready code of "Start from here" was never checked, so it stays out, and the page lists what is missing. "Download .sql with tables" is the study file, with the levels in its notes.
 
 ### A step that is only read
 
