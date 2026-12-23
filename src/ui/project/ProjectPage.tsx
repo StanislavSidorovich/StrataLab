@@ -5,8 +5,9 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type D
 import { sql } from '@codemirror/lang-sql'
 import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, Square, X } from 'lucide-react'
 import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, projectHash, startFromHere, startText, stepDone, stepTable, type CaseResult, type DraftProblem } from '../../core/triggerProject'
-import { assemble, blanksOf, hintCount, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type Level, type LevelWork } from '../../core/projectLevels'
+import { assemble, blanksOf, hintCount, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import { exportName, exportSql, notExported } from '../../core/sqlExport'
+import { errorSpot } from '../../core/errorSpot'
 import { openingStage } from '../../core/projectStages'
 import { PROJECT_SQL } from '../../core/sqlColor'
 import { fileProgressKey, type ProjectBundle } from '../../core/projectFile'
@@ -429,6 +430,20 @@ function Tables({ step }: { step: ProjectStep }) {
   )
 }
 
+/** The line to look at, and on a level with blanks the blank in it. */
+function Spot({ code, message, board }: { code: string; message: string; board: CodeLine[] | null }) {
+  const spot = errorSpot(code, message)
+  if (!spot) return null
+  // on Tiles and Type every answer is one line, so the lines of the board are the lines of the code; on Lines no number is said
+  const blanks = board && code.split('\n').length === board.length ? blanksOf(board.filter((l) => l.line === spot.line)).map((b) => b.n) : []
+  return (
+    <div data-testid="error-spot">
+      <p><b>Look at line {spot.line}{blanks.length > 0 && `, blank ${blanks.join(' and ')}`}.</b> {spot.tip}</p>
+      <pre className="mono gd-code">{spot.text}</pre>
+    </div>
+  )
+}
+
 /** The rows the tables of the rule start with, read from the database itself. */
 function TableRows({ names }: { names: string[] }) {
   const { project } = useOpen()
@@ -754,7 +769,9 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
         <div aria-live="polite" data-testid="project-verdict" data-stage={6}>
           {checked.status === 'stopped' && <p className="mk-note">Stopped. Nothing was changed.</p>}
           {checked.status === 'problem' && (
-            <div className="tp-problem" data-testid="project-problem" data-kind={checked.problem.kind}><b>{checked.problem.title}</b><p>{checked.problem.text}</p></div>
+            <div className="tp-problem" data-testid="project-problem" data-kind={checked.problem.kind}><b>{checked.problem.title}</b><p>{checked.problem.text}</p>
+              {checked.problem.kind === 'error' && <Spot code={made.code} message={checked.problem.text} board={board} />}
+            </div>
           )}
           {board && !made.missing.length && (checked.status === 'problem' || (done && !done.ok)) && (
             <details className="mk-ref" data-testid="level-made"><summary>The code your answers make</summary><SqlPre code={made.code} numbered /></details>
