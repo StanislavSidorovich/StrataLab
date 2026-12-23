@@ -22,4 +22,14 @@ describe('the place of an error', () => {
     expect(errorSpot(code, 'Conversion failed')).toBeNull()
     expect(errorSpot("PRINT 'a.b.c' -- x.y.z", 'Referenced table "a" not found')).toBeNull()
   })
+  it('finds a column the table does not have, when the database blames the alias', () => {
+    const tables = [{ name: 'PETS', columns: 'PET_ID (IDENTITY), BREED_ID, SPECIES_ID' }, { name: 'BREEDS', columns: 'BREED_ID (IDENTITY), SPECIES_ID' }]
+    const c = `CREATE TRIGGER t ON pets INSTEAD OF INSERT AS
+INSERT INTO pets (breed_id) SELECT i.breed_id FROM inserted i
+WHERE EXISTS (SELECT 1 FROM breeds b
+  WHERE b.breeds_id = i.breeds_id
+  AND b.species_id = i.species_id);`
+    expect(errorSpot(c, 'Referenced table "b" not found!', tables)).toEqual({ line: 4, text: 'WHERE b.breeds_id = i.breeds_id', tip: 'BREEDS has no column breeds_id. Did you mean BREED_ID?' })
+    expect(errorSpot(c.replace(/breeds_id/g, 'breed_id'), 'Referenced table "b" not found!', tables)).toBeNull()
+  })
 })

@@ -432,7 +432,8 @@ function Tables({ step }: { step: ProjectStep }) {
 
 /** The line to look at, and on a level with blanks the blank in it. */
 function Spot({ code, message, board }: { code: string; message: string; board: CodeLine[] | null }) {
-  const spot = errorSpot(code, message)
+  const { project } = useOpen()
+  const spot = errorSpot(code, message, project.tables)
   if (!spot) return null
   // on Tiles and Type every answer is one line, so the lines of the board are the lines of the code; on Lines no number is said
   const blanks = board && code.split('\n').length === board.length ? blanksOf(board.filter((l) => l.line === spot.line)).map((b) => b.n) : []
