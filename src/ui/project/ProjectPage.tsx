@@ -364,29 +364,35 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
     <>
     <StageMap stage={stage} open={false} onPick={go} />
     <div className="tp-grid" ref={root} onPointerDownCapture={follow} onFocusCapture={follow}>
-      <div className="tp-read">
-        <section className="mk-card" data-stage={1} tabIndex={-1}>
-          <StageTag n={1} />
-          <h3 className="mk-h3">Rule</h3>
-          <p className="tp-rule"><Prose text={step.rule} /></p>
-          {lesson.simple && <p data-testid="project-simple"><b>In simple words.</b> <Prose text={lesson.simple} /></p>}
-          <div className="tp-place" data-stage={2} tabIndex={-1}>
-            <StageTag n={2} />
-            <Tables step={step} />
-          </div>
-        </section>
-        {!!lesson.theory?.length && (
-          <section className="mk-card" data-testid="project-theory" data-stage={4} tabIndex={-1}>
-            <StageTag n={4} />
-            <h3 className="mk-h3">Theory</h3>
-            {lesson.theory.map((p, i) => <p key={i}><Prose text={p} /></p>)}
+      <Work step={step} lesson={lesson} onCheck={() => setStage(6)}
+        before={
+          <section className="mk-card tp-rulecard" data-stage={1} tabIndex={-1}>
+            <div>
+              <StageTag n={1} />
+              <h3 className="mk-h3">Rule</h3>
+              <p className="tp-rule"><Prose text={step.rule} /></p>
+              {lesson.simple && <p data-testid="project-simple"><b>In simple words.</b> <Prose text={lesson.simple} /></p>}
+            </div>
+            <div className="tp-place" data-stage={2} tabIndex={-1}>
+              <StageTag n={2} />
+              <Tables step={step} />
+            </div>
           </section>
-        )}
-        <Example lesson={lesson} />
-        <Guess step={step} lesson={lesson} />
-        <Quiz step={step} lesson={lesson} />
-      </div>
-      <Work step={step} lesson={lesson} onCheck={() => setStage(6)} />
+        }
+        after={
+          <>
+            <Guess step={step} lesson={lesson} />
+            {!!lesson.theory?.length && (
+              <section className="mk-card tp-theory" data-testid="project-theory" data-stage={4} tabIndex={-1}>
+                <StageTag n={4} />
+                <h3 className="mk-h3">Theory</h3>
+                {lesson.theory.map((p, i) => <p key={i}><Prose text={p} /></p>)}
+              </section>
+            )}
+            <Example lesson={lesson} />
+            <Quiz step={step} lesson={lesson} />
+          </>
+        } />
     </div>
     </>
   )
@@ -417,8 +423,47 @@ function Tables({ step }: { step: ProjectStep }) {
           <div key={t.name}><dt className="mono">{t.name}</dt><dd>{t.about}<br /><span className="mono mk-muted">{t.columns}</span></dd></div>
         ))}
       </dl>
+      <TableRows names={mine.map((t) => t.name)} />
       <details className="mk-ref"><summary>All {project.tables.length} tables and their rows (SQL)</summary><SqlPre code={project.setup.trim()} className="tp-setup" /></details>
     </>
+  )
+}
+
+/** The rows the tables of the rule start with, read from the database itself. */
+function TableRows({ names }: { names: string[] }) {
+  const { project } = useOpen()
+  const [shown, setShown] = useState<{ message?: string; tables?: { name: string; header: string[]; rows: (string | number | null)[][] }[]; error?: string }>({})
+  const show = async () => {
+    if (shown.message) return
+    if (shown.tables) return setShown({})
+    setShown({ message: 'Reading the tables…' })
+    try {
+      const tables = await withProjectDb(project.database, async (db) => {
+        await db.fresh(project.setup, [])
+        const out = []
+        for (const name of names) {
+          const r = await db.run(`SELECT * FROM ${name}`)
+          if (!r.table) throw new Error(r.errors.join('\n'))
+          out.push({ name, ...r.table })
+        }
+        return out
+      }, (message) => setShown({ message }))
+      setShown({ tables })
+    } catch (e) {
+      setShown({ error: words(e) })
+    }
+  }
+  return (
+    <div data-testid="table-rows">
+      <button type="button" className="mk-btn" onClick={() => void show()} disabled={!!shown.message} aria-expanded={!!shown.tables}>
+        {shown.message ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : null}{shown.tables ? 'Hide the rows' : 'Show the rows as tables'}
+      </button>
+      {shown.message && <span className="mk-muted" role="status"> {shown.message}</span>}
+      {shown.error && <p className="tp-err" role="alert">{shown.error} Press the button to try again.</p>}
+      {shown.tables?.map((t) => (
+        <div key={t.name} className="tp-table-rows"><b className="mono">{t.name}</b> <span className="mk-muted">{t.rows.length} rows</span><Rows columns={t.header} rows={t.rows} label={`Rows of ${t.name}`} /></div>
+      ))}
+    </div>
   )
 }
 
@@ -502,7 +547,7 @@ function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   )
 }
 
-function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson; onCheck: () => void }) {
+function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; lesson: StepLesson; onCheck: () => void; before: ReactNode; after: ReactNode }) {
   const open = useOpen()
   const { project, steps, useProject } = open
   const { theme } = useCodeTheme()
@@ -622,6 +667,7 @@ function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson
   return (
     <>
     <div className="tp-work">
+      {before}
       {missing.length > 0 && (
         <div className="mk-note" data-testid="start-from-here">
           {missing.length === 1 ? `Step ${steps.indexOf(missing[0]) + 1} is` : `Steps ${missing.map((s) => steps.indexOf(s) + 1).join(', ')} are`} not done yet. You can start here anyway: ready code for {missing.length === 1 ? 'it' : 'them'} goes into your file, marked as not yours.
@@ -634,7 +680,7 @@ function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson
           </div>
         </div>
       )}
-      <section className="mk-card" aria-label="Cases" data-stage={3} data-main="" tabIndex={-1}>
+      <section className="mk-card tp-casecard" aria-label="Cases" data-stage={3} data-main="" tabIndex={-1}>
         <StageTag n={3} />
         <h3 className="mk-h3">Cases: what your {step.script ? 'script' : 'trigger'} must do</h3>
         <p className="mk-muted tp-lead">Check makes the tables again for every case, runs its statement and compares the rows with the expected ones.</p>
@@ -642,6 +688,7 @@ function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson
           {step.cases.map((c) => <CaseRow key={c.id} c={c} r={done?.results.find((r) => r.id === c.id)} stale={stale} />)}
         </ol>
       </section>
+      {after}
     </div>
       <section className="mk-card tp-codecard" aria-label="Your trigger" data-stage={5} tabIndex={-1}>
         <StageTag n={5} />
@@ -691,6 +738,7 @@ function Work({ step, lesson, onCheck }: { step: ProjectStep; lesson: StepLesson
           </div>
         )}
         <div className="tp-desk-foot">
+        {level === 'tiles' && tables}
         {level === 'blank' && hints > 0 && (
           <ol className="tp-hints" data-testid="project-hints">
             {lesson.hints.slice(0, hints).map((h, i) => <li key={i}><Prose text={h} /></li>)}

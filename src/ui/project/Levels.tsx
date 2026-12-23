@@ -142,7 +142,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, tables, 
         <span className="tp-slot">
           <span className="tp-slot-n" aria-hidden="true">{b.n}</span>
           <input type="text" className="mono" {...typing} data-blank={b.n} data-empty={bad || undefined} aria-label={name} aria-invalid={bad || undefined} value={value} placeholder={shadow(b)}
-            style={{ width: `${Math.max(8, b.text.length + 1, value.length + 1)}ch` }} onChange={(e) => set(b.key, e.target.value)} onKeyDown={(e) => keys(e, b.n)} />
+            style={{ width: `calc(${Math.max(8, b.text.length, value.length) + 1}ch + 16px)` }} onChange={(e) => set(b.key, e.target.value)} onKeyDown={(e) => keys(e, b.n)} />
         </span>
       )
     return (
@@ -184,6 +184,14 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, tables, 
       </div>
     )
 
+  const hintList = (
+    <ul className="tp-hint-list" aria-label="Hints for the blanks">
+      {blanks.map((b) => (
+        <li key={b.key}><span className="tp-slot-n">{b.n}</span><Hints blank={b} open={opened(b)} label={`Blank ${b.n}`} onOpen={() => onHint(b.key, opened(b) + 1)} /></li>
+      ))}
+    </ul>
+  )
+
   return (
     <>
     <div className="tp-desk-main" ref={box} data-testid="level-board">
@@ -201,6 +209,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, tables, 
           )
         })}
       </div>
+      {level === 'tiles' && hintList}
     </div>
     <div className="tp-desk-side" data-testid="project-side">
       <div className="tp-stick">
@@ -222,12 +231,8 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, tables, 
           <p className="mk-muted tp-bank-say" role="status">{held ? 'Now press the blank it belongs in.' : target ? 'Now press the tile for this blank.' : 'Press a filled blank to take its tile back.'}</p>
         </div>
       )}
-      <ul className="tp-hint-list" aria-label="Hints for the blanks">
-        {blanks.map((b) => (
-          <li key={b.key}><span className="tp-slot-n">{b.n}</span><Hints blank={b} open={opened(b)} label={`Blank ${b.n}`} onOpen={() => onHint(b.key, opened(b) + 1)} /></li>
-        ))}
-      </ul>
-      {tables}
+      {level === 'type' && hintList}
+      {level === 'type' && tables}
       </div>
     </div>
     </>
