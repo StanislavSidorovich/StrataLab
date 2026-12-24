@@ -14,13 +14,27 @@ export function useDragScroll() {
     if (!page) return
     let y = start.clientY
     let armed = { top: false, bottom: false }
+    let inner = { top: false, bottom: false }
+    // on a wide screen the code scrolls in a box of its own
+    const code = page.querySelector<HTMLElement>('.tp-codecard .tp-desk-main')
     let frame = 0
     const over = (e: DragEvent) => void (y = e.clientY)
     const tick = () => {
       const box = page.getBoundingClientRect()
       const step = edgeStep(y - box.top, box.height, armed)
       armed = step.armed
-      if (step.by) page.scrollTop += step.by
+      let by = step.by
+      if (code && code.scrollHeight > code.clientHeight) {
+        const at = code.getBoundingClientRect()
+        const near = edgeStep(y - at.top, at.height, inner)
+        inner = near.armed
+        // the box first; the page only when the box is at its end
+        if (near.by && (near.by < 0 ? code.scrollTop > 0 : code.scrollTop + code.clientHeight < code.scrollHeight - 1)) {
+          code.scrollTop += near.by
+          by = 0
+        }
+      }
+      if (by) page.scrollTop += by
       frame = requestAnimationFrame(tick)
     }
     const end = () => {

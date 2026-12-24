@@ -23,7 +23,7 @@ export function LevelSwitch({ levels, level, done, disabled, onPick }: { levels:
           </button>
         ))}
       </div>
-      <p className="mk-muted tp-level-what" data-testid="level-what">{LEVEL_WHAT[level]}</p>
+      <p className="mk-muted tp-level-what" data-testid="level-what" title={LEVEL_WHAT[level]}>{LEVEL_WHAT[level]}</p>
     </>
   )
 }
@@ -212,7 +212,6 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, t
           )
         })}
       </div>
-      {level === 'tiles' && hintList}
     </div>
     <div className="tp-desk-side" data-testid="project-side">
       <div className="tp-stick">
@@ -234,7 +233,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, t
           <p className="mk-muted tp-bank-say" role="status">{held ? 'Now press the blank it belongs in.' : target ? 'Now press the tile for this blank.' : 'Press a filled blank to take its tile back.'}</p>
         </div>
       )}
-      {level === 'type' && hintList}
+      {(level === 'type' || level === 'tiles') && hintList}
       {level === 'type' && tables}
       </div>
     </div>

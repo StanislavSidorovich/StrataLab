@@ -39,6 +39,8 @@ import { PROJECT_KEY, projectStore, type ProjectStore } from './projectStore'
 import './project.css'
 
 const words = (e: unknown) => String(e instanceof Error ? e.message : e)
+/** the desk of the code stands in one screen (project.css) */
+const wide = () => window.matchMedia('(min-width: 1001px)').matches
 
 /** The open project: River Kayaks, or the user's file. */
 interface Open extends ProjectBundle {
@@ -684,9 +686,10 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
   const root = useRef<HTMLElement>(null)
   const insert = useRef<((snippet: string) => void) | null>(null)
   const result = useRef<HTMLDivElement>(null)
-  // the result of a Check comes into sight, however much stands between it and the button
+  // what passed comes into sight. On a wide screen a failure stays where the code is: it is said beside Check, with a way down
   useEffect(() => {
-    if (checked.status === 'done' || checked.status === 'problem') result.current?.scrollIntoView({ block: 'nearest' })
+    const failed = checked.status === 'problem' || (checked.status === 'done' && !checked.ok)
+    if (failed ? !wide() : checked.status === 'done') result.current?.scrollIntoView({ block: 'nearest' })
   }, [checked])
   const alive = useRef(true)
   useEffect(() => {
@@ -851,6 +854,13 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
   const opened = hintCount(blanks, work?.hints)
   const advice = levelled ? levelAdvice(levels, level, opened.answers) : null
   const taken = levelled && level === 'blank' && done?.ok && !stale && mine?.passed?.from === 'solution'
+  // the result of Check in a few words, beside the button
+  const short = checked.status === 'problem' ? checked.problem.title
+    : !done ? null
+    : stale ? 'The code has changed since this Check.'
+    : done.ok ? `${passes} of ${done.results.length} pass`
+    : passes < done.results.length ? `${passes} of ${done.results.length} pass, failed: ${done.results.filter((r) => !r.ok).map((r) => r.id).join(', ')}`
+    : 'An earlier rule broke.'
 
   const side = level === 'lines' || level === 'blank'
   const tables = (
@@ -890,9 +900,11 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
       {after}
     </div>
       <section className="mk-card tp-codecard" ref={root} aria-label="Your trigger" data-stage={5} tabIndex={-1}>
-        <StageTag n={5} />
-        <h3 className="mk-h3">Your {step.script ? 'script' : 'trigger'}</h3>
-        {levelled && <LevelSwitch levels={levels} level={level} done={(l) => !!mine?.levels?.[l]?.done || (l === 'blank' && mine?.passed?.from === 'own' && !mine.passed.level)} disabled={running} onPick={pickLevel} />}
+        <div className="tp-code-head">
+          <StageTag n={5} />
+          <h3 className="mk-h3">Your {step.script ? 'script' : 'trigger'}</h3>
+          {levelled && <LevelSwitch levels={levels} level={level} done={(l) => !!mine?.levels?.[l]?.done || (l === 'blank' && mine?.passed?.from === 'own' && !mine.passed.level)} disabled={running} onPick={pickLevel} />}
+        </div>
         <div className="tp-desk" data-desk={level}>
         {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} /></div>}
         {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
@@ -937,6 +949,11 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
             }
           }} data-testid="project-again"><RotateCcw size={13} aria-hidden="true" /> Start again</button>}
           {running && <span className="mk-muted" role="status" data-testid="project-running"><Loader2 size={13} className="animate-spin tp-spin" aria-hidden="true" /> {checked.message}</span>}
+          {!running && short && (
+            <span className="tp-short" data-testid="check-short" data-ok={(done?.ok && !stale) || undefined}>
+              <span title={short}>{short}</span> <button type="button" className="mk-link" onClick={() => result.current?.scrollIntoView({ block: 'start' })}>Stage 6</button>
+            </span>
+          )}
         </div>
         {side && (
           <div className="tp-desk-side" data-testid="project-side">

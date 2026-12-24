@@ -338,7 +338,8 @@ test('tiles stay in sight, and a tile can be dragged to a blank that starts off 
   await page.mouse.move(600, 400, { steps: 5 })
   await expect.poll(async () => {
     await page.mouse.move(600 + Math.random() * 4, 640)
-    const there = await last.evaluate((e) => e.getBoundingClientRect().bottom < innerHeight - 70)
+    // inside the box of the code, which is what scrolls on a wide screen
+    const there = await last.evaluate((e) => e.getBoundingClientRect().bottom < e.closest('.tp-desk-main')!.getBoundingClientRect().bottom - 8)
     if (there) await page.mouse.move(600, 400, { steps: 3 }) // away from the edge: the page stands still
     return there
   }, { intervals: [20] }).toBe(true)
