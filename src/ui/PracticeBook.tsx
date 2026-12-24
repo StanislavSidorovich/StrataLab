@@ -5,8 +5,9 @@ import { Fragment, Suspense, createContext, lazy, useContext, useEffect, useMemo
 import { openSqlServerCheck } from './sqlserverOpen'
 import { EditorView, basicSetup } from 'codemirror'
 import { Decoration, keymap, placeholder, ViewPlugin, type DecorationSet } from '@codemirror/view'
-import { isolateHistory } from '@codemirror/commands'
-import { Compartment, Prec, type Extension } from '@codemirror/state'
+import { indentLess, indentMore, insertNewlineKeepIndent, isolateHistory } from '@codemirror/commands'
+import { completionStatus } from '@codemirror/autocomplete'
+import { Compartment, Prec, type Extension, type StateCommand } from '@codemirror/state'
 import { MSSQL, sql as sqlLang } from '@codemirror/lang-sql'
 import { python } from '@codemirror/lang-python'
 import { oneDark } from '@codemirror/theme-one-dark'
@@ -388,7 +389,24 @@ function termMarks(needles: string[], ignoreCase: boolean): Extension {
   )
 }
 
-export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, label, marks, insert, look: own }: { value: string; onChange: (v: string) => void; onRun: () => void; onCheck?: () => void; minLines: number; hint?: string; label: string; /** words to mark (an example's link to its note) */ marks?: string[]; /** filled while the editor stands: puts a skeleton at the cursor */ insert?: MutableRefObject<((snippet: string) => void) | null>; /** its own colours, in place of the app theme's */ look?: Extension }) {
+/** Each press is a step of its own in the history: Ctrl+Z takes back one indent, not the typing around it. */
+const oneStep = (command: StateCommand) => (view: EditorView) => command({ state: view.state, dispatch: (tr) => view.dispatch({ changes: tr.changes, selection: tr.selection, scrollIntoView: true, userEvent: 'input.indent', annotations: isolateHistory.of('full') }) })
+
+/** Tab indents instead of leaving the editor; CodeMirror itself lets Esc then Tab leave. */
+const TAB_KEYS = [
+  {
+    key: 'Tab',
+    run: oneStep(({ state, dispatch }) => (state.selection.ranges.every((r) => r.empty) ? (dispatch(state.update(state.replaceSelection('  '))), true) : indentMore({ state, dispatch }))),
+    // an editor that has nothing to take out still keeps the focus
+    shift: (view: EditorView) => (oneStep(indentLess)(view), true),
+  },
+  // CodeMirror does this by itself only when nothing else wants Esc, and with text selected something does
+  { key: 'Escape', run: (view: EditorView) => (view.setTabFocusMode(2000), false) },
+  // an open list of names takes Enter for itself
+  { key: 'Enter', run: (view: EditorView) => completionStatus(view.state) !== 'active' && insertNewlineKeepIndent(view) },
+]
+
+export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, label, marks, insert, look: own, tabIndents, extra }: { value: string; onChange: (v: string) => void; onRun: () => void; onCheck?: () => void; minLines: number; hint?: string; label: string; /** words to mark (an example's link to its note) */ marks?: string[]; /** filled while the editor stands: puts a skeleton at the cursor */ insert?: MutableRefObject<((snippet: string) => void) | null>; /** its own colours, in place of the app theme's */ look?: Extension; /** Tab and Shift+Tab indent, Enter keeps the indent; Esc then Tab leaves */ tabIndents?: boolean; /** marks of the page's own in the text */ extra?: Extension }) {
   const box = useRef<HTMLDivElement>(null)
   const host = useRef<HTMLDivElement>(null)
   const text = useRef(value)
@@ -402,6 +420,7 @@ export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, la
   const live = useRef<EditorView | null>(null)
   const [language] = useState(() => new Compartment())
   const [look] = useState(() => new Compartment())
+  const [more] = useState(() => new Compartment())
   const marksKey = marks?.join(' ') ?? ''
   // until the learner has put the cursor somewhere, a skeleton goes to the end of the text, not above its first line
   const touched = useRef(false)
@@ -443,8 +462,10 @@ export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, la
           keymap.of([
             { key: 'Mod-Enter', run: () => (handlers.current.onRun(), true) },
             { key: 'Mod-Shift-Enter', run: () => (handlers.current.onCheck?.(), true) },
+            ...(tabIndents ? TAB_KEYS : []),
           ]),
         ),
+        more.of(extra ?? []),
         basicSetup,
         EditorView.lineWrapping,
         // No clipping box around the editor, so the completion list can reach out of it: round the editor itself.
@@ -477,6 +498,11 @@ export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, la
     live.current?.dispatch({ effects: [language.reconfigure(book.language(tables)), look.reconfigure(own ?? (dark ? [Prec.high(darkBackground), oneDark] : lightTheme))] })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dark, tables, own])
+
+  useEffect(() => {
+    live.current?.dispatch({ effects: more.reconfigure(extra ?? []) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [extra])
 
   const lines = Math.max(minLines, text.current.split('\n').length)
   return (

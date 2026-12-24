@@ -6,6 +6,7 @@ import type { StepProgress } from '../../core/triggerProject'
 import { AnnotatedCode } from '../AnnotatedCode'
 import { Prose } from '../Prose'
 import { DiagramView } from './Diagram'
+import { StageTag } from './Stages'
 import { sqlNodes } from './Sql'
 
 const Paragraphs = ({ text }: { text?: string[] }) => <>{text?.map((p, i) => <p key={i}><Prose text={p} /></p>)}</>
@@ -69,8 +70,9 @@ export function Questions({ name, quiz, picked, onPick }: { name: string; quiz: 
   )
 }
 
-/** Questions an examiner may ask. The sample answer opens once the student has written at least a line; nothing is graded. */
-export function Defence({ questions, kept, onChange }: { questions: { question: string; answer: string }[]; kept: StepProgress['defence']; onChange: (d: NonNullable<StepProgress['defence']>) => void }) {
+/** Questions an examiner may ask. The sample answer opens once the student has written at least a line; nothing is graded.
+ *  `early`: the step has not passed yet. */
+export function Defence({ questions, kept, early, onChange }: { questions: { question: string; answer: string }[]; kept: StepProgress['defence']; early?: boolean; onChange: (d: NonNullable<StepProgress['defence']>) => void }) {
   // the text as typed, so a slow store never moves the cursor
   const [mine, setMine] = useState(() => kept ?? {})
   const put = (question: string, v: { text: string; open?: boolean }) => {
@@ -80,10 +82,12 @@ export function Defence({ questions, kept, onChange }: { questions: { question: 
   }
   const written = questions.filter((q) => mine[q.question]?.text.trim()).length
   return (
-    <section className="mk-card" data-testid="project-defence">
+    <section className="mk-card" data-testid="project-defence" data-stage={6}>
+      <StageTag n={6} />
       <details className="tp-defend">
       <summary><h3 className="mk-h3">Defend it aloud</h3> <span className="mk-muted">{written} of {questions.length} written</span></summary>
       <p className="mk-muted tp-lead">Say the answer, then write it in a line or two. The sample answer opens after that. Nothing here is graded.</p>
+      {early && <p className="mk-muted tp-lead" data-testid="defence-early">Best after your own Check passes.</p>}
       <ol className="tp-defence">
         {questions.map((q, i) => {
           const m = mine[q.question] ?? { text: '' }

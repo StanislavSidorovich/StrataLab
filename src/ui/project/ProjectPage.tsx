@@ -3,11 +3,12 @@
 // them in. Data: src/data/triggerProject/; rules: src/core/triggerProject.ts; running: src/db/projectRun.ts.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { sql } from '@codemirror/lang-sql'
-import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, Square, X } from 'lucide-react'
+import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X } from 'lucide-react'
 import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, projectHash, startFromHere, startText, stepDone, stepTable, type CaseResult, type DraftProblem } from '../../core/triggerProject'
 import { assemble, blanksOf, differing, hintCount, hintsFor, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import { exportName, exportSql, notExported } from '../../core/sqlExport'
 import { errorSpot } from '../../core/errorSpot'
+import { reviewDraft, withoutParts, type ReviewNote } from '../../core/draftReview'
 import { openingStage } from '../../core/projectStages'
 import { PROJECT_SQL } from '../../core/sqlColor'
 import { fileProgressKey, type ProjectBundle } from '../../core/projectFile'
@@ -23,6 +24,8 @@ import { TriggerTrace } from '../TriggerTrace'
 import { LevelBoard, LevelSwitch } from './Levels'
 import { CODE_LOOK } from './codeLook'
 import { useCodeTheme } from './codeTheme'
+import { DraftReview, NOTES_AT_ONCE, type Rungs } from './DraftReview'
+import { draftOverlay } from './draftOverlay'
 import { sqlNodes, SqlPre } from './Sql'
 import { Recipes } from './Recipes'
 import { Defence, Questions, ReadCard } from './ReadStep'
@@ -380,6 +383,7 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   return (
     <>
     <StageMap stage={stage} open={false} onPick={go} />
+    {!!lesson.defence?.length && <DefenceLink step={step} questions={lesson.defence} />}
     <div className="tp-grid" ref={root} onPointerDownCapture={follow} onFocusCapture={follow}>
       <Work step={step} lesson={lesson} onCheck={() => setStage(6)}
         before={
@@ -412,6 +416,24 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
         } />
     </div>
     </>
+  )
+}
+
+/** The questions of the defence are at the foot of the page: this says they are there, and leads to them. */
+function DefenceLink({ step, questions }: { step: ProjectStep; questions: NonNullable<StepLesson['defence']> }) {
+  const { useProject } = useOpen()
+  const kept = useProject((s) => s.progress[step.id]?.defence)
+  const written = questions.filter((q) => kept?.[q.question]?.text.trim()).length
+  return (
+    <p className="tp-defend-link">
+      <button type="button" className="mk-link" data-testid="defence-link" onClick={() => {
+        const card = document.querySelector('[data-testid="project-defence"]')
+        const fold = card?.querySelector('details')
+        if (fold) fold.open = true
+        card?.scrollIntoView({ block: 'center' })
+        card?.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true })
+      }}>Defend it aloud</button> <span className="mk-muted">{written} of {questions.length} written</span>
+    </p>
   )
 }
 
@@ -607,6 +629,11 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
   const busy = useRef(false)
   const root = useRef<HTMLElement>(null)
   const insert = useRef<((snippet: string) => void) | null>(null)
+  const result = useRef<HTMLDivElement>(null)
+  // the result of a Check comes into sight, however much stands between it and the button
+  useEffect(() => {
+    if (checked.status === 'done' || checked.status === 'problem') result.current?.scrollIntoView({ block: 'nearest' })
+  }, [checked])
   const alive = useRef(true)
   useEffect(() => {
     alive.current = true
@@ -624,6 +651,61 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
   const [empty, setEmpty] = useState<string[]>([])
   // "Show which answers differ": asked for after a Check that failed, and gone with the next one
   const [marking, setMarking] = useState(false)
+  // ---- Review my draft (Blank) ----
+  const [reviewing, setReviewing] = useState(false)
+  // the review follows the typing, a moment behind it
+  const [reviewed, setReviewed] = useState(text)
+  const [rungs, setRungs] = useState<Rungs>({})
+  const [allNotes, setAllNotes] = useState(false)
+  const [peek, setPeek] = useState<number | null>(null)
+  useEffect(() => {
+    const t = setTimeout(() => setReviewed(text), 600)
+    return () => clearTimeout(t)
+  }, [text])
+  const reviewInput = (draft: string) => ({ draft, sample: ownSolution(step), blocks: lesson.blocks, trigger: step.script ? undefined : step.trigger })
+  const review = useMemo(() => (reviewing && level === 'blank' ? reviewDraft(reviewInput(reviewed)) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [reviewing, level, reviewed, step, lesson])
+  const reviewPassed = !!review && (mine?.passed?.code === reviewed || (checked.status === 'done' && checked.ok && checked.code === reviewed))
+  const shownNotes = review && !reviewPassed ? review.notes.slice(0, allNotes ? undefined : NOTES_AT_ONCE) : []
+  const marksKey = JSON.stringify([
+    shownNotes.flatMap((n) => (n.line === null ? [] : [n.line])),
+    shownNotes.flatMap((n) => ((rungs[n.id] ?? 0) >= 2 ? [{ after: n.after, text: rungs[n.id] >= 3 ? n.answer : n.ghost }] : [])),
+  ])
+  const overlay = useMemo(() => {
+    const [spots, ghosts] = JSON.parse(marksKey)
+    return spots.length || ghosts.length ? draftOverlay(spots, ghosts) : []
+  }, [marksKey])
+  /** looked at: a hint, as on the other levels */
+  const seen = (part: number) => {
+    const now = useProject.getState().progress[step.id]?.peeked ?? []
+    if (!now.includes(part)) patch(step.id, { peeked: [...now, part] })
+  }
+  const openPeek = (part: number | null) => {
+    setPeek(part)
+    if (part !== null) seen(part)
+  }
+  const openRung = (note: ReviewNote, rung: number) => {
+    setRungs({ ...rungs, [note.id]: rung })
+    const part = review?.parts[note.part]
+    if (rung >= 2 && part) seen(part.key)
+  }
+  const closeReview = () => {
+    setReviewing(false)
+    setRungs({})
+    setAllNotes(false)
+    setPeek(null)
+  }
+  const peeked = mine?.peeked ?? []
+  const writeAgain = () => {
+    if (!confirm('Take the parts you looked at out of the editor, to write them again from memory? The code that passed stays in your file.')) return
+    const code = withoutParts(reviewInput(text), peeked)
+    closeReview()
+    replace(code, true)
+    // the editor is made again when it is in sight
+    requestAnimationFrame(() => root.current?.querySelector('.tp-editor')?.scrollIntoView({ block: 'nearest' }))
+    patch(step.id, { peeked: undefined, hints: undefined, solutionSeen: undefined })
+  }
   const patchLevel = (l: Level, w: Partial<LevelWork>) => {
     const now = useProject.getState().progress[step.id]
     patch(step.id, { levels: { ...now?.levels, [l]: { ...now?.levels?.[l], ...w } } })
@@ -760,12 +842,20 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
         {level === 'blank' && <div className="tp-desk-main">
           {!!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}
           <BookContext.Provider value={editor}>
-            <div className="tp-editor"><CellEditor look={CODE_LOOK[theme]} key={epoch} insert={insert} value={text} label={`Your trigger ${step.trigger}`} minLines={11} onChange={(v) => { setText(v); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
+            <div className="tp-editor"><CellEditor look={CODE_LOOK[theme]} key={epoch} insert={insert} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={overlay} onChange={(v) => { setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
           </BookContext.Provider>
+          <p className="mk-muted tp-tabhint">Tab indents. To leave the editor with the keyboard: Esc, then Tab.</p>
         </div>}
         <div className="mk-row tp-actions">
           {/* Check keeps its place while it runs: the second click of a double click must not land on Stop */}
           <button type="button" className="mk-btn primary" disabled={running} onClick={() => void check()} title="Ctrl+Enter" data-testid="project-check" data-stage={6}><Check size={15} aria-hidden="true" /> Check</button>
+          {level === 'blank' && (
+            <button type="button" className="mk-btn" aria-expanded={reviewing} data-testid="project-review" title="Compare your text with the sample, without running it" onClick={() => {
+              if (reviewing) return closeReview()
+              setReviewed(text)
+              setReviewing(true)
+            }}><ScanText size={14} aria-hidden="true" /> {reviewing ? 'Hide the review' : 'Review my draft'}</button>
+          )}
           {running && <button type="button" className="mk-btn" onClick={stopProject} data-testid="project-stop"><Square size={13} aria-hidden="true" /> Stop</button>}
           {level === 'blank' && (hints < 3 ? (
             <button type="button" className="mk-btn" onClick={() => patch(step.id, { hints: hints + 1 })} data-testid="project-hint"><Lightbulb size={14} aria-hidden="true" /> Hint {hints + 1} of 3</button>
@@ -782,6 +872,8 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
               replace(start, false)
               // a new attempt from an empty editor: the hints and the solution close again
               if (levelled) patch(step.id, { hints: undefined, solutionSeen: undefined })
+              patch(step.id, { peeked: undefined })
+              closeReview()
             }
           }} data-testid="project-again"><RotateCcw size={13} aria-hidden="true" /> Start again</button>}
           {running && <span className="mk-muted" role="status" data-testid="project-running"><Loader2 size={13} className="animate-spin tp-spin" aria-hidden="true" /> {checked.message}</span>}
@@ -796,6 +888,13 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
         )}
         <div className="tp-desk-foot">
         {level === 'tiles' && tables}
+        {review && <DraftReview review={review} passed={reviewPassed} rungs={rungs} all={allNotes} peek={peek} onRung={openRung} onAll={() => setAllNotes(!allNotes)} onPeek={openPeek} />}
+        {level === 'blank' && peeked.length > 0 && (mine?.passed?.code === text || (!!done?.ok && !stale)) && (
+          <div className="mk-row" data-testid="write-again">
+            <button type="button" className="mk-btn" onClick={writeAgain}>Write the missed parts again</button>
+            <span className="mk-muted">Parts you looked at: {peeked.length}.</span>
+          </div>
+        )}
         {level === 'blank' && hints > 0 && (
           <ol className="tp-hints" data-testid="project-hints">
             {lesson.hints.slice(0, hints).map((h, i) => <li key={i}><Prose text={h} /></li>)}
@@ -808,7 +907,12 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
             <div className="mk-row"><button type="button" className="mk-btn" onClick={() => replace(ownSolution(step), true)}>Put it in the editor</button><span className="mk-muted">Your file will say that this code is the solution.</span></div>
           </div>
         )}
-        <div aria-live="polite" data-testid="project-verdict" data-stage={6}>
+        <div className="tp-stage6" ref={result} data-testid="project-stage6" data-stage={6} data-main="" tabIndex={-1}>
+        <StageTag n={6} />
+        {(checked.status === 'idle' || running) && (
+          <p className="mk-muted tp-lead" data-testid="check-waiting">{running ? 'Running the cases…' : `${mine?.passed && stepDone(step, mine) ? 'This step has passed. ' : ''}The result appears here: press Check, next to the code, or Ctrl+Enter.`}</p>
+        )}
+        <div aria-live="polite" data-testid="project-verdict">
           {checked.status === 'stopped' && <p className="mk-note">Stopped. Nothing was changed.</p>}
           {checked.status === 'problem' && (
             <div className="tp-problem" data-testid="project-problem" data-kind={checked.problem.kind}><b>{checked.problem.title}</b><p>{checked.problem.text}</p>
@@ -863,10 +967,11 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
         )}
         </div>
         </div>
+        </div>
       </section>
     <div className="tp-rest">
       {mine?.passed && stepDone(step, mine) && <After step={step} lesson={lesson} />}
-      {mine?.passed && stepDone(step, mine) && !!lesson.defence?.length && <Defence questions={lesson.defence} kept={mine.defence} onChange={(defence) => patch(step.id, { defence })} />}
+      {!!lesson.defence?.length && <Defence questions={lesson.defence} kept={mine?.defence} early={!stepDone(step, mine)} onChange={(defence) => patch(step.id, { defence })} />}
       <YourFile />
     </div>
     </>
@@ -885,7 +990,8 @@ function NextStep({ step }: { step: ProjectStep }) {
 function After({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const wrong = step.wrong.find((w) => w.id === lesson.mistake.wrong)
   return (
-    <section className="mk-card tp-after" data-testid="project-why">
+    <section className="mk-card tp-after" data-testid="project-why" data-stage={6}>
+      <StageTag n={6} />
       <h3 className="mk-h3">Why it matters</h3>
       <p><Prose text={lesson.why} /></p>
       <p><b>A frequent mistake.</b> <Prose text={lesson.mistake.text} /></p>

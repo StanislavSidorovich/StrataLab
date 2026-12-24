@@ -345,3 +345,22 @@
 @container (max-width: 22rem) {
   .tp-questions { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Review my draft */
+.tp-review { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.tp-review .tp-h4 { margin-top: 0; }
+.tp-parts, .tp-notes { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.tp-parts li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.tp-parts li[data-state='ready'] svg:first-child { color: var(--accent); }
+.tp-parts button { display: inline-flex; align-items: center; gap: 4px; }
+.tp-notes li { min-width: 0; padding: 8px 10px; border-left: 3px solid var(--line); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+.tp-notes li[data-kind='wrong'] { border-left-color: var(--danger); }
+.tp-notes li p { margin: 0 0 4px; }
+.tp-kind { font-size: 0.85em; padding: 1px 6px; border: 1px solid var(--line); border-radius: 999px; white-space: nowrap; }
+.tp-peek { margin: 8px 0; }
+.tp-tabhint { margin: 4px 0 0; font-size: 0.8em; }
+.tp-defend-link { margin: 0 0 8px; text-align: right; }
+.tp-root .tp-editor .cm-line.tp-spot { box-shadow: inset 3px 0 0 var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.tp-root .tp-editor .tp-ghost { white-space: pre-wrap; opacity: 0.6; font-style: italic; padding: 0 2px 0 6px; border: 1px dashed var(--c-muted); border-radius: 4px; user-select: none; -webkit-user-select: none; }
+/* stage 6 stands under the code: where the result of Check comes */
+.tp-stage6 { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); scroll-margin: calc(var(--tp-map-h, 72px) + 120px) 0 12px; }
