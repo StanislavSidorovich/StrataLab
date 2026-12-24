@@ -21,11 +21,12 @@ test('1920×950: levels, the whole code, the tiles and Check in one screen on ev
   const done = watchErrors(page)
   await page.setViewportSize({ width: 1920, height: 950 })
   await open(page)
-  for (const level of ['tiles', 'type', 'blank']) {
+  for (const level of ['tiles', 'type', 'lines', 'blank']) {
     await page.getByTestId(`level-${level}`).click()
     await page.getByTestId('stage-5').click()
+    // under Lab's own bar (58px; with its notice about storage more): the map and the row of levels, then the code
+    await expect.poll(async () => (await box(page, '.tp-codecard .tp-desk-main')).top - (await box(page, '.tp-root')).top, { message: `${level}: the code starts high`, timeout: 5000 }).toBeLessThanOrEqual(102)
     expect((await box(page, '[data-testid=project-check]')).bottom, `${level}: Check`).toBeLessThanOrEqual(950)
-    expect((await box(page, '.tp-codecard .tp-desk-main')).top, `${level}: the code starts high`).toBeLessThanOrEqual(160)
     expect((await code(page)).more, `${level}: all of the code`).toBeLessThanOrEqual(1)
     const [map, head] = [await box(page, '.tp-map'), await box(page, '.tp-code-head')]
     expect(head.top, `${level}: the levels under the map`).toBeGreaterThanOrEqual(map.bottom - 1)
@@ -55,6 +56,40 @@ test('a laptop, 1366×650: only the code scrolls, Check says what failed, the le
   await expect(check).toBeInViewport()
   await page.getByTestId('check-short').getByRole('button', { name: 'Stage 6' }).click()
   await expect(page.getByTestId('project-problem')).toBeInViewport()
+  done()
+})
+
+test('Lines: a command over several lines is one field; what was typed line by line is in it', async ({ page }) => {
+  const done = watchErrors(page)
+  const project = longLevels()
+  const lesson = project.lessons['loan-1']
+  // the file as it was before: every line a field of its own
+  const old = structuredClone(project) as unknown as { lessons: Record<string, { continues?: number[]; solutionNotes: (string | null)[] }> }
+  delete old.lessons['loan-1'].continues
+  for (const n of lesson.continues) old.lessons['loan-1'].solutionNotes[n - 1] = 'Goes on.'
+  const load = (bundle: object) => page.getByTestId('project-file-input').setInputFiles({ name: 'long.project.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bundle)) })
+  await page.setViewportSize({ width: 1920, height: 950 })
+  await page.goto('/#project=file')
+  await load(old)
+  await page.getByTestId('project-steps').getByRole('link', { name: /A broken bike stays/ }).click()
+  await page.getByTestId('level-lines').click()
+  const field = (n: number) => page.getByTestId('level-board').locator(`[data-blank="${n}"]`)
+  await field(4).fill('INSERT INTO loans')
+  await field(5).fill('(bike_id,')
+  await field(6).fill('rider)')
+  const before = await page.locator('.tp-lines textarea').count()
+  await load(project)
+  await expect(page.locator('.tp-lines textarea')).toHaveCount(before - 4)
+  await page.getByTestId('level-lines').click()
+  await expect(field(4)).toHaveValue('INSERT INTO loans\n(bike_id,\nrider)')
+  // a given line keeps its own text below a field of several lines
+  await expect(page.locator('.tp-line-given').last()).toHaveText('END')
+  await field(4).press('End')
+  await page.keyboard.press('Enter')
+  await expect(field(4)).toBeFocused()
+  await page.reload()
+  await page.getByTestId('level-lines').click()
+  await expect(field(4)).toHaveValue(/rider\)/)
   done()
 })
 

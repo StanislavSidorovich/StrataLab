@@ -582,7 +582,7 @@ test('Lines: the hint button stands beside its field, an opened hint goes under 
   const [f, b] = [await box(field), await box(button)]
   expect(b.x, 'to the right').toBeGreaterThan(f.x + f.width - 1)
   expect(b.y, 'on the same line').toBeLessThan(f.y + f.height)
-  expect(f.width).toBeGreaterThan((await box(page.getByTestId('level-board'))).width * 0.7)
+  expect(f.width, 'the note stands beside, the field takes the larger half').toBeGreaterThan((await box(page.getByTestId('level-board'))).width * 0.45)
   await button.click()
   await button.click()
   const hint = page.getByTestId('hints-1').locator('.tp-blank-hint').last()

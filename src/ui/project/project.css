@@ -200,7 +200,7 @@
 .tp-blank-hint { flex-basis: 100%; }
 .tp-hint-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; }
 
-.tp-lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.tp-lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; container-type: inline-size; }
 .tp-lines > .tp-lead { margin-bottom: 0; }
 /* the note above, the field, the hint button beside it in a column only as wide as the button; an opened hint under the
    field, as wide as both */
@@ -211,6 +211,14 @@
 .tp-line .tp-blank-hint { grid-column: 1 / -1; min-width: 0; margin-left: 24px; font-size: 13px; overflow-wrap: anywhere; }
 .tp-line .tp-hint-btn { grid-column: 2; grid-row: 2; justify-self: start; white-space: nowrap; }
 .tp-line-given { color: var(--muted); font-size: 13px; }
+/* wide enough: the note on the left, its field beside it in the same row */
+@container (min-width: 38rem) {
+  .tp-line { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) auto; }
+  .tp-line label { grid-column: 1; grid-row: 1; padding-top: 2px; line-height: 1.35; }
+  .tp-line textarea { grid-column: 2; grid-row: 1; }
+  .tp-line .tp-hint-btn { grid-column: 3; grid-row: 1; }
+  .tp-line .tp-blank-hint { grid-column: 2 / -1; margin-left: 0; }
+}
 
 .tp-reading { display: grid; gap: 12px; max-width: 72rem; }
 .tp-reading .mk-card { min-width: 0; }
@@ -423,4 +431,10 @@
   .tp-desk-main .tp-block { margin: 1px 0 0; padding-block: 0; line-height: 19px; }
   .tp-desk-main .tp-block:first-child { margin-top: 0; }
   .tp-desk-main > .tp-lead { margin: 0; }
+  .tp-desk-main.tp-lines { gap: 1px; align-content: start; }
+  .tp-root .tp-line label { font-size: 12.5px; line-height: 1.25; padding-top: 1px; }
+  .tp-root .tp-lines > .tp-lead { font-size: 12px; line-height: 1.3; }
+  .tp-line .tp-hint-btn { min-height: 0; }
+  .tp-root .tp-line textarea { padding-block: 0; line-height: 18px; }
+  .tp-root .tp-line-given { padding-block: 0; line-height: 19px; }
 }

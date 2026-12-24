@@ -68,6 +68,21 @@ export function blockProblems(step: ProjectStep, blocks: readonly CodeBlock[]): 
   return out
 }
 
+/** What is wrong with the lines said to go on with the line above: the command they belong to has a note, and no part starts in it. */
+export function continuationProblems(step: ProjectStep, lesson: Pick<StepLesson, 'continues' | 'solutionNotes' | 'blocks'>): string[] {
+  const lines = own(step).split('\n')
+  const cont = new Set(lesson.continues ?? [])
+  const out: string[] = []
+  for (const n of cont) {
+    const say = (p: string) => out.push(`continues: line ${n} ${p}`)
+    if (n < 2 || n > lines.length) say(`is outside the solution, which has lines 1 to ${lines.length}.`)
+    else if (!lines[n - 1].trim() || !lines[n - 2].trim()) say('and the line above it should both hold code.')
+    else if (!cont.has(n - 1) && !lesson.solutionNotes?.[n - 2]) say('goes on with a line that has no note.')
+    else if (lesson.blocks?.some((b) => b.from === n)) say('cannot both go on and start a part.')
+  }
+  return out
+}
+
 /** One place to fill in: a gap in a line (Tiles, Type) or a whole line (Lines). `key` finds its answer again in an updated file. */
 export interface Blank {
   key: string
@@ -78,6 +93,8 @@ export interface Blank {
   /** what belongs here, in words (the first hint; on Lines the note, which is always shown) */
   means: string | null
   decoys: string[]
+  /** a field of several lines (Lines): the keys its lines had when each was a field of its own */
+  parts?: string[]
 }
 export type Piece = { text: string } | { blank: Blank }
 /** The code of a level, line by line; a line of Lines is one blank with its indent before it. */
@@ -93,14 +110,10 @@ export function levelCode(step: ProjectStep, lesson: StepLesson, level: Level): 
   const notes = notesOf(code, lesson.solutionNotes)
   const gaps = (lesson.gaps ?? []).filter((g) => level === 'type' || g.level === 'tiles')
   let n = 0
+  if (level === 'lines') return fieldsOf(code.split('\n'), notes, new Set(lesson.continues ?? []))
   return code.split('\n').map((text, i): CodeLine => {
     const line = i + 1
     const note = notes?.[i] ?? null
-    if (level === 'lines') {
-      if (!note || !text.trim()) return { line, note, pieces: [{ text }] }
-      const body = text.trim()
-      return { line, note, pieces: [{ text: text.slice(0, text.indexOf(body)) }, { blank: { key: `${line}:${body}`, n: ++n, line, text: body, means: null, decoys: [] } }] }
-    }
     const pieces: Piece[] = []
     let at = 0
     for (const g of gaps.filter((x) => x.line === line).sort((a, b) => text.indexOf(a.text) - text.indexOf(b.text))) {
@@ -112,6 +125,32 @@ export function levelCode(step: ProjectStep, lesson: StepLesson, level: Level): 
     if (at < text.length || !pieces.length) pieces.push({ text: text.slice(at) })
     return { line, note, pieces }
   })
+}
+
+/** Lines: a field for every command that has a note, with the lines that go on with it. */
+function fieldsOf(lines: string[], notes: (string | null)[] | null, cont: ReadonlySet<number>): CodeLine[] {
+  const out: CodeLine[] = []
+  let n = 0
+  for (let i = 0; i < lines.length; i++) {
+    const [line, text] = [i + 1, lines[i]]
+    const note = notes?.[i] ?? null
+    if (!note || !text.trim()) {
+      out.push({ line, note, pieces: [{ text }] })
+      continue
+    }
+    const indent = text.slice(0, text.length - text.trimStart().length)
+    const bodies = [text.trim()]
+    const parts = [`${line}:${bodies[0]}`]
+    while (i + 1 < lines.length && cont.has(i + 2) && lines[i + 1].trim()) {
+      const next = lines[++i]
+      parts.push(`${i + 1}:${next.trim()}`)
+      bodies.push(next.startsWith(indent) ? next.slice(indent.length).trimEnd() : next.trim())
+    }
+    const body = bodies.join('\n')
+    const several = parts.length > 1
+    out.push({ line, note, pieces: [{ text: indent }, { blank: { key: several ? `${line}-${i + 1}:${body}` : parts[0], n: ++n, line, text: body, means: null, decoys: [], ...(several ? { parts } : {}) } }] })
+  }
+  return out
 }
 
 export const blanksOf = (code: readonly CodeLine[]): Blank[] => code.flatMap((l) => l.pieces.flatMap((p) => ('blank' in p ? [p.blank] : [])))
@@ -162,7 +201,9 @@ export function knownAnswers(blanks: readonly Blank[], answers: Record<string, s
   const left = tiles ? [...tiles] : null
   const out: Record<string, string> = {}
   for (const b of blanks) {
-    const a = answers?.[b.key]
+    // lines that were fields of their own: what was written in them is written in the one field they are now
+    const before = b.parts?.map((k) => answers?.[k]).filter((x): x is string => !!x?.trim())
+    const a = answers?.[b.key] ?? (before?.length ? before.join('\n') : undefined)
     if (a === undefined) continue
     if (left) {
       const at = left.indexOf(a)
@@ -170,6 +211,21 @@ export function knownAnswers(blanks: readonly Blank[], answers: Record<string, s
       left.splice(at, 1)
     }
     out[b.key] = a
+  }
+  return out
+}
+
+/**
+ * The hints open per blank, with those of the lines a field was made of: the answer counts as seen when it was seen for all of
+ * them, else one hint when any was.
+ */
+export function keptHints(blanks: readonly Blank[], hints: Record<string, number> | undefined): Record<string, number> {
+  const out = { ...hints }
+  for (const b of blanks) {
+    if (!b.parts || out[b.key] !== undefined) continue
+    const open = b.parts.map((k) => hints?.[k] ?? 0)
+    // a line had no words of its own to give: two hints, the second the answer
+    if (open.some(Boolean)) out[b.key] = open.every((o) => o >= 2) ? 2 : 1
   }
   return out
 }

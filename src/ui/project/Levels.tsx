@@ -121,12 +121,12 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, t
     return b && <BlockHead block={b} />
   }
   const field = (n: number) => box.current?.querySelector<HTMLElement>(`[data-blank="${n}"]`)
-  const keys = (e: KeyboardEvent, n: number) => {
+  const keys = (e: KeyboardEvent, n: number, several = false) => {
     if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault()
       onCheck()
-    } else if (!e.shiftKey) {
+    } else if (!e.shiftKey && !several) {
       e.preventDefault()
       field(n + 1)?.focus()
     }
@@ -165,10 +165,10 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, t
   if (level === 'lines')
     return (
       <div className="tp-lines tp-desk-main" ref={box} data-testid="level-board">
-        <p className="mk-muted tp-lead">Enter goes to the next line, Shift+Enter adds a row to this one. To leave a line out on purpose, write <code className="mono">--</code>.</p>
-        {code.map((l, at) => {
+        <p className="mk-muted tp-lead">Enter: next field (a new row in a field of several). Shift+Enter: a new row. To leave a line out, write <code className="mono">--</code>.</p>
+        {code.map((l) => {
           const p = l.pieces.find((x): x is { blank: Blank } => 'blank' in x)
-          if (!p) return <Fragment key={l.line}>{head(l.line)}<div className="tp-line tp-line-given mono">{l.pieces.some((x) => 'text' in x && x.text) ? <span><Segments of={coloured[at]} /></span> : '\u00a0'}</div></Fragment>
+          if (!p) return <Fragment key={l.line}>{head(l.line)}<div className="tp-line tp-line-given mono">{l.pieces.some((x) => 'text' in x && x.text) ? <span><Segments of={coloured[l.line - 1]} /></span> : '\u00a0'}</div></Fragment>
           const b = p.blank
           const value = answers[b.key] ?? ''
           const bad = empty.includes(b.key) && !value.trim()
@@ -177,8 +177,8 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, t
             {head(l.line)}
             <div className="tp-line">
               <label htmlFor={`tp-line-${b.n}`}><span className="tp-slot-n">{b.n}</span> <span><Words text={l.note!} /></span></label>
-              <textarea id={`tp-line-${b.n}`} className="mono" {...typing} rows={Math.max(1, value.split('\n').length)} data-blank={b.n} data-empty={bad || undefined} data-wrong={wrong.includes(b.key) || undefined} aria-invalid={bad || undefined} value={value} placeholder={shadow(b)}
-                onChange={(e) => set(b.key, e.target.value)} onKeyDown={(e) => keys(e, b.n)} />
+              <textarea id={`tp-line-${b.n}`} className="mono" {...typing} rows={Math.max(b.text.split('\n').length, value.split('\n').length)} style={b.parts && { minHeight: `calc(${b.parts.length} * 1.4em + 6px)` }} data-blank={b.n} data-empty={bad || undefined} data-wrong={wrong.includes(b.key) || undefined} aria-invalid={bad || undefined} value={value} placeholder={shadow(b)}
+                onChange={(e) => set(b.key, e.target.value)} onKeyDown={(e) => keys(e, b.n, !!b.parts)} />
               <Hints blank={b} open={opened(b)} label={`Line ${b.n}`} onOpen={() => onHint(b.key, opened(b) + 1)} />
             </div>
             </Fragment>

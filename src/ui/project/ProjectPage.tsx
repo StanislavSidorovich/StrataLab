@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type D
 import { sql } from '@codemirror/lang-sql'
 import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X } from 'lucide-react'
 import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, plainText, projectHash, startFromHere, startText, stepDone, stepTable, FOLDABLE, type CaseResult, type DraftProblem } from '../../core/triggerProject'
-import { assemble, blanksOf, differing, hintCount, hintsFor, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
+import { assemble, blanksOf, differing, hintCount, hintsFor, keptHints, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import { exportName, exportSql, notExported } from '../../core/sqlExport'
 import { errorSpot } from '../../core/errorSpot'
 import { reviewDraft, withoutParts, type ReviewNote } from '../../core/draftReview'
@@ -705,6 +705,7 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
   const blanks = useMemo(() => (board ? blanksOf(board) : []), [board])
   const answers = useMemo(() => knownAnswers(blanks, work?.answers, level === 'tiles' ? tilesOf(blanks) : undefined), [blanks, work, level])
   const made = board ? assemble(board, answers) : { code: level === 'see' ? ownSolution(step) : text, missing: [] }
+  const hinted = useMemo(() => keptHints(blanks, work?.hints), [blanks, work])
   const [empty, setEmpty] = useState<string[]>([])
   // "Show which answers differ": asked for after a Check that failed, and gone with the next one
   const [marking, setMarking] = useState(false)
@@ -841,7 +842,7 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
     // after the marks are drawn
     requestAnimationFrame(() => root.current?.querySelector(`[data-blank="${first.n}"]`)?.scrollIntoView({ block: 'center' }))
   }
-  const openMarked = () => patchLevel(level, { hints: { ...work?.hints, ...Object.fromEntries(marked.map((b) => [b.key, hintsFor(b).length])) } })
+  const openMarked = () => patchLevel(level, { hints: { ...hinted, ...Object.fromEntries(marked.map((b) => [b.key, hintsFor(b).length])) } })
   const stale = !!done && done.code !== made.code
   const passes = done ? done.results.filter((r) => r.ok).length : 0
   const failedIds = done && !stale ? done.results.filter((r) => !r.ok).map((r) => r.id).join(' ') : ''
@@ -851,7 +852,7 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
   }, [failedIds, passes])
   const brokeEarlier = done?.earlier.filter((r) => !r.ok) ?? []
   const hints = mine?.hints ?? 0
-  const opened = hintCount(blanks, work?.hints)
+  const opened = hintCount(blanks, hinted)
   const advice = levelled ? levelAdvice(levels, level, opened.answers) : null
   const taken = levelled && level === 'blank' && done?.ok && !stale && mine?.passed?.from === 'solution'
   // the result of Check in a few words, beside the button
@@ -908,8 +909,8 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
         <div className="tp-desk" data-desk={level}>
         {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} /></div>}
         {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
-          <LevelBoard key={level} level={level} code={board} blocks={lesson.blocks} answers={answers} work={work} empty={empty} wrong={marked.map((b) => b.key)} tables={tables} onAnswers={(a) => patchLevel(level, { answers: a })}
-            onHint={(k, n) => patchLevel(level, { hints: { ...work?.hints, [k]: n } })} onCheck={() => void check()} />
+          <LevelBoard key={level} level={level} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} tables={tables} onAnswers={(a) => patchLevel(level, { answers: a })}
+            onHint={(k, n) => patchLevel(level, { hints: { ...hinted, [k]: n } })} onCheck={() => void check()} />
         )}
         {level === 'blank' && <div className="tp-desk-main">
           {!!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}
@@ -993,7 +994,7 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
           {checked.status === 'stopped' && <p className="mk-note">Stopped. Nothing was changed.</p>}
           {checked.status === 'problem' && (
             <div className="tp-problem" data-testid="project-problem" data-kind={checked.problem.kind}><b>{checked.problem.title}</b><p>{checked.problem.text}</p>
-              {checked.problem.kind === 'error' && <Spot code={made.code} message={checked.problem.text} board={board} />}
+              {checked.problem.kind === 'error' && <Spot code={made.code} message={checked.problem.text} board={level === 'lines' ? null : board} />}
             </div>
           )}
           {differ.length > 0 && (

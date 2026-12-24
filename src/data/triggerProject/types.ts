@@ -180,6 +180,8 @@ export interface StepLesson {
   quiz?: Question[]
   /** one note per line of the step's own solution */
   solutionNotes?: LineNotes
+  /** lines of the solution that go on with the command of the line above (a list of columns): on Lines one field and one note */
+  continues?: number[]
   /** where this pattern turns up again */
   where?: string
   /** blanks for the levels Tiles and Type (src/core/projectLevels.ts); with them Blank starts from an empty editor */

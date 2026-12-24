@@ -1,13 +1,14 @@
 // "How much is on you" (src/core/projectLevels.ts): the code made from answers, tiles, hints, and what the reader of a project file
 // says about blanks and read steps; what a passed level does to the student's file.
 import { describe, expect, it } from 'vitest'
-import { assemble, bankOf, blanksOf, cleanAnswer, ghost, hintCount, hintsFor, knownAnswers, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, differing } from '../src/core/projectLevels'
+import { assemble, bankOf, blanksOf, cleanAnswer, ghost, hintCount, hintsFor, knownAnswers, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, continuationProblems, differing, keptHints } from '../src/core/projectLevels'
 import { openingStage, STAGES } from '../src/core/projectStages'
 import { readProjectFile } from '../src/core/projectFile'
 import { fileSections, missingBefore, passStep, projectFile, readProgress, startFromHere, stepDone, type Progress } from '../src/core/triggerProject'
 import { KAYAKS } from '../src/data/triggerProject/kayaks'
 import { KAYAK_LESSONS } from '../src/data/triggerProject/lessons'
-import type { Question } from '../src/data/triggerProject/types'
+import type { ProjectStep, Question, StepLesson } from '../src/data/triggerProject/types'
+import { LONG_TRIGGER, longLevels } from './helpers/longLevels'
 import { LEVEL_TRIGGER, tinyLevels } from './helpers/tinyLevels'
 import { tinyProject } from './helpers/tinyProject'
 
@@ -192,5 +193,43 @@ describe('answers that differ from the sample', () => {
   it('ignores case, spaces and a semicolon left out, not a letter or a semicolon added', () => {
     const answers = { a: 'where b.breeds_id=i.breeds_id', b: 'if @@rowcount<(select count( * ) from inserted)', c: 'set nocount on', d: 'from inserted i;' }
     expect(differing(blanks, answers).map((b) => b.key)).toEqual(['a', 'd'])
+  })
+})
+
+describe('commands over several lines on Lines (continues)', () => {
+  const p = longLevels()
+  const step = p.project.steps[1] as ProjectStep
+  const lesson = p.lessons['loan-1'] as unknown as StepLesson
+  // the file as it was: a note and a field at every one of these lines
+  const separate = levelCode(step, { ...lesson, continues: undefined, solutionNotes: lesson.solutionNotes!.map((n, i) => n ?? (lesson.continues!.includes(i + 1) ? 'Goes on.' : null)) }, 'lines')
+  const merged = levelCode(step, lesson, 'lines')
+
+  it('makes one field of a command and keeps the code', () => {
+    expect(blanksOf(merged)).toHaveLength(blanksOf(separate).length - 4)
+    const b = blanksOf(merged).find((x) => x.parts)!
+    expect(b.text).toBe('INSERT INTO loans\n    (bike_id,\n     rider)')
+    expect(b.parts).toHaveLength(3)
+    const right = Object.fromEntries(blanksOf(merged).map((x) => [x.key, x.text]))
+    expect(assemble(merged, right).code.replace(/\s+/g, ' ')).toBe(LONG_TRIGGER.replace(/\s+/g, ' '))
+    expect(differing(blanksOf(merged), right)).toEqual([])
+  })
+
+  it('joins what was written line by line, and the hints with it', () => {
+    const old = blanksOf(separate)
+    const answers = Object.fromEntries(old.map((b) => [b.key, b.text]))
+    const b = blanksOf(merged).find((x) => x.parts)!
+    const kept = knownAnswers(blanksOf(merged), answers)
+    expect(kept[b.key]).toBe(b.parts!.map((k) => answers[k]).join('\n'))
+    expect(assemble(merged, kept).missing).toEqual([])
+    expect(knownAnswers(blanksOf(merged), { [b.parts![1]]: 'bike_id,' })[b.key]).toBe('bike_id,')
+    expect(knownAnswers(blanksOf(merged), { ...answers, [b.key]: '' })[b.key]).toBe('')
+    expect(keptHints(blanksOf(merged), { [b.parts![0]]: 2 })[b.key]).toBe(1)
+    expect(keptHints(blanksOf(merged), Object.fromEntries(b.parts!.map((k) => [k, 2])))[b.key]).toBe(2)
+    expect(keptHints(blanksOf(merged), {})[b.key]).toBeUndefined()
+  })
+
+  it('refuses a continuation that belongs to nothing', () => {
+    expect(continuationProblems(step, lesson)).toEqual([])
+    for (const n of [1, 99, 4, 11]) expect(continuationProblems(step, { ...lesson, continues: [n] }), `line ${n}`).toHaveLength(1)
   })
 })
