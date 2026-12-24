@@ -22,7 +22,7 @@ test('1920×950: levels, the whole code, the tiles and Check in one screen on ev
   await page.setViewportSize({ width: 1920, height: 950 })
   await open(page)
   for (const level of ['tiles', 'type', 'lines', 'blank']) {
-    await page.getByTestId(`level-${level}`).click()
+    await page.getByTestId('project-levels').getByTestId(`level-${level}`).click()
     await page.getByTestId('stage-5').click()
     // under Lab's own bar (58px; with its notice about storage more): the map and the row of levels, then the code
     await expect.poll(async () => (await box(page, '.tp-codecard .tp-desk-main')).top - (await box(page, '.tp-root')).top, { message: `${level}: the code starts high`, timeout: 5000 }).toBeLessThanOrEqual(102)
@@ -70,28 +70,64 @@ test('under Check comes the result; a hint stands in the row of its blank; the t
   expect(tables.top, 'under the tiles').toBeGreaterThanOrEqual(bank.bottom - 1)
   expect(await page.locator('.tp-desk-side .tp-side-tables').evaluate((e) => e.scrollHeight - e.clientHeight), 'whole, while there is room').toBeLessThanOrEqual(1)
   const inRow = () => page.locator('.tp-code-line').filter({ has: page.locator('[data-blank="1"]') }).evaluate((row) => {
-    const [code, button] = [row.querySelector('.tp-code-t')!.getBoundingClientRect(), row.querySelector('.tp-hint-btn')!.getBoundingClientRect()]
-    return { right: button.left >= code.right - 1, sameRow: button.top < code.bottom, below: button.top >= code.bottom - 1 }
+    const [blank, button] = [row.querySelector('[data-blank="1"]')!.getBoundingClientRect(), row.querySelector('.tp-hint-btn')!.getBoundingClientRect()]
+    const apart = (button.top + button.bottom - blank.top - blank.bottom) / 2
+    return { right: button.left >= blank.right - 1, level: Math.abs(apart) <= 8, near: apart >= -8 && apart <= 40 }
   })
-  expect(await inRow()).toMatchObject({ right: true, sameRow: true })
+  const overBlanks = () => page.locator('.tp-code').evaluate((code) => {
+    const rects = (s: string) => [...code.querySelectorAll(s)].map((e) => e.getBoundingClientRect())
+    return rects('.tp-blank-hint, .tp-hint-btn').filter((h) => rects('[data-blank]').some((b) => h.left < b.right - 1 && h.right > b.left + 1 && h.top < b.bottom - 1 && h.bottom > b.top + 1)).length
+  })
+  expect(await inRow()).toMatchObject({ right: true, level: true })
+  // the keyboard: the button of a blank is the next stop after it
+  await page.locator('[data-blank="1"]').focus()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Blank 1: hint' })).toBeFocused()
   await page.getByTestId('hints-1').getByRole('button').click()
-  const opened = page.getByTestId('hints-1').locator('.tp-blank-hint')
+  const opened = page.getByTestId('hint-text-1').locator('.tp-blank-hint')
   await expect(opened).toContainText('When the trigger runs.')
-  expect((await opened.boundingBox())!.y, 'the text under its row').toBeGreaterThanOrEqual((await box(page, '.tp-code-line:has([data-blank="1"]) .tp-code-t')).bottom - 1)
+  const row = await box(page, '.tp-code-line:has([data-blank="1"]) .tp-code-t')
+  expect((await opened.boundingBox())!.y, 'beside its row while there is room').toBeLessThan(row.bottom)
+  expect(await inRow()).toMatchObject({ right: true, level: true })
+  expect(await overBlanks()).toBe(0)
   await expect(page.getByRole('list', { name: 'Hints for the blanks' })).toHaveCount(0)
-  const check = await box(page, '[data-testid=project-check]')
-  const result = await box(page, '[data-testid=project-stage6]')
-  expect(result.top - check.bottom, 'the result right under Check').toBeLessThanOrEqual(24)
-  await page.getByTestId('project-check').click()
-  await expect(page.getByTestId('project-problem').locator('b')).toBeInViewport()
+  await page.setViewportSize({ width: 1366, height: 800 })
+  expect(await inRow()).toMatchObject({ right: true, level: true })
+  expect(await overBlanks()).toBe(0)
+  await page.setViewportSize({ width: 1920, height: 950 })
+  // Check and the start of its result in the window together, on every level
+  for (const level of ['tiles', 'type', 'lines', 'blank']) {
+    await page.getByTestId('project-levels').getByTestId(`level-${level}`).click()
+    await page.getByTestId('stage-5').click()
+    const check = await box(page, '[data-testid=project-check]')
+    expect((await box(page, '[data-testid=project-stage6]')).top - check.bottom, `${level}: the result right under Check`).toBeLessThanOrEqual(24)
+    await page.getByTestId('project-check').click()
+    await expect(page.getByTestId('project-verdict').locator('b').first(), level).toBeInViewport()
+    await expect(page.getByTestId('project-check'), level).toBeInViewport()
+  }
+  await page.getByTestId('level-tiles').click()
+  expect((await box(page, '.tp-desk-side .tp-side-tables')).top).toBeGreaterThan(0)
+  expect((await page.locator('.tp-desk-side .tp-side-tables').boundingBox())!.x, 'the tables right of the code').toBeGreaterThanOrEqual((await page.locator('.tp-codecard .tp-desk-main').boundingBox())!.width)
   // where the code fills the window, it gives up some height once there is a result
   await page.setViewportSize({ width: 1920, height: 720 })
   await page.getByTestId('stage-5').click()
+  await page.getByTestId('project-check').click()
   await expect(page.getByTestId('project-check')).toBeInViewport()
   await expect(page.getByTestId('project-problem').locator('b')).toBeInViewport()
-  // on a phone the button goes under its row, and nothing is wider than the screen
+  // on a phone: the button stays in its row, the text goes under it, nothing is wider than the screen
   await page.setViewportSize({ width: 375, height: 800 })
-  expect(await inRow()).toMatchObject({ below: true })
+  // a field that fills its row sends the button to the next one
+  expect(await inRow()).toMatchObject({ near: true })
+  const [line, text] = [await box(page, '.tp-code-line:has([data-blank="1"]) .tp-code-t'), await box(page, '[data-testid=hint-text-1] .tp-blank-hint')]
+  expect(text.top).toBeGreaterThanOrEqual(line.bottom - 1)
+  expect(await overBlanks()).toBe(0)
+  for (const level of ['tiles', 'lines']) {
+    await page.getByTestId('project-levels').getByTestId(`level-${level}`).click()
+    await page.getByTestId('project-check').click()
+    const check = await box(page, '[data-testid=project-check]')
+    const between = await box(page, '[data-testid=project-stage6]')
+    expect(between.top - check.bottom, `${level}: nothing between on a phone`).toBeLessThanOrEqual(90)
+  }
   expect(await page.getByTestId('project-page').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
   // Blank: the hints and the solution come after the result
   await page.setViewportSize({ width: 1920, height: 950 })

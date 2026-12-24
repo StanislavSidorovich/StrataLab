@@ -177,15 +177,20 @@
 .tp-code-line { display: flex; flex-wrap: wrap; align-items: flex-start; }
 .tp-code-n { flex: none; width: 1.6rem; color: var(--muted); font-size: 11px; user-select: none; }
 .tp-code-t { flex: 1 1 0; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-/* the hint button of a blank at the right end of its row; what it opened on rows of its own below */
+/* the hint button of a blank at the right end of its row (--at: how many buttons stand to its right); what it opened beside
+   the code when there is room, else under the line */
+.tp-code .tp-code-t { --w: 5.8rem; position: relative; padding-right: calc(var(--hints, 0) * var(--w)); }
+.tp-code .tp-code-line[data-open] .tp-code-t { flex: 0 1 auto; margin-right: auto; }
+.tp-row-hint .tp-hint-btn { position: absolute; right: calc(var(--at) * var(--w)); justify-content: flex-end; font-family: system-ui, sans-serif; font-size: 12px; white-space: nowrap; }
 .tp-code .tp-blank-hints { display: contents; }
-.tp-code .tp-hint-btn { order: 1; flex: none; margin-left: 10px; font-family: system-ui, sans-serif; font-size: 12px; white-space: nowrap; }
-.tp-code .tp-blank-hint { order: 2; flex-basis: 100%; min-width: 0; padding-left: 1.6rem; font-family: system-ui, sans-serif; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.tp-code .tp-blank-hint { flex: 0 1 auto; min-width: 0; margin-left: 10px; font-family: system-ui, sans-serif; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
 .tp-code .tp-blank-hint .tp-slot-n { margin-right: 6px; }
 @media (max-width: 640px) {
-  .tp-code .tp-code-t { flex-basis: calc(100% - 1.6rem); }
-  .tp-code .tp-hint-btn { order: 2; margin: 0 12px 0 0; }
-  .tp-code .tp-code-t + .tp-blank-hints .tp-hint-btn { margin-left: 1.6rem; }
+  .tp-code .tp-code-t { --w: 2.9rem; flex-basis: calc(100% - 1.6rem); }
+  .tp-code .tp-code-line[data-open] .tp-code-t { flex: 1 1 calc(100% - 1.6rem); }
+  .tp-code .tp-blank-hint { flex-basis: 100%; margin-left: 0; padding-left: 1.6rem; }
+  .tp-row-hint .tp-hint-say { display: none; }
+  .tp-row-hint .tp-hint-btn { margin-top: 4px; }
 }
 .tp-slot-n { display: inline-flex; align-items: center; justify-content: center; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font: 700 11px/1 system-ui, sans-serif; vertical-align: 1px; flex: none; }
 .tp-code input { max-width: calc(100% - 26px); margin-left: 3px; }
@@ -390,11 +395,16 @@
 
 /* ---- writing in one screen (a wide window): the header, one row of the map, one row with the levels, then the code in a box that
    scrolls by itself, so the levels, the tiles and Check stay where they are. Heights: --tp-head-h, --tp-map-h, --tp-page-h (Stages.tsx) ---- */
+.tp-stage6:has(> [data-testid='check-waiting']) { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
+.tp-stage6:has(> [data-testid='check-waiting']) > * { margin-block: 0; }
 .tp-short { display: inline-flex; gap: 8px; align-items: baseline; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--danger); }
 .tp-short[data-ok] { color: var(--accent); }
 .tp-short > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tp-short .mk-link { flex: none; white-space: nowrap; }
 @media (max-width: 1000px) {
+  /* Lines, Blank: the tables and the recipes go after the result, so nothing stands between it and Check */
+  .tp-desk:is([data-desk='lines'], [data-desk='blank']) { display: flex; flex-direction: column; }
+  .tp-desk:is([data-desk='lines'], [data-desk='blank']) > .tp-desk-side { order: 1; }
   .tp-code-head { display: contents; }
   .tp-short { flex-basis: 100%; }
 }
@@ -429,7 +439,7 @@
   .tp-desk[data-desk='tiles'] .tp-bank { margin-top: 0; padding: 3px; gap: 4px; }
   .tp-desk[data-desk='tiles'] .tp-tile { min-height: 28px; padding: 1px 8px; }
   /* Tiles: the tiles stay whole, the tables under them take what height is left and scroll by themselves */
-  .tp-desk[data-desk='tiles'] .tp-stick { display: flex; flex-direction: column; }
+  .tp-desk[data-desk='tiles'] .tp-stick { display: flex; flex-direction: column; max-height: calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 58px); }
   .tp-desk[data-desk='tiles'] .tp-stick > .tp-bank { flex: none; }
   .tp-desk[data-desk='tiles'] .tp-stick > .tp-side-tables { flex: 0 1 auto; min-height: 7rem; overflow-y: auto; margin-top: 8px; overscroll-behavior: contain; }
 

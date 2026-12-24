@@ -112,7 +112,7 @@ test('a read step, then the five levels of one trigger, a reload, the export', a
   await page.getByTestId('level-type').click()
   await expect(blank(page, 3)).toHaveValue('Inserted')
   await page.getByTestId('hints-4').getByRole('button').click()
-  await expect(page.getByTestId('hints-4')).toContainText('The bike works.')
+  await expect(page.getByTestId('hint-text-4')).toContainText('The bike works.')
   await page.getByTestId('hints-4').getByRole('button').click()
   await expect(blank(page, 4)).toHaveAttribute('placeholder', 'b.b····· = 0')
   await blank(page, 4).fill('NOT b.broken <> 0') // another right answer
@@ -344,7 +344,7 @@ test('tiles stay in sight, and a tile can be dragged to a blank that starts off 
   }, { intervals: [20] }).toBe(true)
   await expect(b, 'the tiles followed').toBeInViewport()
   // and none of them is under the map, also at the very end of the code
-  await last.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  await last.evaluate((e) => { const code = e.closest('.tp-desk-main')!; code.scrollTop = code.scrollHeight })
   const under = await page.locator('.tp-bank').evaluate((bank) => document.querySelector('[data-testid="project-stages"]')!.getBoundingClientRect().bottom - bank.getBoundingClientRect().top)
   expect(under).toBeLessThanOrEqual(1)
   const to = (await last.boundingBox())!

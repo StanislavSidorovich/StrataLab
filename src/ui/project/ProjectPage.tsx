@@ -692,10 +692,17 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
   const root = useRef<HTMLElement>(null)
   const insert = useRef<((snippet: string) => void) | null>(null)
   const result = useRef<HTMLDivElement>(null)
-  // what passed comes into sight. On a wide screen a failure stays where the code is: it is said beside Check, with a way down
+  // the start of the result comes into sight, and a page where it is already in sight does not move
   useEffect(() => {
-    const failed = checked.status === 'problem' || (checked.status === 'done' && !checked.ok)
-    if (failed ? !wide() : checked.status === 'done') result.current?.scrollIntoView({ block: 'nearest' })
+    if (checked.status !== 'done' && checked.status !== 'problem') return
+    const at = result.current
+    const page = at?.closest('.tp-root')
+    if (!at || !page) return
+    if (!wide()) return void at.scrollIntoView({ block: 'nearest' })
+    const [r, p] = [at.getBoundingClientRect(), page.getBoundingClientRect()]
+    const short = r.top + 90 - p.bottom // its heading and the first line
+    if (short > 0) page.scrollBy(0, short)
+    else if (r.top < p.top) at.scrollIntoView({ block: 'center' })
   }, [checked])
   const alive = useRef(true)
   useEffect(() => {
@@ -972,7 +979,6 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
           </div>
         )}
         <div className="tp-desk-foot">
-        {level === 'tiles' && !isWide && tables}
         <div className="tp-stage6" ref={result} data-testid="project-stage6" data-stage={6} data-main="" tabIndex={-1}>
         <StageTag n={6} />
         {(checked.status === 'idle' || running) && (
@@ -1032,6 +1038,7 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
           </details>
         )}
         </div>
+        {level === 'tiles' && !isWide && tables}
         {review && <DraftReview review={review} passed={reviewPassed} rungs={rungs} all={allNotes} peek={peek} onRung={openRung} onAll={() => setAllNotes(!allNotes)} onPeek={openPeek} />}
         {level === 'blank' && peeked.length > 0 && (mine?.passed?.code === text || (!!done?.ok && !stale)) && (
           <div className="mk-row" data-testid="write-again">
