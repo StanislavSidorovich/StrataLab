@@ -442,6 +442,59 @@ for (const app of ['light', 'dark'] as const)
     done()
   })
 
+test('a tile held over a blank near an edge: nothing scrolls, and the tile lands in it', async ({ page }) => {
+  const done = watchErrors(page)
+  await page.setViewportSize({ width: 1366, height: 700 })
+  // one more blank in the middle of the long body, so there is code above it and below it
+  const p = JSON.parse(tall())
+  const line = p.project.steps[1].solution[0].split('\n').findIndex((l: string) => l.includes('line 20 of')) + 1
+  p.lessons['loan-1'].gaps.push({ line, text: 'long', level: 'tiles', means: 'A word.', decoys: [] })
+  p.lessons['loan-1'].gaps.sort((a: { line: number }, b: { line: number }) => a.line - b.line)
+  await open(page, JSON.stringify(p))
+  await step(page, /A broken bike stays/)
+  await page.getByTestId('project-levels').getByTestId('level-tiles').click()
+  const code = page.locator('.tp-codecard .tp-desk-main')
+  const middle = page.locator('.tp-code-line', { hasText: 'line 20 of' }).locator('[data-blank]')
+  const scrolled = () => code.evaluate((e) => [e.scrollTop, e.closest('.tp-root')!.scrollTop].map(Math.round))
+  for (const edge of ['bottom', 'top'] as const) {
+    await code.evaluate((e) => e.closest('.tp-codecard')!.scrollIntoView())
+    // the blank 20px inside the edge of the box
+    await middle.evaluate((e, edge) => {
+      const box = e.closest<HTMLElement>('.tp-desk-main')!
+      const [b, x] = [box.getBoundingClientRect(), e.getBoundingClientRect()]
+      const zoom = b.height / box.offsetHeight
+      box.scrollTop += (edge === 'bottom' ? x.bottom - (b.bottom - 20) : x.top - (b.top + 20)) / zoom
+    }, edge)
+    const free = page.locator('.tp-bank .tp-tile:not([disabled])', { hasText: 'long' })
+    const from = (await free.boundingBox())!
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(600, 330, { steps: 5 })
+    const at = (await middle.boundingBox())!
+    const was = await scrolled()
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2)
+    for (let i = 0; i < 6; i++) {
+      await page.waitForTimeout(100)
+      await page.mouse.move(at.x + at.width / 2 + (i % 2), at.y + at.height / 2)
+    }
+    expect(await scrolled(), `${edge}: held over the blank`).toEqual(was)
+    // off the blank, at the same height, the code moves again
+    await expect.poll(async () => {
+      await page.mouse.move(600 + Math.random() * 4, at.y + at.height / 2)
+      return (await scrolled())[0]
+    }, { message: `${edge}: beside the blank` })[edge === 'bottom' ? 'toBeGreaterThan' : 'toBeLessThan'](was[0])
+    await page.mouse.move(600, 330)
+    await page.waitForTimeout(300) // the last frames of the scroll
+    const to = (await middle.boundingBox())!
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2)
+    await page.mouse.move(to.x + to.width / 2 + 1, to.y + to.height / 2) // a second dragover: the blank takes the drop
+    await page.mouse.up()
+    await expect(middle, edge).toContainText('long')
+    await middle.click() // back to the bank
+  }
+  done()
+})
+
 test('an opened statement takes the width of its case, with rows expected or none', async ({ page }) => {
   const p = tinyLevels()
   const s = p.project.steps[1] as { cases: { id: string; columns: string[]; expect: string; do: string }[] }

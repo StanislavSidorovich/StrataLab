@@ -158,6 +158,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, t
         onDragStart={(e) => { dragged.current = { text: value, from: b.key }; e.dataTransfer.setData('text/plain', value); e.dataTransfer.effectAllowed = 'move'; scroll(e) }}
         onDragEnd={() => (dragged.current = null)}
         onFocus={(e) => inSight(e.currentTarget)}
+        onDragEnter={(e) => { if (dragged.current) e.preventDefault() }}
         onDragOver={(e) => { if (dragged.current) e.preventDefault() }}
         onDrop={(e) => { if (!dragged.current) return; e.preventDefault(); place(b.key, dragged.current); dragged.current = null }}
         onClick={(e) => { inSight(e.currentTarget); if (held && held.from !== b.key) place(b.key, held); else if (value) back(b.key); else setTarget(target === b.key ? null : b.key) }}>
