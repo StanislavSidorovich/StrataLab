@@ -1,6 +1,6 @@
 // The map of stages at the top of a step and the parts of the code (`blocks` of a lesson). Texts: src/core/projectStages.ts.
-import { useEffect, useRef, useState } from 'react'
-import { ListTree } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { ChevronDown, ChevronRight, ListTree } from 'lucide-react'
 import { STAGES, stageName } from '../../core/projectStages'
 import type { CodeBlock } from '../../data/triggerProject/types'
 import { Words } from './Words'
@@ -47,6 +47,24 @@ export function StageMap({ stage, open, onPick }: { stage: number; open: boolean
 
 /** The stage a card belongs to, above its title. */
 export const StageTag = ({ n }: { n: number }) => <span className="tp-stage-tag">Stage {n}: {stageName(n)}</span>
+
+/**
+ * What is read before writing, one stage: the line on top folds it to that line and opens it again. What is folded stays on the
+ * page (hidden), so the ticks of Guess first and the rows shown survive.
+ */
+export function Fold({ n, folded, summary, onToggle, children, stage }: { n: number; folded: boolean; summary: ReactNode; onToggle: () => void; children: ReactNode; /** the wrapper is the card of the stage */ stage?: boolean }) {
+  const id = useId()
+  return (
+    <div className="tp-fold" data-fold={n} data-folded={folded || undefined} data-stage={stage ? n : undefined} tabIndex={stage ? -1 : undefined}>
+      <button type="button" className="tp-fold-line" aria-expanded={!folded} aria-controls={id} onClick={onToggle} data-testid={`fold-${n}`}>
+        {folded ? <ChevronRight size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+        <StageTag n={n} />
+        <span className="tp-fold-say">{summary}</span>
+      </button>
+      <div className="tp-fold-body" id={id} hidden={folded}>{children}</div>
+    </div>
+  )
+}
 
 /** The question a part of the code answers, above its first line. */
 export const BlockHead = ({ block }: { block: CodeBlock }) => (

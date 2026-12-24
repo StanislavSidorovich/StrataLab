@@ -4,7 +4,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { sql } from '@codemirror/lang-sql'
 import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X } from 'lucide-react'
-import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, projectHash, startFromHere, startText, stepDone, stepTable, type CaseResult, type DraftProblem } from '../../core/triggerProject'
+import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, plainText, projectHash, startFromHere, startText, stepDone, stepTable, FOLDABLE, type CaseResult, type DraftProblem } from '../../core/triggerProject'
 import { assemble, blanksOf, differing, hintCount, hintsFor, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import { exportName, exportSql, notExported } from '../../core/sqlExport'
 import { errorSpot } from '../../core/errorSpot'
@@ -30,7 +30,7 @@ import { draftOverlay } from './draftOverlay'
 import { sqlNodes, SqlPre } from './Sql'
 import { Recipes } from './Recipes'
 import { Defence, Questions, ReadCard } from './ReadStep'
-import { BlockHead, Plan, StageMap, StageTag } from './Stages'
+import { BlockHead, Fold, Plan, StageMap, StageTag } from './Stages'
 import { stopProject, warmProject, withProjectDb } from './projectEngine'
 import { forgetProjectFile, openProjectFile, useProjectFile } from './projectFileStore'
 import { closeTriggerProject } from './projectOpen'
@@ -390,7 +390,8 @@ type Checked =
   | { status: 'done'; results: CaseResult[]; earlier: CaseResult[]; code: string; ok: boolean }
 
 function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
-  const { useProject } = useOpen()
+  const open = useOpen()
+  const { useProject } = open
   // the map follows the student: the card a hand or the keyboard is in says the stage, and Check is one of its own
   const [stage, setStage] = useState(() => {
     const p = useProject.getState().progress[step.id]
@@ -401,45 +402,73 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
     const n = e.target instanceof Element && e.target.closest('[data-stage]')?.getAttribute('data-stage')
     if (n) setStage(Number(n))
   }
+  const patch = useProject((s) => s.patch)
+  const kept = useProject((s) => s.progress[step.id]?.folded)
+  const folded = (n: number) => !!kept?.includes(n)
+  const setFolded = (list: readonly number[]) => patch(step.id, { folded: list.length ? [...list] : undefined })
+  const toggle = (n: number) => setFolded(folded(n) ? kept!.filter((x) => x !== n) : [...(kept ?? []), n])
+  const allFolded = FOLDABLE.every(folded)
+  // what the last Check said of the cases of this step: the line of a folded stage 3 says it too
+  const [verdict, setVerdict] = useState<{ passed: number; of: number; failed: string[] } | null>(null)
+  /** after the page is drawn: a folded stage has no place to scroll to */
+  const show = (selector: string) => requestAnimationFrame(() => {
+    const at = root.current?.querySelector<HTMLElement>(selector)
+    at?.scrollIntoView({ block: 'start' })
+    at?.focus({ preventScroll: true })
+  })
   const go = (n: number) => {
     setStage(n)
-    const card = root.current?.querySelector<HTMLElement>(`[data-stage="${n}"][data-main]`) ?? root.current?.querySelector<HTMLElement>(`[data-stage="${n}"]`)
-    card?.scrollIntoView({ block: 'start' })
-    card?.focus({ preventScroll: true })
+    if (folded(n)) toggle(n)
+    show(n <= 4 ? `[data-fold="${n}"] .tp-fold-line` : `[data-stage="${n}"][data-main], [data-stage="${n}"]`)
   }
+  /** the line of stage 3: with a failed case, it leads to the first */
+  const cases = () => {
+    const first = folded(3) ? verdict?.failed[0] : undefined
+    toggle(3)
+    if (first) requestAnimationFrame(() => root.current?.querySelector(`[data-testid="case-${first}"]`)?.scrollIntoView({ block: 'center' }))
+  }
+  const tableNames = open.project.tables.filter((t) => step.tables.includes(t.name)).map((t) => t.name)
+  const learn = [lesson.theory?.length ? 'theory' : '', 'an example', lesson.quiz?.length ? `${lesson.quiz.length} quick question${lesson.quiz.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ')
   return (
     <>
     <StageMap stage={stage} open={false} onPick={go} />
-    {!!lesson.defence?.length && <DefenceLink step={step} />}
+    <div className="tp-tools">
+      <button type="button" className="mk-btn" data-testid="fold-all" onClick={() => setFolded(allFolded ? [] : FOLDABLE)}>{allFolded ? 'Unfold all' : 'Fold stages 1-4'}</button>
+      {!!lesson.defence?.length && <DefenceLink step={step} />}
+    </div>
     <div className="tp-grid" ref={root} onPointerDownCapture={follow} onFocusCapture={follow}>
-      <Work step={step} lesson={lesson} onCheck={() => setStage(6)}
+      <Work step={step} lesson={lesson} onCheck={() => setStage(6)} onVerdict={setVerdict}
         before={
           <section className="mk-card tp-rulecard" data-stage={1} tabIndex={-1}>
-            <div>
-              <StageTag n={1} />
+            <Fold n={1} folded={folded(1)} onToggle={() => toggle(1)} summary={<span lang={langOf(step.rule)}>{plainText(step.rule)}</span>}>
               <h3 className="mk-h3">Rule</h3>
               <p className="tp-rule"><Words text={step.rule} /></p>
               {lesson.simple && <p data-testid="project-simple"><b>In simple words.</b> <Words text={lesson.simple} /></p>}
-            </div>
+            </Fold>
             <div className="tp-place" data-stage={2} tabIndex={-1}>
-              <StageTag n={2} />
-              <Tables step={step} />
+              <Fold n={2} folded={folded(2)} onToggle={() => toggle(2)} summary={tableNames.join(', ')}>
+                <Tables step={step} />
+              </Fold>
             </div>
           </section>
         }
-        after={
-          <>
+        cases={(card) => (
+          <Fold n={3} stage folded={folded(3)} onToggle={cases} summary={verdict?.failed.length ? <b className="tp-fold-bad">{verdict.passed} of {verdict.of} pass, failed: {verdict.failed.join(', ')}</b> : `${step.cases.length} case${step.cases.length === 1 ? '' : 's'}, guess first`}>
+            {card}
             <Guess step={step} lesson={lesson} />
+          </Fold>
+        )}
+        after={
+          <Fold n={4} stage folded={folded(4)} onToggle={() => toggle(4)} summary={learn}>
             {!!lesson.theory?.length && (
               <section className="mk-card tp-theory" data-testid="project-theory" data-stage={4} tabIndex={-1}>
-                <StageTag n={4} />
                 <h3 className="mk-h3">Theory</h3>
                 {lesson.theory.map((p, i) => <p key={i}><Words text={p} /></p>)}
               </section>
             )}
             <Example lesson={lesson} />
             <Quiz step={step} lesson={lesson} />
-          </>
+          </Fold>
         } />
     </div>
     </>
@@ -473,7 +502,6 @@ function Quiz({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   if (!quiz?.length) return null
   return (
     <section className="mk-card" data-testid="project-quiz" data-stage={4}>
-      <StageTag n={4} />
       <h3 className="mk-h3">Quick questions</h3>
       <Questions name={step.id} quiz={quiz} picked={kept} onPick={(q) => patch(step.id, { quiz: q })} />
     </section>
@@ -568,7 +596,6 @@ function Example({ lesson }: { lesson: StepLesson }) {
   }
   return (
     <section className="mk-card" data-testid="project-example" data-stage={4} tabIndex={-1}>
-      <StageTag n={4} />
       <h3 className="mk-h3">Example, on another table</h3>
       <p lang={langOf(e.title)}><b>{e.title}.</b></p>
       <AnnotatedCode code={e.code} notes={e.notes} colour={sqlNodes} />
@@ -603,7 +630,6 @@ function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const right = answered ? g.rows.filter((r, i) => r.yes === answered[i]).length : 0
   return (
     <section className="mk-card" data-testid="project-guess" data-stage={3}>
-      <StageTag n={3} />
       <h3 className="mk-h3">Guess first</h3>
       <div className="tp-guessbox">
         <div className="tp-guesscols">
@@ -637,7 +663,7 @@ function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   )
 }
 
-function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; lesson: StepLesson; onCheck: () => void; before: ReactNode; after: ReactNode }) {
+function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step: ProjectStep; lesson: StepLesson; onCheck: () => void; onVerdict: (v: { passed: number; of: number; failed: string[] } | null) => void; before: ReactNode; cases: (card: ReactNode) => ReactNode; after: ReactNode }) {
   const open = useOpen()
   const { project, steps, useProject } = open
   const { theme } = useCodeTheme()
@@ -815,6 +841,11 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
   const openMarked = () => patchLevel(level, { hints: { ...work?.hints, ...Object.fromEntries(marked.map((b) => [b.key, hintsFor(b).length])) } })
   const stale = !!done && done.code !== made.code
   const passes = done ? done.results.filter((r) => r.ok).length : 0
+  const failedIds = done && !stale ? done.results.filter((r) => !r.ok).map((r) => r.id).join(' ') : ''
+  useEffect(() => {
+    onVerdict(failedIds ? { passed: passes, of: step.cases.length, failed: failedIds.split(' ') } : null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [failedIds, passes])
   const brokeEarlier = done?.earlier.filter((r) => !r.ok) ?? []
   const hints = mine?.hints ?? 0
   const opened = hintCount(blanks, work?.hints)
@@ -845,16 +876,17 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
           </div>
         </div>
       )}
-      <section className="mk-card tp-casecard" aria-label="Cases" data-stage={3} data-main="" tabIndex={-1}>
-        <StageTag n={3} />
-        <h3 className="mk-h3">Cases: what your {step.script ? 'script' : 'trigger'} must do</h3>
-        <p className="mk-muted tp-lead">Check makes the tables again for every case, runs its statement and compares the rows with the expected ones.</p>
-        <div className="tp-casebox">
-          <ol className="tp-cases" data-testid="project-cases">
-            {step.cases.map((c) => <CaseRow key={c.id} c={c} r={done?.results.find((r) => r.id === c.id)} stale={stale} />)}
-          </ol>
-        </div>
-      </section>
+      {cases(
+        <section className="mk-card tp-casecard" aria-label="Cases" data-stage={3} data-main="" tabIndex={-1}>
+          <h3 className="mk-h3">Cases: what your {step.script ? 'script' : 'trigger'} must do</h3>
+          <p className="mk-muted tp-lead">Check makes the tables again for every case, runs its statement and compares the rows with the expected ones.</p>
+          <div className="tp-casebox">
+            <ol className="tp-cases" data-testid="project-cases">
+              {step.cases.map((c) => <CaseRow key={c.id} c={c} r={done?.results.find((r) => r.id === c.id)} stale={stale} />)}
+            </ol>
+          </div>
+        </section>
+      )}
       {after}
     </div>
       <section className="mk-card tp-codecard" ref={root} aria-label="Your trigger" data-stage={5} tabIndex={-1}>

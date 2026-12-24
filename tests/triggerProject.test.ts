@@ -2,7 +2,7 @@
 // code does not do. Also what Check says about a draft that can't be checked, and that the downloaded file runs.
 import { beforeAll, describe, expect, it } from 'vitest'
 import { notesFit } from '../src/core/annotated'
-import { bare, commonError, draftProblem, projectFile, rowsText } from '../src/core/triggerProject'
+import { bare, commonError, draftProblem, projectFile, readProgress, rowsText } from '../src/core/triggerProject'
 import { KAYAKS } from '../src/data/triggerProject/kayaks'
 import { KAYAK_LESSONS } from '../src/data/triggerProject/lessons'
 import type { ProjectDb } from '../src/db/projectRun'
@@ -105,3 +105,12 @@ it('the downloaded file with every solution runs twice in a row and keeps the ru
   expect((await db.run(last.do)).errors).toEqual([])
   expect(rowsText((await db.run(last.look)).table!.rows)).toBe(last.expect)
 }, 60_000)
+
+describe('folded stages in the saved progress', () => {
+  it('keeps the stages 1 to 4, leaves out anything else and old progress has none', () => {
+    const read = (s: object) => readProgress(JSON.stringify({ a: s }), ['a']).a
+    expect(read({ folded: [1, 4] })?.folded).toEqual([1, 4])
+    for (const folded of [[5], [0], 'x', [1, '2'], []]) expect(read({ folded })?.folded).toBeUndefined()
+    expect(read({ draft: 'x' })).toEqual({ draft: 'x' })
+  })
+})
