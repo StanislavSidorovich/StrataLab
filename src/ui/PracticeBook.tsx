@@ -1562,7 +1562,7 @@ function TablesPane({ tables: { block, open, toggle }, text }: { tables: { block
   )
 }
 
-export function SectionView({ section, onNext, chosen, step, tables, onStart, head, finish, header }: { /** one task per screen: this in place of the whole step header (the Data Mining topic page builds its own, over several kinds of task) */ header?: ReactNode; /** one task per screen: more for the step header (the Data Mining page's tabs) */ head?: ReactNode; /** one task per screen: what the end card calls the group of tasks, and more under it (the Data Mining class page) */ finish?: { unit: string; after: ReactNode }; section: PracticeSection; onNext: (id: string) => void; /** set while this is the one topic shown; a new object each time the learner is brought here */ chosen: object | null; /** one task per screen */ step?: StepView; /** one task per screen: the tables, in the topic's column */ tables?: { block: PracticeTables; open: boolean; toggle: () => void }; /** All topics: opens this section in the chosen view */ onStart?: () => void }) {
+export function SectionView({ section, onNext, chosen, step, tables, onStart, head, finish, header, hosted = false }: { /** the Data Mining topic page: its own card stays on the left, so only the header and the task are drawn, as cells of the page's grid */ hosted?: boolean; /** one task per screen: this in place of the whole step header (the Data Mining topic page builds its own, over several kinds of task) */ header?: ReactNode; /** one task per screen: more for the step header (the Data Mining page's tabs) */ head?: ReactNode; /** one task per screen: what the end card calls the group of tasks, and more under it (the Data Mining class page) */ finish?: { unit: string; after: ReactNode }; section: PracticeSection; onNext: (id: string) => void; /** set while this is the one topic shown; a new object each time the learner is brought here */ chosen: object | null; /** one task per screen */ step?: StepView; /** one task per screen: the tables, in the topic's column */ tables?: { block: PracticeTables; open: boolean; toggle: () => void }; /** All topics: opens this section in the chosen view */ onStart?: () => void }) {
   const book = useBook()
   const sheet = sheetOfBook(book.kind)
   const freeSheet = sheet ? () => void openSheet(sheet) : undefined
@@ -1668,8 +1668,8 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
   return (
     <>
     {step && whyShown && <div className="why-slot-above">{why}</div>}
-    <section ref={grid} id={`section-${section.id}`} data-section={section.id} className={step ? 'ps-grid' : 'space-y-4'} data-fold={folded ? 'on' : undefined} style={step ? ({ scrollMarginTop: 64, '--ps-split': split } as CSSProperties) : { scrollMarginTop: 64 }}>
-      {step && <SplitHandle grid={grid} split={split} onSplit={setSplit} />}
+    <section ref={grid} id={`section-${section.id}`} data-section={section.id} className={hosted ? 'ps-grid ps-hosted' : step ? 'ps-grid' : 'space-y-4'} data-fold={folded ? 'on' : undefined} style={step ? ({ scrollMarginTop: 64, '--ps-split': split } as CSSProperties) : { scrollMarginTop: 64 }}>
+      {step && !hosted && <SplitHandle grid={grid} split={split} onSplit={setSplit} />}
       {folded && (
         <button type="button" className="ps-rail" onClick={() => setTheoryHidden(false)} aria-label="Show theory" title="Show the theory column" data-testid="theory-rail">
           <PanelLeftOpen size={15} /> <span className="ps-rail-h">Show theory</span>
@@ -1745,7 +1745,7 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
           <WarmUp section={section} onNext={onNext} />
         </div>
       )}
-      {current && !folded && current.theory.length > 0 && <ExampleButton open={exampleOpen} noun={book.cardName} onToggle={() => setExampleOpen(!exampleOpen)} />}
+      {current && !folded && !hosted && current.theory.length > 0 && <ExampleButton open={exampleOpen} noun={book.cardName} onToggle={() => setExampleOpen(!exampleOpen)} />}
       {open &&
         chunks.map((chunk) => {
           const blocks = chunk.items.map((i) => {
@@ -1790,6 +1790,7 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
                 )}
               </div>
             )
+          if (hosted) return null
           const here = !!current && chunk.items.includes(current.theory[0])
           return (
             <div key={first} className={step ? 'ps-card' : 'space-y-4'} hidden={!!step && !here} data-open={(step && exampleOpen) || undefined} data-testid={step && here ? 'topic-card' : undefined}>

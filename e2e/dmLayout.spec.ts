@@ -48,8 +48,10 @@ test('desktop: chapters on the left fold out, a topic has its card, tasks and ca
   await page.locator('[data-testid="dm-rail-chapter"][data-chapter="prep"]').click()
   await expect(page.getByTestId('dm-rail-topic')).toHaveCount(13)
   await page.locator('[data-topic-id="prep-08"]').click()
-  await expect(page).toHaveURL(/#course=dm&topic=prep-08$/)
+  // a topic with Code tasks opens on the first one, and the address says so
+  await expect(page).toHaveURL(/#course=dm&topic=prep-08&code=prep&t=\d+$/)
   await expect(page.locator('[data-topic-id="prep-08"]')).toHaveAttribute('aria-current', 'true')
+  await page.locator('.ps-chip[data-task^="dm-prep-08"]').first().click()
   const card = (await page.getByTestId('topic-card').boundingBox())!
   const task = (await page.getByTestId('course-question').boundingBox())!
   expect(card.x).toBeGreaterThan(200)
@@ -216,7 +218,7 @@ test('screenshots at 375 px', async ({ page }) => {
   await expect(page.getByTestId('course-parts')).toBeVisible()
   await shot(page, 'layout-all-375')
   await page.goto('/#course=dm&topic=prep-08')
-  await expect(page.getByTestId('course-question')).toBeVisible()
+  await expect(page.getByTestId('dm-code')).toBeVisible()
   await shot(page, 'layout-topic-375')
   await page.goto('/#course=dm&test=clust')
   await expect(page.getByTestId('dm-test')).toBeVisible()

@@ -26,22 +26,25 @@ import { loadPublicBank } from '../data/examBanks'
 import { Figure } from './QuestionFigure'
 import { CARD_TOPIC, DM_CARDS, type DmCard } from '../data/dmCards'
 import { generatorById, generatorsForTopic, GENERATORS } from '../core/dmGen'
-import { codeTasksOfTopic, exampleOfTopic, firstCodeTopic, planTopic, projectStageOfTopic, topicOfCodeTask, yourTurnTask, type TopicStep } from '../core/dmTopicSteps'
+import { codeTasksOfTopic, exampleOfTopic, firstCodeTopic, planTopic, projectStageOfTopic, theoryOfTask, topicOfCodeTask, yourTurnTask, type CardTheory, type TopicStep } from '../core/dmTopicSteps'
 import { splitComments } from '../core/annotated'
 import { KIND_NAMES } from '../core/dmClass'
-import { AnnotatedCode } from './AnnotatedCode'
 import { Prose } from './Prose'
+import { ExampleBlock } from './PracticeBook'
 import { tasksOf } from '../data/practiceBook'
 import { useTheoryOnly, setTheoryOnly } from './dmTheoryOnlyStore'
 import { GeneratorList, GeneratorTask } from './DmGenerators'
-import { DmCodeView, useCodeProgress, useDmCode } from './DmCode'
+import { CodeCardScope, DmCodeView, useCodeProgress, useDmCode } from './DmCode'
 import { ProjectCard, ProjectHead, ProjectHome } from './DmProject'
 import { openVerifyKeys } from './VerifyKeys'
-import { useDmProject } from './dmProjectStore'
-import { PROJECT_STAGES, stageOf, stageTaskIds } from '../core/dmProject'
+import { useDmProject, useProjectProgress } from './dmProjectStore'
+import { PROJECT_STAGES, projectTasksOfTopic, stageOf, stageTaskIds, type TopicProjectTask } from '../core/dmProject'
 import { chapterOfSection, type DmCodeBook } from '../core/dmCode'
+import { DmMistakes } from './DmMistakes'
+import { MISTAKES_HASH, mistakeIds } from '../core/dmMistakes'
 
 type CoursePart = CourseChapter
+const NO_SECTIONS: DmCodeBook['sections'] = []
 const LEVEL_NOTE: Record<DmCard['level'], string> = { 'Exam+': 'Most exam points', Core: 'Core idea', Basic: 'Background' }
 
 export const closeCourse = () => {
@@ -49,20 +52,42 @@ export const closeCourse = () => {
   window.dispatchEvent(new HashChangeEvent('hashchange'))
 }
 
-/** The topic's example from the Code tab: each line's `# comment` as a note beside it (under it where the column is narrow). */
-function CodeExample({ example }: { example: PracticeExampleCell }) {
-  const split = useMemo(() => (example.notes ? { code: example.code, notes: example.notes } : splitComments(example.code)), [example])
+/** A Code-tab example on the card: runnable, each line's `# comment` as a note beside it (under it where the column is narrow). */
+function CardExample({ example }: { example: PracticeExampleCell }) {
+  const block = useMemo(() => (example.notes ? example : { ...example, ...splitComments(example.code) }), [example])
+  return (
+    <>
+      <ExampleBlock key={block.id} block={{ ...block, sees: undefined }} />
+      {example.sees && <p className="dc-sees"><b>You will see: </b><Prose text={example.sees} /></p>}
+    </>
+  )
+}
+
+/**
+ * "In Python": the topic's example; with a Code task on screen, what that task needs from the Code chapter instead (its note
+ * and example), so the card never says the same thing twice.
+ */
+function CodeTheory({ items }: { items: CardTheory[] }) {
+  const table = items.some((i) => i.kind === 'example' && /\bcustomers\b/.test(i.block.code))
   return (
     <section data-testid="card-code">
-      <h3 className="mk-h3">In Python: {example.title}</h3>
-      {/\bcustomers\b/.test(example.code) && <p className="mk-muted dc-table"><code>customers</code> is the table of the Code tab: yearly spend of wholesale customers on six kinds of goods.</p>}
-      <AnnotatedCode code={split.code} notes={split.notes} className="dc-code" />
-      {example.sees && <p className="dc-sees"><b>You will see: </b><Prose text={example.sees} /></p>}
+      <h3 className="mk-h3">In Python</h3>
+      {table && <p className="mk-muted dc-table"><code>customers</code> is the table of the code tasks: yearly spend of wholesale customers on six kinds of goods.</p>}
+      {items.map((i) =>
+        i.kind === 'example' ? (
+          <CardExample key={i.key} example={i.block} />
+        ) : (
+          <div key={i.key} className="dc-codenote" data-testid="card-note">
+            <p><Prose text={i.block.text} /></p>
+            {i.block.trap && <p className="mk-warn dc-trap"><Prose text={i.block.trap} /></p>}
+          </div>
+        ),
+      )}
     </section>
   )
 }
 
-function Card({ card, bare = false, example = null, yourTurn = null }: { card: DmCard; bare?: boolean; example?: PracticeExampleCell | null; yourTurn?: { href: string; open: (e: React.MouseEvent) => void } | null }) {
+function Card({ card, bare = false, code = [], yourTurn = null }: { card: DmCard; bare?: boolean; code?: CardTheory[]; yourTurn?: { href: string; open: (e: React.MouseEvent) => void } | null }) {
   // the example: its first line sets it up, lines that start "1." are steps
   const [intro, ...rest] = card.example
   const isStep = (l: string) => /^\d+\.\s/.test(l)
@@ -84,7 +109,7 @@ function Card({ card, bare = false, example = null, yourTurn = null }: { card: D
           {rest.map((l, i) => (isStep(l) ? <li key={i} className="dc-step"><Rich text={l} /></li> : <li key={i} className="dc-note"><Rich text={l} /></li>))}
         </ul>
       )}
-      {example && <CodeExample example={example} />}
+      {code.length > 0 && <CodeTheory items={code} />}
       <h3 className="mk-h3">Exam trap</h3>
       <p className="mk-warn dc-trap" data-testid="course-trap"><Rich text={card.trap} /></p>
       {card.remember.length > 0 && (
@@ -208,8 +233,32 @@ type FlatTopic = CoursePart['topics'][number] & { part: CoursePart }
 const questionCell = (q: BankQuestion) => ({ kind: 'task', id: q.id, title: '', level: q.level, ...(q.kind === 'essay' ? {} : { choice: [] }) }) as unknown as PracticeTaskCell
 const keyOf = (s: TopicStep) => `${s.kind}:${s.id}`
 
+/** The Whole project's tasks that belong to the topic: each opens in its stage, and the stage page leads back here. */
+function ProjectRow({ tasks, topic }: { tasks: TopicProjectTask[]; topic: string }) {
+  const solved = useProjectProgress((p) => p.solved)
+  return (
+    <div className="ps-coderow" data-testid="project-row">
+      <span className="ps-code-name">
+        <Target size={13} aria-hidden="true" /> Project
+      </span>
+      <div className="ps-chips">
+        {tasks.map((t, i) => {
+          const ok = solved.includes(t.id)
+          return (
+            <a key={t.id} className="ps-chip" data-task={t.id} data-solved={ok || undefined} href={courseHash({ course: 'dm', project: t.stage.id, t: t.t, from: topic })} title={`Stage ${t.stage.n}, ${t.stage.title}: ${t.title}`} aria-label={`Project ${i + 1}: ${t.title}, stage ${t.stage.n}${ok ? ', solved' : ''}`}>
+              {i + 1}
+              <span className="ps-chip-kind">Stage {t.stage.n}</span>
+              {ok && <Check size={11} strokeWidth={3} />}
+            </a>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 /** The topic page: the card on the left; on the right its questions, Code tasks and calculation, In class / At home / Test (src/core/dmTopicSteps.ts). */
-function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: ExamBank; cur: FlatTopic; qs: BankQuestion[]; prev: FlatTopic | null; next: FlatTopic | null; route: CourseRoute; codeBook: DmCodeBook | null }) {
+function TopicSteps({ bank, cur, qs, prev, next, route, codeBook, projectBook }: { projectBook: DmCodeBook | null; bank: ExamBank; cur: FlatTopic; qs: BankQuestion[]; prev: FlatTopic | null; next: FlatTopic | null; route: CourseRoute; codeBook: DmCodeBook | null }) {
   const progress = useDmProgress()
   const codeSolved = useCodeProgress((p) => p.solved)
   const theoryOnly = useTheoryOnly()
@@ -243,8 +292,8 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
     const open = steps.findIndex((s) => s.kind !== 'calc' && !(s.kind === 'question' ? isRight(progress[s.id]) : codeSolved.includes(s.id)))
     return total ? keys[Math.max(0, open)] : null
   }
-  // an address for Code tasks waits for the files; every other one is known at once
-  const waiting = !!route.code && !codeBook
+  // the first step depends on the Code files (a Code task leads): only an address of a question or a calculation is known before them
+  const waiting = !codeBook && !(route.q && qs.length) && !route.gen
   const [cursor, setCursor] = useState<string | null>(() => (waiting ? null : (fromRoute(route) ?? firstStep())))
   useEffect(() => {
     if (cursor === null && !waiting) setCursor(fromRoute(route) ?? firstStep())
@@ -287,7 +336,7 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
     : null
 
   const at = cursor === 'end' ? total : Math.max(0, cursor ? keys.indexOf(cursor) : 0)
-  const step = at < total ? steps[at] : null
+  const step = cursor !== null && at < total ? steps[at] : null
   const addressOf = (s: TopicStep | null) =>
     !s ? courseHash({ course: 'dm', topic: cur.topic.id }) : s.kind === 'question' ? courseHash({ course: 'dm', topic: cur.topic.id, q: s.q }) : s.kind === 'calc' ? courseHash({ course: 'dm', topic: cur.topic.id, gen: s.id }) : courseHash({ course: 'dm', topic: cur.topic.id, code: s.code!.chapter, t: s.code!.t })
   const to = (i: number) => {
@@ -321,6 +370,7 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
   const cells = steps.map((s) => (s.kind === 'question' ? questionCell(qs[s.q! - 1]) : s.kind === 'code' ? (taskById.get(s.id) ?? ({ kind: 'task', id: s.id, title: s.id }) as PracticeTaskCell) : ({ kind: 'task', id: s.id, title: generatorById(s.id)?.title ?? s.id }) as PracticeTaskCell))
   const solved = steps.map((s) => (s.kind === 'question' ? isRight(progress[s.id]) : s.kind === 'code' ? codeSolved.includes(s.id) : false))
   const stage = stageOf(projectStageOfTopic(cur.topic.id))
+  const projectTasks = useMemo(() => (projectBook ? projectTasksOfTopic(projectBook.sections, cur.topic.id) : []), [projectBook, cur.topic.id])
   const makeHeader = (children?: React.ReactNode) =>
     total > 0 ? (
       <StepHeader
@@ -329,6 +379,7 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
         tasks={cells}
         solved={solved}
         numbers={steps.map((s) => s.n)}
+        position={step && step.kind !== 'question' ? `${step.kind === 'code' ? 'Code' : 'Calc'} ${step.n} of ${steps.filter((s) => s.kind === step.kind).length}` : `${step?.n ?? qs.length} / ${qs.length}`}
         types
         onTask={to}
         nav={nav}
@@ -336,8 +387,10 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
           inClass: plan.inClass,
           hideEmpty: true,
           codeKind: (i) => (steps[i]?.code ? KIND_NAMES[steps[i].code.kind] : undefined),
+          calcTitle: (i) => (steps[i]?.kind === 'calc' ? (generatorById(steps[i].id)?.title ?? steps[i].id) : undefined),
+          homeRow: projectTasks.length > 0 ? <ProjectRow tasks={projectTasks} topic={cur.topic.id} /> : undefined,
           onTest: topicHasTest(bank, cur.topic.id) ? () => (location.hash = courseHash({ course: 'dm', test: cur.topic.id })) : undefined,
-          homeExtra: stage ? (
+          homeExtra: stage && projectTasks.length === 0 ? (
             <a className="ps-extra" href={courseHash({ course: 'dm', project: stage.id })} data-testid="group-project" title={`Where this topic is used in the Whole project: ${stage.title}`}>
               <Target size={13} aria-hidden="true" /> Project: stage {stage.n}
             </a>
@@ -347,12 +400,54 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
         {children}
       </StepHeader>
     ) : null
-  const header = makeHeader()
   const codeOn = !theoryOnly && step?.kind === 'code'
-  const card = (
+  const header = codeOn || cursor === null ? null : makeHeader()
+  const cardCode = useMemo((): CardTheory[] => {
+    if (codeOn && codeBook && step) return theoryOfTask(codeBook.sections, step.id)
+    return example ? [{ kind: 'example', key: example.id, block: example }] : []
+  }, [codeOn, codeBook, step?.id, example]) // eslint-disable-line react-hooks/exhaustive-deps
+  // a Code task the learner picks scrolls the card to its Python part; on any other step it stays where the learner left it.
+  // The task a topic opens on by itself does not: the theory is read from its first line
+  const cardBox = useRef<HTMLDivElement>(null)
+  const openedOn = useRef<string | null>(route.code ? '' : null)
+  const toCode = () => {
+    const box = cardBox.current
+    const at = box?.querySelector('[data-testid="card-code"]')
+    if (!box || !at) return
+    // the card's layout may still settle as it scrolls: correct until the heading is where it should be
+    for (let i = 0; i < 6; i++) {
+      const off = at.getBoundingClientRect().top - box.getBoundingClientRect().top - 8
+      const before = box.scrollTop
+      box.scrollTop += off
+      if (Math.abs(off) < 2 || box.scrollTop === before) break
+    }
+  }
+  // pictures and fonts that arrive late move the Python part: keep it in place for a few seconds, until the learner takes over
+  useEffect(() => {
+    if (!step) return // still loading: not the learner's choice
+    if (openedOn.current === null) openedOn.current = keyOf(step)
+    if (openedOn.current === keyOf(step)) return
+    openedOn.current = ''
+    const box = cardBox.current
+    const article = box?.querySelector('[data-testid="course-card"]')
+    if (!codeOn || !box || !article) return
+    const took = ['wheel', 'pointerdown', 'touchstart', 'keydown']
+    const watch = new ResizeObserver(() => toCode())
+    const stop = () => watch.disconnect()
+    took.forEach((e) => box.addEventListener(e, stop, { passive: true }))
+    toCode()
+    watch.observe(article)
+    const end = setTimeout(stop, 5000)
+    return () => {
+      stop()
+      clearTimeout(end)
+      took.forEach((e) => box.removeEventListener(e, stop))
+    }
+  }, [codeOn, step?.id, !!codeBook]) // eslint-disable-line react-hooks/exhaustive-deps
+  const cardBody = (
     <>
       <h3 className="ps-card-title">{cur.title}</h3>
-      {cur.card ? <Card card={cur.card} bare example={example} yourTurn={yourTurn} /> : <p className="mk-note">This topic has no study card yet; the questions still work.</p>}
+      {cur.card ? <Card card={cur.card} bare code={cardCode} yourTurn={yourTurn} /> : <p className="mk-note">This topic has no study card yet; the questions still work.</p>}
       {gens.length > 0 && (
         <div className="dc-practice" data-testid="gen-practice">
           <h3 className="mk-h3">Practice the calculation</h3>
@@ -363,6 +458,7 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
       )}
     </>
   )
+  const card = <CodeCardScope sections={codeBook?.sections ?? NO_SECTIONS}>{cardBody}</CodeCardScope>
   const topicNav = (
     <div className="ps-nav">
       {prev && <button type="button" className="btn" onClick={() => goTopic(prev)} data-testid="step-prev"><ArrowLeft size={14} /> Prev topic</button>}
@@ -394,13 +490,20 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
   const countable = steps.map((s, i) => ({ s, ok: solved[i] })).filter((x) => x.s.kind !== 'calc')
   return (
     <div className="ps-fill" data-testid="dm-steps">
-      {!codeOn && (
       <section className="ps-section" data-section={cur.topic.id}>
-        <div ref={grid} className="ps-grid" style={{ '--ps-split': split } as CSSProperties}>
+        <div ref={grid} className="ps-grid dc-grid" style={{ '--ps-split': split } as CSSProperties}>
           <SplitHandle grid={grid} split={split} onSplit={setSplit} />
-          {header ?? plain()}
-          <ExampleButton open={exampleOpen} noun="theory card" onToggle={() => setExampleOpen(!exampleOpen)} />
-          <div className="ps-card" data-open={exampleOpen || undefined} data-testid="topic-card">{card}</div>
+          {!codeOn && (header ?? plain())}
+          <ExampleButton
+            open={exampleOpen}
+            noun="theory card"
+            onToggle={() => {
+              setExampleOpen(!exampleOpen)
+              // a phone: the card opens at its Python part
+              if (!exampleOpen && codeOn) setTimeout(() => cardBox.current?.querySelector('[data-testid="card-code"]')?.scrollIntoView({ block: 'start' }), 50)
+            }}
+          />
+          <div className="ps-card" ref={cardBox} data-open={exampleOpen || undefined} data-testid="topic-card">{card}</div>
           {step?.kind === 'calc' && (
             <div className="ps-task" ref={taskBox}>
               <GeneratorTask key={`${step.id}:${route.gen === step.id ? (route.seed ?? '') : ''}`} id={step.id} seed={route.gen === step.id ? route.seed : null} topic={cur.topic.id} topicTitle={(id) => id} />
@@ -445,30 +548,29 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook }: { bank: Exam
               </div>
             </div>
           )}
+          {/* a Code task: the chapter's own view (the editor) in the same grid, under this topic's header; the card stays */}
+          {codeBook && codeOn && step?.code &&
+            [step.code.chapter].map((ch) => {
+              const section = codeBook.sections.find((s) => chapterOfSection(s.id) === ch)
+              if (!section) return null
+              return (
+                <DmCodeView
+                  key={ch}
+                  hosted
+                  sections={codeBook.sections}
+                  section={section}
+                  t={step.code!.t}
+                  tabs={null}
+                  header={(head) => makeHeader(head)}
+                  onForward={() => to(at + 1)}
+                  address={(t) => courseHash({ course: 'dm', topic: cur.topic.id, code: ch, t })}
+                  nextChapter={null}
+                  onAll={() => (location.hash = courseHash({ course: 'dm' }))}
+                />
+              )
+            })}
         </div>
       </section>
-      )}
-      {/* a Code task: the chapter's own view (its note and the editor) under this topic's header; mounted only while one is on screen */}
-      {codeBook && codeOn && step?.code &&
-        [step.code.chapter].map((ch) => {
-          const section = codeBook.sections.find((s) => chapterOfSection(s.id) === ch)
-          if (!section) return null
-          return (
-            <div key={ch} className="ps-fill">
-              <DmCodeView
-                sections={codeBook.sections}
-                section={section}
-                t={step.code!.t}
-                tabs={null}
-                header={(head) => makeHeader(head)}
-                onForward={() => to(at + 1)}
-                address={(t) => courseHash({ course: 'dm', topic: cur.topic.id, code: ch, t })}
-                nextChapter={null}
-                onAll={() => (location.hash = courseHash({ course: 'dm' }))}
-              />
-            </div>
-          )
-        })}
     </div>
   )
 }
@@ -540,6 +642,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
   const unmapped = useMemo(() => (bank ? checkMap(bank, DM_CARDS, CARD_TOPIC).badCards.length : 0), [bank])
   const theoryOnly = useTheoryOnly()
   const projectBook = useDmProject()
+  const fromTopic = route.from ? flat.find((t) => t.topic.id === route.from) : undefined
   const projectStages = useMemo(() => (projectBook && projectBook.sections.length ? PROJECT_STAGES.map((s) => ({ id: s.id, n: s.n, title: s.title, ids: stageTaskIds(projectBook.sections, s.id) })) : null), [projectBook])
   // the Whole project chapter: a stage of the address, else none
   // (on the short address `#project=dm&stage=<id>` a stage that does not exist opens stage 1; on the long one it is said, below)
@@ -552,11 +655,12 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
   const railMode: RailMode = test ? 'study' : route.project || route.projectHome ? 'project' : genPage ? 'calc' : 'study'
   const overview = bank !== undefined && bank !== null && !cur && !test && !route.gen && !route.code && !route.project && !route.projectHome
   useEffect(() => {
-    if (!overview) return
+    if (!overview || route.mistakes) return
     writeLastPractice('dm', null)
     writeLast({ topic: null, title: '', ids: [] })
-  }, [overview])
+  }, [overview, route.mistakes])
 
+  const mistakes = mistakeIds(progress, flat).length
   const all = flat.reduce((n, t) => n + t.ids.length, 0)
   const allDone = flat.reduce((n, t) => n + t.ids.filter((id) => isRight(progress[id])).length, 0)
   const go = useMemo(() => {
@@ -602,6 +706,8 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
           <p className="mk-muted">Loading the course…</p>
         ) : bank === null ? (
           <p className="mk-warn">The Data Mining questions could not be loaded. Reload the page, or try again with a network.</p>
+        ) : route.mistakes ? (
+          <DmMistakes bank={bank} topics={flat} at={route.at} View={QuestionView} />
         ) : test ? (
           <DmTestView bank={bank} chapters={parts} route={route} />
         ) : projectStage && !projectBook ? (
@@ -613,8 +719,17 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
             section={projectSection}
             t={route.t ?? null}
             tabs={null}
-            project={<ProjectHead sections={projectBook!.sections} stage={projectStage} />}
-            address={(t) => courseHash({ course: 'dm', project: projectStage.id, t })}
+            project={
+              <>
+                {fromTopic && (
+                  <a className="mk-link dc-back" href={courseHash({ course: 'dm', topic: fromTopic.topic.id })} data-testid="project-back">
+                    <ArrowLeft size={14} aria-hidden="true" /> Back to the topic: {fromTopic.title}
+                  </a>
+                )}
+                <ProjectHead sections={projectBook!.sections} stage={projectStage} />
+              </>
+            }
+            address={(t) => courseHash({ course: 'dm', project: projectStage.id, t, from: route.from })}
             nextChapter={(() => {
               const nextStage = PROJECT_STAGES[projectStage.n]
               return nextStage ? { title: `Stage ${nextStage.n}: ${nextStage.title}`, go: () => (location.hash = courseHash({ course: 'dm', project: nextStage.id })) } : null
@@ -630,7 +745,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
         ) : route.code && !codeBook ? (
           <p className="mk-muted">Loading the tasks…</p>
         ) : cur ? (
-          <TopicSteps key={cur.topic.id} bank={bank} cur={cur} qs={qs} prev={at > 0 ? flat[at - 1] : null} next={at < flat.length - 1 ? flat[at + 1] : null} route={route} codeBook={codeBook} />
+          <TopicSteps key={cur.topic.id} bank={bank} cur={cur} qs={qs} prev={at > 0 ? flat[at - 1] : null} next={at < flat.length - 1 ? flat[at + 1] : null} route={route} codeBook={codeBook} projectBook={projectBook} />
         ) : (
           <>
             <h1 className="mk-h1">Data Mining</h1>
@@ -647,6 +762,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
             )}
             <div className="mk-row dc-actionsrow">
               <a className="mk-btn primary" href={mockHash({ course: 'dm' })} data-testid="list-mock"><span className="leading-tight">Mock exam<small className="block font-normal" style={{ fontSize: 11 }}>10, 20 or 30 questions</small></span></a>
+              <a className="mk-btn dc-mistakes" href={MISTAKES_HASH} data-testid="list-mistakes" data-empty={!mistakes || undefined}><span className="leading-tight">My mistakes ({mistakes})<small className="block font-normal" style={{ fontSize: 11 }}>{mistakes ? 'Wrong and not put right yet' : 'Questions you get wrong are collected here'}</small></span></a>
               <a className="mk-btn" href={courseHash({ course: 'dm', test: 'pick' })} data-testid="list-mix">Test several chapters</a>
             </div>
             <div className="ps-progress dc-total" data-testid="course-progress">

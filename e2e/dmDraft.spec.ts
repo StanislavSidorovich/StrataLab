@@ -49,7 +49,8 @@ test('every Code step of a topic keeps its draft over chips, Next and a question
   const done = watchErrors(page)
   await page.setViewportSize({ width: 1366, height: 800 })
   await page.goto('/#course=dm&topic=kmeans-01')
-  const chips = page.locator('.ps-chip')
+  // the Project chips are links out of the topic: not steps
+  const chips = page.locator('button.ps-chip')
   await expect(chips.nth(3)).toBeVisible()
   const n = await chips.count()
   const wrote: Record<string, string> = {}
