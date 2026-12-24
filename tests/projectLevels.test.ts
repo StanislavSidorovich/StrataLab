@@ -1,7 +1,7 @@
 // "How much is on you" (src/core/projectLevels.ts): the code made from answers, tiles, hints, and what the reader of a project file
 // says about blanks and read steps; what a passed level does to the student's file.
 import { describe, expect, it } from 'vitest'
-import { assemble, bankOf, blanksOf, cleanAnswer, ghost, hintCount, hintsFor, knownAnswers, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf } from '../src/core/projectLevels'
+import { assemble, bankOf, blanksOf, cleanAnswer, ghost, hintCount, hintsFor, knownAnswers, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, differing } from '../src/core/projectLevels'
 import { openingStage, STAGES } from '../src/core/projectStages'
 import { readProjectFile } from '../src/core/projectFile'
 import { fileSections, missingBefore, passStep, projectFile, readProgress, startFromHere, stepDone, type Progress } from '../src/core/triggerProject'
@@ -183,5 +183,14 @@ describe('the map and the parts of the code', () => {
     expect(said(part(3, 2))).toHaveLength(1)
     expect(said(part(1, 3), part(3, 4))).toEqual(['lessons.loan-1.blocks[2] starts at line 3, but the part before it ends at line 3.'])
     expect(said({ ...part(1, 2), why: '' })).toEqual(['lessons.loan-1.blocks[1].why is missing: it should be text.'])
+  })
+})
+
+describe('answers that differ from the sample', () => {
+  const blank = (key: string, text: string) => ({ key, n: 1, line: 1, text, means: '', decoys: [] })
+  const blanks = [blank('a', 'WHERE b.BREED_ID = i.BREED_ID'), blank('b', 'IF @@ROWCOUNT < (SELECT COUNT(*) FROM inserted)'), blank('c', 'SET NOCOUNT ON;'), blank('d', 'FROM inserted i')]
+  it('ignores case, spaces and a semicolon left out, not a letter or a semicolon added', () => {
+    const answers = { a: 'where b.breeds_id=i.breeds_id', b: 'if @@rowcount<(select count( * ) from inserted)', c: 'set nocount on', d: 'from inserted i;' }
+    expect(differing(blanks, answers).map((b) => b.key)).toEqual(['a', 'd'])
   })
 })

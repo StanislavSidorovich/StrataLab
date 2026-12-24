@@ -48,7 +48,7 @@ describe('what a case says', () => {
   })
   it('an error: the text first, one line number', () => {
     expect(errorText('Msg 102, Level 15, State 1, Procedure t, Line 5\nUnexpected token (line 2, column 7)')).toBe('Unexpected token (Msg 102, line 6)')
-    expect(errorText('Msg 50000, Level 16, State 1, Line 3\nNo table')).toBe('No table (line 3)')
+    expect(errorText('Msg 50000, Level 16, State 1, Line 3\nNo table')).toBe('No table (in the command that begins on line 3)')
     expect(errorText('Lab stopped the loop.')).toBe('Lab stopped the loop.')
   })
   it('the same error in every case is said once', () => {

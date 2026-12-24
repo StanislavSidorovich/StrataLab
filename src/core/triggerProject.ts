@@ -56,8 +56,10 @@ export function errorText(text: string): string {
   const m = /^Msg (\d+), Level [^\n]*?(?:, Line (\d+))?\n([\s\S]+)$/.exec(text)
   if (!m) return text.trim()
   let at = Number(m[2] ?? 0)
-  const said = m[3].trim().replace(/\s*\(line (\d+), column \d+\)/, (_, n) => ((at += Number(n) - 1), ''))
-  const notes = [m[1] === '50000' ? '' : `Msg ${m[1]}`, at > 0 ? `line ${at}` : ''].filter(Boolean).join(', ')
+  // without a place of its own, the only line there is is where the whole command begins
+  let exact = false
+  const said = m[3].trim().replace(/\s*\(line (\d+), column \d+\)/, (_, n) => ((at += Number(n) - 1), (exact = true), ''))
+  const notes = [m[1] === '50000' ? '' : `Msg ${m[1]}`, at > 0 ? (exact ? `line ${at}` : `in the command that begins on line ${at}`) : ''].filter(Boolean).join(', ')
   return notes ? `${said} (${notes})` : said
 }
 

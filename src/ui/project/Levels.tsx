@@ -56,6 +56,8 @@ interface BoardProps {
   work: LevelWork | undefined
   /** keys of the blanks a Check found empty */
   empty: string[]
+  /** keys of the blanks marked as differing from the sample */
+  wrong: string[]
   /** the rule's tables, shown beside the code of Tiles and Type */
   tables?: ReactNode
   onAnswers: (a: Record<string, string>) => void
@@ -64,7 +66,7 @@ interface BoardProps {
 }
 
 /** The code of a level with its blanks, the tiles, and the hints of every blank. */
-export function LevelBoard({ level, code, blocks, answers, work, empty, tables, onAnswers, onHint, onCheck }: BoardProps) {
+export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, tables, onAnswers, onHint, onCheck }: BoardProps) {
   const blanks = blanksOf(code)
   const tiles = level === 'tiles' ? tilesOf(blanks) : []
   const inBank = bankOf(tiles, blanks, answers)
@@ -142,12 +144,12 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, tables, 
       return (
         <span className="tp-slot">
           <span className="tp-slot-n" aria-hidden="true">{b.n}</span>
-          <input type="text" className="mono" {...typing} data-blank={b.n} data-empty={bad || undefined} aria-label={name} aria-invalid={bad || undefined} value={value} placeholder={shadow(b)}
+          <input type="text" className="mono" {...typing} data-blank={b.n} data-empty={bad || undefined} data-wrong={wrong.includes(b.key) || undefined} aria-label={name} aria-invalid={bad || undefined} value={value} placeholder={shadow(b)}
             style={{ width: `calc(${Math.max(8, b.text.length, value.length) + 1}ch + 16px)` }} onChange={(e) => set(b.key, e.target.value)} onKeyDown={(e) => keys(e, b.n)} />
         </span>
       )
     return (
-      <button type="button" className="tp-slot tp-hole mono" data-blank={b.n} data-empty={bad || undefined} data-filled={value ? '' : undefined} data-target={target === b.key || undefined} data-held={held?.from === b.key || undefined}
+      <button type="button" className="tp-slot tp-hole mono" data-blank={b.n} data-empty={bad || undefined} data-wrong={wrong.includes(b.key) || undefined} data-filled={value ? '' : undefined} data-target={target === b.key || undefined} data-held={held?.from === b.key || undefined}
         aria-label={value ? `${name}: ${value}` : `${name}, empty`} draggable={!!value}
         onDragStart={(e) => { dragged.current = { text: value, from: b.key }; e.dataTransfer.setData('text/plain', value); e.dataTransfer.effectAllowed = 'move'; scroll(e) }}
         onDragEnd={() => (dragged.current = null)}
@@ -175,7 +177,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, tables, 
             {head(l.line)}
             <div className="tp-line">
               <label htmlFor={`tp-line-${b.n}`}><span className="tp-slot-n">{b.n}</span> <span><Prose text={l.note!} /></span></label>
-              <textarea id={`tp-line-${b.n}`} className="mono" {...typing} rows={Math.max(1, value.split('\n').length)} data-blank={b.n} data-empty={bad || undefined} aria-invalid={bad || undefined} value={value} placeholder={shadow(b)}
+              <textarea id={`tp-line-${b.n}`} className="mono" {...typing} rows={Math.max(1, value.split('\n').length)} data-blank={b.n} data-empty={bad || undefined} data-wrong={wrong.includes(b.key) || undefined} aria-invalid={bad || undefined} value={value} placeholder={shadow(b)}
                 onChange={(e) => set(b.key, e.target.value)} onKeyDown={(e) => keys(e, b.n)} />
               <Hints blank={b} open={opened(b)} label={`Line ${b.n}`} onOpen={() => onHint(b.key, opened(b) + 1)} />
             </div>

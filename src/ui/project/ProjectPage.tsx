@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type D
 import { sql } from '@codemirror/lang-sql'
 import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, Square, X } from 'lucide-react'
 import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, projectHash, startFromHere, startText, stepDone, stepTable, type CaseResult, type DraftProblem } from '../../core/triggerProject'
-import { assemble, blanksOf, hintCount, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
+import { assemble, blanksOf, differing, hintCount, hintsFor, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import { exportName, exportSql, notExported } from '../../core/sqlExport'
 import { errorSpot } from '../../core/errorSpot'
 import { openingStage } from '../../core/projectStages'
@@ -581,6 +581,7 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
   const [epoch, setEpoch] = useState(0)
   const [checked, setChecked] = useState<Checked>({ status: 'idle' })
   const busy = useRef(false)
+  const root = useRef<HTMLElement>(null)
   const insert = useRef<((snippet: string) => void) | null>(null)
   const alive = useRef(true)
   useEffect(() => {
@@ -597,6 +598,8 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
   const answers = useMemo(() => knownAnswers(blanks, work?.answers, level === 'tiles' ? tilesOf(blanks) : undefined), [blanks, work, level])
   const made = board ? assemble(board, answers) : { code: level === 'see' ? ownSolution(step) : text, missing: [] }
   const [empty, setEmpty] = useState<string[]>([])
+  // "Show which answers differ": asked for after a Check that failed, and gone with the next one
+  const [marking, setMarking] = useState(false)
   const patchLevel = (l: Level, w: Partial<LevelWork>) => {
     const now = useProject.getState().progress[step.id]
     patch(step.id, { levels: { ...now?.levels, [l]: { ...now?.levels?.[l], ...w } } })
@@ -605,6 +608,7 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
     patch(step.id, { level: l })
     setChecked({ status: 'idle' })
     setEmpty([])
+    setMarking(false)
   }
   /** this level from the start: the answers and the hints go, that it was passed stays */
   const again = () => {
@@ -622,6 +626,7 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
 
   const check = async () => {
     if (busy.current) return // a double click is one Check
+    setMarking(false)
     onCheck()
     if (board && made.missing.length) {
       setEmpty(made.missing.map((b) => b.key))
@@ -664,6 +669,16 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
   const heads = useMemo(() => (lesson.blocks?.length ? Object.fromEntries(lesson.blocks.map((b) => [b.from, <BlockHead key={b.from} block={b} />])) : undefined), [lesson])
   const running = checked.status === 'running'
   const done = checked.status === 'done' ? checked : null
+  const failed = !!board && !made.missing.length && ((checked.status === 'problem' && checked.problem.kind !== 'blank') || (!!done && !done.ok))
+  const differ = failed ? differing(blanks, answers) : []
+  const marked = marking ? differ : []
+  const showMarks = () => {
+    setMarking(true)
+    const first = differ[0]
+    // after the marks are drawn
+    requestAnimationFrame(() => root.current?.querySelector(`[data-blank="${first.n}"]`)?.scrollIntoView({ block: 'center' }))
+  }
+  const openMarked = () => patchLevel(level, { hints: { ...work?.hints, ...Object.fromEntries(marked.map((b) => [b.key, hintsFor(b).length])) } })
   const stale = !!done && done.code !== made.code
   const passes = done ? done.results.filter((r) => r.ok).length : 0
   const brokeEarlier = done?.earlier.filter((r) => !r.ok) ?? []
@@ -706,14 +721,14 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
       </section>
       {after}
     </div>
-      <section className="mk-card tp-codecard" aria-label="Your trigger" data-stage={5} tabIndex={-1}>
+      <section className="mk-card tp-codecard" ref={root} aria-label="Your trigger" data-stage={5} tabIndex={-1}>
         <StageTag n={5} />
         <h3 className="mk-h3">Your {step.script ? 'script' : 'trigger'}</h3>
         {levelled && <LevelSwitch levels={levels} level={level} done={(l) => !!mine?.levels?.[l]?.done || (l === 'blank' && mine?.passed?.from === 'own' && !mine.passed.level)} disabled={running} onPick={pickLevel} />}
         <div className="tp-desk" data-desk={level}>
         {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} /></div>}
         {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
-          <LevelBoard key={level} level={level} code={board} blocks={lesson.blocks} answers={answers} work={work} empty={empty} tables={tables} onAnswers={(a) => patchLevel(level, { answers: a })}
+          <LevelBoard key={level} level={level} code={board} blocks={lesson.blocks} answers={answers} work={work} empty={empty} wrong={marked.map((b) => b.key)} tables={tables} onAnswers={(a) => patchLevel(level, { answers: a })}
             onHint={(k, n) => patchLevel(level, { hints: { ...work?.hints, [k]: n } })} onCheck={() => void check()} />
         )}
         {level === 'blank' && <div className="tp-desk-main">
@@ -772,6 +787,18 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
           {checked.status === 'problem' && (
             <div className="tp-problem" data-testid="project-problem" data-kind={checked.problem.kind}><b>{checked.problem.title}</b><p>{checked.problem.text}</p>
               {checked.problem.kind === 'error' && <Spot code={made.code} message={checked.problem.text} board={board} />}
+            </div>
+          )}
+          {differ.length > 0 && (
+            <div className="mk-row" data-testid="differ">
+              {!marking ? (
+                <button type="button" className="mk-btn" onClick={showMarks} data-testid="differ-show">Show which answers differ</button>
+              ) : (
+                <>
+                  <span><b>Marked red: {differ.map((b) => b.n).join(', ')}.</b> They differ from the sample answer. Try to fix them, then press Check.</span>
+                  <button type="button" className="mk-btn" onClick={openMarked} data-testid="differ-answers">Show the right answers for them</button>
+                </>
+              )}
             </div>
           )}
           {board && !made.missing.length && (checked.status === 'problem' || (done && !done.ok)) && (

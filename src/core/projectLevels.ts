@@ -203,3 +203,18 @@ export function levelAdvice(levels: readonly Level[], level: Level, answersOpene
 }
 
 export const linesOf = (step: ProjectStep) => codeLines(own(step))
+
+/** An answer as it is compared with the sample: case, spaces, line breaks, curly quotes and the text inside quotes do not count. */
+const plain = (s: string) => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/'(?:[^']|'')*'/g, "''").toLowerCase().replace(/\s+/g, ' ').replace(/ ?([(),=<>+*;]) ?/g, '$1').trim()
+
+/**
+ * The blanks whose answer is not the sample's, for "Show which answers differ". Only a pointer for someone who is stuck: Check alone
+ * says right or wrong, and another wording may pass it. A semicolon left out at the end is not a difference, one added is.
+ */
+export function differing(blanks: readonly Blank[], answers: Record<string, string>): Blank[] {
+  return blanks.filter((b) => {
+    const want = plain(b.text)
+    const got = plain(answers[b.key] ?? '')
+    return got !== want && !(want.endsWith(';') && got === want.slice(0, -1))
+  })
+}
