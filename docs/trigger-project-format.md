@@ -80,7 +80,7 @@ Optional fields, on top of the above:
 | step | `on` | the table of the trigger (default: first of `tables`) |
 | step | `script: true` | the code is a plain script (a table with constraints), no trigger; `trigger` names its file section |
 | case | `fails: true` | the statement must be refused with an error, and `look` still gives `expect` |
-| lesson | `simple`, `theory[]`, `quiz[]`, `solutionNotes`, `where` | the rule in simple words, theory, multiple choice with a reason per option, a note per solution line, where it turns up again |
+| lesson | `simple`, `theory[]`, `quiz[]`, `solutionNotes`, `continues[]`, `where` | the rule in simple words, theory, multiple choice with a reason per option, a note per solution line, where it turns up again |
 | lesson | `gaps[]` | blanks for the levels Tiles and Type, below |
 | lesson | `defence[]` | `question` and `answer` for an oral defence, shown after the step is passed; the sample answer opens once the student has written one. Optional `short` (2-3 sentences to say aloud): it opens first, the full `answer` under "More" |
 | step | `read` | a step without code, below |
@@ -115,6 +115,10 @@ A step with one level (River Kayaks) shows no switch. Without `gaps` a step open
 `line` counts from 1 in the step's own solution, and `text` must stand in that line exactly once (the reader checks). Good numbers: 3 to 5 gaps for Tiles with 2 or 3 extra tiles. An extra tile must make a case fail, so run it as a wrong answer. A note on Lines has to say enough to write the line from it: names, columns, brackets.
 
 Hints of a blank: `means`, the first letters, the answer; a line has its note already, so it starts with the first letters. With at most one answer opened the page offers the next level. The file keeps the code of the highest level passed (on one level the latest); after See it is the solution, the page says so, and the step is not finished yet. Answers are kept under `line:text`, so an updated file drops only the blanks that changed.
+
+### Commands over several lines (`continues`)
+
+`continues: [6, 7]`: these lines of the step's own solution go on with the command of the line above (a list of columns in `SET`, `INSERT INTO` or `SELECT`). On Lines they are one field of several rows under one note, the note of the command's first line; give the continuation lines `null` in `solutionNotes`. Conditions (`WHERE`, `AND`, `EXISTS`) are decisions of their own: leave them out of the list. A line in the list cannot be empty, cannot start a part, and the command it goes on with has a note. Without the field every noted line is a field of its own. What a student had typed line by line is joined into the new field.
 
 ### The parts of the code (`blocks`)
 

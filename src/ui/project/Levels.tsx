@@ -1,6 +1,6 @@
 // The levels of a step ("How much is on you", src/core/projectLevels.ts): the switch, and the work of Tiles, Type and Lines. See is
 // the annotated solution and Blank the editor, both in ProjectPage.tsx. Everything typed is kept per level as it is typed.
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, Lightbulb } from 'lucide-react'
 import { bankOf, blanksOf, hintsFor, LEVEL_NAME, LEVEL_WHAT, levelDots, levelNumber, tilesOf, type Blank, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import type { CodeBlock } from '../../data/triggerProject/types'
@@ -23,27 +23,31 @@ export function LevelSwitch({ levels, level, done, disabled, onPick }: { levels:
           </button>
         ))}
       </div>
-      <p className="mk-muted tp-level-what" data-testid="level-what">{LEVEL_WHAT[level]}</p>
+      <p className="mk-muted tp-level-what" data-testid="level-what" title={LEVEL_WHAT[level]}>{LEVEL_WHAT[level]}</p>
     </>
   )
 }
 
-function Hints({ blank, open, label, onOpen }: { blank: Blank; open: number; label: string; onOpen: () => void }) {
-  const all = hintsFor(blank)
-  const next = all[open]
+/** The hints of one blank that are open. */
+function HintTexts({ blank, open, n }: { blank: Blank; open: number; n?: number }) {
+  return hintsFor(blank).slice(0, open).map((h) => (
+    <span key={h.kind} className="tp-blank-hint" data-kind={h.kind}>
+      {n !== undefined && <span className="tp-slot-n" aria-hidden="true">{n}</span>}
+      {h.kind === 'means' ? <Words text={h.text} /> : <>{h.kind === 'ghost' ? 'First letters: ' : 'Answer: '}<code className="mono">{h.text}</code></>}
+    </span>
+  ))
+}
+
+/** The button that opens the next hint of a blank. In the code it is short and names its blank by number. */
+function HintButton({ blank, open, label, n, onOpen }: { blank: Blank; open: number; label: string; n?: number; onOpen: () => void }) {
+  const next = hintsFor(blank)[open]
+  if (!next) return null
+  const say = next.kind === 'means' ? 'Hint' : next.kind === 'ghost' ? (n === undefined ? 'First letters' : 'Letters') : n === undefined ? 'Show the answer' : 'Answer'
   return (
-    <div className="tp-blank-hints" data-testid={`hints-${blank.n}`}>
-      {all.slice(0, open).map((h) => (
-        <span key={h.kind} className="tp-blank-hint" data-kind={h.kind}>
-          {h.kind === 'means' ? <Words text={h.text} /> : <>{h.kind === 'ghost' ? 'First letters: ' : 'Answer: '}<code className="mono">{h.text}</code></>}
-        </span>
-      ))}
-      {next && (
-        <button type="button" className="mk-link tp-hint-btn" onClick={onOpen} aria-label={`${label}: ${next.kind === 'answer' ? 'show the answer' : 'hint'}`}>
-          <Lightbulb size={13} aria-hidden="true" /> {next.kind === 'means' ? 'Hint' : next.kind === 'ghost' ? 'First letters' : 'Show the answer'}
-        </button>
-      )}
-    </div>
+    <button type="button" className="mk-link tp-hint-btn" onClick={onOpen} aria-label={`${label}: ${next.kind === 'answer' ? 'show the answer' : 'hint'}`} title={next.kind === 'answer' ? 'Show the answer' : next.kind === 'ghost' ? 'First letters' : 'Hint'}>
+      {n !== undefined && <span className="tp-slot-n" aria-hidden="true">{n}</span>}
+      <Lightbulb size={13} aria-hidden="true" /> <span className="tp-hint-say">{say}</span>
+    </button>
   )
 }
 
@@ -58,7 +62,7 @@ interface BoardProps {
   empty: string[]
   /** keys of the blanks marked as differing from the sample */
   wrong: string[]
-  /** the rule's tables, shown beside the code of Tiles and Type */
+  /** the rule's tables, under the tiles beside the code */
   tables?: ReactNode
   onAnswers: (a: Record<string, string>) => void
   onHint: (key: string, open: number) => void
@@ -121,12 +125,12 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, t
     return b && <BlockHead block={b} />
   }
   const field = (n: number) => box.current?.querySelector<HTMLElement>(`[data-blank="${n}"]`)
-  const keys = (e: KeyboardEvent, n: number) => {
+  const keys = (e: KeyboardEvent, n: number, several = false) => {
     if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault()
       onCheck()
-    } else if (!e.shiftKey) {
+    } else if (!e.shiftKey && !several) {
       e.preventDefault()
       field(n + 1)?.focus()
     }
@@ -165,10 +169,10 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, t
   if (level === 'lines')
     return (
       <div className="tp-lines tp-desk-main" ref={box} data-testid="level-board">
-        <p className="mk-muted tp-lead">Enter goes to the next line, Shift+Enter adds a row to this one. To leave a line out on purpose, write <code className="mono">--</code>.</p>
-        {code.map((l, at) => {
+        <p className="mk-muted tp-lead">Enter: next field (a new row in a field of several). Shift+Enter: a new row. To leave a line out, write <code className="mono">--</code>.</p>
+        {code.map((l) => {
           const p = l.pieces.find((x): x is { blank: Blank } => 'blank' in x)
-          if (!p) return <Fragment key={l.line}>{head(l.line)}<div className="tp-line tp-line-given mono">{l.pieces.some((x) => 'text' in x && x.text) ? <span><Segments of={coloured[at]} /></span> : '\u00a0'}</div></Fragment>
+          if (!p) return <Fragment key={l.line}>{head(l.line)}<div className="tp-line tp-line-given mono">{l.pieces.some((x) => 'text' in x && x.text) ? <span><Segments of={coloured[l.line - 1]} /></span> : '\u00a0'}</div></Fragment>
           const b = p.blank
           const value = answers[b.key] ?? ''
           const bad = empty.includes(b.key) && !value.trim()
@@ -177,9 +181,12 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, t
             {head(l.line)}
             <div className="tp-line">
               <label htmlFor={`tp-line-${b.n}`}><span className="tp-slot-n">{b.n}</span> <span><Words text={l.note!} /></span></label>
-              <textarea id={`tp-line-${b.n}`} className="mono" {...typing} rows={Math.max(1, value.split('\n').length)} data-blank={b.n} data-empty={bad || undefined} data-wrong={wrong.includes(b.key) || undefined} aria-invalid={bad || undefined} value={value} placeholder={shadow(b)}
-                onChange={(e) => set(b.key, e.target.value)} onKeyDown={(e) => keys(e, b.n)} />
-              <Hints blank={b} open={opened(b)} label={`Line ${b.n}`} onOpen={() => onHint(b.key, opened(b) + 1)} />
+              <textarea id={`tp-line-${b.n}`} className="mono" {...typing} rows={Math.max(b.text.split('\n').length, value.split('\n').length)} style={b.parts && { minHeight: `calc(${b.parts.length} * 1.4em + 6px)` }} data-blank={b.n} data-empty={bad || undefined} data-wrong={wrong.includes(b.key) || undefined} aria-invalid={bad || undefined} value={value} placeholder={shadow(b)}
+                onChange={(e) => set(b.key, e.target.value)} onKeyDown={(e) => keys(e, b.n, !!b.parts)} />
+              <div className="tp-blank-hints" data-testid={`hints-${b.n}`}>
+                <HintTexts blank={b} open={opened(b)} />
+                <HintButton blank={b} open={opened(b)} label={`Line ${b.n}`} onOpen={() => onHint(b.key, opened(b) + 1)} />
+              </div>
             </div>
             </Fragment>
           )
@@ -187,32 +194,41 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, t
       </div>
     )
 
-  const hintList = (
-    <ul className="tp-hint-list" aria-label="Hints for the blanks">
-      {blanks.map((b) => (
-        <li key={b.key}><span className="tp-slot-n">{b.n}</span><Hints blank={b} open={opened(b)} label={`Blank ${b.n}`} onOpen={() => onHint(b.key, opened(b) + 1)} /></li>
-      ))}
-    </ul>
-  )
-
   return (
     <>
     <div className="tp-desk-main" ref={box} data-testid="level-board">
       <div className="tp-code mono" role="group" aria-label="The code with blanks">
         {code.map((l, at) => {
           const parts = given(at)
+          const here = l.pieces.flatMap((p) => ('blank' in p ? [p.blank] : []))
           return (
           <Fragment key={l.line}>
           {head(l.line)}
-          <div className="tp-code-line">
+          <div className="tp-code-line" data-open={here.some((b) => opened(b) > 0) || undefined}>
             <span className="tp-code-n" aria-hidden="true">{l.line}</span>
-            <span className="tp-code-t">{l.pieces.map((p, i) => <span key={i}>{'blank' in p ? slot(p.blank) : parts[i]}</span>)}</span>
+            <span className="tp-code-t" style={here.length ? ({ '--hints': here.length } as CSSProperties) : undefined}>
+              {l.pieces.map((p, i) => (
+                <span key={i}>
+                  {'blank' in p ? (
+                    <>
+                      {slot(p.blank)}
+                      {/* right after its blank for the keyboard, drawn at the right end of the code */}
+                      <span className="tp-row-hint" data-testid={`hints-${p.blank.n}`} style={{ '--at': here.length - 1 - here.indexOf(p.blank) } as CSSProperties}>
+                        <HintButton blank={p.blank} open={opened(p.blank)} n={p.blank.n} label={`Blank ${p.blank.n}`} onOpen={() => onHint(p.blank.key, opened(p.blank) + 1)} />
+                      </span>
+                    </>
+                  ) : parts[i]}
+                </span>
+              ))}
+            </span>
+            {here.map((b) => opened(b) > 0 && (
+              <div key={b.key} className="tp-blank-hints" data-testid={`hint-text-${b.n}`}><HintTexts blank={b} open={opened(b)} n={here.length > 1 ? b.n : undefined} /></div>
+            ))}
           </div>
           </Fragment>
           )
         })}
       </div>
-      {level === 'tiles' && hintList}
     </div>
     <div className="tp-desk-side" data-testid="project-side">
       <div className="tp-stick">
@@ -234,8 +250,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, t
           <p className="mk-muted tp-bank-say" role="status">{held ? 'Now press the blank it belongs in.' : target ? 'Now press the tile for this blank.' : 'Press a filled blank to take its tile back.'}</p>
         </div>
       )}
-      {level === 'type' && hintList}
-      {level === 'type' && tables}
+      {tables}
       </div>
     </div>
     </>

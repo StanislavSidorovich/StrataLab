@@ -134,20 +134,6 @@
   .tp-desk > .tp-actions { grid-area: actions; align-self: start; }
   .tp-desk-foot { grid-area: foot; }
   .tp-desk-side { grid-area: side; }
-  /* it stays while the code scrolls, and scrolls by itself when it is taller than the window */
-  .tp-stick { position: sticky; top: calc(60px + var(--tp-levels-h)); max-height: calc(var(--tp-page-h, 100vh) - 68px - var(--tp-levels-h)); overflow-y: auto; padding: 0 4px 4px; overscroll-behavior: contain; }
-}
-@media (min-width: 1001px) and (min-height: 700px) {
-  .tp-codecard .tp-levels-row { top: calc(52px + var(--tp-map-h, 72px)); }
-  .tp-stick { top: calc(60px + var(--tp-map-h, 72px) + var(--tp-levels-h)); max-height: calc(var(--tp-page-h, 100vh) - 68px - var(--tp-map-h, 72px) - var(--tp-levels-h)); }
-}
-/* Tiles: only the tiles stick. A taller block would be pushed up under the map near the end of the code, the first tiles with it */
-@media (min-width: 1001px) {
-  .tp-desk[data-desk='tiles'] .tp-stick { display: contents; }
-  .tp-desk[data-desk='tiles'] .tp-bank { position: sticky; top: calc(60px + var(--tp-levels-h)); z-index: 1; align-content: flex-start; max-height: calc(var(--tp-page-h, 100vh) - 68px - var(--tp-levels-h)); overflow-y: auto; margin-top: 0; padding: 3px; background: var(--panel); }
-}
-@media (min-width: 1001px) and (min-height: 700px) {
-  .tp-desk[data-desk='tiles'] .tp-bank { top: calc(60px + var(--tp-map-h, 72px) + var(--tp-levels-h)); max-height: calc(var(--tp-page-h, 100vh) - 68px - var(--tp-map-h, 72px) - var(--tp-levels-h)); }
 }
 @media (max-width: 1000px) {
   .tp-desk-side { margin-top: 10px; }
@@ -175,9 +161,7 @@
 /* ---- how much is on you: one tone, from light to dark; the word and the dots always say the same ---- */
 .tp-levels-h { display: block; font-size: 13px; margin-bottom: 4px; }
 /* the levels stay in sight while the code scrolls: looking back at the level before is part of learning. --tp-levels-h: its height */
-.tp-levels-row { display: flex; gap: 4px; position: sticky; top: 52px; z-index: 2; padding: 4px 3px; margin: 0 -3px; background: var(--panel); }
-.tp-codecard { --tp-levels-h: 0px; }
-.tp-codecard:has(.tp-levels-row) { --tp-levels-h: 54px; }
+.tp-levels-row { display: flex; gap: 4px; position: sticky; top: var(--tp-head-h, 52px); z-index: 2; padding: 4px 3px; margin: 0 -3px; background: var(--panel); }
 .tp-level { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; align-items: center; column-gap: 7px; flex: 1 1 0; min-width: 0; min-height: 38px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--accent) var(--tone, 4%), var(--panel)); color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.25; cursor: pointer; }
 .tp-level[data-level='2'] { --tone: 11%; }
 .tp-level[data-level='3'] { --tone: 19%; }
@@ -190,9 +174,24 @@
 .tp-root .tp-level-what { margin: 2px 0 12px; }
 
 .tp-code { background: var(--panel-2); border-radius: 6px; padding: 6px 8px; font-size: 13px; line-height: 2.1; }
-.tp-code-line { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); }
-.tp-code-n { color: var(--muted); font-size: 11px; user-select: none; }
-.tp-code-t { white-space: pre-wrap; overflow-wrap: anywhere; }
+.tp-code-line { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.tp-code-n { flex: none; width: 1.6rem; color: var(--muted); font-size: 11px; user-select: none; }
+.tp-code-t { flex: 1 1 0; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* the hint button of a blank at the right end of its row (--at: how many buttons stand to its right); what it opened beside
+   the code when there is room, else under the line */
+.tp-code .tp-code-t { --w: 5.8rem; position: relative; padding-right: calc(var(--hints, 0) * var(--w)); }
+.tp-code .tp-code-line[data-open] .tp-code-t { flex: 0 1 auto; margin-right: auto; }
+.tp-row-hint .tp-hint-btn { position: absolute; right: calc(var(--at) * var(--w)); justify-content: flex-end; font-family: system-ui, sans-serif; font-size: 12px; white-space: nowrap; }
+.tp-code .tp-blank-hints { display: contents; }
+.tp-code .tp-blank-hint { flex: 0 1 auto; min-width: 0; margin-left: 10px; font-family: system-ui, sans-serif; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.tp-code .tp-blank-hint .tp-slot-n { margin-right: 6px; }
+@media (max-width: 640px) {
+  .tp-code .tp-code-t { --w: 2.9rem; flex-basis: calc(100% - 1.6rem); }
+  .tp-code .tp-code-line[data-open] .tp-code-t { flex: 1 1 calc(100% - 1.6rem); }
+  .tp-code .tp-blank-hint { flex-basis: 100%; margin-left: 0; padding-left: 1.6rem; }
+  .tp-row-hint .tp-hint-say { display: none; }
+  .tp-row-hint .tp-hint-btn { margin-top: 4px; }
+}
 .tp-slot-n { display: inline-flex; align-items: center; justify-content: center; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font: 700 11px/1 system-ui, sans-serif; vertical-align: 1px; flex: none; }
 .tp-code input { max-width: calc(100% - 26px); margin-left: 3px; }
 .tp-root .tp-code input, .tp-line textarea, .tp-defence textarea { padding: 3px 7px; border: 1px solid var(--muted); border-radius: 6px; background: var(--panel); color: var(--text); font-size: 13px; line-height: 1.45; }
@@ -208,15 +207,11 @@
 .tp-tile[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
 .tp-tile:disabled { opacity: 0.35; border-style: dashed; cursor: default; }
 .tp-root .tp-bank-say { flex-basis: 100%; margin: 0; font-size: 12.5px; }
-/* several to a row until a hint is open, so the tables below them stay near */
-.tp-hint-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.tp-hint-list li:has(.tp-blank-hint) { flex-basis: 100%; }
-.tp-hint-list li { display: flex; gap: 8px; align-items: baseline; }
 .tp-blank-hints { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; align-items: baseline; }
 .tp-blank-hint { flex-basis: 100%; }
 .tp-hint-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; }
 
-.tp-lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.tp-lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; container-type: inline-size; }
 .tp-lines > .tp-lead { margin-bottom: 0; }
 /* the note above, the field, the hint button beside it in a column only as wide as the button; an opened hint under the
    field, as wide as both */
@@ -227,6 +222,14 @@
 .tp-line .tp-blank-hint { grid-column: 1 / -1; min-width: 0; margin-left: 24px; font-size: 13px; overflow-wrap: anywhere; }
 .tp-line .tp-hint-btn { grid-column: 2; grid-row: 2; justify-self: start; white-space: nowrap; }
 .tp-line-given { color: var(--muted); font-size: 13px; }
+/* wide enough: the note on the left, its field beside it in the same row */
+@container (min-width: 38rem) {
+  .tp-line { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) auto; }
+  .tp-line label { grid-column: 1; grid-row: 1; padding-top: 2px; line-height: 1.35; }
+  .tp-line textarea { grid-column: 2; grid-row: 1; }
+  .tp-line .tp-hint-btn { grid-column: 3; grid-row: 1; }
+  .tp-line .tp-blank-hint { grid-column: 2 / -1; margin-left: 0; }
+}
 
 .tp-reading { display: grid; gap: 12px; max-width: 72rem; }
 .tp-reading .mk-card { min-width: 0; }
@@ -291,21 +294,40 @@
 .tp-stage-tag { display: block; margin-bottom: 2px; font-size: 12px; color: var(--muted); }
 .tp-place { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
 .tp-grid [data-stage]:focus:not(button) { outline: none; }
+.tp-grid .tp-fold-line { scroll-margin-top: 110px; }
 .tp-block { margin: 8px 0 3px; padding: 4px 10px; border-left: 3px solid var(--accent); background: var(--accent-soft); font-family: var(--q-font-sans); font-size: 13px; line-height: 1.4; user-select: none; }
 .tp-block:first-child { margin-top: 0; }
 .tp-lines .tp-block { margin: 0; }
 .tp-plan { margin-bottom: 8px; }
 .tp-plan ol { list-style: decimal; margin: 8px 0 0; padding: 8px 12px 8px 30px; display: grid; gap: 5px; border-radius: 8px; background: var(--panel-2); }
-@media (min-width: 1001px) and (min-height: 700px) {
-  .tp-map { position: sticky; top: 52px; z-index: 1; }
-  .tp-grid [data-stage] { scroll-margin-top: 150px; }
-}
 @media (max-width: 1000px) {
-  .tp-grid [data-stage] { scroll-margin-top: 100px; }
+  .tp-grid [data-stage] { scroll-margin-top: calc(var(--tp-head-h, 52px) + 48px); }
   .tp-map-row { grid-template-columns: repeat(7, auto); justify-content: space-between; }
   .tp-map-row button, .tp-map-i { justify-content: center; min-width: 34px; padding: 3px; }
   .tp-map-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+
+/* ---- stages 1 to 4 fold to a line each ---- */
+.tp-fold { min-width: 0; }
+.tp-fold-line { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 2px 4px; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.tp-fold-line:hover { background: var(--panel-2); }
+.tp-fold-line svg { flex: none; }
+.tp-fold-line .tp-stage-tag { flex: none; margin: 0; }
+.tp-fold-say { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tp-fold:not([data-folded]) > .tp-fold-line .tp-fold-say { visibility: hidden; }
+.tp-fold-bad { color: var(--danger); }
+/* a folded line of its own is as small as a card can be */
+.tp-fold[data-folded][data-stage] { padding: 2px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.tp-fold:not([data-folded]) > .tp-fold-body { display: grid; gap: 12px; }
+.tp-rulecard .tp-fold-body { gap: 0; display: block !important; }
+.tp-rulecard .tp-fold-body[hidden] { display: none !important; }
+/* with a half folded the two halves stand one under the other */
+.tp-grid .tp-rulecard:has([data-folded]) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.tp-grid .tp-rulecard:has([data-folded]) .tp-place { margin-top: 0; }
+.tp-grid .tp-rulecard:has([data-fold='1'][data-folded]):has([data-fold='2'][data-folded]) { padding-block: 2px; }
+.tp-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 0 0 8px; }
+.tp-root .tp-tools .mk-btn { min-height: 30px; padding-block: 3px; }
+.tp-tools .tp-defend-link { margin: 0 0 0 auto; }
 
 /* ---- the colours of the code ("Code: Light / Dark"): light as SQL Server Management Studio, dark as VS Code Dark+ ---- */
 .tp-root[data-code='light'] { --c-bg: #ffffff; --c-text: #000000; --c-muted: #595959; --c-line: #d0d7de; --c-accent: #0a5fb4; --c-accent-ink: #ffffff; --c-accent-soft: #eaf2fc; --c-danger: #b3261e; --c-danger-soft: #fdecea; --c-select: #add6ff;
@@ -369,4 +391,72 @@
 .tp-root .tp-editor .cm-line.tp-spot { box-shadow: inset 3px 0 0 var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 .tp-root .tp-editor .tp-ghost { white-space: pre-wrap; opacity: 0.6; font-style: italic; padding: 0 2px 0 6px; border: 1px dashed var(--c-muted); border-radius: 4px; user-select: none; -webkit-user-select: none; }
 /* stage 6 stands under the code: where the result of Check comes */
-.tp-stage6 { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); scroll-margin: calc(var(--tp-map-h, 72px) + 120px) 0 12px; }
+.tp-stage6 { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); scroll-margin: calc(var(--tp-head-h, 52px) + var(--tp-map-h, 40px) + 56px) 0 12px; }
+
+/* ---- writing in one screen (a wide window): the header, one row of the map, one row with the levels, then the code in a box that
+   scrolls by itself, so the levels, the tiles and Check stay where they are. Heights: --tp-head-h, --tp-map-h, --tp-page-h (Stages.tsx) ---- */
+.tp-stage6:has(> [data-testid='check-waiting']) { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
+.tp-stage6:has(> [data-testid='check-waiting']) > * { margin-block: 0; }
+.tp-short { display: inline-flex; gap: 8px; align-items: baseline; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--danger); }
+.tp-short[data-ok] { color: var(--accent); }
+.tp-short > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tp-short .mk-link { flex: none; white-space: nowrap; }
+@media (max-width: 1000px) {
+  /* Lines, Blank: the tables and the recipes go after the result, so nothing stands between it and Check */
+  .tp-desk:is([data-desk='lines'], [data-desk='blank']) { display: flex; flex-direction: column; }
+  .tp-desk:is([data-desk='lines'], [data-desk='blank']) > .tp-desk-side { order: 1; }
+  .tp-code-head { display: contents; }
+  .tp-short { flex-basis: 100%; }
+}
+@media (min-width: 1001px) {
+  .tp-root { --tp-top: calc(var(--tp-head-h, 0px) + var(--tp-map-h, 34px)); --tp-row: 40px; }
+  /* the header scrolls away: the map is what stays, so the code starts high */
+  .tp-root .mk-top { position: static; padding-block: 4px; }
+  .tp-root .mk-top .mk-btn { min-height: 30px; padding-block: 3px; }
+  .tp-root .mk-wrap { padding-top: 8px; }
+  .tp-root .tp-map { position: sticky; top: var(--tp-head-h, 0px); z-index: 3; padding: 1px 8px; }
+  .tp-root .tp-map-row button, .tp-root .tp-map-i { min-height: 28px; }
+  .tp-root .tp-map-now { margin-top: 2px; }
+  .tp-grid [data-stage], .tp-grid .tp-fold-line { scroll-margin-top: calc(var(--tp-top) + 4px); }
+  .tp-grid .tp-codecard { padding-top: 2px; }
+  .tp-code-head { display: flex; align-items: center; gap: 12px; position: sticky; top: var(--tp-top); z-index: 2; height: var(--tp-row); margin: 0 -3px; padding: 0 3px; background: var(--panel); }
+  .tp-code-head > * { flex: none; }
+  .tp-root .tp-code-head :is(.mk-h3, .tp-stage-tag, .tp-levels-h) { margin: 0; white-space: nowrap; }
+  .tp-code-head .tp-levels-row { position: static; margin: 0; padding: 3px; }
+  .tp-code-head .tp-level { flex: none; flex-wrap: nowrap; min-height: 30px; padding: 2px 9px; column-gap: 6px; }
+  .tp-root .tp-code-head .tp-level-what { flex: 1 1 0; min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+  /* what is left of the window under the three rows, less the row of Check */
+  .tp-codecard .tp-desk-main { max-height: max(12rem, calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 58px)); overflow: auto; padding: 1px 3px 1px 1px; }
+  /* there is a result: the box gives up some height, so its first lines are in sight under Check */
+  .tp-codecard[data-checked] .tp-desk-main { max-height: max(12rem, calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 122px)); }
+  .tp-root .tp-actions { margin-top: 6px; flex-wrap: nowrap; }
+  .tp-root .tp-actions .mk-btn { flex: none; min-height: 32px; padding-block: 3px; }
+  .tp-root .tp-actions .tp-again { order: 1; }
+  .tp-actions .tp-short { flex: 0 1 auto; }
+  /* beside the code: stays while the code scrolls, and scrolls by itself when it is taller than the window */
+  .tp-stick { position: sticky; top: calc(var(--tp-top) + var(--tp-row)); max-height: calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 6px); overflow-y: auto; padding: 0 4px 4px; overscroll-behavior: contain; }
+  .tp-desk[data-desk='tiles'] .tp-bank { margin-top: 0; padding: 3px; gap: 4px; }
+  .tp-desk[data-desk='tiles'] .tp-tile { min-height: 28px; padding: 1px 8px; }
+  /* Tiles: the tiles stay whole, the tables under them take what height is left and scroll by themselves */
+  .tp-desk[data-desk='tiles'] .tp-stick { display: flex; flex-direction: column; max-height: calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 58px); }
+  .tp-desk[data-desk='tiles'] .tp-stick > .tp-bank { flex: none; }
+  .tp-desk[data-desk='tiles'] .tp-stick > .tp-side-tables { flex: 0 1 auto; min-height: 7rem; overflow-y: auto; margin-top: 8px; overscroll-behavior: contain; }
+
+  /* the code of Tiles and Type: a line of 24px on the screen (Lab draws this page 1.2 times its CSS size), a blank included */
+  .tp-root .tp-code { line-height: 20px; padding-block: 3px; }
+  .tp-root .tp-code :is(input, .tp-hole) { min-height: 0; height: 20px; padding-block: 0; border-width: 1px; line-height: 18px; vertical-align: top; }
+  .tp-root .tp-code .tp-hole { height: auto; }
+  .tp-root .tp-code .tp-slot { vertical-align: top; }
+  .tp-root .tp-code .tp-hint-btn { min-height: 0; height: 20px; line-height: 20px; }
+  .tp-code .tp-slot-n { height: 14px; min-width: 14px; vertical-align: 1px; }
+  .tp-desk-main .tp-block { margin: 1px 0 0; padding-block: 0; line-height: 19px; }
+  .tp-desk-main .tp-block:first-child { margin-top: 0; }
+  .tp-desk-main > .tp-lead { margin: 0; }
+  .tp-desk-main.tp-lines { gap: 1px; align-content: start; }
+  .tp-root .tp-line label { font-size: 12.5px; line-height: 1.25; padding-top: 1px; }
+  .tp-root .tp-lines > .tp-lead { font-size: 12px; line-height: 1.3; }
+  .tp-line .tp-hint-btn { min-height: 0; }
+  .tp-root .tp-line textarea { padding-block: 0; line-height: 18px; }
+  .tp-root .tp-line-given { padding-block: 0; line-height: 19px; }
+}

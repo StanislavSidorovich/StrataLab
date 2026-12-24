@@ -112,7 +112,7 @@ test('a read step, then the five levels of one trigger, a reload, the export', a
   await page.getByTestId('level-type').click()
   await expect(blank(page, 3)).toHaveValue('Inserted')
   await page.getByTestId('hints-4').getByRole('button').click()
-  await expect(page.getByTestId('hints-4')).toContainText('The bike works.')
+  await expect(page.getByTestId('hint-text-4')).toContainText('The bike works.')
   await page.getByTestId('hints-4').getByRole('button').click()
   await expect(blank(page, 4)).toHaveAttribute('placeholder', 'b.b····· = 0')
   await blank(page, 4).fill('NOT b.broken <> 0') // another right answer
@@ -297,8 +297,7 @@ test('the card of the code takes the whole width: See has its notes beside the c
     for (const l of ['tiles', 'type', 'lines', 'blank']) {
       await page.getByTestId(`level-${l}`).click()
       expect(await beside('.tp-desk-main', '.tp-desk-side'), `${l} ${width}`).toBe(true)
-      // on Tiles only the tiles stand beside the code, so nothing scrolls under them: the tables are under it
-      await expect(l === 'tiles' ? card.locator('.tp-desk-foot') : page.getByTestId('project-side')).toContainText('Tables of this rule')
+      await expect(page.getByTestId('project-side')).toContainText('Tables of this rule')
     }
   }
   // the map still goes to the card
@@ -338,13 +337,14 @@ test('tiles stay in sight, and a tile can be dragged to a blank that starts off 
   await page.mouse.move(600, 400, { steps: 5 })
   await expect.poll(async () => {
     await page.mouse.move(600 + Math.random() * 4, 640)
-    const there = await last.evaluate((e) => e.getBoundingClientRect().bottom < innerHeight - 70)
+    // inside the box of the code, which is what scrolls on a wide screen
+    const there = await last.evaluate((e) => e.getBoundingClientRect().bottom < e.closest('.tp-desk-main')!.getBoundingClientRect().bottom - 8)
     if (there) await page.mouse.move(600, 400, { steps: 3 }) // away from the edge: the page stands still
     return there
   }, { intervals: [20] }).toBe(true)
   await expect(b, 'the tiles followed').toBeInViewport()
   // and none of them is under the map, also at the very end of the code
-  await last.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  await last.evaluate((e) => { const code = e.closest('.tp-desk-main')!; code.scrollTop = code.scrollHeight })
   const under = await page.locator('.tp-bank').evaluate((bank) => document.querySelector('[data-testid="project-stages"]')!.getBoundingClientRect().bottom - bank.getBoundingClientRect().top)
   expect(under).toBeLessThanOrEqual(1)
   const to = (await last.boundingBox())!
@@ -581,7 +581,7 @@ test('Lines: the hint button stands beside its field, an opened hint goes under 
   const [f, b] = [await box(field), await box(button)]
   expect(b.x, 'to the right').toBeGreaterThan(f.x + f.width - 1)
   expect(b.y, 'on the same line').toBeLessThan(f.y + f.height)
-  expect(f.width).toBeGreaterThan((await box(page.getByTestId('level-board'))).width * 0.7)
+  expect(f.width, 'the note stands beside, the field takes the larger half').toBeGreaterThan((await box(page.getByTestId('level-board'))).width * 0.45)
   await button.click()
   await button.click()
   const hint = page.getByTestId('hints-1').locator('.tp-blank-hint').last()

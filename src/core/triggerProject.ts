@@ -124,6 +124,8 @@ export interface StepProgress {
   level?: Level
   /** the work on each level but Blank, which is `draft` */
   levels?: Partial<Record<Level, LevelWork>>
+  /** the stages from 1 to 4 that are folded to one line */
+  folded?: number[]
   /** the oral defence: per question what the student wrote, whether the sample answer is open and, after a short one, the full one */
   defence?: Record<string, { text: string; open?: boolean; more?: boolean }>
 }
@@ -136,6 +138,9 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 /** the entries of a saved record that have the right shape */
 const only = <T>(v: unknown, fits: (x: unknown) => x is T): Record<string, T> => (isObj(v) ? Object.fromEntries(Object.entries(v).filter((e): e is [string, T] => fits(e[1]))) : {})
 const isText = (v: unknown): v is string => typeof v === 'string'
+/** The stages that fold: what is read before writing. */
+export const FOLDABLE = [1, 2, 3, 4] as const
+const isFoldable = (v: unknown): v is number => (FOLDABLE as readonly unknown[]).includes(v)
 const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0
 
 function readLevels(v: unknown): StepProgress['levels'] {
@@ -171,11 +176,15 @@ export function readProgress(text: string | null, stepIds: readonly string[]): P
     if (isLevel(s.level)) p.level = s.level
     const levels = readLevels(s.levels)
     if (levels) p.levels = levels
+    if (Array.isArray(s.folded) && s.folded.length && s.folded.every(isFoldable)) p.folded = s.folded
     if (isObj(s.defence)) p.defence = only(s.defence, (d): d is { text: string; open?: boolean; more?: boolean } => isObj(d) && isText(d.text))
     out[id] = p
   }
   return out
 }
+
+/** The first words of a text for the line of a folded stage: the marks of the page's own markup left out. */
+export const plainText = (s: string) => s.replace(/[`*]/g, '').replace(/\s+/g, ' ').trim()
 
 /** Is a step finished: its code passed (reading it on See is not that), or every question of a read step answered. */
 export const stepDone = (step: ProjectStep, p: StepProgress | undefined): boolean =>
