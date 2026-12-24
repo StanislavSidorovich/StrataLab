@@ -108,6 +108,9 @@ button.dc-rail-row:hover { background: var(--panel-2); }
 .dc-sizes { display: flex; flex-wrap: wrap; gap: 16px; border: 0; padding: 0; margin: 0 0 12px; }
 .dc-pickhint { margin-left: 8px; }
 .dc-actionsrow { margin: 8px 0; }
+/* "My mistakes": quiet while there are none; on its screen, the topic over the question */
+.dc-root .dc-mistakes[data-empty] { color: var(--muted); }
+.dc-mtopic { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 10px 0 6px; font-size: 14px; }
 .dc-testnav { margin-top: 12px; }
 .dc-score { font-size: 28px; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; }
 .dc-answered { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }

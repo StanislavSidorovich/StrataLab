@@ -34,6 +34,8 @@ import { MockStart } from './MockStart'
 import { SectionTestBar } from './SectionTestBar'
 import { useLab } from './store'
 import { safeStore } from '../core/voteStorage'
+import { MISTAKES_HASH, mockKey } from '../core/dmMistakes'
+import { recordDmMock } from './dmProgressStore'
 import { listPrivate, removePrivate, savePrivate, type PrivateBank } from './mockPrivate'
 import { QuestionFigure } from './QuestionFigure'
 import './mockExam.css'
@@ -273,6 +275,12 @@ export default function MockExam({ route, embed }: { route: MockRoute; embed?: M
     if (next !== cur) local.set(bestsKey(course), JSON.stringify(next))
     setBests(next)
   }, [result?.total, result?.max, attempt?.submittedAt]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Data Mining: a finished mock writes into the course's marks, so its wrong answers show in "My mistakes". Lab's own bank
+  // only (the course cannot show a private question)
+  useEffect(() => {
+    if (course === 'dm' && result && attempt?.bank === PUBLIC_KEY) recordDmMock(mockKey(attempt), result.items, !!attempt.picks)
+  }, [!!result, attempt?.startedAt, attempt?.examId, attempt?.seed]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = (key: string, ex: BankExam, seed: number, untimed?: boolean, open?: number) => {
     const cur = parseAttempt(session.get(attemptKey(course)))
@@ -762,6 +770,8 @@ function ResultView(p: {
         <div className="mk-row">
           <button type="button" className="mk-btn primary" disabled={!missed} onClick={p.onRetry} data-testid="mock-retry">Retry wrong only{missed ? ` (${missed})` : ''}</button>
           <button type="button" className="mk-btn" onClick={p.onList} data-testid="mock-list">{p.listLabel ?? 'Back to the list'}</button>
+          {/* the second click of a double click on "Submit" must not follow it */}
+          {p.course === 'dm' && a.bank === PUBLIC_KEY && <a className="mk-btn" href={MISTAKES_HASH} onClick={(e) => e.detail > 1 && e.preventDefault()} data-testid="mock-mistakes">Review my mistakes</a>}
         </div>
       </div>
 

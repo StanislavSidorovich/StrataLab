@@ -21,6 +21,8 @@ import { chapterHasTest, partOfTopic, topicHasTest } from '../core/dmTest'
 import { DmRail, DmSelect, type RailMode } from './DmNav'
 import { PracticeNav } from './PracticeNav'
 import { DmTestView } from './DmTest'
+import { DmMistakes } from './DmMistakes'
+import { MISTAKES_HASH, mistakeIds } from '../core/dmMistakes'
 import { QuestionStem, Rich, LETTER as L, type CourseChapter } from './DmParts'
 import { loadPublicBank } from '../data/examBanks'
 import { Figure } from './QuestionFigure'
@@ -653,11 +655,12 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
   const railMode: RailMode = test ? 'study' : route.project || route.projectHome ? 'project' : genPage ? 'calc' : 'study'
   const overview = bank !== undefined && bank !== null && !cur && !test && !route.gen && !route.code && !route.project && !route.projectHome
   useEffect(() => {
-    if (!overview) return
+    if (!overview || route.mistakes) return
     writeLastPractice('dm', null)
     writeLast({ topic: null, title: '', ids: [] })
-  }, [overview])
+  }, [overview, route.mistakes])
 
+  const mistakes = mistakeIds(progress, flat).length
   const all = flat.reduce((n, t) => n + t.ids.length, 0)
   const allDone = flat.reduce((n, t) => n + t.ids.filter((id) => isRight(progress[id])).length, 0)
   const go = useMemo(() => {
@@ -703,6 +706,8 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
           <p className="mk-muted">Loading the course…</p>
         ) : bank === null ? (
           <p className="mk-warn">The Data Mining questions could not be loaded. Reload the page, or try again with a network.</p>
+        ) : route.mistakes ? (
+          <DmMistakes bank={bank} topics={flat} at={route.at} View={QuestionView} />
         ) : test ? (
           <DmTestView bank={bank} chapters={parts} route={route} />
         ) : projectStage && !projectBook ? (
@@ -757,6 +762,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
             )}
             <div className="mk-row dc-actionsrow">
               <a className="mk-btn primary" href={mockHash({ course: 'dm' })} data-testid="list-mock"><span className="leading-tight">Mock exam<small className="block font-normal" style={{ fontSize: 11 }}>10, 20 or 30 questions</small></span></a>
+              <a className="mk-btn dc-mistakes" href={MISTAKES_HASH} data-testid="list-mistakes" data-empty={!mistakes || undefined}><span className="leading-tight">My mistakes ({mistakes})<small className="block font-normal" style={{ fontSize: 11 }}>{mistakes ? 'Wrong and not put right yet' : 'Questions you get wrong are collected here'}</small></span></a>
               <a className="mk-btn" href={courseHash({ course: 'dm', test: 'pick' })} data-testid="list-mix">Test several chapters</a>
             </div>
             <div className="ps-progress dc-total" data-testid="course-progress">
