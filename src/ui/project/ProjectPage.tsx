@@ -314,22 +314,38 @@ function Rows({ columns, rows, other, label }: { columns: string[]; rows: readon
   )
 }
 
+/** A case. Before Check and after it passes: what it tries and what is expected, what came out folded away. After it fails: a
+ *  whole row, Expected beside Got, with the errors and the triggers that fired. */
 function CaseRow({ c, r, stale }: { c: ProjectCase; r?: CaseResult; stale: boolean }) {
   const want = expectedRows(c.expect)
+  const failed = !!r && !r.ok
+  // a refusal the case asks for is not a mistake: it is said, quietly
+  const errors = r?.errors.map((e, i) => <p key={i} className={c.fails && r.ok ? 'tp-none' : 'tp-err'}>{e}</p>)
+  const got = r && (
+    <div className="tp-cell"><span className="tp-lab">Got</span><Rows columns={c.columns} rows={r.rows} other={want} label={`Got in case ${c.id}`} />{failed && errors}</div>
+  )
   return (
-    <li className="tp-case" data-testid={`case-${c.id}`} data-result={r ? (r.ok ? 'pass' : 'fail') : undefined} data-stale={stale || undefined} data-wide={c.columns.length >= 3 || undefined}>
+    <li className="tp-case" data-testid={`case-${c.id}`} data-result={r ? (r.ok ? 'pass' : 'fail') : undefined} data-stale={stale || undefined}>
       <div className="tp-what">
-        <b>{c.id}</b> {c.what}
+        <span><b>{c.id}</b> {c.what}</span>
+        {r && <span className="tp-badge" data-ok={r.ok || undefined}>{r.ok ? 'PASS' : 'FAIL'}</span>}
       </div>
-      <div className="tp-cell"><span className="tp-lab">Expected{c.fails ? ': refused with an error, and then' : ''}</span><Rows columns={c.columns} rows={want} label={`Expected in case ${c.id}`} /></div>
-      <div className="tp-cell">
-        <span className="tp-lab">Got</span>
-        {r ? <Rows columns={c.columns} rows={r.rows} other={want} label={`Got in case ${c.id}`} /> : <span className="tp-none">not run yet</span>}
-        {r?.errors.map((e, i) => <p key={i} className={c.fails && r.ok ? 'tp-none' : 'tp-err'}>{e}</p>)}
+      <div className="tp-pair">
+        <div className="tp-cell"><span className="tp-lab">Expected{c.fails ? ': refused with an error, and then' : ''}</span><Rows columns={c.columns} rows={want} label={`Expected in case ${c.id}`} /></div>
+        {failed && got}
       </div>
-      <div className="tp-verdict">{r && <span className="tp-badge" data-ok={r.ok || undefined}>{r.ok ? 'PASS' : 'FAIL'}</span>}</div>
-      <details className="tp-statement"><summary>The statement</summary><SqlPre code={c.do} /></details>
-      {r?.trace && <div className="tp-trace"><TriggerTrace trace={r.trace} folded /></div>}
+      {!failed && errors}
+      <div className="tp-folds">
+        <details className="tp-statement"><summary>The statement</summary><SqlPre code={c.do} /></details>
+        {r?.ok && (
+          <details className="tp-got">
+            <summary>{r.trace?.firings.length ? 'Got, and triggers that fired' : 'Got'}</summary>
+            {got}
+            {r.trace && <div className="tp-trace"><TriggerTrace trace={r.trace} /></div>}
+          </details>
+        )}
+      </div>
+      {failed && r.trace && <div className="tp-trace"><TriggerTrace trace={r.trace} /></div>}
     </li>
   )
 }
@@ -539,26 +555,34 @@ function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
     <section className="mk-card" data-testid="project-guess" data-stage={3}>
       <StageTag n={3} />
       <h3 className="mk-h3">Guess first</h3>
-      <p><Prose text={g.prompt} /></p>
-      <details className="mk-ref"><summary>The statement</summary><SqlPre code={g.statement} /></details>
-      <ul className="tp-guess">
-        {g.rows.map((r, i) => (
-          <li key={i} data-right={answered ? answered[i] === r.yes : undefined}>
-            <label>
-              <input type="checkbox" checked={ticks[i]} disabled={!!answered} onChange={(e) => setTicks(ticks.map((t, j) => (j === i ? e.target.checked : t)))} /> {r.label}
-            </label>
-            {answered && <p className="tp-because"><b>{r.yes ? yes : no}</b> <Prose text={r.why} /></p>}
-          </li>
-        ))}
-      </ul>
-      {answered ? (
-        <div role="status">
-          <p><b>{right} of {g.rows.length} right.</b> <Prose text={g.after} /></p>
-          <button type="button" className="mk-link" onClick={() => { patch(step.id, { guess: undefined }); setTicks(g.rows.map(() => false)) }}>Guess again</button>
+      <div className="tp-guessbox">
+        <div className="tp-guesscols">
+          <div className="tp-guess-ask">
+            <p><Prose text={g.prompt} /></p>
+            <details className="mk-ref"><summary>The statement</summary><SqlPre code={g.statement} /></details>
+          </div>
+          <ul className="tp-guess">
+            {g.rows.map((r, i) => (
+              <li key={i} data-right={answered ? answered[i] === r.yes : undefined}>
+                <label>
+                  <input type="checkbox" checked={ticks[i]} disabled={!!answered} onChange={(e) => setTicks(ticks.map((t, j) => (j === i ? e.target.checked : t)))} /> {r.label}
+                </label>
+                {answered && <p className="tp-because"><b>{r.yes ? yes : no}</b> <Prose text={r.why} /></p>}
+              </li>
+            ))}
+          </ul>
+          <div className="tp-guess-act">
+            {answered ? (
+              <div role="status">
+                <p><b>{right} of {g.rows.length} right.</b> <Prose text={g.after} /></p>
+                <button type="button" className="mk-link" onClick={() => { patch(step.id, { guess: undefined }); setTicks(g.rows.map(() => false)) }}>Guess again</button>
+              </div>
+            ) : (
+              <button type="button" className="mk-btn" onClick={() => patch(step.id, { guess: ticks })} data-testid="guess-answer">Show the answer</button>
+            )}
+          </div>
         </div>
-      ) : (
-        <button type="button" className="mk-btn" onClick={() => patch(step.id, { guess: ticks })} data-testid="guess-answer">Show the answer</button>
-      )}
+      </div>
     </section>
   )
 }
@@ -715,9 +739,11 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
         <StageTag n={3} />
         <h3 className="mk-h3">Cases: what your {step.script ? 'script' : 'trigger'} must do</h3>
         <p className="mk-muted tp-lead">Check makes the tables again for every case, runs its statement and compares the rows with the expected ones.</p>
-        <ol className="tp-cases" data-testid="project-cases">
-          {step.cases.map((c) => <CaseRow key={c.id} c={c} r={done?.results.find((r) => r.id === c.id)} stale={stale} />)}
-        </ol>
+        <div className="tp-casebox">
+          <ol className="tp-cases" data-testid="project-cases">
+            {step.cases.map((c) => <CaseRow key={c.id} c={c} r={done?.results.find((r) => r.id === c.id)} stale={stale} />)}
+          </ol>
+        </div>
       </section>
       {after}
     </div>
@@ -828,9 +854,11 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
         {done && done.earlier.length > 0 && (
           <details className="mk-ref" open={brokeEarlier.length > 0} data-testid="project-earlier">
             <summary>Earlier steps: {done.earlier.length - brokeEarlier.length} of {done.earlier.length} cases still pass</summary>
-            <ol className="tp-cases">
-              {(brokeEarlier.length ? brokeEarlier : done.earlier).map((r) => <CaseRow key={r.id} c={steps.flatMap((s) => s.cases).find((c) => c.id === r.id)!} r={r} stale={stale} />)}
-            </ol>
+            <div className="tp-casebox">
+              <ol className="tp-cases">
+                {(brokeEarlier.length ? brokeEarlier : done.earlier).map((r) => <CaseRow key={r.id} c={steps.flatMap((s) => s.cases).find((c) => c.id === r.id)!} r={r} stale={stale} />)}
+              </ol>
+            </div>
           </details>
         )}
         </div>

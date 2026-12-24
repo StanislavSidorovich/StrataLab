@@ -49,7 +49,8 @@ export function ReadCard({ block: b }: { block: ReadBlock }) {
 export function Questions({ name, quiz, picked, onPick }: { name: string; quiz: Question[]; picked: number[] | undefined; onPick: (picked: number[]) => void }) {
   const at = (q: number) => picked?.[q] ?? -1
   return (
-    <>
+    <div className="tp-quizbox">
+    <div className="tp-quiz">
       {quiz.map((q, i) => (
         <div key={i}>
           <p><b><Prose text={q.question} /></b></p>
@@ -63,7 +64,8 @@ export function Questions({ name, quiz, picked, onPick }: { name: string; quiz: 
           </ul>
         </div>
       ))}
-    </>
+    </div>
+    </div>
   )
 }
 
@@ -76,9 +78,11 @@ export function Defence({ questions, kept, onChange }: { questions: { question: 
     setMine(next)
     onChange(next)
   }
+  const written = questions.filter((q) => mine[q.question]?.text.trim()).length
   return (
     <section className="mk-card" data-testid="project-defence">
-      <h3 className="mk-h3">Defend it aloud</h3>
+      <details className="tp-defend">
+      <summary><h3 className="mk-h3">Defend it aloud</h3> <span className="mk-muted">{written} of {questions.length} written</span></summary>
       <p className="mk-muted tp-lead">Say the answer, then write it in a line or two. The sample answer opens after that. Nothing here is graded.</p>
       <ol className="tp-defence">
         {questions.map((q, i) => {
@@ -95,6 +99,7 @@ export function Defence({ questions, kept, onChange }: { questions: { question: 
           )
         })}
       </ol>
+      </details>
     </section>
   )
 }
