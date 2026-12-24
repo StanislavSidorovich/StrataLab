@@ -29,6 +29,9 @@ export interface CourseRoute {
   from?: string
   /** the number of questions of a `mix` */
   n?: number | null
+  /** "My mistakes" (`&mistakes=1`, src/core/dmMistakes.ts), and the question on screen there (`&at=<question id>`) */
+  mistakes?: boolean
+  at?: string
 }
 
 export const COURSE_PAGES = ['dm']
@@ -47,6 +50,10 @@ export function courseFromHash(hash: string): CourseRoute | null {
   const topic = p.get('topic') ?? ''
   const q = /^[1-9][0-9]{0,2}$/.test(p.get('q') ?? '') ? Number(p.get('q')) : null
   const okTopic = /^[a-z0-9-]{1,40}$/i.test(topic) ? topic : null
+  if (p.get('mistakes') === '1') {
+    const at = p.get('at') ?? ''
+    return { course, topic: null, q: null, gen: null, seed: null, mistakes: true, ...(/^[a-z0-9-]{1,60}$/i.test(at) ? { at } : {}) }
+  }
   const pj = p.get('project') ?? ''
   if (/^[a-z]{1,20}$/.test(pj)) {
     const at = /^[1-9][0-9]{0,2}$/.test(p.get('t') ?? '') ? Number(p.get('t')) : null
