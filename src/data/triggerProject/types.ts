@@ -128,6 +128,13 @@ export interface TriggerProject {
   steps: ProjectStep[]
 }
 
+export interface DefenceQuestion {
+  question: string
+  answer: string
+  /** 2-3 plain sentences to say aloud; with it the full answer is under "More" */
+  short?: string
+}
+
 export interface StepLesson {
   /** a tiny trigger on ANOTHER table, a note at each line; it must not solve the step */
   example: {
@@ -180,5 +187,5 @@ export interface StepLesson {
   /** the parts of the solution, in order: shown above their lines, and on Blank as a plan to open */
   blocks?: CodeBlock[]
   /** questions of an oral defence with a sample answer, for after the step is passed; never graded */
-  defence?: { question: string; answer: string }[]
+  defence?: DefenceQuestion[]
 }

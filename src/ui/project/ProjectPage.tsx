@@ -12,6 +12,7 @@ import { reviewDraft, withoutParts, type ReviewNote } from '../../core/draftRevi
 import { openingStage } from '../../core/projectStages'
 import { PROJECT_SQL } from '../../core/sqlColor'
 import { fileProgressKey, type ProjectBundle } from '../../core/projectFile'
+import { langOf, translateBundle, type ProjectLang } from '../../core/projectTranslation'
 import { KAYAKS } from '../../data/triggerProject/kayaks'
 import { KAYAK_LESSONS } from '../../data/triggerProject/lessons'
 import type { ProjectCase, ProjectStep, ReadStep, StepLesson } from '../../data/triggerProject/types'
@@ -19,7 +20,7 @@ import { download } from '../../db/export'
 import { ProjectStopped, type ScriptRun } from '../../db/projectRun'
 import { AnnotatedCode } from '../AnnotatedCode'
 import { BookContext, CellEditor, SQL_ENGINE } from '../PracticeBook'
-import { Prose } from '../Prose'
+import { Words } from './Words'
 import { TriggerTrace } from '../TriggerTrace'
 import { LevelBoard, LevelSwitch } from './Levels'
 import { CODE_LOOK } from './codeLook'
@@ -33,6 +34,7 @@ import { BlockHead, Plan, StageMap, StageTag } from './Stages'
 import { stopProject, warmProject, withProjectDb } from './projectEngine'
 import { forgetProjectFile, openProjectFile, useProjectFile } from './projectFileStore'
 import { closeTriggerProject } from './projectOpen'
+import { useProjectLang } from './projectLang'
 import { PROJECT_KEY, projectStore, type ProjectStore } from './projectStore'
 import './project.css'
 
@@ -44,14 +46,20 @@ interface Open extends ProjectBundle {
   route: string
   steps: ProjectStep[]
   useProject: ProjectStore
+  /** per step the questions of the defence as the file has them: what the answers are kept by, in either language */
+  defenceKeys: Partial<Record<string, string[]>>
+  /** the file carries a translation: the header offers EN / RU */
+  bilingual: boolean
 }
 
 const Ctx = createContext<Open | null>(null)
 const useOpen = () => useContext(Ctx)!
 
-function openOf(route: string, { project, lessons }: ProjectBundle): Open {
+function openOf(route: string, bundle: ProjectBundle, lang: ProjectLang): Open {
+  const { project, lessons } = lang === 'en' && bundle.translation ? translateBundle(bundle, bundle.translation) : bundle
   const key = route === 'file' ? fileProgressKey(project.id) : PROJECT_KEY
-  return { route, project, lessons, steps: project.steps, useProject: projectStore(key, project.steps.map((s) => s.id)) }
+  const defenceKeys = Object.fromEntries(Object.entries(bundle.lessons).map(([id, l]) => [id, (l?.defence ?? []).map((q) => q.question)]))
+  return { route, project, lessons, steps: project.steps, useProject: projectStore(key, project.steps.map((s) => s.id)), defenceKeys, bilingual: !!bundle.translation }
 }
 
 /** The editor knows the project's tables, not the workbench's. */
@@ -76,7 +84,8 @@ export default function ProjectPage({ project: route, step }: { project: string;
   const file = useProjectFile((s) => s.bundle)
   const revision = useProjectFile((s) => s.revision)
   const bundle = route === 'file' ? file : KAYAK_BUNDLE
-  const open = useMemo(() => bundle && openOf(route, bundle), [route, bundle])
+  const lang = useProjectLang((s) => s.lang)
+  const open = useMemo(() => bundle && openOf(route, bundle, lang), [route, bundle, lang])
   if (!open) return <NoProject />
   return (
     <Ctx.Provider value={open}>
@@ -144,6 +153,18 @@ function CodeThemeButton() {
   )
 }
 
+/** For a file with a translation: the language of the project's texts. The page's own words stay English. */
+function LangSwitch() {
+  const { lang, choose } = useProjectLang()
+  return (
+    <div className="tp-lang" role="group" aria-label="Language of the project texts" data-testid="project-lang">
+      {(['en', 'ru'] as const).map((l) => (
+        <button key={l} type="button" className="mk-btn" aria-pressed={lang === l} onClick={() => choose(l)} data-testid={`lang-${l}`} title={l === 'en' ? 'Project texts in English' : 'Project texts in Russian'}>{l.toUpperCase()}</button>
+      ))}
+    </div>
+  )
+}
+
 const Brand = () => <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); closeTriggerProject() }}>Quaera Lab</a>
 const CloseButton = () => <button type="button" className="mk-btn mk-close tp-close" onClick={closeTriggerProject} aria-label="Close this page" title="Close"><X size={16} /></button>
 
@@ -173,7 +194,10 @@ function Project({ asked }: { asked: string | null }) {
   const open = useOpen()
   const { route, lessons, steps, useProject } = open
   const { title, intro } = open.project
-  const step = useMemo(() => openingStep(open, asked), [open, asked])
+  // by id: in another language the same step is another object, and that must not move the page
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const stepId = useMemo(() => openingStep(open, asked).id, [asked])
+  const step = steps.find((s) => s.id === stepId)!
   const lesson = lessons[step.id]
   const progress = useProject((s) => s.progress)
   const saved = useProject((s) => s.saved)
@@ -182,19 +206,22 @@ function Project({ asked }: { asked: string | null }) {
   useEffect(() => {
     // a phone waits for the first tap: the engine is a second copy in memory
     if (window.innerWidth >= 768) warmProject(open.project)
-  }, [open])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open.project.database, open.project.setup])
   useEffect(() => {
     root.current?.scrollTo(0, 0)
     if (location.hash !== projectHash(route, step.id)) history.replaceState(history.state, '', location.pathname + location.search + projectHash(route, step.id))
-  }, [route, step])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, step.id])
   const n = steps.indexOf(step) + 1
   return (
     <Frame step={step.id} root={root}>
       <header className="mk-top">
         <Brand />
-        <h1 className="mk-title">{title} <span className="mk-muted">T-SQL triggers, step by step</span></h1>
+        <h1 className="mk-title"><span lang={langOf(title)}>{title}</span> <span className="mk-muted">T-SQL triggers, step by step</span></h1>
         {route === 'file' ? <ExportButton /> : <FileButton />}
         <CodeThemeButton />
+        {open.bilingual && <LangSwitch />}
         <OpenButton />
         {route === 'file' && <button type="button" className="mk-btn" onClick={forgetProjectFile} data-testid="project-forget" title="Forget this file. Your progress stays for the next time you open it.">Close this project</button>}
         <CloseButton />
@@ -202,7 +229,7 @@ function Project({ asked }: { asked: string | null }) {
       <div className="mk-wrap tp-wrap">
         <FileErrors />
         {route === 'file' && <p className="mk-muted" data-testid="project-private">Opened from your file. It is read and kept in this browser; nothing is uploaded.</p>}
-        {route === 'file' && memoryOnly && <p className="mk-warn" data-testid="project-memory">This browser could not keep the file: after a reload, open it again.</p>}
+        {route === 'file' && memoryOnly && <p className="mk-warn" data-testid="project-memory">This browser could not keep the file{memoryOnly === 'full' ? ': there is not enough room left in its storage for this site. It stays open until you close the page' : ''}: after a reload, open it again.</p>}
         {!saved && <p className="mk-warn" data-testid="project-unsaved">This browser does not keep data for this site. Your work is lost when you close the page: use Download .sql first.</p>}
         <nav aria-label="Steps of the project">
           <ol className="tp-steps" data-testid="project-steps" style={{ '--tp-n': steps.length > 9 ? Math.ceil(steps.length / 2) : steps.length } as React.CSSProperties}>
@@ -215,15 +242,15 @@ function Project({ asked }: { asked: string | null }) {
                 <li key={s.id}>
                   <a className="tp-step" href={projectHash(route, s.id)} aria-current={s === step ? 'step' : undefined} data-done={done ? passed?.from ?? 'read' : undefined} data-soon={!ready || undefined}>
                     <span className="tp-step-n">{done ? <Check size={13} aria-label="passed" /> : i + 1}</span>
-                    <span className="tp-step-t">{s.title}{!ready && <span className="tp-soon"> coming soon</span>}{level && <span className="tp-soon"> {LEVEL_NAME[level]} <span aria-hidden="true">{levelDots(level)}</span></span>}</span>
+                    <span className="tp-step-t"><span lang={langOf(s.title)}>{s.title}</span>{!ready && <span className="tp-soon"> coming soon</span>}{level && <span className="tp-soon"> {LEVEL_NAME[level]} <span aria-hidden="true">{levelDots(level)}</span></span>}</span>
                   </a>
                 </li>
               )
             })}
           </ol>
         </nav>
-        {n === 1 && !stepDone(step, progress[step.id]) && <p className="tp-intro">{intro}</p>}
-        <h2 className="tp-h"><span className="mk-muted">Step {n} of {steps.length}</span> {step.title}</h2>
+        {n === 1 && !stepDone(step, progress[step.id]) && <p className="tp-intro" lang={langOf(intro)}>{intro}</p>}
+        <h2 className="tp-h"><span className="mk-muted">Step {n} of {steps.length}</span> <span lang={langOf(step.title)}>{step.title}</span></h2>
         {lesson ? <Step key={step.id} step={step} lesson={lesson} /> : step.read ? <Reading key={step.id} step={step} read={step.read} /> : <Soon step={step} />}
       </div>
     </Frame>
@@ -239,7 +266,7 @@ function Reading({ step, read }: { step: ProjectStep; read: ReadStep }) {
   return (
     <div className="tp-reading" data-testid="project-read">
       <StageMap stage={read.stage ?? 1} open={steps[0] === step} />
-      <p className="tp-rule"><Prose text={step.rule} /></p>
+      <p className="tp-rule"><Words text={step.rule} /></p>
       {read.blocks.map((b, i) => <ReadCard key={i} block={b} />)}
       <section className="mk-card" data-testid="project-quiz">
         <h3 className="mk-h3">Questions</h3>
@@ -257,7 +284,7 @@ function Soon({ step }: { step: ProjectStep }) {
   const first = steps.find((s) => lessons[s.id])!
   return (
     <div className="mk-card" data-testid="project-soon">
-      <p><b>Rule.</b> <Prose text={step.rule} /></p>
+      <p><b>Rule.</b> <Words text={step.rule} /></p>
       <p className="mk-muted">This step is coming soon. Its example, hints and checks are being written.</p>
       <a className="mk-btn primary" href={projectHash(route, first.id)}>Go to step {steps.indexOf(first) + 1}</a>
     </div>
@@ -330,7 +357,7 @@ function CaseRow({ c, r, stale }: { c: ProjectCase; r?: CaseResult; stale: boole
   return (
     <li className="tp-case" data-testid={`case-${c.id}`} data-result={r ? (r.ok ? 'pass' : 'fail') : undefined} data-stale={stale || undefined}>
       <div className="tp-what">
-        <span><b>{c.id}</b> {c.what}</span>
+        <span><b>{c.id}</b> <span lang={langOf(c.what)}>{c.what}</span></span>
         {r && <span className="tp-badge" data-ok={r.ok || undefined}>{r.ok ? 'PASS' : 'FAIL'}</span>}
       </div>
       <div className="tp-pair">
@@ -383,7 +410,7 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   return (
     <>
     <StageMap stage={stage} open={false} onPick={go} />
-    {!!lesson.defence?.length && <DefenceLink step={step} questions={lesson.defence} />}
+    {!!lesson.defence?.length && <DefenceLink step={step} />}
     <div className="tp-grid" ref={root} onPointerDownCapture={follow} onFocusCapture={follow}>
       <Work step={step} lesson={lesson} onCheck={() => setStage(6)}
         before={
@@ -391,8 +418,8 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
             <div>
               <StageTag n={1} />
               <h3 className="mk-h3">Rule</h3>
-              <p className="tp-rule"><Prose text={step.rule} /></p>
-              {lesson.simple && <p data-testid="project-simple"><b>In simple words.</b> <Prose text={lesson.simple} /></p>}
+              <p className="tp-rule"><Words text={step.rule} /></p>
+              {lesson.simple && <p data-testid="project-simple"><b>In simple words.</b> <Words text={lesson.simple} /></p>}
             </div>
             <div className="tp-place" data-stage={2} tabIndex={-1}>
               <StageTag n={2} />
@@ -407,7 +434,7 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
               <section className="mk-card tp-theory" data-testid="project-theory" data-stage={4} tabIndex={-1}>
                 <StageTag n={4} />
                 <h3 className="mk-h3">Theory</h3>
-                {lesson.theory.map((p, i) => <p key={i}><Prose text={p} /></p>)}
+                {lesson.theory.map((p, i) => <p key={i}><Words text={p} /></p>)}
               </section>
             )}
             <Example lesson={lesson} />
@@ -420,10 +447,11 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
 }
 
 /** The questions of the defence are at the foot of the page: this says they are there, and leads to them. */
-function DefenceLink({ step, questions }: { step: ProjectStep; questions: NonNullable<StepLesson['defence']> }) {
-  const { useProject } = useOpen()
+function DefenceLink({ step }: { step: ProjectStep }) {
+  const { useProject, defenceKeys } = useOpen()
+  const keys = defenceKeys[step.id] ?? []
   const kept = useProject((s) => s.progress[step.id]?.defence)
-  const written = questions.filter((q) => kept?.[q.question]?.text.trim()).length
+  const written = keys.filter((k) => kept?.[k]?.text.trim()).length
   return (
     <p className="tp-defend-link">
       <button type="button" className="mk-link" data-testid="defence-link" onClick={() => {
@@ -432,7 +460,7 @@ function DefenceLink({ step, questions }: { step: ProjectStep; questions: NonNul
         if (fold) fold.open = true
         card?.scrollIntoView({ block: 'center' })
         card?.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true })
-      }}>Defend it aloud</button> <span className="mk-muted">{written} of {questions.length} written</span>
+      }}>Defend it aloud</button> <span className="mk-muted">{written} of {keys.length} written</span>
     </p>
   )
 }
@@ -459,7 +487,7 @@ function Tables({ step }: { step: ProjectStep }) {
     <>
       <dl className="tp-tables">
         {mine.map((t) => (
-          <div key={t.name}><dt className="mono">{t.name}</dt><dd>{t.about}<br /><span className="mono mk-muted">{t.columns}</span></dd></div>
+          <div key={t.name}><dt className="mono">{t.name}</dt><dd><span lang={langOf(t.about)}>{t.about}</span><br /><span className="mono mk-muted">{t.columns}</span></dd></div>
         ))}
       </dl>
       <TableRows names={mine.map((t) => t.name)} />
@@ -542,7 +570,7 @@ function Example({ lesson }: { lesson: StepLesson }) {
     <section className="mk-card" data-testid="project-example" data-stage={4} tabIndex={-1}>
       <StageTag n={4} />
       <h3 className="mk-h3">Example, on another table</h3>
-      <p><b>{e.title}.</b></p>
+      <p lang={langOf(e.title)}><b>{e.title}.</b></p>
       <AnnotatedCode code={e.code} notes={e.notes} colour={sqlNodes} />
       <p className="tp-try">Then a command with several rows:</p>
       <SqlPre code={e.then} />
@@ -556,7 +584,7 @@ function Example({ lesson }: { lesson: StepLesson }) {
       {run.result && (
         <div data-testid="example-result">
           {run.result.table && <Rows columns={run.result.table.header} rows={run.result.table.rows} label="Result of the example" />}
-          <p><Prose text={e.sees} /></p>
+          <p><Words text={e.sees} /></p>
           <TriggerTrace trace={run.result.trace} />
         </div>
       )}
@@ -580,23 +608,23 @@ function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
       <div className="tp-guessbox">
         <div className="tp-guesscols">
           <div className="tp-guess-ask">
-            <p><Prose text={g.prompt} /></p>
+            <p><Words text={g.prompt} /></p>
             <details className="mk-ref"><summary>The statement</summary><SqlPre code={g.statement} /></details>
           </div>
           <ul className="tp-guess">
             {g.rows.map((r, i) => (
               <li key={i} data-right={answered ? answered[i] === r.yes : undefined}>
                 <label>
-                  <input type="checkbox" checked={ticks[i]} disabled={!!answered} onChange={(e) => setTicks(ticks.map((t, j) => (j === i ? e.target.checked : t)))} /> {r.label}
+                  <input type="checkbox" checked={ticks[i]} disabled={!!answered} onChange={(e) => setTicks(ticks.map((t, j) => (j === i ? e.target.checked : t)))} /> <span lang={langOf(r.label)}>{r.label}</span>
                 </label>
-                {answered && <p className="tp-because"><b>{r.yes ? yes : no}</b> <Prose text={r.why} /></p>}
+                {answered && <p className="tp-because"><b lang={langOf(r.yes ? yes : no)}>{r.yes ? yes : no}</b> <Words text={r.why} /></p>}
               </li>
             ))}
           </ul>
           <div className="tp-guess-act">
             {answered ? (
               <div role="status">
-                <p><b>{right} of {g.rows.length} right.</b> <Prose text={g.after} /></p>
+                <p><b>{right} of {g.rows.length} right.</b> <Words text={g.after} /></p>
                 <button type="button" className="mk-link" onClick={() => { patch(step.id, { guess: undefined }); setTicks(g.rows.map(() => false)) }}>Guess again</button>
               </div>
             ) : (
@@ -897,7 +925,7 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
         )}
         {level === 'blank' && hints > 0 && (
           <ol className="tp-hints" data-testid="project-hints">
-            {lesson.hints.slice(0, hints).map((h, i) => <li key={i}><Prose text={h} /></li>)}
+            {lesson.hints.slice(0, hints).map((h, i) => <li key={i}><Words text={h} /></li>)}
           </ol>
         )}
         {level === 'blank' && mine?.solutionSeen && (
@@ -971,7 +999,7 @@ function Work({ step, lesson, onCheck, before, after }: { step: ProjectStep; les
       </section>
     <div className="tp-rest">
       {mine?.passed && stepDone(step, mine) && <After step={step} lesson={lesson} />}
-      {!!lesson.defence?.length && <Defence questions={lesson.defence} kept={mine?.defence} early={!stepDone(step, mine)} onChange={(defence) => patch(step.id, { defence })} />}
+      {!!lesson.defence?.length && <Defence questions={lesson.defence} keys={open.defenceKeys[step.id]!} kept={mine?.defence} early={!stepDone(step, mine)} onChange={(defence) => patch(step.id, { defence })} />}
       <YourFile />
     </div>
     </>
@@ -983,8 +1011,8 @@ function NextStep({ step }: { step: ProjectStep }) {
   const next = steps[steps.indexOf(step) + 1]
   if (!next) return null
   return lessons[next.id] || next.read
-    ? <a className="mk-btn primary" href={projectHash(route, next.id)}>Next: {next.title} <ChevronRight size={14} aria-hidden="true" /></a>
-    : <p className="mk-muted">Next: {next.title} (coming soon).</p>
+    ? <a className="mk-btn primary" href={projectHash(route, next.id)}>Next: <span lang={langOf(next.title)}>{next.title}</span> <ChevronRight size={14} aria-hidden="true" /></a>
+    : <p className="mk-muted">Next: <span lang={langOf(next.title)}>{next.title}</span> (coming soon).</p>
 }
 
 function After({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
@@ -993,10 +1021,10 @@ function After({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
     <section className="mk-card tp-after" data-testid="project-why" data-stage={6}>
       <StageTag n={6} />
       <h3 className="mk-h3">Why it matters</h3>
-      <p><Prose text={lesson.why} /></p>
-      <p><b>A frequent mistake.</b> <Prose text={lesson.mistake.text} /></p>
+      <p><Words text={lesson.why} /></p>
+      <p><b>A frequent mistake.</b> <Words text={lesson.mistake.text} /></p>
       {wrong && <details className="mk-ref"><summary>The code of that mistake</summary><SqlPre code={wrong.sql[wrong.sql.length - 1]} /></details>}
-      {lesson.where && <p><b>Where you will meet this again.</b> <Prose text={lesson.where} /></p>}
+      {lesson.where && <p><b>Where you will meet this again.</b> <Words text={lesson.where} /></p>}
       <NextStep step={step} />
     </section>
   )

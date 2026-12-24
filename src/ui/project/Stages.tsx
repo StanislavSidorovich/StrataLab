@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ListTree } from 'lucide-react'
 import { STAGES, stageName } from '../../core/projectStages'
 import type { CodeBlock } from '../../data/triggerProject/types'
-import { Prose } from '../Prose'
+import { Words } from './Words'
 
 /** `onPick` is for a step with code: a stage leads to its card. On a step that is only read the map just shows the stage. */
 export function StageMap({ stage, open, onPick }: { stage: number; open: boolean; onPick?: (n: number) => void }) {
@@ -50,7 +50,7 @@ export const StageTag = ({ n }: { n: number }) => <span className="tp-stage-tag"
 
 /** The question a part of the code answers, above its first line. */
 export const BlockHead = ({ block }: { block: CodeBlock }) => (
-  <div className="tp-block" data-testid="code-block"><b><Prose text={block.question} /></b> <Prose text={block.why} /></div>
+  <div className="tp-block" data-testid="code-block"><b><Words text={block.question} /></b> <Words text={block.why} /></div>
 )
 
 /** On Blank the parts are a plan to open; it gives no code, so it does not count as a hint. */
@@ -59,7 +59,7 @@ export function Plan({ blocks }: { blocks: CodeBlock[] }) {
   return (
     <div className="tp-plan">
       <button type="button" className="mk-btn" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="project-plan"><ListTree size={14} aria-hidden="true" /> {open ? 'Hide the plan' : 'Show the plan'}</button>
-      {open && <ol data-testid="project-plan-list">{blocks.map((b) => <li key={b.from}><b><Prose text={b.question} /></b> <Prose text={b.why} /></li>)}</ol>}
+      {open && <ol data-testid="project-plan-list">{blocks.map((b) => <li key={b.from}><b><Words text={b.question} /></b> <Words text={b.why} /></li>)}</ol>}
     </div>
   )
 }

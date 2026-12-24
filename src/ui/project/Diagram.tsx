@@ -2,8 +2,9 @@
 // the margin on the left from that line to the head of the box. The boxes are ordinary text; only the lines are measured.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { arrowLanes, diagramWords, orderedBoxes, ordinal } from '../../core/diagram'
+import { langOf } from '../../core/projectTranslation'
 import type { Diagram } from '../../data/triggerProject/types'
-import { Prose } from '../Prose'
+import { Words } from './Words'
 
 export function DiagramView({ diagram, label }: { diagram: Diagram; label: string }) {
   const boxes = orderedBoxes(diagram.boxes)
@@ -44,12 +45,12 @@ export function DiagramView({ diagram, label }: { diagram: Diagram; label: strin
           <div key={b.id} className="tp-dia-box" data-box={b.id}>
             <div className="tp-dia-head" data-head={n}>
               {b.order && <span className="tp-dia-order" title={`filled ${ordinal(b.order)}`}>{b.order}</span>}
-              <b className="mono">{b.title}</b>
+              <b className="mono" lang={langOf(b.title)}>{b.title}</b>
             </div>
-            {b.about && <p className="mk-muted"><Prose text={b.about} /></p>}
-            {!!b.rows?.length && <ul>{b.rows.map((r, i) => <li key={i} className="mono">{r}</li>)}</ul>}
+            {b.about && <p className="mk-muted"><Words text={b.about} /></p>}
+            {!!b.rows?.length && <ul>{b.rows.map((r, i) => <li key={i} className="mono" lang={langOf(r)}>{r}</li>)}</ul>}
             {diagram.arrows.map((a, i) => a.from === b.id && (
-              <div key={i} className="tp-dia-port" data-port={i}>{a.to === b.id ? '↻ itself' : <>→ <span className="mono">{title.get(a.to)}</span></>}{a.label && <span className="mk-muted"> {a.label}</span>}</div>
+              <div key={i} className="tp-dia-port" data-port={i}>{a.to === b.id ? '↻ itself' : <>→ <span className="mono">{title.get(a.to)}</span></>}{a.label && <span className="mk-muted" lang={langOf(a.label)}> {a.label}</span>}</div>
             ))}
           </div>
         ))}

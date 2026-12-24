@@ -1,15 +1,16 @@
 // The parts of a project page that are words, not code: a step that is only read (tables, rows, questions) and the questions of the
 // oral defence after a step is passed. Texts come from the project's file.
 import { useState } from 'react'
-import type { Question, ReadBlock } from '../../data/triggerProject/types'
+import type { DefenceQuestion, Question, ReadBlock } from '../../data/triggerProject/types'
 import type { StepProgress } from '../../core/triggerProject'
+import { langOf } from '../../core/projectTranslation'
 import { AnnotatedCode } from '../AnnotatedCode'
-import { Prose } from '../Prose'
+import { Words } from './Words'
 import { DiagramView } from './Diagram'
 import { StageTag } from './Stages'
 import { sqlNodes } from './Sql'
 
-const Paragraphs = ({ text }: { text?: string[] }) => <>{text?.map((p, i) => <p key={i}><Prose text={p} /></p>)}</>
+const Paragraphs = ({ text }: { text?: string[] }) => <>{text?.map((p, i) => <p key={i}><Words text={p} /></p>)}</>
 
 export function ReadCard({ block: b }: { block: ReadBlock }) {
   return (
@@ -21,10 +22,10 @@ export function ReadCard({ block: b }: { block: ReadBlock }) {
           {b.schema.map((t) => (
             <div key={t.name} className="tp-entity">
               <b className="mono">{t.name}</b>
-              {t.about && <p className="mk-muted">{t.about}</p>}
+              {t.about && <p className="mk-muted" lang={langOf(t.about)}>{t.about}</p>}
               <ul>
                 {t.columns.map((c) => (
-                  <li key={c.name} data-key={c.key}><span className="tp-key">{c.key}</span><code className="mono">{c.name}</code>{c.note && <span className="tp-col-note"><Prose text={c.note} /></span>}</li>
+                  <li key={c.name} data-key={c.key}><span className="tp-key">{c.key}</span><code className="mono">{c.name}</code>{c.note && <span className="tp-col-note"><Words text={c.note} /></span>}</li>
                 ))}
               </ul>
             </div>
@@ -34,8 +35,8 @@ export function ReadCard({ block: b }: { block: ReadBlock }) {
       {b.table && (
         <div className="mk-tablewrap tp-read-table" tabIndex={0} role="group" aria-label={b.title}>
           <table className="mk-table">
-            <thead><tr>{b.table.columns.map((c) => <th key={c}><Prose text={c} /></th>)}</tr></thead>
-            <tbody>{b.table.rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className={v === null ? 'mk-null' : undefined}>{v === null ? 'NULL' : <Prose text={v} />}</td>)}</tr>)}</tbody>
+            <thead><tr>{b.table.columns.map((c, i) => <th key={i}><Words text={c} /></th>)}</tr></thead>
+            <tbody>{b.table.rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className={v === null ? 'mk-null' : undefined}>{v === null ? 'NULL' : <Words text={v} />}</td>)}</tr>)}</tbody>
           </table>
         </div>
       )}
@@ -54,12 +55,12 @@ export function Questions({ name, quiz, picked, onPick }: { name: string; quiz: 
     <div className="tp-quiz">
       {quiz.map((q, i) => (
         <div key={i}>
-          <p><b><Prose text={q.question} /></b></p>
+          <p><b><Words text={q.question} /></b></p>
           <ul className="tp-guess">
             {q.options.map((o, j) => (
               <li key={j} data-right={at(i) === j ? o.right : undefined}>
-                <label><input type="radio" name={`quiz-${name}-${i}`} checked={at(i) === j} onChange={() => onPick(quiz.map((_, k) => (k === i ? j : at(k))))} /> <Prose text={o.text} /></label>
-                {at(i) === j && <p className="tp-because" role="status"><b>{o.right ? 'Right.' : 'Not this one.'}</b> <Prose text={o.why} /></p>}
+                <label><input type="radio" name={`quiz-${name}-${i}`} checked={at(i) === j} onChange={() => onPick(quiz.map((_, k) => (k === i ? j : at(k))))} /> <Words text={o.text} /></label>
+                {at(i) === j && <p className="tp-because" role="status"><b>{o.right ? 'Right.' : 'Not this one.'}</b> <Words text={o.why} /></p>}
               </li>
             ))}
           </ul>
@@ -72,15 +73,15 @@ export function Questions({ name, quiz, picked, onPick }: { name: string; quiz: 
 
 /** Questions an examiner may ask. The sample answer opens once the student has written at least a line; nothing is graded.
  *  `early`: the step has not passed yet. */
-export function Defence({ questions, kept, early, onChange }: { questions: { question: string; answer: string }[]; kept: StepProgress['defence']; early?: boolean; onChange: (d: NonNullable<StepProgress['defence']>) => void }) {
+export function Defence({ questions, keys, kept, early, onChange }: { questions: DefenceQuestion[]; /** what each answer is kept by: the question as the file has it, whatever language is shown */ keys: string[]; kept: StepProgress['defence']; early?: boolean; onChange: (d: NonNullable<StepProgress['defence']>) => void }) {
   // the text as typed, so a slow store never moves the cursor
   const [mine, setMine] = useState(() => kept ?? {})
-  const put = (question: string, v: { text: string; open?: boolean }) => {
+  const put = (question: string, v: { text: string; open?: boolean; more?: boolean }) => {
     const next = { ...mine, [question]: v }
     setMine(next)
     onChange(next)
   }
-  const written = questions.filter((q) => mine[q.question]?.text.trim()).length
+  const written = keys.filter((k) => mine[k]?.text.trim()).length
   return (
     <section className="mk-card" data-testid="project-defence" data-stage={6}>
       <StageTag n={6} />
@@ -90,15 +91,24 @@ export function Defence({ questions, kept, early, onChange }: { questions: { que
       {early && <p className="mk-muted tp-lead" data-testid="defence-early">Best after your own Check passes.</p>}
       <ol className="tp-defence">
         {questions.map((q, i) => {
-          const m = mine[q.question] ?? { text: '' }
+          const at = keys[i]
+          const m = mine[at] ?? { text: '' }
           const ready = m.text.trim() !== ''
           return (
-            <li key={q.question}>
-              <label htmlFor={`tp-defence-${i}`}><b><Prose text={q.question} /></b></label>
-              <textarea id={`tp-defence-${i}`} rows={2} value={m.text} onChange={(e) => put(q.question, { ...m, text: e.target.value })} />
-              {m.open
-                ? <p className="tp-sample"><b>Sample answer.</b> <Prose text={q.answer} /></p>
-                : <button type="button" className="mk-btn" disabled={!ready} title={ready ? undefined : 'Write your own answer first'} onClick={() => put(q.question, { ...m, open: true })}>Show the sample answer</button>}
+            <li key={at}>
+              <label htmlFor={`tp-defence-${i}`}><b><Words text={q.question} /></b></label>
+              <textarea id={`tp-defence-${i}`} rows={2} value={m.text} onChange={(e) => put(at, { ...m, text: e.target.value })} />
+              {!m.open ? (
+                <button type="button" className="mk-btn" disabled={!ready} title={ready ? undefined : 'Write your own answer first'} onClick={() => put(at, { ...m, open: true })}>Show the sample answer</button>
+              ) : !q.short ? (
+                <p className="tp-sample"><b>Sample answer.</b> <Words text={q.answer} /></p>
+              ) : (
+                <>
+                  <p className="tp-sample" data-testid="defence-short"><b>Short answer.</b> <Words text={q.short} /></p>
+                  <button type="button" className="mk-link" aria-expanded={!!m.more} onClick={() => put(at, { ...m, more: !m.more })}>{m.more ? 'Less' : 'More'}</button>
+                  {m.more && <p className="tp-sample" data-testid="defence-full"><b>Full answer.</b> <Words text={q.answer} /></p>}
+                </>
+              )}
             </li>
           )
         })}

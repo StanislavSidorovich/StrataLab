@@ -124,8 +124,8 @@ export interface StepProgress {
   level?: Level
   /** the work on each level but Blank, which is `draft` */
   levels?: Partial<Record<Level, LevelWork>>
-  /** the oral defence: per question what the student wrote, and whether the sample answer is open */
-  defence?: Record<string, { text: string; open?: boolean }>
+  /** the oral defence: per question what the student wrote, whether the sample answer is open and, after a short one, the full one */
+  defence?: Record<string, { text: string; open?: boolean; more?: boolean }>
 }
 
 export type Progress = Record<string, StepProgress>
@@ -171,7 +171,7 @@ export function readProgress(text: string | null, stepIds: readonly string[]): P
     if (isLevel(s.level)) p.level = s.level
     const levels = readLevels(s.levels)
     if (levels) p.levels = levels
-    if (isObj(s.defence)) p.defence = only(s.defence, (d): d is { text: string; open?: boolean } => isObj(d) && isText(d.text))
+    if (isObj(s.defence)) p.defence = only(s.defence, (d): d is { text: string; open?: boolean; more?: boolean } => isObj(d) && isText(d.text))
     out[id] = p
   }
   return out

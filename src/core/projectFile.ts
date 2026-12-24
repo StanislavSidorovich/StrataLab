@@ -3,6 +3,7 @@
 // problem at once, and nothing opens when there is any. Pure.
 import type { ProjectStep, StepLesson, TriggerProject } from '../data/triggerProject/types'
 import { blockProblems, gapProblems } from './projectLevels'
+import type { Translation } from './projectTranslation'
 import { STEP_ID_RE } from './triggerProject'
 
 export const PROJECT_FORMAT = 'quaera-trigger-project'
@@ -16,6 +17,8 @@ export const fileProgressKey = (id: string) => `stratalab.project-file.${id}.v1`
 export interface ProjectBundle {
   project: TriggerProject
   lessons: Partial<Record<string, StepLesson>>
+  /** English texts for the Russian ones (src/core/projectTranslation.ts); only a file has them */
+  translation?: Translation
 }
 
 export type ProjectRead = { ok: true; bundle: ProjectBundle } | { ok: false; errors: string[] }
@@ -113,7 +116,7 @@ const lesson = object({
   where: optional(text),
   gaps: optional(list(object({ line: count, text: full, level: full, means: full, decoys: optional(list(full, 0, 6)) }), 0, 40)),
   blocks: optional(list(object({ from: count, to: count, question: full, why: full }), 0, 12)),
-  defence: optional(list(object({ question: full, answer: full }), 0, 12)),
+  defence: optional(list(object({ question: full, answer: full, short: optional(full) }), 0, 12)),
 })
 
 const project = object({
@@ -126,6 +129,10 @@ const project = object({
   tables: list(object({ name, columns: full, about: text }), 1, 40),
   steps: list(step, 1, 30),
 })
+
+const texts: Check = (v, at, say) => void ((isObj(v) && Object.values(v).every((x) => typeof x === 'string')) || say(`${at} should be an object of texts, one per key.`))
+const english: Check = (v, at, say) => void (v === 'en' || say(`${at} should be "en".`))
+const translation = object({ lang: english, text: texts, source: texts })
 
 function repeated(ids: unknown[], what: string, say: (p: string) => void) {
   const seen = new Set<unknown>()
@@ -157,6 +164,7 @@ export function readProjectFile(source: string): ProjectRead {
   project(raw.project, 'project', say)
   if (!isObj(raw.lessons)) say('lessons should be an object: one lesson per step id.')
   else for (const [k, v] of Object.entries(raw.lessons)) lesson(v, `lessons.${k}`, say)
+  optional(translation)(raw.translation, 'translation', say)
 
   // what only makes sense once every field has its shape
   if (!errors.length) {
@@ -193,7 +201,8 @@ export function readProjectFile(source: string): ProjectRead {
         if (!q.options.some((o) => o.right)) say(`lessons.${k}.quiz[${i + 1}] has no right option.`)
       })
     }
-    if (!errors.length) return { ok: true, bundle: { project: p, lessons } }
+    const tr = raw.translation as Translation | undefined
+    if (!errors.length) return { ok: true, bundle: { project: p, lessons, ...(tr ? { translation: tr } : {}) } }
   }
   if (errors.length > MAX_ERRORS) errors.splice(MAX_ERRORS, errors.length, `…and ${errors.length - MAX_ERRORS} more.`)
   return no(...errors)

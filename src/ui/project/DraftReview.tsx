@@ -2,7 +2,7 @@
 // a question, the shape of the line, the line). Rules: src/core/draftReview.ts. Nothing here runs the code; Check has the last word.
 import { Check, CircleDashed, Eye, EyeOff, TriangleAlert } from 'lucide-react'
 import type { NoteKind, PartState, Review, ReviewNote } from '../../core/draftReview'
-import { Prose } from '../Prose'
+import { Words } from './Words'
 import { SqlPre } from './Sql'
 
 /** How far a note is opened: 0 the place, 1 the question, 2 the shape, 3 the line. */
@@ -54,7 +54,7 @@ export function DraftReview({ review, passed, rungs, all, peek, onRung, onAll, o
             return (
               <li key={p.key} data-state={state}>
                 {state === 'ready' ? <Check size={14} aria-hidden="true" /> : state === 'differs' ? <TriangleAlert size={14} aria-hidden="true" /> : <CircleDashed size={14} aria-hidden="true" />}
-                <span className="tp-part-t"><Prose text={p.title} /> <span className="mk-muted">{STATE[state]}</span></span>
+                <span className="tp-part-t"><Words text={p.title} /> <span className="mk-muted">{STATE[state]}</span></span>
                 <button type="button" className="mk-link" aria-expanded={peek === p.key} onClick={() => onPeek(peek === p.key ? null : p.key)}>
                   {peek === p.key ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />} {peek === p.key ? 'Close' : 'Peek'}
                 </button>
@@ -79,8 +79,8 @@ export function DraftReview({ review, passed, rungs, all, peek, onRung, onAll, o
                 const rung = rungs[n.id] ?? 0
                 return (
                   <li key={n.id} data-kind={n.kind} data-testid="review-note">
-                    <p className="tp-note-h"><b>{placeOf(n)}</b> <span className="tp-kind">{KIND[n.kind]}</span> <span className="mk-muted"><Prose text={parts[n.part]?.title ?? ''} /></span></p>
-                    {rung >= 1 && <p data-testid="note-question"><Prose text={n.question} /></p>}
+                    <p className="tp-note-h"><b>{placeOf(n)}</b> <span className="tp-kind">{KIND[n.kind]}</span> <span className="mk-muted"><Words text={parts[n.part]?.title ?? ''} /></span></p>
+                    {rung >= 1 && <p data-testid="note-question"><Words text={n.question} /></p>}
                     {rung === 2 && <div data-testid="note-ghost"><SqlPre code={n.ghost} /></div>}
                     {rung >= 3 && <div data-testid="note-answer"><SqlPre code={n.answer} /></div>}
                     {rung < 3 && <button type="button" className="mk-link" onClick={() => onRung(n, rung + 1)}>{NEXT[rung]}</button>}

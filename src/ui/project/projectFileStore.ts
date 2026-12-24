@@ -9,7 +9,8 @@ interface FileState {
   revision: number
   /** why the last file did not open */
   errors: string[]
-  memoryOnly: boolean
+  /** the file is not kept: `full` when the browser's storage has no room for it */
+  memoryOnly: false | 'full' | 'none'
 }
 
 function kept(): ProjectBundle | null {
@@ -37,11 +38,11 @@ export async function openProjectFile(file: File): Promise<boolean> {
   }
   const read = readProjectFile(text)
   if (!read.ok) return fail(read.errors)
-  let memoryOnly = false
+  let memoryOnly: FileState['memoryOnly'] = false
   try {
     localStorage.setItem(PROJECT_FILE_KEY, text)
-  } catch {
-    memoryOnly = true
+  } catch (e) {
+    memoryOnly = e instanceof DOMException && /quota/i.test(e.name) ? 'full' : 'none'
     try {
       localStorage.removeItem(PROJECT_FILE_KEY) // never leave the file before in its place
     } catch {

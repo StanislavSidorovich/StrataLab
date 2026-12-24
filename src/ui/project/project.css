@@ -6,6 +6,12 @@
 .tp-download { margin-left: auto; }
 .tp-problem ul { margin: 4px 0; padding-left: 20px; list-style: disc; }
 .tp-root .tp-close { margin-left: 0; }
+/* EN / RU of a file with a translation: two halves of one control */
+.tp-lang { display: inline-flex; }
+.tp-root .tp-lang .mk-btn { border-radius: 0; padding-inline: 9px; }
+.tp-root .tp-lang .mk-btn:first-child { border-radius: 8px 0 0 8px; }
+.tp-root .tp-lang .mk-btn:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+.tp-root .tp-lang .mk-btn[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 /* the header stays on one line beside "Code: …" on a laptop, and on two on a phone */
 @media (max-width: 1500px) { .tp-root .mk-title .mk-muted { display: none; } }
 @media (max-width: 640px) { .tp-root .mk-top :is([data-testid='code-theme'], .tp-open) span { display: none; } }

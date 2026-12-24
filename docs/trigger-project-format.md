@@ -82,10 +82,15 @@ Optional fields, on top of the above:
 | case | `fails: true` | the statement must be refused with an error, and `look` still gives `expect` |
 | lesson | `simple`, `theory[]`, `quiz[]`, `solutionNotes`, `where` | the rule in simple words, theory, multiple choice with a reason per option, a note per solution line, where it turns up again |
 | lesson | `gaps[]` | blanks for the levels Tiles and Type, below |
-| lesson | `defence[]` | `question` and `answer` for an oral defence, shown after the step is passed; the sample answer opens once the student has written one |
+| lesson | `defence[]` | `question` and `answer` for an oral defence, shown after the step is passed; the sample answer opens once the student has written one. Optional `short` (2-3 sentences to say aloud): it opens first, the full `answer` under "More" |
 | step | `read` | a step without code, below |
+| file | `translation` | English texts for a project written in Russian, below |
 | project | `exportDatabase` | the database that Export SQL names in `USE`; default `database`. Give it when the real database has another name: the study file makes `database` and its tables from scratch, so it must never be the real one |
 | guess | `words` | two words in place of "Saved." / "Left out." |
+
+### A translation (`translation`)
+
+Beside `project` and `lessons`, a file may carry `{ "lang": "en", "text": { key: English }, "source": { key: fingerprint } }`. The header of the page then offers EN / RU, English at first (`stratalab.project-lang.v1`). A key is the path of a string (`project.steps.<id>.cases.<id>.what`, `lessons.<step>.defence.0.short`: an entry of a list is named by its `id`, else by its number from 0). Only strings with Russian letters are replaced; the fingerprint is the first 10 hex characters of the SHA-256 of the Russian string, so a text without a key, or changed since it was translated, shows in Russian. Code, ids and everything progress is kept by stay as they are: the answers of the defence are kept by the question of the file, in either language. Rules: `src/core/projectTranslation.ts`.
 
 ### How much is on you: the levels of a step
 

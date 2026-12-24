@@ -4,7 +4,7 @@ import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNo
 import { Check, Lightbulb } from 'lucide-react'
 import { bankOf, blanksOf, hintsFor, LEVEL_NAME, LEVEL_WHAT, levelDots, levelNumber, tilesOf, type Blank, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import type { CodeBlock } from '../../data/triggerProject/types'
-import { Prose } from '../Prose'
+import { Words } from './Words'
 import { BlockHead } from './Stages'
 import { useDragScroll } from './dragScroll'
 import { Segments } from './Sql'
@@ -35,7 +35,7 @@ function Hints({ blank, open, label, onOpen }: { blank: Blank; open: number; lab
     <div className="tp-blank-hints" data-testid={`hints-${blank.n}`}>
       {all.slice(0, open).map((h) => (
         <span key={h.kind} className="tp-blank-hint" data-kind={h.kind}>
-          {h.kind === 'means' ? <Prose text={h.text} /> : <>{h.kind === 'ghost' ? 'First letters: ' : 'Answer: '}<code className="mono">{h.text}</code></>}
+          {h.kind === 'means' ? <Words text={h.text} /> : <>{h.kind === 'ghost' ? 'First letters: ' : 'Answer: '}<code className="mono">{h.text}</code></>}
         </span>
       ))}
       {next && (
@@ -176,7 +176,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, t
             <Fragment key={l.line}>
             {head(l.line)}
             <div className="tp-line">
-              <label htmlFor={`tp-line-${b.n}`}><span className="tp-slot-n">{b.n}</span> <span><Prose text={l.note!} /></span></label>
+              <label htmlFor={`tp-line-${b.n}`}><span className="tp-slot-n">{b.n}</span> <span><Words text={l.note!} /></span></label>
               <textarea id={`tp-line-${b.n}`} className="mono" {...typing} rows={Math.max(1, value.split('\n').length)} data-blank={b.n} data-empty={bad || undefined} data-wrong={wrong.includes(b.key) || undefined} aria-invalid={bad || undefined} value={value} placeholder={shadow(b)}
                 onChange={(e) => set(b.key, e.target.value)} onKeyDown={(e) => keys(e, b.n)} />
               <Hints blank={b} open={opened(b)} label={`Line ${b.n}`} onOpen={() => onHint(b.key, opened(b) + 1)} />
