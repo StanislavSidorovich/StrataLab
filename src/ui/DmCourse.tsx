@@ -21,8 +21,6 @@ import { chapterHasTest, partOfTopic, topicHasTest } from '../core/dmTest'
 import { DmRail, DmSelect, type RailMode } from './DmNav'
 import { PracticeNav } from './PracticeNav'
 import { DmTestView } from './DmTest'
-import { DmMistakes } from './DmMistakes'
-import { MISTAKES_HASH, mistakeIds } from '../core/dmMistakes'
 import { QuestionStem, Rich, LETTER as L, type CourseChapter } from './DmParts'
 import { loadPublicBank } from '../data/examBanks'
 import { Figure } from './QuestionFigure'
@@ -42,6 +40,8 @@ import { openVerifyKeys } from './VerifyKeys'
 import { useDmProject, useProjectProgress } from './dmProjectStore'
 import { PROJECT_STAGES, projectTasksOfTopic, stageOf, stageTaskIds, type TopicProjectTask } from '../core/dmProject'
 import { chapterOfSection, type DmCodeBook } from '../core/dmCode'
+import { DmMistakes } from './DmMistakes'
+import { MISTAKES_HASH, mistakeIds } from '../core/dmMistakes'
 
 type CoursePart = CourseChapter
 const NO_SECTIONS: DmCodeBook['sections'] = []
