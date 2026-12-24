@@ -173,11 +173,24 @@ test('a read step, then the five levels of one trigger, a reload, the export', a
 
   // ---- the defence: the sample answer waits for one's own ----
   const defence = page.getByTestId('project-defence')
+  const fold = defence.locator('details')
+  await expect(fold).not.toHaveAttribute('open')
+  await expect(defence.locator('summary')).toContainText('0 of 1 written')
+  await expect(defence.getByRole('textbox')).toBeHidden()
+  await defence.locator('summary').focus()
+  await page.keyboard.press('Enter') // by keyboard
   await expect(defence.getByRole('button', { name: 'Show the sample answer' })).toBeDisabled()
   await defence.getByRole('textbox').fill('to keep the good rows')
   await defence.getByRole('button', { name: 'Show the sample answer' }).click()
   await expect(defence).toContainText('Only the good rows are written.')
+  await expect(defence.locator('summary')).toContainText('1 of 1 written')
+  await defence.locator('summary').click()
+  await defence.locator('summary').click()
+  await expect(defence.getByRole('textbox')).toHaveValue('to keep the good rows') // closing keeps it
   await page.reload()
+  await expect(fold).not.toHaveAttribute('open')
+  await expect(defence.locator('summary')).toContainText('1 of 1 written')
+  await defence.locator('summary').click()
   await expect(defence.getByRole('textbox')).toHaveValue('to keep the good rows')
   await expect(page.locator('.tp-level [aria-label="passed"]')).toHaveCount(5)
 
@@ -446,8 +459,6 @@ test('an opened statement takes the width of its case, with rows expected or non
       const [a, b] = [(await row.boundingBox())!, (await statement.locator('pre').boundingBox())!]
       expect(b.width, `${id} ${width}`).toBeGreaterThan(a.width - 30)
     }
-    await expect(page.getByTestId('case-none')).toHaveAttribute('data-wide', 'true')
-    await expect(page.getByTestId('case-two')).not.toHaveAttribute('data-wide')
   }
 })
 
@@ -494,4 +505,115 @@ test('the header with "Code: …" keeps the close button on the line of the othe
     expect(tops, `${width}`).toBeLessThanOrEqual(rows)
     await expect(page.getByRole('button', { name: /^Code: (Light|Dark)$/ })).toBeVisible()
   }
+})
+
+/** The tiny project with cases of every shape: none expected, a wide table (about as wide as the widest of a real project), an
+ *  odd number of them, and a refusal the case asks for. */
+function manyCases() {
+  const p = tinyLevels()
+  const s = p.project.steps[1] as { cases: { id: string; what: string; columns: string[]; expect: string; do: string; check: string; fails?: boolean }[] }
+  const one = s.cases[0]
+  const wide = { ...one, id: 'wide', columns: ['a_long_column_one', 'a_long_column_two', 'a_long_column_three'], check: `SELECT 'a fairly long value' AS a_long_column_one, '2026-12-24 10:00' AS a_long_column_two, 'another long value' AS a_long_column_three`, expect: 'a fairly long value|2026-12-24 10:00|another long value' }
+  s.cases.push({ ...one, id: 'none', check: `SELECT 1 AS n WHERE 1 = 0`, columns: ['n'], expect: '' }, wide, { ...one, id: 'other' }, { ...wide, id: 'last' })
+  return JSON.stringify(p)
+}
+
+test('cases: two in a row before Check, nothing cut; a passed one stays short, a failed one takes the row with Expected beside Got', async ({ page }) => {
+  const done = watchErrors(page)
+  await page.setViewportSize({ width: 1366, height: 900 })
+  await open(page, manyCases())
+  await step(page, /A broken bike stays/)
+  const list = page.getByTestId('project-cases')
+  const cards = list.locator('.tp-case')
+  const n = await cards.count()
+  expect(n % 2).toBe(1) // the last one stands alone
+  const boxes = () => cards.evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width } }))
+  const cut = () => list.locator('.tp-rows').evaluateAll((l) => l.filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth).length)
+  const columns = async () => new Set((await boxes()).map((b) => Math.round(b.x))).size
+  await expect(list.getByRole('table', { name: /^Got/ })).toHaveCount(0)
+  await expect(list).not.toContainText('not run yet')
+  for (const width of [1366, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await columns(), `${width}`).toBe(2)
+    const b = await boxes()
+    expect(b[0].y, 'read by rows').toBe(b[1].y)
+    expect(b[2].y).toBeGreaterThan(b[0].y)
+    expect(await cut(), `${width}`).toBe(0)
+  }
+  for (const width of [900, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await columns(), `${width}`).toBe(1)
+    expect(await page.getByTestId('project-page').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
+  }
+
+  // See: the finished code, so the cases pass, except the two whose rows the project does not make
+  await page.setViewportSize({ width: 1366, height: 900 })
+  await check(page)
+  await expect(page.getByTestId('project-score')).toBeVisible()
+  const listWidth = (await list.boundingBox())!.width
+  const failed = list.locator('.tp-case[data-result="fail"]')
+  const ok = list.locator('.tp-case[data-result="pass"]')
+  expect(await failed.count()).toBeGreaterThan(0)
+  expect(await ok.count()).toBeGreaterThan(0)
+  for (const row of await failed.all()) {
+    expect((await row.boundingBox())!.width, 'a failed case takes the row').toBeGreaterThan(listWidth - 2)
+    const [a, b] = [(await row.getByRole('table', { name: /^Expected/ }).or(row.locator('.tp-none').first()).first().boundingBox())!, (await row.locator('.tp-pair .tp-cell').nth(1).boundingBox())!]
+    expect(b.x, 'Got beside Expected').toBeGreaterThan(a.x + a.width - 1)
+  }
+  const first = ok.first()
+  expect((await first.boundingBox())!.width).toBeLessThan(listWidth / 2)
+  await expect(first.getByRole('table', { name: /^Got/ })).toHaveCount(0)
+  await first.locator('.tp-got > summary').click()
+  await expect(first.locator('.tp-got .tp-lab')).toHaveText('Got')
+  expect(await cut()).toBe(0)
+  await page.getByTestId('project-cases').screenshot({ path: `${OUT}/cases-after-check.png` })
+  done()
+})
+
+test('Lines: the hint button stands beside its field, an opened hint goes under it, on a phone below', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 })
+  await open(page)
+  await step(page, /A broken bike stays/)
+  await page.getByTestId('level-lines').click()
+  const field = blank(page, 1)
+  const button = page.getByTestId('hints-1').getByRole('button')
+  const box = async (l: ReturnType<typeof blank>) => (await l.boundingBox())!
+  const [f, b] = [await box(field), await box(button)]
+  expect(b.x, 'to the right').toBeGreaterThan(f.x + f.width - 1)
+  expect(b.y, 'on the same line').toBeLessThan(f.y + f.height)
+  expect(f.width).toBeGreaterThan((await box(page.getByTestId('level-board'))).width * 0.7)
+  await button.click()
+  await button.click()
+  const hint = page.getByTestId('hints-1').locator('.tp-blank-hint').last()
+  const h = await box(hint)
+  expect(h.y, 'under the field').toBeGreaterThanOrEqual(f.y + f.height - 1)
+  expect(h.width, 'as wide as field and button').toBeGreaterThan(f.width)
+  await field.fill('one\ntwo\nthree')
+  await expect(field).toHaveAttribute('rows', '3')
+  await page.setViewportSize({ width: 375, height: 800 })
+  const [pf, pb] = [await box(blank(page, 2)), await box(page.getByTestId('hints-2').getByRole('button'))]
+  expect(pb.y, 'below on a phone').toBeGreaterThanOrEqual(pf.y + pf.height - 1)
+  expect(await page.getByTestId('project-page').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
+})
+
+test('Guess first and the questions stand in two columns, in one on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 })
+  await open(page)
+  const side = async (a: string, b: string) => {
+    const [x, y] = [(await page.locator(a).first().boundingBox())!, (await page.locator(b).first().boundingBox())!]
+    return y.x >= x.x + x.width - 1
+  }
+  const quiz = '.tp-quiz > div:nth-child(1)'
+  expect(await side(quiz, '.tp-quiz > div:nth-child(2)'), 'read step').toBe(true)
+  await page.setViewportSize({ width: 900, height: 900 })
+  expect(await side(quiz, '.tp-quiz > div:nth-child(2)')).toBe(false)
+  await page.setViewportSize({ width: 1366, height: 900 })
+  await step(page, /A broken bike stays/)
+  expect(await side('.tp-guess-ask', '.tp-guesscols > .tp-guess')).toBe(true)
+  // the keyboard goes from the statement to the answers, then to the button
+  await page.locator('.tp-guess-ask summary').focus()
+  await page.keyboard.press('Tab')
+  await expect(page.getByTestId('project-guess').getByRole('checkbox').first()).toBeFocused()
+  await page.setViewportSize({ width: 900, height: 900 })
+  expect(await side('.tp-guess-ask', '.tp-guesscols > .tp-guess')).toBe(false)
 })

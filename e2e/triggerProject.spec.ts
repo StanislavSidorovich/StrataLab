@@ -80,8 +80,11 @@ test('step 1: empty, blanks, a syntax error, ROLLBACK, the right answer, reload,
   await page.getByTestId('project-check').dblclick()
   await expect(page.getByTestId('project-passed')).toContainText('4 of 4 cases pass')
   expect(await results(page)).toEqual(['pass', 'pass', 'pass', 'pass'])
-  await page.getByTestId('case-1c').getByRole('button', { name: /Triggers that fired/ }).click()
-  await expect(page.getByTestId('case-1c').getByTestId('trigger-trace')).toContainText('inserted 4 rows')
+  const passedCase = page.getByTestId('case-1c')
+  await expect(passedCase.getByRole('table', { name: 'Got in case 1c' })).toHaveCount(0)
+  await passedCase.getByText('Got, and triggers that fired').click()
+  await expect(passedCase.locator('.tp-got')).toContainText('Got')
+  await expect(passedCase.getByTestId('trigger-trace')).toContainText('inserted 4 rows')
   await expect(page.getByTestId('project-why')).toBeVisible()
   await page.screenshot({ path: `${OUT}/project-pass.png` })
 
@@ -162,8 +165,11 @@ test('all six steps: the typical mistake fails, the solution passes, progress su
     for (const [width, height] of [[1366, 3200], [390, 6400]]) {
       await page.setViewportSize({ width, height })
       await fits(`${step.id} ${width}`)
+      // with every fold open, so that Got of the passed cases is measured too
+      await page.getByTestId('project-cases').locator('details').evaluateAll((l) => l.forEach((d) => ((d as HTMLDetailsElement).open = true)))
       const cut = await page.getByTestId('project-cases').locator('.tp-rows').evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth).map((e) => [e.scrollWidth, e.clientWidth, e.textContent]))
       expect(cut, `${step.id} ${width}: case tables cut off`).toEqual([])
+      await page.getByTestId('project-cases').locator('details').evaluateAll((l) => l.forEach((d) => ((d as HTMLDetailsElement).open = false)))
       await root.evaluate((e) => e.scrollTo(0, 0))
       await page.screenshot({ path: `${OUT}/step${i + 1}-${width}.png` })
     }
