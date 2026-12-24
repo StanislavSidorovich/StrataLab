@@ -114,6 +114,8 @@ export interface StepProgress {
   /** hints opened */
   hints?: number
   solutionSeen?: boolean
+  /** Blank: the parts looked at with Peek or with a line of the review, by the first line of the part in the sample */
+  peeked?: number[]
   /** the option picked in each question, -1: none yet */
   quiz?: number[]
   /** Guess first: the ticks of the answer given */
@@ -163,6 +165,7 @@ export function readProgress(text: string | null, stepIds: readonly string[]): P
     if (s.passed && typeof s.passed.code === 'string' && FROM.includes(s.passed.from)) p.passed = { code: s.passed.code, from: s.passed.from, ...(isLevel(s.passed.level) ? { level: s.passed.level } : {}) }
     if (typeof s.hints === 'number' && s.hints > 0) p.hints = Math.min(3, Math.floor(s.hints))
     if (s.solutionSeen === true) p.solutionSeen = true
+    if (Array.isArray(s.peeked) && s.peeked.length && s.peeked.every(isCount)) p.peeked = s.peeked
     if (Array.isArray(s.quiz) && s.quiz.every((q) => Number.isInteger(q))) p.quiz = s.quiz
     if (Array.isArray(s.guess) && s.guess.every((g) => typeof g === 'boolean')) p.guess = s.guess
     if (isLevel(s.level)) p.level = s.level
