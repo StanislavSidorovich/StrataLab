@@ -27,7 +27,7 @@ test('three menus by what the learner is after, and no Continue before anything 
   const items: Record<string, RegExp[]> = {
     Practice: [/^SQL for Analysis/, /^Library sheet/, /^Demo shop sheet/, /^Restore library tables/, /^Reset this sheet/, /^Python \(Kaiyo Trading\)/, /^Power BI \(Kaiyo Trading\)/],
     Courses: [/^Database Development \(T-SQL\)/, /^Mock exam: DBMS/, /^Data Mining: theory and practice/, /^Mock exam: Data Mining/],
-    Projects: [/^Build it by hand/, /^Data pipeline: an overview/, /^Worked examples: demo shop/],
+    Projects: [/^Build it by hand/, /^Data pipeline: an overview/, /^Trigger project: River Kayaks/, /^Worked examples: demo shop/],
   }
   for (const [name, list] of Object.entries(items)) {
     await button(page, name).click()

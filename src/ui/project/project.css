@@ -1,0 +1,465 @@
+/* A trigger project (src/ui/project/ProjectPage.tsx). The frame, cards and buttons are the mock exam page's (mockExam.css). */
+.tp-wrap { max-width: 1440px; }
+.tp-root p { margin: 6px 0; }
+.tp-root .mk-h3 { margin-top: 0; }
+.tp-root .mk-title .mk-muted { font-weight: 500; margin-left: 4px; }
+.tp-download { margin-left: auto; }
+.tp-problem ul { margin: 4px 0; padding-left: 20px; list-style: disc; }
+.tp-root .tp-close { margin-left: 0; }
+/* EN / RU of a file with a translation: two halves of one control */
+.tp-lang { display: inline-flex; }
+.tp-root .tp-lang .mk-btn { border-radius: 0; padding-inline: 9px; }
+.tp-root .tp-lang .mk-btn:first-child { border-radius: 8px 0 0 8px; }
+.tp-root .tp-lang .mk-btn:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+.tp-root .tp-lang .mk-btn[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+/* the header stays on one line beside "Code: …" on a laptop, and on two on a phone */
+@media (max-width: 1500px) { .tp-root .mk-title .mk-muted { display: none; } }
+@media (max-width: 640px) { .tp-root .mk-top :is([data-testid='code-theme'], .tp-open) span { display: none; } }
+.tp-intro { max-width: 60rem; }
+.tp-h { font-size: 20px; font-weight: 700; line-height: 1.3; margin: 10px 0; }
+.tp-h .mk-muted { font-weight: 500; margin-right: 6px; }
+
+.tp-steps { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(var(--tp-n, 6), minmax(0, 1fr)); gap: 6px; }
+.tp-root a.tp-step { display: flex; gap: 8px; align-items: flex-start; height: 100%; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); text-decoration: none; font-size: 13px; line-height: 1.3; }
+.tp-step:hover { background: var(--panel-2); }
+.tp-root a.tp-step[aria-current='step'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); font-weight: 600; }
+.tp-root a.tp-step[data-soon] { color: var(--muted); border-style: dashed; }
+.tp-step-n { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 6px; background: var(--panel-2); font-size: 12px; font-weight: 700; }
+.tp-step[data-done] .tp-step-n { background: var(--accent); color: var(--accent-ink); }
+.tp-soon { display: block; font-size: 11.5px; font-weight: 500; }
+
+/* one column, read from top to bottom in the order of the stages */
+.tp-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.tp-work { display: grid; gap: 12px; min-width: 0; }
+.tp-grid .mk-card { min-width: 0; }
+.tp-grid .tp-rulecard { display: grid; gap: 12px 24px; align-items: start; }
+.tp-rulecard > * { min-width: 0; }
+.tp-rulecard .tp-place { margin-top: 0; padding-top: 0; border-top: 0; }
+@media (min-width: 1001px) { .tp-grid .tp-rulecard { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+.tp-theory p { max-width: 75rem; }
+.tp-table-rows { margin-top: 8px; font-size: 13px; }
+.tp-table-rows .tp-rows { max-height: 280px; overflow: auto; }
+.tp-table-rows .mk-table td { white-space: nowrap; }
+.tp-rule { font-size: 16px; }
+.tp-tables { margin: 8px 0; display: grid; gap: 6px; font-size: 13.5px; }
+.tp-tables > div { display: grid; grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr); gap: 8px; }
+.tp-tables dt { font-weight: 700; }
+.tp-tables dd { margin: 0; overflow-wrap: anywhere; }
+.tp-tables .mk-muted { font-size: 12px; }
+.tp-setup { max-height: 320px; overflow-y: auto; }
+.tp-root .gd-code { background: var(--panel-2); }
+.tp-try { margin-top: 10px; }
+.tp-lead { margin-top: 0; }
+
+/* cases: cards, two in a row when the list is wide enough for the widest result table; a failed one takes the whole row */
+.tp-casebox { container-type: inline-size; }
+.tp-cases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.tp-case { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 8px; font-size: 14px; }
+.tp-case[data-result='pass'] { border-left-color: #2e8b57; }
+.tp-case[data-result='fail'] { border-left-color: var(--danger); grid-column: 1 / -1; }
+.tp-case[data-stale] { opacity: 0.55; }
+.tp-what { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.tp-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 16px; }
+.tp-pair .tp-rows, .tp-got .tp-rows { margin-bottom: 0; }
+.tp-root .tp-case p { margin: 0; }
+.tp-folds { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12.5px; }
+.tp-folds > details { min-width: 0; }
+.tp-folds > details[open] { flex-basis: 100%; }
+.tp-folds summary { cursor: pointer; color: var(--muted); width: fit-content; }
+.tp-got[open] > summary { margin-bottom: 4px; }
+@container (min-width: 40rem) {
+  .tp-case[data-result='fail'] .tp-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 57.5rem) {
+  .tp-cases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.tp-lab { display: block; font-size: 11.5px; color: var(--muted); }
+.tp-none { font-style: italic; color: var(--muted); font-size: 13px; }
+.tp-rows { margin: 2px 0; }
+.tp-rows .mk-table { font-size: 12px; }
+.tp-rows .mk-table th, .tp-rows .mk-table td { padding: 1px 7px; }
+.tp-rows .mk-table th { white-space: nowrap; }
+.tp-rows tr[data-odd] td { background: var(--danger-soft); color: var(--danger); font-weight: 700; }
+.tp-badge { flex: none; display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: var(--danger-soft); color: var(--danger); }
+.tp-badge[data-ok] { background: var(--accent-soft); color: var(--accent); }
+.tp-trace { min-width: 0; }
+.tp-trace [data-testid='trigger-trace'] { border-top: 0 !important; padding: 0 !important; }
+.tp-err { color: var(--danger); font-size: 13px; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+.tp-actions { margin-top: 10px; }
+.tp-again { margin-left: auto; }
+.tp-spin { display: inline; vertical-align: -2px; }
+.tp-hints { margin: 10px 0 0; padding: 8px 12px 8px 30px; background: var(--accent-soft); border-radius: 8px; display: grid; gap: 6px; list-style: decimal; }
+.tp-h4 { font-size: 14px; margin: 12px 0 4px; }
+.tp-problem { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: var(--danger-soft); border-left: 4px solid var(--danger); overflow-wrap: anywhere; }
+.tp-problem p { white-space: pre-wrap; }
+.tp-passed { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); border-left: 4px solid var(--accent); }
+.tp-after { border-color: var(--accent); }
+
+.tp-guess { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; }
+.tp-guess li { padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.tp-guess li[data-right='true'] { border-color: #2e8b57; }
+.tp-guess li[data-right='false'] { border-color: var(--danger); }
+.tp-guess label { display: block; cursor: pointer; padding: 3px 0; }
+.tp-because { font-size: 13.5px; margin: 0 0 4px 21px !important; }
+/* Guess first: what to guess on the left, the answers beside it. The answers come before the button for the keyboard */
+.tp-guessbox, .tp-quizbox { container-type: inline-size; }
+.tp-guesscols { display: grid; grid-template-columns: minmax(0, 1fr); }
+.tp-guess-ask, .tp-guess-act { min-width: 0; }
+.tp-quiz { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 24px; align-items: start; }
+.tp-quiz > div { min-width: 0; }
+@container (min-width: 57.5rem) {
+  .tp-guesscols { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; grid-template-areas: 'ask options' 'act options'; column-gap: 24px; align-items: start; }
+  .tp-guess-ask { grid-area: ask; }
+  .tp-guesscols > .tp-guess { grid-area: options; }
+  .tp-guess-act { grid-area: act; }
+  .tp-quiz { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.tp-file { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tp-file svg { display: inline; vertical-align: -2px; }
+
+/* ---- the card of the code spans both columns; on a wide screen what one needs while writing stands beside it ---- */
+.tp-codecard, .tp-rest { grid-column: 1 / -1; min-width: 0; }
+.tp-rest { display: grid; gap: 12px; }
+.tp-desk > * { min-width: 0; }
+.tp-side-tables .tp-h4 { margin-top: 0; }
+/* beside the code the columns come first, and a long description cannot push them out of sight */
+.tp-side-tables .tp-tables > div { display: block; }
+.tp-side-tables .tp-tables dd { display: flex; flex-direction: column-reverse; }
+.tp-side-tables .tp-tables dd br { display: none; }
+.tp-side-tables .tp-tables dd .mk-muted { color: var(--text); }
+@media (min-width: 1001px) {
+  .tp-desk:not([data-desk='see']) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(17rem, 30%, 27rem); grid-template-rows: auto auto 1fr; grid-template-areas: 'main side' 'actions side' 'foot side'; column-gap: 14px; }
+  .tp-desk-main { grid-area: main; }
+  .tp-desk > .tp-actions { grid-area: actions; align-self: start; }
+  .tp-desk-foot { grid-area: foot; }
+  .tp-desk-side { grid-area: side; }
+}
+@media (max-width: 1000px) {
+  .tp-desk-side { margin-top: 10px; }
+  /* Tiles: the tiles are a bar stuck to the bottom while the code is on screen. Its boxes have to go, or it could only stick within them.
+     -48px: sticky stops short of the page's bottom padding (.mk-root) */
+  .tp-desk[data-desk='tiles'] :is(.tp-desk-side, .tp-stick) { display: contents; }
+  .tp-desk[data-desk='tiles'] .tp-bank { position: sticky; bottom: -48px; z-index: 1; max-height: 34vh; overflow-y: auto; padding: 8px 6px; border: 1px solid var(--line); border-radius: 10px 10px 0 0; background: var(--panel); box-shadow: 0 -4px 12px rgb(0 0 0 / 0.15); }
+  .tp-desk[data-desk='tiles'] [data-blank] { scroll-margin-top: 110px; scroll-margin-bottom: calc(var(--tp-bank-h, 0px) + 12px); }
+}
+
+@media (max-width: 1000px) {
+  .tp-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .tp-wrap { padding-inline: 10px; }
+  .tp-count { display: none; }
+  /* the steps as numbers: the title of the open one is right below */
+  .tp-steps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tp-root a.tp-step { justify-content: center; padding: 9px 0; }
+  .tp-step-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tp-rows .mk-table { font-size: 11px; }
+  .tp-rows .mk-table th, .tp-rows .mk-table td { padding: 1px 3px; }
+}
+
+/* ---- how much is on you: one tone, from light to dark; the word and the dots always say the same ---- */
+.tp-levels-h { display: block; font-size: 13px; margin-bottom: 4px; }
+/* the levels stay in sight while the code scrolls: looking back at the level before is part of learning. --tp-levels-h: its height */
+.tp-levels-row { display: flex; gap: 4px; position: sticky; top: var(--tp-head-h, 52px); z-index: 2; padding: 4px 3px; margin: 0 -3px; background: var(--panel); }
+.tp-level { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; align-items: center; column-gap: 7px; flex: 1 1 0; min-width: 0; min-height: 38px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--accent) var(--tone, 4%), var(--panel)); color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.25; cursor: pointer; }
+.tp-level[data-level='2'] { --tone: 11%; }
+.tp-level[data-level='3'] { --tone: 19%; }
+.tp-level[data-level='4'] { --tone: 28%; }
+.tp-level[data-level='5'] { background: var(--accent); color: var(--accent-ink); }
+.tp-level[aria-pressed='true'] { outline: 2px solid var(--text); outline-offset: 1px; font-weight: 700; }
+.tp-level:disabled { cursor: not-allowed; opacity: 0.6; }
+.tp-level-name { display: flex; align-items: center; justify-content: center; gap: 3px; }
+.tp-dots { display: block; font-size: 9px; line-height: 1.1; letter-spacing: 1px; }
+.tp-root .tp-level-what { margin: 2px 0 12px; }
+
+.tp-code { background: var(--panel-2); border-radius: 6px; padding: 6px 8px; font-size: 13px; line-height: 2.1; }
+.tp-code-line { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.tp-code-n { flex: none; width: 1.6rem; color: var(--muted); font-size: 11px; user-select: none; }
+.tp-code-t { flex: 1 1 0; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* the hint button of a blank at the right end of its row (--at: how many buttons stand to its right); what it opened beside
+   the code when there is room, else under the line */
+.tp-code .tp-code-t { --w: 5.8rem; position: relative; padding-right: calc(var(--hints, 0) * var(--w)); }
+.tp-code .tp-code-line[data-open] .tp-code-t { flex: 0 1 auto; margin-right: auto; }
+.tp-row-hint .tp-hint-btn { position: absolute; right: calc(var(--at) * var(--w)); justify-content: flex-end; font-family: system-ui, sans-serif; font-size: 12px; white-space: nowrap; }
+.tp-code .tp-blank-hints { display: contents; }
+.tp-code .tp-blank-hint { flex: 0 1 auto; min-width: 0; margin-left: 10px; font-family: system-ui, sans-serif; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.tp-code .tp-blank-hint .tp-slot-n { margin-right: 6px; }
+@media (max-width: 640px) {
+  .tp-code .tp-code-t { --w: 2.9rem; flex-basis: calc(100% - 1.6rem); }
+  .tp-code .tp-code-line[data-open] .tp-code-t { flex: 1 1 calc(100% - 1.6rem); }
+  .tp-code .tp-blank-hint { flex-basis: 100%; margin-left: 0; padding-left: 1.6rem; }
+  .tp-row-hint .tp-hint-say { display: none; }
+  .tp-row-hint .tp-hint-btn { margin-top: 4px; }
+}
+.tp-slot-n { display: inline-flex; align-items: center; justify-content: center; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font: 700 11px/1 system-ui, sans-serif; vertical-align: 1px; flex: none; }
+.tp-code input { max-width: calc(100% - 26px); margin-left: 3px; }
+.tp-root .tp-code input, .tp-line textarea, .tp-defence textarea { padding: 3px 7px; border: 1px solid var(--muted); border-radius: 6px; background: var(--panel); color: var(--text); font-size: 13px; line-height: 1.45; }
+.tp-code input::placeholder, .tp-line textarea::placeholder { color: var(--muted); opacity: 1; }
+.tp-hole { min-width: 7ch; min-height: 28px; padding: 1px 8px 1px 4px; border: 1.5px dashed var(--muted); border-radius: 6px; background: var(--panel); color: var(--muted); font-size: 13px; line-height: 1.5; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; }
+.tp-hole .tp-slot-n { margin-right: 5px; }
+.tp-hole[data-filled] { border-style: solid; border-color: var(--accent); color: var(--text); }
+.tp-hole[data-target] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tp-root .tp-desk [data-blank][data-wrong] { border: 2px solid var(--danger); background: var(--danger-soft); }
+.tp-root [data-empty] { border-color: var(--danger); background: var(--danger-soft); }
+.tp-bank { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tp-tile { min-height: 34px; padding: 4px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-soft); color: var(--text); font-size: 13px; text-align: left; overflow-wrap: anywhere; cursor: grab; }
+.tp-tile[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
+.tp-tile:disabled { opacity: 0.35; border-style: dashed; cursor: default; }
+.tp-root .tp-bank-say { flex-basis: 100%; margin: 0; font-size: 12.5px; }
+.tp-blank-hints { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; align-items: baseline; }
+.tp-blank-hint { flex-basis: 100%; }
+.tp-hint-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; }
+
+.tp-lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; container-type: inline-size; }
+.tp-lines > .tp-lead { margin-bottom: 0; }
+/* the note above, the field, the hint button beside it in a column only as wide as the button; an opened hint under the
+   field, as wide as both */
+.tp-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: start; }
+.tp-line label { grid-column: 1 / -1; display: flex; gap: 7px; align-items: baseline; font-size: 13.5px; }
+.tp-line textarea { grid-column: 1; grid-row: 2; width: 100%; resize: vertical; field-sizing: content; }
+.tp-line .tp-blank-hints { display: contents; }
+.tp-line .tp-blank-hint { grid-column: 1 / -1; min-width: 0; margin-left: 24px; font-size: 13px; overflow-wrap: anywhere; }
+.tp-line .tp-hint-btn { grid-column: 2; grid-row: 2; justify-self: start; white-space: nowrap; }
+.tp-line-given { color: var(--muted); font-size: 13px; }
+/* wide enough: the note on the left, its field beside it in the same row */
+@container (min-width: 38rem) {
+  .tp-line { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) auto; }
+  .tp-line label { grid-column: 1; grid-row: 1; padding-top: 2px; line-height: 1.35; }
+  .tp-line textarea { grid-column: 2; grid-row: 1; }
+  .tp-line .tp-hint-btn { grid-column: 3; grid-row: 1; }
+  .tp-line .tp-blank-hint { grid-column: 2 / -1; margin-left: 0; }
+}
+
+.tp-reading { display: grid; gap: 12px; max-width: 72rem; }
+.tp-reading .mk-card { min-width: 0; }
+.tp-schema { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 10px; margin: 8px 0; align-items: start; }
+.tp-entity { border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.tp-entity ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.tp-entity li { display: grid; grid-template-columns: 1.7rem minmax(0, 1fr); padding: 1px 0; }
+.tp-entity li code { overflow-wrap: anywhere; }
+.tp-entity li[data-key] code { font-weight: 700; }
+.tp-key { font-size: 10.5px; font-weight: 700; color: var(--accent); align-self: center; }
+.tp-col-note { grid-column: 2; color: var(--muted); font-size: 12.5px; }
+.tp-read-table { overflow-x: auto; }
+
+/* boxes in columns by level, or in one column with the arrows in the margin beside them (src/ui/project/Diagram.tsx) */
+.tp-diagram { margin: 8px 0; min-width: 0; }
+.tp-dia { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: start; }
+.tp-diagram[data-layout='stack'] .tp-dia { max-width: 30rem; }
+.tp-dia-col { display: grid; gap: 14px; min-width: 0; }
+.tp-diagram[data-layout='stack'] .tp-dia-col { gap: 10px; }
+.tp-dia-lines { position: absolute; left: 0; top: 0; overflow: visible; fill: none; stroke: var(--accent); stroke-width: 1.5; pointer-events: none; }
+.tp-dia-box { border: 1px solid var(--muted); border-radius: 8px; background: var(--panel); padding: 6px 10px; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+.tp-dia-head { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.tp-dia-order { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 20px; height: 20px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700; }
+.tp-dia-box p { margin: 2px 0; }
+.tp-dia-box ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.tp-dia-port { margin-top: 4px; padding-top: 3px; border-top: 1px solid var(--line); }
+.tp-diagram figcaption { margin-top: 6px; }
+
+.tp-defend { container-type: inline-size; }
+.tp-defend > summary { cursor: pointer; }
+.tp-defend > summary h3 { display: inline; margin: 0 8px 0 0; }
+.tp-defend[open] > summary { margin-bottom: 6px; }
+.tp-defence { margin: 8px 0 0; padding-left: 20px; list-style: decimal; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 40px; align-items: start; }
+@container (min-width: 57.5rem) {
+  .tp-defence { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.tp-defence textarea { display: block; width: 100%; margin: 4px 0 6px; resize: vertical; font: inherit; font-size: 14px; }
+.tp-root .tp-sample { margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--accent-soft); }
+.tp-keep { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.tp-study { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+@media (max-width: 640px) {
+  .tp-line { grid-template-columns: minmax(0, 1fr); }
+  .tp-line .tp-hint-btn { grid-column: 1; grid-row: auto; margin-left: 24px; }
+  .tp-level { font-size: 12.5px; padding: 5px 1px; }
+  .tp-dots { font-size: 8px; letter-spacing: 0; }
+  /* 16 px: a smaller field makes the iPhone zoom in */
+  .tp-root .tp-code input, .tp-line textarea, .tp-defence textarea { font-size: 16px; }
+  .tp-hole, .tp-tile { min-height: 40px; }
+  .tp-read-table .mk-table { font-size: 12.5px; }
+  .tp-read-table .mk-table th, .tp-read-table .mk-table td { padding: 4px 6px; }
+}
+
+/* ---- the map "How a database rule is built": the seven stages; on a wide screen it stays in sight while the page scrolls ---- */
+.tp-map-more { margin: 6px 0 12px; }
+.tp-map { padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.tp-map-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.tp-map-row button, .tp-map-i { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 32px; padding: 3px 6px; border: 0; border-radius: 7px; background: none; color: var(--text); font: inherit; font-size: 13px; line-height: 1.2; text-align: left; }
+.tp-map-row button:hover { background: var(--panel-2); }
+.tp-map-row [aria-current] > * { background: var(--accent-soft); font-weight: 700; }
+.tp-map-n { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1px solid var(--muted); border-radius: 99px; font-size: 12px; font-weight: 700; }
+.tp-map-row [aria-current] .tp-map-n { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.tp-root .tp-map-now { margin: 4px 6px 0; font-size: 13.5px; }
+.tp-map-all { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; max-width: 60rem; }
+.tp-map-all li { display: flex; gap: 9px; }
+.tp-stage-tag { display: block; margin-bottom: 2px; font-size: 12px; color: var(--muted); }
+.tp-place { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+.tp-grid [data-stage]:focus:not(button) { outline: none; }
+.tp-grid .tp-fold-line { scroll-margin-top: 110px; }
+.tp-block { margin: 8px 0 3px; padding: 4px 10px; border-left: 3px solid var(--accent); background: var(--accent-soft); font-family: var(--q-font-sans); font-size: 13px; line-height: 1.4; user-select: none; }
+.tp-block:first-child { margin-top: 0; }
+.tp-lines .tp-block { margin: 0; }
+.tp-plan { margin-bottom: 8px; }
+.tp-plan ol { list-style: decimal; margin: 8px 0 0; padding: 8px 12px 8px 30px; display: grid; gap: 5px; border-radius: 8px; background: var(--panel-2); }
+@media (max-width: 1000px) {
+  .tp-grid [data-stage] { scroll-margin-top: calc(var(--tp-head-h, 52px) + 48px); }
+  .tp-map-row { grid-template-columns: repeat(7, auto); justify-content: space-between; }
+  .tp-map-row button, .tp-map-i { justify-content: center; min-width: 34px; padding: 3px; }
+  .tp-map-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* ---- stages 1 to 4 fold to a line each ---- */
+.tp-fold { min-width: 0; }
+.tp-fold-line { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 2px 4px; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.tp-fold-line:hover { background: var(--panel-2); }
+.tp-fold-line svg { flex: none; }
+.tp-fold-line .tp-stage-tag { flex: none; margin: 0; }
+.tp-fold-say { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tp-fold:not([data-folded]) > .tp-fold-line .tp-fold-say { visibility: hidden; }
+.tp-fold-bad { color: var(--danger); }
+/* a folded line of its own is as small as a card can be */
+.tp-fold[data-folded][data-stage] { padding: 2px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.tp-fold:not([data-folded]) > .tp-fold-body { display: grid; gap: 12px; }
+.tp-rulecard .tp-fold-body { gap: 0; display: block !important; }
+.tp-rulecard .tp-fold-body[hidden] { display: none !important; }
+/* with a half folded the two halves stand one under the other */
+.tp-grid .tp-rulecard:has([data-folded]) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.tp-grid .tp-rulecard:has([data-folded]) .tp-place { margin-top: 0; }
+.tp-grid .tp-rulecard:has([data-fold='1'][data-folded]):has([data-fold='2'][data-folded]) { padding-block: 2px; }
+.tp-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 0 0 8px; }
+.tp-root .tp-tools .mk-btn { min-height: 30px; padding-block: 3px; }
+.tp-tools .tp-defend-link { margin: 0 0 0 auto; }
+
+/* ---- the colours of the code ("Code: Light / Dark"): light as SQL Server Management Studio, dark as VS Code Dark+ ---- */
+.tp-root[data-code='light'] { --c-bg: #ffffff; --c-text: #000000; --c-muted: #595959; --c-line: #d0d7de; --c-accent: #0a5fb4; --c-accent-ink: #ffffff; --c-accent-soft: #eaf2fc; --c-danger: #b3261e; --c-danger-soft: #fdecea; --c-select: #add6ff;
+  --c-kw: #0000ff; --c-type: #0000ff; --c-fn: #a000a0; --c-str: #c00000; --c-num: #7a4b00; --c-com: #007000; }
+.tp-root[data-code='dark'] { --c-bg: #1e1e1e; --c-text: #d4d4d4; --c-muted: #a6a6a6; --c-line: #454545; --c-accent: #4fc1ff; --c-accent-ink: #08263a; --c-accent-soft: #1f2f3d; --c-danger: #f48771; --c-danger-soft: #3f2523; --c-select: #264f78;
+  --c-kw: #569cd6; --c-type: #4ec9b0; --c-fn: #dcdcaa; --c-str: #ce9178; --c-num: #b5cea8; --c-com: #74a65f; }
+/* inside a block of code every colour is the code's own, so notes, blanks and hints read the same under either app theme */
+.tp-root :is(pre.gd-code, .ac-grid, .tp-code, .tp-line textarea, .tp-line-given, .tp-skeleton, .tp-editor) {
+  --panel: var(--c-bg); --panel-2: var(--c-bg); --text: var(--c-text); --muted: var(--c-muted); --line: var(--c-line); --code-bg: var(--c-bg);
+  --accent: var(--c-accent); --accent-ink: var(--c-accent-ink); --accent-soft: var(--c-accent-soft); --danger: var(--c-danger); --danger-soft: var(--c-danger-soft);
+  color: var(--c-text);
+}
+.tp-root :is(pre.gd-code, .ac-grid, .tp-code, .tp-line-given, .tp-skeleton) { background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 6px; }
+.tp-root .tp-line-given { padding: 3px 7px; color: var(--c-text); }
+.tp-num { color: var(--c-muted); user-select: none; }
+.tp-t-kw { color: var(--c-kw); }
+.tp-t-type { color: var(--c-type); }
+.tp-t-fn { color: var(--c-fn); }
+.tp-t-str { color: var(--c-str); }
+.tp-t-num { color: var(--c-num); }
+.tp-t-com { color: var(--c-com); }
+.tp-t-text { color: var(--c-text); }
+
+/* ---- what do you need to do now: the questions, then one move with its skeleton, a note under or beside each line ---- */
+.tp-recipes { margin-top: 10px; }
+.tp-recipes [aria-expanded='true'] .tp-chevron { transform: rotate(180deg); }
+.tp-recipes-panel { margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 10px; container-type: inline-size; }
+.tp-questions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.tp-questions button { min-height: 36px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 13px; line-height: 1.3; text-align: left; cursor: pointer; }
+.tp-questions button:hover { background: var(--panel-2); }
+.tp-questions button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
+.tp-recipe { display: grid; gap: 8px; min-width: 0; border-top: 1px solid var(--line); padding-top: 10px; }
+.tp-recipe p { margin: 0; }
+.tp-idea { font-weight: 600; }
+.tp-skeleton { list-style: none; margin: 0; padding: 6px 8px; background: var(--panel-2); border-radius: 6px; }
+.tp-skeleton li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 12px; padding: 3px 0; }
+.tp-skeleton li + li { border-top: 1px solid var(--line); }
+.tp-skeleton code { font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tp-skeleton span { color: var(--muted); font-size: 12.5px; }
+@container (min-width: 44rem) {
+  .tp-skeleton li { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+}
+@container (max-width: 22rem) {
+  .tp-questions { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Review my draft */
+.tp-review { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.tp-review .tp-h4 { margin-top: 0; }
+.tp-parts, .tp-notes { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.tp-parts li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.tp-parts li[data-state='ready'] svg:first-child { color: var(--accent); }
+.tp-parts button { display: inline-flex; align-items: center; gap: 4px; }
+.tp-notes li { min-width: 0; padding: 8px 10px; border-left: 3px solid var(--line); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+.tp-notes li[data-kind='wrong'] { border-left-color: var(--danger); }
+.tp-notes li p { margin: 0 0 4px; }
+.tp-kind { font-size: 0.85em; padding: 1px 6px; border: 1px solid var(--line); border-radius: 999px; white-space: nowrap; }
+.tp-peek { margin: 8px 0; }
+.tp-tabhint { margin: 4px 0 0; font-size: 0.8em; }
+.tp-defend-link { margin: 0 0 8px; text-align: right; }
+.tp-root .tp-editor .cm-line.tp-spot { box-shadow: inset 3px 0 0 var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.tp-root .tp-editor .tp-ghost { white-space: pre-wrap; opacity: 0.6; font-style: italic; padding: 0 2px 0 6px; border: 1px dashed var(--c-muted); border-radius: 4px; user-select: none; -webkit-user-select: none; }
+/* stage 6 stands under the code: where the result of Check comes */
+.tp-stage6 { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); scroll-margin: calc(var(--tp-head-h, 52px) + var(--tp-map-h, 40px) + 56px) 0 12px; }
+
+/* ---- writing in one screen (a wide window): the header, one row of the map, one row with the levels, then the code in a box that
+   scrolls by itself, so the levels, the tiles and Check stay where they are. Heights: --tp-head-h, --tp-map-h, --tp-page-h (Stages.tsx) ---- */
+.tp-stage6:has(> [data-testid='check-waiting']) { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
+.tp-stage6:has(> [data-testid='check-waiting']) > * { margin-block: 0; }
+.tp-short { display: inline-flex; gap: 8px; align-items: baseline; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--danger); }
+.tp-short[data-ok] { color: var(--accent); }
+.tp-short > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tp-short .mk-link { flex: none; white-space: nowrap; }
+@media (max-width: 1000px) {
+  /* Lines, Blank: the tables and the recipes go after the result, so nothing stands between it and Check */
+  .tp-desk:is([data-desk='lines'], [data-desk='blank']) { display: flex; flex-direction: column; }
+  .tp-desk:is([data-desk='lines'], [data-desk='blank']) > .tp-desk-side { order: 1; }
+  .tp-code-head { display: contents; }
+  .tp-short { flex-basis: 100%; }
+}
+@media (min-width: 1001px) {
+  .tp-root { --tp-top: calc(var(--tp-head-h, 0px) + var(--tp-map-h, 34px)); --tp-row: 40px; }
+  /* the header scrolls away: the map is what stays, so the code starts high */
+  .tp-root .mk-top { position: static; padding-block: 4px; }
+  .tp-root .mk-top .mk-btn { min-height: 30px; padding-block: 3px; }
+  .tp-root .mk-wrap { padding-top: 8px; }
+  .tp-root .tp-map { position: sticky; top: var(--tp-head-h, 0px); z-index: 3; padding: 1px 8px; }
+  .tp-root .tp-map-row button, .tp-root .tp-map-i { min-height: 28px; }
+  .tp-root .tp-map-now { margin-top: 2px; }
+  .tp-grid [data-stage], .tp-grid .tp-fold-line { scroll-margin-top: calc(var(--tp-top) + 4px); }
+  .tp-grid .tp-codecard { padding-top: 2px; }
+  .tp-code-head { display: flex; align-items: center; gap: 12px; position: sticky; top: var(--tp-top); z-index: 2; height: var(--tp-row); margin: 0 -3px; padding: 0 3px; background: var(--panel); }
+  .tp-code-head > * { flex: none; }
+  .tp-root .tp-code-head :is(.mk-h3, .tp-stage-tag, .tp-levels-h) { margin: 0; white-space: nowrap; }
+  .tp-code-head .tp-levels-row { position: static; margin: 0; padding: 3px; }
+  .tp-code-head .tp-level { flex: none; flex-wrap: nowrap; min-height: 30px; padding: 2px 9px; column-gap: 6px; }
+  .tp-root .tp-code-head .tp-level-what { flex: 1 1 0; min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+  /* what is left of the window under the three rows, less the row of Check */
+  .tp-codecard .tp-desk-main { max-height: max(12rem, calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 58px)); overflow: auto; padding: 1px 3px 1px 1px; }
+  /* there is a result: the box gives up some height, so its first lines are in sight under Check */
+  .tp-codecard[data-checked] .tp-desk-main { max-height: max(12rem, calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 122px)); }
+  .tp-root .tp-actions { margin-top: 6px; flex-wrap: nowrap; }
+  .tp-root .tp-actions .mk-btn { flex: none; min-height: 32px; padding-block: 3px; }
+  .tp-root .tp-actions .tp-again { order: 1; }
+  .tp-actions .tp-short { flex: 0 1 auto; }
+  /* beside the code: stays while the code scrolls, and scrolls by itself when it is taller than the window */
+  .tp-stick { position: sticky; top: calc(var(--tp-top) + var(--tp-row)); max-height: calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 6px); overflow-y: auto; padding: 0 4px 4px; overscroll-behavior: contain; }
+  .tp-desk[data-desk='tiles'] .tp-bank { margin-top: 0; padding: 3px; gap: 4px; }
+  .tp-desk[data-desk='tiles'] .tp-tile { min-height: 28px; padding: 1px 8px; }
+  /* Tiles: the tiles stay whole, the tables under them take what height is left and scroll by themselves */
+  .tp-desk[data-desk='tiles'] .tp-stick { display: flex; flex-direction: column; max-height: calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 58px); }
+  .tp-desk[data-desk='tiles'] .tp-stick > .tp-bank { flex: none; }
+  .tp-desk[data-desk='tiles'] .tp-stick > .tp-side-tables { flex: 0 1 auto; min-height: 7rem; overflow-y: auto; margin-top: 8px; overscroll-behavior: contain; }
+
+  /* the code of Tiles and Type: a line of 24px on the screen (Lab draws this page 1.2 times its CSS size), a blank included */
+  .tp-root .tp-code { line-height: 20px; padding-block: 3px; }
+  .tp-root .tp-code :is(input, .tp-hole) { min-height: 0; height: 20px; padding-block: 0; border-width: 1px; line-height: 18px; vertical-align: top; }
+  .tp-root .tp-code .tp-hole { height: auto; }
+  .tp-root .tp-code .tp-slot { vertical-align: top; }
+  .tp-root .tp-code .tp-hint-btn { min-height: 0; height: 20px; line-height: 20px; }
+  .tp-code .tp-slot-n { height: 14px; min-width: 14px; vertical-align: 1px; }
+  .tp-desk-main .tp-block { margin: 1px 0 0; padding-block: 0; line-height: 19px; }
+  .tp-desk-main .tp-block:first-child { margin-top: 0; }
+  .tp-desk-main > .tp-lead { margin: 0; }
+  .tp-desk-main.tp-lines { gap: 1px; align-content: start; }
+  .tp-root .tp-line label { font-size: 12.5px; line-height: 1.25; padding-top: 1px; }
+  .tp-root .tp-lines > .tp-lead { font-size: 12px; line-height: 1.3; }
+  .tp-line .tp-hint-btn { min-height: 0; }
+  .tp-root .tp-line textarea { padding-block: 0; line-height: 18px; }
+  .tp-root .tp-line-given { padding-block: 0; line-height: 19px; }
+}

@@ -7,8 +7,8 @@ function mem(init: Record<string, string> = {}) {
 }
 
 describe('workbench text size (Aa)', () => {
-  it('has the seven steps, labelled 100..200% (real zoom = label x 1.2)', () => {
-    expect(ZOOM_STEPS.map(zoomLabel)).toEqual(['100%', '110%', '125%', '140%', '160%', '180%', '200%'])
+  it('has nine steps, labelled 83..200% (real zoom = label x 1.2)', () => {
+    expect(ZOOM_STEPS.map(zoomLabel)).toEqual(['83%', '90%', '100%', '110%', '125%', '140%', '160%', '180%', '200%'])
     expect(DEFAULT_ZOOM).toBe(1.2)
   })
   it('keeps a known step; nothing stored, or garbage, is the default', () => {

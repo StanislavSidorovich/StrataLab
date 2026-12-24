@@ -53,6 +53,13 @@ test('a mock exam on top gives way to the other pages too', async ({ page }) => 
   await pick(page, 'Projects', /^Build it by hand/)
   await expect(page).toHaveURL(/#build=kaiyo-sales/)
   await expect(page.locator('.mk-root')).toHaveCount(0)
+  // the trigger project, and away from it
+  await pick(page, 'Projects', /^Trigger project: River Kayaks/)
+  await expect(page).toHaveURL(/#project=kayaks/)
+  await expect(page.getByTestId('project-page')).toBeVisible()
+  await pick(page, 'Projects', /^Data pipeline: an overview/)
+  await expect(page).toHaveURL(/#pipeline=/)
+  await expect(page.getByTestId('project-page')).toHaveCount(0)
   done()
 })
 

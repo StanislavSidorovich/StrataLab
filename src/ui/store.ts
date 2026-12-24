@@ -51,6 +51,7 @@ import { buildFromHash, hashWithBuild, hashWithoutBuild } from '../core/build'
 import { courseFromHash } from '../core/courseLink'
 import { mockFromHash } from '../core/mockLink'
 import { sqlserverFromHash } from '../core/sqlserverLink'
+import { projectFromHash } from '../core/triggerProject'
 import { lessonFromHash } from '../core/lesson'
 import { isHomeHash } from '../core/homeLink'
 import { hashWithPipeline, hashWithoutPipeline, pipelineFromHash } from '../core/pipeline'
@@ -527,7 +528,7 @@ export const useLab = create<State>(() => ({
   dataset: null,
   catalogOpen: false,
   generate: null,
-  welcomeOpen: !lessonFromHash(location.hash) && !isHomeHash(location.hash) && !practiceFromHash(location.hash) && !pipelineFromHash(location.hash) && !buildFromHash(location.hash) && !sqlserverFromHash(location.hash) && !mockFromHash(location.hash) && !courseFromHash(location.hash) && firstVisit(),
+  welcomeOpen: !lessonFromHash(location.hash) && !isHomeHash(location.hash) && !practiceFromHash(location.hash) && !pipelineFromHash(location.hash) && !buildFromHash(location.hash) && !sqlserverFromHash(location.hash) && !mockFromHash(location.hash) && !courseFromHash(location.hash) && !projectFromHash(location.hash) && firstVisit(),
   practiceBook: practiceFromHash(location.hash)?.kind ?? null,
   examClass: classFromHash(location.hash),
   practiceReturn: null,
@@ -2915,8 +2916,8 @@ export function replaceAiSqlStatement(code: string) {
 
 // ------------------------------------------------------------------ full pages over the workbench
 
-/** `#course=` and `#mock=` pages are drawn over everything and follow the address alone. */
-const fullPageOn = (hash: string) => !!courseFromHash(hash) || !!mockFromHash(hash) || sqlserverFromHash(hash)
+/** `#course=`, `#mock=` and `#project=` pages are drawn over everything and follow the address alone. */
+const fullPageOn = (hash: string) => !!courseFromHash(hash) || !!mockFromHash(hash) || sqlserverFromHash(hash) || !!projectFromHash(hash)
 
 /** The address without a course or mock page's own parts (they carry nothing else), so a practice address is built on a clean base. */
 const withoutFullPage = (hash: string) => (fullPageOn(hash) ? '' : hash)

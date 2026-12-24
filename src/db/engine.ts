@@ -45,7 +45,8 @@ export function getEngine(onProgress?: (p: EngineProgress) => void): Promise<Eng
   return enginePromise
 }
 
-async function start(onProgress: (p: EngineProgress) => void): Promise<Engine> {
+/** DuckDB in a worker of its own, not opened yet: the workbench's database and a page's private one start the same way. */
+async function newWorkerDb(onProgress: (p: EngineProgress) => void) {
   const bundle = await duckdb.selectBundle({
     mvp: { mainModule: mvpWasm, mainWorker: mvpWorker },
     eh: { mainModule: ehWasm, mainWorker: ehWorker },
@@ -60,6 +61,21 @@ async function start(onProgress: (p: EngineProgress) => void): Promise<Engine> {
   } finally {
     if (wasmUrl.startsWith('blob:')) URL.revokeObjectURL(wasmUrl)
   }
+  return { db, bundle }
+}
+
+/**
+ * A second database, in memory, apart from the workbench's: a page that makes and drops its own tables (the trigger project) can't
+ * touch the user's. The caller ends it with `db.terminate()`.
+ */
+export async function openPrivateDb(onProgress: (p: EngineProgress) => void): Promise<{ db: duckdb.AsyncDuckDB; conn: duckdb.AsyncDuckDBConnection }> {
+  const { db } = await newWorkerDb(onProgress)
+  await db.open({})
+  return { db, conn: await db.connect() }
+}
+
+async function start(onProgress: (p: EngineProgress) => void): Promise<Engine> {
+  const { db, bundle } = await newWorkerDb(onProgress)
 
   let persistent = false
   let reason: MemoryReason | undefined

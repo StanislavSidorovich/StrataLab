@@ -1,11 +1,13 @@
 // One long page of practice on Kaiyo Trading (`#practice=sql`, `#practice=python`): a note, an example
 // to run, a task to solve, and so on. It lies over the workbench and shares its engines. Only the
 // editors on screen exist; the rest show their text, so a page of 70 cells stays light.
-import { Fragment, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react'
 import { openSqlServerCheck } from './sqlserverOpen'
 import { EditorView, basicSetup } from 'codemirror'
 import { Decoration, keymap, placeholder, ViewPlugin, type DecorationSet } from '@codemirror/view'
-import { Compartment, Prec, type Extension } from '@codemirror/state'
+import { indentLess, indentMore, insertNewlineKeepIndent, isolateHistory } from '@codemirror/commands'
+import { completionStatus } from '@codemirror/autocomplete'
+import { Compartment, Prec, type Extension, type StateCommand } from '@codemirror/state'
 import { MSSQL, sql as sqlLang } from '@codemirror/lang-sql'
 import { python } from '@codemirror/lang-python'
 import { oneDark } from '@codemirror/theme-one-dark'
@@ -17,6 +19,7 @@ import { ClassPage } from './ClassPage'
 import { GoDeeper } from './GoDeeper'
 import { AnnotatedCode, NotesToggle } from './AnnotatedCode'
 import { notesOf } from '../core/annotated'
+import { placeSnippet } from '../core/snippetPlace'
 import { useNotes } from './notesState'
 import { useDeeper } from './deeperState'
 import { SectionTestCard, openSectionTest } from './SectionTestCard'
@@ -386,7 +389,24 @@ function termMarks(needles: string[], ignoreCase: boolean): Extension {
   )
 }
 
-export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, label, marks }: { value: string; onChange: (v: string) => void; onRun: () => void; onCheck?: () => void; minLines: number; hint?: string; label: string; /** words to mark (an example's link to its note) */ marks?: string[] }) {
+/** Each press is a step of its own in the history: Ctrl+Z takes back one indent, not the typing around it. */
+const oneStep = (command: StateCommand) => (view: EditorView) => command({ state: view.state, dispatch: (tr) => view.dispatch({ changes: tr.changes, selection: tr.selection, scrollIntoView: true, userEvent: 'input.indent', annotations: isolateHistory.of('full') }) })
+
+/** Tab indents instead of leaving the editor; CodeMirror itself lets Esc then Tab leave. */
+const TAB_KEYS = [
+  {
+    key: 'Tab',
+    run: oneStep(({ state, dispatch }) => (state.selection.ranges.every((r) => r.empty) ? (dispatch(state.update(state.replaceSelection('  '))), true) : indentMore({ state, dispatch }))),
+    // an editor that has nothing to take out still keeps the focus
+    shift: (view: EditorView) => (oneStep(indentLess)(view), true),
+  },
+  // CodeMirror does this by itself only when nothing else wants Esc, and with text selected something does
+  { key: 'Escape', run: (view: EditorView) => (view.setTabFocusMode(2000), false) },
+  // an open list of names takes Enter for itself
+  { key: 'Enter', run: (view: EditorView) => completionStatus(view.state) !== 'active' && insertNewlineKeepIndent(view) },
+]
+
+export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, label, marks, insert, look: own, tabIndents, extra }: { value: string; onChange: (v: string) => void; onRun: () => void; onCheck?: () => void; minLines: number; hint?: string; label: string; /** words to mark (an example's link to its note) */ marks?: string[]; /** filled while the editor stands: puts a skeleton at the cursor */ insert?: MutableRefObject<((snippet: string) => void) | null>; /** its own colours, in place of the app theme's */ look?: Extension; /** Tab and Shift+Tab indent, Enter keeps the indent; Esc then Tab leaves */ tabIndents?: boolean; /** marks of the page's own in the text */ extra?: Extension }) {
   const box = useRef<HTMLDivElement>(null)
   const host = useRef<HTMLDivElement>(null)
   const text = useRef(value)
@@ -400,7 +420,34 @@ export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, la
   const live = useRef<EditorView | null>(null)
   const [language] = useState(() => new Compartment())
   const [look] = useState(() => new Compartment())
+  const [more] = useState(() => new Compartment())
   const marksKey = marks?.join(' ') ?? ''
+  // until the learner has put the cursor somewhere, a skeleton goes to the end of the text, not above its first line
+  const touched = useRef(false)
+
+  useEffect(() => {
+    if (!insert) return
+    insert.current = (snippet) => {
+      const view = live.current
+      if (!view) return
+      const doc = view.state.doc.toString()
+      const sel = view.state.selection.main
+      const at = touched.current ? sel : { from: doc.length, to: doc.length }
+      const p = placeSnippet(doc, at.from, at.to, snippet)
+      const held: [Element, number][] = []
+      for (let e = view.dom.parentElement; e; e = e.parentElement) held.push([e, e.scrollTop])
+      // one step of its own in the history: Ctrl+Z takes the skeleton out and nothing else
+      view.dispatch({ changes: { from: p.from, to: p.to, insert: p.insert }, selection: p.select, annotations: isolateHistory.of('full'), userEvent: 'input' })
+      view.contentDOM.focus({ preventScroll: true })
+      // WebKit scrolls to the cursor of an editable text all the same, at once or a frame later: put the page back where it was
+      const back = () => { for (const [e, top] of held) if (e.scrollTop !== top) e.scrollTop = top }
+      back()
+      requestAnimationFrame(() => { back(); requestAnimationFrame(back) })
+      // the editor comes into sight after a double click is over: a page that jumps at once puts the second click on something else
+      setTimeout(() => live.current === view && view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: 'nearest' }) }), 500)
+    }
+    return () => void (insert.current = null)
+  }, [insert])
 
   useEffect(() => {
     // The last entry is the current one: after a jump to a linked task two can arrive together, the older "not in view" first.
@@ -421,20 +468,23 @@ export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, la
           keymap.of([
             { key: 'Mod-Enter', run: () => (handlers.current.onRun(), true) },
             { key: 'Mod-Shift-Enter', run: () => (handlers.current.onCheck?.(), true) },
+            ...(tabIndents ? TAB_KEYS : []),
           ]),
         ),
+        more.of(extra ?? []),
         basicSetup,
         EditorView.lineWrapping,
         // No clipping box around the editor, so the completion list can reach out of it: round the editor itself.
         EditorView.theme({ '&': { borderRadius: '5px' }, '.cm-scroller': { borderRadius: '5px' }, '.cm-gutters': { borderRadius: '5px 0 0 5px' } }),
         language.of(book.language(tables)),
-        look.of(dark ? [Prec.high(darkBackground), oneDark] : lightTheme),
+        look.of(own ?? (dark ? [Prec.high(darkBackground), oneDark] : lightTheme)),
         // The current-line band is neutral grey in a task cell (not the accent green) and absent in an example (nothing to point at).
         Prec.highest(EditorView.theme({ '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: handlers.current.onCheck ? 'color-mix(in srgb, var(--text) 5%, transparent)' : 'transparent' } })),
         hint ? placeholder(hint) : [],
         marks?.length ? termMarks(marks, book.kind === 'sql') : [],
         EditorView.contentAttributes.of({ 'aria-label': label }),
         EditorView.updateListener.of((u) => {
+          if (u.selectionSet || (u.focusChanged && u.view.hasFocus)) touched.current = true
           if (!u.docChanged) return
           text.current = u.state.doc.toString()
           handlers.current.onChange(text.current)
@@ -451,9 +501,14 @@ export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, la
   }, [visible, marksKey])
 
   useEffect(() => {
-    live.current?.dispatch({ effects: [language.reconfigure(book.language(tables)), look.reconfigure(dark ? [Prec.high(darkBackground), oneDark] : lightTheme)] })
+    live.current?.dispatch({ effects: [language.reconfigure(book.language(tables)), look.reconfigure(own ?? (dark ? [Prec.high(darkBackground), oneDark] : lightTheme))] })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dark, tables])
+  }, [dark, tables, own])
+
+  useEffect(() => {
+    live.current?.dispatch({ effects: more.reconfigure(extra ?? []) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [extra])
 
   const lines = Math.max(minLines, text.current.split('\n').length)
   return (

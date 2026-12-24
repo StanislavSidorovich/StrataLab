@@ -4,7 +4,7 @@
 
 // Since v0.107.0 the labels are relative to the old 120%: "100%" is the size that used to be called 120% (owner, 2026-12-09, for a projector).
 // The CSS zoom stays the real number, label x 1.2; the label is only what the button says.
-export const ZOOM_STEPS = [1.2, 1.32, 1.5, 1.68, 1.92, 2.16, 2.4] as const
+export const ZOOM_STEPS = [1, 1.08, 1.2, 1.32, 1.5, 1.68, 1.92, 2.16, 2.4] as const
 
 /** the size for a browser that never chose one: the real 1.2, labelled 100% */
 export const DEFAULT_ZOOM = 1.2
@@ -30,7 +30,8 @@ export function migrateOldZoom(raw: string | null): number | null {
   if (raw === null || raw.trim() === '') return null
   const n = Number(raw)
   if (!Number.isFinite(n) || n < 1 || n > 2) return null
-  return ZOOM_STEPS.reduce((best, z) => (Math.abs(z - n) < Math.abs(best - n) ? z : best))
+  // the two smaller steps came later: an old value never lands on them
+  return ZOOM_STEPS.filter((z) => z >= DEFAULT_ZOOM).reduce<number>((best, z) => (Math.abs(z - n) < Math.abs(best - n) ? z : best), DEFAULT_ZOOM)
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>

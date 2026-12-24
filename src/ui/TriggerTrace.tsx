@@ -83,13 +83,14 @@ function Firing({ f }: { f: TriggerFiring }) {
 
 /**
  * What the triggers did in a run: one line per firing, in order, nested ones indented by level; a click shows the
- * `inserted` and `deleted` tables of that firing. Nothing when no trigger fired. Folded when there are more than three.
+ * `inserted` and `deleted` tables of that firing. Nothing when no trigger fired. Folded when there are more than three, or
+ * from the start with `folded` (a page that shows many of them).
  */
-export function TriggerTrace({ trace }: { trace?: Trace | null }) {
+export function TriggerTrace({ trace, folded = false }: { trace?: Trace | null; folded?: boolean }) {
   const [open, setOpen] = useState<boolean | null>(null)
   if (!trace || trace.firings.length === 0) return null
   const n = trace.total
-  const shown = open ?? n <= OPEN_UP_TO
+  const shown = open ?? (!folded && n <= OPEN_UP_TO)
   const groups = byStatement(trace)
   const named = groups.length > 1
   return (

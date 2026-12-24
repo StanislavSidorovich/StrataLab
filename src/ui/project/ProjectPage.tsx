@@ -1,0 +1,1130 @@
+// A trigger project, one step per screen: on the left what to read (rule, tables, example, Guess first), on the right what to do (the
+// cases, the editor, Check, why it matters). The cases are the task: they are there before the first line of code, and Check fills
+// them in. Data: src/data/triggerProject/; rules: src/core/triggerProject.ts; running: src/db/projectRun.ts.
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from 'react'
+import { sql } from '@codemirror/lang-sql'
+import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X } from 'lucide-react'
+import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, plainText, projectHash, startFromHere, startText, stepDone, stepTable, FOLDABLE, type CaseResult, type DraftProblem } from '../../core/triggerProject'
+import { assemble, blanksOf, differing, hintCount, hintsFor, keptHints, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
+import { exportName, exportSql, notExported } from '../../core/sqlExport'
+import { errorSpot } from '../../core/errorSpot'
+import { reviewDraft, withoutParts, type ReviewNote } from '../../core/draftReview'
+import { openingStage } from '../../core/projectStages'
+import { PROJECT_SQL } from '../../core/sqlColor'
+import { fileProgressKey, type ProjectBundle } from '../../core/projectFile'
+import { langOf, translateBundle, type ProjectLang } from '../../core/projectTranslation'
+import { KAYAKS } from '../../data/triggerProject/kayaks'
+import { KAYAK_LESSONS } from '../../data/triggerProject/lessons'
+import type { ProjectCase, ProjectStep, ReadStep, StepLesson } from '../../data/triggerProject/types'
+import { download } from '../../db/export'
+import { ProjectStopped, type ScriptRun } from '../../db/projectRun'
+import { AnnotatedCode } from '../AnnotatedCode'
+import { BookContext, CellEditor, SQL_ENGINE } from '../PracticeBook'
+import { Words } from './Words'
+import { TriggerTrace } from '../TriggerTrace'
+import { LevelBoard, LevelSwitch } from './Levels'
+import { CODE_LOOK } from './codeLook'
+import { useCodeTheme } from './codeTheme'
+import { DraftReview, NOTES_AT_ONCE, type Rungs } from './DraftReview'
+import { draftOverlay } from './draftOverlay'
+import { sqlNodes, SqlPre } from './Sql'
+import { Recipes } from './Recipes'
+import { Defence, Questions, ReadCard } from './ReadStep'
+import { BlockHead, Fold, Plan, StageMap, StageTag } from './Stages'
+import { stopProject, warmProject, withProjectDb } from './projectEngine'
+import { forgetProjectFile, openProjectFile, useProjectFile } from './projectFileStore'
+import { closeTriggerProject } from './projectOpen'
+import { useProjectLang } from './projectLang'
+import { PROJECT_KEY, projectStore, type ProjectStore } from './projectStore'
+import './project.css'
+
+const words = (e: unknown) => String(e instanceof Error ? e.message : e)
+/** the desk of the code stands in one screen (project.css) */
+const wide = () => window.matchMedia('(min-width: 1001px)').matches
+/** The same, followed while the window changes. */
+const useWide = () => useSyncExternalStore((changed) => {
+  const q = window.matchMedia('(min-width: 1001px)')
+  q.addEventListener('change', changed)
+  return () => q.removeEventListener('change', changed)
+}, wide)
+
+/** The open project: River Kayaks, or the user's file. */
+interface Open extends ProjectBundle {
+  /** its id in the address */
+  route: string
+  steps: ProjectStep[]
+  useProject: ProjectStore
+  /** per step the questions of the defence as the file has them: what the answers are kept by, in either language */
+  defenceKeys: Partial<Record<string, string[]>>
+  /** the file carries a translation: the header offers EN / RU */
+  bilingual: boolean
+}
+
+const Ctx = createContext<Open | null>(null)
+const useOpen = () => useContext(Ctx)!
+
+function openOf(route: string, bundle: ProjectBundle, lang: ProjectLang): Open {
+  const { project, lessons } = lang === 'en' && bundle.translation ? translateBundle(bundle, bundle.translation) : bundle
+  const key = route === 'file' ? fileProgressKey(project.id) : PROJECT_KEY
+  const defenceKeys = Object.fromEntries(Object.entries(bundle.lessons).map(([id, l]) => [id, (l?.defence ?? []).map((q) => q.question)]))
+  return { route, project, lessons, steps: project.steps, useProject: projectStore(key, project.steps.map((s) => s.id)), defenceKeys, bilingual: !!bundle.translation }
+}
+
+/** The editor knows the project's tables, not the workbench's. */
+function editorFor(open: Open, step: ProjectStep) {
+  const columns: Record<string, string[]> = Object.fromEntries(open.project.tables.map((t) => [t.name, t.columns.split(', ').map((c) => c.split(' ')[0])]))
+  const rows = columns[stepTable(step)] ?? []
+  return { ...SQL_ENGINE, language: () => sql({ dialect: PROJECT_SQL, schema: { ...columns, inserted: rows, deleted: rows }, upperCaseKeywords: true }) }
+}
+
+/** Where the page opens without a step: the first one that is ready and not passed, else the last ready one. */
+function openingStep(open: Open, asked: string | null): ProjectStep {
+  const known = open.steps.find((s) => s.id === asked)
+  if (known) return known
+  const ready = open.steps.filter((s) => open.lessons[s.id] || s.read)
+  const { progress } = open.useProject.getState()
+  return ready.find((s) => !stepDone(s, progress[s.id])) ?? ready[ready.length - 1]
+}
+
+const KAYAK_BUNDLE: ProjectBundle = { project: KAYAKS, lessons: KAYAK_LESSONS }
+
+export default function ProjectPage({ project: route, step }: { project: string; step: string | null }) {
+  const file = useProjectFile((s) => s.bundle)
+  const revision = useProjectFile((s) => s.revision)
+  const bundle = route === 'file' ? file : KAYAK_BUNDLE
+  const lang = useProjectLang((s) => s.lang)
+  const open = useMemo(() => bundle && openOf(route, bundle, lang), [route, bundle, lang])
+  if (!open) return <NoProject />
+  return (
+    <Ctx.Provider value={open}>
+      <Project key={`${route} ${revision}`} asked={step} />
+    </Ctx.Provider>
+  )
+}
+
+/** The frame of the page. A project file can be dropped anywhere on it (`data-pack-drop`: not a table for the workbench). */
+function Frame({ children, ...rest }: { children: ReactNode; step?: string; root?: React.Ref<HTMLDivElement> }) {
+  const drop = (e: DragEvent) => {
+    const file = e.dataTransfer.files[0]
+    if (!file) return
+    e.preventDefault()
+    void take(file)
+  }
+  const { theme } = useCodeTheme()
+  return (
+    <div className="mk-root tp-root" data-testid="project-page" data-step={rest.step} data-code={theme} data-pack-drop="" ref={rest.root} onDrop={drop}
+      onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }}>
+      {children}
+    </div>
+  )
+}
+
+async function take(file: File) {
+  // read before the file opens: the page that comes with it writes its own step into the address
+  const was = projectFromHash(location.hash)?.project
+  if (!(await openProjectFile(file))) document.querySelector('.tp-root')?.scrollTo(0, 0)
+  else if (was !== 'file') location.hash = projectHash('file')
+}
+
+function OpenButton({ primary = false }: { primary?: boolean }) {
+  const input = useRef<HTMLInputElement>(null)
+  return (
+    <>
+      <input ref={input} type="file" accept=".json,application/json" hidden data-testid="project-file-input"
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void take(f) }} />
+      <button type="button" className={`mk-btn${primary ? ' primary' : ''} tp-open`} onClick={() => input.current?.click()} data-testid="project-open" aria-label="Open project file…"
+        title="A .project.json file of your own. It is read in this browser and not uploaded."><FolderOpen size={15} aria-hidden="true" /> <span>Open project file…</span></button>
+    </>
+  )
+}
+
+function FileErrors() {
+  const errors = useProjectFile((s) => s.errors)
+  if (!errors.length) return null
+  return (
+    <div className="tp-problem" role="alert" data-testid="project-file-errors">
+      <b>This file did not open.</b>
+      <ul>{errors.map((e, i) => <li key={i}>{e}</li>)}</ul>
+    </div>
+  )
+}
+
+/** One choice for every block of code on the page, apart from the app's theme. */
+function CodeThemeButton() {
+  const { theme, toggle } = useCodeTheme()
+  const Icon = theme === 'dark' ? Moon : Sun
+  return (
+    // the second click of a double click would put it back
+    <button type="button" className="mk-btn" onClick={(e) => e.detail < 2 && toggle()} data-testid="code-theme" aria-label={`Code: ${theme === 'dark' ? 'Dark' : 'Light'}`} title={`Show the code ${theme === 'dark' ? 'light' : 'dark'}`}>
+      <Icon size={15} aria-hidden="true" /> <span>Code: {theme === 'dark' ? 'Dark' : 'Light'}</span>
+    </button>
+  )
+}
+
+/** For a file with a translation: the language of the project's texts. The page's own words stay English. */
+function LangSwitch() {
+  const { lang, choose } = useProjectLang()
+  return (
+    <div className="tp-lang" role="group" aria-label="Language of the project texts" data-testid="project-lang">
+      {(['en', 'ru'] as const).map((l) => (
+        <button key={l} type="button" className="mk-btn" aria-pressed={lang === l} onClick={() => choose(l)} data-testid={`lang-${l}`} title={l === 'en' ? 'Project texts in English' : 'Project texts in Russian'}>{l.toUpperCase()}</button>
+      ))}
+    </div>
+  )
+}
+
+const Brand = () => <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); closeTriggerProject() }}>Quaera Lab</a>
+const CloseButton = () => <button type="button" className="mk-btn mk-close tp-close" onClick={closeTriggerProject} aria-label="Close this page" title="Close"><X size={16} /></button>
+
+/** `#project=file` with no file open. */
+function NoProject() {
+  return (
+    <Frame>
+      <header className="mk-top">
+        <Brand />
+        <h1 className="mk-title">A project of your own <span className="mk-muted">T-SQL triggers, step by step</span></h1>
+        <span className="tp-download" />
+        <CloseButton />
+      </header>
+      <div className="mk-wrap tp-wrap">
+        <FileErrors />
+        <div className="mk-card" data-testid="project-none">
+          <p>Open a trigger project file (<code className="mono">.project.json</code>), or drop it on this page.</p>
+          <p className="mk-muted">The file is read and kept in this browser. Nothing is uploaded.</p>
+          <div className="mk-row"><OpenButton primary /><a className="mk-btn" href={projectHash(KAYAKS.id)}>Try the sample project, {KAYAKS.title}</a></div>
+        </div>
+      </div>
+    </Frame>
+  )
+}
+
+function Project({ asked }: { asked: string | null }) {
+  const open = useOpen()
+  const { route, lessons, steps, useProject } = open
+  const { title, intro } = open.project
+  // by id: in another language the same step is another object, and that must not move the page
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const stepId = useMemo(() => openingStep(open, asked).id, [asked])
+  const step = steps.find((s) => s.id === stepId)!
+  const lesson = lessons[step.id]
+  const progress = useProject((s) => s.progress)
+  const saved = useProject((s) => s.saved)
+  const memoryOnly = useProjectFile((s) => s.memoryOnly)
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // a phone waits for the first tap: the engine is a second copy in memory
+    if (window.innerWidth >= 768) warmProject(open.project)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open.project.database, open.project.setup])
+  useEffect(() => {
+    root.current?.scrollTo(0, 0)
+    if (location.hash !== projectHash(route, step.id)) history.replaceState(history.state, '', location.pathname + location.search + projectHash(route, step.id))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, step.id])
+  const n = steps.indexOf(step) + 1
+  return (
+    <Frame step={step.id} root={root}>
+      <header className="mk-top">
+        <Brand />
+        <h1 className="mk-title"><span lang={langOf(title)}>{title}</span> <span className="mk-muted">T-SQL triggers, step by step</span></h1>
+        {route === 'file' ? <ExportButton /> : <FileButton />}
+        <CodeThemeButton />
+        {open.bilingual && <LangSwitch />}
+        <OpenButton />
+        {route === 'file' && <button type="button" className="mk-btn" onClick={forgetProjectFile} data-testid="project-forget" title="Forget this file. Your progress stays for the next time you open it.">Close this project</button>}
+        <CloseButton />
+      </header>
+      <div className="mk-wrap tp-wrap">
+        <FileErrors />
+        {route === 'file' && <p className="mk-muted" data-testid="project-private">Opened from your file. It is read and kept in this browser; nothing is uploaded.</p>}
+        {route === 'file' && memoryOnly && <p className="mk-warn" data-testid="project-memory">This browser could not keep the file{memoryOnly === 'full' ? ': there is not enough room left in its storage for this site. It stays open until you close the page' : ''}: after a reload, open it again.</p>}
+        {!saved && <p className="mk-warn" data-testid="project-unsaved">This browser does not keep data for this site. Your work is lost when you close the page: use Download .sql first.</p>}
+        <nav aria-label="Steps of the project">
+          <ol className="tp-steps" data-testid="project-steps" style={{ '--tp-n': steps.length > 9 ? Math.ceil(steps.length / 2) : steps.length } as React.CSSProperties}>
+            {steps.map((s, i) => {
+              const passed = progress[s.id]?.passed
+              const ready = !!lessons[s.id] || !!s.read
+              const done = stepDone(s, progress[s.id])
+              const level = passed?.level !== 'blank' ? passed?.level : undefined
+              return (
+                <li key={s.id}>
+                  <a className="tp-step" href={projectHash(route, s.id)} aria-current={s === step ? 'step' : undefined} data-done={done ? passed?.from ?? 'read' : undefined} data-soon={!ready || undefined}>
+                    <span className="tp-step-n">{done ? <Check size={13} aria-label="passed" /> : i + 1}</span>
+                    <span className="tp-step-t"><span lang={langOf(s.title)}>{s.title}</span>{!ready && <span className="tp-soon"> coming soon</span>}{level && <span className="tp-soon"> {LEVEL_NAME[level]} <span aria-hidden="true">{levelDots(level)}</span></span>}</span>
+                  </a>
+                </li>
+              )
+            })}
+          </ol>
+        </nav>
+        {n === 1 && !stepDone(step, progress[step.id]) && <p className="tp-intro" lang={langOf(intro)}>{intro}</p>}
+        <h2 className="tp-h"><span className="mk-muted">Step {n} of {steps.length}</span> <span lang={langOf(step.title)}>{step.title}</span></h2>
+        {lesson ? <Step key={step.id} step={step} lesson={lesson} /> : step.read ? <Reading key={step.id} step={step} read={step.read} /> : <Soon step={step} />}
+      </div>
+    </Frame>
+  )
+}
+
+/** A step without code: cards to read, then questions. */
+function Reading({ step, read }: { step: ProjectStep; read: ReadStep }) {
+  const { steps, useProject } = useOpen()
+  const mine = useProject((s) => s.progress[step.id])
+  const patch = useProject((s) => s.patch)
+  const left = read.quiz.filter((q, i) => !q.options[mine?.quiz?.[i] ?? -1]).length
+  return (
+    <div className="tp-reading" data-testid="project-read">
+      <StageMap stage={read.stage ?? 1} open={steps[0] === step} />
+      <p className="tp-rule"><Words text={step.rule} /></p>
+      {read.blocks.map((b, i) => <ReadCard key={i} block={b} />)}
+      <section className="mk-card" data-testid="project-quiz">
+        <h3 className="mk-h3">Questions</h3>
+        <Questions name={step.id} quiz={read.quiz} picked={mine?.quiz} onPick={(quiz) => patch(step.id, { quiz })} />
+        <p role="status" data-testid="read-status">{left ? `This step is done when every question has an answer: ${left} to go.` : <b>This step is done.</b>}</p>
+        {!left && <NextStep step={step} />}
+      </section>
+      <YourFile />
+    </div>
+  )
+}
+
+function Soon({ step }: { step: ProjectStep }) {
+  const { route, steps, lessons } = useOpen()
+  const first = steps.find((s) => lessons[s.id])!
+  return (
+    <div className="mk-card" data-testid="project-soon">
+      <p><b>Rule.</b> <Words text={step.rule} /></p>
+      <p className="mk-muted">This step is coming soon. Its example, hints and checks are being written.</p>
+      <a className="mk-btn primary" href={projectHash(route, first.id)}>Go to step {steps.indexOf(first) + 1}</a>
+    </div>
+  )
+}
+
+function save({ project, useProject }: Open) {
+  download(projectFile(project, useProject.getState().progress), projectFileName(project), 'application/sql;charset=utf-8')
+}
+
+/** On a project of one's own the header leads to the export: the card says what is not in it yet. */
+function ExportButton() {
+  const { steps, useProject } = useOpen()
+  const code = steps.filter((s) => !s.read).length
+  const left = useProject((s) => notExported(steps, s.progress).length)
+  return (
+    <button type="button" className="mk-btn tp-download" data-testid="project-export-open" onClick={() => {
+      document.querySelector('[data-testid="project-file"]')?.scrollIntoView({ block: 'center' })
+      document.querySelector<HTMLElement>('[data-testid="project-export"]')?.focus({ preventScroll: true })
+    }}>
+      <Download size={15} aria-hidden="true" /> <span>Export SQL</span> <span className="mk-muted tp-count">{code - left} of {code} rules</span>
+    </button>
+  )
+}
+
+function FileButton() {
+  const open = useOpen()
+  const { steps } = open
+  const code = steps.filter((x) => !x.read)
+  const count = open.useProject((s) => code.filter((x) => s.progress[x.id]?.passed).length)
+  return (
+    <button type="button" className="mk-btn tp-download" onClick={(e) => e.detail < 2 && save(open)} data-testid="project-download" title="The tables, their rows and your triggers in one file for SQL Server (SSMS)">
+      <Download size={15} aria-hidden="true" /> <span>Download .sql</span> <span className="mk-muted tp-count">{count} of {code.length} rules</span>
+    </button>
+  )
+}
+
+// ---- small tables ----
+
+function Rows({ columns, rows, other, label }: { columns: string[]; rows: readonly (readonly (string | number | null)[])[]; /** rows to compare with: the ones not among them are marked */ other?: readonly (readonly (string | number | null)[])[]; label: string }) {
+  if (!rows.length) return <span className="tp-none">no rows</span>
+  const key = (r: readonly (string | number | null)[]) => r.map((v) => (v === null ? 'NULL' : String(v))).join('|')
+  const left = other?.map(key)
+  return (
+    <div className="mk-tablewrap tp-rows">
+      <table className="mk-table mono" aria-label={label}>
+        <thead><tr>{columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((r, i) => {
+            const at = left ? left.indexOf(key(r)) : 0
+            if (left && at >= 0) left.splice(at, 1)
+            return <tr key={i} data-odd={at < 0 || undefined}>{r.map((v, j) => <td key={j} className={v === null ? 'mk-null' : undefined}>{v === null ? 'NULL' : v}</td>)}</tr>
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** A case. Before Check and after it passes: what it tries and what is expected, what came out folded away. After it fails: a
+ *  whole row, Expected beside Got, with the errors and the triggers that fired. */
+function CaseRow({ c, r, stale }: { c: ProjectCase; r?: CaseResult; stale: boolean }) {
+  const want = expectedRows(c.expect)
+  const failed = !!r && !r.ok
+  // a refusal the case asks for is not a mistake: it is said, quietly
+  const errors = r?.errors.map((e, i) => <p key={i} className={c.fails && r.ok ? 'tp-none' : 'tp-err'}>{e}</p>)
+  const got = r && (
+    <div className="tp-cell"><span className="tp-lab">Got</span><Rows columns={c.columns} rows={r.rows} other={want} label={`Got in case ${c.id}`} />{failed && errors}</div>
+  )
+  return (
+    <li className="tp-case" data-testid={`case-${c.id}`} data-result={r ? (r.ok ? 'pass' : 'fail') : undefined} data-stale={stale || undefined}>
+      <div className="tp-what">
+        <span><b>{c.id}</b> <span lang={langOf(c.what)}>{c.what}</span></span>
+        {r && <span className="tp-badge" data-ok={r.ok || undefined}>{r.ok ? 'PASS' : 'FAIL'}</span>}
+      </div>
+      <div className="tp-pair">
+        <div className="tp-cell"><span className="tp-lab">Expected{c.fails ? ': refused with an error, and then' : ''}</span><Rows columns={c.columns} rows={want} label={`Expected in case ${c.id}`} /></div>
+        {failed && got}
+      </div>
+      {!failed && errors}
+      <div className="tp-folds">
+        <details className="tp-statement"><summary>The statement</summary><SqlPre code={c.do} /></details>
+        {r?.ok && (
+          <details className="tp-got">
+            <summary>{r.trace?.firings.length ? 'Got, and triggers that fired' : 'Got'}</summary>
+            {got}
+            {r.trace && <div className="tp-trace"><TriggerTrace trace={r.trace} /></div>}
+          </details>
+        )}
+      </div>
+      {failed && r.trace && <div className="tp-trace"><TriggerTrace trace={r.trace} /></div>}
+    </li>
+  )
+}
+
+// ---- the step ----
+
+type Checked =
+  | { status: 'idle' }
+  | { status: 'running'; message: string }
+  | { status: 'problem'; problem: DraftProblem }
+  | { status: 'stopped' }
+  | { status: 'done'; results: CaseResult[]; earlier: CaseResult[]; code: string; ok: boolean }
+
+function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
+  const open = useOpen()
+  const { useProject } = open
+  // the map follows the student: the card a hand or the keyboard is in says the stage, and Check is one of its own
+  const [stage, setStage] = useState(() => {
+    const p = useProject.getState().progress[step.id]
+    return openingStage(stepDone(step, p), !!p?.level || p?.draft !== undefined || !!p?.passed)
+  })
+  const root = useRef<HTMLDivElement>(null)
+  const follow = (e: { target: EventTarget }) => {
+    const n = e.target instanceof Element && e.target.closest('[data-stage]')?.getAttribute('data-stage')
+    if (n) setStage(Number(n))
+  }
+  const patch = useProject((s) => s.patch)
+  const kept = useProject((s) => s.progress[step.id]?.folded)
+  const folded = (n: number) => !!kept?.includes(n)
+  const setFolded = (list: readonly number[]) => patch(step.id, { folded: list.length ? [...list] : undefined })
+  const toggle = (n: number) => setFolded(folded(n) ? kept!.filter((x) => x !== n) : [...(kept ?? []), n])
+  const allFolded = FOLDABLE.every(folded)
+  // what the last Check said of the cases of this step: the line of a folded stage 3 says it too
+  const [verdict, setVerdict] = useState<{ passed: number; of: number; failed: string[] } | null>(null)
+  /** after the page is drawn: a folded stage has no place to scroll to */
+  const show = (selector: string) => requestAnimationFrame(() => {
+    const at = root.current?.querySelector<HTMLElement>(selector)
+    at?.scrollIntoView({ block: 'start' })
+    at?.focus({ preventScroll: true })
+  })
+  const go = (n: number) => {
+    setStage(n)
+    if (folded(n)) toggle(n)
+    show(n <= 4 ? `[data-fold="${n}"] .tp-fold-line` : `[data-stage="${n}"][data-main], [data-stage="${n}"]`)
+  }
+  /** the line of stage 3: with a failed case, it leads to the first */
+  const cases = () => {
+    const first = folded(3) ? verdict?.failed[0] : undefined
+    toggle(3)
+    if (first) requestAnimationFrame(() => root.current?.querySelector(`[data-testid="case-${first}"]`)?.scrollIntoView({ block: 'center' }))
+  }
+  const tableNames = open.project.tables.filter((t) => step.tables.includes(t.name)).map((t) => t.name)
+  const learn = [lesson.theory?.length ? 'theory' : '', 'an example', lesson.quiz?.length ? `${lesson.quiz.length} quick question${lesson.quiz.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ')
+  return (
+    <>
+    <StageMap stage={stage} open={false} onPick={go} />
+    <div className="tp-tools">
+      <button type="button" className="mk-btn" data-testid="fold-all" onClick={() => setFolded(allFolded ? [] : FOLDABLE)}>{allFolded ? 'Unfold all' : 'Fold stages 1-4'}</button>
+      {!!lesson.defence?.length && <DefenceLink step={step} />}
+    </div>
+    <div className="tp-grid" ref={root} onPointerDownCapture={follow} onFocusCapture={follow}>
+      <Work step={step} lesson={lesson} onCheck={() => setStage(6)} onVerdict={setVerdict}
+        before={
+          <section className="mk-card tp-rulecard" data-stage={1} tabIndex={-1}>
+            <Fold n={1} folded={folded(1)} onToggle={() => toggle(1)} summary={<span lang={langOf(step.rule)}>{plainText(step.rule)}</span>}>
+              <h3 className="mk-h3">Rule</h3>
+              <p className="tp-rule"><Words text={step.rule} /></p>
+              {lesson.simple && <p data-testid="project-simple"><b>In simple words.</b> <Words text={lesson.simple} /></p>}
+            </Fold>
+            <div className="tp-place" data-stage={2} tabIndex={-1}>
+              <Fold n={2} folded={folded(2)} onToggle={() => toggle(2)} summary={tableNames.join(', ')}>
+                <Tables step={step} />
+              </Fold>
+            </div>
+          </section>
+        }
+        cases={(card) => (
+          <Fold n={3} stage folded={folded(3)} onToggle={cases} summary={verdict?.failed.length ? <b className="tp-fold-bad">{verdict.passed} of {verdict.of} pass, failed: {verdict.failed.join(', ')}</b> : `${step.cases.length} case${step.cases.length === 1 ? '' : 's'}, guess first`}>
+            {card}
+            <Guess step={step} lesson={lesson} />
+          </Fold>
+        )}
+        after={
+          <Fold n={4} stage folded={folded(4)} onToggle={() => toggle(4)} summary={learn}>
+            {!!lesson.theory?.length && (
+              <section className="mk-card tp-theory" data-testid="project-theory" data-stage={4} tabIndex={-1}>
+                <h3 className="mk-h3">Theory</h3>
+                {lesson.theory.map((p, i) => <p key={i}><Words text={p} /></p>)}
+              </section>
+            )}
+            <Example lesson={lesson} />
+            <Quiz step={step} lesson={lesson} />
+          </Fold>
+        } />
+    </div>
+    </>
+  )
+}
+
+/** The questions of the defence are at the foot of the page: this says they are there, and leads to them. */
+function DefenceLink({ step }: { step: ProjectStep }) {
+  const { useProject, defenceKeys } = useOpen()
+  const keys = defenceKeys[step.id] ?? []
+  const kept = useProject((s) => s.progress[step.id]?.defence)
+  const written = keys.filter((k) => kept?.[k]?.text.trim()).length
+  return (
+    <p className="tp-defend-link">
+      <button type="button" className="mk-link" data-testid="defence-link" onClick={() => {
+        const card = document.querySelector('[data-testid="project-defence"]')
+        const fold = card?.querySelector('details')
+        if (fold) fold.open = true
+        card?.scrollIntoView({ block: 'center' })
+        card?.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true })
+      }}>Defend it aloud</button> <span className="mk-muted">{written} of {keys.length} written</span>
+    </p>
+  )
+}
+
+function Quiz({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
+  const { useProject } = useOpen()
+  const kept = useProject((s) => s.progress[step.id]?.quiz)
+  const patch = useProject((s) => s.patch)
+  const quiz = lesson.quiz
+  if (!quiz?.length) return null
+  return (
+    <section className="mk-card" data-testid="project-quiz" data-stage={4}>
+      <h3 className="mk-h3">Quick questions</h3>
+      <Questions name={step.id} quiz={quiz} picked={kept} onPick={(q) => patch(step.id, { quiz: q })} />
+    </section>
+  )
+}
+
+function Tables({ step }: { step: ProjectStep }) {
+  const { project } = useOpen()
+  const mine = project.tables.filter((t) => step.tables.includes(t.name))
+  return (
+    <>
+      <dl className="tp-tables">
+        {mine.map((t) => (
+          <div key={t.name}><dt className="mono">{t.name}</dt><dd><span lang={langOf(t.about)}>{t.about}</span><br /><span className="mono mk-muted">{t.columns}</span></dd></div>
+        ))}
+      </dl>
+      <TableRows names={mine.map((t) => t.name)} />
+      <details className="mk-ref"><summary>All {project.tables.length} tables and their rows (SQL)</summary><SqlPre code={project.setup.trim()} className="tp-setup" /></details>
+    </>
+  )
+}
+
+/** The line to look at, and on a level with blanks the blank in it. */
+function Spot({ code, message, board }: { code: string; message: string; board: CodeLine[] | null }) {
+  const { project } = useOpen()
+  const spot = errorSpot(code, message, project.tables)
+  if (!spot) return null
+  // on Tiles and Type every answer is one line, so the lines of the board are the lines of the code; on Lines no number is said
+  const blanks = board && code.split('\n').length === board.length ? blanksOf(board.filter((l) => l.line === spot.line)).map((b) => b.n) : []
+  return (
+    <div data-testid="error-spot">
+      <p><b>Look at line {spot.line}{blanks.length > 0 && `, blank ${blanks.join(' and ')}`}.</b> {spot.tip}</p>
+      <pre className="mono gd-code">{spot.text}</pre>
+    </div>
+  )
+}
+
+/** The rows the tables of the rule start with, read from the database itself. */
+function TableRows({ names }: { names: string[] }) {
+  const { project } = useOpen()
+  const [shown, setShown] = useState<{ message?: string; tables?: { name: string; header: string[]; rows: (string | number | null)[][] }[]; error?: string }>({})
+  const show = async () => {
+    if (shown.message) return
+    if (shown.tables) return setShown({})
+    setShown({ message: 'Reading the tables…' })
+    try {
+      const tables = await withProjectDb(project.database, async (db) => {
+        await db.fresh(project.setup, [])
+        const out = []
+        for (const name of names) {
+          const r = await db.run(`SELECT * FROM ${name}`)
+          if (!r.table) throw new Error(r.errors.join('\n'))
+          out.push({ name, ...r.table })
+        }
+        return out
+      }, (message) => setShown({ message }))
+      setShown({ tables })
+    } catch (e) {
+      setShown({ error: words(e) })
+    }
+  }
+  return (
+    <div data-testid="table-rows">
+      <button type="button" className="mk-btn" onClick={() => void show()} disabled={!!shown.message} aria-expanded={!!shown.tables}>
+        {shown.message ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : null}{shown.tables ? 'Hide the rows' : 'Show the rows as tables'}
+      </button>
+      {shown.message && <span className="mk-muted" role="status"> {shown.message}</span>}
+      {shown.error && <p className="tp-err" role="alert">{shown.error} Press the button to try again.</p>}
+      {shown.tables?.map((t) => (
+        <div key={t.name} className="tp-table-rows"><b className="mono">{t.name}</b> <span className="mk-muted">{t.rows.length} rows</span><Rows columns={t.header} rows={t.rows} label={`Rows of ${t.name}`} /></div>
+      ))}
+    </div>
+  )
+}
+
+function Example({ lesson }: { lesson: StepLesson }) {
+  const e = lesson.example
+  const { project } = useOpen()
+  const [run, setRun] = useState<{ message?: string; result?: ScriptRun; error?: string }>({})
+  const exec = async () => {
+    if (run.message) return
+    setRun({ message: 'Running…' })
+    try {
+      const result = await withProjectDb(project.database, async (db) => {
+        await db.fresh(e.setup, [e.code])
+        return db.run(e.then)
+      }, (message) => setRun({ message }))
+      setRun({ result })
+    } catch (x) {
+      setRun({ error: words(x) })
+    }
+  }
+  return (
+    <section className="mk-card" data-testid="project-example" data-stage={4} tabIndex={-1}>
+      <h3 className="mk-h3">Example, on another table</h3>
+      <p lang={langOf(e.title)}><b>{e.title}.</b></p>
+      <AnnotatedCode code={e.code} notes={e.notes} colour={sqlNodes} />
+      <p className="tp-try">Then a command with several rows:</p>
+      <SqlPre code={e.then} />
+      <div className="mk-row">
+        <button type="button" className="mk-btn" onClick={() => void exec()} disabled={!!run.message} data-testid="example-run">
+          {run.message ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Play size={14} aria-hidden="true" />} Run the example
+        </button>
+        {run.message && <span className="mk-muted" role="status">{run.message}</span>}
+      </div>
+      {run.error && <p className="tp-err" role="alert">{run.error} Press Run to try again.</p>}
+      {run.result && (
+        <div data-testid="example-result">
+          {run.result.table && <Rows columns={run.result.table.header} rows={run.result.table.rows} label="Result of the example" />}
+          <p><Words text={e.sees} /></p>
+          <TriggerTrace trace={run.result.trace} />
+        </div>
+      )}
+    </section>
+  )
+}
+
+function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
+  const g = lesson.guess
+  const { useProject } = useOpen()
+  const [yes, no] = g.words ?? ['Saved.', 'Left out.']
+  const kept = useProject((s) => s.progress[step.id]?.guess)
+  const answered = kept?.length === g.rows.length ? kept : null
+  const patch = useProject((s) => s.patch)
+  const [ticks, setTicks] = useState<boolean[]>(() => answered ?? g.rows.map(() => false))
+  const right = answered ? g.rows.filter((r, i) => r.yes === answered[i]).length : 0
+  return (
+    <section className="mk-card" data-testid="project-guess" data-stage={3}>
+      <h3 className="mk-h3">Guess first</h3>
+      <div className="tp-guessbox">
+        <div className="tp-guesscols">
+          <div className="tp-guess-ask">
+            <p><Words text={g.prompt} /></p>
+            <details className="mk-ref"><summary>The statement</summary><SqlPre code={g.statement} /></details>
+          </div>
+          <ul className="tp-guess">
+            {g.rows.map((r, i) => (
+              <li key={i} data-right={answered ? answered[i] === r.yes : undefined}>
+                <label>
+                  <input type="checkbox" checked={ticks[i]} disabled={!!answered} onChange={(e) => setTicks(ticks.map((t, j) => (j === i ? e.target.checked : t)))} /> <span lang={langOf(r.label)}>{r.label}</span>
+                </label>
+                {answered && <p className="tp-because"><b lang={langOf(r.yes ? yes : no)}>{r.yes ? yes : no}</b> <Words text={r.why} /></p>}
+              </li>
+            ))}
+          </ul>
+          <div className="tp-guess-act">
+            {answered ? (
+              <div role="status">
+                <p><b>{right} of {g.rows.length} right.</b> <Words text={g.after} /></p>
+                <button type="button" className="mk-link" onClick={() => { patch(step.id, { guess: undefined }); setTicks(g.rows.map(() => false)) }}>Guess again</button>
+              </div>
+            ) : (
+              <button type="button" className="mk-btn" onClick={() => patch(step.id, { guess: ticks })} data-testid="guess-answer">Show the answer</button>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step: ProjectStep; lesson: StepLesson; onCheck: () => void; onVerdict: (v: { passed: number; of: number; failed: string[] } | null) => void; before: ReactNode; cases: (card: ReactNode) => ReactNode; after: ReactNode }) {
+  const open = useOpen()
+  const { project, steps, useProject } = open
+  const { theme } = useCodeTheme()
+  const editor = useMemo(() => editorFor(open, step), [open, step])
+  const progress = useProject((s) => s.progress)
+  const mine = progress[step.id]
+  const { patch, put } = useProject.getState()
+  const levels = useMemo(() => levelsOf(step, lesson), [step, lesson])
+  const levelled = levels.length > 1
+  // someone who has already worked in the editor finds the editor; a step with blanks starts with reading
+  const level: Level = mine?.level && levels.includes(mine.level) ? mine.level : !lesson.gaps?.length || mine?.draft !== undefined || (mine?.passed && !mine.passed.level) ? 'blank' : levels[0]
+  const skeleton = lesson.gaps?.length ? '' : lesson.start
+  const [text, setText] = useState(() => startText(steps, progress, step, skeleton))
+  // the editor keeps its own text: a new `epoch` makes it again when the text comes from elsewhere
+  const [epoch, setEpoch] = useState(0)
+  const [checked, setChecked] = useState<Checked>({ status: 'idle' })
+  const busy = useRef(false)
+  const root = useRef<HTMLElement>(null)
+  const insert = useRef<((snippet: string) => void) | null>(null)
+  const result = useRef<HTMLDivElement>(null)
+  // the start of the result comes into sight, and a page where it is already in sight does not move
+  useEffect(() => {
+    if (checked.status !== 'done' && checked.status !== 'problem') return
+    const at = result.current
+    const page = at?.closest('.tp-root')
+    if (!at || !page) return
+    if (!wide()) return void at.scrollIntoView({ block: 'nearest' })
+    const [r, p] = [at.getBoundingClientRect(), page.getBoundingClientRect()]
+    const short = r.top + 90 - p.bottom // its heading and the first line
+    if (short > 0) page.scrollBy(0, short)
+    else if (r.top < p.top) at.scrollIntoView({ block: 'center' })
+  }, [checked])
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => void (alive.current = false)
+  }, [])
+  const missing = missingBefore(steps, progress, step.id)
+  const say = (c: Checked) => alive.current && setChecked(c)
+
+  // ---- the open level ----
+  const work = mine?.levels?.[level]
+  const board = useMemo(() => (level === 'tiles' || level === 'type' || level === 'lines' ? levelCode(step, lesson, level) : null), [step, lesson, level])
+  const blanks = useMemo(() => (board ? blanksOf(board) : []), [board])
+  const answers = useMemo(() => knownAnswers(blanks, work?.answers, level === 'tiles' ? tilesOf(blanks) : undefined), [blanks, work, level])
+  const made = board ? assemble(board, answers) : { code: level === 'see' ? ownSolution(step) : text, missing: [] }
+  const hinted = useMemo(() => keptHints(blanks, work?.hints), [blanks, work])
+  const [empty, setEmpty] = useState<string[]>([])
+  // "Show which answers differ": asked for after a Check that failed, and gone with the next one
+  const [marking, setMarking] = useState(false)
+  // ---- Review my draft (Blank) ----
+  const [reviewing, setReviewing] = useState(false)
+  // the review follows the typing, a moment behind it
+  const [reviewed, setReviewed] = useState(text)
+  const [rungs, setRungs] = useState<Rungs>({})
+  const [allNotes, setAllNotes] = useState(false)
+  const [peek, setPeek] = useState<number | null>(null)
+  useEffect(() => {
+    const t = setTimeout(() => setReviewed(text), 600)
+    return () => clearTimeout(t)
+  }, [text])
+  const reviewInput = (draft: string) => ({ draft, sample: ownSolution(step), blocks: lesson.blocks, trigger: step.script ? undefined : step.trigger })
+  const review = useMemo(() => (reviewing && level === 'blank' ? reviewDraft(reviewInput(reviewed)) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [reviewing, level, reviewed, step, lesson])
+  const reviewPassed = !!review && (mine?.passed?.code === reviewed || (checked.status === 'done' && checked.ok && checked.code === reviewed))
+  const shownNotes = review && !reviewPassed ? review.notes.slice(0, allNotes ? undefined : NOTES_AT_ONCE) : []
+  const marksKey = JSON.stringify([
+    shownNotes.flatMap((n) => (n.line === null ? [] : [n.line])),
+    shownNotes.flatMap((n) => ((rungs[n.id] ?? 0) >= 2 ? [{ after: n.after, text: rungs[n.id] >= 3 ? n.answer : n.ghost }] : [])),
+  ])
+  const overlay = useMemo(() => {
+    const [spots, ghosts] = JSON.parse(marksKey)
+    return spots.length || ghosts.length ? draftOverlay(spots, ghosts) : []
+  }, [marksKey])
+  /** looked at: a hint, as on the other levels */
+  const seen = (part: number) => {
+    const now = useProject.getState().progress[step.id]?.peeked ?? []
+    if (!now.includes(part)) patch(step.id, { peeked: [...now, part] })
+  }
+  const openPeek = (part: number | null) => {
+    setPeek(part)
+    if (part !== null) seen(part)
+  }
+  const openRung = (note: ReviewNote, rung: number) => {
+    setRungs({ ...rungs, [note.id]: rung })
+    const part = review?.parts[note.part]
+    if (rung >= 2 && part) seen(part.key)
+  }
+  const closeReview = () => {
+    setReviewing(false)
+    setRungs({})
+    setAllNotes(false)
+    setPeek(null)
+  }
+  const peeked = mine?.peeked ?? []
+  const writeAgain = () => {
+    if (!confirm('Take the parts you looked at out of the editor, to write them again from memory? The code that passed stays in your file.')) return
+    const code = withoutParts(reviewInput(text), peeked)
+    closeReview()
+    replace(code, true)
+    // the editor is made again when it is in sight
+    requestAnimationFrame(() => root.current?.querySelector('.tp-editor')?.scrollIntoView({ block: 'nearest' }))
+    patch(step.id, { peeked: undefined, hints: undefined, solutionSeen: undefined })
+  }
+  const patchLevel = (l: Level, w: Partial<LevelWork>) => {
+    const now = useProject.getState().progress[step.id]
+    patch(step.id, { levels: { ...now?.levels, [l]: { ...now?.levels?.[l], ...w } } })
+  }
+  const pickLevel = (l: Level) => {
+    patch(step.id, { level: l })
+    setChecked({ status: 'idle' })
+    setEmpty([])
+    setMarking(false)
+  }
+  /** this level from the start: the answers and the hints go, that it was passed stays */
+  const again = () => {
+    patchLevel(level, { answers: {}, hints: {} })
+    setChecked({ status: 'idle' })
+    setEmpty([])
+  }
+
+  const replace = (code: string, keep: boolean) => {
+    setText(code)
+    setEpoch((e) => e + 1)
+    setChecked({ status: 'idle' })
+    patch(step.id, { draft: keep ? code : undefined })
+  }
+
+  const check = async () => {
+    if (busy.current) return // a double click is one Check
+    setMarking(false)
+    onCheck()
+    if (board && made.missing.length) {
+      setEmpty(made.missing.map((b) => b.key))
+      return say({ status: 'problem', problem: { kind: 'blank', title: missingText(made.missing, level), text: 'Fill it in, then press Check. A hint can help.' } })
+    }
+    busy.current = true
+    const code = made.code
+    const at = levelled ? level : undefined
+    say({ status: 'running', message: 'Checking…' })
+    try {
+      const now = useProject.getState().progress
+      const others = otherTriggers(steps, now, step)
+      // the cases of the steps before that are in the file: a new rule must not break an old one
+      const before = steps.slice(0, steps.indexOf(step)).filter((s) => now[s.id]?.passed).flatMap((s) => s.cases)
+      const out = await withProjectDb(project.database, async (db): Promise<Checked> => {
+        const problem = await db.tryDraft(project, others, code, step)
+        if (problem) return { status: 'problem', problem }
+        const all = [...step.cases, ...before]
+        const got: CaseResult[] = []
+        for (const c of all) {
+          say({ status: 'running', message: `Case ${got.length + 1} of ${all.length}…` })
+          got.push(await db.runCase(project, [...others, code], c))
+        }
+        const results = got.slice(0, step.cases.length)
+        const error = commonError(results.filter((_, i) => !step.cases[i].fails))
+        if (error) return { status: 'problem', problem: { kind: 'error', title: 'The trigger stops with an error, whatever the rows are', text: error } }
+        return { status: 'done', results, earlier: got.slice(step.cases.length), code, ok: got.every((r) => r.ok) }
+      }, (message) => say({ status: 'running', message }))
+      if (out.status === 'done' && out.ok) {
+        patch(step.id, passStep(step, useProject.getState().progress[step.id], code, at))
+      }
+      say(out)
+    } catch (e) {
+      say(e instanceof ProjectStopped ? { status: 'stopped' } : { status: 'problem', problem: { kind: 'error', title: 'The check could not run', text: `${words(e)}\nPress Check to try again. If it stays like this, reload the page: your code is kept.` } })
+    } finally {
+      busy.current = false
+    }
+  }
+
+  const heads = useMemo(() => (lesson.blocks?.length ? Object.fromEntries(lesson.blocks.map((b) => [b.from, <BlockHead key={b.from} block={b} />])) : undefined), [lesson])
+  const running = checked.status === 'running'
+  const done = checked.status === 'done' ? checked : null
+  const failed = !!board && !made.missing.length && ((checked.status === 'problem' && checked.problem.kind !== 'blank') || (!!done && !done.ok))
+  const differ = failed ? differing(blanks, answers) : []
+  const marked = marking ? differ : []
+  const showMarks = () => {
+    setMarking(true)
+    const first = differ[0]
+    // after the marks are drawn
+    requestAnimationFrame(() => root.current?.querySelector(`[data-blank="${first.n}"]`)?.scrollIntoView({ block: 'center' }))
+  }
+  const openMarked = () => patchLevel(level, { hints: { ...hinted, ...Object.fromEntries(marked.map((b) => [b.key, hintsFor(b).length])) } })
+  const stale = !!done && done.code !== made.code
+  const passes = done ? done.results.filter((r) => r.ok).length : 0
+  const failedIds = done && !stale ? done.results.filter((r) => !r.ok).map((r) => r.id).join(' ') : ''
+  useEffect(() => {
+    onVerdict(failedIds ? { passed: passes, of: step.cases.length, failed: failedIds.split(' ') } : null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [failedIds, passes])
+  const brokeEarlier = done?.earlier.filter((r) => !r.ok) ?? []
+  const hints = mine?.hints ?? 0
+  const opened = hintCount(blanks, hinted)
+  const advice = levelled ? levelAdvice(levels, level, opened.answers) : null
+  const taken = levelled && level === 'blank' && done?.ok && !stale && mine?.passed?.from === 'solution'
+  // the result of Check in a few words, beside the button
+  const short = checked.status === 'problem' ? checked.problem.title
+    : !done ? null
+    : stale ? 'The code has changed since this Check.'
+    : done.ok ? `${passes} of ${done.results.length} pass`
+    : passes < done.results.length ? `${passes} of ${done.results.length} pass, failed: ${done.results.filter((r) => !r.ok).map((r) => r.id).join(', ')}`
+    : 'An earlier rule broke.'
+
+  const side = level === 'lines' || level === 'blank'
+  const isWide = useWide()
+  const tables = (
+    <div className="tp-side-tables">
+      <h4 className="tp-h4">Tables of this rule</h4>
+      <Tables step={step} />
+    </div>
+  )
+
+  return (
+    <>
+    <div className="tp-work">
+      {before}
+      {missing.length > 0 && (
+        <div className="mk-note" data-testid="start-from-here">
+          {missing.length === 1 ? `Step ${steps.indexOf(missing[0]) + 1} is` : `Steps ${missing.map((s) => steps.indexOf(s) + 1).join(', ')} are`} not done yet. You can start here anyway: ready code for {missing.length === 1 ? 'it' : 'them'} goes into your file, marked as not yours.
+          <div className="mk-row">
+            <button type="button" className="mk-btn" onClick={() => {
+              const next = startFromHere(steps, useProject.getState().progress, step.id)
+              put(next)
+              if (!next[step.id]?.draft) replace(startText(steps, next, step, skeleton), false)
+            }}>Start from here</button>
+          </div>
+        </div>
+      )}
+      {cases(
+        <section className="mk-card tp-casecard" aria-label="Cases" data-stage={3} data-main="" tabIndex={-1}>
+          <h3 className="mk-h3">Cases: what your {step.script ? 'script' : 'trigger'} must do</h3>
+          <p className="mk-muted tp-lead">Check makes the tables again for every case, runs its statement and compares the rows with the expected ones.</p>
+          <div className="tp-casebox">
+            <ol className="tp-cases" data-testid="project-cases">
+              {step.cases.map((c) => <CaseRow key={c.id} c={c} r={done?.results.find((r) => r.id === c.id)} stale={stale} />)}
+            </ol>
+          </div>
+        </section>
+      )}
+      {after}
+    </div>
+      <section className="mk-card tp-codecard" ref={root} aria-label="Your trigger" data-stage={5} data-checked={checked.status === 'done' || checked.status === 'problem' || undefined} tabIndex={-1}>
+        <div className="tp-code-head">
+          <StageTag n={5} />
+          <h3 className="mk-h3">Your {step.script ? 'script' : 'trigger'}</h3>
+          {levelled && <LevelSwitch levels={levels} level={level} done={(l) => !!mine?.levels?.[l]?.done || (l === 'blank' && mine?.passed?.from === 'own' && !mine.passed.level)} disabled={running} onPick={pickLevel} />}
+        </div>
+        <div className="tp-desk" data-desk={level}>
+        {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} /></div>}
+        {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
+          <LevelBoard key={level} level={level} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} tables={level === 'type' || isWide ? tables : null} onAnswers={(a) => patchLevel(level, { answers: a })}
+            onHint={(k, n) => patchLevel(level, { hints: { ...hinted, [k]: n } })} onCheck={() => void check()} />
+        )}
+        {level === 'blank' && <div className="tp-desk-main">
+          {!!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}
+          <BookContext.Provider value={editor}>
+            <div className="tp-editor"><CellEditor look={CODE_LOOK[theme]} key={epoch} insert={insert} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={overlay} onChange={(v) => { setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
+          </BookContext.Provider>
+          <p className="mk-muted tp-tabhint">Tab indents. To leave the editor with the keyboard: Esc, then Tab.</p>
+        </div>}
+        <div className="mk-row tp-actions">
+          {/* Check keeps its place while it runs: the second click of a double click must not land on Stop */}
+          <button type="button" className="mk-btn primary" disabled={running} onClick={() => void check()} title="Ctrl+Enter" data-testid="project-check" data-stage={6}><Check size={15} aria-hidden="true" /> Check</button>
+          {level === 'blank' && (
+            <button type="button" className="mk-btn" aria-expanded={reviewing} data-testid="project-review" title="Compare your text with the sample, without running it" onClick={() => {
+              if (reviewing) return closeReview()
+              setReviewed(text)
+              setReviewing(true)
+            }}><ScanText size={14} aria-hidden="true" /> {reviewing ? 'Hide the review' : 'Review my draft'}</button>
+          )}
+          {running && <button type="button" className="mk-btn" onClick={stopProject} data-testid="project-stop"><Square size={13} aria-hidden="true" /> Stop</button>}
+          {level === 'blank' && (hints < 3 ? (
+            <button type="button" className="mk-btn" onClick={() => patch(step.id, { hints: hints + 1 })} data-testid="project-hint"><Lightbulb size={14} aria-hidden="true" /> Hint {hints + 1} of 3</button>
+          ) : !mine?.solutionSeen && (
+            <button type="button" className="mk-btn" onClick={() => patch(step.id, { solutionSeen: true })} data-testid="project-solution-show">Show the solution</button>
+          ))}
+          {level !== 'see' && <button type="button" className="mk-btn tp-again" onClick={() => {
+            if (board) {
+              if (!Object.values(answers).some((a) => a.trim()) || confirm('Empty this level? What you filled in here is lost.')) again()
+              return
+            }
+            const start = startText(steps, { ...progress, [step.id]: {} }, step, skeleton)
+            if (text === start || confirm('Put the starting code back? What you wrote in this editor is lost.')) {
+              replace(start, false)
+              // a new attempt from an empty editor: the hints and the solution close again
+              if (levelled) patch(step.id, { hints: undefined, solutionSeen: undefined })
+              patch(step.id, { peeked: undefined })
+              closeReview()
+            }
+          }} data-testid="project-again"><RotateCcw size={13} aria-hidden="true" /> Start again</button>}
+          {running && <span className="mk-muted" role="status" data-testid="project-running"><Loader2 size={13} className="animate-spin tp-spin" aria-hidden="true" /> {checked.message}</span>}
+          {!running && short && (
+            <span className="tp-short" data-testid="check-short" data-ok={(done?.ok && !stale) || undefined}>
+              <span title={short}>{short}</span> <button type="button" className="mk-link" onClick={() => result.current?.scrollIntoView({ block: 'start' })}>Stage 6</button>
+            </span>
+          )}
+        </div>
+        {side && (
+          <div className="tp-desk-side" data-testid="project-side">
+            <div className="tp-stick">
+              {tables}
+              <Recipes key={`recipes-${level}`} onInsert={level === 'blank' ? (s) => insert.current?.(s) : undefined} />
+            </div>
+          </div>
+        )}
+        <div className="tp-desk-foot">
+        <div className="tp-stage6" ref={result} data-testid="project-stage6" data-stage={6} data-main="" tabIndex={-1}>
+        <StageTag n={6} />
+        {(checked.status === 'idle' || running) && (
+          <p className="mk-muted tp-lead" data-testid="check-waiting">{running ? 'Running the cases…' : `${mine?.passed && stepDone(step, mine) ? 'This step has passed. ' : ''}The result appears here: press Check, next to the code, or Ctrl+Enter.`}</p>
+        )}
+        <div aria-live="polite" data-testid="project-verdict">
+          {checked.status === 'stopped' && <p className="mk-note">Stopped. Nothing was changed.</p>}
+          {checked.status === 'problem' && (
+            <div className="tp-problem" data-testid="project-problem" data-kind={checked.problem.kind}><b>{checked.problem.title}</b><p>{checked.problem.text}</p>
+              {checked.problem.kind === 'error' && <Spot code={made.code} message={checked.problem.text} board={level === 'lines' ? null : board} />}
+            </div>
+          )}
+          {differ.length > 0 && (
+            <div className="mk-row" data-testid="differ">
+              {!marking ? (
+                <button type="button" className="mk-btn" onClick={showMarks} data-testid="differ-show">Show which answers differ</button>
+              ) : (
+                <>
+                  <span><b>Marked red: {differ.map((b) => b.n).join(', ')}.</b> They differ from the sample answer. Try to fix them, then press Check.</span>
+                  <button type="button" className="mk-btn" onClick={openMarked} data-testid="differ-answers">Show the right answers for them</button>
+                </>
+              )}
+            </div>
+          )}
+          {board && !made.missing.length && (checked.status === 'problem' || (done && !done.ok)) && (
+            <details className="mk-ref" data-testid="level-made"><summary>The code your answers make</summary><SqlPre code={made.code} numbered /></details>
+          )}
+          {done && !done.ok && (
+            <div className="tp-problem" data-testid="project-score">
+              <b>{passes} of {done.results.length} cases pass.</b>
+              <p>{passes < done.results.length ? `Not yet: ${done.results.filter((r) => !r.ok).map((r) => r.id).join(', ')}. Compare Expected with Got in the first of them; "Triggers that fired" shows the rows your trigger received.` : 'The new rule works, but it broke an earlier one. Look at the cases below.'}</p>
+            </div>
+          )}
+          {done?.ok && !stale && (
+            <div className="tp-passed" data-testid="project-passed">
+              <b>{passes} of {done.results.length} cases pass. {level === 'see' ? 'This is what the finished code does.' : 'The rule is in your file.'}</b>
+              {board && <p data-testid="level-hints">Answers opened: {opened.answers} of {blanks.length}. Other hints: {opened.other}.</p>}
+              {taken && <p>Your file says that this code is the solution. To make it yours, press Start again and write it from the empty editor.</p>}
+              {advice && (
+                <div className="mk-row" data-testid="level-advice">
+                  <button type="button" className="mk-btn primary" onClick={() => (advice.again ? again() : pickLevel(advice.level))}>{advice.again ? `${LEVEL_NAME[level]} once more` : `Next level: ${LEVEL_NAME[advice.level]}`} {!advice.again && <ChevronRight size={14} aria-hidden="true" />}</button>
+                  {advice.again && <span className="mk-muted">With at most one answer opened, the next level is worth trying. You can also pick any level above.</span>}
+                </div>
+              )}
+            </div>
+          )}
+          {stale && <p className="mk-muted" data-testid="project-stale">The code has changed since this Check. Press Check again.</p>}
+        </div>
+        {done && done.earlier.length > 0 && (
+          <details className="mk-ref" open={brokeEarlier.length > 0} data-testid="project-earlier">
+            <summary>Earlier steps: {done.earlier.length - brokeEarlier.length} of {done.earlier.length} cases still pass</summary>
+            <div className="tp-casebox">
+              <ol className="tp-cases">
+                {(brokeEarlier.length ? brokeEarlier : done.earlier).map((r) => <CaseRow key={r.id} c={steps.flatMap((s) => s.cases).find((c) => c.id === r.id)!} r={r} stale={stale} />)}
+              </ol>
+            </div>
+          </details>
+        )}
+        </div>
+        {level === 'tiles' && !isWide && tables}
+        {review && <DraftReview review={review} passed={reviewPassed} rungs={rungs} all={allNotes} peek={peek} onRung={openRung} onAll={() => setAllNotes(!allNotes)} onPeek={openPeek} />}
+        {level === 'blank' && peeked.length > 0 && (mine?.passed?.code === text || (!!done?.ok && !stale)) && (
+          <div className="mk-row" data-testid="write-again">
+            <button type="button" className="mk-btn" onClick={writeAgain}>Write the missed parts again</button>
+            <span className="mk-muted">Parts you looked at: {peeked.length}.</span>
+          </div>
+        )}
+        {level === 'blank' && hints > 0 && (
+          <ol className="tp-hints" data-testid="project-hints">
+            {lesson.hints.slice(0, hints).map((h, i) => <li key={i}><Words text={h} /></li>)}
+          </ol>
+        )}
+        {level === 'blank' && mine?.solutionSeen && (
+          <div data-testid="project-solution">
+            <h4 className="tp-h4">Solution</h4>
+            <AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} />
+            <div className="mk-row"><button type="button" className="mk-btn" onClick={() => replace(ownSolution(step), true)}>Put it in the editor</button><span className="mk-muted">Your file will say that this code is the solution.</span></div>
+          </div>
+        )}
+        </div>
+        </div>
+      </section>
+    <div className="tp-rest">
+      {mine?.passed && stepDone(step, mine) && <After step={step} lesson={lesson} />}
+      {!!lesson.defence?.length && <Defence questions={lesson.defence} keys={open.defenceKeys[step.id]!} kept={mine?.defence} early={!stepDone(step, mine)} onChange={(defence) => patch(step.id, { defence })} />}
+      <YourFile />
+    </div>
+    </>
+  )
+}
+
+function NextStep({ step }: { step: ProjectStep }) {
+  const { route, steps, lessons } = useOpen()
+  const next = steps[steps.indexOf(step) + 1]
+  if (!next) return null
+  return lessons[next.id] || next.read
+    ? <a className="mk-btn primary" href={projectHash(route, next.id)}>Next: <span lang={langOf(next.title)}>{next.title}</span> <ChevronRight size={14} aria-hidden="true" /></a>
+    : <p className="mk-muted">Next: <span lang={langOf(next.title)}>{next.title}</span> (coming soon).</p>
+}
+
+function After({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
+  const wrong = step.wrong.find((w) => w.id === lesson.mistake.wrong)
+  return (
+    <section className="mk-card tp-after" data-testid="project-why" data-stage={6}>
+      <StageTag n={6} />
+      <h3 className="mk-h3">Why it matters</h3>
+      <p><Words text={lesson.why} /></p>
+      <p><b>A frequent mistake.</b> <Words text={lesson.mistake.text} /></p>
+      {wrong && <details className="mk-ref"><summary>The code of that mistake</summary><SqlPre code={wrong.sql[wrong.sql.length - 1]} /></details>}
+      {lesson.where && <p><b>Where you will meet this again.</b> <Words text={lesson.where} /></p>}
+      <NextStep step={step} />
+    </section>
+  )
+}
+
+const FROM = { own: 'your code', solution: 'the solution', given: 'ready code' }
+
+function YourFile() {
+  const open = useOpen()
+  const { project, steps, useProject } = open
+  const progress = useProject((s) => s.progress)
+  const [comments, setComments] = useState(false)
+  const sections = fileSections(steps, progress)
+  const left = notExported(steps, progress)
+  const none = left.length === steps.filter((s) => !s.read).length
+  return (
+    <section className="mk-card" data-testid="project-file" data-stage={7} tabIndex={-1}>
+      <StageTag n={7} />
+      <h3 className="mk-h3">Your file</h3>
+      {sections.length === 0 ? (
+        <p className="mk-muted">When all cases pass, your trigger goes into one .sql file, which grows from step to step.</p>
+      ) : (
+        <ul className="tp-file">
+          {sections.map((s) => <li key={s.trigger}><FileCode2 size={14} aria-hidden="true" /> <code className="mono">{s.trigger}</code> <span className="mk-muted">step {steps.indexOf(s.step) + 1}, {FROM[s.from]}{s.level && <>, level {LEVEL_NAME[s.level]} <span aria-hidden="true">{levelDots(s.level)}</span></>}</span></li>)}
+        </ul>
+      )}
+      {left.length > 0 && <p data-testid="export-left"><b>Not in the export yet:</b> {left.map((s, i) => <span key={s.id}>{i > 0 && ', '}step {steps.indexOf(s) + 1} <code className="mono">{s.trigger}</code></span>)}.</p>}
+      <div className="mk-row">
+        <button type="button" className="mk-btn primary" disabled={none} onClick={(e) => e.detail < 2 && download(exportSql(project, progress, comments), exportName(project), 'application/sql;charset=utf-8')} data-testid="project-export"><Download size={15} aria-hidden="true" /> Export SQL</button>
+        <label className="tp-keep"><input type="checkbox" checked={comments} onChange={(e) => setComments(e.target.checked)} /> Keep comments</label>
+      </div>
+      <p className="mk-muted tp-lead">Clean code for the database <code className="mono">{project.exportDatabase ?? project.database}</code>: the version of each object that passed Check, without tables and rows. It can be run again and again.</p>
+      <div className="mk-row tp-study">
+        <button type="button" className="mk-btn" onClick={() => save(open)} data-testid="project-study"><Download size={15} aria-hidden="true" /> Download .sql with tables</button>
+        <span className="mk-muted">To study: open it in SSMS and press F5. It makes its own database, <code className="mono">{project.database}</code>.</span>
+      </div>
+    </section>
+  )
+}
