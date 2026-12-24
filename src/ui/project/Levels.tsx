@@ -28,18 +28,21 @@ export function LevelSwitch({ levels, level, done, disabled, onPick }: { levels:
   )
 }
 
-function Hints({ blank, open, label, onOpen }: { blank: Blank; open: number; label: string; onOpen: () => void }) {
+/** The hints of one blank. `n` names the blank, for a line of code that has several. */
+function Hints({ blank, open, label, n, onOpen }: { blank: Blank; open: number; label: string; n?: number; onOpen: () => void }) {
   const all = hintsFor(blank)
   const next = all[open]
   return (
     <div className="tp-blank-hints" data-testid={`hints-${blank.n}`}>
       {all.slice(0, open).map((h) => (
         <span key={h.kind} className="tp-blank-hint" data-kind={h.kind}>
+          {n !== undefined && <span className="tp-slot-n" aria-hidden="true">{n}</span>}
           {h.kind === 'means' ? <Words text={h.text} /> : <>{h.kind === 'ghost' ? 'First letters: ' : 'Answer: '}<code className="mono">{h.text}</code></>}
         </span>
       ))}
       {next && (
         <button type="button" className="mk-link tp-hint-btn" onClick={onOpen} aria-label={`${label}: ${next.kind === 'answer' ? 'show the answer' : 'hint'}`}>
+          {n !== undefined && <span className="tp-slot-n" aria-hidden="true">{n}</span>}
           <Lightbulb size={13} aria-hidden="true" /> {next.kind === 'means' ? 'Hint' : next.kind === 'ghost' ? 'First letters' : 'Show the answer'}
         </button>
       )}
@@ -58,7 +61,7 @@ interface BoardProps {
   empty: string[]
   /** keys of the blanks marked as differing from the sample */
   wrong: string[]
-  /** the rule's tables, shown beside the code of Tiles and Type */
+  /** the rule's tables, under the tiles beside the code */
   tables?: ReactNode
   onAnswers: (a: Record<string, string>) => void
   onHint: (key: string, open: number) => void
@@ -187,26 +190,21 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, t
       </div>
     )
 
-  const hintList = (
-    <ul className="tp-hint-list" aria-label="Hints for the blanks">
-      {blanks.map((b) => (
-        <li key={b.key}><span className="tp-slot-n">{b.n}</span><Hints blank={b} open={opened(b)} label={`Blank ${b.n}`} onOpen={() => onHint(b.key, opened(b) + 1)} /></li>
-      ))}
-    </ul>
-  )
-
   return (
     <>
     <div className="tp-desk-main" ref={box} data-testid="level-board">
       <div className="tp-code mono" role="group" aria-label="The code with blanks">
         {code.map((l, at) => {
           const parts = given(at)
+          const here = l.pieces.flatMap((p) => ('blank' in p ? [p.blank] : []))
           return (
           <Fragment key={l.line}>
           {head(l.line)}
           <div className="tp-code-line">
             <span className="tp-code-n" aria-hidden="true">{l.line}</span>
             <span className="tp-code-t">{l.pieces.map((p, i) => <span key={i}>{'blank' in p ? slot(p.blank) : parts[i]}</span>)}</span>
+            {/* the hints of a blank stand in its own row of the code */}
+            {here.map((b) => <Hints key={b.key} blank={b} open={opened(b)} label={`Blank ${b.n}`} n={here.length > 1 ? b.n : undefined} onOpen={() => onHint(b.key, opened(b) + 1)} />)}
           </div>
           </Fragment>
           )
@@ -233,8 +231,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, t
           <p className="mk-muted tp-bank-say" role="status">{held ? 'Now press the blank it belongs in.' : target ? 'Now press the tile for this blank.' : 'Press a filled blank to take its tile back.'}</p>
         </div>
       )}
-      {(level === 'type' || level === 'tiles') && hintList}
-      {level === 'type' && tables}
+      {tables}
       </div>
     </div>
     </>

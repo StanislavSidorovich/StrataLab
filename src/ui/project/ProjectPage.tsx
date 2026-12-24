@@ -1,7 +1,7 @@
 // A trigger project, one step per screen: on the left what to read (rule, tables, example, Guess first), on the right what to do (the
 // cases, the editor, Check, why it matters). The cases are the task: they are there before the first line of code, and Check fills
 // them in. Data: src/data/triggerProject/; rules: src/core/triggerProject.ts; running: src/db/projectRun.ts.
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from 'react'
 import { sql } from '@codemirror/lang-sql'
 import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X } from 'lucide-react'
 import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, plainText, projectHash, startFromHere, startText, stepDone, stepTable, FOLDABLE, type CaseResult, type DraftProblem } from '../../core/triggerProject'
@@ -41,6 +41,12 @@ import './project.css'
 const words = (e: unknown) => String(e instanceof Error ? e.message : e)
 /** the desk of the code stands in one screen (project.css) */
 const wide = () => window.matchMedia('(min-width: 1001px)').matches
+/** The same, followed while the window changes. */
+const useWide = () => useSyncExternalStore((changed) => {
+  const q = window.matchMedia('(min-width: 1001px)')
+  q.addEventListener('change', changed)
+  return () => q.removeEventListener('change', changed)
+}, wide)
 
 /** The open project: River Kayaks, or the user's file. */
 interface Open extends ProjectBundle {
@@ -864,6 +870,7 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
     : 'An earlier rule broke.'
 
   const side = level === 'lines' || level === 'blank'
+  const isWide = useWide()
   const tables = (
     <div className="tp-side-tables">
       <h4 className="tp-h4">Tables of this rule</h4>
@@ -900,7 +907,7 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
       )}
       {after}
     </div>
-      <section className="mk-card tp-codecard" ref={root} aria-label="Your trigger" data-stage={5} tabIndex={-1}>
+      <section className="mk-card tp-codecard" ref={root} aria-label="Your trigger" data-stage={5} data-checked={checked.status === 'done' || checked.status === 'problem' || undefined} tabIndex={-1}>
         <div className="tp-code-head">
           <StageTag n={5} />
           <h3 className="mk-h3">Your {step.script ? 'script' : 'trigger'}</h3>
@@ -909,7 +916,7 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
         <div className="tp-desk" data-desk={level}>
         {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} /></div>}
         {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
-          <LevelBoard key={level} level={level} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} tables={tables} onAnswers={(a) => patchLevel(level, { answers: a })}
+          <LevelBoard key={level} level={level} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} tables={level === 'type' || isWide ? tables : null} onAnswers={(a) => patchLevel(level, { answers: a })}
             onHint={(k, n) => patchLevel(level, { hints: { ...hinted, [k]: n } })} onCheck={() => void check()} />
         )}
         {level === 'blank' && <div className="tp-desk-main">
@@ -965,26 +972,7 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
           </div>
         )}
         <div className="tp-desk-foot">
-        {level === 'tiles' && tables}
-        {review && <DraftReview review={review} passed={reviewPassed} rungs={rungs} all={allNotes} peek={peek} onRung={openRung} onAll={() => setAllNotes(!allNotes)} onPeek={openPeek} />}
-        {level === 'blank' && peeked.length > 0 && (mine?.passed?.code === text || (!!done?.ok && !stale)) && (
-          <div className="mk-row" data-testid="write-again">
-            <button type="button" className="mk-btn" onClick={writeAgain}>Write the missed parts again</button>
-            <span className="mk-muted">Parts you looked at: {peeked.length}.</span>
-          </div>
-        )}
-        {level === 'blank' && hints > 0 && (
-          <ol className="tp-hints" data-testid="project-hints">
-            {lesson.hints.slice(0, hints).map((h, i) => <li key={i}><Words text={h} /></li>)}
-          </ol>
-        )}
-        {level === 'blank' && mine?.solutionSeen && (
-          <div data-testid="project-solution">
-            <h4 className="tp-h4">Solution</h4>
-            <AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} />
-            <div className="mk-row"><button type="button" className="mk-btn" onClick={() => replace(ownSolution(step), true)}>Put it in the editor</button><span className="mk-muted">Your file will say that this code is the solution.</span></div>
-          </div>
-        )}
+        {level === 'tiles' && !isWide && tables}
         <div className="tp-stage6" ref={result} data-testid="project-stage6" data-stage={6} data-main="" tabIndex={-1}>
         <StageTag n={6} />
         {(checked.status === 'idle' || running) && (
@@ -1044,6 +1032,25 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
           </details>
         )}
         </div>
+        {review && <DraftReview review={review} passed={reviewPassed} rungs={rungs} all={allNotes} peek={peek} onRung={openRung} onAll={() => setAllNotes(!allNotes)} onPeek={openPeek} />}
+        {level === 'blank' && peeked.length > 0 && (mine?.passed?.code === text || (!!done?.ok && !stale)) && (
+          <div className="mk-row" data-testid="write-again">
+            <button type="button" className="mk-btn" onClick={writeAgain}>Write the missed parts again</button>
+            <span className="mk-muted">Parts you looked at: {peeked.length}.</span>
+          </div>
+        )}
+        {level === 'blank' && hints > 0 && (
+          <ol className="tp-hints" data-testid="project-hints">
+            {lesson.hints.slice(0, hints).map((h, i) => <li key={i}><Words text={h} /></li>)}
+          </ol>
+        )}
+        {level === 'blank' && mine?.solutionSeen && (
+          <div data-testid="project-solution">
+            <h4 className="tp-h4">Solution</h4>
+            <AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} />
+            <div className="mk-row"><button type="button" className="mk-btn" onClick={() => replace(ownSolution(step), true)}>Put it in the editor</button><span className="mk-muted">Your file will say that this code is the solution.</span></div>
+          </div>
+        )}
         </div>
         </div>
       </section>

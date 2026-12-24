@@ -59,6 +59,48 @@ test('a laptop, 1366×650: only the code scrolls, Check says what failed, the le
   done()
 })
 
+test('under Check comes the result; a hint stands in the row of its blank; the tables of Tiles are under the tiles', async ({ page }) => {
+  const done = watchErrors(page)
+  await page.setViewportSize({ width: 1920, height: 950 })
+  await open(page)
+  await page.getByTestId('level-tiles').click()
+  await page.getByTestId('stage-5').click()
+  await expect(page.getByTestId('project-side')).toContainText('Tables of this rule')
+  const [bank, tables] = [await box(page, '.tp-bank'), await box(page, '.tp-desk-side .tp-side-tables')]
+  expect(tables.top, 'under the tiles').toBeGreaterThanOrEqual(bank.bottom - 1)
+  expect(await page.locator('.tp-desk-side .tp-side-tables').evaluate((e) => e.scrollHeight - e.clientHeight), 'whole, while there is room').toBeLessThanOrEqual(1)
+  const inRow = () => page.locator('.tp-code-line').filter({ has: page.locator('[data-blank="1"]') }).evaluate((row) => {
+    const [code, button] = [row.querySelector('.tp-code-t')!.getBoundingClientRect(), row.querySelector('.tp-hint-btn')!.getBoundingClientRect()]
+    return { right: button.left >= code.right - 1, sameRow: button.top < code.bottom, below: button.top >= code.bottom - 1 }
+  })
+  expect(await inRow()).toMatchObject({ right: true, sameRow: true })
+  await page.getByTestId('hints-1').getByRole('button').click()
+  const opened = page.getByTestId('hints-1').locator('.tp-blank-hint')
+  await expect(opened).toContainText('When the trigger runs.')
+  expect((await opened.boundingBox())!.y, 'the text under its row').toBeGreaterThanOrEqual((await box(page, '.tp-code-line:has([data-blank="1"]) .tp-code-t')).bottom - 1)
+  await expect(page.getByRole('list', { name: 'Hints for the blanks' })).toHaveCount(0)
+  const check = await box(page, '[data-testid=project-check]')
+  const result = await box(page, '[data-testid=project-stage6]')
+  expect(result.top - check.bottom, 'the result right under Check').toBeLessThanOrEqual(24)
+  await page.getByTestId('project-check').click()
+  await expect(page.getByTestId('project-problem').locator('b')).toBeInViewport()
+  // where the code fills the window, it gives up some height once there is a result
+  await page.setViewportSize({ width: 1920, height: 720 })
+  await page.getByTestId('stage-5').click()
+  await expect(page.getByTestId('project-check')).toBeInViewport()
+  await expect(page.getByTestId('project-problem').locator('b')).toBeInViewport()
+  // on a phone the button goes under its row, and nothing is wider than the screen
+  await page.setViewportSize({ width: 375, height: 800 })
+  expect(await inRow()).toMatchObject({ below: true })
+  expect(await page.getByTestId('project-page').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
+  // Blank: the hints and the solution come after the result
+  await page.setViewportSize({ width: 1920, height: 950 })
+  await page.getByTestId('level-blank').click()
+  await page.getByTestId('project-hint').click()
+  expect((await box(page, '[data-testid=project-hints]')).top).toBeGreaterThanOrEqual((await box(page, '[data-testid=project-stage6]')).bottom - 1)
+  done()
+})
+
 test('Lines: a command over several lines is one field; what was typed line by line is in it', async ({ page }) => {
   const done = watchErrors(page)
   const project = longLevels()

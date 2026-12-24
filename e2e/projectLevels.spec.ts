@@ -297,8 +297,7 @@ test('the card of the code takes the whole width: See has its notes beside the c
     for (const l of ['tiles', 'type', 'lines', 'blank']) {
       await page.getByTestId(`level-${l}`).click()
       expect(await beside('.tp-desk-main', '.tp-desk-side'), `${l} ${width}`).toBe(true)
-      // on Tiles only the tiles stand beside the code, so nothing scrolls under them: the tables are under it
-      await expect(l === 'tiles' ? card.locator('.tp-desk-foot') : page.getByTestId('project-side')).toContainText('Tables of this rule')
+      await expect(page.getByTestId('project-side')).toContainText('Tables of this rule')
     }
   }
   // the map still goes to the card
