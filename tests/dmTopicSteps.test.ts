@@ -144,8 +144,9 @@ describe('the card\'s code example and "Your turn"', () => {
     expect(exampleOfTopic(book.sections, 'intro-01')).toBeNull()
   })
   it('an example without a task of its topic is still found', () => {
-    expect(codeTasksOfTopic(book.sections, 'vis-09')).toEqual([])
-    expect(exampleOfTopic(book.sections, 'vis-09')).not.toBeNull()
+    const only = [{ id: 'code-vis', n: 2, title: 'V', blocks: [{ kind: 'example' as const, id: 'e1', topic: 'vis-09', title: 'E', code: '1' }] }]
+    expect(codeTasksOfTopic(only, 'vis-09')).toEqual([])
+    expect(exampleOfTopic(only, 'vis-09')!.id).toBe('e1')
   })
   it('opens the first Write task, else the first other, else none', () => {
     const c = (id: string, kind: 'write' | 'fix' | 'pick') => ({ id, kind, level: 'core' as const, chapter: 'x', t: 1 })

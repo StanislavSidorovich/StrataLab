@@ -97,7 +97,7 @@ export const CARDS: DmCard[] = [
   },
   {
     id: "vis-09",
-    title: "Pearson Correlation Coefficient (r_xy)",
+    title: "Pearson Correlation Coefficient (r)",
     level: "Core",
     oneLine: "Measures strength and direction of a linear relationship between two continuous variables on [-1, +1].",
     figure: { src: 'figures/dm/card-pearson.svg', caption: "Three data sets and their Pearson r.", see: "r measures how close the points are to a straight line. The U-shape is a clear relationship, yet r = 0." },

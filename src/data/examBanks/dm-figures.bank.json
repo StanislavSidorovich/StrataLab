@@ -114,7 +114,7 @@
     },
     {
       "id": "vis-09",
-      "title": "Pearson Correlation Coefficient ($r_{xy}$)",
+      "title": "Pearson Correlation Coefficient (r)",
       "part": "vis",
       "weight": 0
     },
@@ -252,7 +252,7 @@
     },
     {
       "id": "assoc-05",
-      "title": "Association Rule Problem Decomposition (`minsup` & `minconf`)",
+      "title": "Association Rule Problem Decomposition (minsup and minconf)",
       "part": "assoc",
       "weight": 0
     },
@@ -324,13 +324,13 @@
     },
     {
       "id": "clust-05",
-      "title": "Pearson Correlation Coefficient (Feature Similarity — alias of `VIS-09`)",
+      "title": "Pearson Correlation as Feature Similarity",
       "part": "clust",
       "weight": 0
     },
     {
       "id": "clust-06",
-      "title": "Spearman Correlation Coefficient (Feature Similarity — alias of `VIS-10`)",
+      "title": "Spearman Correlation as Feature Similarity",
       "part": "clust",
       "weight": 0
     },

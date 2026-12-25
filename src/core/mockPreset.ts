@@ -21,6 +21,8 @@ export function dmLevelNote(examId: string): string | null {
 }
 
 export const PRESET_COUNT: Record<PresetId, number> = { quick: 10, standard: 20, exam: 30 }
+/** Data Mining: the least questions with a picture on a short paper (the real exam has them). Fewer when the chosen chapters hold fewer. */
+export const PRESET_FIGURES: Partial<Record<PresetId, number>> = { quick: 1, standard: 2 }
 export const PRESET_TITLE: Record<PresetId, string> = { quick: 'Quick check', standard: 'Standard', exam: 'Exam-like' }
 /** Minutes per question of "Standard". */
 const STANDARD_PACE = 1.5
@@ -164,7 +166,42 @@ export function drawPreset(bank: ExamBank, preset: PresetId, unitNames: readonly
     }
     if (!moved) break
   }
+  if (bank.course === 'dm') withFigures(bank, out, preset, chosen, rnd)
   return shuffle(out, rnd)
+}
+
+/**
+ * Swaps questions without a picture for ones with it until the paper has PRESET_FIGURES of them. A paper that already has enough
+ * stays as drawn. The swap keeps the chapters and, where it can, the level: first the same chapter, else a chapter the paper
+ * holds more than once.
+ */
+function withFigures(bank: ExamBank, ids: string[], preset: PresetId, chosen: readonly string[], rnd: () => number): void {
+  const min = PRESET_FIGURES[preset] ?? 0
+  const byId = new Map(bank.questions.map((q) => [q.id, q] as const))
+  const topics = new Map(bank.topics.map((t) => [t.id, t] as const))
+  const unitOf = (q: BankQuestion) => unitOfTopic(bank.course, topics.get(q.topic), q)
+  let have = ids.filter((id) => byId.get(id)!.figure).length
+  const spare = shuffle(
+    bank.questions.filter((q) => q.figure && isPick(q) && chosen.includes(unitOf(q)) && (preset !== 'quick' || q.level !== 'exam') && !ids.includes(q.id)),
+    rnd,
+  )
+  while (have < min && spare.length) {
+    const inPaper = ids.map((id, at) => ({ at, q: byId.get(id)! }))
+    const count = (u: string) => inPaper.filter((x) => unitOf(x.q) === u).length
+    let best: { at: number; s: number; cost: number } | null = null
+    spare.forEach((add, s) => {
+      for (const { at, q } of inPaper) {
+        if (q.figure) continue
+        const chapter = unitOf(q) === unitOf(add) ? 0 : count(unitOf(q)) > 1 ? 2 : 4
+        const cost = chapter + (q.level === add.level ? 0 : 1)
+        if (!best || cost < best.cost) best = { at, s, cost }
+      }
+    })
+    if (!best) break
+    const b: { at: number; s: number } = best
+    ids[b.at] = spare.splice(b.s, 1)[0].id
+    have++
+  }
 }
 
 /** The exam a preset id and a seed stand for, or null for another id or when nothing can be drawn. */

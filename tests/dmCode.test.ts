@@ -57,7 +57,7 @@ describe('DM Code tab: reading the files', () => {
   it('shows a choice option by its code, with its description in the reason', () => {
     const choice = [{ text: 'Keep the gaps', code: 'x.value_counts(dropna=False)', right: true, why: 'Counts NaN.' }, { text: 'No', right: false, why: 'No.' }]
     const t = tasksOf(one([{ ...task, solution: '', choice }]).sections[0])[0]
-    expect(t.choice![0]).toEqual({ text: 'x.value_counts(dropna=False)', code: true, right: true, why: 'Keep the gaps. Counts NaN.' })
+    expect(t.choice!.find((o) => o.right)).toEqual({ text: 'x.value_counts(dropna=False)', code: true, right: true, why: 'Keep the gaps. Counts NaN.' })
   })
   it('says what is wrong and leaves the block out', () => {
     for (const [blocks, what] of [

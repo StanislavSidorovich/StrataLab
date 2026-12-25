@@ -199,9 +199,9 @@ button.mk-preset-go { border: 0; font: inherit; font-weight: 600; cursor: pointe
 
 /* A question's figure (src/ui/QuestionFigure.tsx): white card with a border so it reads in the dark theme too */
 .mk-figure { margin: 6px 0 12px; max-width: 100%; }
-.mk-figure-btn { position: relative; display: block; max-width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: zoom-in; overflow: hidden; }
+.mk-figure-btn { position: relative; display: block; max-width: 100%; padding: 0 0 28px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: zoom-in; overflow: hidden; }
 .mk-figure-btn img { display: block; max-width: 100%; width: auto; height: auto; max-height: 420px; margin: 0 auto; background: #fff; }
-.mk-figure-zoom { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; background: rgba(17, 24, 39, .72); color: #fff; font-size: 12px; pointer-events: none; }
+.mk-figure-zoom { position: absolute; right: 6px; bottom: 3px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; background: rgba(17, 24, 39, .72); color: #fff; font-size: 12px; pointer-events: none; }
 .mk-figure-cap { margin-top: 4px; font-size: 13px; color: var(--muted); }
 .mk-figure-missing { padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px; background: var(--panel-2); }
 .mk-zoom { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .78); cursor: zoom-out; overflow: auto; }
