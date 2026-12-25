@@ -18,6 +18,8 @@ export interface DmNavProps {
   progress: DmProgress
   /** the topic on screen, or null */
   topic: string | null
+  /** the chapter whose overview is on screen, or null */
+  chapter?: string | null
   /** the test on screen: a chapter id, a topic id, `mix` or `pick`, or null */
   test: string | null
   /** the Whole project stage on screen, or null */
@@ -52,6 +54,7 @@ const go = (hash: string) => {
 }
 const topicHash = (id: string) => courseHash({ course: 'dm', topic: id })
 const testHash = (test: string) => courseHash({ course: 'dm', test })
+const chapterHash = (chapter: string) => courseHash({ course: 'dm', chapter })
 const doneOf = (ids: string[], p: DmProgress) => ids.filter((id) => isRight(p[id])).length
 const Done = () => <CheckCircle2 size={13} style={{ color: 'var(--accent)' }} aria-label="All answered" />
 
@@ -144,8 +147,8 @@ function OtherSections() {
   )
 }
 
-export function DmRail({ bank, chapters, progress, topic, test, project = null, projectHome = false, projectStages = null, mode = 'study', gen = null }: DmNavProps) {
-  const here = chapters.find((c) => c.id === test || c.topics.some((t) => t.topic.id === topic || t.topic.id === test))?.id ?? null
+export function DmRail({ bank, chapters, progress, topic, test, project = null, projectHome = false, projectStages = null, mode = 'study', gen = null, chapter = null }: DmNavProps) {
+  const here = chapters.find((c) => c.id === test || c.id === chapter || c.topics.some((t) => t.topic.id === topic || t.topic.id === test))?.id ?? null
   const [open, setOpen] = useState<string[]>(() => (here ? [here] : []))
   useEffect(() => {
     if (here) setOpen((o) => (o.includes(here) ? o : [...o, here]))
@@ -158,7 +161,7 @@ export function DmRail({ bank, chapters, progress, topic, test, project = null, 
         {mode === 'project' && <ProjectItems stages={projectStages} project={project} home={projectHome} lit={lit} />}
         {mode === 'calc' && <CalcItems gen={gen} lit={lit} />}
         {mode === 'study' && <li>
-          <button type="button" className="dc-rail-row" style={!topic && !test ? lit : undefined} aria-current={!topic && !test ? 'true' : undefined} onClick={() => go(courseHash({ course: 'dm' }))} data-testid="dm-rail-all">
+          <button type="button" className="dc-rail-row" style={!topic && !test && !chapter ? lit : undefined} aria-current={!topic && !test && !chapter ? 'true' : undefined} onClick={() => go(courseHash({ course: 'dm' }))} data-testid="dm-rail-all">
             <span className="dc-rail-n" />
             <span className="dc-rail-t">All topics</span>
             <span className="dc-rail-c">{doneOf(all, progress)}/{all.length}</span>
@@ -170,11 +173,27 @@ export function DmRail({ bank, chapters, progress, topic, test, project = null, 
           const isOpen = open.includes(c.id)
           return (
             <li key={c.id}>
-              <button type="button" className="dc-rail-row" style={here === c.id ? (isOpen ? { fontWeight: 600 } : lit) : undefined} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? open.filter((x) => x !== c.id) : [...open, c.id])} data-testid="dm-rail-chapter" data-chapter={c.id}>
-                <span className="dc-rail-n">{isOpen ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />}</span>
-                <span className="dc-rail-t">{ci + 1}. {c.name}</span>
-                <span className="dc-rail-c">{ids.length > 0 && done === ids.length ? <Done /> : `${done}/${ids.length}`}</span>
-              </button>
+              <div className="dc-rail-chap">
+                <button type="button" className="dc-rail-fold" aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} the topics of ${c.name}`} onClick={() => setOpen(isOpen ? open.filter((x) => x !== c.id) : [...open, c.id])} data-testid="dm-rail-fold" data-chapter={c.id}>
+                  {isOpen ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />}
+                </button>
+                <button
+                  type="button"
+                  className="dc-rail-row"
+                  style={chapter === c.id ? lit : here === c.id ? (isOpen ? { fontWeight: 600 } : lit) : undefined}
+                  aria-current={chapter === c.id ? 'true' : undefined}
+                  title={`Overview of ${c.name}`}
+                  onClick={() => {
+                    if (!isOpen) setOpen([...open, c.id])
+                    go(chapterHash(c.id))
+                  }}
+                  data-testid="dm-rail-chapter"
+                  data-chapter={c.id}
+                >
+                  <span className="dc-rail-t">{ci + 1}. {c.name}</span>
+                  <span className="dc-rail-c">{ids.length > 0 && done === ids.length ? <Done /> : `${done}/${ids.length}`}</span>
+                </button>
+              </div>
               {isOpen && (
                 <ul className="dc-rail">
                   {c.topics.map((t, ti) => {
@@ -215,8 +234,8 @@ export function DmRail({ bank, chapters, progress, topic, test, project = null, 
   )
 }
 
-export function DmSelect({ bank, chapters, topic, test, project = null, projectHome = false, projectStages = null, mode = 'study', gen = null }: Omit<DmNavProps, 'progress'>) {
-  const value = mode === 'calc' ? `gen:${gen ?? 'all'}` : project ? `project:${project}` : projectHome ? 'project:' : topic ?? (test === 'pick' || test === 'mix' ? 'test:pick' : test ? (chapters.some((c) => c.id === test) ? `test:${test}` : test) : '')
+export function DmSelect({ bank, chapters, topic, test, project = null, projectHome = false, projectStages = null, mode = 'study', gen = null, chapter = null }: Omit<DmNavProps, 'progress'>) {
+  const value = mode === 'calc' ? `gen:${gen ?? 'all'}` : project ? `project:${project}` : projectHome ? 'project:' : chapter ? `chapter:${chapter}` : topic ?? (test === 'pick' || test === 'mix' ? 'test:pick' : test ? (chapters.some((c) => c.id === test) ? `test:${test}` : test) : '')
   return (
     <div className="dc-select">
       <select
@@ -233,6 +252,7 @@ export function DmSelect({ bank, chapters, topic, test, project = null, projectH
           else if (v.startsWith('gen:')) go(calcHash(v.slice(4)))
           else if (v.startsWith('project:')) go(projectHash(v.slice(8)))
           else if (v.startsWith('test:')) go(testHash(v.slice(5)))
+          else if (v.startsWith('chapter:')) go(chapterHash(v.slice(8)))
           else go(v ? topicHash(v) : courseHash({ course: 'dm' }))
         }}
       >
@@ -241,6 +261,7 @@ export function DmSelect({ bank, chapters, topic, test, project = null, projectH
         <option value="">All topics</option>
         {chapters.map((c, ci) => (
           <optgroup key={c.id} label={`${ci + 1}. ${c.name}`}>
+            <option value={`chapter:${c.id}`}>{ci + 1}. Overview of the chapter</option>
             {c.topics.map((t, ti) => (
               <option key={t.topic.id} value={t.topic.id}>{ci + 1}.{ti + 1} {t.title}</option>
             ))}
