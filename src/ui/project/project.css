@@ -608,3 +608,8 @@
   .tp-codepick select { position: absolute; inset: 0; width: 100%; opacity: 0; }
   .tp-codepick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
+
+/* the narrowest window with the code's head on one line: without the stage's name it is not wider than its card */
+@media (min-width: 1001px) and (max-width: 1099px) {
+  .tp-root .tp-code-head .tp-stage-tag { display: none; }
+}
