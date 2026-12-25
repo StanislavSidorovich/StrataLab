@@ -63,32 +63,31 @@ for (const step of CODE) {
   })
 }
 
-/** The rules that have all five levels. The others have the editor only. */
-const LEVELLED = ['only-in', 'voucher', 'price']
-
-describe('the levels of the first three rules', { timeout: 120_000 }, () => {
-  it('each has all five, the others the editor only', () => {
-    for (const s of CODE) expect(levelsOf(s, KAYAK_LESSONS[s.id]!), s.id).toEqual(LEVELLED.includes(s.id) ? [...LEVELS] : ['blank'])
+describe('the levels of the rules', { timeout: 120_000 }, () => {
+  it('every rule has all five', () => {
+    for (const s of CODE) expect(levelsOf(s, KAYAK_LESSONS[s.id]!), s.id).toEqual([...LEVELS])
   })
-  for (const id of LEVELLED) {
-    const step = CODE.find((s) => s.id === id)!
+  for (const step of CODE) {
+    const id = step.id
     const lesson = KAYAK_LESSONS[id]!
+    /** the step's own code, and the triggers of the earlier rules it needs */
+    const own = step.solution[step.solution.length - 1]
     const passes = async (code: string) => {
-      for (const c of step.cases) if (!(await db.runCase(KAYAKS, [code], c)).ok) return false
+      for (const c of step.cases) if (!(await db.runCase(KAYAKS, [...step.solution.slice(0, -1), code], c)).ok) return false
       return true
     }
     it(`${id}: gaps, parts and notes fit the solution, and each filled level gives it back`, () => {
       expect([...gapProblems(step, lesson.gaps!), ...blockProblems(step, lesson.blocks!), ...continuationProblems(step, lesson)]).toEqual([])
-      expect(notesFit(step.solution[0], lesson.solutionNotes)).toBe(true)
-      // a note at every line but BEGIN, END and the second line of a command
-      const bare = step.solution[0].split('\n').filter((_, i) => !lesson.solutionNotes![i] && !lesson.continues?.includes(i + 1))
+      expect(notesFit(own, lesson.solutionNotes)).toBe(true)
+      // a note at every line but BEGIN, END, an empty line and the second line of a command
+      const bare = own.split('\n').filter((l, i) => l.trim() && !lesson.solutionNotes![i] && !lesson.continues?.includes(i + 1))
       expect(bare).toEqual(['BEGIN', 'END'])
       for (const level of ['tiles', 'type', 'lines'] as const) {
         const code = levelCode(step, lesson, level)
         const made = assemble(code, Object.fromEntries(blanksOf(code).map((b) => [b.key, b.text])))
         // the second line of a command of two keeps its indent from the field, not from the file
         const flat = (sql: string) => sql.replace(/\n\s+/g, '\n')
-        expect({ ...made, code: flat(made.code) }).toEqual({ code: flat(step.solution[0]), missing: [] })
+        expect({ ...made, code: flat(made.code) }).toEqual({ code: flat(own), missing: [] })
       }
       expect(lesson.defence!.length).toBeGreaterThanOrEqual(2)
       expect(lesson.defence!.length).toBeLessThanOrEqual(3)

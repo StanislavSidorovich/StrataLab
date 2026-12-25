@@ -68,6 +68,7 @@ BEGIN
   JOIN inserted i ON i.rental_id = r.rental_id${where};
 END`
 const s5 = upd(`\n  WHERE r.returned_at IS NULL`)
+const times = (same: string, keep = '= 1') => priced(`\n    AND (SELECT COUNT(*) FROM inserted x WHERE ${same}) ${keep}`)
 const status = (back = `
                      WHERE d.returned_at IS NULL AND i.returned_at IS NOT NULL`, keep = `
     AND status = 'Out'`) => `CREATE OR ALTER TRIGGER trg_rentals_status ON rentals AFTER INSERT, UPDATE AS
@@ -127,8 +128,13 @@ const steps: ProjectStep[] = [
     teaches: 'comparing the rows of a batch with each other', solution: [s4],
     cases: [
       { id: '4a', what: 'one statement: Otter twice, Heron once', do: ins(`(1,1,${D},2,NULL),(1,2,${D},1,NULL),(2,3,${D},2,NULL)`), look: newRows('kayak_id, customer_id'), columns: ['kayak_id', 'customer_id'], expect: '2|3' },
-      { id: '4b', what: 'one statement: three different kayaks', do: ins(`(1,1,${D},2,NULL),(2,1,${D},2,NULL),(3,1,${D},2,NULL)`), look: newRows('kayak_id, customer_id'), columns: ['kayak_id', 'customer_id'], expect: '1|1;2|1;3|1' }],
-    wrong: [{ id: 'not-compared', why: 'the kayak is in for both rows, so both pass', sql: [s3] }] },
+      { id: '4b', what: 'one statement: three different kayaks', do: ins(`(1,1,${D},2,NULL),(2,1,${D},2,NULL),(3,1,${D},2,NULL)`), look: newRows('kayak_id, customer_id'), columns: ['kayak_id', 'customer_id'], expect: '1|1;2|1;3|1' },
+      { id: '4c', what: 'one statement: Seal three times (two rows exactly alike), Otter with and without a voucher, Manta once', do: ins(`(3,1,${D},2,NULL),(3,1,${D},2,NULL),(3,2,${D},2,NULL),(1,1,${D},2,'SUMMER10'),(1,2,${D},2,NULL),(5,3,${D},2,NULL)`), look: newRows('kayak_id, customer_id'), columns: ['kayak_id', 'customer_id'], expect: '5|3' },
+      { id: '4d', what: 'one statement: Manta twice, one of the two on a day with no rate', do: ins(`(5,1,${D},2,NULL),(5,2,'2026-12-10T10:00:00',2,NULL),(2,3,${D},2,NULL)`), look: newRows('kayak_id, customer_id'), columns: ['kayak_id', 'customer_id'], expect: '2|3' }],
+    wrong: [
+      { id: 'not-compared', why: 'the kayak is in for both rows, so both pass', sql: [s3] },
+      { id: 'same-customer', why: 'two different people asking for one kayak are not seen', sql: [times('x.kayak_id = i.kayak_id AND x.customer_id = i.customer_id')] },
+      { id: 'only-pairs', why: 'three rows for one kayak pass', sql: [times('x.kayak_id = i.kayak_id', '<> 2')] }] },
   { id: 'closed', title: 'A finished rental stays as it is',
     rule: 'While a rental is open, UPDATE may change hours and returned_at (other columns are ignored). Once returned_at is filled, no UPDATE changes the row.',
     tables: ['rentals'], trigger: 'trg_rentals_update',
@@ -137,10 +143,14 @@ const steps: ProjectStep[] = [
       { id: '5a', what: 'return an open rental', do: "UPDATE rentals SET returned_at = '2026-07-01T11:00:00' WHERE rental_id = 1;", look: "SELECT rental_id, hours, CONVERT(VARCHAR(16), returned_at, 120) FROM rentals ORDER BY rental_id", columns: ['rental_id', 'hours', 'returned_at'], expect: '1|2|2026-07-01 11:00;2|3|2026-06-20 13:00' },
       { id: '5b', what: 'change a finished rental', do: 'UPDATE rentals SET hours = 9 WHERE rental_id = 2;', look: 'SELECT rental_id, hours FROM rentals ORDER BY rental_id', columns: ['rental_id', 'hours'], expect: '1|2;2|3' },
       { id: '5c', what: 'one statement on both: only the open one changes', do: 'UPDATE rentals SET hours = hours + 1;', look: 'SELECT rental_id, hours FROM rentals ORDER BY rental_id', columns: ['rental_id', 'hours'], expect: '1|3;2|3' },
-      { id: '5d', what: 'try to reopen a finished rental', do: 'UPDATE rentals SET returned_at = NULL WHERE rental_id = 2;', look: 'SELECT COUNT(*) FROM rentals WHERE returned_at IS NULL', columns: ['open rentals'], expect: '1' }],
+      { id: '5d', what: 'try to reopen a finished rental', do: 'UPDATE rentals SET returned_at = NULL WHERE rental_id = 2;', look: 'SELECT COUNT(*) FROM rentals WHERE returned_at IS NULL', columns: ['open rentals'], expect: '1' },
+      { id: '5e', what: 'return a rental, then try to change it', do: "UPDATE rentals SET returned_at = '2026-07-01T11:00:00' WHERE rental_id = 1;\nUPDATE rentals SET hours = 9 WHERE rental_id = 1;", look: 'SELECT rental_id, hours FROM rentals ORDER BY rental_id', columns: ['rental_id', 'hours'], expect: '1|2;2|3' },
+      { id: '5f', what: 'one statement on both that also changes other columns', do: 'UPDATE rentals SET hours = hours + 1, kayak_id = 2, price = 0;', look: 'SELECT rental_id, kayak_id, hours, price FROM rentals ORDER BY rental_id', columns: ['rental_id', 'kayak_id', 'hours', 'price'], expect: '1|6|3|20.00;2|1|3|30.00' }],
     wrong: [
       { id: 'new-value', why: 'looks at the new returned_at, so nothing can be returned', sql: [s4, upd('\n  WHERE i.returned_at IS NULL')] },
-      { id: 'no-filter', why: 'finished rentals change too', sql: [s4, upd('')] }] },
+      { id: 'no-filter', why: 'finished rentals change too', sql: [s4, upd('')] },
+      { id: 'copies-more', why: 'columns that must not change are copied', sql: [s4, s5.replace('returned_at = i.returned_at', 'returned_at = i.returned_at, kayak_id = i.kayak_id, price = i.price')] },
+      { id: 'rollback-all', why: 'one finished rental undoes the changes of the open ones', sql: [s4, upd('').replace('  UPDATE r\n', '  IF EXISTS (SELECT 1 FROM deleted WHERE returned_at IS NOT NULL) ROLLBACK;\n  UPDATE r\n')] }] },
   { id: 'status', title: 'The status of the kayak follows the rental',
     rule: "A saved rental makes its kayak 'Out'. A return makes it 'In', unless the kayak is in repair by then. Changing only the hours changes no status.",
     tables: ['rentals', 'kayaks'], trigger: 'trg_rentals_status',
@@ -150,10 +160,14 @@ const steps: ProjectStep[] = [
       { id: '6b', what: 'a return', do: "UPDATE rentals SET returned_at = '2026-07-01T11:00:00' WHERE rental_id = 1;", look: 'SELECT status FROM kayaks WHERE kayak_id = 6', columns: ['status'], expect: 'In' },
       { id: '6c', what: 'the kayak went to repair before the return', do: "UPDATE kayaks SET status = 'Repair' WHERE kayak_id = 6;\nUPDATE rentals SET returned_at = '2026-07-01T11:00:00' WHERE rental_id = 1;", look: 'SELECT status FROM kayaks WHERE kayak_id = 6', columns: ['status'], expect: 'Repair' },
       { id: '6d', what: 'only the hours change', do: 'UPDATE rentals SET hours = 5 WHERE rental_id = 1;', look: 'SELECT status FROM kayaks WHERE kayak_id = 6', columns: ['status'], expect: 'Out' },
-      { id: '6e', what: 'out, then a second statement asks for the same kayak', do: ins(`(2,1,${D},2,NULL)`) + '\n' + ins(`(2,3,${D},1,NULL)`), look: newRows('kayak_id, customer_id'), columns: ['kayak_id', 'customer_id'], expect: '2|1' }],
+      { id: '6e', what: 'out, then a second statement asks for the same kayak', do: ins(`(2,1,${D},2,NULL)`) + '\n' + ins(`(2,3,${D},1,NULL)`), look: newRows('kayak_id, customer_id'), columns: ['kayak_id', 'customer_id'], expect: '2|1' },
+      { id: '6f', what: 'one statement: Otter twice, Seal once', do: ins(`(1,1,${D},2,NULL),(1,2,${D},2,NULL),(3,3,${D},2,NULL)`), look: 'SELECT kayak_id, status FROM kayaks WHERE kayak_id IN (1, 3) ORDER BY kayak_id', columns: ['kayak_id', 'status'], expect: '1|In;3|Out' },
+      { id: '6g', what: 'two returns in one statement, one kayak gone to repair', do: ins(`(1,1,${D},2,NULL)`) + "\nUPDATE kayaks SET status = 'Repair' WHERE kayak_id = 6;\nUPDATE rentals SET returned_at = '2026-07-10T12:00:00' WHERE returned_at IS NULL;", look: 'SELECT kayak_id, status FROM kayaks WHERE kayak_id IN (1, 6) ORDER BY kayak_id', columns: ['kayak_id', 'status'], expect: '1|In;6|Repair' },
+      { id: '6h', what: 'one statement on both that returns and changes other columns', do: "UPDATE rentals SET returned_at = '2026-07-01T11:00:00', hours = hours + 1, kayak_id = 2;", look: 'SELECT r.rental_id, r.kayak_id, r.hours, k.status FROM rentals r JOIN kayaks k ON k.kayak_id = r.kayak_id ORDER BY r.rental_id', columns: ['rental_id', 'kayak_id', 'hours', 'status'], expect: '1|6|3|In;2|1|3|In' }],
     wrong: [
       { id: 'any-update', why: 'every UPDATE counts as a return', sql: [s4, s5, status('')] },
-      { id: 'repair-lost', why: 'a kayak in repair comes back as In', sql: [s4, s5, status(undefined, '')] }] },
+      { id: 'repair-lost', why: 'a kayak in repair comes back as In', sql: [s4, s5, status(undefined, '')] },
+      { id: 'one-kayak', why: 'a variable holds one kayak of the returns', sql: [s4, s5, s6.replace("UPDATE kayaks SET status = 'In'\n  WHERE kayak_id IN (SELECT i.kayak_id", "DECLARE @k INT = (SELECT MAX(i.kayak_id) FROM inserted i JOIN deleted d ON d.rental_id = i.rental_id);\n  UPDATE kayaks SET status = 'In'\n  WHERE kayak_id = @k AND kayak_id IN (SELECT i.kayak_id")] }] },
 ]
 
 export const KAYAKS: TriggerProject = {

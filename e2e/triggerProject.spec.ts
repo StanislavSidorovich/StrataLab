@@ -1,5 +1,5 @@
 // The trigger project "River Kayaks" (`#project=kayaks`, src/ui/project/ProjectPage.tsx): the first rule from an empty editor to the
-// downloaded file, a walk through both reading steps and all six rules, and the five levels of the first three, on the production build. Also: the user's own `rentals` table is not touched, the page works without
+// downloaded file, a walk through both reading steps and all six rules, and the five levels of all of them, on the production build. Also: the user's own `rentals` table is not touched, the page works without
 // localStorage, and the menu opens it. Fails on any console error. PROJECT_OUT=<folder> keeps the file and the pictures.
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
@@ -216,8 +216,8 @@ test('all eight steps: the typical mistake fails, the solution passes, progress 
 })
 
 for (const [width, height] of [[1920, 950], [375, 812]])
-  test(`five levels of the first three rules at ${width} px: every level passes, every extra tile is caught`, async ({ page }) => {
-    test.setTimeout(600_000)
+  test(`five levels of the six rules at ${width} px: every level passes, every extra tile is caught`, async ({ page }) => {
+    test.setTimeout(1_200_000)
     const done = watchErrors(page)
     const root = page.getByTestId('project-page')
     await page.setViewportSize({ width, height })
@@ -230,14 +230,15 @@ for (const [width, height] of [[1920, 950], [375, 812]])
     }
     const passes = async (name: string, of: number) => {
       await check(page)
-      await expect(page.getByTestId('project-passed'), name).toContainText(`${of} of`, { timeout: 60_000 })
+      // the last step runs every earlier case too: about 30, slow in Firefox when the machine is busy
+      await expect(page.getByTestId('project-passed'), name).toContainText(`${of} of`, { timeout: 180_000 })
       await expect(page.getByTestId('project-passed'), name).toContainText('cases pass')
       expect(await results(page), name).toEqual(Array(of).fill('pass'))
     }
     const board = page.getByTestId('level-board')
     const blank = (n: number) => board.locator(`[data-blank="${n}"]`)
     const tile = (name: string) => page.getByTestId('level-tiles').locator('button:not([disabled])').getByText(name, { exact: true }).first()
-    for (const step of RULES.slice(0, 3)) {
+    for (const step of RULES) {
       const lesson = KAYAK_LESSONS[step.id]!
       const of = step.cases.length
       await page.goto(`/#project=kayaks&step=${step.id}`)
@@ -277,7 +278,7 @@ for (const [width, height] of [[1920, 950], [375, 812]])
       }
 
       await page.getByTestId('level-blank').click()
-      await write(page, step.solution[0])
+      await write(page, step.solution[step.solution.length - 1])
       await passes(`${step.id} blank`, of)
       await shot(`${step.id}-blank`)
       await page.getByTestId('project-plan').click()

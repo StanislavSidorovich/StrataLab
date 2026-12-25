@@ -5,7 +5,7 @@
 | Layer | File | State |
 |---|---|---|
 | Pack: rule, tables, cases, reference solution, typical wrong answers | `src/data/triggerProject/kayaks.ts` | all six rules, compared with SQL Server 2025 |
-| Lesson: the texts a student reads | `src/data/triggerProject/lessons/<step id>.ts` | all six rules; a step without a lesson shows as "coming soon". Rules `only-in`, `voucher`, `price` have all five levels |
+| Lesson: the texts a student reads | `src/data/triggerProject/lessons/<step id>.ts` | all six rules, each with all five levels; a step without a lesson shows as "coming soon" |
 
 Adding a lesson is data only: write the file, add one line to `lessons/index.ts`. The page needs no change. Types with comments: `src/data/triggerProject/types.ts`. Model to copy: `lessons/only-in.ts`.
 
@@ -18,9 +18,9 @@ Adding a lesson is data only: write the file, add one line to `lessons/index.ts`
 | `only-in` | `trg_rentals_insert` | `start` | `after-rollback`, `one-variable` |
 | `voucher` | the same, extended | the student's step 1 | `inner-join`, `keeps-code` |
 | `price` | the same, extended | the student's step 2 | `no-open-end`, `time-of-day`, `null-percent` |
-| `twice` | the same, extended | the student's step 3 | `not-compared` |
-| `closed` | `trg_rentals_update` (new) | `start` | `new-value`, `no-filter` |
-| `status` | `trg_rentals_status` (new) | `start` | `any-update`, `repair-lost` |
+| `twice` | the same, extended | the student's step 3 | `not-compared`, `same-customer`, `only-pairs` |
+| `closed` | `trg_rentals_update` (new) | `start` | `new-value`, `no-filter`, `copies-more`, `rollback-all` |
+| `status` | `trg_rentals_status` (new) | `start` | `any-update`, `repair-lost`, `one-kayak` |
 
 The numbers 1 to 6 below and in the case ids (`1a` …) count the rules, not the two reading steps before them.
 
@@ -59,7 +59,7 @@ npx vitest run tests/triggerProject.test.ts tests/triggerProjectRules.test.ts
 npx tsc -p .
 ```
 
-The first file runs every lesson: the example must give `expect`, the guess must save exactly the `yes` rows, `start` must have a blank, `mistake.wrong` must exist. The pack itself (86 checks) is `tests/triggerProjectPack1.test.ts` and `…Pack2.test.ts`. In the browser: `E2E_PORT=4893 npx playwright test e2e/triggerProject.spec.ts --project=chromium` (it walks both reading steps and all six rules, and the five levels of the first three).
+The first file runs every lesson: the example must give `expect`, the guess must save exactly the `yes` rows, `start` must have a blank, `mistake.wrong` must exist. The pack itself is `tests/triggerProjectPack1.test.ts` and `…Pack2.test.ts`. In the browser: `E2E_PORT=4893 npx playwright test e2e/triggerProject.spec.ts --project=chromium` (it walks both reading steps and all six rules, and the five levels of each).
 
 ## How it runs
 

@@ -1,4 +1,4 @@
-// The 86 checks of the SQL Server 2025 run of "River Kayaks" (0 failed there), on Lab's own T-SQL interpreter: every solution passes the
+// The checks of the SQL Server 2025 run of "River Kayaks" (0 failed there), on Lab's own T-SQL interpreter: every solution passes the
 // cases of its step and of every earlier step; every typical wrong answer fails at least one case of its own step, and exactly the
 // ones it fails on SQL Server. Split by step over two test files, so the two run side by side.
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -16,11 +16,16 @@ const CAUGHT: Record<string, string[]> = {
   'price/no-open-end': ['3a', '3c', '3d'],
   'price/time-of-day': ['3b'],
   'price/null-percent': ['3a', '3b', '3c', '3d'],
-  'twice/not-compared': ['4a'],
-  'closed/new-value': ['5a', '5d'],
-  'closed/no-filter': ['5b', '5c', '5d'],
+  'twice/not-compared': ['4a', '4c', '4d'],
+  'twice/same-customer': ['4a', '4c', '4d'],
+  'twice/only-pairs': ['4c'],
+  'closed/new-value': ['5a', '5d', '5e'],
+  'closed/no-filter': ['5b', '5c', '5d', '5e', '5f'],
+  'closed/copies-more': ['5f'],
+  'closed/rollback-all': ['5b', '5c', '5d', '5e', '5f'],
   'status/any-update': ['6d'],
-  'status/repair-lost': ['6c'],
+  'status/repair-lost': ['6c', '6g'],
+  'status/one-kayak': ['6g'],
 }
 
 

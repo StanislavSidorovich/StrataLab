@@ -32,7 +32,7 @@ describe('the levels of a step', () => {
     const old = read(tinyProject())
     expect(levelsOf(old.project.steps[0], old.lessons['loan-1']!)).toEqual(['see', 'lines', 'blank'])
     // a rule without notes and blanks: the editor only
-    expect(levelsOf(KAYAKS.steps.find((s) => s.id === 'twice')!, KAYAK_LESSONS.twice!)).toEqual(['blank'])
+    expect(levelsOf(KAYAKS.steps.find((s) => s.id === 'twice')!, { ...KAYAK_LESSONS.twice!, gaps: undefined, solutionNotes: undefined })).toEqual(['blank'])
     expect(levelDots('type')).toBe('●●●○○')
   })
   it('the right answers of every level make the solution', () => {
