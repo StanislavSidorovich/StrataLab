@@ -1,0 +1,743 @@
+[
+  {
+    "chapter": "vis",
+    "title": "Exploration and visualization",
+    "blocks": [
+      {
+        "kind": "example",
+        "id": "dm-code-vis-ex8",
+        "topic": "vis-02",
+        "title": "Summaries that fit each scale",
+        "code": "customers['Channel'].value_counts()                       # Nominal: count the labels\nsize = pd.Series(pd.Categorical(['S', 'L', 'M', 'M', 'S'], categories=['S', 'M', 'L'], ordered=True))  # Ordinal: S < M < L\nsize.max()                                                # ordered labels can be compared\ncustomers['Fresh'].median()                               # Ratio: any arithmetic is allowed",
+        "sees": "The last line: the median `Fresh` spend. A median of `Channel` would mean nothing, because its labels have no order."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-09",
+        "topic": "vis-02",
+        "title": "Classify Region and Milk on the NOIR scales",
+        "level": "basic",
+        "question": "In `customers`, `Region` holds city labels (`Lisbon`, `Oporto`, `Other`) and `Milk` holds annual spend in monetary units. Which NOIR (Nominal, Ordinal, Interval, Ratio) measurement scales match `Region` and `Milk`?",
+        "ordered": false,
+        "choice": [
+          {
+            "text": "Region is Nominal; Milk is Ratio",
+            "right": true,
+            "why": "`Region` has unordered category labels (Nominal), and `Milk` spend has equal units plus a true zero where 0 means no spend (Ratio)."
+          },
+          {
+            "text": "Region is Ordinal; Milk is Ratio",
+            "right": false,
+            "why": "City names have no natural ranking from lowest to highest, so `Region` is Nominal rather than Ordinal."
+          },
+          {
+            "text": "Region is Nominal; Milk is Interval",
+            "right": false,
+            "why": "An Interval scale has no true zero. Spending 0 on `Milk` means zero spend, and 2,000 is twice 1,000, which makes it Ratio."
+          },
+          {
+            "text": "Region is Ordinal; Milk is Interval",
+            "right": false,
+            "why": "`Region` is unordered (Nominal) and `Milk` has a true zero (Ratio)."
+          }
+        ],
+        "hints": [
+          "Check whether each column has a natural order, equal gaps, and a true zero.",
+          "City names have no ranking; monetary spend has equal steps and 0 means none spent.",
+          "Region is Nominal; Milk is Ratio."
+        ],
+        "solution": "",
+        "why": "Knowing the NOIR scale tells you which summaries are valid: `Region` (Nominal) uses the mode and frequency counts, while `Milk` (Ratio) supports means, differences, and ratios."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-10",
+        "topic": "vis-02",
+        "title": "Spot valid arithmetic on an Interval scale",
+        "level": "core",
+        "question": "A cold-storage warehouse logs room temperatures in degrees Celsius for `Frozen` goods: Room A is 10 C and Room B is 20 C. Which statement is valid on this scale?",
+        "ordered": false,
+        "choice": [
+          {
+            "text": "Room B is 10 degrees warmer than Room A (Interval scale)",
+            "right": true,
+            "why": "Celsius is an Interval scale with equal step sizes, so differences (20 - 10 = 10) are valid even though 0 C is not an absence of heat."
+          },
+          {
+            "text": "Room B is twice as warm as Room A (Ratio scale)",
+            "right": false,
+            "why": "Ratios such as 'twice as much' require a true zero (Ratio scale). On Celsius, 0 C is the freezing point of water, not zero heat."
+          },
+          {
+            "text": "Only the most common temperature is valid (Nominal scale)",
+            "right": false,
+            "why": "Celsius is numeric with equal intervals, so means and differences are valid, not just the mode."
+          },
+          {
+            "text": "Only ranking warmer vs colder is valid (Ordinal scale)",
+            "right": false,
+            "why": "On an Ordinal scale, the gaps between levels are not known to be equal, while Celsius degrees represent equal temperature steps."
+          }
+        ],
+        "hints": [
+          "Ask whether 0 C means a complete absence of heat.",
+          "Without a true zero, differences work (Interval) but ratios like 'twice as warm' do not.",
+          "Room B is 10 degrees warmer than Room A (Interval scale)."
+        ],
+        "solution": "",
+        "why": "Interval scales allow addition, subtraction, and means, but not ratios. Always check for a true zero before calling one value 'twice' another."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-vis-ex9",
+        "topic": "vis-06",
+        "title": "Quartiles, a lower fence and a z-score",
+        "code": "s = pd.Series([2, 4, 6, 8, 10, 12, 30])                   # seven made-up values\nq1, q3 = s.quantile([0.25, 0.75])                         # pandas quartiles\nlow = q1 - 1.5 * (q3 - q1)                                # lower IQR fence\npd.Series({'q1': q1, 'q3': q3, 'low_fence': low, 'z_of_max': (s.max() - s.mean()) / s.std()}).round(2)",
+        "sees": "`q1` 5, `q3` 11, lower fence -4. The value 30 has a z-score of only 2.11, under 3, although it lies far from the rest."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-11",
+        "topic": "vis-06",
+        "title": "Fix the IQR upper-fence outlier count",
+        "level": "basic",
+        "question": "The interquartile range (IQR = Q3 - Q1) flags upper outliers above `Q3 + 1.5 * IQR`. Fix the bug so the cell returns the integer count of rows in `customers` where `Milk` is strictly above its IQR upper fence (using pandas default quartiles; `Milk` has no missing values).",
+        "ordered": false,
+        "start": "s = customers['Milk']\nq1, q3 = s.quantile([0.25, 0.75])\nupper = q3 + 1.5 * q3 - q1\nint((s > upper).sum())",
+        "hints": [
+          "Check the operator precedence in the `upper` formula.",
+          "Multiplication runs before subtraction, so `q3 - q1` must be wrapped in parentheses.",
+          "s = customers['Milk']\nq1, q3 = s.quantile([0.25, 0.75])\nupper = q3 + 1.5 * (q3 - q1)\nint((s > upper).sum())"
+        ],
+        "solution": "s = customers['Milk']\nq1, q3 = s.quantile([0.25, 0.75])\nupper = q3 + 1.5 * (q3 - q1)\nint((s > upper).sum())",
+        "why": "Without parentheses, `q3 + 1.5 * q3 - q1` multiplies `q3` by 1.5 before subtracting `q1`, raising the fence from 15,666.38 to 16,424.25 and missing 2 outliers (26 instead of 28)."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-12",
+        "topic": "vis-06",
+        "title": "Count 3-Sigma outliers in Milk",
+        "level": "core",
+        "question": "A z-score measures how many standard deviations a value lies from the mean: `z = (x - mean) / std`. Using the sample standard deviation (`ddof=1`), return the integer count of rows in `customers` where `Milk` has `|z| > 3` (`Milk` has no missing values).",
+        "ordered": false,
+        "hints": [
+          "Standardize `customers['Milk']` by subtracting its mean and dividing by `.std(ddof=1)`.",
+          "Take `.abs() > 3`, sum the boolean mask, and convert to `int`.",
+          "s = customers['Milk']\nz = (s - s.mean()) / s.std(ddof=1)\nint((z.abs() > 3).sum())"
+        ],
+        "solution": "s = customers['Milk']\nz = (s - s.mean()) / s.std(ddof=1)\nint((z.abs() > 3).sum())",
+        "why": "The 3-Sigma rule flags only 9 rows in `Milk`, far fewer than the 28 rows flagged by the IQR rule. Because `Milk` is heavily right-skewed, extreme spenders inflate the mean and standard deviation, hiding many upper outliers from z-scores."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-vis-ex10",
+        "topic": "vis-07",
+        "title": "Shapiro-Wilk on data that is normal",
+        "code": "from scipy.stats import shapiro                           # the test from SciPy\nx = np.random.default_rng(0).normal(100, 15, 200)         # 200 values drawn from a normal distribution\nstat, p = shapiro(x)                                      # statistic and p-value\nround(float(stat), 3), round(float(p), 3)",
+        "sees": "A p-value above 0.05: H0 (normal) is not rejected, as expected for data drawn from a normal distribution."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-13",
+        "topic": "vis-07",
+        "title": "Read a Shapiro-Wilk normality p-value",
+        "level": "basic",
+        "question": "A Shapiro-Wilk normality test checks the null hypothesis (H0) that a column follows a normal distribution. The p-value says how unusual the data would be if H0 were true. Suppose the test on `customers['Milk']` returns `p = 0.001` at significance level `alpha = 0.05`. What do you conclude?",
+        "ordered": false,
+        "choice": [
+          {
+            "text": "Reject H0: the column does not follow a normal distribution",
+            "right": true,
+            "why": "When `p < alpha` (0.001 < 0.05), you reject the null hypothesis of normality."
+          },
+          {
+            "text": "Confirm H0: the column follows a normal distribution",
+            "right": false,
+            "why": "This reverses H0. A small p-value is evidence against normality, not for it."
+          },
+          {
+            "text": "Keep H0: there is not enough evidence against normality",
+            "right": false,
+            "why": "You fail to reject H0 only when `p >= alpha`, whereas 0.001 is far below 0.05."
+          },
+          {
+            "text": "Repeat the test: p-values under 0.05 mean the sample is too small",
+            "right": false,
+            "why": "A small p-value reflects strong departure from normality, not an invalid sample size."
+          }
+        ],
+        "hints": [
+          "Recall what the null hypothesis H0 states in a normality test.",
+          "Compare `p = 0.001` against `alpha = 0.05`: `p < alpha` rejects H0.",
+          "Reject H0: the column does not follow a normal distribution."
+        ],
+        "solution": "",
+        "why": "Reversing H0 is the most common mistake with normality tests. Because H0 assumes normality, `p < 0.05` rejects normality."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-14",
+        "topic": "vis-07",
+        "title": "Run Shapiro-Wilk on Fresh spend",
+        "level": "core",
+        "question": "Import `shapiro` from `scipy.stats` and run it on `customers['Fresh']` (`Fresh` has no missing values). H0 says the column is normal, and `alpha = 0.05`. Return a Series indexed by `['stat', 'reject_h0']` in that exact order: the test statistic rounded to 4 decimal places, then 1 if you reject H0 and 0 if you do not.",
+        "ordered": true,
+        "hints": [
+          "Use `from scipy.stats import shapiro` and unpack `stat, p = shapiro(customers['Fresh'])`.",
+          "You reject H0 when `p < 0.05`, and `int(p < 0.05)` turns that into 1 or 0.",
+          "from scipy.stats import shapiro\nstat, p = shapiro(customers['Fresh'])\npd.Series({'stat': round(float(stat), 4), 'reject_h0': int(p < 0.05)})"
+        ],
+        "solution": "from scipy.stats import shapiro\nstat, p = shapiro(customers['Fresh'])\npd.Series({'stat': round(float(stat), 4), 'reject_h0': int(p < 0.05)})",
+        "why": "`p` is about 7 in 10 to the power 24, far below 0.05, so normality is rejected. Do not report it as `p = 0`: rounding only makes it look like zero. In routine EDA a histogram and the skewness already show this long right tail."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-vis-ex11",
+        "topic": "vis-09",
+        "title": "Pearson r of two short columns",
+        "code": "x = pd.Series([1, 2, 3, 4, 5])                            # made-up values\ny = pd.Series([2, 4, 5, 4, 6])                            # rises with x, not on one line\nround(float(x.corr(y)), 3)                                # Pearson is the default",
+        "sees": "r is about 0.85: a clear upward linear link."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-15",
+        "topic": "vis-09",
+        "title": "Compute Pearson correlation between two columns",
+        "level": "basic",
+        "question": "Pearson correlation `r` measures the linear link between two numeric columns on `[-1, +1]`. Return the Pearson correlation between `customers['Grocery']` and `customers['Detergents_Paper']` as a float rounded to 3 decimal places (`Detergents_Paper` has 7 missing values, which `.corr()` skips automatically).",
+        "ordered": false,
+        "hints": [
+          "Call `.corr()` on one Series and pass the other Series as the argument.",
+          "Wrap the result in `round(float(...), 3)`.",
+          "round(float(customers['Grocery'].corr(customers['Detergents_Paper'])), 3)"
+        ],
+        "solution": "round(float(customers['Grocery'].corr(customers['Detergents_Paper'])), 3)",
+        "why": "`Grocery` and `Detergents_Paper` have `r = 0.929`, a very strong positive linear link. Pandas `.corr()` uses Pearson by default and skips rows where either value is missing."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-16",
+        "topic": "vis-09",
+        "title": "Interpret Pearson r = 0 on a curved pattern",
+        "level": "core",
+        "question": "Two numeric variables form a clear, symmetric U-shaped curve on a scatter plot, and their Pearson correlation is `r = 0.0`. What does `r = 0.0` tell you here?",
+        "ordered": false,
+        "choice": [
+          {
+            "text": "There is no linear trend, even though a strong curved link exists",
+            "right": true,
+            "why": "Pearson `r` measures only straight-line association. On a symmetric U-shape, the downward left half and upward right half cancel out to 0."
+          },
+          {
+            "text": "The two variables are independent and share no real pattern",
+            "right": false,
+            "why": "Zero Pearson correlation rules out a linear trend, not curved or non-linear relationships."
+          },
+          {
+            "text": "One of the variables must be constant with zero standard deviation",
+            "right": false,
+            "why": "A constant variable causes division by zero (`NaN`), not a valid U-shaped scatter plot with `r = 0`."
+          },
+          {
+            "text": "A few extreme outliers forced a positive linear trend down to zero",
+            "right": false,
+            "why": "Here the clean U-shape itself produces `r = 0` because positive and negative slopes cancel out."
+          }
+        ],
+        "hints": [
+          "Recall what kind of relationship Pearson `r` is built to detect.",
+          "On a symmetric U-shape, the falling side and rising side cancel out linearly.",
+          "There is no linear trend, even though a strong curved link exists."
+        ],
+        "solution": "",
+        "why": "Never read `r = 0` as 'no relationship' without checking a scatter plot. Pearson `r` only detects straight-line association."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-vis-ex12",
+        "topic": "vis-10",
+        "title": "A curve: Pearson and Spearman",
+        "code": "x = pd.Series([1, 2, 3, 4, 5, 6])                         # made-up values\ny = np.exp(x)                                             # always rising, but curved\npearson = x.corr(y)                                       # straight-line link\nspearman = x.rank().corr(y.rank())                        # Pearson of the ranks\nround(float(pearson), 3), round(float(spearman), 3)",
+        "sees": "Spearman is 1 because the order matches exactly. Pearson is lower because the points do not lie on a line."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-17",
+        "topic": "vis-10",
+        "title": "Compare Pearson and Spearman on Milk and Grocery",
+        "level": "core",
+        "question": "Spearman rank correlation (`rho`) is the Pearson correlation of the ranks (smallest value = 1, next = 2, and so on). It measures a monotonic link: one column goes up as the other goes up, not necessarily in a straight line. For `customers['Milk']` and `customers['Grocery']` (neither has missing values), return a Series indexed by `['pearson', 'spearman']` in that exact order, rounded to 3 decimal places. Get Spearman from `.rank()`: here `method='spearman'` works only after `import scipy`.",
+        "ordered": true,
+        "hints": [
+          "`.corr()` gives Pearson. Spearman is the same call on the ranks of both columns.",
+          "Build `pd.Series({'pearson': a.corr(b), 'spearman': a.rank().corr(b.rank())}).round(3)`.",
+          "a, b = customers['Milk'], customers['Grocery']\npd.Series({'pearson': a.corr(b), 'spearman': a.rank().corr(b.rank())}).round(3)"
+        ],
+        "solution": "a, b = customers['Milk'], customers['Grocery']\npd.Series({'pearson': a.corr(b), 'spearman': a.rank().corr(b.rank())}).round(3)",
+        "why": "Spearman (`0.772`) is only a little above Pearson (`0.729`), so both say the same: the two spends tend to rise together. A large gap between them would be a reason to look at a scatter plot for a curve or for outliers."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-vis-ex13",
+        "topic": "vis-12",
+        "title": "The two relative changes",
+        "code": "val_old, val_new = 100, 150                               # sales\nsize_old, size_new = 2.0, 5.0                             # bar heights in cm\ndata_effect = (val_new - val_old) / val_old               # change in the data\ngraphic_effect = (size_new - size_old) / size_old         # change in the picture\ndata_effect, graphic_effect",
+        "sees": "The data grew by 0.5 (50%) and the bar by 1.5 (150%): the picture overstates the change."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-18",
+        "topic": "vis-12",
+        "title": "Fix Tufte's Lie Factor calculation",
+        "level": "basic",
+        "question": "Tufte's Lie Factor is the relative change in graphic size divided by the relative change in data value: `((size_new - size_old) / size_old) / ((val_new - val_old) / val_old)`. A report bar chart shows quarterly spend rising from 4,000 to 6,000 while the bar height grows from 2.0 cm to 4.5 cm. Fix the formula so it returns the Lie Factor rounded to 2 decimal places.",
+        "ordered": false,
+        "start": "val_old, val_new = 4000, 6000\nsize_old, size_new = 2.0, 4.5\nround((size_new - size_old) / (val_new - val_old), 2)",
+        "hints": [
+          "The buggy code divides raw differences instead of relative percentage changes.",
+          "Divide `(size_new - size_old)` by `size_old`, and divide `(val_new - val_old)` by `val_old`.",
+          "val_old, val_new = 4000, 6000\nsize_old, size_new = 2.0, 4.5\nround(((size_new - size_old) / size_old) / ((val_new - val_old) / val_old), 2)"
+        ],
+        "solution": "val_old, val_new = 4000, 6000\nsize_old, size_new = 2.0, 4.5\nround(((size_new - size_old) / size_old) / ((val_new - val_old) / val_old), 2)",
+        "why": "The data rose by 50% (`0.50`) while the bar grew by 125% (`1.25`), giving a Lie Factor of `2.5` (far outside the acceptable `[0.95, 1.05]` range). Dividing raw differences mixes units (cm per monetary unit) and misses the distortion."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-vis-ex14",
+        "topic": "vis-13",
+        "title": "A first pass over a table",
+        "code": "customers.info()                                          # size, types and non-missing counts\ncustomers.groupby('Channel')[['Fresh', 'Grocery']].median()  # compare the two channels",
+        "sees": "`info()` shows text and number columns and where values are missing. The table below compares typical spend by channel."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-vis-19",
+        "topic": "vis-13",
+        "title": "Pick the right EDA workflow sequence",
+        "level": "basic",
+        "question": "Before cleaning or clustering a new customer table with both numeric and text columns, which Exploratory Data Analysis (EDA) workflow follows best practice?",
+        "ordered": false,
+        "choice": [
+          {
+            "text": "Audit shape, types, missingness, group stats, correlations, and plots",
+            "right": true,
+            "why": "Checking structure, types, and gaps first ensures your summaries, subgroup comparisons, and plots reflect real patterns rather than hidden data errors."
+          },
+          {
+            "text": "Drop text columns, scale numbers, and fit clusters before plotting",
+            "right": false,
+            "why": "Skipping categorical columns and missingness checks hides key segments and lets outliers or gaps corrupt scaling and clustering."
+          },
+          {
+            "text": "Run Shapiro-Wilk normality tests on every column before checking shape",
+            "right": false,
+            "why": "Formal normality tests are rarely needed in routine EDA, and they cannot run on text columns."
+          },
+          {
+            "text": "Compute a correlation matrix first and drop every row with any zero",
+            "right": false,
+            "why": "Zeros can be valid measurements, and running `.corr()` without inspecting dtypes and missingness skips essential data auditing."
+          }
+        ],
+        "hints": [
+          "Think about what you must inspect before transforming or modeling any table.",
+          "Start with structure and data types, then summaries, group splits, correlations, and visuals.",
+          "Audit shape, types, missingness, group stats, correlations, and plots."
+        ],
+        "solution": "",
+        "why": "A disciplined EDA pass catches text columns, missing placeholders, skew, and group differences before preprocessing or modeling."
+      }
+    ]
+  },
+  {
+    "chapter": "prep",
+    "title": "Preprocessing",
+    "blocks": [
+      {
+        "kind": "example",
+        "id": "dm-code-prep-ex9",
+        "topic": "prep-01",
+        "title": "A number that is only a label",
+        "code": "orders = pd.DataFrame({'store_id': [101, 205, 309], 'items': [3, 7, 2]})  # made-up table\norders['store_id'] = orders['store_id'].astype('category')  # an ID is a category, not a quantity\norders.describe()                                         # summaries of the numeric columns only",
+        "sees": "After the change `describe()` summarizes `items` and leaves `store_id` out."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-16",
+        "topic": "prep-01",
+        "title": "Classify a numeric-looking postal code",
+        "level": "basic",
+        "question": "A wholesale orders table adds a 5-digit `Postal_Code` column stored as integers such as `10500` and `40001`. How should you classify this attribute before modeling?",
+        "ordered": false,
+        "choice": [
+          {
+            "text": "Categorical (Nominal): digits act only as location labels",
+            "right": true,
+            "why": "Postal codes identify areas without numeric magnitude, so averaging or scaling them as numbers is meaningless."
+          },
+          {
+            "text": "Numeric (Continuous): it can take values across a wide range",
+            "right": false,
+            "why": "Even though pandas reads it as an integer, a postal code is not a continuous measurement."
+          },
+          {
+            "text": "Numeric (Discrete): it is stored as whole integers without decimals",
+            "right": false,
+            "why": "Discrete numeric attributes count quantities (such as number of orders), whereas postal codes are identifiers."
+          },
+          {
+            "text": "Categorical (Ordinal): higher codes always mean farther from Lisbon",
+            "right": false,
+            "why": "Postal codes are administrative labels, not a true ordered ranking of distance or size."
+          }
+        ],
+        "hints": [
+          "Ask whether taking the average of two postal codes makes sense.",
+          "Numbers used purely as IDs or codes are Nominal categories, not numeric quantities.",
+          "Categorical (Nominal): digits act only as location labels."
+        ],
+        "solution": "",
+        "why": "Numeric storage does not make a column mathematically numeric. Treating IDs, zip codes, or flags as continuous features injects fake arithmetic into models."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-prep-ex10",
+        "topic": "prep-02",
+        "title": "Look for garbage before modelling",
+        "code": "customers.isna().sum()                                    # empty cells per column\nint(customers.duplicated().sum())                         # fully repeated rows",
+        "sees": "The last line counts the repeated rows. Gaps and repeats are two things to clean before any model."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-17",
+        "topic": "prep-02",
+        "title": "Understand GIGO and project time split",
+        "level": "basic",
+        "question": "In data mining, Garbage In, Garbage Out (GIGO) explains why raw data must be cleaned before modeling. In a typical project, where does the largest share of time go?",
+        "ordered": false,
+        "choice": [
+          {
+            "text": "Cleaning and organizing raw data (~60% of project time)",
+            "right": true,
+            "why": "Real datasets contain gaps, noise, duplicates, and inconsistencies, so preparing clean inputs takes about 60% of a data scientist's time."
+          },
+          {
+            "text": "Refining and tuning model algorithms (~60% of project time)",
+            "right": false,
+            "why": "Algorithm refinement typically takes only about 4% of project time; tuning cannot rescue dirty input data."
+          },
+          {
+            "text": "Building final training sets (~60% of project time)",
+            "right": false,
+            "why": "Building training sets is only about 3% of typical time compared with cleaning and organizing raw records."
+          },
+          {
+            "text": "Mining patterns with finished models (~60% of project time)",
+            "right": false,
+            "why": "Mining patterns for insights takes roughly 9% of project time, far less than data preparation."
+          }
+        ],
+        "hints": [
+          "Think about the GIGO principle: clean inputs matter more than endless model tuning.",
+          "Algorithm tuning is only about 4%, while data cleaning and organizing dominates the schedule.",
+          "Cleaning and organizing raw data (~60% of project time)."
+        ],
+        "solution": "",
+        "why": "Most of a real analytics project (about 60%) goes into cleaning and organizing raw data, because no algorithm can compensate for noisy, incomplete, or inconsistent inputs."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-prep-ex11",
+        "topic": "prep-04",
+        "title": "Do the gaps follow another column?",
+        "code": "gap = customers['Detergents_Paper'].isna()                # True where the value is missing\ngap.groupby(customers['Channel']).mean().round(3)         # share of gaps in each channel",
+        "sees": "The share of missing values by channel. A large difference would speak against pure chance (MCAR). It cannot show MNAR, because the missing amounts are unknown."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-18",
+        "topic": "prep-04",
+        "title": "Identify the missing data mechanism",
+        "level": "basic",
+        "question": "In `customers`, `Channel` (`Horeca`, meaning hotels, restaurants and cafes, or `Retail`) is recorded for every row, while `Frozen` has 6 missing entries. Suppose those gaps happen mostly for `Horeca` buyers because their order form leaves the frozen box optional, however much frozen food they buy. Which mechanism explains why the values are missing?",
+        "ordered": false,
+        "choice": [
+          {
+            "text": "MAR (Missing At Random)",
+            "right": true,
+            "why": "Missingness in `Frozen` depends on another observed column (`Channel`), not on the unobserved `Frozen` amount itself."
+          },
+          {
+            "text": "MCAR (Missing Completely At Random)",
+            "right": false,
+            "why": "Under MCAR, the chance of a gap is completely unrelated to every column, including `Channel`."
+          },
+          {
+            "text": "MNAR (Missing Not At Random)",
+            "right": false,
+            "why": "Under MNAR, the chance of a gap depends on the missing `Frozen` value itself (for example, only huge frozen orders going unrecorded)."
+          }
+        ],
+        "hints": [
+          "Ask what drives the probability that `Frozen` is missing in this scenario.",
+          "It is linked to `Channel`, which is fully observed in the table.",
+          "MAR (Missing At Random)."
+        ],
+        "solution": "",
+        "why": "Students often confuse MAR with MCAR. MAR means missingness is predictable from other observed columns (`Channel`), whereas MCAR means pure chance unrelated to any variable."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-19",
+        "topic": "prep-04",
+        "title": "Judge when dropping missing rows is unbiased",
+        "level": "core",
+        "question": "Suppose `Detergents_Paper` in `customers` is missing mainly when the amount itself is very small: buyers with tiny paper orders do not bother to report that line. You run listwise deletion (drop every row with a gap). What happens to the average paper spend?",
+        "ordered": false,
+        "choice": [
+          {
+            "text": "It comes out too high, because the gaps are MNAR",
+            "right": true,
+            "why": "The gap depends on the missing value itself (MNAR, Missing Not At Random). Dropping these rows removes small spenders, so the average of what is left is too high."
+          },
+          {
+            "text": "It stays unbiased, because only 7 values are missing",
+            "right": false,
+            "why": "A few MNAR gaps still cut off one end of the distribution. Listwise deletion is unbiased only under MCAR (Missing Completely At Random)."
+          },
+          {
+            "text": "It stays unbiased, because the gaps are MAR",
+            "right": false,
+            "why": "The gap depends on the missing value itself, not on another recorded column, so this is not MAR. Listwise deletion is not guaranteed unbiased under MAR either."
+          },
+          {
+            "text": "It comes out too low, because the gaps are MCAR",
+            "right": false,
+            "why": "MCAR gaps are pure chance and would not push the average either way. Here small amounts go missing, so the rest averages higher."
+          }
+        ],
+        "hints": [
+          "First name the mechanism: does the chance of a gap depend on the missing amount itself?",
+          "If mostly small amounts disappear, think about what happens to the average of the rest.",
+          "It comes out too high, because the gaps are MNAR."
+        ],
+        "solution": "",
+        "why": "Listwise deletion is unbiased only under MCAR. With MNAR gaps it distorts the distribution, so analysts often add a 0/1 column that marks the gap, or ask someone who knows the data."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-prep-ex12",
+        "topic": "prep-06",
+        "title": "Unify two names of one country",
+        "code": "country = pd.Series(['US', 'USA', 'France', 'US'])        # made-up labels\ncountry.replace({'USA': 'US'}).value_counts()             # one name for one country",
+        "sees": "`US` 3 and `France` 1 instead of three separate labels."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-20",
+        "topic": "prep-06",
+        "title": "Tell an incoherency from a misclassification",
+        "level": "basic",
+        "question": "In a customer table every order needs an open account. No cell is missing, yet one row shows `Account_Opened = 2025` with `First_Order_Year = 2019`, and the `Region` column mixes `'Lisbon'`, `'lisbon'` and `'LISBON'`. How do you classify these two issues?",
+        "ordered": false,
+        "choice": [
+          {
+            "text": "Year conflict is an incoherency; casing mix is a misclassification",
+            "right": true,
+            "why": "An incoherency is a logical contradiction across columns, while a misclassification is an inconsistent category label or granularity."
+          },
+          {
+            "text": "Year conflict is a misclassification; casing mix is an incoherency",
+            "right": false,
+            "why": "This swaps the two terms: cross-column logic errors are incoherencies, and duplicate label spellings are misclassifications."
+          },
+          {
+            "text": "Both issues are misclassifications because no cells are NaN",
+            "right": false,
+            "why": "Complete, non-missing rows can still contain cross-column logical contradictions (incoherencies)."
+          },
+          {
+            "text": "Both issues are incoherencies because they involve text and numbers",
+            "right": false,
+            "why": "Inconsistent spellings of one category inside a single column are a misclassification, not a cross-column contradiction."
+          }
+        ],
+        "hints": [
+          "Match each issue to its scope: contradiction across two columns vs inconsistent labels in one column.",
+          "Cross-field logic conflicts are incoherencies; unmerged label variants are misclassifications.",
+          "Year conflict is an incoherency; casing mix is a misclassification."
+        ],
+        "solution": "",
+        "why": "Separating incoherencies from misclassifications tells you how to fix them: enforce cross-column rules for incoherencies, and standardize category labels before encoding for misclassifications."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-21",
+        "topic": "prep-06",
+        "title": "Fix inconsistent category labels before counting",
+        "level": "core",
+        "question": "`regions` is a small raw list (not from `customers`) that spells the same cities with different capitals and extra spaces. Fix the cell so the labels are trimmed and written in title case (first letter capital: `Lisbon`, `Oporto`, `Other`), and return `value_counts()`, largest count first.",
+        "ordered": true,
+        "start": "regions = pd.Series(['Lisbon', ' lisbon ', 'LISBON', 'Oporto', 'oporto', 'Other'])\nregions.str.strip().value_counts()",
+        "hints": [
+          "`.str.strip()` removes spaces, but `'Lisbon'`, `'lisbon'`, and `'LISBON'` still remain separate categories.",
+          "Chain `.str.title()` after `.str.strip()` before calling `.value_counts()`.",
+          "regions = pd.Series(['Lisbon', ' lisbon ', 'LISBON', 'Oporto', 'oporto', 'Other'])\nregions.str.strip().str.title().value_counts()"
+        ],
+        "solution": "regions = pd.Series(['Lisbon', ' lisbon ', 'LISBON', 'Oporto', 'oporto', 'Other'])\nregions.str.strip().str.title().value_counts()",
+        "why": "Without `.str.title()` six different labels survive, and each would later get its own dummy column (a 0/1 column per category). Unifying the spelling leaves 3 categories: `Lisbon` 3, `Oporto` 2, `Other` 1."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-prep-ex13",
+        "topic": "prep-09",
+        "title": "A square root shortens the right tail",
+        "code": "x = pd.Series([1, 16, 36, 100, 400])                      # made-up values, long right tail\npd.Series({'raw': x.skew(), 'sqrt': np.sqrt(x).skew()}).round(2)  # skewness before and after",
+        "sees": "The skewness is smaller after the square root."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-22",
+        "topic": "prep-09",
+        "title": "Pick a power transform for right-skewed spend",
+        "level": "basic",
+        "question": "Tukey's Ladder of Powers applies `x^p` to make a lopsided distribution more symmetric. `customers['Milk']` is strictly positive and strongly right-skewed: it has a long tail of large values (skewness 4.06). Which direction on the ladder reduces this right skew?",
+        "ordered": false,
+        "choice": [
+          {
+            "text": "Use p < 1, such as sqrt(x) or log(x), to compress the right tail",
+            "right": true,
+            "why": "Powers below 1, with `log(x)` standing at p = 0, pull large values closer to the rest and shorten the right tail."
+          },
+          {
+            "text": "Use p > 1, such as x^2 or x^3, to compress the right tail",
+            "right": false,
+            "why": "Powers above 1 stretch large values further right and are meant for left-skewed (negative skew) data."
+          },
+          {
+            "text": "Use 1/x without a minus sign to preserve the original rank order",
+            "right": false,
+            "why": "Dropping the minus sign on negative powers reverses rank order; the ladder uses `-1/x` so larger values stay larger."
+          },
+          {
+            "text": "Subtract the mean and divide by std to remove skewness completely",
+            "right": false,
+            "why": "Z-score standardization rescales a column linearly and does not change its skewness."
+          }
+        ],
+        "hints": [
+          "Recall the Ladder of Powers rule for positive (right) skewness vs negative (left) skewness.",
+          "Going down the ladder (`p < 1`: square root, cube root, log) pulls in a long right tail.",
+          "Use p < 1, such as sqrt(x) or log(x), to compress the right tail."
+        ],
+        "solution": "",
+        "why": "Right-skewed data moves down the Ladder of Powers (`p < 1`), while left-skewed data moves up (`p > 1`). Linear scaling never fixes skewness."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-23",
+        "topic": "prep-09",
+        "title": "Measure skew before and after log transform",
+        "level": "core",
+        "question": "Skewness measures how lopsided a column is (0 is symmetric, positive means a long right tail). Apply the natural logarithm (`np.log`) to `customers['Milk']` (all values are positive, none missing). Return a Series indexed by `['raw_skew', 'log_skew']` in that exact order, rounded to 2 decimal places.",
+        "ordered": true,
+        "hints": [
+          "Compute `s.skew()` on `customers['Milk']` and `np.log(s).skew()` on the transformed column.",
+          "Place both values into `pd.Series({'raw_skew': ..., 'log_skew': ...}).round(2)`.",
+          "s = customers['Milk']\npd.Series({'raw_skew': s.skew(), 'log_skew': np.log(s).skew()}).round(2)"
+        ],
+        "solution": "s = customers['Milk']\npd.Series({'raw_skew': s.skew(), 'log_skew': np.log(s).skew()}).round(2)",
+        "why": "Taking `np.log` cuts the skewness of `Milk` from `4.06` down to `-0.22` (nearly symmetric), showing how a single ladder step tames heavy right tails."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-prep-ex14",
+        "topic": "prep-10",
+        "title": "A ratio as a new feature",
+        "code": "share = customers['Fresh'] / (customers['Fresh'] + customers['Frozen'])  # part of the two that is fresh\nshare.describe().round(3)                                 # gaps in Frozen stay gaps",
+        "sees": "A value between 0 and 1 for each customer with both columns, whatever the size of the customer."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-24",
+        "topic": "prep-10",
+        "title": "Engineer a dairy share ratio feature",
+        "level": "basic",
+        "question": "Feature engineering builds domain ratios that capture behavior better than raw totals. Compute each customer's dairy share as `customers['Milk'] / (customers['Milk'] + customers['Grocery'])` (neither column has missing values and the sum is always positive). Return the mean share as a float rounded to 3 decimal places.",
+        "ordered": false,
+        "hints": [
+          "Divide `customers['Milk']` by `(customers['Milk'] + customers['Grocery'])`.",
+          "Take `.mean()` of the resulting ratio Series and round to 3 decimals.",
+          "share = customers['Milk'] / (customers['Milk'] + customers['Grocery'])\nround(float(share.mean()), 3)"
+        ],
+        "solution": "share = customers['Milk'] / (customers['Milk'] + customers['Grocery'])\nround(float(share.mean()), 3)",
+        "why": "On average, `Milk` makes up `0.425` (42.5%) of combined `Milk` and `Grocery` spend. Ratios normalize for overall customer size, though you should always check that the denominator cannot be zero."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-prep-ex15",
+        "topic": "prep-12",
+        "title": "Equal width and equal frequency",
+        "code": "s = pd.Series([1, 2, 3, 4, 10, 30])                       # made-up values\nwidth = pd.cut(s, bins=3).value_counts().sort_index()     # three spans of equal width\nfreq = pd.qcut(s, q=3).value_counts().sort_index()        # three groups of equal size\nwidth.tolist(), freq.tolist()",
+        "sees": "Equal width gives counts 5, 0, 1. Equal frequency gives 2, 2, 2."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-25",
+        "topic": "prep-12",
+        "title": "Fix equal-frequency binning on Frozen",
+        "level": "basic",
+        "question": "Equal-frequency binning splits a numeric column into `k` groups (bins) with about the same number of rows, `n / k` each. The cell should cut `customers['Frozen'].dropna()` (`Frozen` has 6 missing values) into 4 such bins labelled `Q1` to `Q4` and return the count of each bin in label order, but the bins come out very uneven. Fix it.",
+        "ordered": true,
+        "start": "s = customers['Frozen'].dropna()\npd.cut(s, bins=4, labels=['Q1', 'Q2', 'Q3', 'Q4']).value_counts().sort_index()",
+        "hints": [
+          "`pd.cut` creates equal-width intervals, which leaves skewed upper bins nearly empty.",
+          "Switch to `pd.qcut(s, q=4, labels=['Q1', 'Q2', 'Q3', 'Q4'])` for equal-frequency bins.",
+          "s = customers['Frozen'].dropna()\npd.qcut(s, q=4, labels=['Q1', 'Q2', 'Q3', 'Q4']).value_counts().sort_index()"
+        ],
+        "solution": "s = customers['Frozen'].dropna()\npd.qcut(s, q=4, labels=['Q1', 'Q2', 'Q3', 'Q4']).value_counts().sort_index()",
+        "why": "On 436 non-missing `Frozen` values, `pd.qcut` puts exactly `436 / 4 = 109` customers in every bin, whereas `pd.cut` packs 426 customers into `Q1` and leaves only 1 in `Q4`."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-26",
+        "topic": "prep-12",
+        "title": "See what one extreme value does to equal widths",
+        "level": "core",
+        "question": "Equal-width binning gives every bin the same span, `(max - min) / k`. For `customers['Frozen'].dropna()` (6 values are missing) and `k = 4`, return a Series indexed by `['width', 'first_bin']`: the span of one bin, and the number of customers whose value is at most `min + width`.",
+        "ordered": true,
+        "hints": [
+          "Drop the missing values first, then take `s.max()` and `s.min()`.",
+          "A boolean mask such as `s <= s.min() + width` can be counted with `.sum()`.",
+          "s = customers['Frozen'].dropna()\nwidth = (s.max() - s.min()) / 4\npd.Series({'width': width, 'first_bin': (s <= s.min() + width).sum()})"
+        ],
+        "solution": "s = customers['Frozen'].dropna()\nwidth = (s.max() - s.min()) / 4\npd.Series({'width': width, 'first_bin': (s <= s.min() + width).sum()})",
+        "why": "One very large buyer (`60,869`) stretches the range, so each bin is `15,211` wide and 426 of the 436 customers fall into the first one. The bins are equal in width and very unequal in size."
+      },
+      {
+        "kind": "example",
+        "id": "dm-code-prep-ex16",
+        "topic": "prep-13",
+        "title": "Merge rare labels into a group",
+        "code": "city = pd.Series(['Porto', 'Braga', 'Faro', 'Porto', 'Evora'])  # made-up labels\ncity.replace({'Braga': 'Rest', 'Faro': 'Rest', 'Evora': 'Rest'}).value_counts()",
+        "sees": "`Rest` 3 and `Porto` 2: two groups instead of four labels."
+      },
+      {
+        "kind": "task",
+        "id": "dm-code-prep-27",
+        "topic": "prep-13",
+        "title": "Reclassify Region into two broader groups",
+        "level": "core",
+        "question": "Reclassification merges categories into broader groups, which means fewer dummy (0/1) columns later. Suppose the analysis only asks whether a customer is in a big city. In `customers['Region']`, replace `'?'` with `np.nan`, drop the missing values, map both `'Lisbon'` and `'Oporto'` to `'Major_City'` (keep `'Other'`), and return the counts with `value_counts()`.",
+        "ordered": true,
+        "hints": [
+          "Clean `Region` first with `.replace('?', np.nan).dropna()`.",
+          "Map `'Lisbon'` and `'Oporto'` to `'Major_City'` using `.replace({'Lisbon': 'Major_City', 'Oporto': 'Major_City'})`, then call `.value_counts()`.",
+          "reg = customers['Region'].replace('?', np.nan).dropna()\nreg.replace({'Lisbon': 'Major_City', 'Oporto': 'Major_City'}).value_counts()"
+        ],
+        "solution": "reg = customers['Region'].replace('?', np.nan).dropna()\nreg.replace({'Lisbon': 'Major_City', 'Oporto': 'Major_City'}).value_counts()",
+        "why": "`Lisbon` (76) and `Oporto` (47) become `Major_City` (123) against `Other` (311): 1 dummy column instead of 2. Both cities have enough rows, so this is a choice made for the question, not a must: keep them apart if they behave differently."
+      }
+    ]
+  }
+]

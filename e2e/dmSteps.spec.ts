@@ -104,11 +104,11 @@ test('the ten topics added by the second bank pass have questions in every level
   const expectNoErrors = watchErrors(page)
   await page.setViewportSize({ width: 1366, height: 768 })
   for (const id of ['intro-06', 'intro-08', 'intro-09', 'vis-07', 'rfm-04', 'clust-05', 'clust-06', 'clust-09', 'eval-04', 'sup-02']) {
-    await page.goto(`/#course=dm&topic=${id}`)
+    await page.goto(`/#course=dm&topic=${id}&q=1`) // a topic with Code tasks would open on one
     await expect(page.getByTestId('step-title')).toContainText(/\d \/ 5$/)
     await expect(page.getByTestId('course-question')).toHaveCount(1)
     await expect(page.getByTestId('course-noquestions')).toHaveCount(0)
-    await expect(page.locator('.ps-chip .ps-mark[data-level]')).toHaveCount(5)
+    await expect(page.locator('.ps-chip:not([data-task^="dm-code-"]) .ps-mark[data-level]')).toHaveCount(5)
   }
   // all five questions of clust-05 (calc with a table, true/false, multiple choice) open one by one and can be checked
   for (let n = 1; n <= 5; n++) {
