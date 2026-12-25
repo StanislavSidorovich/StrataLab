@@ -583,3 +583,8 @@
   .tp-grip { display: none; }
   .tp-root:has(.tp-panel) { padding-bottom: 52vh; }
 }
+
+/* stage 1: the words of the task and the rule in four lines, side by side, neither wider than a line that reads */
+.tp-rule1 { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 32px; }
+.tp-rule1 > * { flex: 1 1 340px; max-width: 66ch; min-width: 0; margin: 0; }
+.tp-rule1 > blockquote { border-left: 3px solid var(--line); padding-left: 12px; }

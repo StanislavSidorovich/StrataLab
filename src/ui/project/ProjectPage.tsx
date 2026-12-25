@@ -406,6 +406,17 @@ type Checked =
   | { status: 'stopped' }
   | { status: 'done'; results: CaseResult[]; earlier: CaseResult[]; code: string; ok: boolean }
 
+/** The rule in four lines. Their names follow the language of the lines, as on the time line. */
+function Brief({ brief }: { brief: NonNullable<StepLesson['brief']> }) {
+  const lang = langOf(brief.task)
+  const names = lang === 'ru' ? ['Задача', 'Без триггера', 'Что требуется', 'Как решаем'] : ['The task', 'Without the trigger', 'What is asked', 'How we solve it']
+  return (
+    <dl className="tp-brief" lang={lang} data-testid="project-brief">
+      {[brief.task, brief.wrong, brief.need, brief.how].map((v, i) => <div key={names[i]}><dt>{names[i]}</dt><dd><Words text={v} /></dd></div>)}
+    </dl>
+  )
+}
+
 function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const open = useOpen()
   const { useProject } = open
@@ -458,10 +469,12 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
       <Work step={step} lesson={lesson} day={day} onCheck={() => setStage(6)} onVerdict={setVerdict}
         before={
           <section className="mk-card tp-rulecard" data-stage={1} tabIndex={-1}>
-            <Fold n={1} folded={folded(1)} onToggle={() => toggle(1)} summary={<span lang={langOf(step.rule)}>{plainText(step.rule)}</span>}>
+            <Fold n={1} folded={folded(1)} onToggle={() => toggle(1)} summary={<span lang={langOf(lesson.brief?.task ?? step.rule)}>{plainText(lesson.brief?.task ?? step.rule)}</span>}>
               <h3 className="mk-h3">Rule</h3>
-              <p className="tp-rule"><Words text={step.rule} /></p>
-              {lesson.simple && <p data-testid="project-simple"><b>In simple words.</b> <Words text={lesson.simple} /></p>}
+              <div className="tp-rule1">
+                <blockquote className="tp-rule" data-testid="project-rule"><Words text={step.rule} /></blockquote>
+                {lesson.brief ? <Brief brief={lesson.brief} /> : lesson.simple && <p data-testid="project-simple"><b>In simple words.</b> <Words text={lesson.simple} /></p>}
+              </div>
             </Fold>
             <div className="tp-place" data-stage={2} tabIndex={-1}>
               <Fold n={2} folded={folded(2)} onToggle={() => toggle(2)} summary={tableNames.join(', ')}>
@@ -1155,7 +1168,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
         <>
           <p className="tp-rule"><Words text={step.rule} /></p>
           {lesson.simple && <p><b>In simple words.</b> <Words text={lesson.simple} /></p>}
-          {lesson.brief && <dl className="tp-brief">{([['The task', lesson.brief.task], ['Without the trigger', lesson.brief.wrong], ['What is asked', lesson.brief.need], ['How we solve it', lesson.brief.how]] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Words text={v} /></dd></div>)}</dl>}
+          {lesson.brief && <Brief brief={lesson.brief} />}
         </>
       )}
       recipes={(
