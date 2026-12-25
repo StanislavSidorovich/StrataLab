@@ -218,6 +218,7 @@ function Project({ asked }: { asked: string | null }) {
   const progress = useProject((s) => s.progress)
   const saved = useProject((s) => s.saved)
   const memoryOnly = useProjectFile((s) => s.memoryOnly)
+  const opened = useProjectFile((s) => s.opened)
   const root = useRef<HTMLDivElement>(null)
   // on a wide window the project's header scrolls away, so the two choices of reading go up into Lab's bar, which stays
   const wideHead = useWide()
@@ -248,7 +249,7 @@ function Project({ asked }: { asked: string | null }) {
       </header>
       <div className="mk-wrap tp-wrap">
         <FileErrors />
-        {route === 'file' && <p className="mk-muted" data-testid="project-private">Opened from your file. It is read and kept in this browser; nothing is uploaded.</p>}
+        {route === 'file' && <p className="mk-muted" data-testid="project-private">Opened from your file{opened && <> on <span data-testid="project-opened">{opened}</span></>}. It is read and kept in this browser; nothing is uploaded. If the file has changed since, open it again: this page shows the copy it kept.</p>}
         {route === 'file' && memoryOnly && <p className="mk-warn" data-testid="project-memory">This browser could not keep the file{memoryOnly === 'full' ? ': there is not enough room left in its storage for this site. It stays open until you close the page' : ''}: after a reload, open it again.</p>}
         {!saved && <p className="mk-warn" data-testid="project-unsaved">This browser does not keep data for this site. Your work is lost when you close the page: use Download .sql first.</p>}
         <nav aria-label="Steps of the project">

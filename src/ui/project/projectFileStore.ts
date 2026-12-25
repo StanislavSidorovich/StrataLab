@@ -1,7 +1,7 @@
 // The project file the user opened (`#project=file`): its text in localStorage, so a reload keeps it; without storage it stays in
 // memory until the page is closed. Read and checked by src/core/projectFile.ts. Nothing is sent anywhere.
 import { create } from 'zustand'
-import { PROJECT_FILE_KEY, projectTooLarge, readProjectFile, type ProjectBundle } from '../../core/projectFile'
+import { openedWhen, PROJECT_FILE_KEY, projectTooLarge, readProjectFile, type ProjectBundle } from '../../core/projectFile'
 
 interface FileState {
   bundle: ProjectBundle | null
@@ -11,6 +11,18 @@ interface FileState {
   errors: string[]
   /** the file is not kept: `full` when the browser's storage has no room for it */
   memoryOnly: false | 'full' | 'none'
+  /** when the file in use was picked: the browser keeps a copy, and the file on the disk may have changed since */
+  opened: string
+}
+
+const OPENED_KEY = 'stratalab.project-file-opened.v1'
+
+function keptOpened(): string {
+  try {
+    return openedWhen(localStorage.getItem(OPENED_KEY))
+  } catch {
+    return ''
+  }
 }
 
 function kept(): ProjectBundle | null {
@@ -23,7 +35,7 @@ function kept(): ProjectBundle | null {
   }
 }
 
-export const useProjectFile = create<FileState>(() => ({ bundle: kept(), revision: 0, errors: [], memoryOnly: false }))
+export const useProjectFile = create<FileState>(() => ({ bundle: kept(), revision: 0, errors: [], memoryOnly: false, opened: keptOpened() }))
 
 /** Opens a picked or dropped file; true when it did. A file with problems leaves the open project as it is. */
 export async function openProjectFile(file: File): Promise<boolean> {
@@ -49,7 +61,13 @@ export async function openProjectFile(file: File): Promise<boolean> {
       /* no storage at all */
     }
   }
-  useProjectFile.setState((s) => ({ bundle: read.bundle, errors: [], memoryOnly, revision: s.revision + 1 }))
+  const now = Date.now()
+  try {
+    localStorage.setItem(OPENED_KEY, String(now))
+  } catch {
+    /* said for this page only */
+  }
+  useProjectFile.setState((s) => ({ bundle: read.bundle, errors: [], memoryOnly, opened: openedWhen(now), revision: s.revision + 1 }))
   return true
 }
 
@@ -57,6 +75,7 @@ export async function openProjectFile(file: File): Promise<boolean> {
 export function forgetProjectFile() {
   try {
     localStorage.removeItem(PROJECT_FILE_KEY)
+    localStorage.removeItem(OPENED_KEY)
   } catch {
     /* no storage */
   }

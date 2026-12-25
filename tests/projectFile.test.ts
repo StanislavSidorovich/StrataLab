@@ -1,7 +1,7 @@
 // "Open project file…" (src/core/projectFile.ts): what is refused and how it is said, a file that round-trips, where its progress
 // is kept, and the invented project run on the interpreter (a table other than `rentals`, a script step, a refused statement).
 import { beforeAll, describe, expect, it } from 'vitest'
-import { fileProgressKey, PROJECT_MAX_BYTES, readProjectFile } from '../src/core/projectFile'
+import { openedWhen, fileProgressKey, PROJECT_MAX_BYTES, readProjectFile } from '../src/core/projectFile'
 import { projectFile, projectFromHash, readProgress } from '../src/core/triggerProject'
 import type { ProjectDb } from '../src/db/projectRun'
 import { PROJECT_KEY } from '../src/ui/project/projectStore'
@@ -87,5 +87,12 @@ describe('the invented project on the interpreter', { timeout: 60_000 }, () => {
     const out = projectFile(project, { 'loan-1': { passed: { code: TINY_TRIGGER, from: 'own' } }, 'docks-2': { passed: { code: TINY_SCRIPT, from: 'own' } } })
     expect(out).toContain('USE bike_stand;')
     expect(out).toContain('docks_rules')
+  })
+})
+
+describe('openedWhen', () => {
+  it('says the day and the minute, and nothing for what is not a time', () => {
+    expect(openedWhen(String(new Date(2026, 11, 25, 9, 5).getTime()))).toBe('25 Dec 2026, 09:05')
+    expect([openedWhen(null), openedWhen(''), openedWhen('soon'), openedWhen(-1), openedWhen(1e20)]).toEqual(['', '', '', '', ''])
   })
 })

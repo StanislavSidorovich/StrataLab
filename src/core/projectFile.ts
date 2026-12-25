@@ -226,3 +226,10 @@ export function readProjectFile(source: string): ProjectRead {
   if (errors.length > MAX_ERRORS) errors.splice(MAX_ERRORS, errors.length, `…and ${errors.length - MAX_ERRORS} more.`)
   return no(...errors)
 }
+
+/** When the kept file was opened, for the line on the page: "25 Dec 2026, 12:15" in the browser's time. Empty when nothing sensible was kept. */
+export function openedWhen(at: unknown): string {
+  const ms = Number(at)
+  if (!at || !Number.isFinite(ms) || ms <= 0 || Number.isNaN(new Date(ms).getTime())) return ''
+  return new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
