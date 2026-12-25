@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readProjectFile } from '../src/core/projectFile'
-import { clock, markAt, minutesOf, percent, scaleOf, splitSetup, timelineQueries, timelineRows } from '../src/core/projectTimeline'
+import { missingEnd, clock, markAt, minutesOf, percent, scaleOf, splitSetup, timelineQueries, timelineRows } from '../src/core/projectTimeline'
 import type { StepTimeline } from '../src/data/triggerProject/types'
 import { tinyProject } from './helpers/tinyProject'
 
@@ -77,5 +77,17 @@ describe('the new fields of a project file', () => {
     const got = read(f)
     expect(got.ok).toBe(false)
     if (!got.ok) expect(got.errors.join()).toMatch(/situation.*tries.*timeline|timeline/)
+  })
+})
+
+describe('a row without an end', () => {
+  const row = { start: 600, end: null, status: 'Open' }
+  it('is still going or lost by its status, and unknown without one', () => {
+    expect(missingEnd(row, 'Open')).toBe('going')
+    expect(missingEnd({ ...row, status: 'Done' }, 'Open')).toBe('lost')
+    expect(missingEnd({ ...row, status: null }, 'Open')).toBeNull()
+    expect(missingEnd(row, undefined)).toBeNull()
+    expect(missingEnd({ ...row, end: 660 }, 'Open')).toBeNull()
+    expect(missingEnd({ ...row, start: null }, 'Open')).toBeNull()
   })
 })

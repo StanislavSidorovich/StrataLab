@@ -3,7 +3,7 @@
 // "in the database / tried / asked / result" of a case. The page's words follow the language of the texts around them.
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
-import { clock, markAt, minutesOf, percent, scaleOf, timelineQueries, timelineRows, type Scale, type TimeRow } from '../../core/projectTimeline'
+import { clock, markAt, minutesOf, missingEnd, percent, scaleOf, timelineQueries, timelineRows, type Scale, type TimeRow } from '../../core/projectTimeline'
 import { langOf } from '../../core/projectTranslation'
 import type { Moment, ProjectStep, Situation, TriggerProject } from '../../data/triggerProject/types'
 import { useDataPanel } from './panelStore'
@@ -13,11 +13,11 @@ import { Words } from './Words'
 const SAY = {
   en: {
     have: 'Already in the database', tries: 'We try to write', rule: 'The rule asks', result: 'Result', saved: 'saved', not: 'not saved', breaks: 'breaks the rule',
-    noStart: 'start not recorded', noEnd: 'end not recorded', going: 'still going on', planned: 'planned', missing: 'there is no such row', tried: 'tried', show: 'Show the time line',
+    noStart: 'start not recorded', noEnd: 'end not recorded', lost: 'finished, end not recorded', going: 'still going on', planned: 'planned', missing: 'there is no such row', tried: 'tried', show: 'Show the time line',
   },
   ru: {
     have: 'Уже в базе', tries: 'Пытаемся записать', rule: 'Правило требует', result: 'Итог', saved: 'запишется', not: 'не запишется', breaks: 'нарушает правило',
-    noStart: 'начало не записано', noEnd: 'конец не записан', going: 'идёт', planned: 'по плану', missing: 'такой строки нет', tried: 'пытаемся записать', show: 'Показать шкалу времени',
+    noStart: 'начало не записано', noEnd: 'конец не записан', lost: 'закончен, конец не записан', going: 'идёт', planned: 'по плану', missing: 'такой строки нет', tried: 'пытаемся записать', show: 'Показать шкалу времени',
   },
 }
 const sayFor = (step: ProjectStep) => SAY[langOf(step.title) ?? 'en']
@@ -86,11 +86,11 @@ const tones = (rows: readonly TimeRow[]) => new Map([...new Set(rows.map((r) => 
 
 function noteOf(step: ProjectStep, r: TimeRow): string {
   const say = sayFor(step)
-  const open = step.timeline!.open
+  const missing = missingEnd(r, step.timeline!.open)
   let when: string
   if (r.start === null) when = `${say.noStart}${r.plan === null ? '' : ` · ${say.planned} ${clock(r.plan)}`}`
   else if (r.end !== null) when = `${clock(r.start)}–${clock(r.end)}`
-  else when = `${clock(r.start)}, ${r.status !== null && r.status === open ? say.going : say.noEnd}`
+  else when = `${clock(r.start)}, ${missing === 'going' ? say.going : missing === 'lost' ? say.lost : say.noEnd}`
   return [when, ...r.marks.map((m) => `${m.label} ${clock(m.t)}`)].join(' · ')
 }
 
@@ -110,8 +110,11 @@ function Track({ step, scale, row, tone, tried }: { step: ProjectStep; scale: Sc
     if (from === null) return null
     const left = percent(scale, from)
     const end = row.start === null ? null : row.end
-    return <span className="tp-tl-bar" data-tone={tone} data-plan={row.start === null || undefined} data-open={(row.start !== null && end === null) || undefined}
-      style={{ left: `${left}%`, width: `${(end === null ? (row.start === null ? percent(scale, from + 30) : 100) : percent(scale, end)) - left}%` }} />
+    // an end nobody wrote: a short bar torn off, unlike one that runs on to the right
+    const lost = missingEnd(row, step.timeline!.open) === 'lost'
+    const to = end !== null ? percent(scale, end) : row.start === null ? percent(scale, from + 30) : lost ? percent(scale, from + 60) : 100
+    return <span className="tp-tl-bar" data-tone={tone} data-plan={row.start === null || undefined} data-torn={lost || undefined} data-open={(row.start !== null && end === null && !lost) || undefined}
+      style={{ left: `${left}%`, width: `${to - left}%` }} />
   }
   const at = typeof tried === 'number' ? markAt(scale, tried, row?.start ?? null) : null
   return (

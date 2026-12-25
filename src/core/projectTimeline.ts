@@ -78,6 +78,13 @@ export function scaleOf(rows: readonly TimeRow[], extra: readonly number[] = [])
 
 export const percent = (s: Scale, t: number) => Math.round(Math.min(100, Math.max(0, ((t - s.from) / (s.to - s.from)) * 100)) * 100) / 100
 
+/** A row that has started and has no end: still going (its status is the open one), or over with the end never written (it has
+ *  another status). Without an open status in the file nobody knows which: null, as for a row that has its end or never started. */
+export function missingEnd(row: Pick<TimeRow, 'start' | 'end' | 'status'>, open: string | undefined): 'going' | 'lost' | null {
+  if (row.start === null || row.end !== null || open === undefined || row.status === null) return null
+  return row.status === open ? 'going' : 'lost'
+}
+
 /** Where the mark of a time is drawn: a time a few minutes off the start keeps its side and gets room to be seen. */
 export function markAt(s: Scale, t: number, start: number | null): number {
   const real = percent(s, t)

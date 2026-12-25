@@ -507,6 +507,7 @@
 .tp-tl-bar { position: absolute; top: 4px; height: 10px; min-width: 4px; border-radius: 3px; background: var(--bar); }
 /* no end written: the bar fades into the right edge */
 .tp-tl-bar[data-open] { border-radius: 3px 0 0 3px; background: linear-gradient(to right, var(--bar) 55%, color-mix(in srgb, var(--bar) 15%, transparent)); }
+.tp-tl-bar[data-torn] { border-radius: 3px 0 0 3px; clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 25%, 100% 50%, calc(100% - 7px) 75%, 100% 100%, 0 100%); }
 .tp-tl-bar[data-plan] { background: none; border: 1.5px dashed var(--bar); }
 .tp-tl-dot { position: absolute; top: 5px; width: 8px; height: 8px; margin-left: -4px; border-radius: 99px; border: 2px solid var(--text); background: var(--panel); }
 .tp-tl-try { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 2.5px solid var(--text); margin-left: -1px; }
