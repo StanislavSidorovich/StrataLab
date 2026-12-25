@@ -391,6 +391,8 @@ function TopBar() {
       <FileMenu />
       {/* The button is not on a phone (its header is full): Help > Practice opens the same menu there. */}
       <PracticeMenu />
+      {/* a page under this bar puts its own controls here */}
+      <div id="head-slot" className="contents" />
       <div className="flex-1" />
       <EngineBadge />
       {/* The sidebar (with its catalog button) is hidden on a phone. */}
@@ -503,7 +505,7 @@ function EngineBadge() {
     )
   return (
     <span
-      className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-md"
+      className={`hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-md${engine.persistent ? ' engine-kept' : ''}`}
       style={{ background: engine.persistent ? 'var(--accent-soft)' : 'var(--warn-soft)', color: engine.persistent ? 'var(--accent)' : 'var(--warn-text)', fontSize: 12 }}
       title={engine.persistent ? 'Tables are kept in this browser between visits. Nothing is uploaded.' : memoryNote(engine.memoryReason ?? 'failed')}
     >

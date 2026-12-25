@@ -2,6 +2,7 @@
 // cases, the editor, Check, why it matters). The cases are the task: they are there before the first line of code, and Check fills
 // them in. Data: src/data/triggerProject/; rules: src/core/triggerProject.ts; running: src/db/projectRun.ts.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { sql } from '@codemirror/lang-sql'
 import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X } from 'lucide-react'
 import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, plainText, projectHash, startFromHere, startText, stepDone, stepTable, FOLDABLE, type CaseResult, type DraftProblem } from '../../core/triggerProject'
@@ -215,6 +216,11 @@ function Project({ asked }: { asked: string | null }) {
   const saved = useProject((s) => s.saved)
   const memoryOnly = useProjectFile((s) => s.memoryOnly)
   const root = useRef<HTMLDivElement>(null)
+  // on a wide window the project's header scrolls away, so the two choices of reading go up into Lab's bar, which stays
+  const wideHead = useWide()
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => setSlot(document.getElementById('head-slot')), [])
+  const reading = <><CodeThemeButton />{open.bilingual && <LangSwitch />}</>
   useEffect(() => {
     // a phone waits for the first tap: the engine is a second copy in memory
     if (window.innerWidth >= 768) warmProject(open.project)
@@ -232,8 +238,7 @@ function Project({ asked }: { asked: string | null }) {
         <Brand />
         <h1 className="mk-title"><span lang={langOf(title)}>{title}</span> <span className="mk-muted">T-SQL triggers, step by step</span></h1>
         {route === 'file' ? <ExportButton /> : <FileButton />}
-        <CodeThemeButton />
-        {open.bilingual && <LangSwitch />}
+        {!(wideHead && slot) && reading}
         <OpenButton />
         {route === 'file' && <button type="button" className="mk-btn" onClick={forgetProjectFile} data-testid="project-forget" title="Forget this file. Your progress stays for the next time you open it.">Close this project</button>}
         <CloseButton />
@@ -265,6 +270,7 @@ function Project({ asked }: { asked: string | null }) {
         <h2 className="tp-h"><span className="mk-muted">Step {n} of {steps.length}</span> <span lang={langOf(step.title)}>{step.title}</span></h2>
         {lesson ? <Step key={step.id} step={step} lesson={lesson} /> : step.read ? <Reading key={step.id} step={step} read={step.read} /> : <Soon step={step} />}
       </div>
+      {wideHead && slot && createPortal(reading, slot)}
       {/* outside the header: on a narrow window it floats in the corner */}
       {lesson && <DataButton where="header" />}
     </Frame>
