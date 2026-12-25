@@ -24,6 +24,7 @@ import { BookContext, CellEditor, SQL_ENGINE } from '../PracticeBook'
 import { Words } from './Words'
 import { TriggerTrace } from '../TriggerTrace'
 import { LevelBoard, LevelSwitch } from './Levels'
+import { CODE_THEMES, codeChoice } from '../../core/codeTheme'
 import { CODE_LOOK } from './codeLook'
 import { useCodeTheme } from './codeTheme'
 import { DraftReview, NOTES_AT_ONCE, type Rungs } from './DraftReview'
@@ -156,13 +157,15 @@ function FileErrors() {
 
 /** One choice for every block of code on the page, apart from the app's theme. */
 function CodeThemeButton() {
-  const { theme, toggle } = useCodeTheme()
+  const { theme, choose } = useCodeTheme()
   const Icon = theme === 'dark' ? Moon : Sun
   return (
-    // the second click of a double click would put it back
-    <button type="button" className="mk-btn" onClick={(e) => e.detail < 2 && toggle()} data-testid="code-theme" aria-label={`Code: ${theme === 'dark' ? 'Dark' : 'Light'}`} title={`Show the code ${theme === 'dark' ? 'light' : 'dark'}`}>
-      <Icon size={15} aria-hidden="true" /> <span>Code: {theme === 'dark' ? 'Dark' : 'Light'}</span>
-    </button>
+    <label className="mk-btn tp-codepick" title="Colours of the code">
+      <Icon size={15} aria-hidden="true" /> <span>Code:</span>
+      <select value={theme} onChange={(e) => choose(codeChoice(e.target.value) ?? 'light')} data-testid="code-theme" aria-label="Colours of the code">
+        {CODE_THEMES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+      </select>
+    </label>
   )
 }
 
@@ -1030,7 +1033,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
         {level === 'blank' && <div className="tp-desk-main">
           {!!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}
           <BookContext.Provider value={editor}>
-            <div className="tp-editor"><CellEditor look={CODE_LOOK[theme]} key={epoch} insert={insert} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={overlay} onChange={(v) => { setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
+            <div className="tp-editor"><CellEditor look={CODE_LOOK[theme === 'dark' ? 'dark' : 'light']} key={epoch} insert={insert} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={overlay} onChange={(v) => { setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
           </BookContext.Provider>
           <p className="mk-muted tp-tabhint">Tab indents. To leave the editor with the keyboard: Esc, then Tab.</p>
         </div>}

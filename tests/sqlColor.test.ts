@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { codeChoice } from '../src/core/codeTheme'
+import { CODE_THEMES, codeChoice } from '../src/core/codeTheme'
 import { sliceSegments, sqlLines } from '../src/core/sqlColor'
 
 const of = (code: string, word: string) => sqlLines(code).flat().find((s) => s.text === word)?.cls
@@ -37,6 +38,18 @@ IF NOT EXISTS (SELECT 1 FROM inserted WHERE a = N'x') THROW 50001, 'no', 1;`
 
 describe('codeChoice', () => {
   it('takes only a theme', () => {
-    expect([codeChoice('dark'), codeChoice('light'), codeChoice('blue'), codeChoice(null)]).toEqual(['dark', 'light', null, null])
+    expect([codeChoice('dark'), codeChoice('light'), codeChoice('grey'), codeChoice('ssms'), codeChoice('blue'), codeChoice(null)]).toEqual(['dark', 'light', 'grey', 'ssms', null, null])
+  })
+})
+
+describe('code colours', () => {
+  const css = readFileSync('src/ui/project/project.css', 'utf8')
+  const light = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0)
+  const ratio = (a: string, b: string) => { const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05) }
+  it.each(CODE_THEMES.map(([id]) => id))('%s reads at 4.5:1 or better', (id) => {
+    const block = css.slice(css.indexOf(`.tp-root[data-code='${id}']`)).split('}')[0]
+    const c = Object.fromEntries([...block.matchAll(/--c-([a-z-]+): (#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]))
+    const pairs = [...['text', 'muted', 'accent', 'danger', 'kw', 'type', 'fn', 'str', 'num', 'com'].map((k) => [k, 'bg']), ['text', 'accent-soft'], ['text', 'danger-soft'], ['accent-ink', 'accent']]
+    expect(pairs.filter(([f, b]) => !(ratio(c[f], c[b]) >= 4.5)).map(([f, b]) => `${f} on ${b}: ${ratio(c[f], c[b]).toFixed(2)}`)).toEqual([])
   })
 })

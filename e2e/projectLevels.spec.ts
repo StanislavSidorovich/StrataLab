@@ -231,7 +231,7 @@ test('without localStorage the levels work until the page is closed', async ({ p
   })
   await open(page)
   await step(page, /A broken bike stays/)
-  await page.getByTestId('code-theme').click()
+  await page.getByTestId('code-theme').selectOption('dark')
   await expect(page.getByTestId('project-page')).toHaveAttribute('data-code', 'dark')
   await page.getByTestId('level-type').click()
   for (const [i, v] of ['INSTEAD OF INSERT', 'INSERT INTO', 'inserted', 'b.broken = 0'].entries()) await blank(page, i + 1).fill(v)
@@ -411,10 +411,10 @@ for (const app of ['light', 'dark'] as const)
     await open(page)
     await step(page, /A broken bike stays/)
     const root = page.getByTestId('project-page')
-    const button = page.getByTestId('code-theme')
+    const pick = page.getByTestId('code-theme')
     await expect(root).toHaveAttribute('data-code', app) // without a choice the code follows the app
     for (const code of [app, app === 'light' ? 'dark' : 'light']) {
-      if (code !== app) await button.dblclick() // a double click is one switch
+      if (code !== app) await pick.selectOption(code)
       await expect(root).toHaveAttribute('data-code', code)
       for (const level of ['see', 'tiles', 'type', 'lines', 'blank']) {
         await page.getByTestId('project-levels').getByTestId(`level-${level}`).click()

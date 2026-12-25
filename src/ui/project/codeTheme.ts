@@ -1,4 +1,4 @@
-// "Code: Light / Dark" on the project page: one choice for every code block and the editor, kept in this browser. Where the
+// "Code: Light / Dark / Grey / SSMS" on the project page: one choice for every code block and the editor, kept in this browser. Where the
 // browser keeps nothing the choice lasts as long as the page.
 import { create } from 'zustand'
 import { codeChoice, type CodeTheme } from '../../core/codeTheme'
@@ -31,5 +31,5 @@ export function useCodeTheme() {
   const pick = usePick((s) => s.pick)
   const theme = pick ?? app
   const choose = usePick((s) => s.choose)
-  return { theme, toggle: () => choose(theme === 'dark' ? 'light' : 'dark') }
+  return { theme, choose }
 }

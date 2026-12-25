@@ -112,7 +112,7 @@ test('review a draft, open a note step by step, peek, pass, write the missed par
   expect(await page.evaluate(() => document.querySelector('.tp-root')!.scrollWidth <= window.innerWidth), 'nothing wider than the phone').toBe(true)
   await page.getByTestId('draft-review').scrollIntoViewIfNeeded()
   await page.screenshot({ path: `${OUT}/review-375-light.png` })
-  await page.getByTestId('code-theme').click()
+  await page.getByTestId('code-theme').selectOption('dark')
   await page.evaluate(() => document.documentElement.classList.add('dark'))
   await page.screenshot({ path: `${OUT}/review-375-dark.png` })
   await page.setViewportSize({ width: 1366, height: 800 })
