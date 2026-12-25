@@ -601,3 +601,10 @@
 #head-slot > .mk-btn { white-space: nowrap; min-height: 32px; padding-block: 3px; }
 /* a narrow window has room for them only without the badge that says all is well */
 @media (max-width: 1200px) { #head-slot .tp-codepick span, .app-head:has(#head-slot > *) .engine-kept { display: none; } }
+
+/* a phone: the icon alone, with the menu lying over it, so the header keeps its two rows */
+@media (max-width: 640px) {
+  .tp-codepick { position: relative; min-width: 40px; justify-content: center; }
+  .tp-codepick select { position: absolute; inset: 0; width: 100%; opacity: 0; }
+  .tp-codepick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
