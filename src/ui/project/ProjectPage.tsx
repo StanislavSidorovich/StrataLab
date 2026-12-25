@@ -43,6 +43,7 @@ import { DataButton, DataPanel } from './DataPanel'
 import { useDataPanel } from './panelStore'
 import { PROJECT_KEY, projectStore, type ProjectStore } from './projectStore'
 import './project.css'
+import { hintName, Pager, usePage } from './Pager'
 
 const words = (e: unknown) => String(e instanceof Error ? e.message : e)
 /** the desk of the code stands in one screen (project.css) */
@@ -807,6 +808,21 @@ function Guess({ step, lesson, day }: { step: ProjectStep; lesson: StepLesson; d
 
 function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: { step: ProjectStep; lesson: StepLesson; day: Day | null; onCheck: () => void; onVerdict: (v: { passed: number; of: number; failed: string[] } | null) => void; before: ReactNode; cases: (card: ReactNode) => ReactNode; after: ReactNode }) {
   const open = useOpen()
+/** The hints of the rule, one at a time; the solution, once shown, takes their place. */
+function RuleHints({ hints, of, solution }: { hints: string[]; of: number; solution: ReactNode }) {
+  const count = hints.length + (solution ? 1 : 0)
+  const [at, setAt] = usePage(count)
+  return (
+    <>
+      <div className="tp-hints" data-testid="project-hints" role="status">
+        <Pager at={at} count={count} name={solution && at === hints.length ? 'Answer' : hintName(at, of)} onAt={setAt} />
+        {at < hints.length && <p><Words text={hints[at]} /></p>}
+      </div>
+      {solution && at === hints.length && solution}
+    </>
+  )
+}
+
   const { project, steps, useProject } = open
   const { theme } = useCodeTheme()
   const editor = useMemo(() => editorFor(open, step), [open, step])
@@ -1185,17 +1201,14 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
             <span className="mk-muted">Parts you looked at: {peeked.length}.</span>
           </div>
         )}
-        {level === 'blank' && hints > 0 && (
-          <ol className="tp-hints" data-testid="project-hints">
-            {lesson.hints.slice(0, hints).map((h, i) => <li key={i}><Words text={h} /></li>)}
-          </ol>
-        )}
-        {level === 'blank' && mine?.solutionSeen && (
-          <div data-testid="project-solution">
-            <h4 className="tp-h4">Solution</h4>
-            <AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} />
-            <div className="mk-row"><button type="button" className="mk-btn" onClick={() => replace(ownSolution(step), true)}>Put it in the editor</button><span className="mk-muted">Your file will say that this code is the solution.</span></div>
-          </div>
+        {level === 'blank' && (hints > 0 || mine?.solutionSeen) && (
+          <RuleHints hints={lesson.hints.slice(0, hints)} of={lesson.hints.length} solution={mine?.solutionSeen ? (
+            <div data-testid="project-solution">
+              <h4 className="tp-h4">Solution</h4>
+              <AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} />
+              <div className="mk-row"><button type="button" className="mk-btn" onClick={() => replace(ownSolution(step), true)}>Put it in the editor</button><span className="mk-muted">Your file will say that this code is the solution.</span></div>
+            </div>
+          ) : null} />
         )}
         </div>
         </div>

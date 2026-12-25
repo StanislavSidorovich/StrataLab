@@ -132,7 +132,7 @@ test('example, Guess first, hints and the solution, marked in the file', async (
   await page.getByTestId('guess-answer').click()
   await expect(guess).toContainText('3 of 4 right')
   for (let i = 0; i < 3; i++) await page.getByTestId('project-hint').click()
-  await expect(page.getByTestId('project-hints').locator('li')).toHaveCount(3)
+  await expect(page.getByTestId('project-hints')).toContainText('Hint 3 of 3')
   await page.getByTestId('project-solution-show').click()
   await page.getByRole('button', { name: 'Put it in the editor' }).click()
   await check(page)
@@ -399,7 +399,7 @@ test('a project of the user\'s own: refused file, open, solve, reload, close, op
   await page.reload()
   await expect(page.getByTestId('project-steps').locator('[data-done="own"]')).toHaveCount(1)
   await expect(page.getByTestId('project-quiz')).toContainText('Right.')
-  await expect(page.getByTestId('project-hints').locator('li')).toHaveCount(3)
+  await expect(page.getByTestId('project-hints')).toContainText('Answer')
 
   // the script step: a refused statement passes its case
   await page.getByRole('link', { name: /One dock per bike/ }).first().click()

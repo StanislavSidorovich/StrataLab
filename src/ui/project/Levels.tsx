@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, Lightbulb } from 'lucide-react'
 import { bankOf, blanksOf, hintsFor, LEVEL_NAME, LEVEL_WHAT, levelDots, levelNumber, tilesOf, type Blank, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
+import { hintName, Pager, usePage } from './Pager'
 import type { CodeBlock } from '../../data/triggerProject/types'
 import { Words } from './Words'
 import { BlockHead } from './Stages'
@@ -28,14 +29,26 @@ export function LevelSwitch({ levels, level, done, disabled, onPick }: { levels:
   )
 }
 
-/** The hints of one blank that are open. */
+/** The newest open hint of a blank; the arrows lead to the earlier ones. All opened ones share one place, so that going from one
+ *  to another moves no line of the code. */
 function HintTexts({ blank, open, n }: { blank: Blank; open: number; n?: number }) {
-  return hintsFor(blank).slice(0, open).map((h) => (
-    <span key={h.kind} className="tp-blank-hint" data-kind={h.kind}>
+  const all = hintsFor(blank)
+  const shown = Math.min(open, all.length)
+  const [at, setAt] = usePage(shown)
+  if (!shown) return null
+  return (
+    <span className="tp-blank-hint">
       {n !== undefined && <span className="tp-slot-n" aria-hidden="true">{n}</span>}
-      {h.kind === 'means' ? <Words text={h.text} /> : <>{h.kind === 'ghost' ? 'First letters: ' : 'Answer: '}<code className="mono">{h.text}</code></>}
+      <Pager at={at} count={shown} name={hintName(at, all.length - 1)} onAt={setAt} />
+      <span className="tp-hint-stack" role="status">
+        {all.slice(0, shown).map((h, i) => (
+          <span key={h.kind} data-kind={h.kind} data-hidden={i !== at || undefined} aria-hidden={i !== at || undefined}>
+            {h.kind === 'means' ? <Words text={h.text} /> : <>{h.kind === 'ghost' && 'First letters: '}<code className="mono">{h.text}</code></>}
+          </span>
+        ))}
+      </span>
     </span>
-  ))
+  )
 }
 
 /** The button that opens the next hint of a blank. In the code it is short and names its blank by number. */

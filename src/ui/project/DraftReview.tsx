@@ -4,6 +4,7 @@ import { Check, CircleDashed, Eye, EyeOff, TriangleAlert } from 'lucide-react'
 import type { NoteKind, PartState, Review, ReviewNote } from '../../core/draftReview'
 import { Words } from './Words'
 import { SqlPre } from './Sql'
+import { hintName, Pager, usePage } from './Pager'
 
 /** How far a note is opened: 0 the place, 1 the question, 2 the shape, 3 the line. */
 export type Rungs = Record<string, number>
@@ -25,6 +26,19 @@ interface Props {
   onRung: (note: ReviewNote, rung: number) => void
   onAll: () => void
   onPeek: (part: number | null) => void
+}
+
+/** The newest rung of a note: a question, the shape of the code, the code. */
+function NoteHint({ note, rung }: { note: ReviewNote; rung: number }) {
+  const [at, setAt] = usePage(Math.min(rung, 3))
+  return (
+    <div role="status">
+      <Pager at={at} count={Math.min(rung, 3)} name={hintName(at, 2)} onAt={setAt} />
+      {at === 0 && <p data-testid="note-question"><Words text={note.question} /></p>}
+      {at === 1 && <div data-testid="note-ghost"><SqlPre code={note.ghost} /></div>}
+      {at === 2 && <div data-testid="note-answer"><SqlPre code={note.answer} /></div>}
+    </div>
+  )
 }
 
 export function DraftReview({ review, passed, rungs, all, peek, onRung, onAll, onPeek }: Props) {
@@ -80,9 +94,7 @@ export function DraftReview({ review, passed, rungs, all, peek, onRung, onAll, o
                 return (
                   <li key={n.id} data-kind={n.kind} data-testid="review-note">
                     <p className="tp-note-h"><b>{placeOf(n)}</b> <span className="tp-kind">{KIND[n.kind]}</span> <span className="mk-muted"><Words text={parts[n.part]?.title ?? ''} /></span></p>
-                    {rung >= 1 && <p data-testid="note-question"><Words text={n.question} /></p>}
-                    {rung === 2 && <div data-testid="note-ghost"><SqlPre code={n.ghost} /></div>}
-                    {rung >= 3 && <div data-testid="note-answer"><SqlPre code={n.answer} /></div>}
+                    {rung >= 1 && <NoteHint key={n.id} note={n} rung={rung} />}
                     {rung < 3 && <button type="button" className="mk-link" onClick={() => onRung(n, rung + 1)}>{NEXT[rung]}</button>}
                   </li>
                 )
