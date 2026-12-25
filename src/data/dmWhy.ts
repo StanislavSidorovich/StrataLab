@@ -20,7 +20,7 @@ export const DM_WHY: Record<string, DmWhy> = {
   intro: {
     line: 'Name the question and the steps before you touch the data.',
     buildsOn: 'Start here.',
-    problem: 'A wholesale distributor keeps one table: 442 rows, one per customer, with yearly spend on six kinds of goods. The question is: which groups of customers are there, and what service does each need?',
+    problem: 'A wholesale distributor keeps one table: 442 rows, where each row should be one customer, with yearly spend on six kinds of goods. The question is: which groups of customers are there, and what service does each need?',
     atWork: 'A project starts with a business question, not with an algorithm. CRISP-DM, the usual six-step process for a data project, goes from understanding the business to putting the result to use.',
     trap: 'In CRISP-DM, "Assess Model" checks the technical measures. "Evaluate Results" checks the business goals. They are different steps.',
   },
@@ -34,16 +34,16 @@ export const DM_WHY: Record<string, DmWhy> = {
   prep: {
     line: 'Clean the table: gaps, odd values, scales, categories.',
     buildsOn: 'Builds on the list of faults found by looking at the data.',
-    problem: 'The customers table has 2 repeated rows, some "?" marks and empty cells. After the repeats are dropped, 21 of 440 customers still have at least one gap.',
+    problem: 'The customers table has 2 repeated rows: every value matches another row, so we treat them as one customer saved twice. It also has some "?" marks and empty cells. After the repeats are dropped, 21 of 440 customers still have at least one gap.',
     atWork: 'Most of an analyst\'s time goes into cleaning. Wrong input gives a wrong result, however good the model is ("garbage in, garbage out").',
     trap: 'Filling gaps with the mean misleads on skewed data (a long tail on one side). Use the median there.',
   },
   reduct: {
     line: 'Drop rows and columns that add nothing.',
     buildsOn: 'Builds on a cleaned table.',
-    problem: 'Two rows of the customers table can be identical. Before you delete one, ask: is it the same customer twice, or two customers who bought the same? Without an ID you cannot be sure.',
+    problem: 'In data preparation we dropped 2 repeated rows. The table has no customer ID, so that was a decision, not a proof: two customers could have spent the same. All six amounts match, so one customer saved twice is far more likely. With an ID you could check.',
     atWork: 'Fewer, cleaner columns make a model faster and easier to explain. Too many columns make distances between rows less useful (the "curse of dimensionality").',
-    trap: 'A column that is at least 90% empty can still matter, if being filled in is itself the signal (for example, the person donated).',
+    trap: 'A column that is at least 90% empty can still matter, if being filled in is itself the signal (for example, a complaint date: most customers have none, and that tells you something).',
   },
   assoc: {
     line: 'Find items that are bought together.',
