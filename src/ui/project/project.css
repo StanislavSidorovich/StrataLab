@@ -46,7 +46,7 @@
 .tp-tables { margin: 8px 0; display: grid; gap: 6px; font-size: 13.5px; }
 .tp-tables > div { display: grid; grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr); gap: 8px; }
 .tp-tables dt { font-weight: 700; }
-.tp-tables dd { margin: 0; overflow-wrap: anywhere; }
+.tp-tables dd { margin: 0; overflow-wrap: anywhere; max-width: 74ch; }
 .tp-tables .mk-muted { font-size: 12px; }
 .tp-setup { max-height: 320px; overflow-y: auto; }
 .tp-root .gd-code { background: var(--panel-2); }
