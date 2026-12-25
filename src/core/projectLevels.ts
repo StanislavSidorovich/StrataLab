@@ -262,6 +262,8 @@ export const linesOf = (step: ProjectStep) => codeLines(own(step))
 
 /** An answer as it is compared with the sample: case, spaces, line breaks, curly quotes and the text inside quotes do not count. */
 const plain = (s: string) => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/'(?:[^']|'')*'/g, "''").toLowerCase().replace(/\s+/g, ' ').replace(/ ?([(),=<>+*;]) ?/g, '$1').trim()
+  // `!=` is `<>`, and the two sides of `=` or `<>` may stand either way round
+  .replace(/!=/g, '<>').replace(/(?<![\w.@<>!])([\w.@]+|'')(=|<>)([\w.@]+|'')(?![\w.@(+*])/g, (_, a: string, op: string, b: string) => (a < b ? a + op + b : b + op + a))
 
 /**
  * The blanks whose answer is not the sample's, for "Show which answers differ". Only a pointer for someone who is stuck: Check alone

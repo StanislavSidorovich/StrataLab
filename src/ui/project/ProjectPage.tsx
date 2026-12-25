@@ -4,11 +4,13 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { sql } from '@codemirror/lang-sql'
-import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X } from 'lucide-react'
+import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X, TriangleAlert } from 'lucide-react'
 import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, plainText, projectHash, startFromHere, startText, stepDone, stepTable, FOLDABLE, type CaseResult, type DraftProblem } from '../../core/triggerProject'
 import { assemble, blanksOf, differing, hintCount, hintsFor, keptHints, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import { exportName, exportSql, notExported } from '../../core/sqlExport'
 import { errorSpot } from '../../core/errorSpot'
+import { findTypos } from '../../core/typo'
+import { afterPress } from './afterPress'
 import { reviewDraft, withoutParts, type ReviewNote } from '../../core/draftReview'
 import { openingStage } from '../../core/projectStages'
 import { PROJECT_SQL } from '../../core/sqlColor'
@@ -41,9 +43,9 @@ import { splitSetup } from '../../core/projectTimeline'
 import { CaseTable, DayTable, DayView, Strip, timelineRefs, useDay, ViewSwitch, type Day } from './Timeline'
 import { DataButton, DataPanel } from './DataPanel'
 import { useDataPanel } from './panelStore'
+import { hintName, Pager, usePage } from './Pager'
 import { PROJECT_KEY, projectStore, type ProjectStore } from './projectStore'
 import './project.css'
-import { hintName, Pager, usePage } from './Pager'
 
 const words = (e: unknown) => String(e instanceof Error ? e.message : e)
 /** the desk of the code stands in one screen (project.css) */
@@ -806,8 +808,6 @@ function Guess({ step, lesson, day }: { step: ProjectStep; lesson: StepLesson; d
   )
 }
 
-function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: { step: ProjectStep; lesson: StepLesson; day: Day | null; onCheck: () => void; onVerdict: (v: { passed: number; of: number; failed: string[] } | null) => void; before: ReactNode; cases: (card: ReactNode) => ReactNode; after: ReactNode }) {
-  const open = useOpen()
 /** The hints of the rule, one at a time; the solution, once shown, takes their place. */
 function RuleHints({ hints, of, solution }: { hints: string[]; of: number; solution: ReactNode }) {
   const count = hints.length + (solution ? 1 : 0)
@@ -823,6 +823,8 @@ function RuleHints({ hints, of, solution }: { hints: string[]; of: number; solut
   )
 }
 
+function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: { step: ProjectStep; lesson: StepLesson; day: Day | null; onCheck: () => void; onVerdict: (v: { passed: number; of: number; failed: string[] } | null) => void; before: ReactNode; cases: (card: ReactNode) => ReactNode; after: ReactNode }) {
+  const open = useOpen()
   const { project, steps, useProject } = open
   const { theme } = useCodeTheme()
   const editor = useMemo(() => editorFor(open, step), [open, step])
@@ -871,7 +873,8 @@ function RuleHints({ hints, of, solution }: { hints: string[]; of: number; solut
   const hinted = useMemo(() => keptHints(blanks, work?.hints), [blanks, work])
   const [empty, setEmpty] = useState<string[]>([])
   // "Show which answers differ": asked for after a Check that failed, and gone with the next one
-  const [marking, setMarking] = useState(false)
+  /** the answers as the last Check took them */
+  const sent = useRef<Record<string, string>>({})
   // ---- Review my draft (Blank) ----
   const [reviewing, setReviewing] = useState(false)
   // the review follows the typing, a moment behind it
@@ -889,13 +892,18 @@ function RuleHints({ hints, of, solution }: { hints: string[]; of: number; solut
     [reviewing, level, reviewed, step, lesson])
   const reviewPassed = !!review && (mine?.passed?.code === reviewed || (checked.status === 'done' && checked.ok && checked.code === reviewed))
   const shownNotes = review && !reviewPassed ? review.notes.slice(0, allNotes ? undefined : NOTES_AT_ONCE) : []
+  // Blank: a name written wrong is underlined once the editor is left, and so is the place an error of the database points to
+  const [writing, setWriting] = useState(false)
+  const typos = useMemo(() => (level === 'blank' && !writing ? findTypos(text, ownSolution(step), open.project.tables) : []), [level, writing, text, step, open.project])
+  const failedAt = level === 'blank' && checked.status === 'problem' && checked.problem.kind === 'error' ? errorSpot(text, checked.problem.text, open.project.tables)?.line : undefined
   const marksKey = JSON.stringify([
-    shownNotes.flatMap((n) => (n.line === null ? [] : [n.line])),
+    [...shownNotes.flatMap((n) => (n.line === null ? [] : [n.line])), ...(failedAt ? [failedAt] : [])],
     shownNotes.flatMap((n) => ((rungs[n.id] ?? 0) >= 2 ? [{ after: n.after, text: rungs[n.id] >= 3 ? n.answer : n.ghost }] : [])),
+    typos.map((t) => [t.from, t.from + t.word.length]),
   ])
   const overlay = useMemo(() => {
-    const [spots, ghosts] = JSON.parse(marksKey)
-    return spots.length || ghosts.length ? draftOverlay(spots, ghosts) : []
+    const [spots, ghosts, words] = JSON.parse(marksKey)
+    return spots.length || ghosts.length || words.length ? draftOverlay(spots, ghosts, words) : []
   }, [marksKey])
   /** looked at: a hint, as on the other levels */
   const seen = (part: number) => {
@@ -935,7 +943,6 @@ function RuleHints({ hints, of, solution }: { hints: string[]; of: number; solut
     patch(step.id, { level: l })
     setChecked({ status: 'idle' })
     setEmpty([])
-    setMarking(false)
   }
   /** this level from the start: the answers and the hints go, that it was passed stays */
   const again = () => {
@@ -953,7 +960,7 @@ function RuleHints({ hints, of, solution }: { hints: string[]; of: number; solut
 
   const check = async () => {
     if (busy.current) return // a double click is one Check
-    setMarking(false)
+    sent.current = answers
     onCheck()
     if (board && made.missing.length) {
       setEmpty(made.missing.map((b) => b.key))
@@ -997,14 +1004,11 @@ function RuleHints({ hints, of, solution }: { hints: string[]; of: number; solut
   const running = checked.status === 'running'
   const done = checked.status === 'done' ? checked : null
   const failed = !!board && !made.missing.length && ((checked.status === 'problem' && checked.problem.kind !== 'blank') || (!!done && !done.ok))
-  const differ = failed ? differing(blanks, answers) : []
-  const marked = marking ? differ : []
-  const showMarks = () => {
-    setMarking(true)
-    const first = differ[0]
-    // after the marks are drawn
-    requestAnimationFrame(() => root.current?.querySelector(`[data-blank="${first.n}"]`)?.scrollIntoView({ block: 'center' }))
-  }
+  // Tiles and Type have one sample per blank; on Lines many texts are right, so nothing is compared there. A mark is of the answer
+  // that was checked: it goes as soon as the blank is changed
+  const compared = failed && (level === 'tiles' || level === 'type') ? blanks.filter((b) => answers[b.key] === sent.current[b.key]) : []
+  const marked = differing(compared, answers)
+  const right = compared.filter((b) => !marked.includes(b))
   const openMarked = () => patchLevel(level, { hints: { ...hinted, ...Object.fromEntries(marked.map((b) => [b.key, hintsFor(b).length])) } })
   const stale = !!done && done.code !== made.code
   const passes = done ? done.results.filter((r) => r.ok).length : 0
@@ -1078,14 +1082,15 @@ function RuleHints({ hints, of, solution }: { hints: string[]; of: number; solut
         <div className="tp-desk" data-desk={level}>
         {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} /></div>}
         {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
-          <LevelBoard key={level} level={level} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} tables={level === 'type' || isWide ? tables : null} onAnswers={(a) => patchLevel(level, { answers: a })}
+          <LevelBoard key={level} level={level} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} right={right.map((b) => b.key)} schema={open.project.tables} tables={level === 'type' || isWide ? tables : null} onAnswers={(a) => patchLevel(level, { answers: a })}
             onHint={(k, n) => patchLevel(level, { hints: { ...hinted, [k]: n } })} onCheck={() => void check()} />
         )}
         {level === 'blank' && <div className="tp-desk-main">
           {!!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}
           <BookContext.Provider value={editor}>
-            <div className="tp-editor"><CellEditor look={CODE_LOOK[theme === 'dark' ? 'dark' : 'light']} key={epoch} insert={insert} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={overlay} onChange={(v) => { setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
+            <div className="tp-editor" onFocus={() => setWriting(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) afterPress(() => setWriting(e.target.ownerDocument.activeElement?.closest('.tp-editor') != null)) }}><CellEditor look={CODE_LOOK[theme === 'dark' ? 'dark' : 'light']} key={epoch} insert={insert} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={overlay} onChange={(v) => { setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
           </BookContext.Provider>
+          {typos.length > 0 && <ul className="tp-typos" role="status" data-testid="typos">{typos.map((t) => <li key={t.from}><TriangleAlert size={13} aria-hidden="true" /> Line {text.slice(0, t.from).split('\n').length}: {t.message}</li>)}</ul>}
           <p className="mk-muted tp-tabhint">Tab indents. To leave the editor with the keyboard: Esc, then Tab.</p>
         </div>}
         <div className="mk-row tp-actions">
@@ -1146,16 +1151,10 @@ function RuleHints({ hints, of, solution }: { hints: string[]; of: number; solut
               {checked.problem.kind === 'error' && <Spot code={made.code} message={checked.problem.text} board={level === 'lines' ? null : board} />}
             </div>
           )}
-          {differ.length > 0 && (
+          {marked.length > 0 && (
             <div className="mk-row" data-testid="differ">
-              {!marking ? (
-                <button type="button" className="mk-btn" onClick={showMarks} data-testid="differ-show">Show which answers differ</button>
-              ) : (
-                <>
-                  <span><b>Marked red: {differ.map((b) => b.n).join(', ')}.</b> They differ from the sample answer. Try to fix them, then press Check.</span>
-                  <button type="button" className="mk-btn" onClick={openMarked} data-testid="differ-answers">Show the right answers for them</button>
-                </>
-              )}
+              <span><b>Look first at blank {marked[0].n}.</b> Marked ✗: {marked.map((b) => b.n).join(', ')}. They differ from the sample answer.</span>
+              <button type="button" className="mk-btn" onClick={openMarked} data-testid="differ-answers">Show the right answers for them</button>
             </div>
           )}
           {board && !made.missing.length && (checked.status === 'problem' || (done && !done.ok)) && (
