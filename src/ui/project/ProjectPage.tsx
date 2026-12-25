@@ -38,7 +38,7 @@ import { forgetProjectFile, openProjectFile, useProjectFile } from './projectFil
 import { closeTriggerProject } from './projectOpen'
 import { useProjectLang } from './projectLang'
 import { splitSetup } from '../../core/projectTimeline'
-import { CaseSituation, DayLine, Strip, timelineRefs, useDay, type Day } from './Timeline'
+import { CaseTable, DayTable, DayView, Strip, timelineRefs, useDay, ViewSwitch, type Day } from './Timeline'
 import { DataButton, DataPanel } from './DataPanel'
 import { useDataPanel } from './panelStore'
 import { PROJECT_KEY, projectStore, type ProjectStore } from './projectStore'
@@ -368,11 +368,8 @@ function Rows({ columns, rows, other, label }: { columns: string[]; rows: readon
   )
 }
 
-/** A case. Before Check and after it passes: what it tries and what is expected, what came out folded away. After it fails: a
- *  whole row, Expected beside Got, with the errors and the triggers that fired. */
-function CaseRow({ c, r, stale, step, day }: { c: ProjectCase; r?: CaseResult; stale: boolean; /** the step the case is shown in, for its time line */ step?: ProjectStep; day?: Day | null }) {
-  const refs = timelineRefs(c.situation)
-  const look = () => { if (refs.length) useDataPanel.getState().look(refs) }
+/** What came out of a case, against what it expects: the rows, the errors, the triggers that fired. */
+function caseParts(c: ProjectCase, r: CaseResult | undefined) {
   const want = expectedRows(c.expect)
   const failed = !!r && !r.ok
   // a refusal the case asks for is not a mistake: it is said, quietly
@@ -380,15 +377,22 @@ function CaseRow({ c, r, stale, step, day }: { c: ProjectCase; r?: CaseResult; s
   const got = r && (
     <div className="tp-cell"><span className="tp-lab">Got</span><Rows columns={c.columns} rows={r.rows} other={want} label={`Got in case ${c.id}`} />{failed && errors}</div>
   )
+  const expected = <div className="tp-cell"><span className="tp-lab">Expected{c.fails ? ': refused with an error, and then' : ''}</span><Rows columns={c.columns} rows={want} label={`Expected in case ${c.id}`} /></div>
+  return { failed, errors, got, expected }
+}
+
+/** A case. Before Check and after it passes: what it tries and what is expected, what came out folded away. After it fails: a
+ *  whole row, Expected beside Got, with the errors and the triggers that fired. */
+function CaseRow({ c, r, stale }: { c: ProjectCase; r?: CaseResult; stale: boolean }) {
+  const { failed, errors, got, expected } = caseParts(c, r)
   return (
-    <li className="tp-case" data-testid={`case-${c.id}`} data-result={r ? (r.ok ? 'pass' : 'fail') : undefined} data-stale={stale || undefined} data-situation={c.situation ? '' : undefined} onPointerEnter={look} onFocus={look}>
+    <li className="tp-case" data-testid={`case-${c.id}`} data-result={r ? (r.ok ? 'pass' : 'fail') : undefined} data-stale={stale || undefined}>
       <div className="tp-what">
         <span><b>{c.id}</b> <span lang={langOf(c.what)}>{c.what}</span></span>
         {r && <span className="tp-badge" data-ok={r.ok || undefined}>{r.ok ? 'PASS' : 'FAIL'}</span>}
       </div>
-      {c.situation && step && <CaseSituation step={step} day={day ?? null} rows={c.situation} />}
       <div className="tp-pair">
-        <div className="tp-cell"><span className="tp-lab">Expected{c.fails ? ': refused with an error, and then' : ''}</span><Rows columns={c.columns} rows={want} label={`Expected in case ${c.id}`} /></div>
+        {expected}
         {failed && got}
       </div>
       {!failed && errors}
@@ -402,8 +406,24 @@ function CaseRow({ c, r, stale, step, day }: { c: ProjectCase; r?: CaseResult; s
           </details>
         )}
       </div>
-      {failed && r.trace && <div className="tp-trace"><TriggerTrace trace={r.trace} /></div>}
+      {failed && r?.trace && <div className="tp-trace"><TriggerTrace trace={r.trace} /></div>}
     </li>
+  )
+}
+
+/** Under the row of a case in the table of cases: all of it at once. */
+function CaseDetail({ c, r }: { c: ProjectCase; r?: CaseResult }) {
+  const { failed, errors, got, expected } = caseParts(c, r)
+  return (
+    <div className="tp-case-detail">
+      <div className="tp-trio">
+        <div className="tp-cell"><span className="tp-lab">The statement</span><SqlPre code={c.do} /></div>
+        {expected}
+        {got}
+      </div>
+      {!failed && errors}
+      {r?.trace && <div className="tp-trace"><TriggerTrace trace={r.trace} /></div>}
+    </div>
   )
 }
 
@@ -466,6 +486,7 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
     if (first) requestAnimationFrame(() => root.current?.querySelector(`[data-testid="case-${first}"]`)?.scrollIntoView({ block: 'center' }))
   }
   const day = useDay(open.project, step, lesson.guess.rows)
+  const view = useDataPanel((s) => s.view)
   const tableNames = open.project.tables.filter((t) => step.tables.includes(t.name)).map((t) => t.name)
   const learn = [lesson.theory?.length ? 'theory' : '', lesson.story ? '' : 'an example', lesson.quiz?.length ? `${lesson.quiz.length} quick question${lesson.quiz.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ')
   return (
@@ -488,8 +509,12 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
             </Fold>
             <div className="tp-place" data-stage={2} tabIndex={-1}>
               <Fold n={2} folded={folded(2)} onToggle={() => toggle(2)} summary={tableNames.join(', ')}>
-                {day && <DayLine step={step} day={day} />}
-                <Tables step={step} />
+                {day ? (
+                  <div className="tp-place2" data-view={view}>
+                    <div><Tables step={step} /></div>
+                    <div><ViewSwitch step={step} /><DayView step={step} day={day} /></div>
+                  </div>
+                ) : <Tables step={step} />}
               </Fold>
             </div>
           </section>
@@ -739,23 +764,27 @@ function Guess({ step, lesson, day }: { step: ProjectStep; lesson: StepLesson; d
   const patch = useProject((s) => s.patch)
   const [ticks, setTicks] = useState<boolean[]>(() => answered ?? g.rows.map(() => false))
   const right = answered ? g.rows.filter((r, i) => r.yes === answered[i]).length : 0
+  const refs = timelineRefs(g.rows)
+  const view = useDataPanel((s) => s.view)
+  const timed = !!day && refs.length > 0
   return (
-    <section className="mk-card" data-testid="project-guess" data-stage={3} data-strips={day && g.rows.some((r) => r.ref !== undefined) ? '' : undefined}
+    <section className="mk-card" data-testid="project-guess" data-stage={3} data-rows={timed && view === 'table' ? '' : undefined} data-strips={timed && view === 'timeline' ? '' : undefined}
       onPointerEnter={() => useDataPanel.getState().look(timelineRefs(g.rows))} onFocus={() => useDataPanel.getState().look(timelineRefs(g.rows))}>
-      <h3 className="mk-h3">Guess first</h3>
+      <div className="tp-guess-head"><h3 className="mk-h3">Guess first</h3>{timed && <ViewSwitch step={step} />}</div>
       <div className="tp-guessbox">
         <div className="tp-guesscols">
           <div className="tp-guess-ask">
             <p><Words text={g.prompt} /></p>
             <details className="mk-ref"><summary>The statement</summary><SqlPre code={g.statement} /></details>
           </div>
+          {timed && view === 'table' && <div className="tp-guess-data"><DayTable step={step} day={day} refs={refs} /></div>}
           <ul className="tp-guess">
             {g.rows.map((r, i) => (
               <li key={i} data-right={answered ? answered[i] === r.yes : undefined}>
                 <label>
                   <input type="checkbox" checked={ticks[i]} disabled={!!answered} onChange={(e) => setTicks(ticks.map((t, j) => (j === i ? e.target.checked : t)))} /> <span lang={langOf(r.label)}>{r.label}</span>
                 </label>
-                {day && r.ref !== undefined && <div className="tp-tl tp-tl-guess"><Strip step={step} day={day} moment={r} /></div>}
+                {day && view === 'timeline' && r.ref !== undefined && <div className="tp-tl tp-tl-guess"><Strip step={step} day={day} moment={r} /></div>}
                 {answered && <p className="tp-because"><b lang={langOf(r.yes ? yes : no)}>{r.yes ? yes : no}</b> <Words text={r.why} /></p>}
               </li>
             ))}
@@ -1009,11 +1038,16 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
       {cases(
         <section className="mk-card tp-casecard" aria-label="Cases" data-stage={3} data-main="" tabIndex={-1}>
           <h3 className="mk-h3">Cases: what your {step.script ? 'script' : 'trigger'} must do</h3>
-          <p className="mk-muted tp-lead">Check makes the tables again for every case, runs its statement and compares the rows with the expected ones.</p>
-          <div className="tp-casebox">
-            <ol className="tp-cases" data-testid="project-cases">
-              {step.cases.map((c) => <CaseRow key={c.id} c={c} r={done?.results.find((r) => r.id === c.id)} stale={stale} step={step} day={day} />)}
-            </ol>
+          <p className="mk-muted tp-lead">Check makes the tables again for every case, runs its statement and compares the rows with the expected ones.{step.cases.some((c) => c.situation) && ' Press a case for its statement and rows.'}{day && <> <ViewSwitch step={step} /></>}</p>
+          <div className="tp-casebox" data-testid="project-cases">
+            {step.cases.some((c) => c.situation) ? (
+              <CaseTable step={step} day={day} cases={step.cases} stale={stale} resultOf={(id) => done?.results.find((r) => r.id === id)}
+                detail={(c) => <CaseDetail c={c} r={done?.results.find((r) => r.id === c.id)} />} />
+            ) : (
+              <ol className="tp-cases">
+                {step.cases.map((c) => <CaseRow key={c.id} c={c} r={done?.results.find((r) => r.id === c.id)} stale={stale} />)}
+              </ol>
+            )}
           </div>
         </section>
       )}
@@ -1173,7 +1207,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
       <YourFile />
     </div>
     <DataPanel
-      data={<>{day && <DayLine step={step} day={day} />}<Tables step={step} shown /></>}
+      data={<>{day && <><ViewSwitch step={step} /><DayView step={step} day={day} /></>}<Tables step={step} shown /></>}
       rule={(
         <>
           <p className="tp-rule"><Words text={step.rule} /></p>

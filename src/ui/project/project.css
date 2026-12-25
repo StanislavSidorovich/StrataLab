@@ -471,22 +471,81 @@
   .tp-root .tp-line-given { padding-block: 0; line-height: 19px; }
 }
 
-/* ---- a case in words: in the database, tried, asked, result ---- */
-.tp-case[data-situation] { grid-column: 1 / -1; }
-.tp-sitbox { container-type: inline-size; display: grid; gap: 4px; }
-.tp-sit { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
-.tp-sit th, .tp-sit td { padding: 3px 8px; border: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+/* ---- the cases in words: one table of all of them ---- */
+.tp-sitbox { container-type: inline-size; }
+.tp-sit { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; line-height: 1.35; }
+.tp-sit th, .tp-sit td { padding: 2px 8px; border: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .tp-sit th { font-size: 11.5px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+.tp-sit th:first-child { width: 22%; }
 .tp-sit th:last-child { width: 9.5rem; }
-.tp-sit tr[data-ok='true'] td:last-child { color: var(--accent); }
-.tp-sit tr[data-ok='false'] td:last-child { color: var(--danger); }
-.tp-bad { background: var(--danger-soft); color: var(--text); font-weight: 700; padding: 0 3px; border-radius: 4px; text-decoration: underline wavy var(--danger); text-underline-offset: 3px; }
-@container (max-width: 34rem) {
+.tp-sit tbody { scroll-margin-top: 120px; }
+.tp-sit tbody > tr:not(.tp-sit-wide) { cursor: pointer; }
+.tp-sit tbody:hover > tr:not(.tp-sit-wide) { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.tp-sit tbody[data-stale] { opacity: 0.55; }
+.tp-sit tbody[data-result='pass'] .tp-sit-case { box-shadow: inset 3px 0 0 #2e8b57; }
+.tp-sit tbody[data-result='fail'] .tp-sit-case { box-shadow: inset 3px 0 0 var(--danger); }
+.tp-root .tp-sit-case button { border: 0; padding: 0; margin: 0; min-height: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.tp-sit-case svg { display: inline; vertical-align: -2px; color: var(--muted); }
+.tp-sit-case button[aria-expanded='true'] svg { transform: rotate(90deg); }
+.tp-sit-case .tp-badge { margin-left: 6px; }
+.tp-sit tr[data-ok='true'] .tp-sit-result { color: var(--accent); }
+.tp-sit tr[data-ok='false'] .tp-sit-result { color: var(--danger); }
+.tp-sit-wide > td { padding: 6px 10px; }
+.tp-case-detail { font-size: 14px; display: grid; gap: 6px; }
+.tp-case-detail p { margin: 0; }
+.tp-trio { display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: flex-start; }
+.tp-trio > * { min-width: 0; max-width: 100%; }
+.tp-trio .tp-rows { margin-bottom: 0; }
+.tp-bad { background: none; color: var(--danger); font-weight: 700; border-bottom: 2px solid var(--danger); }
+@container (max-width: 44rem) {
   .tp-sit, .tp-sit tbody, .tp-sit tr, .tp-sit td { display: block; }
   .tp-sit thead { display: none; }
-  .tp-sit tr { border: 1px solid var(--line); border-radius: 8px; padding: 3px 0; margin-bottom: 6px; }
-  .tp-sit td { border: 0; padding: 2px 8px; }
-  .tp-sit td::before { content: attr(data-label); display: block; font-size: 11px; color: var(--muted); }
+  .tp-sit tbody { border: 1px solid var(--line); border-radius: 8px; padding: 3px 0; margin-bottom: 6px; }
+  .tp-sit td { border: 0; padding: 1px 8px; }
+  .tp-sit tr + tr { border-top: 1px dashed var(--line); }
+  .tp-sit td[data-label]::before { content: attr(data-label) ': '; font-size: 11px; color: var(--muted); }
+  .tp-sit-wide > td { padding: 4px 8px; }
+}
+
+/* ---- the rows of the day as a table ---- */
+.tp-daybox { container-type: inline-size; min-width: 0; }
+.tp-day { width: 100%; max-width: 52rem; border-collapse: collapse; font-size: 13px; line-height: 1.35; margin: 4px 0; }
+.tp-day th, .tp-day td { padding: 1px 10px; border: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; }
+.tp-day thead th { font-size: 11.5px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+.tp-day tbody th { font-weight: 700; }
+.tp-day tr[data-focus] { background: var(--accent-soft); }
+.tp-day tr[data-focus] th { box-shadow: inset 3px 0 0 var(--accent); }
+.tp-null { color: var(--muted); font-style: italic; }
+@container (max-width: 34rem) {
+  .tp-day, .tp-day tbody { display: block; }
+  .tp-day thead { display: none; }
+  .tp-day tr { display: flex; flex-wrap: wrap; column-gap: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 3px; }
+  .tp-day th, .tp-day td { border: 0; padding: 0; }
+  .tp-day [data-label]::before { content: attr(data-label) ' '; font-size: 11px; font-weight: 400; color: var(--muted); }
+}
+.tp-view { display: inline-flex; vertical-align: middle; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.tp-root .tp-view button { border: 0; border-radius: 0; min-height: 0; margin: 0; padding: 1px 10px; background: var(--panel); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+.tp-root .tp-view button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
+
+/* stage 2: what the tables are on the left, their rows where there was room on the right */
+.tp-place { container-type: inline-size; }
+.tp-place2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 24px; align-items: start; }
+.tp-place2 > * { min-width: 0; }
+@container (min-width: 70rem) {
+  .tp-place2[data-view='table']:not(:has(.tp-table-rows)) { grid-template-columns: minmax(0, 1fr) 46rem; }
+}
+
+/* Guess first with its rows as a table: the question, then the options beside the rows; in one column the rows stand between */
+.tp-guess-head { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
+.tp-guess-data { min-width: 0; }
+[data-rows] .tp-guesscols { grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: none !important; grid-template-rows: none !important; }
+[data-rows] .tp-guesscols > * { grid-area: auto !important; }
+@container (min-width: 57.5rem) {
+  [data-rows] .tp-guesscols { grid-template-columns: minmax(0, 1fr) minmax(0, 46rem) !important; grid-template-areas: 'ask ask' 'options data' 'act data' !important; grid-template-rows: auto auto 1fr !important; column-gap: 24px; align-items: start; }
+  [data-rows] .tp-guesscols > .tp-guess-ask { grid-area: ask !important; }
+  [data-rows] .tp-guesscols > .tp-guess { grid-area: options !important; }
+  [data-rows] .tp-guesscols > .tp-guess-act { grid-area: act !important; }
+  [data-rows] .tp-guesscols > .tp-guess-data { grid-area: data !important; }
 }
 
 /* ---- the day as a time line ---- */

@@ -1,11 +1,11 @@
-// The day of a step as a time line, drawn from the rows of the database (ProjectStep.timeline, src/core/projectTimeline.ts): all of
-// it at stage 2 and in the data panel, the row of a case at the case, the row of a Guess first option beside it. Also the line
-// "in the database / tried / asked / result" of a case. The page's words follow the language of the texts around them.
+// The day of a step, drawn from the rows of the database (ProjectStep.timeline, src/core/projectTimeline.ts): as a table (the
+// default) or as a time line, at stage 2, in the data panel and beside Guess first. Also the cases in words ("in the database /
+// tried / asked / result"): one table of all of them. The page's words follow the language of the texts around them.
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Loader2 } from 'lucide-react'
+import { ChevronRight, Loader2 } from 'lucide-react'
 import { clock, markAt, minutesOf, missingEnd, percent, scaleOf, timelineQueries, timelineRows, type Scale, type TimeRow } from '../../core/projectTimeline'
 import { langOf } from '../../core/projectTranslation'
-import type { Moment, ProjectStep, Situation, TriggerProject } from '../../data/triggerProject/types'
+import type { Moment, ProjectCase, ProjectStep, Situation, TriggerProject } from '../../data/triggerProject/types'
 import { useDataPanel } from './panelStore'
 import { withProjectDb } from './projectEngine'
 import { Words } from './Words'
@@ -14,10 +14,12 @@ const SAY = {
   en: {
     have: 'Already in the database', tries: 'We try to write', rule: 'The rule asks', result: 'Result', saved: 'saved', not: 'not saved', breaks: 'breaks the rule',
     noStart: 'start not recorded', noEnd: 'end not recorded', lost: 'finished, end not recorded', going: 'still going on', planned: 'planned', missing: 'there is no such row', tried: 'tried', show: 'Show the time line',
+    showTable: 'Show the rows', table: 'Table', line: 'Timeline', view: 'Data drawn as', status: 'Status', plan: 'Planned', start: 'Started', end: 'Ended', unknown: 'not recorded', case: 'Case', details: 'statement and expected rows',
   },
   ru: {
     have: 'Уже в базе', tries: 'Пытаемся записать', rule: 'Правило требует', result: 'Итог', saved: 'запишется', not: 'не запишется', breaks: 'нарушает правило',
     noStart: 'начало не записано', noEnd: 'конец не записан', lost: 'закончен, конец не записан', going: 'идёт', planned: 'по плану', missing: 'такой строки нет', tried: 'пытаемся записать', show: 'Показать шкалу времени',
+    showTable: 'Показать строки', table: 'Таблица', line: 'Шкала', view: 'Данные показаны как', status: 'Статус', plan: 'План', start: 'Начат', end: 'Закончен', unknown: 'не записано', case: 'Случай', details: 'команда и ожидаемые строки',
   },
 }
 const sayFor = (step: ProjectStep) => SAY[langOf(step.title) ?? 'en']
@@ -75,7 +77,7 @@ function Waiting({ day, step }: { day: Day; step: ProjectStep }) {
   if (day.error) return <p className="tp-err" role="alert">{day.error} <button type="button" className="mk-link" onClick={day.load}>Try again</button></p>
   return (
     <button type="button" className="mk-btn" onClick={day.load} disabled={day.loading} data-testid="timeline-show">
-      {day.loading && <Loader2 size={14} className="animate-spin" aria-hidden="true" />} {sayFor(step).show}
+      {day.loading && <Loader2 size={14} className="animate-spin" aria-hidden="true" />} {useDataPanel.getState().view === 'table' ? sayFor(step).showTable : sayFor(step).show}
     </button>
   )
 }
@@ -173,34 +175,156 @@ export function Strip({ step, day, moment }: { step: ProjectStep; day: Day; mome
   )
 }
 
+// ---- the same rows as a table ----
+
+/** `09:05`, or `10.12 09:05` where the rows are not all of one day. */
+function clockIn(rows: readonly TimeRow[]) {
+  const all = rows.flatMap((r) => [r.start, r.end, r.plan, ...r.marks.map((m) => m.t)]).filter((x): x is number => x !== null)
+  const oneDay = new Set(all.map((t) => Math.floor(t / 1440))).size < 2
+  return (t: number) => {
+    if (oneDay) return clock(t)
+    const d = new Date(t * 60_000)
+    return `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')} ${clock(t)}`
+  }
+}
+
+/** One line per row: its number, status, planned, started, ended, and the moments of other tables. `refs`: only these rows. */
+export function DayTable({ step, day, refs }: { step: ProjectStep; day: Day; refs?: readonly string[] }) {
+  const focus = useDataPanel((s) => s.focus)
+  const config = step.timeline!
+  const say = sayFor(step)
+  if (!day.rows) return <Waiting day={day} step={step} />
+  const rows = refs ? day.rows.filter((r) => refs.includes(r.ref)) : day.rows
+  if (!rows.length) return <p className="tp-none">no rows</p>
+  const time = clockIn(day.rows)
+  const plan = !!config.plan
+  // a column of its own for a grouping that is not the status
+  const grouped = !!config.group && config.group !== config.status
+  const labels = [...new Set((config.marks ?? []).map((m) => m.label))]
+  const none = <span className="tp-null">{say.unknown}</span>
+  const ended = (r: TimeRow) => (r.end !== null ? time(r.end) : missingEnd(r, config.open) === 'going' ? say.going : none)
+  return (
+    <div className="tp-daybox">
+      <table className="tp-day" data-testid="day-table">
+        <thead>
+          <tr>
+            <th>{config.name}</th>
+            {grouped && <th />}
+            {config.status && <th>{say.status}</th>}
+            {plan && <th>{say.plan}</th>}
+            <th>{say.start}</th>
+            {config.end && <th>{say.end}</th>}
+            {labels.map((l) => <th key={l}>{l}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.ref} data-ref={r.ref} data-focus={(!refs && focus.includes(r.ref)) || undefined}>
+              <th scope="row" data-label={config.name}>{r.ref}</th>
+              {grouped && <td data-label="">{r.group}</td>}
+              {config.status && <td data-label={say.status}>{r.status ?? none}</td>}
+              {plan && <td data-label={say.plan}>{r.plan === null ? none : time(r.plan)}</td>}
+              <td data-label={say.start}>{r.start === null ? none : time(r.start)}</td>
+              {config.end && <td data-label={say.end}>{ended(r)}</td>}
+              {labels.map((l) => <td key={l} data-label={l}>{r.marks.filter((m) => m.label === l).map((m) => time(m.t)).join(', ') || '—'}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** The rows as the reader has chosen to see them. */
+export function DayView({ step, day }: { step: ProjectStep; day: Day }) {
+  const view = useDataPanel((s) => s.view)
+  return view === 'table' ? <DayTable step={step} day={day} /> : <DayLine step={step} day={day} />
+}
+
+/** "Table / Timeline": one choice for the whole page. */
+export function ViewSwitch({ step }: { step: ProjectStep }) {
+  const view = useDataPanel((s) => s.view)
+  const set = useDataPanel((s) => s.set)
+  const say = sayFor(step)
+  return (
+    <span className="tp-view" role="group" aria-label={say.view} data-testid="view-switch">
+      {([['table', say.table], ['timeline', say.line]] as const).map(([v, label]) => (
+        <button key={v} type="button" aria-pressed={view === v} data-testid={`view-${v}`} onClick={() => set({ view: v })}>{label}</button>
+      ))}
+    </span>
+  )
+}
+
 /** `[[…]]` is the value that breaks the rule: marked by more than its colour. */
 function Cells({ text, say }: { text: string; say: string }): ReactNode {
   return text.split(/\[\[(.+?)\]\]/).map((part, i) => (i % 2 ? <mark key={i} className="tp-bad"><span aria-hidden="true">✗ </span><Words text={part} /><span className="tp-sr"> ({say})</span></mark> : part && <Words key={i} text={part} />))
 }
 
-/** What a case finds, tries, is asked and ends with, and its rows on the time line. */
-export function CaseSituation({ step, day, rows }: { step: ProjectStep; day: Day | null; rows: Situation[] }) {
+export interface CaseState {
+  ok: boolean
+}
+
+/** Every case in one table: what is in the database, what is tried, what the rule asks, the result; a row of the table per row of
+ *  the statement. A press on a case opens its statement and rows under it (`detail`), a failed one is open by itself. With the
+ *  time line chosen, each row has its bar under it. */
+export function CaseTable({ step, day, cases, resultOf, stale, detail }: {
+  step: ProjectStep
+  day: Day | null
+  cases: readonly ProjectCase[]
+  resultOf: (id: string) => CaseState | undefined
+  stale: boolean
+  detail: (c: ProjectCase) => ReactNode
+}) {
   const say = sayFor(step)
+  const lines = useDataPanel((s) => s.view) === 'timeline'
+  const [chosen, setChosen] = useState<Record<string, boolean>>({})
+  const results = cases.map((c) => (resultOf(c.id) ? `${c.id}${resultOf(c.id)!.ok}` : '')).join()
+  // a new Check opens what failed, whatever was open before it
+  useEffect(() => setChosen({}), [results])
   return (
-    <div className="tp-sitbox" data-testid="situation">
-      <table className="tp-sit">
-        <thead><tr><th>{say.have}</th><th>{say.tries}</th><th>{say.rule}</th><th>{say.result}</th></tr></thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i} data-ok={r.ok}>
-              <td data-label={say.have}><Cells text={r.have} say={say.breaks} /></td>
-              <td data-label={say.tries}><Cells text={r.tries} say={say.breaks} /></td>
-              <td data-label={say.rule}><Cells text={r.rule} say={say.breaks} /></td>
-              <td data-label={say.result}><b>{r.ok ? '✓' : '✗'} {r.result ? <Words text={r.result} /> : r.ok ? say.saved : say.not}</b></td>
-            </tr>
-          ))}
-        </tbody>
+    <div className="tp-sitbox">
+      <table className="tp-sit" data-testid="case-table">
+        <thead><tr><th>{say.case}</th><th>{say.have}</th><th>{say.tries}</th><th>{say.rule}</th><th>{say.result}</th></tr></thead>
+        {cases.map((c) => {
+          const r = resultOf(c.id)
+          const open = chosen[c.id] ?? (!!r && !r.ok)
+          const rows: (Situation | null)[] = c.situation?.length ? c.situation : [null]
+          const refs = timelineRefs(c.situation)
+          const look = () => { if (refs.length) useDataPanel.getState().look(refs) }
+          const toggle = () => setChosen({ ...chosen, [c.id]: !open })
+          const strips = lines && day ? rows.filter((s): s is Situation => s?.ref !== undefined) : []
+          return (
+            <tbody key={c.id} data-testid={`case-${c.id}`} data-result={r ? (r.ok ? 'pass' : 'fail') : undefined} data-stale={stale || undefined} onPointerEnter={look} onFocus={look}>
+              {rows.map((s, i) => (
+                <tr key={i} data-ok={s?.ok} data-testid={s ? 'situation' : undefined} onClick={(e) => { if (!(e.target as Element).closest('a, button') && !getSelection()?.toString()) toggle() }}>
+                  {i === 0 && (
+                    <td className="tp-sit-case" rowSpan={rows.length}>
+                      <button type="button" aria-expanded={open} title={say.details} data-testid={`case-open-${c.id}`} onClick={toggle}>
+                        <ChevronRight size={13} aria-hidden="true" /><b>{c.id}</b> <span lang={langOf(c.what)}>{c.what}</span>
+                      </button>
+                      {r && <span className="tp-badge" data-ok={r.ok || undefined}>{r.ok ? 'PASS' : 'FAIL'}</span>}
+                    </td>
+                  )}
+                  {s ? (
+                    <>
+                      <td data-label={say.have}><Cells text={s.have} say={say.breaks} /></td>
+                      <td data-label={say.tries}><Cells text={s.tries} say={say.breaks} /></td>
+                      <td data-label={say.rule}><Cells text={s.rule} say={say.breaks} /></td>
+                      <td data-label={say.result} className="tp-sit-result"><b>{s.ok ? '✓' : '✗'} {s.result ? <Words text={s.result} /> : s.ok ? say.saved : say.not}</b></td>
+                    </>
+                  ) : <td colSpan={4} className="tp-sit-none" />}
+                </tr>
+              ))}
+              {strips.length > 0 && (
+                <tr className="tp-sit-wide">
+                  <td colSpan={5}><div className="tp-tl">{day!.rows ? strips.map((s, i) => <Strip key={i} step={step} day={day!} moment={s} />) : <Waiting day={day!} step={step} />}</div></td>
+                </tr>
+              )}
+              {open && <tr className="tp-sit-wide" data-testid={`case-detail-${c.id}`}><td colSpan={5}>{detail(c)}</td></tr>}
+            </tbody>
+          )
+        })}
       </table>
-      {day && rows.some((r) => r.ref !== undefined) && (
-        <div className="tp-tl">
-          {day.rows ? rows.map((r, i) => <Strip key={i} step={step} day={day} moment={r} />) : <Waiting day={day} step={step} />}
-        </div>
-      )}
     </div>
   )
 }
