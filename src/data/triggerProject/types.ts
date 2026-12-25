@@ -18,6 +18,46 @@ export interface ProjectCase {
   expect: string
   /** true: the statement must be refused with an error, and `look` still gives `expect` (a constraint) */
   fails?: boolean
+  /** what is in the database, what is tried, what the rule asks: one entry per row of the statement */
+  situation?: Situation[]
+}
+
+/** A moment of a row of the time line: the row's id and a date with a time, `2026-12-10 11:59`. */
+export interface Moment {
+  ref?: string
+  time?: string
+}
+
+/** One row of a case in words. In `have`, `tries` and `rule`, `[[…]]` marks the value that breaks the rule. */
+export interface Situation extends Moment {
+  have: string
+  tries: string
+  rule: string
+  /** whether the row is saved */
+  ok: boolean
+  /** said instead of "saved" / "not saved" */
+  result?: string
+}
+
+/** The day of a step as a time line: one bar per row of `table`, read from the database. Times are datetime columns. */
+export interface StepTimeline {
+  table: string
+  id: string
+  /** what a row is called: "Visit" */
+  name: string
+  start: string
+  end?: string
+  status?: string
+  /** a planned start, said for a row that has no real one */
+  plan?: string
+  /** the status of a row that is still going on */
+  open?: string
+  /** the column the rows are grouped by; left out: `status` */
+  group?: string
+  /** a condition: the rows of this rule */
+  where?: string
+  /** moments of another table, drawn as dots on the bars; `ref` is its column with the id */
+  marks?: { table: string; ref: string; time: string; label: string; where?: string }[]
 }
 
 export interface WrongAnswer {
@@ -45,6 +85,12 @@ export interface ProjectStep {
   solution: string[]
   cases: ProjectCase[]
   wrong: WrongAnswer[]
+  /** the day of the rule as a time line, at stage 2, at every case and in the data panel */
+  timeline?: StepTimeline
+  /** per table what its rows are shown with at first: the columns, and a condition for the rows of this rule */
+  show?: Record<string, { columns?: string[]; where?: string }>
+  /** per table a description for this step, instead of the project's */
+  about?: Record<string, string>
   /** a step without code: something to read, then questions. The reader gives it an empty trigger, solution, cases and wrong */
   read?: ReadStep
 }
@@ -105,6 +151,12 @@ export interface ProjectGap {
   decoys?: string[]
 }
 
+export interface TheoryPoint {
+  text: string
+  code?: string
+  table?: { columns: string[]; rows: string[][] }
+}
+
 /** A part of the step's own solution: lines `from` to `to` (from 1), the question they answer and why the part is needed. */
 export interface CodeBlock {
   from: number
@@ -126,6 +178,8 @@ export interface TriggerProject {
   /** the tables, for the page's schema card; in the order they can be dropped (a table before the ones it points at) */
   tables: { name: string; columns: string; about: string }[]
   steps: ProjectStep[]
+  /** one line on where the rows come from, said beside the SQL of the tables */
+  source?: string
 }
 
 export interface DefenceQuestion {
@@ -155,7 +209,7 @@ export interface StepLesson {
     /** run on the project's tables with this step's solution in place */
     statement: string
     /** the rows to tick; `why` is shown after the answer */
-    rows: { label: string; yes: boolean; why: string; /** how `look` shows this row, when `yes` */ key?: string }[]
+    rows: (Moment & { label: string; yes: boolean; why: string; /** how `look` shows this row, when `yes` */ key?: string })[]
     /** gives exactly the `key` of the rows with `yes`, in their order (the test runs it) */
     look: string
     /** said once after the answer */
@@ -172,10 +226,20 @@ export interface StepLesson {
   /** a frequent mistake: the id of one of the step's wrong answers, and what goes wrong with it */
   mistake: { wrong: string; text: string }
   // ---- optional parts of the page ----
+  /** with it the example leaves stage 4: it is "the same rule, another story", offered after Check and from the Data panel */
+  story?: {
+    /** what here is what there: ["a record", "a note"] */
+    pairs: [string, string][]
+    /** asked before the code of the other story is shown, and its answer */
+    ask: string
+    answer: string
+  }
   /** the rule in simple words */
   simple?: string
-  /** short theory, one paragraph per entry */
-  theory?: string[]
+  /** short theory, one paragraph per entry; an entry may stand beside a little code or a table */
+  theory?: (string | TheoryPoint)[]
+  /** the rule in four lines: the task, what goes wrong without the trigger, what is asked, how it is solved */
+  brief?: { task: string; wrong: string; need: string; how: string }
   /** multiple choice questions, a reason for every option */
   quiz?: Question[]
   /** one note per line of the step's own solution */

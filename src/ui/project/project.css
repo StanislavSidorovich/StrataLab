@@ -35,7 +35,9 @@
 .tp-grid .tp-rulecard { display: grid; gap: 12px 24px; align-items: start; }
 .tp-rulecard > * { min-width: 0; }
 .tp-rulecard .tp-place { margin-top: 0; padding-top: 0; border-top: 0; }
-@media (min-width: 1001px) { .tp-grid .tp-rulecard { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+/* one under the other: the tables, their rows and the SQL take the whole width of the card */
+.tp-grid .tp-rulecard { grid-template-columns: minmax(0, 1fr); }
+.tp-rulecard > :first-child p { max-width: 75rem; }
 .tp-theory p { max-width: 75rem; }
 .tp-table-rows { margin-top: 8px; font-size: 13px; }
 .tp-table-rows .tp-rows { max-height: 280px; overflow: auto; }
@@ -462,4 +464,122 @@
   .tp-line .tp-hint-btn { min-height: 0; }
   .tp-root .tp-line textarea { padding-block: 0; line-height: 18px; }
   .tp-root .tp-line-given { padding-block: 0; line-height: 19px; }
+}
+
+/* ---- a case in words: in the database, tried, asked, result ---- */
+.tp-case[data-situation] { grid-column: 1 / -1; }
+.tp-sitbox { container-type: inline-size; display: grid; gap: 4px; }
+.tp-sit { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+.tp-sit th, .tp-sit td { padding: 3px 8px; border: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.tp-sit th { font-size: 11.5px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+.tp-sit th:last-child { width: 9.5rem; }
+.tp-sit tr[data-ok='true'] td:last-child { color: var(--accent); }
+.tp-sit tr[data-ok='false'] td:last-child { color: var(--danger); }
+.tp-bad { background: var(--danger-soft); color: var(--text); font-weight: 700; padding: 0 3px; border-radius: 4px; text-decoration: underline wavy var(--danger); text-underline-offset: 3px; }
+@container (max-width: 34rem) {
+  .tp-sit, .tp-sit tbody, .tp-sit tr, .tp-sit td { display: block; }
+  .tp-sit thead { display: none; }
+  .tp-sit tr { border: 1px solid var(--line); border-radius: 8px; padding: 3px 0; margin-bottom: 6px; }
+  .tp-sit td { border: 0; padding: 2px 8px; }
+  .tp-sit td::before { content: attr(data-label); display: block; font-size: 11px; color: var(--muted); }
+}
+
+/* ---- the day as a time line ---- */
+.tp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tp-tl { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; margin: 6px 0; font-size: 13px; }
+.tp-tl-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 8px; align-items: start; padding: 1px 4px; border-radius: 6px; }
+.tp-tl-row > div { min-width: 0; padding-inline: 14px; }
+.tp-tl-row[data-focus] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.tp-tl-name { font-weight: 700; white-space: nowrap; }
+.tp-root button.tp-tl-name { justify-self: start; text-align: left; font-size: 13px; min-height: 0; padding: 0; }
+.tp-tl-top > span + .tp-tl-hours { margin-inline: 14px; }
+.tp-tl-hours { position: relative; height: 15px; font-size: 10.5px; color: var(--muted); }
+.tp-tl-hours span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.tp-tl-group { margin-top: 5px; font-size: 12px; }
+.tp-tl-track { position: relative; height: 18px; border-right: 1px solid var(--line); background: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px var(--half)); }
+.tp-tl-note { display: block; font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+.tp-tl [data-tone='0'] { --bar: #2b7fd1; }
+.tp-tl [data-tone='1'] { --bar: #b07a10; }
+.tp-tl [data-tone='2'] { --bar: #2e8b57; }
+.tp-tl [data-tone='3'] { --bar: #8a5cc2; }
+.tp-tl [data-tone='4'] { --bar: #c2527a; }
+.tp-tl-group::before { content: ''; display: inline-block; width: 12px; height: 8px; margin-right: 6px; border-radius: 2px; background: var(--bar); }
+.tp-tl-bar { position: absolute; top: 4px; height: 10px; min-width: 4px; border-radius: 3px; background: var(--bar); }
+/* no end written: the bar fades into the right edge */
+.tp-tl-bar[data-open] { border-radius: 3px 0 0 3px; background: linear-gradient(to right, var(--bar) 55%, color-mix(in srgb, var(--bar) 15%, transparent)); }
+.tp-tl-bar[data-plan] { background: none; border: 1.5px dashed var(--bar); }
+.tp-tl-dot { position: absolute; top: 5px; width: 8px; height: 8px; margin-left: -4px; border-radius: 99px; border: 2px solid var(--text); background: var(--panel); }
+.tp-tl-try { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 2.5px solid var(--text); margin-left: -1px; }
+/* the words stand above the bar, so they never hide the start that is being compared */
+.tp-tl-strip .tp-tl-track { margin-top: 17px; }
+.tp-tl-try b { position: absolute; bottom: 100%; left: 0; padding: 0 4px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); font-size: 10.5px; line-height: 15px; white-space: nowrap; }
+.tp-tl-strip + .tp-tl-strip > div > .tp-tl-hours { display: none; }
+@container (max-width: 34rem) {
+  .tp-tl-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .tp-tl-top > span:first-child { display: none; }
+  .tp-tl-hours span:nth-child(even) { display: none; }
+}
+.tp-tl-guess { margin: 0 0 2px 21px; }
+/* the options of Guess first have their time lines: one column, the width of the card */
+[data-strips] .tp-guesscols { grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: none !important; grid-template-rows: none !important; }
+[data-strips] .tp-guesscols > * { grid-area: auto !important; }
+
+/* ---- the rows and the SQL of the tables ---- */
+.tp-table-rows .mk-link { margin-left: 10px; font-size: 12.5px; }
+.tp-sqlparts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.tp-sqlparts > div { min-width: 0; }
+.tp-root .tp-sqlparts pre { white-space: pre; overflow: auto; }
+.tp-point { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 16px; align-items: start; max-width: 75rem; }
+.tp-point > * { min-width: 0; margin: 0; }
+@media (min-width: 1001px) { .tp-point { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+
+/* ---- the same rule, another story ---- */
+.tp-story > summary { cursor: pointer; font-weight: 600; }
+.tp-story[open] > summary { margin-bottom: 8px; }
+.tp-pairs { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 2px; }
+.tp-panel .tp-story { margin-bottom: 10px; }
+.tp-panel .tp-story .mk-card { border: 0; padding: 0; }
+
+/* ---- the Data panel ---- */
+.tp-root .tp-data-btn { flex: none; }
+.tp-root .tp-data-btn[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tp-map { display: flex; align-items: center; gap: 8px; }
+.tp-map > .tp-map-row { flex: 1; min-width: 0; }
+.tp-root .tp-map .tp-data-map { min-height: 26px; padding-block: 0; }
+.tp-root .tp-data-header { display: none; }
+/* a narrow window: the map scrolls away and the header is full already, so the button floats in the corner */
+@media (max-width: 1000px) {
+  .tp-root .tp-data-header { display: inline-flex; position: fixed; right: 10px; bottom: 12px; z-index: 5; box-shadow: 0 3px 10px rgb(0 0 0 / 30%); background: var(--panel); }
+  .tp-root:has([data-desk='tiles']) .tp-data-header { bottom: calc(var(--tp-bank-h, 0px) + 12px); }
+  .tp-root .tp-data-map { display: none; }
+}
+.tp-panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(var(--tp-panel-w, 480px), 100vw); z-index: 6; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -6px 0 18px rgb(0 0 0 / 18%); }
+.tp-grip { position: absolute; left: -4px; top: 0; bottom: 0; width: 9px; cursor: col-resize; touch-action: none; }
+.tp-grip:hover, .tp-grip:focus-visible { background: var(--accent-soft); }
+.tp-panel-head { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.tp-panel-head [role='tablist'] { display: flex; gap: 4px; }
+.tp-panel-head [role='tab'] { padding: 4px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 13.5px; cursor: pointer; }
+.tp-panel-head [role='tab'][aria-selected='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.tp-panel-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 12px 16px; }
+.tp-panel .tp-tables .mk-muted { display: none; }
+.tp-panel .tp-table-rows .tp-rows { max-height: none; }
+.tp-brief { display: grid; gap: 8px; margin: 10px 0; }
+.tp-brief dt { font-weight: 700; font-size: 12px; color: var(--muted); }
+.tp-brief dd { margin: 0; }
+@media (min-width: 1400px) {
+  .tp-root:has(.tp-panel) { padding-right: var(--tp-panel-w, 480px); }
+  .tp-panel { box-shadow: none; }
+}
+/* a laptop: the tiles stand on the right, where the panel would lie over them, so there the page makes room too */
+@media (min-width: 1001px) and (max-width: 1399px) {
+  .tp-root:has(.tp-panel):has([data-desk='tiles']) { padding-right: min(var(--tp-panel-w, 480px), 30vw); }
+  .tp-root:has([data-desk='tiles']) .tp-panel { width: min(var(--tp-panel-w, 480px), 30vw); }
+  /* less room: the map keeps the name of the current stage only, the levels keep all five in sight */
+  .tp-root:has(.tp-panel):has([data-desk='tiles']) .tp-map-row li:not([aria-current]) .tp-map-t { display: none; }
+  .tp-root:has(.tp-panel):has([data-desk='tiles']) .tp-code-head :is(.tp-stage-tag, .mk-h3, .tp-levels-h, .tp-level-what, .tp-dots) { display: none; }
+}
+@media (max-width: 767px) {
+  .tp-panel { top: auto; left: 0; width: 100%; height: 50vh; border-left: 0; border-top: 2px solid var(--accent); box-shadow: 0 -6px 18px rgb(0 0 0 / 25%); }
+  .tp-grip { display: none; }
+  .tp-root:has(.tp-panel) { padding-bottom: 52vh; }
 }

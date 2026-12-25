@@ -35,6 +35,10 @@ import { stopProject, warmProject, withProjectDb } from './projectEngine'
 import { forgetProjectFile, openProjectFile, useProjectFile } from './projectFileStore'
 import { closeTriggerProject } from './projectOpen'
 import { useProjectLang } from './projectLang'
+import { splitSetup } from '../../core/projectTimeline'
+import { CaseSituation, DayLine, Strip, timelineRefs, useDay, type Day } from './Timeline'
+import { DataButton, DataPanel } from './DataPanel'
+import { useDataPanel } from './panelStore'
 import { PROJECT_KEY, projectStore, type ProjectStore } from './projectStore'
 import './project.css'
 
@@ -261,6 +265,8 @@ function Project({ asked }: { asked: string | null }) {
         <h2 className="tp-h"><span className="mk-muted">Step {n} of {steps.length}</span> <span lang={langOf(step.title)}>{step.title}</span></h2>
         {lesson ? <Step key={step.id} step={step} lesson={lesson} /> : step.read ? <Reading key={step.id} step={step} read={step.read} /> : <Soon step={step} />}
       </div>
+      {/* outside the header: on a narrow window it floats in the corner */}
+      {lesson && <DataButton where="header" />}
     </Frame>
   )
 }
@@ -354,7 +360,9 @@ function Rows({ columns, rows, other, label }: { columns: string[]; rows: readon
 
 /** A case. Before Check and after it passes: what it tries and what is expected, what came out folded away. After it fails: a
  *  whole row, Expected beside Got, with the errors and the triggers that fired. */
-function CaseRow({ c, r, stale }: { c: ProjectCase; r?: CaseResult; stale: boolean }) {
+function CaseRow({ c, r, stale, step, day }: { c: ProjectCase; r?: CaseResult; stale: boolean; /** the step the case is shown in, for its time line */ step?: ProjectStep; day?: Day | null }) {
+  const refs = timelineRefs(c.situation)
+  const look = () => { if (refs.length) useDataPanel.getState().look(refs) }
   const want = expectedRows(c.expect)
   const failed = !!r && !r.ok
   // a refusal the case asks for is not a mistake: it is said, quietly
@@ -363,11 +371,12 @@ function CaseRow({ c, r, stale }: { c: ProjectCase; r?: CaseResult; stale: boole
     <div className="tp-cell"><span className="tp-lab">Got</span><Rows columns={c.columns} rows={r.rows} other={want} label={`Got in case ${c.id}`} />{failed && errors}</div>
   )
   return (
-    <li className="tp-case" data-testid={`case-${c.id}`} data-result={r ? (r.ok ? 'pass' : 'fail') : undefined} data-stale={stale || undefined}>
+    <li className="tp-case" data-testid={`case-${c.id}`} data-result={r ? (r.ok ? 'pass' : 'fail') : undefined} data-stale={stale || undefined} data-situation={c.situation ? '' : undefined} onPointerEnter={look} onFocus={look}>
       <div className="tp-what">
         <span><b>{c.id}</b> <span lang={langOf(c.what)}>{c.what}</span></span>
         {r && <span className="tp-badge" data-ok={r.ok || undefined}>{r.ok ? 'PASS' : 'FAIL'}</span>}
       </div>
+      {c.situation && step && <CaseSituation step={step} day={day ?? null} rows={c.situation} />}
       <div className="tp-pair">
         <div className="tp-cell"><span className="tp-lab">Expected{c.fails ? ': refused with an error, and then' : ''}</span><Rows columns={c.columns} rows={want} label={`Expected in case ${c.id}`} /></div>
         {failed && got}
@@ -435,17 +444,18 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
     toggle(3)
     if (first) requestAnimationFrame(() => root.current?.querySelector(`[data-testid="case-${first}"]`)?.scrollIntoView({ block: 'center' }))
   }
+  const day = useDay(open.project, step, lesson.guess.rows)
   const tableNames = open.project.tables.filter((t) => step.tables.includes(t.name)).map((t) => t.name)
-  const learn = [lesson.theory?.length ? 'theory' : '', 'an example', lesson.quiz?.length ? `${lesson.quiz.length} quick question${lesson.quiz.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ')
+  const learn = [lesson.theory?.length ? 'theory' : '', lesson.story ? '' : 'an example', lesson.quiz?.length ? `${lesson.quiz.length} quick question${lesson.quiz.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ')
   return (
     <>
-    <StageMap stage={stage} open={false} onPick={go} />
+    <StageMap stage={stage} open={false} onPick={go} extra={<DataButton where="map" />} />
     <div className="tp-tools">
       <button type="button" className="mk-btn" data-testid="fold-all" onClick={() => setFolded(allFolded ? [] : FOLDABLE)}>{allFolded ? 'Unfold all' : 'Fold stages 1-4'}</button>
       {!!lesson.defence?.length && <DefenceLink step={step} />}
     </div>
     <div className="tp-grid" ref={root} onPointerDownCapture={follow} onFocusCapture={follow}>
-      <Work step={step} lesson={lesson} onCheck={() => setStage(6)} onVerdict={setVerdict}
+      <Work step={step} lesson={lesson} day={day} onCheck={() => setStage(6)} onVerdict={setVerdict}
         before={
           <section className="mk-card tp-rulecard" data-stage={1} tabIndex={-1}>
             <Fold n={1} folded={folded(1)} onToggle={() => toggle(1)} summary={<span lang={langOf(step.rule)}>{plainText(step.rule)}</span>}>
@@ -455,6 +465,7 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
             </Fold>
             <div className="tp-place" data-stage={2} tabIndex={-1}>
               <Fold n={2} folded={folded(2)} onToggle={() => toggle(2)} summary={tableNames.join(', ')}>
+                {day && <DayLine step={step} day={day} />}
                 <Tables step={step} />
               </Fold>
             </div>
@@ -463,7 +474,7 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
         cases={(card) => (
           <Fold n={3} stage folded={folded(3)} onToggle={cases} summary={verdict?.failed.length ? <b className="tp-fold-bad">{verdict.passed} of {verdict.of} pass, failed: {verdict.failed.join(', ')}</b> : `${step.cases.length} case${step.cases.length === 1 ? '' : 's'}, guess first`}>
             {card}
-            <Guess step={step} lesson={lesson} />
+            <Guess step={step} lesson={lesson} day={day} />
           </Fold>
         )}
         after={
@@ -471,10 +482,16 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
             {!!lesson.theory?.length && (
               <section className="mk-card tp-theory" data-testid="project-theory" data-stage={4} tabIndex={-1}>
                 <h3 className="mk-h3">Theory</h3>
-                {lesson.theory.map((p, i) => <p key={i}><Words text={p} /></p>)}
+                {lesson.theory.map((p, i) => typeof p === 'string' ? <p key={i}><Words text={p} /></p> : (
+                  <div key={i} className="tp-point">
+                    <p><Words text={p.text} /></p>
+                    {p.code && <SqlPre code={p.code} />}
+                    {p.table && <div className="mk-tablewrap"><table className="mk-table"><thead><tr>{p.table.columns.map((c, j) => <th key={j}><Words text={c} /></th>)}</tr></thead><tbody>{p.table.rows.map((row, j) => <tr key={j}>{row.map((v, k) => <td key={k}><Words text={v} /></td>)}</tr>)}</tbody></table></div>}
+                  </div>
+                ))}
               </section>
             )}
-            <Example lesson={lesson} />
+            {!lesson.story && <Example lesson={lesson} />}
             <Quiz step={step} lesson={lesson} />
           </Fold>
         } />
@@ -516,18 +533,27 @@ function Quiz({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   )
 }
 
-function Tables({ step }: { step: ProjectStep }) {
+function Tables({ step, shown }: { step: ProjectStep; /** the rows are read without a press */ shown?: boolean }) {
   const { project } = useOpen()
   const mine = project.tables.filter((t) => step.tables.includes(t.name))
+  const parts = useMemo(() => splitSetup(project.setup), [project.setup])
   return (
     <>
       <dl className="tp-tables">
-        {mine.map((t) => (
-          <div key={t.name}><dt className="mono">{t.name}</dt><dd><span lang={langOf(t.about)}>{t.about}</span><br /><span className="mono mk-muted">{t.columns}</span></dd></div>
-        ))}
+        {mine.map((t) => {
+          const about = step.about?.[t.name] ?? t.about
+          return <div key={t.name}><dt className="mono">{t.name}</dt><dd><span lang={langOf(about)}>{about}</span><br /><span className="mono mk-muted">{t.columns}</span></dd></div>
+        })}
       </dl>
-      <TableRows names={mine.map((t) => t.name)} />
-      <details className="mk-ref"><summary>All {project.tables.length} tables and their rows (SQL)</summary><SqlPre code={project.setup.trim()} className="tp-setup" /></details>
+      <TableRows names={mine.map((t) => t.name)} show={step.show} shownAtOnce={shown} />
+      <details className="mk-ref tp-sqlwin">
+        <summary>All {parts.count} tables and their rows (SQL)</summary>
+        {project.source && <p className="mk-muted" data-testid="project-source"><Words text={project.source} /></p>}
+        <div className="tp-sqlparts">
+          <div><h4 className="tp-h4">Tables</h4><SqlPre code={parts.tables} className="tp-setup" /></div>
+          {parts.rows && <div><h4 className="tp-h4">Our test rows</h4><SqlPre code={parts.rows} className="tp-setup" /></div>}
+        </div>
+      </details>
     </>
   )
 }
@@ -547,22 +573,33 @@ function Spot({ code, message, board }: { code: string; message: string; board: 
   )
 }
 
-/** The rows the tables of the rule start with, read from the database itself. */
-function TableRows({ names }: { names: string[] }) {
+interface TableData {
+  name: string
+  header: string[]
+  rows: (string | number | null)[][]
+  /** the rows of this rule, where the step says which they are */
+  mine?: (string | number | null)[][]
+}
+
+/** The rows the tables of the rule start with, read from the database itself. With `show`, first the columns and the rows that
+ *  matter for the rule. */
+function TableRows({ names, show: first, shownAtOnce }: { names: string[]; show?: ProjectStep['show']; shownAtOnce?: boolean }) {
   const { project } = useOpen()
-  const [shown, setShown] = useState<{ message?: string; tables?: { name: string; header: string[]; rows: (string | number | null)[][] }[]; error?: string }>({})
-  const show = async () => {
-    if (shown.message) return
-    if (shown.tables) return setShown({})
+  const [shown, setShown] = useState<{ message?: string; tables?: TableData[]; error?: string }>({})
+  const read = async () => {
     setShown({ message: 'Reading the tables…' })
     try {
       const tables = await withProjectDb(project.database, async (db) => {
         await db.fresh(project.setup, [])
-        const out = []
-        for (const name of names) {
-          const r = await db.run(`SELECT * FROM ${name}`)
+        const out: TableData[] = []
+        const rowsOf = async (query: string) => {
+          const r = await db.run(query)
           if (!r.table) throw new Error(r.errors.join('\n'))
-          out.push({ name, ...r.table })
+          return r.table
+        }
+        for (const name of names) {
+          const where = first?.[name]?.where
+          out.push({ name, ...(await rowsOf(`SELECT * FROM ${name}`)), ...(where ? { mine: (await rowsOf(`SELECT * FROM ${name} WHERE ${where}`)).rows } : {}) })
         }
         return out
       }, (message) => setShown({ message }))
@@ -571,16 +608,40 @@ function TableRows({ names }: { names: string[] }) {
       setShown({ error: words(e) })
     }
   }
+  const show = () => {
+    if (shown.message) return
+    if (shown.tables) return setShown({})
+    void read()
+  }
+  useEffect(() => {
+    if (shownAtOnce) void read()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownAtOnce])
   return (
     <div data-testid="table-rows">
-      <button type="button" className="mk-btn" onClick={() => void show()} disabled={!!shown.message} aria-expanded={!!shown.tables}>
+      <button type="button" className="mk-btn" onClick={show} disabled={!!shown.message} aria-expanded={!!shown.tables}>
         {shown.message ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : null}{shown.tables ? 'Hide the rows' : 'Show the rows as tables'}
       </button>
       {shown.message && <span className="mk-muted" role="status"> {shown.message}</span>}
       {shown.error && <p className="tp-err" role="alert">{shown.error} Press the button to try again.</p>}
-      {shown.tables?.map((t) => (
-        <div key={t.name} className="tp-table-rows"><b className="mono">{t.name}</b> <span className="mk-muted">{t.rows.length} rows</span><Rows columns={t.header} rows={t.rows} label={`Rows of ${t.name}`} /></div>
-      ))}
+      {shown.tables?.map((t) => <OneTable key={t.name} table={t} columns={first?.[t.name]?.columns} />)}
+    </div>
+  )
+}
+
+function OneTable({ table: t, columns }: { table: TableData; columns?: string[] }) {
+  const [allColumns, setAllColumns] = useState(false)
+  const [allRows, setAllRows] = useState(false)
+  const lower = columns?.map((c) => c.toLowerCase())
+  const picked = lower ? t.header.flatMap((h, i) => (lower.includes(h.toLowerCase()) ? [i] : [])) : []
+  const cut = !allColumns && picked.length > 0 && picked.length < t.header.length
+  const rows = !allRows && t.mine ? t.mine : t.rows
+  return (
+    <div className="tp-table-rows" data-testid={`rows-${t.name}`}>
+      <b className="mono">{t.name}</b> <span className="mk-muted">{rows.length === t.rows.length ? `${rows.length} rows` : `${rows.length} of ${t.rows.length} rows`}</span>
+      {picked.length > 0 && picked.length < t.header.length && <button type="button" className="mk-link" aria-pressed={allColumns} onClick={() => setAllColumns(!allColumns)}>{allColumns ? 'Only the columns of the rule' : `All ${t.header.length} columns`}</button>}
+      {t.mine && t.mine.length < t.rows.length && <button type="button" className="mk-link" aria-pressed={allRows} onClick={() => setAllRows(!allRows)}>{allRows ? 'Only the rows of the rule' : 'All rows'}</button>}
+      <Rows columns={cut ? picked.map((i) => t.header[i]) : t.header} rows={cut ? rows.map((r) => picked.map((i) => r[i])) : rows} label={`Rows of ${t.name}`} />
     </div>
   )
 }
@@ -627,7 +688,26 @@ function Example({ lesson }: { lesson: StepLesson }) {
   )
 }
 
-function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
+/** The step's rule told about other tables: what matches what, one question, then the solved code that runs. */
+function Story({ lesson, title }: { lesson: StepLesson; title: string }) {
+  const story = lesson.story!
+  const [shown, setShown] = useState(false)
+  return (
+    <details className="tp-story" data-testid="project-story">
+      <summary>{title}</summary>
+      <ul className="tp-pairs">{story.pairs.map(([here, there], i) => <li key={i}><span><Words text={here} /></span> <span aria-hidden="true">→</span><span className="tp-sr">=</span> <span><Words text={there} /></span></li>)}</ul>
+      <p><b><Words text={story.ask} /></b></p>
+      {!shown ? <button type="button" className="mk-btn" onClick={() => setShown(true)} data-testid="story-answer">Show the answer</button> : (
+        <>
+          <p role="status"><Words text={story.answer} /></p>
+          <Example lesson={lesson} />
+        </>
+      )}
+    </details>
+  )
+}
+
+function Guess({ step, lesson, day }: { step: ProjectStep; lesson: StepLesson; day: Day | null }) {
   const g = lesson.guess
   const { useProject } = useOpen()
   const [yes, no] = g.words ?? ['Saved.', 'Left out.']
@@ -637,7 +717,8 @@ function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const [ticks, setTicks] = useState<boolean[]>(() => answered ?? g.rows.map(() => false))
   const right = answered ? g.rows.filter((r, i) => r.yes === answered[i]).length : 0
   return (
-    <section className="mk-card" data-testid="project-guess" data-stage={3}>
+    <section className="mk-card" data-testid="project-guess" data-stage={3} data-strips={day && g.rows.some((r) => r.ref !== undefined) ? '' : undefined}
+      onPointerEnter={() => useDataPanel.getState().look(timelineRefs(g.rows))} onFocus={() => useDataPanel.getState().look(timelineRefs(g.rows))}>
       <h3 className="mk-h3">Guess first</h3>
       <div className="tp-guessbox">
         <div className="tp-guesscols">
@@ -651,6 +732,7 @@ function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
                 <label>
                   <input type="checkbox" checked={ticks[i]} disabled={!!answered} onChange={(e) => setTicks(ticks.map((t, j) => (j === i ? e.target.checked : t)))} /> <span lang={langOf(r.label)}>{r.label}</span>
                 </label>
+                {day && r.ref !== undefined && <div className="tp-tl tp-tl-guess"><Strip step={step} day={day} moment={r} /></div>}
                 {answered && <p className="tp-because"><b lang={langOf(r.yes ? yes : no)}>{r.yes ? yes : no}</b> <Words text={r.why} /></p>}
               </li>
             ))}
@@ -671,7 +753,7 @@ function Guess({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   )
 }
 
-function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step: ProjectStep; lesson: StepLesson; onCheck: () => void; onVerdict: (v: { passed: number; of: number; failed: string[] } | null) => void; before: ReactNode; cases: (card: ReactNode) => ReactNode; after: ReactNode }) {
+function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: { step: ProjectStep; lesson: StepLesson; day: Day | null; onCheck: () => void; onVerdict: (v: { passed: number; of: number; failed: string[] } | null) => void; before: ReactNode; cases: (card: ReactNode) => ReactNode; after: ReactNode }) {
   const open = useOpen()
   const { project, steps, useProject } = open
   const { theme } = useCodeTheme()
@@ -907,7 +989,7 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
           <p className="mk-muted tp-lead">Check makes the tables again for every case, runs its statement and compares the rows with the expected ones.</p>
           <div className="tp-casebox">
             <ol className="tp-cases" data-testid="project-cases">
-              {step.cases.map((c) => <CaseRow key={c.id} c={c} r={done?.results.find((r) => r.id === c.id)} stale={stale} />)}
+              {step.cases.map((c) => <CaseRow key={c.id} c={c} r={done?.results.find((r) => r.id === c.id)} stale={stale} step={step} day={day} />)}
             </ol>
           </div>
         </section>
@@ -1063,9 +1145,25 @@ function Work({ step, lesson, onCheck, onVerdict, before, cases, after }: { step
       </section>
     <div className="tp-rest">
       {mine?.passed && stepDone(step, mine) && <After step={step} lesson={lesson} />}
+      {mine?.passed && stepDone(step, mine) && lesson.story && <div className="mk-card"><Story lesson={lesson} title="Same rule, another story" /></div>}
       {!!lesson.defence?.length && <Defence questions={lesson.defence} keys={open.defenceKeys[step.id]!} kept={mine?.defence} early={!stepDone(step, mine)} onChange={(defence) => patch(step.id, { defence })} />}
       <YourFile />
     </div>
+    <DataPanel
+      data={<>{day && <DayLine step={step} day={day} />}<Tables step={step} shown /></>}
+      rule={(
+        <>
+          <p className="tp-rule"><Words text={step.rule} /></p>
+          {lesson.simple && <p><b>In simple words.</b> <Words text={lesson.simple} /></p>}
+          {lesson.brief && <dl className="tp-brief">{([['The task', lesson.brief.task], ['Without the trigger', lesson.brief.wrong], ['What is asked', lesson.brief.need], ['How we solve it', lesson.brief.how]] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Words text={v} /></dd></div>)}</dl>}
+        </>
+      )}
+      recipes={(
+        <>
+          {lesson.story && <Story lesson={lesson} title="Similar solved example" />}
+          <Recipes startOpen onInsert={level === 'blank' ? (snippet) => insert.current?.(snippet) : undefined} />
+        </>
+      )} />
     </>
   )
 }

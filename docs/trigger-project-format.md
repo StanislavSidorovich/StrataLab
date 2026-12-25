@@ -90,6 +90,24 @@ Optional fields, on top of the above:
 | project | `exportDatabase` | the database that Export SQL names in `USE`; default `database`. Give it when the real database has another name: the study file makes `database` and its tables from scratch, so it must never be the real one |
 | guess | `words` | two words in place of "Saved." / "Left out." |
 
+### The data a step works on: situations, the time line, the panel
+
+All optional; a file without them looks as before.
+
+| Where | Field | What |
+|---|---|---|
+| case | `situation[]` | one line per row of the statement, shown under the title: `have` (already in the database), `tries`, `rule`, `ok` (saved or not), optional `result` instead of "saved"/"not saved"; `[[…]]` marks the value that breaks the rule. With `ref` (the row's id on the time line) and `time` (`2026-12-10 11:59`) the case draws that row with the moment on it |
+| guess row | `ref`, `time` | the same small line beside the option |
+| step | `timeline` | the day of the rule: `table`, `id`, `name` (the word for a row), `start`, optional `end`, `status`, `plan` (said when `start` is NULL), `open` (the status of a row still going on), `group`, `where`, and `marks[]` (`table`, `ref`, `time`, `label`, `where`) drawn as dots. Read from the database |
+| step | `show` | per table: `columns` shown at first ("All columns" opens the rest) and `where`, the rows of this rule ("All rows") |
+| step | `about` | per table a description for this step |
+| lesson | `brief` | four lines on the Rule tab of the Data panel: `task`, `wrong`, `need`, `how` |
+| lesson | `theory[]` | an entry may be `{ text, code?, table? }`: the code or table stands beside the text |
+| lesson | `story` | `pairs[]` (`["here", "there"]`), `ask`, `answer`: the lesson's `example` leaves stage 4 and becomes "Same rule, another story" after Check (folded, optional) and "Similar solved example" on the Recipes tab of the panel |
+| project | `source` | one line on where the rows come from, beside the SQL of the tables |
+
+The page's own words around these (column titles, "saved") follow the language of the step's title: Russian or English. Every step with code has a "Data" button: a panel with the time line and the tables, the rule, and the recipes.
+
 ### A translation (`translation`)
 
 Beside `project` and `lessons`, a file may carry `{ "lang": "en", "text": { key: English }, "source": { key: fingerprint } }`. The header of the page then offers EN / RU, English at first (`stratalab.project-lang.v1`). A key is the path of a string (`project.steps.<id>.cases.<id>.what`, `lessons.<step>.defence.0.short`: an entry of a list is named by its `id`, else by its number from 0). Only strings with Russian letters are replaced; the fingerprint is the first 10 hex characters of the SHA-256 of the Russian string, so a text without a key, or changed since it was translated, shows in Russian. Code, ids and everything progress is kept by stay as they are: the answers of the defence are kept by the question of the file, in either language. Rules: `src/core/projectTranslation.ts`.

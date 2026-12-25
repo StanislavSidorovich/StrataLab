@@ -64,6 +64,18 @@ const diagram = object({
   arrows: list(object({ from: full, to: full, label: optional(text) }), 1, 40),
 })
 
+/** `ref` of a moment: the id of a row of the time line; `time`: a date with a time */
+const moment = { ref: optional(full), time: optional(full) }
+const situation = list(object({ ...moment, have: full, tries: full, rule: full, ok: flag, result: optional(full) }), 1, 20)
+const mark = object({ table: name, ref: name, time: name, label: full, where: optional(full) })
+const timeline = object({ table: name, id: name, name: full, start: name, end: optional(name), status: optional(name), plan: optional(name), open: optional(full), group: optional(name), where: optional(full), marks: optional(list(mark, 0, 5)) })
+const columns = list(name, 1, 60)
+const byTable = (c: Check): Check => (v, at, say) => {
+  if (!isObj(v)) return say(`${at} should be an object, one entry per table.`)
+  for (const [k, x] of Object.entries(v)) c(x, `${at}.${k}`, say)
+}
+const theoryPoint: Check = (v, at, say) => (typeof v === 'string' ? full : object({ text: full, code: optional(full), table: optional(object({ columns: list(full, 1, 8), rows: list(row, 1, 20) })) }))(v, at, say)
+
 const readPage = object({
   stage: optional(stage),
   blocks: list(
@@ -96,7 +108,10 @@ const codeStep = object({
   script: optional(flag),
   teaches: optional(text),
   solution: list(full, 1),
-  cases: list(object({ id: full, what: full, do: full, look: full, columns: list(full, 1), expect: text, fails: optional(flag) }), 1, 30),
+  cases: list(object({ id: full, what: full, do: full, look: full, columns: list(full, 1), expect: text, fails: optional(flag), situation: optional(situation) }), 1, 30),
+  timeline: optional(timeline),
+  show: optional(byTable(object({ columns: optional(columns), where: optional(full) }))),
+  about: optional(byTable(text)),
   wrong: list(object({ id: full, why: text, sql: list(full, 1) })),
 })
 
@@ -104,13 +119,15 @@ const step: Check = (v, at, say) => (isObj(v) && v.read !== undefined ? readStep
 
 const lesson = object({
   example: object({ title: full, setup: text, code: full, notes, then: full, expect: text, sees: full }),
-  guess: object({ prompt: full, statement: full, rows: list(object({ label: full, yes: flag, why: full, key: optional(text) }), 1), look: full, after: full, words: optional(words) }),
+  guess: object({ prompt: full, statement: full, rows: list(object({ ...moment, label: full, yes: flag, why: full, key: optional(text) }), 1), look: full, after: full, words: optional(words) }),
   start: full,
   hints: list(full, 3, 3),
   why: full,
   mistake: object({ wrong: full, text: full }),
   simple: optional(text),
-  theory: optional(list(full)),
+  theory: optional(list(theoryPoint)),
+  story: optional(object({ pairs: list(words, 1, 12), ask: full, answer: full })),
+  brief: optional(object({ task: full, wrong: full, need: full, how: full })),
   quiz: optional(quiz(0)),
   solutionNotes: optional(notes),
   continues: optional(list(count, 0, 100)),
@@ -129,6 +146,7 @@ const project = object({
   setup: full,
   tables: list(object({ name, columns: full, about: text }), 1, 40),
   steps: list(step, 1, 30),
+  source: optional(full),
 })
 
 const texts: Check = (v, at, say) => void ((isObj(v) && Object.values(v).every((x) => typeof x === 'string')) || say(`${at} should be an object of texts, one per key.`))

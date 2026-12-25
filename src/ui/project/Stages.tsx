@@ -6,7 +6,7 @@ import type { CodeBlock } from '../../data/triggerProject/types'
 import { Words } from './Words'
 
 /** `onPick` is for a step with code: a stage leads to its card. On a step that is only read the map just shows the stage. */
-export function StageMap({ stage, open, onPick }: { stage: number; open: boolean; onPick?: (n: number) => void }) {
+export function StageMap({ stage, open, onPick, extra }: { stage: number; open: boolean; onPick?: (n: number) => void; /** stands at the end of the row, and stays in sight with it */ extra?: ReactNode }) {
   // what sticks below the header and the map (the row of levels, the tiles, the tables) has to know how tall they and the page are
   const map = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -37,6 +37,7 @@ export function StageMap({ stage, open, onPick }: { stage: number; open: boolean
             )
           })}
         </ol>
+        {extra}
     </section>
       {/* under the map and not in it: it scrolls away, the map that stays is one row */}
       <p className="tp-map-now" data-testid="stage-now"><b>{stage}. {stageName(stage)}.</b> {STAGES[stage - 1].what}</p>

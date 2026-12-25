@@ -1,22 +1,23 @@
 // "What do you need to do now?": closed until asked. Pick a question, read the move, put its skeleton into the editor (Blank) or
 // copy it (Lines, where there is no editor). Data: src/data/triggerProject/recipes.ts.
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Check, ChevronDown, Copy, Signpost, TextCursorInput } from 'lucide-react'
 import { RECIPES, skeletonOf, type Recipe } from '../../data/triggerProject/recipes'
 import { Prose } from '../Prose'
 import { sqlNodes } from './Sql'
 
-export function Recipes({ onInsert }: { onInsert?: (skeleton: string) => void }) {
-  const [open, setOpen] = useState(false)
+export function Recipes({ onInsert, startOpen = false }: { onInsert?: (skeleton: string) => void; startOpen?: boolean }) {
+  const [open, setOpen] = useState(startOpen)
+  const panel = useId()
   const [id, setId] = useState<string | null>(null)
   const picked = RECIPES.find((r) => r.id === id)
   return (
     <div className="tp-recipes">
-      <button type="button" className="mk-btn" aria-expanded={open} aria-controls={open ? 'tp-recipes-panel' : undefined} onClick={() => setOpen(!open)} data-testid="recipes-open">
+      <button type="button" className="mk-btn" aria-expanded={open} aria-controls={open ? panel : undefined} onClick={() => setOpen(!open)} data-testid="recipes-open">
         <Signpost size={15} aria-hidden="true" /> What do you need to do now? <ChevronDown size={14} className="tp-chevron" aria-hidden="true" />
       </button>
       {open && (
-        <div id="tp-recipes-panel" className="tp-recipes-panel" data-testid="recipes">
+        <div id={panel} className="tp-recipes-panel" data-testid="recipes">
           <div className="tp-questions" role="group" aria-label="What do you need to do?">
             {RECIPES.map((r) => (
               <button key={r.id} type="button" aria-pressed={r.id === id} onClick={() => setId(r.id)} data-testid={`recipe-${r.id}`}>{r.question}</button>
