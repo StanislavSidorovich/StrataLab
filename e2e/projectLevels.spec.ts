@@ -577,7 +577,7 @@ test('the header with "Code: …" keeps the close button on the line of the othe
     await step(page, /A broken bike stays/)
     const tops = await page.locator('.tp-root .mk-top > :is(button, a)').evaluateAll((l) => new Set(l.filter((e) => e.getClientRects().length).map((e) => Math.round((e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2) / 10))).size)
     expect(tops, `${width}`).toBeLessThanOrEqual(rows)
-    await expect(page.getByRole('button', { name: /^Code: (Light|Dark)$/ })).toBeVisible()
+    await expect(page.getByTestId('code-theme')).toBeVisible()
   }
 })
 
