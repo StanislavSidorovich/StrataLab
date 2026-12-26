@@ -209,7 +209,7 @@ for (const width of [1366, 375]) {
     await page.getByTestId('project-review').click()
     await page.getByTestId('project-check').click()
     await expect(page.getByTestId('project-passed')).toBeInViewport()
-    await expect(page.getByTestId('project-why')).toContainText('Stage 6')
+    await expect(page.getByTestId('project-why')).toContainText('Why it matters')
     expect(await stages(page)).toEqual(ALL)
     await page.screenshot({ path: `${OUT}/stage6-${width}.png` })
     done()

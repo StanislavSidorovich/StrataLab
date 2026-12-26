@@ -42,7 +42,7 @@ import { cursorLine, draftOverlay } from './draftOverlay'
 import { sqlNodes, SqlPre } from './Sql'
 import { Recipes } from './Recipes'
 import { Defence, Questions, ReadCard } from './ReadStep'
-import { BlockHead, Fold, Plan, StageHead, StageMap, StageTag } from './Stages'
+import { BlockHead, Fold, Plan, StageHead, StageMap } from './Stages'
 import { scrollToStage, useStageScroll } from './stageScroll'
 import { stopProject, warmProject, withProjectDb } from './projectEngine'
 import { forgetProjectFile, openProjectFile, useProjectFile } from './projectFileStore'
@@ -1315,8 +1315,7 @@ function NextStep({ step, quiet }: { step: ProjectStep; quiet?: boolean }) {
 function After({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const wrong = step.wrong.find((w) => w.id === lesson.mistake.wrong)
   return (
-    <section className="mk-card tp-after" data-testid="project-why" data-stage={6}>
-      <StageTag n={6} />
+    <section className="mk-card tp-after" data-testid="project-why">
       <h3 className="mk-h3">Why it matters</h3>
       <p><Words text={lesson.why} /></p>
       <p><b>A frequent mistake.</b> <Words text={lesson.mistake.text} /></p>

@@ -3,7 +3,7 @@
 // tried / asked / result"): one table of all of them. The page's words follow the language of the texts around them.
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ChevronRight, Loader2 } from 'lucide-react'
-import { clock, markAt, minutesOf, missingEnd, percent, scaleOf, timelineQueries, timelineRows, type Scale, type TimeRow } from '../../core/projectTimeline'
+import { clock, markAt, minutesOf, missingEnd, percent, scaleOf, timelineQueries, timelineRows, type Scale, type TimeRow, barOf, dateOf, timeOn } from '../../core/projectTimeline'
 import { langOf } from '../../core/projectTranslation'
 import type { Moment, ProjectCase, ProjectStep, Situation, TriggerProject } from '../../data/triggerProject/types'
 import { useDataPanel } from './panelStore'
@@ -86,14 +86,14 @@ function Waiting({ day, step }: { day: Day; step: ProjectStep }) {
 
 const tones = (rows: readonly TimeRow[]) => new Map([...new Set(rows.map((r) => r.group))].map((g, i) => [g, i % 5]))
 
-function noteOf(step: ProjectStep, r: TimeRow): string {
+function noteOf(step: ProjectStep, scale: Scale, r: TimeRow): string {
   const say = sayFor(step)
   const missing = missingEnd(r, step.timeline!.open)
   let when: string
-  if (r.start === null) when = `${say.noStart}${r.plan === null ? '' : ` · ${say.planned} ${clock(r.plan)}`}`
-  else if (r.end !== null) when = `${clock(r.start)}–${clock(r.end)}`
-  else when = `${clock(r.start)}, ${missing === 'going' ? say.going : missing === 'lost' ? say.lost : say.noEnd}`
-  return [when, ...r.marks.map((m) => `${m.label} ${clock(m.t)}`)].join(' · ')
+  if (r.start === null) when = `${say.noStart}${r.plan === null ? '' : ` · ${say.planned} ${timeOn(scale, r.plan)}`}`
+  else if (r.end !== null) when = `${timeOn(scale, r.start)}–${timeOn(scale, r.end)}`
+  else when = `${timeOn(scale, r.start)}, ${missing === 'going' ? say.going : missing === 'lost' ? say.lost : say.noEnd}`
+  return [when, ...r.marks.map((m) => `${m.label} ${timeOn(scale, m.t)}`)].join(' · ')
 }
 
 function Hours({ scale }: { scale: Scale }) {
@@ -108,23 +108,17 @@ function Hours({ scale }: { scale: Scale }) {
 /** The bar of a row on the scale, with its dots; `tried` adds the moment a case or a question writes. */
 function Track({ step, scale, row, tone, tried }: { step: ProjectStep; scale: Scale; row: TimeRow | undefined; tone: number; tried?: number | null }) {
   const bar = () => {
-    if (!row) return null
-    const from = row.start ?? row.plan
-    if (from === null) return null
-    const left = percent(scale, from)
-    const end = row.start === null ? null : row.end
-    // an end nobody wrote: a short bar torn off, unlike one that runs on to the right
-    const lost = missingEnd(row, step.timeline!.open) === 'lost'
-    const to = end !== null ? percent(scale, end) : row.start === null ? percent(scale, from + 30) : lost ? percent(scale, from + 60) : 100
-    return <span className="tp-tl-bar" data-tone={tone} data-plan={row.start === null || undefined} data-torn={lost || undefined} data-open={(row.start !== null && end === null && !lost) || undefined}
-      style={{ left: `${left}%`, width: `${to - left}%` }} />
+    const b = row && barOf(scale, row, step.timeline!.open)
+    if (!b) return null
+    return <span className="tp-tl-bar" data-tone={tone} data-plan={row.start === null || undefined} data-torn={b.lost || undefined} data-open={b.over || undefined}
+      style={{ left: `${b.left}%`, width: `${b.to - b.left}%` }} />
   }
   const at = typeof tried === 'number' ? markAt(scale, tried, row?.start ?? null) : null
   return (
     <div className="tp-tl-track" style={{ '--half': `${100 / ((scale.to - scale.from) / 30)}%` } as React.CSSProperties} aria-hidden="true">
       {bar()}
-      {row?.marks.map((m, i) => <span key={i} className="tp-tl-dot" style={{ left: `${percent(scale, m.t)}%` }} title={`${m.label} ${clock(m.t)}`} />)}
-      {at !== null && <span className="tp-tl-try" style={{ left: `${at}%` }}><b style={{ transform: `translateX(-${at}%)` }}>{sayFor(step).tried} {clock(tried!)}</b></span>}
+      {row?.marks.filter((m) => m.t >= scale.from && m.t <= scale.to).map((m, i) => <span key={i} className="tp-tl-dot" style={{ left: `${percent(scale, m.t)}%` }} title={`${m.label} ${clock(m.t)}`} />)}
+      {at !== null && <span className="tp-tl-try" style={{ left: `${at}%` }}><b style={{ transform: `translateX(-${at}%)` }}>{sayFor(step).tried} {timeOn(scale, tried!)}</b></span>}
     </div>
   )
 }
@@ -139,7 +133,7 @@ export function DayLine({ step, day }: { step: ProjectStep; day: Day }) {
   const scale = day.scale
   return (
     <div className="tp-tl" data-testid="timeline">
-      <div className="tp-tl-row tp-tl-top"><span /><Hours scale={scale} /></div>
+      <div className="tp-tl-row tp-tl-top"><span className="tp-tl-date" data-testid="timeline-date">{dateOf(scale.day * 1440)}</span><Hours scale={scale} /></div>
       {day.rows.map((r, i) => (
         <Fragment key={r.ref}>
           {r.group !== day.rows![i - 1]?.group && <b className="tp-tl-group" data-tone={tone.get(r.group)}>{r.group}</b>}
@@ -147,7 +141,7 @@ export function DayLine({ step, day }: { step: ProjectStep; day: Day }) {
             <span className="tp-tl-name">{config.name} {r.ref}</span>
             <div>
               <Track step={step} scale={scale} row={r} tone={tone.get(r.group)!} />
-              <span className="tp-tl-note">{noteOf(step, r)}</span>
+              <span className="tp-tl-note">{noteOf(step, scale, r)}</span>
             </div>
           </div>
         </Fragment>
@@ -170,7 +164,7 @@ export function Strip({ step, day, moment }: { step: ProjectStep; day: Day; mome
       <div>
         <Hours scale={day.scale} />
         <Track step={step} scale={day.scale} row={row} tone={row ? tones(day.rows).get(row.group)! : 0} tried={tried} />
-        <span className="tp-tl-note">{row ? `${row.status ?? row.group} · ${noteOf(step, row)}` : sayFor(step).missing}{tried !== null && <span className="tp-sr">. {sayFor(step).tried} {clock(tried)}</span>}</span>
+        <span className="tp-tl-note">{row ? `${row.status ?? row.group} · ${noteOf(step, day.scale, row)}` : sayFor(step).missing}{tried !== null && <span className="tp-sr">. {sayFor(step).tried} {timeOn(day.scale, tried)}</span>}</span>
       </div>
     </div>
   )
@@ -300,7 +294,7 @@ export function CaseTable({ step, day, cases, resultOf, stale, detail }: {
           const refs = timelineRefs(c.situation)
           const look = () => { if (refs.length) useDataPanel.getState().look(refs) }
           const toggle = () => setChosen({ ...chosen, [c.id]: !open })
-          const strips = lines && day ? rows.filter((s): s is Situation => s?.ref !== undefined) : []
+          const strips = open && lines && day ? rows.filter((s): s is Situation => s?.ref !== undefined) : []
           return (
             <tbody key={c.id} data-testid={`case-${c.id}`} data-result={r ? (r.ok ? 'pass' : 'fail') : undefined} data-stale={stale || undefined} onPointerEnter={look} onFocus={look}>
               {rows.map((s, i) => (

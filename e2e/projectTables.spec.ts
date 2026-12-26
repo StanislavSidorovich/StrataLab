@@ -64,6 +64,9 @@ for (const [width, height, scheme] of [[1920, 950, 'light'], [375, 800, 'dark']]
     await guess.getByTestId('view-timeline').click()
     await expect(place.getByTestId('timeline')).toBeVisible()
     await expect(guess.getByTestId('timeline-strip')).toHaveCount(2)
+    // a case draws its moments only while it is open
+    await expect(page.getByTestId('case-1a').getByTestId('timeline-strip')).toHaveCount(0)
+    await page.getByTestId('case-open-1a').click()
     await expect(page.getByTestId('case-1a').getByTestId('timeline-strip')).toHaveCount(2)
     await expect(page.getByTestId('day-table')).toHaveCount(0)
     await page.reload()

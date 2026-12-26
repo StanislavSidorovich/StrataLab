@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readProjectFile } from '../src/core/projectFile'
-import { missingEnd, clock, markAt, minutesOf, percent, scaleOf, splitSetup, timelineQueries, timelineRows } from '../src/core/projectTimeline'
+import { barOf, timeOn, missingEnd, clock, markAt, minutesOf, percent, scaleOf, splitSetup, timelineQueries, timelineRows } from '../src/core/projectTimeline'
 import type { StepTimeline } from '../src/data/triggerProject/types'
 import { tinyProject } from './helpers/tinyProject'
 
@@ -38,7 +38,7 @@ describe('the time line of a step', () => {
   })
 
   it('keeps a mark a minute before the start visibly before it', () => {
-    const scale = { from: 0, to: 600, hours: [] }
+    const scale = { day: 0, from: 0, to: 600, hours: [] }
     expect(markAt(scale, 299, 300)).toBeLessThan(percent(scale, 300) - 1)
     expect(markAt(scale, 300, 300)).toBe(percent(scale, 300))
     expect(markAt(scale, 301, 300)).toBeGreaterThan(percent(scale, 300) + 1)
@@ -89,5 +89,27 @@ describe('a row without an end', () => {
     expect(missingEnd(row, undefined)).toBeNull()
     expect(missingEnd({ ...row, end: 660 }, 'Open')).toBeNull()
     expect(missingEnd({ ...row, start: null }, 'Open')).toBeNull()
+  })
+})
+
+describe('rows of several days', () => {
+  const at = (s: string) => minutesOf(s)!
+  const row = (start: string | null, end: string | null, status = 'Done') => ({ ref: '1', group: '', status, plan: null, marks: [], start: start ? at(start) : null, end: end ? at(end) : null })
+  const rows = [row('2026-12-10 09:00', '2026-12-10 09:30'), row('2026-12-10 10:00', null, 'Open'), row('2026-12-08 08:00', '2026-12-08 09:00'), row('2026-12-12 18:00', '2026-12-12 19:00')]
+  const scale = scaleOf(rows, [at('2026-12-10 11:15')])
+  it('draws one day, the one of most rows', () => {
+    expect([clock(scale.from), clock(scale.to)]).toEqual(['09:00', '12:00'])
+    expect(scale.hours).toHaveLength(4)
+  })
+  it('leaves a row of another day off and says its date', () => {
+    expect(barOf(scale, rows[2], 'Open')).toBeNull()
+    expect(barOf(scale, rows[3], 'Open')).toBeNull()
+    expect(timeOn(scale, rows[2].start!)).toBe('08.12 08:00')
+    expect(timeOn(scale, rows[0].start!)).toBe('09:00')
+  })
+  it('runs a row that is still going to the edge', () => {
+    expect(barOf(scale, rows[1], 'Open')).toMatchObject({ to: 100, over: true })
+    expect(barOf(scale, row('2026-12-09 17:00', null, 'Open'), 'Open')).toMatchObject({ left: 0, to: 100, over: true })
+    expect(barOf(scale, rows[0], 'Open')).toMatchObject({ over: false })
   })
 })

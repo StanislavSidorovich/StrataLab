@@ -11,6 +11,14 @@ export function minutesOf(value: Cell | undefined): number | null {
   return Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0)) / 60_000
 }
 
+export const dayOf = (t: number): number => Math.floor(t / 1440)
+
+/** `10.12` */
+export function dateOf(t: number): string {
+  const d = new Date(t * 60_000)
+  return `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+}
+
 export function clock(t: number): string {
   const d = new Date(t * 60_000)
   return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
@@ -58,25 +66,47 @@ export function timelineRows(t: StepTimeline, results: readonly (readonly (reado
 }
 
 export interface Scale {
+  /** the one day that is drawn */
+  day: number
   from: number
   to: number
   /** every full hour of the scale, both ends included */
   hours: number[]
 }
 
-/** From the full hour before the first time to the full hour after the last one, with `extra` times of the step's cases. */
+/** One day: the one most rows start on, the `extra` times of the step's cases counted in; of two such days the earlier one.
+ *  From the full hour before the first time of that day to the full hour after its last one. Times of other days are off the
+ *  scale: the text beside a row says their date. */
 export function scaleOf(rows: readonly TimeRow[], extra: readonly number[] = []): Scale {
   const all = [...extra, ...rows.flatMap((r) => [r.start, r.end, ...r.marks.map((m) => m.t)]).filter((x): x is number => x !== null)]
   // a row without a start stands on its plan
   for (const r of rows) if (r.start === null && r.plan !== null) all.push(r.plan)
-  const first = all.length ? Math.min(...all) : 0
-  const last = all.length ? Math.max(...all) : 0
+  const count = new Map<number, number>()
+  for (const t of [...rows.flatMap((r) => (r.start ?? r.plan) ?? []), ...extra]) count.set(dayOf(t), (count.get(dayOf(t)) ?? 0) + 1)
+  const day = [...count].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? (all.length ? dayOf(Math.min(...all)) : 0)
+  const here = all.filter((t) => dayOf(t) === day)
+  const first = here.length ? Math.min(...here) : day * 1440
+  const last = here.length ? Math.max(...here) : day * 1440
   const from = Math.floor(first / 60) * 60
   const to = Math.max(Math.floor(last / 60) * 60 + 60, from + 60)
-  return { from, to, hours: Array.from({ length: (to - from) / 60 + 1 }, (_, i) => from + i * 60) }
+  return { day, from, to, hours: Array.from({ length: (to - from) / 60 + 1 }, (_, i) => from + i * 60) }
 }
 
 export const percent = (s: Scale, t: number) => Math.round(Math.min(100, Math.max(0, ((t - s.from) / (s.to - s.from)) * 100)) * 100) / 100
+
+/** The time of day, with the date when it is not the day of the scale. */
+export const timeOn = (s: Scale, t: number): string => (dayOf(t) === s.day ? clock(t) : `${dateOf(t)} ${clock(t)}`)
+
+/** Where the bar of a row runs, in percent; null: nothing of it falls on the scale. `over`: it goes on past the right edge. */
+export function barOf(s: Scale, row: Pick<TimeRow, 'start' | 'end' | 'plan' | 'status'>, open: string | undefined): { left: number; to: number; over: boolean; lost: boolean } | null {
+  const from = row.start ?? row.plan
+  if (from === null) return null
+  // an end nobody wrote: a short bar torn off, unlike one that goes on
+  const lost = missingEnd(row, open) === 'lost'
+  const end = row.start === null ? from + 30 : row.end ?? (lost ? from + 60 : null)
+  if (dayOf(from) > s.day || (end !== null && dayOf(end) < s.day)) return null
+  return { left: percent(s, from), to: end === null ? 100 : percent(s, end), over: row.start !== null && !lost && (end === null || end > s.to), lost }
+}
 
 /** A row that has started and has no end: still going (its status is the open one), or over with the end never written (it has
  *  another status). Without an open status in the file nobody knows which: null, as for a row that has its end or never started. */
