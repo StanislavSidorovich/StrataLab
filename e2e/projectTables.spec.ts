@@ -105,6 +105,27 @@ test('the time line of stage 2 opens in the place of its table: same box, the de
   done()
 })
 
+for (const [width, height] of [[1366, 768], [375, 800]] as const)
+  test(`the time line takes the table's box with low rows: ${width} px`, async ({ page }) => {
+    const done = watchErrors(page)
+    await page.setViewportSize({ width, height })
+    await open(page, project())
+    const place = page.locator('.tp-place')
+    if (width < 768) await page.getByTestId('timeline-show').first().click()
+    await expect(place.getByTestId('day-table').locator('tbody tr')).toHaveCount(21)
+    const fill = () => place.locator('.tp-place-fill').evaluate((e) => [(e as HTMLElement).offsetWidth, (e as HTMLElement).offsetHeight, (e as HTMLElement).offsetTop])
+    const before = await fill()
+    await place.getByTestId('view-timeline').click()
+    await expect(place.getByTestId('timeline')).toBeVisible()
+    expect(await fill()).toEqual(before)
+    // a row: its bar and one line of words, the name beside them
+    const rows = await place.locator('.tp-tl-row[data-ref]').evaluateAll((all) => all.map((e) => (e as HTMLElement).offsetHeight))
+    expect(rows).toHaveLength(21)
+    expect(Math.max(...rows)).toBeLessThanOrEqual(44)
+    expect(await sideways(page)).toBeLessThanOrEqual(0)
+    done()
+  })
+
 test('the cases are one table: a press opens a case, a failed one opens by itself', async ({ page }) => {
   const done = watchErrors(page)
   await page.setViewportSize({ width: 1920, height: 950 })

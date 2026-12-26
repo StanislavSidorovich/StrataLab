@@ -603,6 +603,18 @@
 .tp-place-fill { position: relative; }
 .tp-sizer { visibility: hidden; height: 100%; }
 .tp-over { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; }
+/* in the place of the table a row of the time line is low: the name stays beside its bar, also in a narrow box */
+.tp-place-rows .tp-tl { gap: 0; margin: 0; }
+.tp-place-rows .tp-tl-row { grid-template-columns: 4.5rem minmax(0, 1fr); gap: 4px; padding: 0 2px; }
+.tp-place-rows .tp-tl-row > div { padding-inline: 12px; }
+.tp-place-rows .tp-tl-top > span:first-child { display: block; }
+.tp-place-rows .tp-tl-top > span + .tp-tl-hours { margin-inline: 12px; padding: 0; }
+.tp-place-rows .tp-tl-name { font-size: 12px; line-height: 16px; }
+.tp-place-rows .tp-tl-group { margin-top: 2px; font-size: 11.5px; }
+.tp-place-rows .tp-tl-track { height: 12px; }
+.tp-place-rows .tp-tl-bar { top: 2px; height: 8px; }
+.tp-place-rows .tp-tl-dot { top: 2px; }
+.tp-place-rows .tp-tl-note { font-size: 11px; line-height: 1.25; }
 /* wide: the descriptions on the left, the rows on the right, their lines taller (up to 2.5rem) to come to about the same height */
 @container (min-width: 1000px) {
   .tp-place2 { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); }
