@@ -4,7 +4,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { sql } from '@codemirror/lang-sql'
-import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X, TriangleAlert, WrapText, ListTree } from 'lucide-react'
+import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X, TriangleAlert, WrapText, ListTree, Network } from 'lucide-react'
 import { GROUP_NAME, openingId, ruleNumber, stepGroups } from '../../core/projectSteps'
 import { StepTabs } from './StepTabs'
 import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, plainText, projectHash, startFromHere, startText, stepDone, stepTable, FOLDABLE, type CaseResult, type DraftProblem } from '../../core/triggerProject'
@@ -19,6 +19,8 @@ import { tsqlSchema } from '../../core/tsqlNames'
 import { About } from './About'
 import { SelfCheck, Skeleton, skeletonOf, TheoryText } from './Theory'
 import { useAside } from './asideStore'
+import { TableMap } from './TableMap'
+import { litAt } from '../../core/projectSchema'
 import { indentGuides } from './indentGuides'
 import { afterPress } from './afterPress'
 import { reviewDraft, withoutParts, type ReviewNote } from '../../core/draftReview'
@@ -872,6 +874,23 @@ function RuleHints({ hints, of, solution }: { hints: string[]; of: number; solut
   )
 }
 
+/** The text of the line before and after the cursor, in a field or in the editor. */
+function cursorIn(target: HTMLElement): [string, string] | null {
+  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+    const at = target.selectionStart ?? 0
+    return [target.value.slice(0, at), target.value.slice(at)]
+  }
+  const sel = getSelection()
+  const node = sel?.anchorNode
+  const line = (node instanceof Element ? node : node?.parentElement)?.closest('.cm-line')
+  if (!sel || !node || !line) return null
+  const range = document.createRange()
+  range.setStart(line, 0)
+  range.setEnd(node, sel.anchorOffset)
+  const before = range.toString()
+  return [before, line.textContent!.slice(before.length)]
+}
+
 function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: { step: ProjectStep; lesson: StepLesson; day: Day | null; onCheck: () => void; onVerdict: (v: { passed: number; of: number; failed: string[] } | null) => void; before: ReactNode; cases: (card: ReactNode) => ReactNode; after: ReactNode }) {
   const open = useOpen()
   const { project, steps, useProject } = open
@@ -1096,12 +1115,21 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
 
   const side = level === 'lines' || level === 'blank'
   const isWide = useWide()
-  // the skeleton: beside the code on a wide window, over it on a narrow one
+  // the skeleton or the picture of the tables: beside the code on a wide window, over it on a narrow one
   const aside = useAside((s) => s.aside)
   const points = skeletonOf(lesson.theory)
   const written = level === 'type' || level === 'lines' || level === 'blank'
-  const beside = written && aside === 'skeleton' && points.length ? <Skeleton points={points} /> : null
+  const beside = !written ? null : aside === 'tables' ? <TableMap project={open.project} step={step} /> : aside === 'skeleton' && points.length ? <Skeleton points={points} /> : null
   const over = isWide ? null : beside
+  // the table of the alias at the cursor is marked in the picture; aliases come from the learner's own text and the given code
+  const pointAt = (e: { target: EventTarget }) => {
+    if (aside !== 'tables' || !(e.target instanceof HTMLElement) || !e.target.closest('.tp-desk-main')) return
+    const at = cursorIn(e.target)
+    const written = level === 'blank' ? text : board?.map((l) => l.pieces.map((p) => ('blank' in p ? answers[p.blank.key] ?? ' ' : p.text)).join('')).join('\n') ?? ''
+    useAside.getState().point(at && litAt(written, at[0], at[1], step.tables))
+  }
+  // the list of the tables stays under the picture; the skeleton takes its place
+  const sideOf = (list: ReactNode) => (!isWide || !beside ? list : aside === 'tables' ? <>{beside}{list}</> : beside)
   const tables = (
     <div className="tp-side-tables">
       <h4 className="tp-h4">Tables of this rule</h4>
@@ -1143,7 +1171,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
       )}
       {after}
     </div>
-      <section className="mk-card tp-codecard" ref={root} aria-label="Your trigger" data-stage={5} data-checked={checked.status === 'done' || checked.status === 'problem' || undefined} tabIndex={-1}>
+      <section className="mk-card tp-codecard" onKeyUp={pointAt} onMouseUp={pointAt} onFocus={pointAt} onInput={pointAt} ref={root} aria-label="Your trigger" data-stage={5} data-checked={checked.status === 'done' || checked.status === 'problem' || undefined} tabIndex={-1}>
         <div className="tp-code-head">
           <StageHead n={5} />
           <h3 className="mk-h3 tp-sr">Your {step.script ? 'script' : 'trigger'}</h3>
@@ -1151,8 +1179,9 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
         </div>
         <div className="tp-desk" data-desk={level}>
         {written && (
-          <div className="tp-tools" role="toolbar" aria-label="Help with writing">
+          <div className="tp-write-tools" role="toolbar" aria-label="Help with writing">
             {!!points.length && <button type="button" className="mk-btn" aria-pressed={aside === 'skeleton'} onClick={() => useAside.getState().toggle('skeleton')} data-testid="skeleton-toggle" title="The order of the parts of a trigger, with a question for each"><ListTree size={14} aria-hidden="true" /> Skeleton</button>}
+            <button type="button" className="mk-btn" aria-pressed={aside === 'tables'} onClick={() => useAside.getState().toggle('tables')} data-testid="tables-toggle" title="The tables of this rule and how they are linked"><Network size={14} aria-hidden="true" /> Tables</button>
             {level === 'blank' && (
               <button type="button" className="mk-btn" data-testid="project-format" title="Indent the code. Only spaces and line breaks change; Ctrl+Z takes it back" onClick={() => rewrite.current?.(formatEdits)}><WrapText size={14} aria-hidden="true" /> Format</button>
             )}
@@ -1160,7 +1189,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
         )}
         {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} /></div>}
         {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
-          <LevelBoard key={level} level={level} failed={failedNow} outline={level === 'tiles' ? null : level === 'lines' ? <>{over}<div className="tp-helps"><SelfCheck /></div></> : over} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} right={right.map((b) => b.key)} schema={open.project.tables} tables={level === 'type' || isWide ? (isWide && beside) || tables : null} onAnswers={(a) => patchLevel(level, { answers: a })}
+          <LevelBoard key={level} level={level} failed={failedNow} outline={level === 'tiles' ? null : level === 'lines' ? <>{over}<div className="tp-helps"><SelfCheck /></div></> : over} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} right={right.map((b) => b.key)} schema={open.project.tables} tables={level === 'type' || isWide ? sideOf(tables) : null} onAnswers={(a) => patchLevel(level, { answers: a })}
             onHint={(k, n) => patchLevel(level, { hints: { ...hinted, [k]: n } })} onCheck={() => void check()} />
         )}
         {level === 'blank' && <div className="tp-desk-main">
@@ -1213,7 +1242,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
         {side && (
           <div className="tp-desk-side" data-testid="project-side">
             <div className="tp-stick">
-              {(isWide && beside) || tables}
+              {sideOf(tables)}
               <Recipes key={`recipes-${level}`} onInsert={level === 'blank' ? (s) => insert.current?.(s) : undefined} />
             </div>
           </div>

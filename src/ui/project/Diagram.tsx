@@ -10,7 +10,7 @@ import { Words } from './Words'
 /** The narrowest a box of the wide picture may be, in the page's own pixels (so a larger "Aa" falls back to one column sooner). */
 const MIN_BOX = 200
 
-export function DiagramView({ diagram, label }: { diagram: Diagram; label: string }) {
+export function DiagramView({ diagram, label, lit }: { diagram: Diagram; label: string; /** the box and column to mark */ lit?: { box: string; column?: string } | null }) {
   const boxes = orderedBoxes(diagram.boxes)
   const levels = diagramLevels(diagram)
   const lanes = arrowLanes(diagram)
@@ -87,13 +87,13 @@ export function DiagramView({ diagram, label }: { diagram: Diagram; label: strin
 
   const numbered = boxes.some((b) => b.order)
   const drawBox = (b: DiagramBox) => (
-    <div key={b.id} className="tp-dia-box" data-box={b.id}>
+    <div key={b.id} className="tp-dia-box" data-box={b.id} data-lit={lit?.box === b.id || undefined}>
       <div className="tp-dia-head" data-head={b.id}>
         {b.order && <span className="tp-dia-order" title={`filled ${ordinal(b.order)}`}>{b.order}</span>}
         <b className="mono" lang={langOf(b.title)}>{b.title}</b>
       </div>
       {b.about && <p className="mk-muted"><Words text={b.about} /></p>}
-      {!!b.rows?.length && <ul>{b.rows.map((r, i) => <li key={i} className="mono" lang={langOf(r)}>{r}</li>)}</ul>}
+      {!!b.rows?.length && <ul>{b.rows.map((r, i) => <li key={i} className="mono" lang={langOf(r)} data-lit={(lit?.box === b.id && lit.column?.toLowerCase() === r.split(' ')[0].toLowerCase()) || undefined}>{r}</li>)}</ul>}
       {diagram.arrows.map((a, i) => a.from === b.id && (
         <div key={i} className="tp-dia-port" data-port={i}>{a.to === b.id ? '↻ itself' : <>→ <span className="mono">{title.get(a.to)}</span></>}{a.label && <span className="mk-muted" lang={langOf(a.label)}> {a.label}</span>}</div>
       ))}

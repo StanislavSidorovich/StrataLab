@@ -41,6 +41,7 @@ export function openingId(steps: readonly ProjectStep[], ready: (s: ProjectStep)
   const open = steps.filter(ready)
   const rules = open.filter((s) => !s.read)
   const undone = (s: ProjectStep) => !stepDone(s, progress[s.id])
-  const mine = rules.find((s) => s.id === at) ?? (rules.some((s) => started(progress[s.id])) ? rules.find(undone) : undefined)
+  // without a kept id (progress from before it was kept): a rule started and not passed, else the first not passed
+  const mine = rules.find((s) => s.id === at) ?? (rules.some((s) => started(progress[s.id])) ? rules.find((s) => undone(s) && started(progress[s.id])) ?? rules.find(undone) : undefined)
   return (mine ?? open.find(undone) ?? open[open.length - 1] ?? steps[0]).id
 }

@@ -8,7 +8,6 @@ import { About } from './About'
 import { AnnotatedCode } from '../AnnotatedCode'
 import { Words } from './Words'
 import { DiagramView } from './Diagram'
-import { StageTag } from './Stages'
 import { sqlNodes } from './Sql'
 
 const Paragraphs = ({ text }: { text?: string[] }) => <>{text?.map((p, i) => <p key={i}><Words text={p} /></p>)}</>
@@ -102,8 +101,7 @@ export function Defence({ questions, keys, kept, early, onChange }: { questions:
   }
   const written = keys.filter((k) => mine[k]?.text.trim()).length
   return (
-    <section className="mk-card" data-testid="project-defence" data-stage={6}>
-      <StageTag n={6} />
+    <section className="mk-card" data-testid="project-defence">
       <details className="tp-defend">
       <summary><h3 className="mk-h3">Defend it aloud</h3> <span className="mk-muted">{written} of {questions.length} written</span></summary>
       <p className="mk-muted tp-lead">Say the answer, then write it in a line or two. The sample answer opens after that. Nothing here is graded.</p>

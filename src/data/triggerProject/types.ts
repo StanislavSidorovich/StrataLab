@@ -184,6 +184,8 @@ export interface TriggerProject {
   /** the tables, for the page's schema card; in the order they can be dropped (a table before the ones it points at) */
   tables: { name: string; columns: string; about: string }[]
   steps: ProjectStep[]
+  /** `TABLE.COLUMN` → what that foreign key means, on the picture of the tables; left out: read from the column's name */
+  linkWords?: Record<string, string>
   /** one line on where the rows come from, said beside the SQL of the tables */
   source?: string
 }

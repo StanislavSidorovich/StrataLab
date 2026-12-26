@@ -52,7 +52,6 @@ export function StageMap({ stage, open, onPick, extra }: { stage: number; open: 
 }
 
 /** The stage a card belongs to, above its title. */
-export const StageTag = ({ n }: { n: number }) => <span className="tp-stage-tag">Stage {n}: {stageName(n)}</span>
 
 /** The head of a stage: a band with the number, the name and what one does here. */
 export const StageHead = ({ n, say }: { n: number; /** stands in place of the words of the stage */ say?: ReactNode }) => (

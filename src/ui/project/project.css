@@ -151,10 +151,18 @@
 .tp-codecard, .tp-rest { grid-column: 1 / -1; min-width: 0; }
 .tp-rest { display: grid; gap: 12px; }
 .tp-desk > * { min-width: 0; }
-.tp-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
-.tp-root .tp-tools .mk-btn[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 -3px 0 var(--accent); }
+.tp-write-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+.tp-root .tp-write-tools .mk-btn[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 -3px 0 var(--accent); }
+.tp-map-tables { margin: 0 0 10px; }
+.tp-map-tables .tp-diagram { margin: 0 0 6px; }
+.tp-map-tables figcaption { display: none; }
+.tp-map-tables .tp-dia-head b, .tp-map-tables li, .tp-map-tables .tp-dia-port { overflow-wrap: anywhere; }
+.tp-map-note { margin: 4px 0 8px; font-size: 12px; }
+.tp-root .tp-dia-box[data-lit] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.tp-root .tp-dia-box li[data-lit] { background: var(--accent-soft); font-weight: 700; text-decoration: underline; }
 .tp-skeleton { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; font-size: 13.5px; }
 .tp-skeleton .tp-h4 { margin: 0 0 4px; }
+.tp-skeleton .tp-point { display: block; }
 .tp-skeleton p { margin: 4px 0; }
 .tp-skeleton pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* the levels of indentation: a line at every second character of the indent */
@@ -167,7 +175,7 @@
 .tp-side-tables .tp-tables dd .mk-muted { color: var(--text); }
 @media (min-width: 1001px) {
   .tp-desk:not([data-desk='see']) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(17rem, 30%, 27rem); grid-template-rows: auto auto auto 1fr; grid-template-areas: 'tools side' 'main side' 'actions side' 'foot side'; column-gap: 14px; }
-  .tp-desk > .tp-tools { grid-area: tools; }
+  .tp-desk > .tp-write-tools { grid-area: tools; }
   .tp-desk-main { grid-area: main; }
   .tp-desk > .tp-actions { grid-area: actions; align-self: start; }
   .tp-desk-foot { grid-area: foot; }
