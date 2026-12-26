@@ -1,6 +1,6 @@
 // The theory of a step: a long one in two columns on a wide window, and its outline (the points marked `outline`), which stands
 // beside the code on the levels where the code is written.
-import { ListTree } from 'lucide-react'
+import { ListChecks, ListTree } from 'lucide-react'
 import type { TheoryPoint } from '../../data/triggerProject/types'
 import { Words } from './Words'
 import { SqlPre } from './Sql'
@@ -39,6 +39,24 @@ export function Outline({ theory }: { theory: Entry[] | undefined }) {
     <details className="tp-outline" data-testid="project-outline">
       <summary><ListTree size={14} aria-hidden="true" /> Outline</summary>
       <div>{points.map((p, i) => <Point key={i} point={p} />)}</div>
+    </details>
+  )
+}
+
+/** The same five questions for every project, to ask of the code before Check. */
+const ASK = [
+  'Is every bracket closed, and where it should be?',
+  'Does every query inside have `SELECT 1 FROM` and a table?',
+  'Is every table inside linked to the new row `i`?',
+  'Does every `OR` stand in brackets of its own?',
+  'Have you read each comparison with numbers, the border too: a minute before, exactly on it, the start and the end of the day?',
+]
+
+export function SelfCheck() {
+  return (
+    <details className="tp-outline" data-testid="self-check">
+      <summary><ListChecks size={14} aria-hidden="true" /> Check yourself</summary>
+      <ol>{ASK.map((q) => <li key={q}><Words text={q} /></li>)}</ol>
     </details>
   )
 }

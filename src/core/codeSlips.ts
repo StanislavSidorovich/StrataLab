@@ -17,7 +17,7 @@ export function brackets(code: string): { at: number; depth: number; bad: boolea
 }
 
 export interface Slip {
-  kind: 'bracket' | 'open' | 'stray'
+  kind: 'bracket' | 'open' | 'stray' | 'from'
   from: number
   to: number
   /** from 1 */
@@ -63,7 +63,31 @@ function strays(toks: readonly Tok[]): Slip[] {
   return out
 }
 
-export function codeSlips(code: string, place: Place = onLine): Slip[] {
+/** `EXISTS (SELECT kayaks …` with no FROM in the brackets: a table is named where only a value can stand. */
+function noFrom(toks: readonly Tok[], tables: readonly string[], place: Place): Slip[] {
+  const known = new Set([...tables.map((t) => t.toLowerCase()), 'inserted', 'deleted'])
+  const out: Slip[] = []
+  toks.forEach((k, i) => {
+    if (k.str || k.quoted || k.t !== 'exists' || toks[i + 1]?.t !== '(' || toks[i + 2]?.t !== 'select') return
+    let at = i + 3
+    while (toks[at]?.t === 'dbo' && toks[at + 1]?.t === '.') at += 2
+    const name = toks[at]
+    if (!name || name.str || !known.has(name.t) || toks[at + 1]?.t === '.') return
+    let depth = 0
+    for (let j = at; j < toks.length && depth >= 0; j++) {
+      const t = toks[j]
+      if (t.str || t.quoted) continue
+      if (t.t === '(') depth++
+      else if (t.t === ')') depth--
+      else if (t.t === 'from' && !depth) return
+    }
+    out.push({ kind: 'from', from: name.from, to: name.to, line: name.line, message: `EXISTS ${place(k.from, k.line)}: FROM is missing before ${name.t}. Inside EXISTS write SELECT 1 FROM and then the table.` })
+  })
+  return out
+}
+
+/** `tables`: the names of the project's tables. */
+export function codeSlips(code: string, place: Place = onLine, tables: readonly string[] = []): Slip[] {
   if (code.length > MOST) return []
   const { toks, open } = lex(code)
   const lines = code.split('\n')
@@ -82,5 +106,6 @@ export function codeSlips(code: string, place: Place = onLine): Slip[] {
     ...unclosed.map((k) => bracket(k, `The bracket opened ${place(k.from, k.line)} is not closed.`)),
     ...lone.map((k) => bracket(k, `The bracket closed ${place(k.from, k.line)} has no opening bracket.`)),
     ...strays(toks),
+    ...noFrom(toks, tables, place),
   ].sort((a, b) => a.from - b.from)
 }

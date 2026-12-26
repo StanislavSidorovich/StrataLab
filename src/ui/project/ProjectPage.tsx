@@ -4,16 +4,18 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { sql } from '@codemirror/lang-sql'
-import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X, TriangleAlert } from 'lucide-react'
+import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X, TriangleAlert, WrapText } from 'lucide-react'
 import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, plainText, projectHash, startFromHere, startText, stepDone, stepTable, FOLDABLE, type CaseResult, type DraftProblem } from '../../core/triggerProject'
 import { assemble, blanksOf, differing, hintCount, hintsFor, keptHints, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import { exportName, exportSql, notExported } from '../../core/sqlExport'
 import { errorSpot } from '../../core/errorSpot'
 import { findTypos } from '../../core/typo'
 import { codeSlips } from '../../core/codeSlips'
+import { codeHints, comparesByOrder } from '../../core/codeHints'
+import { formatEdits, type Edit } from '../../core/formatSql'
 import { tsqlSchema } from '../../core/tsqlNames'
 import { About } from './About'
-import { Outline, TheoryText } from './Theory'
+import { Outline, SelfCheck, TheoryText } from './Theory'
 import { afterPress } from './afterPress'
 import { reviewDraft, withoutParts, type ReviewNote } from '../../core/draftReview'
 import { openingStage } from '../../core/projectStages'
@@ -866,6 +868,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
   const busy = useRef(false)
   const root = useRef<HTMLElement>(null)
   const insert = useRef<((snippet: string) => void) | null>(null)
+  const rewrite = useRef<((edits: (doc: string) => Edit[]) => void) | null>(null)
   const result = useRef<HTMLDivElement>(null)
   // the start of the result comes into sight, and a page where it is already in sight does not move
   useEffect(() => {
@@ -922,14 +925,17 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
   // also once the cursor has left its line
   const [cursor, setCursor] = useState(1)
   const [asked, setAsked] = useState<string | null>(null)
-  const slips = useMemo(() => (level === 'blank' ? codeSlips(text).filter((s) => !writing || asked === text || (s.kind === 'stray' && s.line !== cursor)) : []), [level, text, writing, asked, cursor])
+  const slips = useMemo(() => (level === 'blank' ? codeSlips(text, undefined, open.project.tables.map((t) => t.name)).filter((s) => !writing || asked === text || (s.kind === 'stray' && s.line !== cursor)) : []), [level, text, writing, asked, cursor, open.project])
+  // the last Check was of this very code and did not pass
+  const failedNow = checked.status === 'done' ? !checked.ok && checked.code === made.code : checked.status === 'problem' && checked.problem.kind !== 'blank' && asked === made.code
+  const questions = useMemo(() => (level === 'blank' && (!writing || asked === text) ? codeHints(text, { failed: failedNow }) : []), [level, text, writing, asked, failedNow])
   const onCursor = useMemo(() => cursorLine(setCursor), [])
   const failedAt = level === 'blank' && checked.status === 'problem' && checked.problem.kind === 'error' ? errorSpot(text, checked.problem.text, open.project.tables)?.line : undefined
   const marksKey = JSON.stringify([
     [...shownNotes.flatMap((n) => (n.line === null ? [] : [n.line])), ...(failedAt ? [failedAt] : [])],
     shownNotes.flatMap((n) => ((rungs[n.id] ?? 0) >= 2 ? [{ after: n.after, text: rungs[n.id] >= 3 ? n.answer : n.ghost }] : [])),
-    [...typos.map((t) => [t.from, t.from + t.word.length]), ...slips.filter((s) => s.kind === 'stray').map((s) => [s.from, s.to])],
-    slips.filter((s) => s.kind !== 'stray').map((s) => [s.from, s.to]),
+    [...typos.map((t) => [t.from, t.from + t.word.length]), ...[...slips.filter((s) => s.kind === 'stray' || s.kind === 'from'), ...questions].map((s) => [s.from, s.to])],
+    slips.filter((s) => s.kind === 'bracket' || s.kind === 'open').map((s) => [s.from, s.to]),
   ])
   const overlay = useMemo(() => {
     const [spots, ghosts, words, bad] = JSON.parse(marksKey)
@@ -991,7 +997,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
   const check = async () => {
     if (busy.current) return // a double click is one Check
     sent.current = answers
-    setAsked(text)
+    setAsked(made.code)
     onCheck()
     if (board && made.missing.length) {
       setEmpty(made.missing.map((b) => b.key))
@@ -1042,6 +1048,8 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
   const right = compared.filter((b) => !marked.includes(b))
   const openMarked = () => patchLevel(level, { hints: { ...hinted, ...Object.fromEntries(marked.map((b) => [b.key, hintsFor(b).length])) } })
   const stale = !!done && done.code !== made.code
+  // a failed case with numbers of its own, and a comparison by order in the code to try them in
+  const borderCase = level !== 'see' && done && !done.ok && !stale && comparesByOrder(made.code) ? step.cases.find((c) => c.situation && done.results.some((r) => r.id === c.id && !r.ok))?.id : undefined
   const passes = done ? done.results.filter((r) => r.ok).length : 0
   const failedIds = done && !stale ? done.results.filter((r) => !r.ok).map((r) => r.id).join(' ') : ''
   useEffect(() => {
@@ -1113,22 +1121,24 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
         <div className="tp-desk" data-desk={level}>
         {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} /></div>}
         {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
-          <LevelBoard key={level} level={level} outline={level === 'tiles' ? null : <Outline theory={lesson.theory} />} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} right={right.map((b) => b.key)} schema={open.project.tables} tables={level === 'type' || isWide ? tables : null} onAnswers={(a) => patchLevel(level, { answers: a })}
+          <LevelBoard key={level} level={level} failed={failedNow} outline={level === 'tiles' ? null : level === 'lines' ? <div className="tp-helps"><Outline theory={lesson.theory} /><SelfCheck /></div> : <Outline theory={lesson.theory} />} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} right={right.map((b) => b.key)} schema={open.project.tables} tables={level === 'type' || isWide ? tables : null} onAnswers={(a) => patchLevel(level, { answers: a })}
             onHint={(k, n) => patchLevel(level, { hints: { ...hinted, [k]: n } })} onCheck={() => void check()} />
         )}
         {level === 'blank' && <div className="tp-desk-main">
-          <Outline theory={lesson.theory} />
-          {!!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}
+          <div className="tp-helps"><Outline theory={lesson.theory} /><SelfCheck />{!!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}</div>
           <BookContext.Provider value={editor}>
-            <div className="tp-editor" onFocus={() => setWriting(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) afterPress(() => setWriting(e.target.ownerDocument.activeElement?.closest('.tp-editor') != null)) }}><CellEditor look={CODE_LOOK[darkCode(theme) ? 'dark' : 'light']} key={epoch} insert={insert} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={overlay} onChange={(v) => { setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
+            <div className="tp-editor" onFocus={() => setWriting(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) afterPress(() => setWriting(e.target.ownerDocument.activeElement?.closest('.tp-editor') != null)) }}><CellEditor look={CODE_LOOK[darkCode(theme) ? 'dark' : 'light']} key={epoch} insert={insert} rewrite={rewrite} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={overlay} onChange={(v) => { setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
           </BookContext.Provider>
-          {slips.length > 0 && <ul className="tp-typos" role="status" data-testid="slips">{[...new Set(slips.map((s) => `Line ${s.line}: ${s.message}`))].map((m) => <li key={m}><TriangleAlert size={13} aria-hidden="true" /> {m}</li>)}</ul>}
+          {slips.length + questions.length > 0 && <ul className="tp-typos" role="status" data-testid="slips">{[...new Set([...slips, ...questions].map((s) => (s.kind === 'from' || s.kind === 'nested' ? s.message : `Line ${s.line}: ${s.message}`)))].map((m) => <li key={m}><TriangleAlert size={13} aria-hidden="true" /> {m}</li>)}</ul>}
           {typos.length > 0 && <ul className="tp-typos" role="status" data-testid="typos">{typos.map((t) => <li key={t.from}><TriangleAlert size={13} aria-hidden="true" /> Line {text.slice(0, t.from).split('\n').length}: {t.message}</li>)}</ul>}
           <p className="mk-muted tp-tabhint">Tab indents. To leave the editor with the keyboard: Esc, then Tab.</p>
         </div>}
         <div className="mk-row tp-actions">
           {/* Check keeps its place while it runs: the second click of a double click must not land on Stop */}
           <button type="button" className="mk-btn primary" disabled={running} onClick={() => void check()} title="Ctrl+Enter" data-testid="project-check" data-stage={6}><Check size={15} aria-hidden="true" /> Check</button>
+          {level === 'blank' && (
+            <button type="button" className="mk-btn" data-testid="project-format" title="Indent the code. Only spaces and line breaks change; Ctrl+Z takes it back" onClick={() => rewrite.current?.(formatEdits)}><WrapText size={14} aria-hidden="true" /> Format</button>
+          )}
           {level === 'blank' && (
             <button type="button" className="mk-btn" aria-expanded={reviewing} data-testid="project-review" title="Compare your text with the sample, without running it" onClick={() => {
               if (reviewing) return closeReview()
@@ -1196,6 +1206,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
           {done && !done.ok && (
             <div className="tp-problem" data-testid="project-score">
               <b>{passes} of {done.results.length} cases pass.</b>
+              {borderCase && <p data-testid="border-tip">Put the numbers of case {borderCase} into your own comparison, the value on the border too. Is it true where the rule says so?</p>}
               <p>{passes < done.results.length ? `Not yet: ${done.results.filter((r) => !r.ok).map((r) => r.id).join(', ')}. Compare Expected with Got in the first of them; "Triggers that fired" shows the rows your trigger received.` : 'The new rule works, but it broke an earlier one. Look at the cases below.'}</p>
             </div>
           )}

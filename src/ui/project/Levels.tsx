@@ -5,7 +5,8 @@ import { Check, Lightbulb, TriangleAlert } from 'lucide-react'
 import { bankOf, blanksOf, cleanAnswer, hintsFor, LEVEL_NAME, LEVEL_WHAT, levelDots, levelNumber, tilesOf, type Blank, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import { hintName, Pager, usePage } from './Pager'
 import { findTypos } from '../../core/typo'
-import { brackets, codeSlips } from '../../core/codeSlips'
+import { brackets, codeSlips, type Place } from '../../core/codeSlips'
+import { codeHints } from '../../core/codeHints'
 import { afterPress } from './afterPress'
 import type { CodeBlock } from '../../data/triggerProject/types'
 import { Words } from './Words'
@@ -86,6 +87,8 @@ interface BoardProps {
   tables?: ReactNode
   /** the skeleton of the trigger, above the code */
   outline?: ReactNode
+  /** a Check of exactly these answers did not pass */
+  failed?: boolean
   onAnswers: (a: Record<string, string>) => void
   onHint: (key: string, open: number) => void
   onCheck: () => void
@@ -111,7 +114,7 @@ function marked(segments: Segment[], from: number, marks: ReadonlyMap<number, st
 }
 
 /** The code of a level with its blanks, the tiles, and the hints of every blank. */
-export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, right, schema, tables, outline, onAnswers, onHint, onCheck }: BoardProps) {
+export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, right, schema, tables, outline, failed, onAnswers, onHint, onCheck }: BoardProps) {
   const blanks = blanksOf(code)
   const tiles = level === 'tiles' ? tilesOf(blanks) : []
   const inBank = bankOf(tiles, blanks, answers)
@@ -200,10 +203,13 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
   const sample = code.map((l) => l.pieces.map((p) => ('blank' in p ? p.blank.text : p.text)).join('')).join('\n')
   const typoOf = (b: Blank) => (level === 'tiles' || typed === b.key || !answers[b.key] ? [] : findTypos(answers[b.key], sample, schema))
   // a bracket, a quote or a stray word, in the whole code; said once no field is being typed in
-  const slips = useMemo(() => codeSlips(full.text, (at, line) => {
-    const b = Object.values(full.at).find((x) => at >= x.from && at < x.to)
-    return b ? `in ${level === 'lines' ? 'field' : 'blank'} ${b.n}` : `on line ${line}`
-  }), [full, level])
+  const slips = useMemo(() => {
+    const place: Place = (at, line) => {
+      const b = Object.values(full.at).find((x) => at >= x.from && at < x.to)
+      return b ? `in ${level === 'lines' ? 'field' : 'blank'} ${b.n}` : `on line ${line}`
+    }
+    return [...codeSlips(full.text, place, schema.map((t) => t.name)), ...codeHints(full.text, { failed, place })]
+  }, [full, level, failed, schema])
   const shownSlips = level !== 'tiles' && typed !== null ? [] : slips
   const slipped = (b: Blank) => shownSlips.some((s) => s.from >= full.at[b.key].from && s.from < full.at[b.key].to)
   const slipList = shownSlips.length > 0 && (

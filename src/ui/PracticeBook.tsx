@@ -407,7 +407,7 @@ const TAB_KEYS = [
   { key: 'Enter', run: (view: EditorView) => completionStatus(view.state) !== 'active' && insertNewlineKeepIndent(view) },
 ]
 
-export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, label, marks, insert, look: own, tabIndents, extra }: { value: string; onChange: (v: string) => void; onRun: () => void; onCheck?: () => void; minLines: number; hint?: string; label: string; /** words to mark (an example's link to its note) */ marks?: string[]; /** filled while the editor stands: puts a skeleton at the cursor */ insert?: MutableRefObject<((snippet: string) => void) | null>; /** its own colours, in place of the app theme's */ look?: Extension; /** Tab and Shift+Tab indent, Enter keeps the indent; Esc then Tab leaves */ tabIndents?: boolean; /** marks of the page's own in the text */ extra?: Extension }) {
+export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, label, marks, insert, rewrite, look: own, tabIndents, extra }: { value: string; onChange: (v: string) => void; onRun: () => void; onCheck?: () => void; minLines: number; hint?: string; label: string; /** words to mark (an example's link to its note) */ marks?: string[]; /** filled while the editor stands: puts a skeleton at the cursor */ insert?: MutableRefObject<((snippet: string) => void) | null>; /** filled while the editor stands: changes the text in one step of the history */ rewrite?: MutableRefObject<((edits: (doc: string) => { from: number; to: number; insert: string }[]) => void) | null>; /** its own colours, in place of the app theme's */ look?: Extension; /** Tab and Shift+Tab indent, Enter keeps the indent; Esc then Tab leaves */ tabIndents?: boolean; /** marks of the page's own in the text */ extra?: Extension }) {
   const box = useRef<HTMLDivElement>(null)
   const host = useRef<HTMLDivElement>(null)
   const text = useRef(value)
@@ -449,6 +449,19 @@ export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, la
     }
     return () => void (insert.current = null)
   }, [insert])
+
+  useEffect(() => {
+    if (!rewrite) return
+    rewrite.current = (edits) => {
+      const view = live.current
+      if (!view) return
+      const changes = edits(view.state.doc.toString())
+      // the cursor moves with the text around it; view.focus() puts it back into the page, contentDOM.focus() would not
+      if (changes.length) view.dispatch({ changes, annotations: isolateHistory.of('full'), userEvent: 'input' })
+      view.focus()
+    }
+    return () => void (rewrite.current = null)
+  }, [rewrite])
 
   useEffect(() => {
     // The last entry is the current one: after a jump to a linked task two can arrive together, the older "not in view" first.
