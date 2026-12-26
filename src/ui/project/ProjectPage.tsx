@@ -1176,17 +1176,17 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
           <StageHead n={5} />
           <h3 className="mk-h3 tp-sr">Your {step.script ? 'script' : 'trigger'}</h3>
           {levelled && <LevelSwitch levels={levels} level={level} done={(l) => !!mine?.levels?.[l]?.done || (l === 'blank' && mine?.passed?.from === 'own' && !mine.passed.level)} disabled={running} onPick={pickLevel} />}
+          {written && (
+            <div className="tp-write-tools" role="toolbar" aria-label="Help with writing">
+              {!!points.length && <button type="button" className="mk-btn" aria-pressed={aside === 'skeleton'} onClick={() => useAside.getState().toggle('skeleton')} data-testid="skeleton-toggle" title="The order of the parts of a trigger, with a question for each"><ListTree size={14} aria-hidden="true" /> Skeleton</button>}
+              <button type="button" className="mk-btn" aria-pressed={aside === 'tables'} onClick={() => useAside.getState().toggle('tables')} data-testid="tables-toggle" title="The tables of this rule and how they are linked"><Network size={14} aria-hidden="true" /> Tables</button>
+              {level === 'blank' && (
+                <button type="button" className="mk-btn" data-testid="project-format" title="Indent the code. Only spaces and line breaks change; Ctrl+Z takes it back" onClick={() => rewrite.current?.(formatEdits)}><WrapText size={14} aria-hidden="true" /> Format</button>
+              )}
+            </div>
+          )}
         </div>
         <div className="tp-desk" data-desk={level}>
-        {written && (
-          <div className="tp-write-tools" role="toolbar" aria-label="Help with writing">
-            {!!points.length && <button type="button" className="mk-btn" aria-pressed={aside === 'skeleton'} onClick={() => useAside.getState().toggle('skeleton')} data-testid="skeleton-toggle" title="The order of the parts of a trigger, with a question for each"><ListTree size={14} aria-hidden="true" /> Skeleton</button>}
-            <button type="button" className="mk-btn" aria-pressed={aside === 'tables'} onClick={() => useAside.getState().toggle('tables')} data-testid="tables-toggle" title="The tables of this rule and how they are linked"><Network size={14} aria-hidden="true" /> Tables</button>
-            {level === 'blank' && (
-              <button type="button" className="mk-btn" data-testid="project-format" title="Indent the code. Only spaces and line breaks change; Ctrl+Z takes it back" onClick={() => rewrite.current?.(formatEdits)}><WrapText size={14} aria-hidden="true" /> Format</button>
-            )}
-          </div>
-        )}
         {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} /></div>}
         {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
           <LevelBoard key={level} level={level} failed={failedNow} outline={level === 'tiles' ? null : level === 'lines' ? <>{over}<div className="tp-helps"><SelfCheck /></div></> : over} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} right={right.map((b) => b.key)} schema={open.project.tables} tables={level === 'type' || isWide ? sideOf(tables) : null} onAnswers={(a) => patchLevel(level, { answers: a })}

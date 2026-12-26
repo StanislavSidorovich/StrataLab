@@ -7,7 +7,7 @@ import { openSqlServerCheck } from './sqlserverOpen'
 import { EditorView, basicSetup } from 'codemirror'
 import { Decoration, keymap, placeholder, ViewPlugin, type DecorationSet } from '@codemirror/view'
 import { indentLess, indentMore, insertNewlineKeepIndent, isolateHistory } from '@codemirror/commands'
-import { completionStatus } from '@codemirror/autocomplete'
+import { closeCompletion, completionStatus, selectedCompletion } from '@codemirror/autocomplete'
 import { Compartment, Prec, type Extension, type StateCommand } from '@codemirror/state'
 import { MSSQL, sql as sqlLang } from '@codemirror/lang-sql'
 import { python } from '@codemirror/lang-python'
@@ -404,7 +404,7 @@ const TAB_KEYS = [
   },
   // CodeMirror does this by itself only when nothing else wants Esc, and with text selected something does
   { key: 'Escape', run: (view: EditorView) => (view.setTabFocusMode(2000), false) },
-  // an open list of names takes Enter for itself
+  // an open list of names takes Enter for itself, unless the chosen name is already written in full: then Enter would do nothing
   // after BEGIN and "(" the next line goes one level in
   {
     key: 'Enter',
@@ -413,7 +413,11 @@ const TAB_KEYS = [
       const sel = state.selection.main
       const line = state.doc.lineAt(sel.from)
       const before = line.text.slice(0, sel.from - line.from)
-      if (completionStatus(state) === 'active') return false
+      if (completionStatus(state) === 'active') {
+        const typed = /[\w@]+$/.exec(before)?.[0].toLowerCase()
+        if (!typed || selectedCompletion(state)?.label.toLowerCase() !== typed) return false
+        closeCompletion(view)
+      }
       if (state.selection.ranges.length > 1 || !opensBlock(before)) return insertNewlineKeepIndent(view)
       const insert = `\n${nextIndent(before)}`
       // a closing bracket right after goes on a line of its own

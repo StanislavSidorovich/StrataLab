@@ -174,8 +174,7 @@
 .tp-side-tables .tp-tables dd { display: flex; flex-direction: column-reverse; }
 .tp-side-tables .tp-tables dd .mk-muted { color: var(--text); }
 @media (min-width: 1001px) {
-  .tp-desk:not([data-desk='see']) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(17rem, 30%, 27rem); grid-template-rows: auto auto auto 1fr; grid-template-areas: 'tools side' 'main side' 'actions side' 'foot side'; column-gap: 14px; }
-  .tp-desk > .tp-write-tools { grid-area: tools; }
+  .tp-desk:not([data-desk='see']) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(17rem, 30%, 27rem); grid-template-rows: auto auto 1fr; grid-template-areas: 'main side' 'actions side' 'foot side'; column-gap: 14px; }
   .tp-desk-main { grid-area: main; }
   .tp-desk > .tp-actions { grid-area: actions; align-self: start; }
   .tp-desk-foot { grid-area: foot; }
@@ -204,6 +203,10 @@
   .tp-root a.tp-step { justify-content: center; padding: 9px 0; }
   .tp-step-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .tp-root a.tp-step { position: relative; }
+  /* the steps that are only read have no number to tell them apart: they keep their names */
+  .tp-group > .tp-steps:has([data-read]) { grid-template-columns: repeat(var(--tp-n), minmax(0, 1fr)); }
+  .tp-root a.tp-step[data-read] .tp-step-t { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; font-size: 12px; }
+  .tp-root a.tp-step[data-read] { padding: 6px; }
   .tp-rows .mk-table { font-size: 11px; }
   .tp-rows .mk-table th, .tp-rows .mk-table td { padding: 1px 3px; }
 }
@@ -412,6 +415,13 @@
 @media (max-width: 1000px) { .tp-codecard .tp-code-head > .tp-stage-head { display: flex; flex-wrap: wrap; margin-bottom: 8px; padding: 6px 10px; border-radius: 8px; background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); } .tp-root .tp-code-head .tp-stage-head { flex-wrap: wrap; } }
 @media (min-width: 1001px) { .tp-root .tp-code-head { padding-left: 8px; background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--panel); box-shadow: inset 4px 0 0 var(--accent); } }
 @media (min-width: 1001px) and (max-width: 1700px) { .tp-root .tp-code-head .tp-fold-say { display: none; } }
+/* the helps for writing share the row of levels: the words that repeat something else make room for them, then the words on the helps */
+@media (min-width: 1001px) { .tp-root .tp-code-head:has(.tp-write-tools) .tp-fold-say { display: none; } }
+@media (min-width: 1001px) and (max-width: 1599px) {
+  .tp-root .tp-code-head:has(.tp-write-tools) .tp-level-what { display: none; }
+  .tp-root .tp-code-head:has(.tp-write-tools) .tp-levels-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (min-width: 1001px) and (max-width: 1320px) { .tp-root .tp-code-head .tp-write-tools .mk-btn { font-size: 0; gap: 0; min-width: 34px; justify-content: center; } }
 .tp-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 0 0 8px; }
 .tp-root .tp-tools .mk-btn { min-height: 30px; padding-block: 3px; }
 .tp-tools .tp-defend-link { margin: 0 0 0 auto; }
@@ -536,11 +546,14 @@
   .tp-code-head .tp-levels-row { position: static; margin: 0; padding: 3px; }
   .tp-code-head .tp-level { flex: none; flex-wrap: nowrap; min-height: 30px; padding: 2px 9px; column-gap: 6px; }
   .tp-root .tp-code-head .tp-level-what { flex: 1 1 0; min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  /* the helps for writing sit at the end of the row of levels: they cost the code no height */
+  .tp-code-head > .tp-write-tools { flex-wrap: nowrap; margin: 0 0 0 auto; }
+  .tp-root .tp-code-head .tp-write-tools .mk-btn { min-height: 30px; padding-block: 2px; white-space: nowrap; }
 
   /* what is left of the window under the three rows, less the row of Check */
-  .tp-codecard .tp-desk-main { max-height: max(12rem, calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 96px)); overflow: auto; padding: 1px 3px 1px 1px; }
+  .tp-codecard .tp-desk-main { max-height: max(12rem, calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 58px)); overflow: auto; padding: 1px 3px 1px 1px; }
   /* there is a result: the box gives up some height, so its first lines are in sight under Check */
-  .tp-codecard[data-checked] .tp-desk-main { max-height: max(12rem, calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 160px)); }
+  .tp-codecard[data-checked] .tp-desk-main { max-height: max(12rem, calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 122px)); }
   .tp-root .tp-actions { margin-top: 6px; flex-wrap: nowrap; }
   .tp-root .tp-actions .mk-btn { flex: none; min-height: 32px; padding-block: 3px; }
   .tp-root .tp-actions .tp-again { order: 1; }

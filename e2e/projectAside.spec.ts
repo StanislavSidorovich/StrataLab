@@ -22,8 +22,11 @@ test('the tables of a rule beside the code: the alias at the cursor is marked, t
   await expect(map.locator('[data-box="inserted"] li[data-lit]')).toContainText('kayak_id')
 
   // Enter goes one level in after BEGIN and "("
-  await editor.fill('BEGIN')
-  await page.keyboard.press('End')
+  await editor.fill('')
+  await page.keyboard.type('BEGIN')
+  // the list of names offers the very word just typed: Enter still starts a line (the list takes keys only 75 ms after it opens)
+  await expect(page.locator('.cm-tooltip-autocomplete')).toBeVisible()
+  await page.waitForTimeout(200)
   await page.keyboard.press('Enter')
   await page.keyboard.type('IF (')
   await page.keyboard.press('Enter')
@@ -62,5 +65,7 @@ test('progress kept by the version before opens with its draft and level, on tha
   await page.goto('/#project=kayaks')
   await expect(page.getByTestId('project-page')).toHaveAttribute('data-step', 'price')
   await expect(page.getByTestId('level-blank')).toHaveAttribute('aria-pressed', 'true')
+  // below the fold the editor is not made yet: the draft stands there as plain text until the card is scrolled to
+  await page.locator('.tp-editor').scrollIntoViewIfNeeded()
   await expect(page.locator('.tp-editor .cm-content')).toContainText('-- my own draft')
 })
