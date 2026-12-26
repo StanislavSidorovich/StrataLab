@@ -125,7 +125,7 @@ for (const { project, lessons } of PROJECTS) {
       said.forEach((s, i) => {
         for (const m of all(s.result ?? '', 'price (\\d+\\.\\d\\d)|saved with ([A-Z]+\\d+)')) if (!cells.includes(m[1] ?? m[2])) out.push(`${field(i)}.result: "${m[0]}" is not among the expected rows`)
       })
-      if (/WHERE rental_id > 2/.test(c.look) && said.filter((s) => s.ok).length !== expected.length) out.push(`${at}.situation: ${said.filter((s) => s.ok).length} entries are ok, ${expected.length} rows are expected`)
+      if (/WHERE rental_id > 2/.test(c.look) && said.filter((s) => s.ok && !s.result?.startsWith('no rows')).length !== expected.length) out.push(`${at}.situation: ${said.filter((s) => s.ok && !s.result?.startsWith('no rows')).length} entries are ok, ${expected.length} rows are expected`)
       return out
     }
 

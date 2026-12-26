@@ -36,7 +36,7 @@ export const CASE_SITUATIONS: Record<string, Situation[]> = {
     s('Eel is [[Out]]', `Eel for Tomas, 1 h, ${at}`, IN, false),
     s('Seal is In', `Seal for Ines, 1 h, ${at}`, IN, true),
   ],
-  '1d': [s('No kayak is a raft', `one rental for every raft, 1 h, ${at}`, 'a command with no rows is no error', false, 'no rows to save, no error')],
+  '1d': [s('No kayak is a raft', `one rental for every raft, 1 h, ${at}`, 'a command with no rows is no error', true, 'no rows to save, no error')],
 
   '2a': [s('Otter is In; SUMMER10 is 10% off', `Otter for Rita with SUMMER10, 2 h, ${at}`, OPTIONAL, true, 'saved with SUMMER10')],
   '2b': [s('Otter is In', `Otter for Rita, no voucher, 2 h, ${at}`, OPTIONAL, true, 'saved, voucher NULL')],
