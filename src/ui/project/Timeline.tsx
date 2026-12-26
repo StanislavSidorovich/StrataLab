@@ -77,7 +77,7 @@ function Waiting({ day, step }: { day: Day; step: ProjectStep }) {
   if (day.error) return <p className="tp-err" role="alert">{day.error} <button type="button" className="mk-link" onClick={day.load}>Try again</button></p>
   return (
     <button type="button" className="mk-btn" onClick={day.load} disabled={day.loading} data-testid="timeline-show">
-      {day.loading && <Loader2 size={14} className="animate-spin" aria-hidden="true" />} {useDataPanel.getState().view === 'table' ? sayFor(step).showTable : sayFor(step).show}
+      {day.loading && <Loader2 size={14} className="animate-spin" aria-hidden="true" />} {useDataPanel.getState().view === 'table' || step.timeline?.tableOnly ? sayFor(step).showTable : sayFor(step).show}
     </button>
   )
 }
@@ -209,7 +209,7 @@ export function DayTable({ step, day, refs }: { step: ProjectStep; day: Day; ref
         <thead>
           <tr>
             <th>{config.name}</th>
-            {grouped && <th />}
+            {grouped && <th>{config.groupName}</th>}
             {config.status && <th>{say.status}</th>}
             {plan && <th>{say.plan}</th>}
             <th>{say.start}</th>
@@ -221,7 +221,7 @@ export function DayTable({ step, day, refs }: { step: ProjectStep; day: Day; ref
           {rows.map((r) => (
             <tr key={r.ref} data-ref={r.ref} data-focus={(!refs && focus.includes(r.ref)) || undefined}>
               <th scope="row" data-label={config.name}>{r.ref}</th>
-              {grouped && <td data-label="">{r.group}</td>}
+              {grouped && <td data-label={config.groupName ?? ''}>{r.group}</td>}
               {config.status && <td data-label={say.status}>{r.status ?? none}</td>}
               {plan && <td data-label={say.plan}>{r.plan === null ? none : time(r.plan)}</td>}
               <td data-label={say.start}>{r.start === null ? none : time(r.start)}</td>
@@ -235,9 +235,15 @@ export function DayTable({ step, day, refs }: { step: ProjectStep; day: Day; ref
   )
 }
 
+/** The reader's choice for the whole page; a step whose rows are only a table stays a table. */
+export function useView(step: ProjectStep): 'table' | 'timeline' {
+  const view = useDataPanel((s) => s.view)
+  return step.timeline?.tableOnly ? 'table' : view
+}
+
 /** The rows as the reader has chosen to see them. */
 export function DayView({ step, day }: { step: ProjectStep; day: Day }) {
-  const view = useDataPanel((s) => s.view)
+  const view = useView(step)
   return view === 'table' ? <DayTable step={step} day={day} /> : <DayLine step={step} day={day} />
 }
 
@@ -246,6 +252,7 @@ export function ViewSwitch({ step }: { step: ProjectStep }) {
   const view = useDataPanel((s) => s.view)
   const set = useDataPanel((s) => s.set)
   const say = sayFor(step)
+  if (step.timeline?.tableOnly) return null
   return (
     <span className="tp-view" role="group" aria-label={say.view} data-testid="view-switch">
       {([['table', say.table], ['timeline', say.line]] as const).map(([v, label]) => (
@@ -276,7 +283,7 @@ export function CaseTable({ step, day, cases, resultOf, stale, detail }: {
   detail: (c: ProjectCase) => ReactNode
 }) {
   const say = sayFor(step)
-  const lines = useDataPanel((s) => s.view) === 'timeline'
+  const lines = useView(step) === 'timeline'
   const [chosen, setChosen] = useState<Record<string, boolean>>({})
   const results = cases.map((c) => (resultOf(c.id) ? `${c.id}${resultOf(c.id)!.ok}` : '')).join()
   // a new Check opens what failed, whatever was open before it

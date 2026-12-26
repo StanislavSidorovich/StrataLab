@@ -51,7 +51,15 @@ const toBlank = async (page: Page) => {
   const blank = page.getByTestId('level-blank')
   if (await blank.count()) await blank.click()
 }
-const results = (page: Page) => page.getByTestId('project-cases').locator('li.tp-case').evaluateAll((l) => l.map((e) => e.getAttribute('data-result')))
+/** "Same rule, another story", offered after Check: opened, answered, run. */
+const otherStory = async (page: Page) => {
+  const story = page.getByTestId('project-story').first()
+  await story.locator('> summary').click()
+  await story.getByTestId('story-answer').click()
+  await story.getByTestId('example-run').click()
+  await expect(page.getByTestId('example-result')).toBeVisible({ timeout: 60_000 })
+}
+const results = (page: Page) => page.getByTestId('project-cases').locator('li.tp-case, tbody[data-testid^="case-"]').evaluateAll((l) => l.map((e) => e.getAttribute('data-result')))
 
 test('the first rule: empty, a syntax error, ROLLBACK, the right answer, reload, download', async ({ page }) => {
   const done = watchErrors(page)
@@ -90,9 +98,8 @@ test('the first rule: empty, a syntax error, ROLLBACK, the right answer, reload,
   await expect(page.getByTestId('project-passed')).toContainText('4 of 4 cases pass')
   expect(await results(page)).toEqual(['pass', 'pass', 'pass', 'pass'])
   const passedCase = page.getByTestId('case-1c')
-  await expect(passedCase.getByRole('table', { name: 'Got in case 1c' })).toHaveCount(0)
-  await passedCase.getByText('Got, and triggers that fired').click()
-  await expect(passedCase.locator('.tp-got')).toContainText('Got')
+  await page.getByTestId('case-open-1c').click() // a passed case is one folded row of the table; opened, it shows everything
+  await expect(passedCase.getByRole('table', { name: 'Got in case 1c' })).toBeVisible()
   await expect(passedCase.getByTestId('trigger-trace')).toContainText('inserted 4 rows')
   await expect(page.getByTestId('project-why')).toBeVisible()
   await page.screenshot({ path: `${OUT}/project-pass.png` })
@@ -124,9 +131,9 @@ test('example, Guess first, hints and the solution, marked in the file', async (
   const done = watchErrors(page)
   await page.goto(FIRST)
   await toBlank(page)
-  await page.getByTestId('example-run').click()
-  await expect(page.getByTestId('example-result')).toContainText('Mia')
-  await expect(page.getByTestId('example-result')).not.toContainText('Leo6')
+  // the example on another table comes only after Check
+  await expect(page.getByTestId('example-run')).toHaveCount(0)
+  await expect(page.getByTestId('project-story')).toHaveCount(0)
   const guess = page.getByTestId('project-guess')
   await guess.getByRole('checkbox').first().check()
   await page.getByTestId('guess-answer').click()
@@ -138,6 +145,9 @@ test('example, Guess first, hints and the solution, marked in the file', async (
   await check(page)
   await expect(page.getByTestId('project-passed')).toBeVisible()
   await expect(page.getByTestId('project-file')).toContainText('the solution')
+  await otherStory(page)
+  await expect(page.getByTestId('example-result')).toContainText('Mia')
+  await expect(page.getByTestId('example-result')).not.toContainText('Leo6')
   // the next step, and an address that is none
   await page.getByTestId('project-steps').locator('a').nth(3).click()
   await expect(page.getByTestId('project-page')).toHaveAttribute('data-step', 'voucher')
@@ -170,8 +180,6 @@ test('all eight steps: the typical mistake fails, the solution passes, progress 
   for (const [i, step] of RULES.entries()) {
     const lesson = KAYAK_LESSONS[step.id]!
     await expect(root).toHaveAttribute('data-step', step.id)
-    await page.getByTestId('example-run').click()
-    await expect(page.getByTestId('example-result')).toBeVisible({ timeout: 60_000 })
     const boxes = page.getByTestId('project-guess').getByRole('checkbox')
     for (const [j, r] of lesson.guess.rows.entries()) if (r.yes) await boxes.nth(j).check()
     await page.getByTestId('guess-answer').click()
@@ -191,6 +199,7 @@ test('all eight steps: the typical mistake fails, the solution passes, progress 
     if (i) await expect(page.getByTestId('project-earlier').locator('> summary')).toContainText(/(\d+) of \1 cases still pass/)
     await expect(page.getByTestId('project-why')).toContainText(lesson.mistake.text.replace(/`/g, ''))
     for (let h = 0; h < 3; h++) await page.getByTestId('project-hint').click()
+    await otherStory(page)
 
     for (const [width, height] of [[1366, 3200], [390, 6400]]) {
       await page.setViewportSize({ width, height })

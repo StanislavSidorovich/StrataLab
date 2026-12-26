@@ -45,7 +45,7 @@ import { closeTriggerProject } from './projectOpen'
 import { useProjectLang } from './projectLang'
 import { splitSetup } from '../../core/projectTimeline'
 import { twoColumns } from '../../core/tableColumns'
-import { CaseTable, DayTable, DayView, Strip, timelineRefs, useDay, ViewSwitch, type Day } from './Timeline'
+import { CaseTable, DayTable, DayView, Strip, timelineRefs, useDay, useView, ViewSwitch, type Day } from './Timeline'
 import { DataButton, DataPanel } from './DataPanel'
 import { useDataPanel } from './panelStore'
 import { hintName, Pager, usePage } from './Pager'
@@ -498,7 +498,7 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
     if (first) requestAnimationFrame(() => root.current?.querySelector(`[data-testid="case-${first}"]`)?.scrollIntoView({ block: 'center' }))
   }
   const day = useDay(open.project, step, lesson.guess.rows)
-  const view = useDataPanel((s) => s.view)
+  const view = useView(step)
   const tableNames = open.project.tables.filter((t) => step.tables.includes(t.name)).map((t) => t.name)
   const learn = [lesson.theory?.length ? 'theory' : '', lesson.story ? '' : 'an example', lesson.quiz?.length ? `${lesson.quiz.length} quick question${lesson.quiz.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ')
   return (
@@ -791,7 +791,7 @@ function Guess({ step, lesson, day }: { step: ProjectStep; lesson: StepLesson; d
   const [ticks, setTicks] = useState<boolean[]>(() => answered ?? g.rows.map(() => false))
   const right = answered ? g.rows.filter((r, i) => r.yes === answered[i]).length : 0
   const refs = timelineRefs(g.rows)
-  const view = useDataPanel((s) => s.view)
+  const view = useView(step)
   const timed = !!day && refs.length > 0
   return (
     <section className="mk-card" data-testid="project-guess" data-stage={3} data-rows={timed && view === 'table' ? '' : undefined} data-strips={timed && view === 'timeline' ? '' : undefined}

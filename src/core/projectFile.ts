@@ -68,7 +68,7 @@ const diagram = object({
 const moment = { ref: optional(full), time: optional(full) }
 const situation = list(object({ ...moment, have: full, tries: full, rule: full, ok: flag, result: optional(full) }), 1, 20)
 const mark = object({ table: name, ref: name, time: name, label: full, where: optional(full) })
-const timeline = object({ table: name, id: name, name: full, start: name, end: optional(name), status: optional(name), plan: optional(name), open: optional(full), group: optional(name), where: optional(full), marks: optional(list(mark, 0, 5)) })
+const timeline = object({ table: name, id: name, name: full, start: name, end: optional(name), status: optional(name), plan: optional(name), open: optional(full), group: optional(name), where: optional(full), marks: optional(list(mark, 0, 5)), tableOnly: optional(flag), groupName: optional(full) })
 const columns = list(name, 1, 60)
 const byTable = (c: Check): Check => (v, at, say) => {
   if (!isObj(v)) return say(`${at} should be an object, one entry per table.`)

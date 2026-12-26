@@ -56,6 +56,10 @@ export interface StepTimeline {
   group?: string
   /** a condition: the rows of this rule */
   where?: string
+  /** the rows are on different days: no time line is offered, only the table (a time line draws one day) */
+  tableOnly?: boolean
+  /** the title of the column of `group` in the table, when the grouping is not the status */
+  groupName?: string
   /** moments of another table, drawn as dots on the bars; `ref` is its column with the id */
   marks?: { table: string; ref: string; time: string; label: string; where?: string }[]
 }

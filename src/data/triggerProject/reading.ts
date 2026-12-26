@@ -46,6 +46,27 @@ export const TABLES_STEP = read(
         ],
       },
       {
+        title: 'What a trigger is made of',
+        text: ['A trigger is code that the database runs by itself when a table changes. Every trigger in this project has the same parts.'],
+        table: { columns: ['Part', 'In the code', 'What it answers'], rows: [
+          ['Name', 'CREATE OR ALTER TRIGGER trg_...', 'What is it called? Run it again and it is replaced.'],
+          ['Table', 'ON rentals', 'Changes of which table start it?'],
+          ['Moment', 'INSTEAD OF or AFTER', 'In place of the command, or after it has saved?'],
+          ['Command', 'INSERT, UPDATE', 'Which commands start it?'],
+          ['Body', 'BEGIN ... END', 'What does it do? BEGIN opens the code, END closes it.'],
+          ['New rows', 'inserted', 'What did this command bring? Only its own rows.'],
+          ['Old rows', 'deleted', 'What was there before an UPDATE? Empty for an INSERT.'],
+        ] },
+      },
+      {
+        title: 'The triggers you will write',
+        table: { columns: ['Kind', 'Rules', 'Who saves the rows'], rows: [
+          ['INSTEAD OF INSERT', '1 to 4', 'Your code. The command itself saves nothing.'],
+          ['INSTEAD OF UPDATE', '5', 'Your code. The command itself changes nothing.'],
+          ['AFTER INSERT, UPDATE', '6', 'The command. Your code then changes another table.'],
+        ] },
+      },
+      {
         title: 'Who points at whom',
         diagram: {
           boxes: [
@@ -57,7 +78,7 @@ export const TABLES_STEP = read(
         },
         after: [
           'Only these two links are foreign keys. `voucher_code` and `kind` also match a column of another table (`vouchers.code`, `rates.kind`), but no key guards them. There your code has to look.',
-          'A trigger is code that the database runs by itself when a table changes. It can do what keys cannot: look at other tables and decide what is saved.',
+          'A trigger can do what keys cannot: look at other tables and decide what is saved.',
         ],
       },
     ],

@@ -48,6 +48,14 @@ The numbers 1 to 6 below and in the case ids (`1a` …) count the rules, not the
 
 For `closed` and `status` the word "Saved." may not fit the question. Ask so that it does ("which changes are saved?"), or make the two words a field of `guess` first.
 
+## What a public project also owes
+
+`tests/publicProjects.test.ts` names the field that is missing or wrong. In River Kayaks the case words, the short table descriptions and the rentals table are in `src/data/triggerProject/kayaksWords.ts`; lessons carry `brief`, `theory` with an `outline` point, and `story`.
+
+- Every case has `situation`: one entry per row of the statement, or one per command when there are several. `have` is made only of phrases the test can read back from the database ("Otter is In", "Rental 1: Eel, 2 h, from 1 July 09:00, not returned", …); `tries` names what the statement holds.
+- Every rule has `brief`, a skeleton of its own trigger with no condition filled in, and `story`. Every line of `about` is at most 160 characters.
+- `timeline.tableOnly: true` for rows on different days: the table is shown and no time line is offered.
+
 ## Style
 
 Plain English for a student who writes the first trigger. Explain a term at its first use. Straight quotes, no long dashes (a test checks). A rule about a university, a course or a person never goes in.
