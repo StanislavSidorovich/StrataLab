@@ -22,8 +22,10 @@ test('brackets and a second WHERE: not while typing, then named at their line', 
   await open(page)
   await toStep(page)
   await page.getByTestId('level-blank').click()
-  await expect(page.getByTestId('project-outline')).toContainText('Outline')
-  await page.getByTestId('project-outline').locator('summary').click()
+  // closed until asked for, then it stays open from level to level
+  await expect(page.getByTestId('project-outline')).toHaveCount(0)
+  await page.getByTestId('skeleton-toggle').click()
+  await expect(page.getByTestId('project-outline')).toContainText('Trigger skeleton')
   await expect(page.getByTestId('project-outline')).toContainText('First the head, then the rows.')
   await expect(page.getByTestId('project-outline')).not.toContainText('once per command')
   const editor = page.locator('.tp-editor .cm-content')

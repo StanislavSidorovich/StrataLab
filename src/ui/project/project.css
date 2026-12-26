@@ -151,12 +151,23 @@
 .tp-codecard, .tp-rest { grid-column: 1 / -1; min-width: 0; }
 .tp-rest { display: grid; gap: 12px; }
 .tp-desk > * { min-width: 0; }
+.tp-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+.tp-root .tp-tools .mk-btn[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 -3px 0 var(--accent); }
+.tp-skeleton { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; font-size: 13.5px; }
+.tp-skeleton .tp-h4 { margin: 0 0 4px; }
+.tp-skeleton p { margin: 4px 0; }
+.tp-skeleton pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* the levels of indentation: a line at every second character of the indent */
+.tp-root { --tp-guide: repeating-linear-gradient(to right, color-mix(in srgb, currentColor 28%, transparent) 0 1px, transparent 1px 2ch); }
+.tp-editor .cm-line.tp-guides { background-image: var(--tp-guide); background-size: calc(var(--tp-ind) * 1ch) 100%; background-repeat: no-repeat; background-position: 6px 0; }
+.tp-line-given > span { display: block; }
 .tp-side-tables .tp-h4 { margin-top: 0; }
 /* beside the code the columns come first, and a long description cannot push them out of sight */
 .tp-side-tables .tp-tables dd { display: flex; flex-direction: column-reverse; }
 .tp-side-tables .tp-tables dd .mk-muted { color: var(--text); }
 @media (min-width: 1001px) {
-  .tp-desk:not([data-desk='see']) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(17rem, 30%, 27rem); grid-template-rows: auto auto 1fr; grid-template-areas: 'main side' 'actions side' 'foot side'; column-gap: 14px; }
+  .tp-desk:not([data-desk='see']) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(17rem, 30%, 27rem); grid-template-rows: auto auto auto 1fr; grid-template-areas: 'tools side' 'main side' 'actions side' 'foot side'; column-gap: 14px; }
+  .tp-desk > .tp-tools { grid-area: tools; }
   .tp-desk-main { grid-area: main; }
   .tp-desk > .tp-actions { grid-area: actions; align-self: start; }
   .tp-desk-foot { grid-area: foot; }
@@ -519,9 +530,9 @@
   .tp-root .tp-code-head .tp-level-what { flex: 1 1 0; min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
   /* what is left of the window under the three rows, less the row of Check */
-  .tp-codecard .tp-desk-main { max-height: max(12rem, calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 58px)); overflow: auto; padding: 1px 3px 1px 1px; }
+  .tp-codecard .tp-desk-main { max-height: max(12rem, calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 96px)); overflow: auto; padding: 1px 3px 1px 1px; }
   /* there is a result: the box gives up some height, so its first lines are in sight under Check */
-  .tp-codecard[data-checked] .tp-desk-main { max-height: max(12rem, calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 122px)); }
+  .tp-codecard[data-checked] .tp-desk-main { max-height: max(12rem, calc(var(--tp-page-h, 100vh) - var(--tp-top) - var(--tp-row) - 160px)); }
   .tp-root .tp-actions { margin-top: 6px; flex-wrap: nowrap; }
   .tp-root .tp-actions .mk-btn { flex: none; min-height: 32px; padding-block: 3px; }
   .tp-root .tp-actions .tp-again { order: 1; }

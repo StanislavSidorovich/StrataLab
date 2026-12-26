@@ -1,5 +1,6 @@
 // The levels of a step ("How much is on you", src/core/projectLevels.ts): the switch, and the work of Tiles, Type and Lines. See is
 // the annotated solution and Blank the editor, both in ProjectPage.tsx. Everything typed is kept per level as it is typed.
+import { guideLevels, nextIndent } from '../../core/indent'
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, Lightbulb, TriangleAlert } from 'lucide-react'
 import { bankOf, blanksOf, cleanAnswer, hintsFor, LEVEL_NAME, LEVEL_WHAT, levelDots, levelNumber, tilesOf, type Blank, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
@@ -95,6 +96,18 @@ interface BoardProps {
 }
 
 /** The segments with the classes of `marks` on the characters at those places of the whole code; `from`: where they start. */
+/** The guide lines of a field or a given line: one background layer per indented row. `pad`: where its text starts, in px. */
+function guides(text: string, pad = 7): CSSProperties {
+  const rows = guideLevels(text.split('\n')).map((n, i) => ({ n, i })).filter((r) => r.n > 0)
+  if (!rows.length) return {}
+  return {
+    backgroundImage: rows.map(() => 'var(--tp-guide)').join(', '),
+    backgroundSize: rows.map((r) => `${r.n}ch 1lh`).join(', '),
+    backgroundPosition: rows.map((r) => `${pad}px calc(${pad ? 3 : 0}px + ${r.i}lh)`).join(', '),
+    backgroundRepeat: 'no-repeat',
+  }
+}
+
 function marked(segments: Segment[], from: number, marks: ReadonlyMap<number, string>): Segment[] {
   let at = from
   return segments.flatMap((s) => {
@@ -186,7 +199,16 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
   const field = (n: number) => box.current?.querySelector<HTMLElement>(`[data-blank="${n}"]`)
   const keys = (e: KeyboardEvent, n: number, several = false) => {
     if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
-    if (e.ctrlKey || e.metaKey) {
+    if (!e.ctrlKey && !e.metaKey && (several || e.shiftKey)) {
+      // a new row of a field starts at the level of the row above, one further in after BEGIN and "("
+      const box = e.currentTarget as HTMLTextAreaElement
+      const before = box.value.slice(box.value.lastIndexOf('\n', box.selectionStart - 1) + 1, box.selectionStart)
+      const indent = box.tagName === 'TEXTAREA' ? nextIndent(before) : ''
+      if (indent) {
+        e.preventDefault()
+        document.execCommand('insertText', false, `\n${indent}`)
+      }
+    } else if (e.ctrlKey || e.metaKey) {
       e.preventDefault()
       setTyped(null)
       onCheck()
@@ -267,7 +289,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
         {slipList}
         {code.map((l) => {
           const p = l.pieces.find((x): x is { blank: Blank } => 'blank' in x)
-          if (!p) return <Fragment key={l.line}>{head(l.line)}<div className="tp-line tp-line-given mono">{l.pieces.some((x) => 'text' in x && x.text) ? <span><Segments of={coloured[l.line - 1]} /></span> : '\u00a0'}</div></Fragment>
+          if (!p) return <Fragment key={l.line}>{head(l.line)}<div className="tp-line tp-line-given mono">{l.pieces.some((x) => 'text' in x && x.text) ? <span style={guides(l.pieces.map((x) => ('text' in x ? x.text : '')).join(''), 0)}><Segments of={coloured[l.line - 1]} /></span> : '\u00a0'}</div></Fragment>
           const b = p.blank
           const value = answers[b.key] ?? ''
           const bad = empty.includes(b.key) && !value.trim()
@@ -276,7 +298,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
             {head(l.line)}
             <div className="tp-line">
               <label htmlFor={`tp-line-${b.n}`}><span className="tp-slot-n">{b.n}</span> <span><Words text={l.note!} /></span></label>
-              <textarea id={`tp-line-${b.n}`} className="mono" {...typing} rows={Math.max(b.text.split('\n').length, value.split('\n').length)} style={b.parts && { minHeight: `calc(${b.parts.length} * 1.4em + 6px)` }} data-blank={b.n} data-empty={bad || undefined} data-wrong={wrong.includes(b.key) || undefined} data-slip={slipped(b) || undefined} aria-invalid={bad || undefined} data-typo={typoOf(b).length ? '' : undefined} aria-describedby={typoOf(b).length ? `tp-typo-${b.n}` : undefined} value={value} placeholder={shadow(b)}
+              <textarea id={`tp-line-${b.n}`} className="mono" {...typing} rows={Math.max(b.text.split('\n').length, value.split('\n').length)} style={{ ...guides(value), ...(b.parts && { minHeight: `calc(${b.parts.length} * 1.4em + 6px)` }) }} data-blank={b.n} data-empty={bad || undefined} data-wrong={wrong.includes(b.key) || undefined} data-slip={slipped(b) || undefined} aria-invalid={bad || undefined} data-typo={typoOf(b).length ? '' : undefined} aria-describedby={typoOf(b).length ? `tp-typo-${b.n}` : undefined} value={value} placeholder={shadow(b)}
                 onChange={(e) => { setTyped(b.key); set(b.key, e.target.value) }} onBlur={() => leave(b.key)} onKeyDown={(e) => keys(e, b.n, !!b.parts)} />
               <div className="tp-blank-hints" data-testid={`hints-${b.n}`}>
                 {typoNote(b)}

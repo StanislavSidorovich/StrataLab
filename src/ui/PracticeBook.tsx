@@ -1,6 +1,7 @@
 // One long page of practice on Kaiyo Trading (`#practice=sql`, `#practice=python`): a note, an example
 // to run, a task to solve, and so on. It lies over the workbench and shares its engines. Only the
 // editors on screen exist; the rest show their text, so a page of 70 cells stays light.
+import { nextIndent, opensBlock } from '../core/indent'
 import { Fragment, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react'
 import { openSqlServerCheck } from './sqlserverOpen'
 import { EditorView, basicSetup } from 'codemirror'
@@ -404,7 +405,23 @@ const TAB_KEYS = [
   // CodeMirror does this by itself only when nothing else wants Esc, and with text selected something does
   { key: 'Escape', run: (view: EditorView) => (view.setTabFocusMode(2000), false) },
   // an open list of names takes Enter for itself
-  { key: 'Enter', run: (view: EditorView) => completionStatus(view.state) !== 'active' && insertNewlineKeepIndent(view) },
+  // after BEGIN and "(" the next line goes one level in
+  {
+    key: 'Enter',
+    run: (view: EditorView) => {
+      const { state } = view
+      const sel = state.selection.main
+      const line = state.doc.lineAt(sel.from)
+      const before = line.text.slice(0, sel.from - line.from)
+      if (completionStatus(state) === 'active') return false
+      if (state.selection.ranges.length > 1 || !opensBlock(before)) return insertNewlineKeepIndent(view)
+      const insert = `\n${nextIndent(before)}`
+      // a closing bracket right after goes on a line of its own
+      const after = state.doc.sliceString(sel.to, line.to).startsWith(')') ? `\n${/^\s*/.exec(line.text)![0]}` : ''
+      view.dispatch({ changes: { from: sel.from, to: sel.to, insert: insert + after }, selection: { anchor: sel.from + insert.length }, scrollIntoView: true, userEvent: 'input' })
+      return true
+    },
+  },
 ]
 
 export function CellEditor({ value, onChange, onRun, onCheck, minLines, hint, label, marks, insert, rewrite, look: own, tabIndents, extra }: { value: string; onChange: (v: string) => void; onRun: () => void; onCheck?: () => void; minLines: number; hint?: string; label: string; /** words to mark (an example's link to its note) */ marks?: string[]; /** filled while the editor stands: puts a skeleton at the cursor */ insert?: MutableRefObject<((snippet: string) => void) | null>; /** filled while the editor stands: changes the text in one step of the history */ rewrite?: MutableRefObject<((edits: (doc: string) => { from: number; to: number; insert: string }[]) => void) | null>; /** its own colours, in place of the app theme's */ look?: Extension; /** Tab and Shift+Tab indent, Enter keeps the indent; Esc then Tab leaves */ tabIndents?: boolean; /** marks of the page's own in the text */ extra?: Extension }) {

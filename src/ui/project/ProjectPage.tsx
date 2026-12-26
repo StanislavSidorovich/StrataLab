@@ -4,7 +4,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { sql } from '@codemirror/lang-sql'
-import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X, TriangleAlert, WrapText } from 'lucide-react'
+import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X, TriangleAlert, WrapText, ListTree } from 'lucide-react'
 import { GROUP_NAME, openingId, ruleNumber, stepGroups } from '../../core/projectSteps'
 import { StepTabs } from './StepTabs'
 import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, plainText, projectHash, startFromHere, startText, stepDone, stepTable, FOLDABLE, type CaseResult, type DraftProblem } from '../../core/triggerProject'
@@ -17,7 +17,9 @@ import { codeHints, comparesByOrder } from '../../core/codeHints'
 import { formatEdits, type Edit } from '../../core/formatSql'
 import { tsqlSchema } from '../../core/tsqlNames'
 import { About } from './About'
-import { Outline, SelfCheck, TheoryText } from './Theory'
+import { SelfCheck, Skeleton, skeletonOf, TheoryText } from './Theory'
+import { useAside } from './asideStore'
+import { indentGuides } from './indentGuides'
 import { afterPress } from './afterPress'
 import { reviewDraft, withoutParts, type ReviewNote } from '../../core/draftReview'
 import { openingStage } from '../../core/projectStages'
@@ -963,6 +965,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
     const [spots, ghosts, words, bad] = JSON.parse(marksKey)
     return [onCursor, draftOverlay(spots, ghosts, words, bad)]
   }, [marksKey, onCursor])
+  const help = useMemo(() => [overlay ?? [], indentGuides], [overlay])
   /** looked at: a hint, as on the other levels */
   const seen = (part: number) => {
     const now = useProject.getState().progress[step.id]?.peeked ?? []
@@ -1093,6 +1096,12 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
 
   const side = level === 'lines' || level === 'blank'
   const isWide = useWide()
+  // the skeleton: beside the code on a wide window, over it on a narrow one
+  const aside = useAside((s) => s.aside)
+  const points = skeletonOf(lesson.theory)
+  const written = level === 'type' || level === 'lines' || level === 'blank'
+  const beside = written && aside === 'skeleton' && points.length ? <Skeleton points={points} /> : null
+  const over = isWide ? null : beside
   const tables = (
     <div className="tp-side-tables">
       <h4 className="tp-h4">Tables of this rule</h4>
@@ -1141,15 +1150,24 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
           {levelled && <LevelSwitch levels={levels} level={level} done={(l) => !!mine?.levels?.[l]?.done || (l === 'blank' && mine?.passed?.from === 'own' && !mine.passed.level)} disabled={running} onPick={pickLevel} />}
         </div>
         <div className="tp-desk" data-desk={level}>
+        {written && (
+          <div className="tp-tools" role="toolbar" aria-label="Help with writing">
+            {!!points.length && <button type="button" className="mk-btn" aria-pressed={aside === 'skeleton'} onClick={() => useAside.getState().toggle('skeleton')} data-testid="skeleton-toggle" title="The order of the parts of a trigger, with a question for each"><ListTree size={14} aria-hidden="true" /> Skeleton</button>}
+            {level === 'blank' && (
+              <button type="button" className="mk-btn" data-testid="project-format" title="Indent the code. Only spaces and line breaks change; Ctrl+Z takes it back" onClick={() => rewrite.current?.(formatEdits)}><WrapText size={14} aria-hidden="true" /> Format</button>
+            )}
+          </div>
+        )}
         {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} /></div>}
         {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
-          <LevelBoard key={level} level={level} failed={failedNow} outline={level === 'tiles' ? null : level === 'lines' ? <div className="tp-helps"><Outline theory={lesson.theory} /><SelfCheck /></div> : <Outline theory={lesson.theory} />} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} right={right.map((b) => b.key)} schema={open.project.tables} tables={level === 'type' || isWide ? tables : null} onAnswers={(a) => patchLevel(level, { answers: a })}
+          <LevelBoard key={level} level={level} failed={failedNow} outline={level === 'tiles' ? null : level === 'lines' ? <>{over}<div className="tp-helps"><SelfCheck /></div></> : over} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} right={right.map((b) => b.key)} schema={open.project.tables} tables={level === 'type' || isWide ? (isWide && beside) || tables : null} onAnswers={(a) => patchLevel(level, { answers: a })}
             onHint={(k, n) => patchLevel(level, { hints: { ...hinted, [k]: n } })} onCheck={() => void check()} />
         )}
         {level === 'blank' && <div className="tp-desk-main">
-          <div className="tp-helps"><Outline theory={lesson.theory} /><SelfCheck />{!!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}</div>
+          {over}
+          <div className="tp-helps"><SelfCheck />{!!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}</div>
           <BookContext.Provider value={editor}>
-            <div className="tp-editor" onFocus={() => setWriting(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) afterPress(() => setWriting(e.target.ownerDocument.activeElement?.closest('.tp-editor') != null)) }}><CellEditor look={CODE_LOOK[darkCode(theme) ? 'dark' : 'light']} key={epoch} insert={insert} rewrite={rewrite} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={overlay} onChange={(v) => { setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
+            <div className="tp-editor" onFocus={() => setWriting(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) afterPress(() => setWriting(e.target.ownerDocument.activeElement?.closest('.tp-editor') != null)) }}><CellEditor look={CODE_LOOK[darkCode(theme) ? 'dark' : 'light']} key={epoch} insert={insert} rewrite={rewrite} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={help} onChange={(v) => { setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
           </BookContext.Provider>
           {slips.length + questions.length > 0 && <ul className="tp-typos" role="status" data-testid="slips">{[...new Set([...slips, ...questions].map((s) => (s.kind === 'from' || s.kind === 'nested' ? s.message : `Line ${s.line}: ${s.message}`)))].map((m) => <li key={m}><TriangleAlert size={13} aria-hidden="true" /> {m}</li>)}</ul>}
           {typos.length > 0 && <ul className="tp-typos" role="status" data-testid="typos">{typos.map((t) => <li key={t.from}><TriangleAlert size={13} aria-hidden="true" /> Line {text.slice(0, t.from).split('\n').length}: {t.message}</li>)}</ul>}
@@ -1158,9 +1176,6 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
         <div className="mk-row tp-actions">
           {/* Check keeps its place while it runs: the second click of a double click must not land on Stop */}
           <button type="button" className="mk-btn primary" disabled={running} onClick={() => void check()} title="Ctrl+Enter" data-testid="project-check" data-stage={6}><Check size={15} aria-hidden="true" /> Check</button>
-          {level === 'blank' && (
-            <button type="button" className="mk-btn" data-testid="project-format" title="Indent the code. Only spaces and line breaks change; Ctrl+Z takes it back" onClick={() => rewrite.current?.(formatEdits)}><WrapText size={14} aria-hidden="true" /> Format</button>
-          )}
           {level === 'blank' && (
             <button type="button" className="mk-btn" aria-expanded={reviewing} data-testid="project-review" title="Compare your text with the sample, without running it" onClick={() => {
               if (reviewing) return closeReview()
@@ -1198,7 +1213,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
         {side && (
           <div className="tp-desk-side" data-testid="project-side">
             <div className="tp-stick">
-              {tables}
+              {(isWide && beside) || tables}
               <Recipes key={`recipes-${level}`} onInsert={level === 'blank' ? (s) => insert.current?.(s) : undefined} />
             </div>
           </div>

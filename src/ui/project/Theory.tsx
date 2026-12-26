@@ -1,6 +1,6 @@
 // The theory of a step: a long one in two columns on a wide window, and its outline (the points marked `outline`), which stands
 // beside the code on the levels where the code is written.
-import { ListChecks, ListTree } from 'lucide-react'
+import { ListChecks } from 'lucide-react'
 import type { TheoryPoint } from '../../data/triggerProject/types'
 import { Words } from './Words'
 import { SqlPre } from './Sql'
@@ -31,15 +31,15 @@ export function TheoryText({ theory }: { theory: Entry[] }) {
   )
 }
 
-/** Nothing without a point marked `outline`. */
-export function Outline({ theory }: { theory: Entry[] | undefined }) {
-  const points = theory?.filter((p): p is TheoryPoint => typeof p !== 'string' && !!p.outline) ?? []
-  if (!points.length) return null
+/** The points of the theory that make the skeleton of the trigger; none for a step without one. */
+export const skeletonOf = (theory: Entry[] | undefined): TheoryPoint[] => theory?.filter((p): p is TheoryPoint => typeof p !== 'string' && !!p.outline) ?? []
+
+export function Skeleton({ points }: { points: TheoryPoint[] }) {
   return (
-    <details className="tp-outline" data-testid="project-outline">
-      <summary><ListTree size={14} aria-hidden="true" /> Outline</summary>
-      <div>{points.map((p, i) => <Point key={i} point={p} />)}</div>
-    </details>
+    <section className="tp-skeleton" data-testid="project-outline" aria-labelledby="tp-skeleton-h">
+      <h4 className="tp-h4" id="tp-skeleton-h">Trigger skeleton</h4>
+      {points.map((p, i) => <Point key={i} point={p} />)}
+    </section>
   )
 }
 
