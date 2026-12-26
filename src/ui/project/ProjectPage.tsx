@@ -5,6 +5,8 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyn
 import { createPortal } from 'react-dom'
 import { sql } from '@codemirror/lang-sql'
 import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X, TriangleAlert, WrapText } from 'lucide-react'
+import { GROUP_NAME, openingId, ruleNumber, stepGroups } from '../../core/projectSteps'
+import { StepTabs } from './StepTabs'
 import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, plainText, projectHash, startFromHere, startText, stepDone, stepTable, FOLDABLE, type CaseResult, type DraftProblem } from '../../core/triggerProject'
 import { assemble, blanksOf, differing, hintCount, hintsFor, keptHints, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import { exportName, exportSql, notExported } from '../../core/sqlExport'
@@ -67,6 +69,8 @@ const useWide = () => useSyncExternalStore((changed) => {
 
 /** The open project: River Kayaks, or the user's file. */
 interface Open extends ProjectBundle {
+  /** where the progress is kept */
+  key: string
   /** its id in the address */
   route: string
   steps: ProjectStep[]
@@ -84,7 +88,7 @@ function openOf(route: string, bundle: ProjectBundle, lang: ProjectLang): Open {
   const { project, lessons } = lang === 'en' && bundle.translation ? translateBundle(bundle, bundle.translation) : bundle
   const key = route === 'file' ? fileProgressKey(project.id) : PROJECT_KEY
   const defenceKeys = Object.fromEntries(Object.entries(bundle.lessons).map(([id, l]) => [id, (l?.defence ?? []).map((q) => q.question)]))
-  return { route, project, lessons, steps: project.steps, useProject: projectStore(key, project.steps.map((s) => s.id)), defenceKeys, bilingual: !!bundle.translation }
+  return { route, key, project, lessons, steps: project.steps, useProject: projectStore(key, project.steps.map((s) => s.id)), defenceKeys, bilingual: !!bundle.translation }
 }
 
 /** The editor knows the project's tables, not the workbench's. */
@@ -94,13 +98,20 @@ function editorFor(open: Open, step: ProjectStep) {
   return { ...SQL_ENGINE, language: () => sql({ dialect: PROJECT_SQL, schema: tsqlSchema({ ...columns, inserted: rows, deleted: rows }), upperCaseKeywords: true }) }
 }
 
-/** Where the page opens without a step: the first one that is ready and not passed, else the last ready one. */
+const isReady = (open: Open) => (s: ProjectStep) => !!open.lessons[s.id] || !!s.read
+
+/** The rule this browser was on last, beside the progress; nothing without localStorage. */
+const lastRule = {
+  read: (key: string) => { try { return localStorage.getItem(`${key}.at`) } catch { return null } },
+  keep: (key: string, id: string) => { try { localStorage.setItem(`${key}.at`, id) } catch { /* the page says that nothing is kept */ } },
+}
+
+/** Where the page opens: the step of the address, else `openingId`. */
 function openingStep(open: Open, asked: string | null): ProjectStep {
   const known = open.steps.find((s) => s.id === asked)
   if (known) return known
-  const ready = open.steps.filter((s) => open.lessons[s.id] || s.read)
-  const { progress } = open.useProject.getState()
-  return ready.find((s) => !stepDone(s, progress[s.id])) ?? ready[ready.length - 1]
+  const id = openingId(open.steps, isReady(open), open.useProject.getState().progress, lastRule.read(open.key))
+  return open.steps.find((s) => s.id === id)!
 }
 
 const KAYAK_BUNDLE: ProjectBundle = { project: KAYAKS, lessons: KAYAK_LESSONS }
@@ -250,7 +261,11 @@ function Project({ asked }: { asked: string | null }) {
     if (location.hash !== projectHash(route, step.id)) history.replaceState(history.state, '', location.pathname + location.search + projectHash(route, step.id))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route, step.id])
+  useEffect(() => { if (!step.read) lastRule.keep(open.key, step.id) }, [open.key, step.id, step.read])
   const n = steps.indexOf(step) + 1
+  const group = stepGroups(steps).find((g) => g.steps.includes(step))!
+  const rule = ruleNumber(steps, step)
+  const where = rule ? `Rule ${rule} of ${steps.filter((s) => !s.read).length}` : `${GROUP_NAME[group.id]}, ${group.steps.indexOf(step) + 1} of ${group.steps.length}`
   return (
     <Frame step={step.id} root={root}>
       <header className="mk-top">
@@ -267,26 +282,9 @@ function Project({ asked }: { asked: string | null }) {
         {route === 'file' && <p className="mk-muted" data-testid="project-private">Opened from your file{opened && <> on <span data-testid="project-opened">{opened}</span></>}. It is read and kept in this browser; nothing is uploaded. If the file has changed since, open it again: this page shows the copy it kept.</p>}
         {route === 'file' && memoryOnly && <p className="mk-warn" data-testid="project-memory">This browser could not keep the file{memoryOnly === 'full' ? ': there is not enough room left in its storage for this site. It stays open until you close the page' : ''}: after a reload, open it again.</p>}
         {!saved && <p className="mk-warn" data-testid="project-unsaved">This browser does not keep data for this site. Your work is lost when you close the page: use Download .sql first.</p>}
-        <nav aria-label="Steps of the project">
-          <ol className="tp-steps" data-testid="project-steps" style={{ '--tp-n': steps.length > 9 ? Math.ceil(steps.length / 2) : steps.length } as React.CSSProperties}>
-            {steps.map((s, i) => {
-              const passed = progress[s.id]?.passed
-              const ready = !!lessons[s.id] || !!s.read
-              const done = stepDone(s, progress[s.id])
-              const level = passed?.level !== 'blank' ? passed?.level : undefined
-              return (
-                <li key={s.id}>
-                  <a className="tp-step" href={projectHash(route, s.id)} aria-current={s === step ? 'step' : undefined} data-done={done ? passed?.from ?? 'read' : undefined} data-soon={!ready || undefined}>
-                    <span className="tp-step-n">{done ? <Check size={13} aria-label="passed" /> : i + 1}</span>
-                    <span className="tp-step-t"><span lang={langOf(s.title)}>{s.title}</span>{!ready && <span className="tp-soon"> coming soon</span>}{level && <span className="tp-soon"> {LEVEL_NAME[level]} <span aria-hidden="true">{levelDots(level)}</span></span>}</span>
-                  </a>
-                </li>
-              )
-            })}
-          </ol>
-        </nav>
+        <StepTabs route={route} steps={steps} current={step} progress={progress} ready={isReady(open)} />
         {n === 1 && !stepDone(step, progress[step.id]) && <p className="tp-intro" lang={langOf(intro)}>{intro}</p>}
-        <h2 className="tp-h"><span className="mk-muted">Step {n} of {steps.length}</span> <span lang={langOf(step.title)}>{step.title}</span></h2>
+        <h2 className="tp-h"><span className="mk-muted">{where}</span> <span lang={langOf(step.title)}>{step.title}</span></h2>
         {lesson ? <Step key={step.id} step={step} lesson={lesson} /> : step.read ? <Reading key={step.id} step={step} read={step.read} /> : <Soon step={step} />}
       </div>
       {wideHead && slot && createPortal(reading, slot)}
@@ -302,6 +300,8 @@ function Reading({ step, read }: { step: ProjectStep; read: ReadStep }) {
   const mine = useProject((s) => s.progress[step.id])
   const patch = useProject((s) => s.patch)
   const left = read.quiz.filter((q, i) => !q.options[mine?.quiz?.[i] ?? -1]).length
+  // the last introduction leads into the first rule, with its questions answered or not
+  const startsRules = ruleNumber(steps, steps[steps.indexOf(step) + 1] ?? step) === 1
   return (
     <div className="tp-reading" data-testid="project-read">
       <StageMap stage={read.stage ?? 1} open={steps[0] === step} />
@@ -311,7 +311,7 @@ function Reading({ step, read }: { step: ProjectStep; read: ReadStep }) {
         <h3 className="mk-h3">Questions</h3>
         <Questions name={step.id} quiz={read.quiz} picked={mine?.quiz} onPick={(quiz) => patch(step.id, { quiz })} />
         <p role="status" data-testid="read-status">{left ? `This step is done when every question has an answer: ${left} to go.` : <b>This step is done.</b>}</p>
-        {!left && <NextStep step={step} />}
+        {(!left || startsRules) && <NextStep step={step} quiet={!!left} />}
       </section>
       <YourFile />
     </div>
@@ -1303,12 +1303,12 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
   )
 }
 
-function NextStep({ step }: { step: ProjectStep }) {
+function NextStep({ step, quiet }: { step: ProjectStep; quiet?: boolean }) {
   const { route, steps, lessons } = useOpen()
   const next = steps[steps.indexOf(step) + 1]
   if (!next) return null
   return lessons[next.id] || next.read
-    ? <a className="mk-btn primary" href={projectHash(route, next.id)}>Next: <span lang={langOf(next.title)}>{next.title}</span> <ChevronRight size={14} aria-hidden="true" /></a>
+    ? <a className={`mk-btn${quiet ? '' : ' primary'}`} href={projectHash(route, next.id)} data-testid="next-step">{step.read && ruleNumber(steps, next) === 1 ? 'Start rule 1' : 'Next'}: <span lang={langOf(next.title)}>{next.title}</span> <ChevronRight size={14} aria-hidden="true" /></a>
     : <p className="mk-muted">Next: <span lang={langOf(next.title)}>{next.title}</span> (coming soon).</p>
 }
 

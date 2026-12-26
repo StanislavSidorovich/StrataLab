@@ -19,7 +19,17 @@
 .tp-h { font-size: 20px; font-weight: 700; line-height: 1.3; margin: 10px 0; }
 .tp-h .mk-muted { font-weight: 500; margin-right: 6px; }
 
-.tp-steps { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(var(--tp-n, 6), minmax(0, 1fr)); gap: 6px; }
+.tp-groups { display: flex; gap: 14px; margin: 0 0 8px; align-items: stretch; }
+.tp-group { display: flex; flex-direction: column; min-width: 0; flex: var(--tp-n) 1 0; }
+.tp-group + .tp-group { padding-left: 14px; border-left: 1px solid var(--line); }
+.tp-group-h { display: flex; gap: 8px; align-items: baseline; margin: 0 0 4px; font-size: 12px; white-space: nowrap; }
+.tp-group-h b { text-transform: uppercase; letter-spacing: 0.04em; }
+.tp-group > .tp-steps { flex: 1; }
+.tp-root a.tp-step[data-read] { background: transparent; color: var(--muted); }
+.tp-root a.tp-step[data-read][aria-current='step'] { color: var(--text); }
+.tp-step-state { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+.tp-step[data-started] .tp-step-n { box-shadow: inset 0 0 0 2px var(--accent); }
+.tp-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--tp-n, 6), minmax(0, 1fr)); gap: 6px; }
 .tp-root a.tp-step { display: flex; gap: 8px; align-items: flex-start; height: 100%; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); text-decoration: none; font-size: 13px; line-height: 1.3; }
 .tp-step:hover { background: var(--panel-2); }
 .tp-root a.tp-step[aria-current='step'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); font-weight: 600; }
@@ -162,6 +172,9 @@
 }
 
 @media (max-width: 1000px) {
+  .tp-groups { flex-direction: column; gap: 8px; }
+  .tp-group { flex: none; }
+  .tp-group + .tp-group { padding-left: 0; border-left: 0; }
   .tp-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
@@ -171,6 +184,7 @@
   .tp-steps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .tp-root a.tp-step { justify-content: center; padding: 9px 0; }
   .tp-step-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tp-root a.tp-step { position: relative; }
   .tp-rows .mk-table { font-size: 11px; }
   .tp-rows .mk-table th, .tp-rows .mk-table td { padding: 1px 3px; }
 }
