@@ -1,5 +1,6 @@
 // T-SQL → DuckDB (stage 4): asks the sqlglot worker to translate a script, statement by statement.
 import { foldKeys, runOrder } from '../core/pdScript'
+import { refuseAliases } from '../core/tsqlScript'
 import { IDENTITY_COLUMNS_SQL, identityTables, type ColumnRow, type IdentityTable } from '../core/identityColumns'
 import type { TranslateRequest } from './sqlglotWorker'
 import { listDatabases, type DbSession } from '../core/databases'
@@ -164,7 +165,7 @@ export function translateWith(script: string, context: object | undefined, progr
     getWorker().postMessage(req)
   }).then((r) => {
     loaded = true
-    return foldKeys(r)
+    return foldKeys(refuseAliases(script, r))
   })
 }
 

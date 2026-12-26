@@ -370,7 +370,7 @@ export class TsqlRunner {
     } catch (e) {
       if (!(e instanceof TsqlSyntaxError)) throw e
       // SQL Server compiles a batch before running it: a syntax error runs none of it. Lab reads the whole script first.
-      this.error(new TsqlError(e.message, 102, 15, 1, e.line))
+      this.error(new TsqlError(e.message, e.number, 15, 1, e.line))
       return this.result()
     }
     for (const batch of batches) {

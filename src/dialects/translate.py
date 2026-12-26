@@ -1689,7 +1689,8 @@ def _top(tree, notes):
 
 
 # ---- DELETE / UPDATE with a join (SQL Server's FROM after the target) ----
-_DELETE_FROM_FROM = re.compile(r"^(\s*delete\s+)from\s+(?=" + _NAME + r"\s+from\b)", re.IGNORECASE)
+_GAP = r"(?:\s|--[^\n]*\n|/\*(?:[^*]|\*(?!/))*\*/)+"
+_DELETE_FROM_FROM = re.compile(r"^((?:" + _GAP + r")?delete" + _GAP + r")from(?=" + _GAP + _NAME + r"(?:\s*\.\s*" + _NAME + r")*" + _GAP + r"from\b)", re.IGNORECASE)
 
 
 def _from_items(src):
@@ -1704,7 +1705,8 @@ def _is_outer(join):
 
 
 def _target_index(items, spec):
-    """Which FROM item the DELETE / UPDATE target names: its alias first, then the table's own name."""
+    """Which FROM item the DELETE / UPDATE target names: its alias first, then the table's own name, also when FROM
+    gives that table an alias (DELETE t FROM t AS a JOIN … changes a's rows, as in SQL Server)."""
     name = spec.name.lower()
     for i, (t, _) in enumerate(items):
         if t.alias and t.alias.lower() == name:
@@ -1712,7 +1714,11 @@ def _target_index(items, spec):
     for i, (t, _) in enumerate(items):
         if isinstance(t, exp.Table) and not t.alias and t.name.lower() == name:
             return i
-    return None
+    schema = lambda t: "" if t.db.lower() in ("dbo", "main") else t.db.lower()
+    aliased = [i for i, (t, _) in enumerate(items) if isinstance(t, exp.Table) and t.name.lower() == name and (not schema(spec) or not schema(t) or schema(t) == schema(spec))]
+    if len(aliased) > 1:
+        raise Refused(f"The table '{spec.name}' is ambiguous (SQL Server's error 8154): FROM holds it more than once, so name the alias of the one to change after DELETE or UPDATE.")
+    return aliased[0] if aliased else None
 
 
 def _join_where(items, where):

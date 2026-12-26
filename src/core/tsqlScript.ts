@@ -182,6 +182,7 @@ export class TsqlSyntaxError extends Error {
   constructor(
     message: string,
     public line: number,
+    public number = 102,
   ) {
     super(message)
   }
@@ -224,9 +225,98 @@ export function splitBatches(src: string, tokens = lex(src)): { tokens: Token[];
   return out.filter((b) => b.tokens.length)
 }
 
+// SQL Server's reserved keywords, and the other words that may follow a DELETE's or UPDATE's table (a clause or the next statement).
+const NOT_AN_ALIAS = new Set(
+  (
+    'ADD ALL ALTER AND ANY AS ASC AUTHORIZATION BACKUP BEGIN BETWEEN BREAK BROWSE BULK BY CASCADE CASE CHECK CHECKPOINT CLOSE CLUSTERED COALESCE COLLATE COLUMN COMMIT COMPUTE ' +
+    'CONSTRAINT CONTAINS CONTAINSTABLE CONTINUE CONVERT CREATE CROSS CURRENT CURRENT_DATE CURRENT_TIME CURRENT_TIMESTAMP CURRENT_USER CURSOR DATABASE DBCC DEALLOCATE DECLARE ' +
+    'DEFAULT DELETE DENY DESC DISK DISTINCT DISTRIBUTED DOUBLE DROP DUMP ELSE END ERRLVL ESCAPE EXCEPT EXEC EXECUTE EXISTS EXIT EXTERNAL FETCH FILE FILLFACTOR FOR FOREIGN ' +
+    'FREETEXT FREETEXTTABLE FROM FULL FUNCTION GOTO GRANT GROUP HAVING HOLDLOCK IDENTITY IDENTITY_INSERT IDENTITYCOL IF IN INDEX INNER INSERT INTERSECT INTO IS JOIN KEY KILL ' +
+    'LEFT LIKE LINENO LOAD MERGE NATIONAL NOCHECK NONCLUSTERED NOT NULL NULLIF OF OFF OFFSETS ON OPEN OPENDATASOURCE OPENQUERY OPENROWSET OPENXML OPTION OR ORDER OUTER OVER ' +
+    'PERCENT PIVOT PLAN PRECISION PRIMARY PRINT PROC PROCEDURE PUBLIC RAISERROR READ READTEXT RECONFIGURE REFERENCES REPLICATION RESTORE RESTRICT RETURN REVERT REVOKE RIGHT ' +
+    'ROLLBACK ROWCOUNT ROWGUIDCOL RULE SAVE SCHEMA SECURITYAUDIT SELECT SEMANTICKEYPHRASETABLE SEMANTICSIMILARITYDETAILSTABLE SEMANTICSIMILARITYTABLE SESSION_USER SET SETUSER ' +
+    'SHUTDOWN SOME STATISTICS SYSTEM_USER TABLE TABLESAMPLE TEXTSIZE THEN TO TOP TRAN TRANSACTION TRIGGER TRUNCATE TRY_CONVERT TSEQUAL UNION UNIQUE UNPIVOT UPDATE UPDATETEXT ' +
+    'USE USER VALUES VARYING VIEW WAITFOR WHEN WHERE WHILE WITH WITHIN WRITETEXT ' +
+    'APPLY DISABLE ENABLE GO LIMIT OUTPUT RETURNING THROW USING'
+  ).split(' '),
+)
+
+export interface AliasError {
+  /** where the wrong word starts in the script */
+  at: number
+  line: number
+  number: number
+  message: string
+}
+
+/**
+ * `DELETE [FROM] T a` and `UPDATE T a SET`: SQL Server takes no alias after the table a DELETE or UPDATE changes
+ * (DuckDB and PostgreSQL do, so without this Lab would run what the server refuses). The first one, or null.
+ */
+export function aliasError(src: string, t: Token[] = lex(src)): AliasError | null {
+  const isName = (k: Token | undefined) => !!k && (k.type === 'name' || (k.type === 'word' && !k.up.startsWith('@')))
+  const skipBrackets = (i: number) => {
+    let depth = 0
+    do {
+      if (t[i].text === '(') depth++
+      else if (t[i].text === ')') depth--
+      i++
+    } while (depth && i < t.length)
+    return i
+  }
+  for (let v = 0; v < t.length; v++) {
+    const verb = t[v].up
+    if (verb !== 'DELETE' && verb !== 'UPDATE') continue
+    let i = v + 1
+    if (t[i]?.up === 'TOP' && t[i + 1]?.text === '(') {
+      i = skipBrackets(i + 1)
+      if (t[i]?.up === 'PERCENT') i++
+    }
+    if (verb === 'DELETE' && t[i]?.up === 'FROM') i++
+    // the table: a.b.c, a..c
+    const from = i
+    if (!isName(t[i]) || (t[i].type === 'word' && NOT_AN_ALIAS.has(t[i].up))) continue
+    i++
+    while (t[i]?.text === '.') {
+      i++
+      if (t[i]?.text !== '.' && isName(t[i])) i++
+    }
+    const table = src.slice(t[from].start, t[i - 1].end)
+    if (t[i]?.up === 'WITH' && t[i + 1]?.text === '(') i = skipBrackets(i + 1)
+    else if (t[i]?.text === '(') i = skipBrackets(i)
+    const next = t[i]
+    if (!isName(next)) continue
+    const as = next.up === 'AS' && isName(t[i + 1]) && !NOT_AN_ALIAS.has(t[i + 1].up)
+    // `label:` starts the next statement; ON DELETE NO ACTION is a key's rule
+    if (!as && next.type === 'word' && (NOT_AN_ALIAS.has(next.up) || t[i + 1]?.text === ':' || (next.up === 'ACTION' && t[from].up === 'NO'))) continue
+    const alias = (as ? t[i + 1] : next).text
+    const near = as ? `the keyword '${next.text}'` : `'${unquote(next.text)}'`
+    const fix = verb === 'DELETE' ? `DELETE ${alias} FROM ${table} ${alias} WHERE …` : `UPDATE ${alias} SET … FROM ${table} ${alias} WHERE …`
+    return {
+      at: next.start,
+      line: next.line,
+      number: as ? 156 : 102,
+      message: `Incorrect syntax near ${near}. SQL Server takes no alias right after the table of ${verb === 'DELETE' ? 'a DELETE' : 'an UPDATE'}: put the alias after ${verb} and name the table in FROM, as in ${fix}`,
+    }
+  }
+  return null
+}
+
+/** The translator reads an alias SQL Server refuses (DuckDB takes it): the statement holding it gets the server's error instead. */
+export function refuseAliases<S extends { source: string; at: number; target: string | null; notes: string[]; error: string | null; refused?: boolean }>(script: string, statements: S[]): S[] {
+  const bad = aliasError(script)
+  if (!bad) return statements
+  const error = `Msg ${bad.number}, Line ${bad.line}: ${bad.message}`
+  const i = statements.findIndex((s) => s.at <= bad.at && bad.at < s.at + s.source.length)
+  if (i < 0) return [...statements, { source: script, at: 0, target: null, notes: [], error } as unknown as S]
+  return statements.map((s, k) => (k === i ? { ...s, target: null, error, refused: false } : s))
+}
+
 /** Reads a script into batches; throws TsqlSyntaxError (with the script's line) on what can't be read. */
 export function parseScript(src: string): Batch[] {
   const tokens = lex(src)
+  const bad = aliasError(src, tokens)
+  if (bad) throw new TsqlSyntaxError(bad.message, bad.line, bad.number)
   const cursors = cursorNames(tokens)
   return splitBatches(src, tokens).map((b) => ({ firstLine: b.firstLine, times: b.times, body: new Parser(src, b.tokens, b.firstLine, cursors).all() }))
 }
