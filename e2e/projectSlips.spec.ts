@@ -62,3 +62,44 @@ for (const [width, columns] of [[1920, 2], [375, 1]] as const)
     const lefts = await cards.evaluateAll((list) => new Set(list.map((c) => Math.round(c.getBoundingClientRect().left))).size)
     expect(lefts).toBe(columns)
   })
+
+// the page of a rule, not only the page that is read: four tables of different heights use the whole card
+const four = () => {
+  const p = tinyLevels()
+  const lines = (n: number) => Array.from({ length: n }, (_, i) => `Fact ${i + 1} about it.`).join('\n')
+  const tables = [['loans', 8], ['bikes', 2], ['riders', 4], ['docks', 3]] as const
+  p.project.tables = tables.map(([name, n]) => ({ name, columns: `${name}_id (IDENTITY), note`, about: lines(n) }))
+  p.project.steps.find((s) => s.id === 'loan-1')!.tables = tables.map(([name]) => name)
+  return JSON.stringify(p)
+}
+
+test('the tables of a rule stand in two columns over the whole card, in one on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 950 })
+  await page.goto('/#project=file')
+  await page.getByTestId('project-file-input').setInputFiles({ name: 'four.project.json', mimeType: 'application/json', buffer: Buffer.from(four()) })
+  await toStep(page)
+  const box = page.locator('.tp-tables-box').first()
+  const look = () => box.evaluate((el) => {
+    const card = el.closest('.tp-rulecard')!.getBoundingClientRect()
+    const lists = [...el.children].map((c) => c.getBoundingClientRect())
+    return {
+      columns: lists.length,
+      free: (card.right - lists[lists.length - 1].right) / card.width, // no empty column at the right
+      names: [...el.querySelectorAll('dt')].map((d) => d.textContent),
+      lefts: [...el.children].map((c) => new Set([...c.querySelectorAll('dt, .tp-about, .tp-cols')].map((e) => Math.round(e.getBoundingClientRect().left - c.getBoundingClientRect().left))).size),
+    }
+  })
+  for (const width of [1920, 1500]) {
+    await page.setViewportSize({ width, height: 950 })
+    await expect(box).toHaveAttribute('data-columns', '2')
+    const seen = await look()
+    expect(seen.columns).toBe(2)
+    expect(seen.free).toBeLessThan(0.05)
+    // read column by column: the tallest first on the left, then the right column in the order of the file
+    expect(seen.names).toEqual(['loans', 'bikes', 'riders', 'docks'])
+    expect(seen.lefts).toEqual([1, 1]) // names, lists and Columns start at one left edge
+  }
+  await page.setViewportSize({ width: 375, height: 800 })
+  await expect(box).toHaveAttribute('data-columns', '1')
+  expect((await look()).names).toEqual(['loans', 'bikes', 'riders', 'docks'])
+})

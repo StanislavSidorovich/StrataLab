@@ -60,7 +60,7 @@ describe('the levels of a step', () => {
   it('takes spaces, line breaks and curly quotes of a phone', () => {
     expect(cleanAnswer('  \u2018In\u2019\u00a0x\r\n')).toBe("'In' x")
     const { code, answers, blanks } = right('lines')
-    expect(assemble(code, { ...answers, [blanks[5].key]: '\n WHERE b.broken\n  = 0; ' }).code).toContain('  WHERE b.broken\n  = 0;\nEND')
+    expect(assemble(code, { ...answers, [blanks[5].key]: '\n WHERE b.broken\n  = 0; ' }).code).toContain('  WHERE b.broken\n    = 0;\nEND')
   })
 })
 
@@ -211,7 +211,8 @@ describe('commands over several lines on Lines (continues)', () => {
     expect(b.text).toBe('INSERT INTO loans\n    (bike_id,\n     rider)')
     expect(b.parts).toHaveLength(3)
     const right = Object.fromEntries(blanksOf(merged).map((x) => [x.key, x.text]))
-    expect(assemble(merged, right).code.replace(/\s+/g, ' ')).toBe(LONG_TRIGGER.replace(/\s+/g, ' '))
+    // every line of a field of several lines stands at its own indent again
+    expect(assemble(merged, right).code).toBe(LONG_TRIGGER)
     expect(differing(blanksOf(merged), right)).toEqual([])
   })
 

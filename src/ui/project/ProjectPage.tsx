@@ -44,6 +44,7 @@ import { forgetProjectFile, openProjectFile, useProjectFile } from './projectFil
 import { closeTriggerProject } from './projectOpen'
 import { useProjectLang } from './projectLang'
 import { splitSetup } from '../../core/projectTimeline'
+import { twoColumns } from '../../core/tableColumns'
 import { CaseTable, DayTable, DayView, Strip, timelineRefs, useDay, ViewSwitch, type Day } from './Timeline'
 import { DataButton, DataPanel } from './DataPanel'
 import { useDataPanel } from './panelStore'
@@ -522,10 +523,10 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
               <Fold n={2} folded={folded(2)} onToggle={() => toggle(2)} summary={tableNames.join(', ')}>
                 {day ? (
                   <div className="tp-place2" data-view={view}>
-                    <div><Tables step={step} /></div>
+                    <div><Tables step={step} wide /></div>
                     <div><ViewSwitch step={step} /><DayView step={step} day={day} /></div>
                   </div>
-                ) : <Tables step={step} />}
+                ) : <Tables step={step} wide />}
               </Fold>
             </div>
           </section>
@@ -586,18 +587,38 @@ function Quiz({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   )
 }
 
-function Tables({ step, shown }: { step: ProjectStep; /** the rows are read without a press */ shown?: boolean }) {
+/** From this width of its own box the list of a rule stands in two columns. */
+const TWO_COLUMNS_FROM = 760
+
+function Tables({ step, shown, wide }: { step: ProjectStep; /** the rows are read without a press */ shown?: boolean; /** two columns where there is room */ wide?: boolean }) {
   const { project } = useOpen()
   const mine = project.tables.filter((t) => step.tables.includes(t.name))
   const parts = useMemo(() => splitSetup(project.setup), [project.setup])
+  // measured, not a CSS grid: the page is read column by column as it is seen, and in one column in the order of the file
+  const box = useRef<HTMLDivElement>(null)
+  const [two, setTwo] = useState(false)
+  useEffect(() => {
+    const el = box.current
+    if (!wide || !el || typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(([e]) => setTwo(e.contentRect.width >= TWO_COLUMNS_FROM))
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [wide])
+  const aboutOf = (t: (typeof mine)[number]) => step.about?.[t.name] ?? t.about
+  const all = mine.map((_, i) => i)
+  const columns = two && mine.length > 1
+    // about how many lines each one takes
+    ? twoColumns(mine.map((t) => 2 + aboutOf(t).split('\n').reduce((n, l) => n + Math.ceil(l.length / 75 || 1), 0) + Math.ceil(t.columns.length / 75)))
+    : [all]
   return (
     <>
-      <dl className="tp-tables">
-        {mine.map((t) => {
-          const about = step.about?.[t.name] ?? t.about
-          return <div key={t.name}><dt className="mono">{t.name}</dt><dd><About text={about} /><div className="tp-cols"><span className="tp-cols-h">Columns</span> <span className="mono mk-muted">{t.columns}</span></div></dd></div>
-        })}
-      </dl>
+      <div ref={box} className="tp-tables-box" data-columns={columns.length}>
+        {columns.map((c, n) => (
+          <dl key={n} className="tp-tables">
+            {c.map((i) => <div key={mine[i].name}><dt className="mono">{mine[i].name}</dt><dd><About text={aboutOf(mine[i])} /><div className="tp-cols"><span className="tp-cols-h">Columns</span> <span className="mono mk-muted">{mine[i].columns}</span></div></dd></div>)}
+          </dl>
+        ))}
+      </div>
       <TableRows names={mine.map((t) => t.name)} show={step.show} shownAtOnce={shown} />
       <details className="mk-ref tp-sqlwin">
         <summary>All {parts.count} tables and their rows (SQL)</summary>

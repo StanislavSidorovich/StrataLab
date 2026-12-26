@@ -161,12 +161,13 @@ export const cleanAnswer = (s: string) => s.replace(/[\u2018\u2019\u201A\u02BC]/
 /** The code the answers make, or the blanks still empty. */
 export function assemble(code: readonly CodeLine[], answers: Record<string, string> | undefined): { code: string; missing: Blank[] } {
   const missing: Blank[] = []
-  const text = code.map((l) => l.pieces.map((p) => {
-    if (!('blank' in p)) return p.text
+  const text = code.map((l) => l.pieces.reduce((line, p) => {
+    if (!('blank' in p)) return line + p.text
     const a = cleanAnswer(answers?.[p.blank.key] ?? '')
     if (!a) missing.push(p.blank)
-    return a
-  }).join('')).join('\n')
+    // a field of several lines (Lines) stands after its indent, so each of its lines gets that indent
+    return line + (/^\s+$/.test(line) ? a.replace(/\n(?=.*\S)/g, `\n${line}`) : a)
+  }, '')).join('\n')
   return { code: text, missing }
 }
 

@@ -58,8 +58,11 @@
 .tp-table-rows .tp-rows { max-height: 280px; overflow: auto; }
 .tp-table-rows .mk-table td { white-space: nowrap; }
 .tp-rule { font-size: 16px; }
+.tp-tables-box { display: flex; align-items: flex-start; gap: 10px; }
+.tp-tables-box > .tp-tables { flex: 1 1 0; min-width: 0; align-content: start; }
 .tp-tables { margin: 8px 0; display: grid; gap: 6px; font-size: 13.5px; }
-.tp-tables > div { display: grid; grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr); gap: 8px; }
+.tp-place .tp-tables > div { border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 8px; padding: 6px 10px 8px; }
+.tp-tables > div { min-width: 0; }
 .tp-tables dt { font-weight: 700; }
 .tp-tables dd { margin: 0; overflow-wrap: anywhere; max-width: 74ch; }
 .tp-tables .mk-muted { font-size: 12px; }
@@ -141,7 +144,6 @@
 .tp-desk > * { min-width: 0; }
 .tp-side-tables .tp-h4 { margin-top: 0; }
 /* beside the code the columns come first, and a long description cannot push them out of sight */
-.tp-side-tables .tp-tables > div { display: block; }
 .tp-side-tables .tp-tables dd { display: flex; flex-direction: column-reverse; }
 .tp-side-tables .tp-tables dd .mk-muted { color: var(--text); }
 @media (min-width: 1001px) {
@@ -579,13 +581,13 @@
 .tp-root .tp-view button { border: 0; border-radius: 0; min-height: 0; margin: 0; padding: 1px 10px; background: var(--panel); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
 .tp-root .tp-view button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
 
-/* stage 2: what the tables are on the left, their rows where there was room on the right */
+/* stage 2: what the tables are, over the whole card; the rows of the day under them */
 .tp-place { container-type: inline-size; }
-.tp-place2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 24px; align-items: start; }
+.tp-place2 { display: grid; grid-template-columns: minmax(0, 1fr); }
 .tp-place2 > * { min-width: 0; }
-@container (min-width: 70rem) {
-  .tp-place2[data-view='table']:not(:has(.tp-table-rows)) { grid-template-columns: minmax(0, 1fr) 46rem; }
-}
+.tp-place2 .tp-day { max-width: none; }
+.tp-place .tp-tables dd { max-width: none; }
+.tp-place .tp-tables dd > p, .tp-place .tp-about { max-width: 75ch; }
 
 /* Guess first with its rows as a table: the question, then the options beside the rows; in one column the rows stand between */
 .tp-guess-head { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
