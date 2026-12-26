@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import type { DefenceQuestion, Question, ReadBlock } from '../../data/triggerProject/types'
 import type { StepProgress } from '../../core/triggerProject'
-import { langOf } from '../../core/projectTranslation'
+import { twoColumns } from '../../core/tableColumns'
+import { About } from './About'
 import { AnnotatedCode } from '../AnnotatedCode'
 import { Words } from './Words'
 import { DiagramView } from './Diagram'
@@ -19,17 +20,7 @@ export function ReadCard({ block: b }: { block: ReadBlock }) {
       <Paragraphs text={b.text} />
       {b.schema && (
         <div className="tp-schema">
-          {b.schema.map((t) => (
-            <div key={t.name} className="tp-entity">
-              <b className="mono">{t.name}</b>
-              {t.about && <p className="mk-muted" lang={langOf(t.about)}>{t.about}</p>}
-              <ul>
-                {t.columns.map((c) => (
-                  <li key={c.name} data-key={c.key}><span className="tp-key">{c.key}</span><code className="mono">{c.name}</code>{c.note && <span className="tp-col-note"><Words text={c.note} /></span>}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <Schema tables={b.schema} />
         </div>
       )}
       {b.table && (
@@ -45,6 +36,34 @@ export function ReadCard({ block: b }: { block: ReadBlock }) {
       <Paragraphs text={b.after} />
     </section>
   )
+}
+
+/** About how many lines a table card takes. */
+const heightOf = (t: SchemaTable) => 2 + (t.about ? t.about.split('\n').reduce((n, l) => n + Math.ceil(l.length / 60 || 1), 0) : 0) + t.columns.reduce((n, c) => n + 1 + (c.note ? Math.ceil(c.note.length / 70) : 0), 0)
+
+type SchemaTable = NonNullable<ReadBlock['schema']>[number]
+
+/** The tables as cards: in two columns on a wide page, the tallest on the left; in their own order in one column. */
+function Schema({ tables }: { tables: SchemaTable[] }) {
+  const card = (i: number) => {
+    const t = tables[i]
+    return (
+      <div key={t.name} className="tp-entity" style={{ order: i }} data-testid="table-card">
+        <b className="mono">{t.name}</b>
+        {t.about && <About text={t.about} className="tp-entity-about" />}
+        <div className="tp-cols">
+          <span className="tp-cols-h">Columns</span>
+          <ul>
+            {t.columns.map((c) => (
+              <li key={c.name} data-key={c.key}><span className="tp-key">{c.key}</span><code className="mono">{c.name}</code>{c.note && <span className="tp-col-note"><Words text={c.note} /></span>}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    )
+  }
+  const columns = twoColumns(tables.map(heightOf)).filter((c) => c.length)
+  return <div className="tp-schema-cols">{columns.map((c, n) => <div key={n} className="tp-schema-col">{c.map(card)}</div>)}</div>
 }
 
 /** Multiple choice with a reason for every option; `picked` holds the option of each question, -1 for none. */

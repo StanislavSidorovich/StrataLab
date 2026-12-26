@@ -162,3 +162,23 @@ describe('write the missed parts again', () => {
     expect(withoutParts(input, [])).toBe(sql)
   })
 })
+
+describe('the words of a message are the writer\'s own', () => {
+  const said = (text: string) => reviewDraft({ draft: SAMPLE.replace("'Some rentals were not saved.'", text), sample: SAMPLE, trigger: 'trg_rentals_insert' }).notes
+  it('other words, a variable or two parts are not a difference', () => {
+    for (const text of ["'No.'", "N'Not all of them'", '@message', "'Left out: ' + CAST(@n AS VARCHAR(10))"]) expect(said(text), text).toEqual([])
+  })
+  it('an empty message gets a soft note', () => {
+    expect(said("''").map((n) => [n.kind, n.question])).toEqual([['differs', 'The message is empty: say in a few words what happened.']])
+  })
+  it('a message left out is still said, and a text that is data is still compared', () => {
+    expect(reviewDraft({ draft: SAMPLE.replace("    PRINT 'Some rentals were not saved.';\n", ''), sample: SAMPLE, trigger: 'trg_rentals_insert' }).notes.length).toBeGreaterThan(0)
+    const step = steps.findIndex((s) => ownSolution(s).includes("= 'In'"))
+    expect(review(step, ownSolution(steps[step]).replace("= 'In'", "= 'Out'")).notes.length).toBeGreaterThan(0)
+  })
+  it('the sides of = in a condition', () => {
+    expect(said("'x'")).toEqual([])
+    const swapped = SAMPLE.replace('WHERE k.kayak_id = i.kayak_id', 'WHERE i.kayak_id = k.kayak_id').replace('AND k.kind = i.kind', 'AND i.kind = k.kind')
+    expect(reviewDraft({ draft: swapped, sample: SAMPLE, trigger: 'trg_rentals_insert' }).notes).toEqual([])
+  })
+})

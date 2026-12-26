@@ -46,6 +46,7 @@ import { sectionLabel, taskNumber, tasksOf, type PracticeBlock, type PracticeExa
 import { DataGrid } from './DataGrid'
 import { Menu, useLongPress, type MenuItem } from './Menu'
 import { completionSchema, darkBackground, lightTheme } from './SqlEditor'
+import { tsqlSchema } from '../core/tsqlNames'
 import { OutputView } from './PythonOutput'
 import { pythonLoading } from './DialectBar'
 import { openSheet } from './starterSheets'
@@ -172,7 +173,7 @@ export const SQL_ENGINE: BookEngine = {
   tasks: SQL_TASKS,
   useProgress: progressStore('stratalab.sql-practice.v1'),
   index: buildIndex('sql', SQL_SECTIONS),
-  language: (tables) => sqlLang({ dialect: MSSQL, schema: completionSchema(tables, 'main'), upperCaseKeywords: false }),
+  language: (tables) => sqlLang({ dialect: MSSQL, schema: tsqlSchema(completionSchema(tables, 'main')), upperCaseKeywords: false }),
   comment: '--',
   writeHint: 'Write your query here',
   empty: 'There is no query to run yet.',
@@ -275,7 +276,7 @@ const EXAM_ENGINE: BookEngine = {
   whole: EXAM_TASKS,
   useProgress: progressStore('stratalab.exam-practice.v1'),
   index: buildIndex('sql', EXAM_SECTIONS),
-  language: (tables) => sqlLang({ dialect: MSSQL, schema: completionSchema(tables, 'main'), upperCaseKeywords: false }),
+  language: (tables) => sqlLang({ dialect: MSSQL, schema: tsqlSchema(completionSchema(tables, 'main')), upperCaseKeywords: false }),
   comment: '--',
   writeHint: 'Write your T-SQL here',
   empty: 'There is no query to run yet.',

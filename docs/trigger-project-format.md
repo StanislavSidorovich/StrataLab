@@ -102,7 +102,9 @@ All optional; a file without them looks as before.
 | step | `show` | per table: `columns` shown at first ("All columns" opens the rest) and `where`, the rows of this rule ("All rows") |
 | step | `about` | per table a description for this step |
 | lesson | `brief` | four lines on the Rule tab of the Data panel: `task`, `wrong`, `need`, `how` |
-| lesson | `theory[]` | an entry may be `{ text, code?, table? }`: the code or table stands beside the text |
+| lesson | `theory[]` | an entry may be `{ text, code?, table?, outline? }`: the code or table stands beside the text; a long theory is read in two columns on a wide window |
+| lesson | `theory[].outline` | `true`: the point is a part of the skeleton of the trigger (head, take the new rows, the questions, the message). Besides the theory it stands beside the code on Type, Lines and Blank, in a folded block "Outline". Give it `code` with the empty frame, not the answer |
+| step, project | `about` with line breaks | every line is one item of a list (`\n` in JSON); without them a paragraph |
 | lesson | `story` | `pairs[]` (`["here", "there"]`), `ask`, `answer`: the lesson's `example` leaves stage 4 and becomes "Same rule, another story" after Check (folded, optional) and "Similar solved example" on the Recipes tab of the panel |
 | project | `source` | one line on where the rows come from, beside the SQL of the tables |
 
@@ -166,7 +168,7 @@ A skeleton uses general names only (`your_table`, `parent_table`, `key_id`, `you
             "quiz": [ …as in a lesson, at least one ] } }
 ```
 
-A block needs only its `title`. `schema` draws tables as boxes: `{ name, about, columns: [{ name, key: "PK" | "FK", note }] }`.
+A block needs only its `title`. `schema` draws tables as boxes: `{ name, about, columns: [{ name, key: "PK" | "FK", note }] }`. On a wide window they stand in two columns, the tallest on the left; `about` with line breaks is a list.
 
 `diagram` draws boxes with arrows (`src/core/diagram.ts`, `src/ui/project/Diagram.tsx`):
 

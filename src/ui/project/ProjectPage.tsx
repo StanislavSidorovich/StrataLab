@@ -10,6 +10,10 @@ import { assemble, blanksOf, differing, hintCount, hintsFor, keptHints, knownAns
 import { exportName, exportSql, notExported } from '../../core/sqlExport'
 import { errorSpot } from '../../core/errorSpot'
 import { findTypos } from '../../core/typo'
+import { codeSlips } from '../../core/codeSlips'
+import { tsqlSchema } from '../../core/tsqlNames'
+import { About } from './About'
+import { Outline, TheoryText } from './Theory'
 import { afterPress } from './afterPress'
 import { reviewDraft, withoutParts, type ReviewNote } from '../../core/draftReview'
 import { openingStage } from '../../core/projectStages'
@@ -26,11 +30,11 @@ import { BookContext, CellEditor, SQL_ENGINE } from '../PracticeBook'
 import { Words } from './Words'
 import { TriggerTrace } from '../TriggerTrace'
 import { LevelBoard, LevelSwitch } from './Levels'
-import { CODE_THEMES, codeChoice } from '../../core/codeTheme'
+import { CODE_THEMES, codeChoice, darkCode } from '../../core/codeTheme'
 import { CODE_LOOK } from './codeLook'
 import { useCodeTheme } from './codeTheme'
 import { DraftReview, NOTES_AT_ONCE, type Rungs } from './DraftReview'
-import { draftOverlay } from './draftOverlay'
+import { cursorLine, draftOverlay } from './draftOverlay'
 import { sqlNodes, SqlPre } from './Sql'
 import { Recipes } from './Recipes'
 import { Defence, Questions, ReadCard } from './ReadStep'
@@ -83,7 +87,7 @@ function openOf(route: string, bundle: ProjectBundle, lang: ProjectLang): Open {
 function editorFor(open: Open, step: ProjectStep) {
   const columns: Record<string, string[]> = Object.fromEntries(open.project.tables.map((t) => [t.name, t.columns.split(', ').map((c) => c.split(' ')[0])]))
   const rows = columns[stepTable(step)] ?? []
-  return { ...SQL_ENGINE, language: () => sql({ dialect: PROJECT_SQL, schema: { ...columns, inserted: rows, deleted: rows }, upperCaseKeywords: true }) }
+  return { ...SQL_ENGINE, language: () => sql({ dialect: PROJECT_SQL, schema: tsqlSchema({ ...columns, inserted: rows, deleted: rows }), upperCaseKeywords: true }) }
 }
 
 /** Where the page opens without a step: the first one that is ready and not passed, else the last ready one. */
@@ -161,12 +165,16 @@ function FileErrors() {
 /** One choice for every block of code on the page, apart from the app's theme. */
 function CodeThemeButton() {
   const { theme, choose } = useCodeTheme()
-  const Icon = theme === 'dark' ? Moon : Sun
+  const Icon = darkCode(theme) ? Moon : Sun
   return (
     <label className="mk-btn tp-codepick" title="Colours of the code">
       <Icon size={15} aria-hidden="true" /> <span>Code:</span>
       <select value={theme} onChange={(e) => choose(codeChoice(e.target.value) ?? 'light')} data-testid="code-theme" aria-label="Colours of the code">
-        {CODE_THEMES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        {[false, true].map((dark) => (
+          <optgroup key={String(dark)} label={dark ? 'Dark' : 'Light'}>
+            {CODE_THEMES.filter((t) => t[2] === dark).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </optgroup>
+        ))}
       </select>
     </label>
   )
@@ -533,13 +541,7 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
             {!!lesson.theory?.length && (
               <section className="mk-card tp-theory" data-testid="project-theory" data-stage={4} tabIndex={-1}>
                 <h3 className="mk-h3">Theory</h3>
-                {lesson.theory.map((p, i) => typeof p === 'string' ? <p key={i}><Words text={p} /></p> : (
-                  <div key={i} className="tp-point">
-                    <p><Words text={p.text} /></p>
-                    {p.code && <SqlPre code={p.code} />}
-                    {p.table && <div className="mk-tablewrap"><table className="mk-table"><thead><tr>{p.table.columns.map((c, j) => <th key={j}><Words text={c} /></th>)}</tr></thead><tbody>{p.table.rows.map((row, j) => <tr key={j}>{row.map((v, k) => <td key={k}><Words text={v} /></td>)}</tr>)}</tbody></table></div>}
-                  </div>
-                ))}
+                <TheoryText theory={lesson.theory} />
               </section>
             )}
             {!lesson.story && <Example lesson={lesson} />}
@@ -593,7 +595,7 @@ function Tables({ step, shown }: { step: ProjectStep; /** the rows are read with
       <dl className="tp-tables">
         {mine.map((t) => {
           const about = step.about?.[t.name] ?? t.about
-          return <div key={t.name}><dt className="mono">{t.name}</dt><dd><span lang={langOf(about)}>{about}</span><br /><span className="mono mk-muted">{t.columns}</span></dd></div>
+          return <div key={t.name}><dt className="mono">{t.name}</dt><dd><About text={about} /><div className="tp-cols"><span className="tp-cols-h">Columns</span> <span className="mono mk-muted">{t.columns}</span></div></dd></div>
         })}
       </dl>
       <TableRows names={mine.map((t) => t.name)} show={step.show} shownAtOnce={shown} />
@@ -895,16 +897,23 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
   // Blank: a name written wrong is underlined once the editor is left, and so is the place an error of the database points to
   const [writing, setWriting] = useState(false)
   const typos = useMemo(() => (level === 'blank' && !writing ? findTypos(text, ownSolution(step), open.project.tables) : []), [level, writing, text, step, open.project])
+  // a bracket with no other half and a word that cannot stand there: after the editor is left or Check is pressed, a stray word
+  // also once the cursor has left its line
+  const [cursor, setCursor] = useState(1)
+  const [asked, setAsked] = useState<string | null>(null)
+  const slips = useMemo(() => (level === 'blank' ? codeSlips(text).filter((s) => !writing || asked === text || (s.kind === 'stray' && s.line !== cursor)) : []), [level, text, writing, asked, cursor])
+  const onCursor = useMemo(() => cursorLine(setCursor), [])
   const failedAt = level === 'blank' && checked.status === 'problem' && checked.problem.kind === 'error' ? errorSpot(text, checked.problem.text, open.project.tables)?.line : undefined
   const marksKey = JSON.stringify([
     [...shownNotes.flatMap((n) => (n.line === null ? [] : [n.line])), ...(failedAt ? [failedAt] : [])],
     shownNotes.flatMap((n) => ((rungs[n.id] ?? 0) >= 2 ? [{ after: n.after, text: rungs[n.id] >= 3 ? n.answer : n.ghost }] : [])),
-    typos.map((t) => [t.from, t.from + t.word.length]),
+    [...typos.map((t) => [t.from, t.from + t.word.length]), ...slips.filter((s) => s.kind === 'stray').map((s) => [s.from, s.to])],
+    slips.filter((s) => s.kind !== 'stray').map((s) => [s.from, s.to]),
   ])
   const overlay = useMemo(() => {
-    const [spots, ghosts, words] = JSON.parse(marksKey)
-    return spots.length || ghosts.length || words.length ? draftOverlay(spots, ghosts, words) : []
-  }, [marksKey])
+    const [spots, ghosts, words, bad] = JSON.parse(marksKey)
+    return [onCursor, draftOverlay(spots, ghosts, words, bad)]
+  }, [marksKey, onCursor])
   /** looked at: a hint, as on the other levels */
   const seen = (part: number) => {
     const now = useProject.getState().progress[step.id]?.peeked ?? []
@@ -961,6 +970,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
   const check = async () => {
     if (busy.current) return // a double click is one Check
     sent.current = answers
+    setAsked(text)
     onCheck()
     if (board && made.missing.length) {
       setEmpty(made.missing.map((b) => b.key))
@@ -1082,14 +1092,16 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
         <div className="tp-desk" data-desk={level}>
         {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} /></div>}
         {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
-          <LevelBoard key={level} level={level} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} right={right.map((b) => b.key)} schema={open.project.tables} tables={level === 'type' || isWide ? tables : null} onAnswers={(a) => patchLevel(level, { answers: a })}
+          <LevelBoard key={level} level={level} outline={level === 'tiles' ? null : <Outline theory={lesson.theory} />} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} right={right.map((b) => b.key)} schema={open.project.tables} tables={level === 'type' || isWide ? tables : null} onAnswers={(a) => patchLevel(level, { answers: a })}
             onHint={(k, n) => patchLevel(level, { hints: { ...hinted, [k]: n } })} onCheck={() => void check()} />
         )}
         {level === 'blank' && <div className="tp-desk-main">
+          <Outline theory={lesson.theory} />
           {!!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}
           <BookContext.Provider value={editor}>
-            <div className="tp-editor" onFocus={() => setWriting(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) afterPress(() => setWriting(e.target.ownerDocument.activeElement?.closest('.tp-editor') != null)) }}><CellEditor look={CODE_LOOK[theme === 'dark' ? 'dark' : 'light']} key={epoch} insert={insert} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={overlay} onChange={(v) => { setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
+            <div className="tp-editor" onFocus={() => setWriting(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) afterPress(() => setWriting(e.target.ownerDocument.activeElement?.closest('.tp-editor') != null)) }}><CellEditor look={CODE_LOOK[darkCode(theme) ? 'dark' : 'light']} key={epoch} insert={insert} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={overlay} onChange={(v) => { setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
           </BookContext.Provider>
+          {slips.length > 0 && <ul className="tp-typos" role="status" data-testid="slips">{[...new Set(slips.map((s) => `Line ${s.line}: ${s.message}`))].map((m) => <li key={m}><TriangleAlert size={13} aria-hidden="true" /> {m}</li>)}</ul>}
           {typos.length > 0 && <ul className="tp-typos" role="status" data-testid="typos">{typos.map((t) => <li key={t.from}><TriangleAlert size={13} aria-hidden="true" /> Line {text.slice(0, t.from).split('\n').length}: {t.message}</li>)}</ul>}
           <p className="mk-muted tp-tabhint">Tab indents. To leave the editor with the keyboard: Esc, then Tab.</p>
         </div>}

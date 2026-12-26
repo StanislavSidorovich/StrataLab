@@ -38,7 +38,7 @@ IF NOT EXISTS (SELECT 1 FROM inserted WHERE a = N'x') THROW 50001, 'no', 1;`
 
 describe('codeChoice', () => {
   it('takes only a theme', () => {
-    expect([codeChoice('dark'), codeChoice('light'), codeChoice('grey'), codeChoice('ssms'), codeChoice('blue'), codeChoice(null)]).toEqual(['dark', 'light', 'grey', 'ssms', null, null])
+    expect([codeChoice('dark'), codeChoice('light'), codeChoice('grey'), codeChoice('ssms'), codeChoice('nord'), codeChoice('blue'), codeChoice(null)]).toEqual(['dark', 'light', 'grey', 'ssms', 'nord', null, null])
   })
 })
 
@@ -48,8 +48,8 @@ describe('code colours', () => {
   const ratio = (a: string, b: string) => { const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05) }
   it.each(CODE_THEMES.map(([id]) => id))('%s reads at 4.5:1 or better', (id) => {
     const block = css.slice(css.indexOf(`.tp-root[data-code='${id}']`)).split('}')[0]
-    const c = Object.fromEntries([...block.matchAll(/--c-([a-z-]+): (#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]))
-    const pairs = [...['text', 'muted', 'accent', 'danger', 'kw', 'type', 'fn', 'str', 'num', 'com'].map((k) => [k, 'bg']), ['text', 'accent-soft'], ['text', 'danger-soft'], ['accent-ink', 'accent']]
+    const c = Object.fromEntries([...block.matchAll(/--c-([a-z0-9-]+): (#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]))
+    const pairs = [...['text', 'muted', 'accent', 'danger', 'kw', 'type', 'fn', 'str', 'num', 'com', 'br0', 'br1', 'br2'].map((k) => [k, 'bg']), ['text', 'accent-soft'], ['text', 'danger-soft'], ['accent-ink', 'accent']]
     expect(pairs.filter(([f, b]) => !(ratio(c[f], c[b]) >= 4.5)).map(([f, b]) => `${f} on ${b}: ${ratio(c[f], c[b]).toFixed(2)}`)).toEqual([])
   })
 })

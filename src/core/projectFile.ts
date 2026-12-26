@@ -74,7 +74,7 @@ const byTable = (c: Check): Check => (v, at, say) => {
   if (!isObj(v)) return say(`${at} should be an object, one entry per table.`)
   for (const [k, x] of Object.entries(v)) c(x, `${at}.${k}`, say)
 }
-const theoryPoint: Check = (v, at, say) => (typeof v === 'string' ? full : object({ text: full, code: optional(full), table: optional(object({ columns: list(full, 1, 8), rows: list(row, 1, 20) })) }))(v, at, say)
+const theoryPoint: Check = (v, at, say) => (typeof v === 'string' ? full : object({ text: full, code: optional(full), table: optional(object({ columns: list(full, 1, 8), rows: list(row, 1, 20) })), outline: optional(flag) }))(v, at, say)
 
 const readPage = object({
   stage: optional(stage),

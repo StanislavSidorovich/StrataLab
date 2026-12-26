@@ -42,3 +42,20 @@ describe('a name or a word written wrong', () => {
     }
   })
 })
+
+describe('slips in a name, and equalities either way round', () => {
+  const staff = [{ name: 'kayaks', columns: 'kayakid, name' }, { name: 'rentals', columns: 'rentalid, kayakid' }]
+  const sample = 'SELECT 1 FROM rentals r JOIN kayaks k ON k.kayakid = r.kayakid'
+  const near = (text: string) => findTypos(text, sample, staff).map((t) => t.near)
+  it('a letter too many in the name of a table', () => {
+    for (const text of ['FROM kayakks', 'JOIN rentalls r ON 1 = 1', 'UPDATE kayaaks SET name = 1', 'kayakks.name']) expect(near(text), text).toHaveLength(1)
+    expect(near('FROM kayakks')).toEqual(['kayaks'])
+  })
+  it('an underscore where the name has none', () => {
+    for (const text of ['k.kayak_id = r.kayakid', 'kayak_id', 'r.rental_id', 'WHERE Rental_ID = 1']) expect(near(text), text).toHaveLength(1)
+    expect(near('k.KAYAK_ID')).toEqual(['kayakid'])
+  })
+  it('takes either side of =', () => {
+    for (const text of ['k.kayakid = r.kayakid', 'r.kayakid = k.kayakid']) expect(near(text), text).toEqual([])
+  })
+})

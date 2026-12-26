@@ -38,7 +38,22 @@
 /* one under the other: the tables, their rows and the SQL take the whole width of the card */
 .tp-grid .tp-rulecard { grid-template-columns: minmax(0, 1fr); }
 .tp-rulecard > :first-child p { max-width: 75rem; }
-.tp-theory p { max-width: 75rem; }
+/* theory: lines that read; a long one in two columns on a wide window, a point never torn between them */
+.tp-theorybox { container-type: inline-size; }
+.tp-theorytext .tp-entry > p, .tp-theorytext .tp-point > p { max-width: 75ch; }
+.tp-entry { break-inside: avoid; margin-bottom: 8px; }
+.tp-entry pre { overflow-x: auto; }
+@container (min-width: 64rem) {
+  .tp-theorytext[data-long] { columns: 2; column-gap: 40px; }
+  .tp-theorytext[data-long] .tp-point { display: block; }
+}
+.tp-outline { margin: 0 0 8px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; font-size: 13.5px; }
+.tp-outline > summary { display: flex; gap: 6px; align-items: center; min-height: 26px; cursor: pointer; font-weight: 600; }
+.tp-outline .tp-point { display: block; }
+.tp-about { list-style: disc; margin: 4px 0; padding-left: 18px; }
+.tp-cols { margin-top: 4px; padding: 4px 8px; border-radius: 6px; background: var(--panel-2); }
+.tp-cols-h { font-size: 11px; font-weight: 700; color: var(--muted); }
+.tp-tables dd > p { margin: 0; }
 .tp-table-rows { margin-top: 8px; font-size: 13px; }
 .tp-table-rows .tp-rows { max-height: 280px; overflow: auto; }
 .tp-table-rows .mk-table td { white-space: nowrap; }
@@ -128,7 +143,6 @@
 /* beside the code the columns come first, and a long description cannot push them out of sight */
 .tp-side-tables .tp-tables > div { display: block; }
 .tp-side-tables .tp-tables dd { display: flex; flex-direction: column-reverse; }
-.tp-side-tables .tp-tables dd br { display: none; }
 .tp-side-tables .tp-tables dd .mk-muted { color: var(--text); }
 @media (min-width: 1001px) {
   .tp-desk:not([data-desk='see']) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(17rem, 30%, 27rem); grid-template-rows: auto auto 1fr; grid-template-areas: 'main side' 'actions side' 'foot side'; column-gap: 14px; }
@@ -203,6 +217,7 @@
 .tp-hole[data-filled] { border-style: solid; border-color: var(--accent); color: var(--text); }
 .tp-hole[data-target] { outline: 2px solid var(--accent); outline-offset: 1px; }
 .tp-root .tp-desk [data-blank][data-wrong] { border: 2px solid var(--danger); background: var(--danger-soft); }
+.tp-root .tp-desk [data-blank][data-slip] { border: 2px solid var(--danger); text-decoration: underline wavy var(--danger); text-underline-offset: 3px; }
 .tp-root .tp-desk [data-blank][data-typo] { text-decoration: underline wavy var(--danger); text-underline-offset: 3px; }
 .tp-root .tp-editor .tp-typo-word { text-decoration: underline wavy var(--danger); text-underline-offset: 3px; }
 .tp-typo { color: var(--danger); }
@@ -248,12 +263,21 @@
   .tp-line .tp-blank-hint { grid-column: 2 / -1; margin-left: 0; }
 }
 
-.tp-reading { display: grid; gap: 12px; max-width: 72rem; }
+.tp-reading { display: grid; gap: 12px; }
+.tp-reading .mk-card p { max-width: 75ch; }
 .tp-reading .mk-card { min-width: 0; }
-.tp-schema { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 10px; margin: 8px 0; align-items: start; }
+.tp-schema { margin: 8px 0; container-type: inline-size; }
+/* one column in the order of the file; wide enough, two columns (src/core/tableColumns.ts) */
+.tp-schema-cols { display: flex; flex-direction: column; gap: 10px; }
+.tp-schema-col { display: contents; }
+@container (min-width: 44rem) {
+  .tp-schema-cols { flex-direction: row; align-items: flex-start; }
+  .tp-schema-col { display: flex; flex: 1 1 0; flex-direction: column; gap: 10px; min-width: 0; }
+}
+.tp-root .tp-entity-about { margin: 4px 0; color: var(--muted); }
 .tp-entity { border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
-.tp-entity ul { list-style: none; margin: 4px 0 0; padding: 0; }
-.tp-entity li { display: grid; grid-template-columns: 1.7rem minmax(0, 1fr); padding: 1px 0; }
+.tp-entity .tp-cols ul { list-style: none; margin: 2px 0 0; padding: 0; }
+.tp-entity .tp-cols li { display: grid; grid-template-columns: 1.7rem minmax(0, 1fr); padding: 1px 0; }
 .tp-entity li code { overflow-wrap: anywhere; }
 .tp-entity li[data-key] code { font-weight: 700; }
 .tp-key { font-size: 10.5px; font-weight: 700; color: var(--accent); align-self: center; }
@@ -349,16 +373,23 @@
 .tp-root .tp-tools .mk-btn { min-height: 30px; padding-block: 3px; }
 .tp-tools .tp-defend-link { margin: 0 0 0 auto; }
 
-/* ---- the colours of the code ("Code: Light / Dark"): light as SQL Server Management Studio, dark as VS Code Dark+ ---- */
+/* ---- the colours of the code ("Code: …"): light as SQL Server Management Studio, dark as VS Code Dark+ ---- */
 .tp-root[data-code='light'] { --c-bg: #ffffff; --c-text: #000000; --c-muted: #595959; --c-line: #d0d7de; --c-accent: #0a5fb4; --c-accent-ink: #ffffff; --c-accent-soft: #eaf2fc; --c-danger: #b3261e; --c-danger-soft: #fdecea; --c-select: #add6ff;
-  --c-kw: #0000ff; --c-type: #0000ff; --c-fn: #a000a0; --c-str: #c00000; --c-num: #7a4b00; --c-com: #007000; }
+  --c-kw: #0000ff; --c-type: #0000ff; --c-fn: #a000a0; --c-str: #c00000; --c-num: #7a4b00; --c-com: #007000; --c-br0: #0431fa; --c-br1: #2b6a2e; --c-br2: #7b3814; }
 .tp-root[data-code='dark'] { --c-bg: #1e1e1e; --c-text: #d4d4d4; --c-muted: #a6a6a6; --c-line: #454545; --c-accent: #4fc1ff; --c-accent-ink: #08263a; --c-accent-soft: #1f2f3d; --c-danger: #f48771; --c-danger-soft: #3f2523; --c-select: #264f78;
-  --c-kw: #569cd6; --c-type: #4ec9b0; --c-fn: #dcdcaa; --c-str: #ce9178; --c-num: #b5cea8; --c-com: #74a65f; }
+  --c-kw: #569cd6; --c-type: #4ec9b0; --c-fn: #dcdcaa; --c-str: #ce9178; --c-num: #b5cea8; --c-com: #74a65f; --c-br0: #ffd700; --c-br1: #e08ae0; --c-br2: #4fb8ff; }
 .tp-root[data-code='grey'] { --c-bg: #e4e6e9; --c-text: #1f2328; --c-muted: #4a4f55; --c-line: #b8bdc4; --c-accent: #074f94; --c-accent-ink: #ffffff; --c-accent-soft: #d5e2f1; --c-danger: #9c1c15; --c-danger-soft: #f3d9d7; --c-select: #b4cfee;
-  --c-kw: #0a3fb8; --c-type: #0a3fb8; --c-fn: #7d007d; --c-str: #9c0000; --c-num: #6b4100; --c-com: #0b5c0b; }
+  --c-kw: #0a3fb8; --c-type: #0a3fb8; --c-fn: #7d007d; --c-str: #9c0000; --c-num: #6b4100; --c-com: #0b5c0b; --c-br0: #0a3fb8; --c-br1: #1f5c22; --c-br2: #6e3000; }
 /* the colours of SQL Server Management Studio, the red, pink and teal a shade darker to be readable */
 .tp-root[data-code='ssms'] { --c-bg: #ffffff; --c-text: #000000; --c-muted: #237893; --c-line: #cccccc; --c-accent: #0a5fb4; --c-accent-ink: #ffffff; --c-accent-soft: #eaf2fc; --c-danger: #b3261e; --c-danger-soft: #fdecea; --c-select: #add6ff;
-  --c-kw: #0000ff; --c-type: #0000ff; --c-fn: #c400c4; --c-str: #d60000; --c-num: #000000; --c-com: #008000; }
+  --c-kw: #0000ff; --c-type: #0000ff; --c-fn: #c400c4; --c-str: #d60000; --c-num: #000000; --c-com: #008000; --c-br0: #0431fa; --c-br1: #2b6a2e; --c-br2: #7b3814; }
+/* MIT palettes (licenses/code-themes.txt), some shades lighter for contrast */
+.tp-root[data-code='vscode'] { --c-bg: #1f1f1f; --c-text: #cccccc; --c-muted: #9d9d9d; --c-line: #3c3c3c; --c-accent: #4daafc; --c-accent-ink: #08213a; --c-accent-soft: #1d3247; --c-danger: #ff8a80; --c-danger-soft: #3c2222; --c-select: #264f78;
+  --c-kw: #569cd6; --c-type: #4ec9b0; --c-fn: #dcdcaa; --c-str: #ce9178; --c-num: #b5cea8; --c-com: #74a65f; --c-br0: #ffd700; --c-br1: #e08ae0; --c-br2: #4fb8ff; }
+.tp-root[data-code='dimmed'] { --c-bg: #22272e; --c-text: #adbac7; --c-muted: #909dab; --c-line: #444c56; --c-accent: #6cb6ff; --c-accent-ink: #0d2238; --c-accent-soft: #273547; --c-danger: #ff938a; --c-danger-soft: #3d2a2c; --c-select: #2e4c77;
+  --c-kw: #f47067; --c-type: #f69d50; --c-fn: #dcbdfb; --c-str: #96d0ff; --c-num: #6cb6ff; --c-com: #909dab; --c-br0: #e3b341; --c-br1: #dcbdfb; --c-br2: #6cb6ff; }
+.tp-root[data-code='nord'] { --c-bg: #2e3440; --c-text: #d8dee9; --c-muted: #a7b1c4; --c-line: #4c566a; --c-accent: #88c0d0; --c-accent-ink: #242933; --c-accent-soft: #3b4659; --c-danger: #f0a8ad; --c-danger-soft: #4a3640; --c-select: #4c566a;
+  --c-kw: #8fb0d3; --c-type: #8fbcbb; --c-fn: #88c0d0; --c-str: #a3be8c; --c-num: #c8a6c2; --c-com: #a0a9bb; --c-br0: #ebcb8b; --c-br1: #c8a6c2; --c-br2: #88c0d0; }
 /* inside a block of code every colour is the code's own, so notes, blanks and hints read the same under either app theme */
 .tp-root :is(pre.gd-code, .ac-grid, .tp-code, .tp-line textarea, .tp-line-given, .tp-skeleton, .tp-editor) {
   --panel: var(--c-bg); --panel-2: var(--c-bg); --text: var(--c-text); --muted: var(--c-muted); --line: var(--c-line); --code-bg: var(--c-bg);
@@ -375,6 +406,12 @@
 .tp-t-num { color: var(--c-num); }
 .tp-t-com { color: var(--c-com); }
 .tp-t-text { color: var(--c-text); }
+/* brackets by the depth of their pair; over the colours of the editor's own highlighting */
+.tp-root .tp-br0, .tp-root .tp-br0 span { color: var(--c-br0); }
+.tp-root .tp-br1, .tp-root .tp-br1 span { color: var(--c-br1); }
+.tp-root .tp-br2, .tp-root .tp-br2 span { color: var(--c-br2); }
+/* a bracket or a quote with no other half: not by colour alone */
+.tp-root .tp-br-bad, .tp-root .tp-br-bad span { color: var(--c-danger); background: var(--c-danger-soft); outline: 2px solid var(--c-danger); outline-offset: -1px; font-weight: 700; text-decoration: underline wavy var(--c-danger); text-underline-offset: 3px; }
 
 /* ---- what do you need to do now: the questions, then one move with its skeleton, a note under or beside each line ---- */
 .tp-recipes { margin-top: 10px; }
@@ -641,7 +678,7 @@
 .tp-panel-head [role='tab'] { padding: 4px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 13.5px; cursor: pointer; }
 .tp-panel-head [role='tab'][aria-selected='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .tp-panel-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 12px 16px; }
-.tp-panel .tp-tables .mk-muted { display: none; }
+.tp-panel .tp-tables .tp-cols { display: none; }
 .tp-panel .tp-table-rows .tp-rows { max-height: none; }
 .tp-brief { display: grid; gap: 8px; margin: 10px 0; }
 .tp-brief dt { font-weight: 700; font-size: 12px; color: var(--muted); }

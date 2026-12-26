@@ -53,13 +53,15 @@ export interface ReviewInput {
 
 // ---- tokens ----
 
-interface Tok {
+export interface Tok {
   /** lower case, without brackets or quotes around a name */
   t: string
   from: number
   to: number
   line: number
   str?: boolean
+  /** a name written in [brackets] or "quotes": whatever stands inside, it is neither a word of SQL nor a bracket */
+  quoted?: boolean
 }
 
 interface Lexed {
@@ -70,7 +72,7 @@ interface Lexed {
 
 const TOKEN = /(--[^\n]*)|(\/\*[\s\S]*?(?:\*\/|$))|(N?'(?:[^']|'')*'?)|(\[[^\]\n]*\]?|"[^"\n]*"?)|(@@?\w+|#?[A-Za-z_À-￿][\w$À-￿]*|\d+(?:\.\d+)?|____)|(<>|!=|<=|>=|\+=|-=|[^\s])/g
 
-function lex(sql: string): Lexed {
+export function lex(sql: string): Lexed {
   const toks: Tok[] = []
   const open: Lexed['open'] = []
   let line = 1
@@ -93,17 +95,32 @@ function lex(sql: string): Lexed {
       const body = all.replace(/^N/i, '')
       if (body.length < 2 || !body.endsWith("'")) open.push({ line: l, what: 'A text in quotes is never closed.' })
       toks.push({ t: body.toLowerCase(), from, to, line: l, str: true })
-    } else if (quoted !== undefined) toks.push({ t: all.replace(/^[["]|[\]"]$/g, '').toLowerCase(), from, to, line: l })
+    } else if (quoted !== undefined) toks.push({ t: all.replace(/^[["]|[\]"]$/g, '').toLowerCase(), from, to, line: l, quoted: true })
     else if (word !== undefined) toks.push({ t: word.toLowerCase(), from, to, line: l })
     else toks.push({ t: other === '!=' ? '<>' : other, from, to, line: l })
   }
+  const { lone, unclosed } = matchBrackets(toks)
+  for (const k of lone) open.push({ line: k.line, what: 'There is a closing bracket without an opening one.' })
+  for (const k of unclosed) open.push({ line: k.line, what: 'A bracket opened here is never closed.' })
+  return { toks, open }
+}
+
+/** The brackets of the code, those in strings, comments and quoted names left out: the pairs, the closing ones that close nothing and
+ *  the opening ones never closed. */
+export function matchBrackets(toks: readonly Tok[]): { pairs: [open: Tok, close: Tok, depth: number][]; lone: Tok[]; unclosed: Tok[] } {
+  const pairs: [Tok, Tok, number][] = []
+  const lone: Tok[] = []
   const stack: Tok[] = []
   for (const k of toks) {
+    if (k.str || k.quoted) continue
     if (k.t === '(') stack.push(k)
-    else if (k.t === ')' && !stack.pop()) open.push({ line: k.line, what: 'There is a closing bracket without an opening one.' })
+    else if (k.t === ')') {
+      const o = stack.pop()
+      if (o) pairs.push([o, k, stack.length])
+      else lone.push(k)
+    }
   }
-  for (const k of stack) open.push({ line: k.line, what: 'A bracket opened here is never closed.' })
-  return { toks, open }
+  return { pairs, lone, unclosed: stack }
 }
 
 const KEYWORDS = new Set(
@@ -311,7 +328,10 @@ function clausesOf(toks: Tok[], fallback?: Map<string, string>): Clause[] {
     if (kind === 'on' && !toks.slice(0, a).every((k) => !['from', 'join', 'select', 'insert', 'update'].includes(k.t))) (kind = 'cond'), (link = 'on')
 
     const words: string[] = []
-    for (let i = a; i <= b; i++) {
+    // what a message says is the writer's own: that there is one, at this place, is what counts
+    const message = first === 'print' || first === 'raiserror' || first === 'throw'
+    if (message) words.push(first, 'message')
+    for (let i = message ? b + 1 : a; i <= b; i++) {
       const k = toks[i]
       if (declaredAt.has(i) || k.t === '(' || k.t === ')') continue
       if (i === a && (link || first === 'for')) {
@@ -577,6 +597,13 @@ export function reviewDraft({ draft, sample, blocks, trigger }: ReviewInput): Re
   const nocount = byKind('nocount')
   const loose = d.find((c) => c.kind === 'nocount' && c.words[0] === 'nocount')
   if (nocount >= 0 && loose) add(nocount, { kind: 'wrong', line: loose.line, after: loose.lineTo, question: 'NOCOUNT is a setting: which word switches it on, and in which place of the code?' }), covered.add(nocount)
+  // the words of a message are free, no words at all are not
+  const say = s.findIndex((c) => c.kind === 'print' || /^(raiserror|throw)$/.test(c.words[0] ?? ''))
+  toks.forEach((k, i) => {
+    if (!k.str || !/^n?''$/.test(k.t) || !['print', 'raiserror', 'throw', '('].includes(toks[i - 1]?.t ?? '') || (toks[i - 1].t === '(' && toks[i - 2]?.t !== 'raiserror')) return
+    const at = s[say >= 0 ? say : s.length - 1]
+    issues.push({ at: at.line, to: at.lineTo, kind: 'differs', line: k.line, after: k.line, group: 'empty-message', question: 'The message is empty: say in a few words what happened.' })
+  })
   // BEGIN and END come in pairs; CASE … END has its own
   let cases = 0
   let open = 0
@@ -658,7 +685,7 @@ export function reviewDraft({ draft, sample, blocks, trigger }: ReviewInput): Re
   // ---- one note per line of the sample ----
   const groups = new Map<string, Issue[]>()
   for (const x of issues) {
-    const key = x.group === 'shell' ? 'shell' : x.group === 'open' ? `open-${x.line}` : `line-${x.at}`
+    const key = x.group === 'shell' ? 'shell' : x.group === 'open' ? `open-${x.line}` : x.group === 'empty-message' ? `empty-${x.line}` : `line-${x.at}`
     groups.set(key, [...(groups.get(key) ?? []), x])
   }
   const notes = [...groups].map(([key, list]): ReviewNote & { at: number } => {

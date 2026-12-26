@@ -6,6 +6,7 @@ import { EditorView, basicSetup } from 'codemirror'
 import { keymap } from '@codemirror/view'
 import { Compartment, EditorState, Prec } from '@codemirror/state'
 import { MSSQL, PostgreSQL, sql } from '@codemirror/lang-sql'
+import { tsqlSchema } from '../core/tsqlNames'
 import { python } from '@codemirror/lang-python'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { isolateHistory, redo, toggleComment, undo } from '@codemirror/commands'
@@ -338,7 +339,9 @@ export function SqlEditor() {
       ? python()
       : dialect === 'postgres'
       ? sql({ dialect: PostgreSQL, schema: completionSchema(pgTables, 'public'), upperCaseKeywords: false })
-      : sql({ dialect: dialect === 'tsql' ? MSSQL : PostgreSQL, schema: completionSchema(tables, database ?? 'main'), upperCaseKeywords: false })
+      : dialect === 'tsql'
+      ? sql({ dialect: MSSQL, schema: tsqlSchema(completionSchema(tables, database ?? 'main')), upperCaseKeywords: false })
+      : sql({ dialect: PostgreSQL, schema: completionSchema(tables, database ?? 'main'), upperCaseKeywords: false })
   const barsExt = (id: string) => (dialect === 'python' ? pyCellBars(id) : [])
   const themeExt = () => (dark ? [Prec.high(darkBackground), oneDark] : lightTheme)
 

@@ -1,17 +1,18 @@
 // The levels of a step ("How much is on you", src/core/projectLevels.ts): the switch, and the work of Tiles, Type and Lines. See is
 // the annotated solution and Blank the editor, both in ProjectPage.tsx. Everything typed is kept per level as it is typed.
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, Lightbulb, TriangleAlert } from 'lucide-react'
-import { bankOf, blanksOf, hintsFor, LEVEL_NAME, LEVEL_WHAT, levelDots, levelNumber, tilesOf, type Blank, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
+import { bankOf, blanksOf, cleanAnswer, hintsFor, LEVEL_NAME, LEVEL_WHAT, levelDots, levelNumber, tilesOf, type Blank, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import { hintName, Pager, usePage } from './Pager'
 import { findTypos } from '../../core/typo'
+import { brackets, codeSlips } from '../../core/codeSlips'
 import { afterPress } from './afterPress'
 import type { CodeBlock } from '../../data/triggerProject/types'
 import { Words } from './Words'
 import { BlockHead } from './Stages'
 import { useDragScroll } from './dragScroll'
 import { Segments } from './Sql'
-import { sliceSegments, sqlLines } from '../../core/sqlColor'
+import { sliceSegments, sqlLines, type Segment } from '../../core/sqlColor'
 
 export function LevelSwitch({ levels, level, done, disabled, onPick }: { levels: Level[]; level: Level; done: (l: Level) => boolean; disabled: boolean; onPick: (l: Level) => void }) {
   // no box around the three: the row of levels has to stick within the whole card of the code
@@ -83,13 +84,34 @@ interface BoardProps {
   schema: readonly { name: string; columns: string }[]
   /** the rule's tables, under the tiles beside the code */
   tables?: ReactNode
+  /** the skeleton of the trigger, above the code */
+  outline?: ReactNode
   onAnswers: (a: Record<string, string>) => void
   onHint: (key: string, open: number) => void
   onCheck: () => void
 }
 
+/** The segments with the classes of `marks` on the characters at those places of the whole code; `from`: where they start. */
+function marked(segments: Segment[], from: number, marks: ReadonlyMap<number, string>): Segment[] {
+  let at = from
+  return segments.flatMap((s) => {
+    const out: Segment[] = []
+    let done = 0
+    for (let i = 0; i < s.text.length; i++) {
+      const cls = marks.get(at + i)
+      if (!cls) continue
+      if (i > done) out.push({ ...s, text: s.text.slice(done, i) })
+      out.push({ text: s.text[i], cls })
+      done = i + 1
+    }
+    if (done < s.text.length) out.push({ ...s, text: s.text.slice(done) })
+    at += s.text.length
+    return out
+  })
+}
+
 /** The code of a level with its blanks, the tiles, and the hints of every blank. */
-export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, right, schema, tables, onAnswers, onHint, onCheck }: BoardProps) {
+export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, right, schema, tables, outline, onAnswers, onHint, onCheck }: BoardProps) {
   const blanks = blanksOf(code)
   const tiles = level === 'tiles' ? tilesOf(blanks) : []
   const inBank = bankOf(tiles, blanks, answers)
@@ -130,11 +152,26 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
   }
   // coloured as the whole code with its right answers, then cut around the blanks: a fragment alone would not parse
   const coloured = sqlLines(code.map((l) => l.pieces.map((p) => ('blank' in p ? p.blank.text : p.text)).join('')).join('\n'))
+  // the whole code as it stands now, a blank not yet filled with its right answer, so that only what was written can be wrong
+  const full = useMemo(() => {
+    let text = ''
+    const at: Record<string, { from: number; to: number; n: number }> = {}
+    const pieces = code.map((l) => {
+      if (text) text += '\n'
+      return l.pieces.map((p) => {
+        const from = text.length
+        text += 'blank' in p ? cleanAnswer(answers[p.blank.key] ?? '') || p.blank.text : p.text
+        if ('blank' in p) at[p.blank.key] = { from, to: text.length, n: p.blank.n }
+        return from
+      })
+    })
+    return { text, at, pieces, marks: new Map(brackets(text).map((b) => [b.at, b.bad ? 'tp-br-bad' : `tp-br${b.depth % 3}`])) }
+  }, [code, answers])
   const given = (at: number) => {
     let from = 0
-    return code[at].pieces.map((p) => {
+    return code[at].pieces.map((p, i) => {
       const length = ('blank' in p ? p.blank.text : p.text).length
-      const part = 'blank' in p ? null : <Segments of={sliceSegments(coloured[at], from, from + length)} />
+      const part = 'blank' in p ? null : <Segments of={marked(sliceSegments(coloured[at], from, from + length), full.pieces[at][i], full.marks)} />
       from += length
       return part
     })
@@ -148,6 +185,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
     if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault()
+      setTyped(null)
       onCheck()
     } else if (!e.shiftKey && !several) {
       e.preventDefault()
@@ -161,6 +199,16 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
   const leave = (key: string) => afterPress(() => setTyped((now) => (now === key ? null : now)))
   const sample = code.map((l) => l.pieces.map((p) => ('blank' in p ? p.blank.text : p.text)).join('')).join('\n')
   const typoOf = (b: Blank) => (level === 'tiles' || typed === b.key || !answers[b.key] ? [] : findTypos(answers[b.key], sample, schema))
+  // a bracket, a quote or a stray word, in the whole code; said once no field is being typed in
+  const slips = useMemo(() => codeSlips(full.text, (at, line) => {
+    const b = Object.values(full.at).find((x) => at >= x.from && at < x.to)
+    return b ? `in ${level === 'lines' ? 'field' : 'blank'} ${b.n}` : `on line ${line}`
+  }), [full, level])
+  const shownSlips = level !== 'tiles' && typed !== null ? [] : slips
+  const slipped = (b: Blank) => shownSlips.some((s) => s.from >= full.at[b.key].from && s.from < full.at[b.key].to)
+  const slipList = shownSlips.length > 0 && (
+    <ul className="tp-typos" role="status" data-testid="slips">{[...new Set(shownSlips.map((s) => s.message))].map((m) => <li key={m}><TriangleAlert size={13} aria-hidden="true" /> {m}</li>)}</ul>
+  )
   const typoNote = (b: Blank, n?: number) => {
     const list = typoOf(b)
     if (!list.length) return null
@@ -184,7 +232,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
       return (
         <span className="tp-slot">
           <span className="tp-slot-n" aria-hidden="true">{b.n}</span>
-          <input type="text" className="mono" {...typing} data-blank={b.n} data-empty={bad || undefined} data-wrong={wrong.includes(b.key) || undefined} aria-label={name} aria-invalid={bad || wrong.includes(b.key) || undefined} data-typo={typoOf(b).length ? '' : undefined} aria-describedby={typoOf(b).length ? `tp-typo-${b.n}` : undefined} value={value} placeholder={shadow(b)}
+          <input type="text" className="mono" {...typing} data-blank={b.n} data-empty={bad || undefined} data-wrong={wrong.includes(b.key) || undefined} data-slip={slipped(b) || undefined} aria-label={name} aria-invalid={bad || wrong.includes(b.key) || undefined} data-typo={typoOf(b).length ? '' : undefined} aria-describedby={typoOf(b).length ? `tp-typo-${b.n}` : undefined} value={value} placeholder={shadow(b)}
             onBlur={() => leave(b.key)}
             style={{ width: `calc(${Math.max(8, b.text.length, value.length) + 1}ch + 16px)` }} onChange={(e) => { setTyped(b.key); set(b.key, e.target.value) }} onKeyDown={(e) => keys(e, b.n)} />
           {mark(b)}
@@ -200,7 +248,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
         onDragOver={(e) => { if (dragged.current) e.preventDefault() }}
         onDrop={(e) => { if (!dragged.current) return; e.preventDefault(); place(b.key, dragged.current); dragged.current = null }}
         onClick={(e) => { inSight(e.currentTarget); if (held && held.from !== b.key) place(b.key, held); else if (value) back(b.key); else setTarget(target === b.key ? null : b.key) }}>
-        <span className="tp-slot-n" aria-hidden="true">{b.n}</span>{value || shadow(b) || '\u00a0'}{mark(b)}
+        <span className="tp-slot-n" aria-hidden="true">{b.n}</span>{value ? <Segments of={marked([{ text: cleanAnswer(value) }], full.at[b.key].from, full.marks)} /> : shadow(b) || '\u00a0'}{mark(b)}
       </button>
     )
   }
@@ -208,7 +256,9 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
   if (level === 'lines')
     return (
       <div className="tp-lines tp-desk-main" ref={box} data-testid="level-board">
+        {outline}
         <p className="mk-muted tp-lead">Enter: next field (a new row in a field of several). Shift+Enter: a new row. To leave a line out, write <code className="mono">--</code>.</p>
+        {slipList}
         {code.map((l) => {
           const p = l.pieces.find((x): x is { blank: Blank } => 'blank' in x)
           if (!p) return <Fragment key={l.line}>{head(l.line)}<div className="tp-line tp-line-given mono">{l.pieces.some((x) => 'text' in x && x.text) ? <span><Segments of={coloured[l.line - 1]} /></span> : '\u00a0'}</div></Fragment>
@@ -220,7 +270,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
             {head(l.line)}
             <div className="tp-line">
               <label htmlFor={`tp-line-${b.n}`}><span className="tp-slot-n">{b.n}</span> <span><Words text={l.note!} /></span></label>
-              <textarea id={`tp-line-${b.n}`} className="mono" {...typing} rows={Math.max(b.text.split('\n').length, value.split('\n').length)} style={b.parts && { minHeight: `calc(${b.parts.length} * 1.4em + 6px)` }} data-blank={b.n} data-empty={bad || undefined} data-wrong={wrong.includes(b.key) || undefined} aria-invalid={bad || undefined} data-typo={typoOf(b).length ? '' : undefined} aria-describedby={typoOf(b).length ? `tp-typo-${b.n}` : undefined} value={value} placeholder={shadow(b)}
+              <textarea id={`tp-line-${b.n}`} className="mono" {...typing} rows={Math.max(b.text.split('\n').length, value.split('\n').length)} style={b.parts && { minHeight: `calc(${b.parts.length} * 1.4em + 6px)` }} data-blank={b.n} data-empty={bad || undefined} data-wrong={wrong.includes(b.key) || undefined} data-slip={slipped(b) || undefined} aria-invalid={bad || undefined} data-typo={typoOf(b).length ? '' : undefined} aria-describedby={typoOf(b).length ? `tp-typo-${b.n}` : undefined} value={value} placeholder={shadow(b)}
                 onChange={(e) => { setTyped(b.key); set(b.key, e.target.value) }} onBlur={() => leave(b.key)} onKeyDown={(e) => keys(e, b.n, !!b.parts)} />
               <div className="tp-blank-hints" data-testid={`hints-${b.n}`}>
                 {typoNote(b)}
@@ -237,6 +287,8 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
   return (
     <>
     <div className="tp-desk-main" ref={box} data-testid="level-board">
+      {outline}
+      {slipList}
       <div className="tp-code mono" role="group" aria-label="The code with blanks">
         {code.map((l, at) => {
           const parts = given(at)

@@ -234,3 +234,11 @@ describe('commands over several lines on Lines (continues)', () => {
     for (const n of [1, 99, 4, 11]) expect(continuationProblems(step, { ...lesson, continues: [n] }), `line ${n}`).toHaveLength(1)
   })
 })
+
+describe('an equality written either way round is not a difference', () => {
+  const blank = { key: '1:a', n: 1, text: 'k.kayak_id = i.kayak_id' } as Parameters<typeof differing>[0][number]
+  it('on Tiles and Type', () => {
+    for (const got of ['i.kayak_id = k.kayak_id', 'I.KAYAK_ID=K.KAYAK_ID']) expect(differing([blank], { '1:a': got }), got).toEqual([])
+    expect(differing([blank], { '1:a': 'i.kayak_id = k.customer_id' })).toHaveLength(1)
+  })
+})

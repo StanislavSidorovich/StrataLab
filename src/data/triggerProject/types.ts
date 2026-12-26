@@ -155,6 +155,8 @@ export interface TheoryPoint {
   text: string
   code?: string
   table?: { columns: string[]; rows: string[][] }
+  /** a part of the skeleton of the trigger: also in "Outline", beside the code on Type, Lines and Blank */
+  outline?: boolean
 }
 
 /** A part of the step's own solution: lines `from` to `to` (from 1), the question they answer and why the part is needed. */

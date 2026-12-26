@@ -116,6 +116,7 @@ function thirdPartyLicenses(packages: Map<string, string>): string {
       ? [{ name: 'Python packages for Python tabs (pyodide/*.whl)', license: 'BSD-3-Clause, MIT, matplotlib License and others: see below', url: 'https://github.com/pyodide/pyodide', texts: [readFileSync(join(pyDir, 'python-packages-NOTICE.txt'), 'utf8')] }]
       : []),
     { name: 'MiniSom (in Python: from minisom import MiniSom)', version: '2.3.6', license: 'MIT', url: 'https://github.com/JustGlowing/minisom', texts: [legal('minisom.txt')] },
+    { name: 'Code colours of the trigger project: VS Code, GitHub Dimmed, Nord', license: 'MIT', url: 'https://github.com/microsoft/vscode', texts: [legal('code-themes.txt')] },
     { name: 'Sample datasets (datasets/)', license: 'MIT, BSD-2-Clause, CC BY 4.0, CC BY-NC-SA 4.0: see below', texts: [readFileSync('public/datasets/NOTICE.md', 'utf8')] },
   )
   return licensesText(
