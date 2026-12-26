@@ -43,7 +43,7 @@ test('a read step, then the five levels of one trigger, a reload, the export', a
   await expect(page.getByTestId('project-export-open')).toContainText('0 of 2 rules')
   await expect(page.getByTestId('project-export')).toBeDisabled()
   await expect(page.getByTestId('export-left')).toContainText('step 2 trg_loans_insert, step 3 docks_rules')
-  await page.getByRole('link', { name: 'Next: A broken bike stays' }).click()
+  await page.getByRole('link', { name: 'Start rule 1: A broken bike stays' }).click()
 
   // ---- See: reading; the export takes it and the page says whose code it is ----
   await expect(page.getByTestId('level-see')).toHaveAttribute('aria-pressed', 'true')

@@ -152,8 +152,8 @@ test('example, Guess first, hints and the solution, marked in the file', async (
   await page.getByTestId('project-steps').locator('a').nth(3).click()
   await expect(page.getByTestId('project-page')).toHaveAttribute('data-step', 'voucher')
   await page.goto('/#project=kayaks&step=nothing')
-  // without a known step the page opens where the student left off: the first step that is not done, the tables
-  await expect(page.getByTestId('project-page')).toHaveAttribute('data-step', 'tables')
+  // without a known step the page opens where the student left off: the rule they were on
+  await expect(page.getByTestId('project-page')).toHaveAttribute('data-step', 'voucher')
   done()
 })
 
@@ -175,7 +175,7 @@ test('all eight steps: the typical mistake fails, the solution passes, progress 
       await page.screenshot({ path: `${OUT}/read-${step.id}-${width}.png` })
     }
     await page.setViewportSize({ width: 1366, height: 900 })
-    await page.getByTestId('project-quiz').getByRole('link', { name: /^Next:/ }).click()
+    await page.getByTestId('next-step').click()
   }
   for (const [i, step] of RULES.entries()) {
     const lesson = KAYAK_LESSONS[step.id]!
