@@ -99,7 +99,8 @@ function noteOf(step: ProjectStep, r: TimeRow): string {
 function Hours({ scale }: { scale: Scale }) {
   return (
     <div className="tp-tl-hours" aria-hidden="true">
-      {scale.hours.map((h) => <span key={h} style={{ left: `${percent(scale, h)}%` }}>{clock(h).replace(/^0/, '')}</span>)}
+      {/* a narrow box shows only every so many of them (data-major), so that a long scale does not print over itself */}
+      {scale.hours.map((h, i) => <span key={h} data-major={i % Math.ceil(scale.hours.length / 8) === 0 || undefined} style={{ left: `${percent(scale, h)}%` }}>{clock(h).replace(/^0/, '')}</span>)}
     </div>
   )
 }
@@ -189,7 +190,7 @@ function clockIn(rows: readonly TimeRow[]) {
 }
 
 /** One line per row: its number, status, planned, started, ended, and the moments of other tables. `refs`: only these rows. */
-export function DayTable({ step, day, refs }: { step: ProjectStep; day: Day; refs?: readonly string[] }) {
+export function DayTable({ step, day, refs, sizer }: { step: ProjectStep; day: Day; refs?: readonly string[]; /** only holds its place: not seen, not found */ sizer?: boolean }) {
   const focus = useDataPanel((s) => s.focus)
   const config = step.timeline!
   const say = sayFor(step)
@@ -205,7 +206,7 @@ export function DayTable({ step, day, refs }: { step: ProjectStep; day: Day; ref
   const ended = (r: TimeRow) => (r.end !== null ? time(r.end) : missingEnd(r, config.open) === 'going' ? say.going : none)
   return (
     <div className="tp-daybox">
-      <table className="tp-day" data-testid="day-table">
+      <table className="tp-day" data-testid={sizer ? undefined : 'day-table'}>
         <thead>
           <tr>
             <th>{config.name}</th>
@@ -219,7 +220,7 @@ export function DayTable({ step, day, refs }: { step: ProjectStep; day: Day; ref
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.ref} data-ref={r.ref} data-focus={(!refs && focus.includes(r.ref)) || undefined}>
+            <tr key={r.ref} data-ref={sizer ? undefined : r.ref} data-focus={(!refs && focus.includes(r.ref)) || undefined}>
               <th scope="row" data-label={config.name}>{r.ref}</th>
               {grouped && <td data-label={config.groupName ?? ''}>{r.group}</td>}
               {config.status && <td data-label={say.status}>{r.status ?? none}</td>}

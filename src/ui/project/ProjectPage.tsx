@@ -1,7 +1,7 @@
 // A trigger project, one step per screen: on the left what to read (rule, tables, example, Guess first), on the right what to do (the
 // cases, the editor, Check, why it matters). The cases are the task: they are there before the first line of code, and Check fills
 // them in. Data: src/data/triggerProject/; rules: src/core/triggerProject.ts; running: src/db/projectRun.ts.
-import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { sql } from '@codemirror/lang-sql'
 import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X, TriangleAlert, WrapText } from 'lucide-react'
@@ -40,7 +40,8 @@ import { cursorLine, draftOverlay } from './draftOverlay'
 import { sqlNodes, SqlPre } from './Sql'
 import { Recipes } from './Recipes'
 import { Defence, Questions, ReadCard } from './ReadStep'
-import { BlockHead, Fold, Plan, StageMap, StageTag } from './Stages'
+import { BlockHead, Fold, Plan, StageHead, StageMap, StageTag } from './Stages'
+import { scrollToStage, useStageScroll } from './stageScroll'
 import { stopProject, warmProject, withProjectDb } from './projectEngine'
 import { forgetProjectFile, openProjectFile, useProjectFile } from './projectFileStore'
 import { closeTriggerProject } from './projectOpen'
@@ -485,14 +486,17 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   /** after the page is drawn: a folded stage has no place to scroll to */
   const show = (selector: string) => requestAnimationFrame(() => {
     const at = root.current?.querySelector<HTMLElement>(selector)
-    at?.scrollIntoView({ block: 'start' })
+    if (at) scrollToStage(at)
     at?.focus({ preventScroll: true })
   })
   const go = (n: number) => {
     setStage(n)
     if (folded(n)) toggle(n)
-    show(n <= 4 ? `[data-fold="${n}"] .tp-fold-line` : `[data-stage="${n}"][data-main], [data-stage="${n}"]`)
+    // the export card stands under the grid
+    if (n === 7) { const file = document.querySelector<HTMLElement>('[data-testid="project-file"]'); return void (file && scrollToStage(file)) }
+    show(n <= 4 ? `[data-fold="${n}"]` : `[data-stage="${n}"][data-main], [data-stage="${n}"]`)
   }
+  useStageScroll(root, setStage)
   /** the line of stage 3: with a failed case, it leads to the first */
   const cases = () => {
     const first = folded(3) ? verdict?.failed[0] : undefined
@@ -513,34 +517,37 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
     <div className="tp-grid" ref={root} onPointerDownCapture={follow} onFocusCapture={follow}>
       <Work step={step} lesson={lesson} day={day} onCheck={() => setStage(6)} onVerdict={setVerdict}
         before={
-          <section className="mk-card tp-rulecard" data-stage={1} tabIndex={-1}>
-            <Fold n={1} folded={folded(1)} onToggle={() => toggle(1)} summary={<span lang={langOf(lesson.brief?.task ?? step.rule)}>{plainText(lesson.brief?.task ?? step.rule)}</span>}>
-              <h3 className="mk-h3">Rule</h3>
-              <div className="tp-rule1">
-                <blockquote className="tp-rule" data-testid="project-rule"><Words text={step.rule} /></blockquote>
-                {lesson.brief ? <Brief brief={lesson.brief} /> : lesson.simple && <p data-testid="project-simple"><b>In simple words.</b> <Words text={lesson.simple} /></p>}
+          <>
+            <Fold n={1} className="tp-rulecard" folded={folded(1)} onToggle={() => toggle(1)} summary={<span lang={langOf(lesson.brief?.task ?? step.rule)}>{plainText(lesson.brief?.task ?? step.rule)}</span>}>
+              <div>
+                <h3 className="mk-h3">Rule</h3>
+                <div className="tp-rule1">
+                  <blockquote className="tp-rule" data-testid="project-rule"><Words text={step.rule} /></blockquote>
+                  {lesson.brief ? <Brief brief={lesson.brief} /> : lesson.simple && <p data-testid="project-simple"><b>In simple words.</b> <Words text={lesson.simple} /></p>}
+                </div>
               </div>
             </Fold>
-            <div className="tp-place" data-stage={2} tabIndex={-1}>
-              <Fold n={2} folded={folded(2)} onToggle={() => toggle(2)} summary={tableNames.join(', ')}>
-                {day ? (
-                  <div className="tp-place2" data-view={view}>
-                    <div><Tables step={step} wide /></div>
-                    <div><ViewSwitch step={step} /><DayView step={step} day={day} /></div>
-                  </div>
-                ) : <Tables step={step} wide />}
-              </Fold>
-            </div>
-          </section>
+            <Fold n={2} className="tp-place" folded={folded(2)} onToggle={() => toggle(2)} summary={tableNames.join(', ')}>
+              <Tables step={step} wide rows={day && {
+                view, count: day.rows?.length ?? 0, node: <><ViewSwitch step={step} /><div className="tp-place-fill">
+                  {view === 'table' || !day.rows ? <DayView step={step} day={day} /> : <>
+                    {/* the unseen table keeps the place: the time line lies over it and scrolls, so nothing around moves */}
+                    <div className="tp-sizer" aria-hidden="true"><DayTable step={step} day={day} sizer /></div>
+                    <div className="tp-over" tabIndex={0} role="group" aria-label="Time line of the rows"><DayView step={step} day={day} /></div>
+                  </>}
+                </div></>,
+              }} />
+            </Fold>
+          </>
         }
         cases={(card) => (
-          <Fold n={3} stage folded={folded(3)} onToggle={cases} summary={verdict?.failed.length ? <b className="tp-fold-bad">{verdict.passed} of {verdict.of} pass, failed: {verdict.failed.join(', ')}</b> : `${step.cases.length} case${step.cases.length === 1 ? '' : 's'}, guess first`}>
+          <Fold n={3} folded={folded(3)} onToggle={cases} summary={verdict?.failed.length ? <b className="tp-fold-bad">{verdict.passed} of {verdict.of} pass, failed: {verdict.failed.join(', ')}</b> : `${step.cases.length} case${step.cases.length === 1 ? '' : 's'}, guess first`}>
             {card}
             <Guess step={step} lesson={lesson} day={day} />
           </Fold>
         )}
         after={
-          <Fold n={4} stage folded={folded(4)} onToggle={() => toggle(4)} summary={learn}>
+          <Fold n={4} folded={folded(4)} onToggle={() => toggle(4)} summary={learn}>
             {!!lesson.theory?.length && (
               <section className="mk-card tp-theory" data-testid="project-theory" data-stage={4} tabIndex={-1}>
                 <h3 className="mk-h3">Theory</h3>
@@ -549,6 +556,7 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
             )}
             {!lesson.story && <Example lesson={lesson} />}
             <Quiz step={step} lesson={lesson} />
+            <div className="tp-continue"><button type="button" className="mk-btn primary" onClick={() => go(5)} data-testid="continue-write">Continue: write it</button></div>
           </Fold>
         } />
     </div>
@@ -590,9 +598,11 @@ function Quiz({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
 }
 
 /** From this width of its own box the list of a rule stands in two columns. */
-const TWO_COLUMNS_FROM = 760
+const TWO_COLUMNS_FROM = 620
 
-function Tables({ step, shown, wide }: { step: ProjectStep; /** the rows are read without a press */ shown?: boolean; /** two columns where there is room */ wide?: boolean }) {
+function Tables({ step, shown, wide, rows }: { step: ProjectStep; /** the rows are read without a press */ shown?: boolean; /** two columns where there is room */ wide?: boolean
+  /** the rows of the day: on a wide screen they stand beside the descriptions, their lines taller to reach about the same height */
+  rows?: { view: 'table' | 'timeline'; count: number; node: ReactNode } | null }) {
   const { project } = useOpen()
   const mine = project.tables.filter((t) => step.tables.includes(t.name))
   const parts = useMemo(() => splitSetup(project.setup), [project.setup])
@@ -612,15 +622,17 @@ function Tables({ step, shown, wide }: { step: ProjectStep; /** the rows are rea
     // about how many lines each one takes
     ? twoColumns(mine.map((t) => 2 + aboutOf(t).split('\n').reduce((n, l) => n + Math.ceil(l.length / 75 || 1), 0) + Math.ceil(t.columns.length / 75)))
     : [all]
-  return (
+  const list = (
+    <div ref={box} className="tp-tables-box" data-columns={columns.length}>
+      {columns.map((c, n) => (
+        <dl key={n} className="tp-tables">
+          {c.map((i) => <div key={mine[i].name}><dt className="mono">{mine[i].name}</dt><dd><About text={aboutOf(mine[i])} /><div className="tp-cols"><span className="tp-cols-h">Columns</span> <span className="mono mk-muted">{mine[i].columns}</span></div></dd></div>)}
+        </dl>
+      ))}
+    </div>
+  )
+  const more = (
     <>
-      <div ref={box} className="tp-tables-box" data-columns={columns.length}>
-        {columns.map((c, n) => (
-          <dl key={n} className="tp-tables">
-            {c.map((i) => <div key={mine[i].name}><dt className="mono">{mine[i].name}</dt><dd><About text={aboutOf(mine[i])} /><div className="tp-cols"><span className="tp-cols-h">Columns</span> <span className="mono mk-muted">{mine[i].columns}</span></div></dd></div>)}
-          </dl>
-        ))}
-      </div>
       <TableRows names={mine.map((t) => t.name)} show={step.show} shownAtOnce={shown} />
       <details className="mk-ref tp-sqlwin">
         <summary>All {parts.count} tables and their rows (SQL)</summary>
@@ -631,6 +643,16 @@ function Tables({ step, shown, wide }: { step: ProjectStep; /** the rows are rea
         </div>
       </details>
     </>
+  )
+  if (!rows) return <>{list}{more}</>
+  // one box whatever the width: the list of tables stays where it is, and the columns are only a matter of CSS
+  return (
+    <div className="tp-place2box">
+      <div className="tp-place2" data-view={rows.view} style={{ '--tp-rows': rows.count } as CSSProperties}>
+        <div>{list}</div>
+        <div className="tp-place-rows">{rows.node}<div>{more}</div></div>
+      </div>
+    </div>
   )
 }
 
@@ -1114,8 +1136,8 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
     </div>
       <section className="mk-card tp-codecard" ref={root} aria-label="Your trigger" data-stage={5} data-checked={checked.status === 'done' || checked.status === 'problem' || undefined} tabIndex={-1}>
         <div className="tp-code-head">
-          <StageTag n={5} />
-          <h3 className="mk-h3">Your {step.script ? 'script' : 'trigger'}</h3>
+          <StageHead n={5} />
+          <h3 className="mk-h3 tp-sr">Your {step.script ? 'script' : 'trigger'}</h3>
           {levelled && <LevelSwitch levels={levels} level={level} done={(l) => !!mine?.levels?.[l]?.done || (l === 'blank' && mine?.passed?.from === 'own' && !mine.passed.level)} disabled={running} onPick={pickLevel} />}
         </div>
         <div className="tp-desk" data-desk={level}>
@@ -1183,7 +1205,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
         )}
         <div className="tp-desk-foot">
         <div className="tp-stage6" ref={result} data-testid="project-stage6" data-stage={6} data-main="" tabIndex={-1}>
-        <StageTag n={6} />
+        <div className="tp-band"><StageHead n={6} /></div>
         {(checked.status === 'idle' || running) && (
           <p className="mk-muted tp-lead" data-testid="check-waiting">{running ? 'Running the cases…' : `${mine?.passed && stepDone(step, mine) ? 'This step has passed. ' : ''}The result appears here: press Check, next to the code, or Ctrl+Enter.`}</p>
         )}
@@ -1317,7 +1339,7 @@ function YourFile() {
   const none = left.length === steps.filter((s) => !s.read).length
   return (
     <section className="mk-card" data-testid="project-file" data-stage={7} tabIndex={-1}>
-      <StageTag n={7} />
+      <div className="tp-band"><StageHead n={7} /></div>
       <h3 className="mk-h3">Your file</h3>
       {sections.length === 0 ? (
         <p className="mk-muted">When all cases pass, your trigger goes into one .sql file, which grows from step to step.</p>

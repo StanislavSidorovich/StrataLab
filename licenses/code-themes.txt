@@ -1,8 +1,10 @@
-Code colour themes of the trigger project page ("Code: VS Code Dark, GitHub Dimmed, Nord"). The colours follow these palettes,
-some shades made lighter for contrast. All three are under the MIT License.
+Code colour themes of the trigger project page ("Code: GitHub Light, VS Code Dark, One Dark Pro, Dracula, GitHub Dimmed, Nord"). The colours follow these palettes,
+some shades made lighter or darker for contrast. All are under the MIT License.
 
 VS Code Dark (Dark Modern)  https://github.com/microsoft/vscode           Copyright (c) 2015 - present Microsoft Corporation
-GitHub Dimmed               https://github.com/primer/github-vscode-theme Copyright (c) 2020 Primer
+GitHub Light, GitHub Dimmed https://github.com/primer/github-vscode-theme Copyright (c) 2020 Primer
+One Dark Pro                https://github.com/Binaryify/OneDark-Pro      Copyright (c) 2013-2021 Binaryify
+Dracula                     https://github.com/dracula/visual-studio-code Copyright (c) 2016 Dracula Theme
 Nord                        https://github.com/nordtheme/nord             Copyright (c) 2016-present Sven Greb <development@svengreb.de>
 
 MIT License

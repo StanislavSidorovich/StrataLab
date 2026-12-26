@@ -32,12 +32,7 @@
 .tp-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 .tp-work { display: grid; gap: 12px; min-width: 0; }
 .tp-grid .mk-card { min-width: 0; }
-.tp-grid .tp-rulecard { display: grid; gap: 12px 24px; align-items: start; }
-.tp-rulecard > * { min-width: 0; }
-.tp-rulecard .tp-place { margin-top: 0; padding-top: 0; border-top: 0; }
-/* one under the other: the tables, their rows and the SQL take the whole width of the card */
-.tp-grid .tp-rulecard { grid-template-columns: minmax(0, 1fr); }
-.tp-rulecard > :first-child p { max-width: 75rem; }
+.tp-rulecard p { max-width: 75rem; }
 /* theory: lines that read; a long one in two columns on a wide window, a point never torn between them */
 .tp-theorybox { container-type: inline-size; }
 .tp-theorytext .tp-entry > p, .tp-theorytext .tp-point > p { max-width: 75ch; }
@@ -342,7 +337,6 @@
 .tp-map-all { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; max-width: 60rem; }
 .tp-map-all li { display: flex; gap: 9px; }
 .tp-stage-tag { display: block; margin-bottom: 2px; font-size: 12px; color: var(--muted); }
-.tp-place { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
 .tp-grid [data-stage]:focus:not(button) { outline: none; }
 .tp-grid .tp-fold-line { scroll-margin-top: 110px; }
 .tp-block { margin: 8px 0 3px; padding: 4px 10px; border-left: 3px solid var(--accent); background: var(--accent-soft); font-family: var(--q-font-sans); font-size: 13px; line-height: 1.4; user-select: none; }
@@ -358,23 +352,33 @@
 }
 
 /* ---- stages 1 to 4 fold to a line each ---- */
-.tp-fold { min-width: 0; }
-.tp-fold-line { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 2px 4px; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-.tp-fold-line:hover { background: var(--panel-2); }
-.tp-fold-line svg { flex: none; }
-.tp-fold-line .tp-stage-tag { flex: none; margin: 0; }
-.tp-fold-say { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.tp-fold:not([data-folded]) > .tp-fold-line .tp-fold-say { visibility: hidden; }
+.tp-fold { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+/* the head of a stage: a band with the number, the name and what one does here */
+.tp-stage-head { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-width: 0; }
+.tp-root .tp-stage-head .tp-stage-tag { display: inline-flex; flex: none; align-items: center; gap: 10px; margin: 0; color: var(--text); white-space: nowrap; }
+.tp-stage-num { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-size: 18px; font-weight: 700; }
+.tp-stage-name { font-size: 18px; font-weight: 700; }
+.tp-fold-line { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 10px; border: 0; border-radius: 11px 11px 0 0; background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); color: var(--text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.tp-fold[data-folded] > .tp-fold-line { border-radius: 11px; }
+.tp-fold-line:hover .tp-stage-name { text-decoration: underline; text-underline-offset: 3px; }
+.tp-fold-line > svg { flex: none; }
+.tp-fold-say { flex: 1 1 12rem; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tp-fold-bad { color: var(--danger); }
-/* a folded line of its own is as small as a card can be */
-.tp-fold[data-folded][data-stage] { padding: 2px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-.tp-fold:not([data-folded]) > .tp-fold-body { display: grid; gap: 12px; }
-.tp-rulecard .tp-fold-body { gap: 0; display: block !important; }
-.tp-rulecard .tp-fold-body[hidden] { display: none !important; }
-/* with a half folded the two halves stand one under the other */
-.tp-grid .tp-rulecard:has([data-folded]) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-.tp-grid .tp-rulecard:has([data-folded]) .tp-place { margin-top: 0; }
-.tp-grid .tp-rulecard:has([data-fold='1'][data-folded]):has([data-fold='2'][data-folded]) { padding-block: 2px; }
+.tp-fold-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 10px 14px 12px; }
+.tp-fold-body[hidden] { display: none; }
+/* one stage is one card: what stands inside it is only parted by lines */
+.tp-grid .tp-fold-body > .mk-card { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
+.tp-grid .tp-fold-body > * + .mk-card { padding-top: 12px; border-top: 1px solid var(--line); }
+.tp-continue { display: flex; justify-content: flex-end; }
+.tp-stage6 > .tp-band { flex-basis: 100%; }
+.tp-band { display: flex; align-items: center; min-height: 44px; margin: 0 0 8px; padding: 5px 10px; border-radius: 8px; background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); font-size: 13.5px; }
+/* stage 5: the row of levels is its head, so the code loses no height */
+.tp-code-head { border-radius: 8px; }
+.tp-root .tp-code-head .tp-stage-head { flex: 0 1 auto; flex-wrap: nowrap; }
+.tp-code-head .tp-stage-num { width: 28px; height: 28px; font-size: 16px; }
+@media (max-width: 1000px) { .tp-codecard .tp-code-head > .tp-stage-head { display: flex; flex-wrap: wrap; margin-bottom: 8px; padding: 6px 10px; border-radius: 8px; background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); } .tp-root .tp-code-head .tp-stage-head { flex-wrap: wrap; } }
+@media (min-width: 1001px) { .tp-root .tp-code-head { padding-left: 8px; background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--panel); box-shadow: inset 4px 0 0 var(--accent); } }
+@media (min-width: 1001px) and (max-width: 1700px) { .tp-root .tp-code-head .tp-fold-say { display: none; } }
 .tp-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 0 0 8px; }
 .tp-root .tp-tools .mk-btn { min-height: 30px; padding-block: 3px; }
 .tp-tools .tp-defend-link { margin: 0 0 0 auto; }
@@ -384,12 +388,18 @@
   --c-kw: #0000ff; --c-type: #0000ff; --c-fn: #a000a0; --c-str: #c00000; --c-num: #7a4b00; --c-com: #007000; --c-br0: #0431fa; --c-br1: #2b6a2e; --c-br2: #7b3814; }
 .tp-root[data-code='dark'] { --c-bg: #1e1e1e; --c-text: #d4d4d4; --c-muted: #a6a6a6; --c-line: #454545; --c-accent: #4fc1ff; --c-accent-ink: #08263a; --c-accent-soft: #1f2f3d; --c-danger: #f48771; --c-danger-soft: #3f2523; --c-select: #264f78;
   --c-kw: #569cd6; --c-type: #4ec9b0; --c-fn: #dcdcaa; --c-str: #ce9178; --c-num: #b5cea8; --c-com: #74a65f; --c-br0: #ffd700; --c-br1: #e08ae0; --c-br2: #4fb8ff; }
-.tp-root[data-code='grey'] { --c-bg: #e4e6e9; --c-text: #1f2328; --c-muted: #4a4f55; --c-line: #b8bdc4; --c-accent: #074f94; --c-accent-ink: #ffffff; --c-accent-soft: #d5e2f1; --c-danger: #9c1c15; --c-danger-soft: #f3d9d7; --c-select: #b4cfee;
+.tp-root[data-code='grey'] { --c-bg: #eff1f3; --c-text: #1f2328; --c-muted: #4a4f55; --c-line: #c6cbd2; --c-accent: #074f94; --c-accent-ink: #ffffff; --c-accent-soft: #dfeaf7; --c-danger: #9c1c15; --c-danger-soft: #f8e1df; --c-select: #bcd6f5;
   --c-kw: #0a3fb8; --c-type: #0a3fb8; --c-fn: #7d007d; --c-str: #9c0000; --c-num: #6b4100; --c-com: #0b5c0b; --c-br0: #0a3fb8; --c-br1: #1f5c22; --c-br2: #6e3000; }
 /* the colours of SQL Server Management Studio, the red, pink and teal a shade darker to be readable */
 .tp-root[data-code='ssms'] { --c-bg: #ffffff; --c-text: #000000; --c-muted: #237893; --c-line: #cccccc; --c-accent: #0a5fb4; --c-accent-ink: #ffffff; --c-accent-soft: #eaf2fc; --c-danger: #b3261e; --c-danger-soft: #fdecea; --c-select: #add6ff;
   --c-kw: #0000ff; --c-type: #0000ff; --c-fn: #c400c4; --c-str: #d60000; --c-num: #000000; --c-com: #008000; --c-br0: #0431fa; --c-br1: #2b6a2e; --c-br2: #7b3814; }
-/* MIT palettes (licenses/code-themes.txt), some shades lighter for contrast */
+/* MIT palettes (licenses/code-themes.txt), some shades lighter or darker for contrast */
+.tp-root[data-code='github'] { --c-bg: #ffffff; --c-text: #1f2328; --c-muted: #59636e; --c-line: #d1d9e0; --c-accent: #0969da; --c-accent-ink: #ffffff; --c-accent-soft: #ddf4ff; --c-danger: #a40e26; --c-danger-soft: #ffebe9; --c-select: #b6e3ff;
+  --c-kw: #cf222e; --c-type: #953800; --c-fn: #8250df; --c-str: #0a3069; --c-num: #0550ae; --c-com: #59636e; --c-br0: #0550ae; --c-br1: #116329; --c-br2: #953800; }
+.tp-root[data-code='onedark'] { --c-bg: #282c34; --c-text: #abb2bf; --c-muted: #9da5b4; --c-line: #4b5263; --c-accent: #61afef; --c-accent-ink: #14202e; --c-accent-soft: #2c3848; --c-danger: #f4949c; --c-danger-soft: #3f2f36; --c-select: #3e4a63;
+  --c-kw: #d087e4; --c-type: #e5c07b; --c-fn: #61afef; --c-str: #98c379; --c-num: #d19a66; --c-com: #98a0ad; --c-br0: #d19a66; --c-br1: #d087e4; --c-br2: #56b6c2; }
+.tp-root[data-code='dracula'] { --c-bg: #282a36; --c-text: #f8f8f2; --c-muted: #b4b7cc; --c-line: #4b4e66; --c-accent: #bd93f9; --c-accent-ink: #1e1f29; --c-accent-soft: #3a3c50; --c-danger: #ff9a9a; --c-danger-soft: #49303b; --c-select: #44475a;
+  --c-kw: #ff79c6; --c-type: #8be9fd; --c-fn: #50fa7b; --c-str: #f1fa8c; --c-num: #bd93f9; --c-com: #9aa7d1; --c-br0: #f1fa8c; --c-br1: #ff79c6; --c-br2: #8be9fd; }
 .tp-root[data-code='vscode'] { --c-bg: #1f1f1f; --c-text: #cccccc; --c-muted: #9d9d9d; --c-line: #3c3c3c; --c-accent: #4daafc; --c-accent-ink: #08213a; --c-accent-soft: #1d3247; --c-danger: #ff8a80; --c-danger-soft: #3c2222; --c-select: #264f78;
   --c-kw: #569cd6; --c-type: #4ec9b0; --c-fn: #dcdcaa; --c-str: #ce9178; --c-num: #b5cea8; --c-com: #74a65f; --c-br0: #ffd700; --c-br1: #e08ae0; --c-br2: #4fb8ff; }
 .tp-root[data-code='dimmed'] { --c-bg: #22272e; --c-text: #adbac7; --c-muted: #909dab; --c-line: #444c56; --c-accent: #6cb6ff; --c-accent-ink: #0d2238; --c-accent-soft: #273547; --c-danger: #ff938a; --c-danger-soft: #3d2a2c; --c-select: #2e4c77;
@@ -587,8 +597,28 @@
 
 /* stage 2: what the tables are, over the whole card; the rows of the day under them */
 .tp-place { container-type: inline-size; }
-.tp-place2 { display: grid; grid-template-columns: minmax(0, 1fr); }
+.tp-place2box { container-type: inline-size; }
+.tp-place2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 16px; }
 .tp-place2 > * { min-width: 0; }
+.tp-place-fill { position: relative; }
+.tp-sizer { visibility: hidden; height: 100%; }
+.tp-over { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; }
+/* wide: the descriptions on the left, the rows on the right, their lines taller (up to 2.5rem) to come to about the same height */
+@container (min-width: 1000px) {
+  .tp-place2 { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); }
+  .tp-place-rows { display: flex; flex-direction: column; padding-top: 8px; }
+  .tp-place-rows > .tp-view { align-self: flex-start; }
+  /* stays a table in the narrower column: the box no longer counts as a container of its own */
+  .tp-place-rows .tp-daybox { container-type: normal; }
+  .tp-place-rows .tp-tl-hours span:not([data-major]) { display: none; }
+  .tp-place-rows .tp-day th, .tp-place-rows .tp-day td { padding-inline: 5px; overflow-wrap: normal; }
+  .tp-place-rows .tp-day { font-size: 12.5px; }
+  /* the box of the rows is as high as the table in it; the time line takes the same box */
+  .tp-place-fill { flex: 1 1 auto; height: 0; min-height: fit-content; max-height: calc((var(--tp-rows) + 1) * 2.5rem); }
+  .tp-place-fill .tp-daybox, .tp-place-fill .tp-sizer { height: 100%; }
+  .tp-place-fill .tp-daybox { overflow-x: auto; }
+  .tp-place-fill .tp-day { height: calc(100% - 8px); }
+}
 .tp-place2 .tp-day { max-width: none; }
 .tp-place .tp-tables dd { max-width: none; }
 .tp-place .tp-tables dd > p, .tp-place .tp-about { max-width: 75ch; }
@@ -640,7 +670,7 @@
 @container (max-width: 34rem) {
   .tp-tl-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .tp-tl-top > span:first-child { display: none; }
-  .tp-tl-hours span:nth-child(even) { display: none; }
+  .tp-tl-hours span:not([data-major]) { display: none; }
 }
 .tp-tl-guess { margin: 0 0 2px 21px; }
 /* the options of Guess first have their time lines: one column, the width of the card */
@@ -699,7 +729,7 @@
   .tp-root:has([data-desk='tiles']) .tp-panel { width: min(var(--tp-panel-w, 480px), 30vw); }
   /* less room: the map keeps the name of the current stage only, the levels keep all five in sight */
   .tp-root:has(.tp-panel):has([data-desk='tiles']) .tp-map-row li:not([aria-current]) .tp-map-t { display: none; }
-  .tp-root:has(.tp-panel):has([data-desk='tiles']) .tp-code-head :is(.tp-stage-tag, .mk-h3, .tp-levels-h, .tp-level-what, .tp-dots) { display: none; }
+  .tp-root:has(.tp-panel):has([data-desk='tiles']) .tp-code-head :is(.tp-stage-name, .tp-fold-say, .mk-h3, .tp-levels-h, .tp-level-what, .tp-dots) { display: none; }
 }
 @media (max-width: 767px) {
   .tp-panel { top: auto; left: 0; width: 100%; height: 50vh; border-left: 0; border-top: 2px solid var(--accent); box-shadow: 0 -6px 18px rgb(0 0 0 / 25%); }
@@ -728,5 +758,5 @@
 
 /* the narrowest window with the code's head on one line: without the stage's name it is not wider than its card */
 @media (min-width: 1001px) and (max-width: 1099px) {
-  .tp-root .tp-code-head .tp-stage-tag { display: none; }
+  .tp-root .tp-code-head .tp-stage-name { display: none; }
 }

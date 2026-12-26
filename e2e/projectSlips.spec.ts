@@ -80,7 +80,7 @@ test('the tables of a rule stand in two columns over the whole card, in one on a
   await toStep(page)
   const box = page.locator('.tp-tables-box').first()
   const look = () => box.evaluate((el) => {
-    const card = el.closest('.tp-rulecard')!.getBoundingClientRect()
+    const card = el.closest('.tp-place')!.getBoundingClientRect()
     const lists = [...el.children].map((c) => c.getBoundingClientRect())
     return {
       columns: lists.length,

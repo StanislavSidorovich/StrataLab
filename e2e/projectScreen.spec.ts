@@ -4,6 +4,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { longLevels } from '../tests/helpers/longLevels'
 
 const open = async (page: Page) => {
+  // measured right after a press on the map: no glide on the way there
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/#project=file')
   await page.getByTestId('project-file-input').setInputFiles({ name: 'long.project.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(longLevels())) })
   await page.getByTestId('project-steps').getByRole('link', { name: /A broken bike stays/ }).click()

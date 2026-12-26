@@ -78,6 +78,33 @@ for (const [width, height, scheme] of [[1920, 950, 'light'], [375, 800, 'dark']]
     done()
   })
 
+test('the time line of stage 2 opens in the place of its table: same box, the descriptions and the page stay', async ({ page }) => {
+  const done = watchErrors(page)
+  await page.setViewportSize({ width: 1920, height: 950 })
+  await open(page, project())
+  const place = page.locator('.tp-place')
+  await expect(place.getByTestId('day-table').locator('tbody tr')).toHaveCount(21)
+  const look = () => page.evaluate(() => {
+    const box = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+    const [cards, fill, rows] = [box('.tp-place .tp-tables-box'), box('.tp-place-fill'), box('.tp-place-rows')]
+    return { cardsX: cards.x, cardsY: cards.y, cardsW: cards.width, beside: rows.x >= cards.right, fillW: fill.width, fillH: fill.height, stage2: box('.tp-place').height, top: document.querySelector('.tp-root')!.scrollTop }
+  })
+  const before = await look()
+  expect(before.beside).toBe(true)
+  await place.getByTestId('view-timeline').click()
+  const timeline = place.getByTestId('timeline')
+  await expect(timeline).toBeVisible()
+  const after = await look()
+  expect(after.beside).toBe(true)
+  expect([after.cardsX, after.cardsY, after.cardsW, after.fillW]).toEqual([before.cardsX, before.cardsY, before.cardsW, before.fillW])
+  expect(Math.abs(after.fillH - before.fillH)).toBeLessThan(2)
+  // the card of stage 2 keeps its height and the page its place; below, the cases draw their rows as time lines too
+  expect([after.stage2, after.top]).toEqual([before.stage2, before.top])
+  // what does not fit scrolls inside the box
+  expect(await place.locator('.tp-over').evaluate((e) => getComputedStyle(e).overflowY)).toBe('auto')
+  done()
+})
+
 test('the cases are one table: a press opens a case, a failed one opens by itself', async ({ page }) => {
   const done = watchErrors(page)
   await page.setViewportSize({ width: 1920, height: 950 })

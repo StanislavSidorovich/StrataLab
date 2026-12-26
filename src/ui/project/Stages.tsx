@@ -54,18 +54,25 @@ export function StageMap({ stage, open, onPick, extra }: { stage: number; open: 
 /** The stage a card belongs to, above its title. */
 export const StageTag = ({ n }: { n: number }) => <span className="tp-stage-tag">Stage {n}: {stageName(n)}</span>
 
+/** The head of a stage: a band with the number, the name and what one does here. */
+export const StageHead = ({ n, say }: { n: number; /** stands in place of the words of the stage */ say?: ReactNode }) => (
+  <span className="tp-stage-head">
+    <span className="tp-stage-tag"><span className="tp-stage-num"><span className="tp-sr">Stage </span>{n}<span className="tp-sr">: </span></span><span className="tp-stage-name">{stageName(n)}</span></span>
+    <span className="tp-fold-say">{say ?? STAGES[n - 1].does}</span>
+  </span>
+)
+
 /**
- * What is read before writing, one stage: the line on top folds it to that line and opens it again. What is folded stays on the
+ * What is read before writing, one card a stage: the head folds it to that line and opens it again. What is folded stays on the
  * page (hidden), so the ticks of Guess first and the rows shown survive.
  */
-export function Fold({ n, folded, summary, onToggle, children, stage }: { n: number; folded: boolean; summary: ReactNode; onToggle: () => void; children: ReactNode; /** the wrapper is the card of the stage */ stage?: boolean }) {
+export function Fold({ n, folded, summary, onToggle, children, className = '' }: { n: number; folded: boolean; summary: ReactNode; onToggle: () => void; children: ReactNode; className?: string }) {
   const id = useId()
   return (
-    <div className="tp-fold" data-fold={n} data-folded={folded || undefined} data-stage={stage ? n : undefined} tabIndex={stage ? -1 : undefined}>
+    <div className={`tp-fold ${className}`} data-fold={n} data-folded={folded || undefined} data-stage={n} tabIndex={-1}>
       <button type="button" className="tp-fold-line" aria-expanded={!folded} aria-controls={id} onClick={onToggle} data-testid={`fold-${n}`}>
-        {folded ? <ChevronRight size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
-        <StageTag n={n} />
-        <span className="tp-fold-say">{summary}</span>
+        {folded ? <ChevronRight size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+        <StageHead n={n} say={folded ? summary : undefined} />
       </button>
       <div className="tp-fold-body" id={id} hidden={folded}>{children}</div>
     </div>
