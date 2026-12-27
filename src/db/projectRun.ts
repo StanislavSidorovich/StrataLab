@@ -122,6 +122,7 @@ export class ProjectDb {
         }
       },
       stopped: () => this.io.stopped(),
+      loopRounds: true,
       inTransaction: () => this.inTransaction(),
       schemaChanged: () => {
         context = null
@@ -157,6 +158,14 @@ export class ProjectDb {
       const r = await this.run(sql)
       if (r.errors.length) throw new Error(r.errors.join('\n'))
     }
+  }
+
+  /** What `look` shows on fresh tables before the statement of a case: for "Run this case". */
+  async before(project: TriggerProject, triggers: readonly string[], c: ProjectCase): Promise<(string | number | null)[][]> {
+    await this.fresh(project.setup, triggers)
+    const look = await this.run(c.look)
+    if (look.errors.length) throw new Error(look.errors.map(errorText).join('\n'))
+    return look.table?.rows ?? []
   }
 
   /** One case on fresh tables. An error of the statement is part of the answer, never thrown. */

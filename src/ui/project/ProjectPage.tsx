@@ -44,6 +44,10 @@ import { useCodeTheme } from './codeTheme'
 import { DraftReview, NOTES_AT_ONCE, type Rungs } from './DraftReview'
 import { cursorLine, draftOverlay } from './draftOverlay'
 import { sqlNodes, SqlPre } from './Sql'
+import { Rows } from './Rows'
+import { CaseRun, type Ran } from './CaseRun'
+import { CopyButton } from './CopyButton'
+import { allCasesScript, caseScript } from '../../core/caseScript'
 import { Recipes } from './Recipes'
 import { Defence, Questions, ReadCard } from './ReadStep'
 import { BlockHead, Fold, Plan, StageHead, StageMap } from './Stages'
@@ -56,6 +60,8 @@ import { splitSetup } from '../../core/projectTimeline'
 import { twoColumns } from '../../core/tableColumns'
 import { CaseTable, DayTable, DayView, Strip, timelineRefs, useDay, useView, ViewSwitch, type Day } from './Timeline'
 import { DataButton, DataPanel } from './DataPanel'
+import { ProgressFiles } from './ProgressFiles'
+import { ConditionBuilder } from './ConditionBuilder'
 import { useDataPanel } from './panelStore'
 import { hintName, Pager, usePage } from './Pager'
 import { PROJECT_KEY, projectStore, type ProjectStore } from './projectStore'
@@ -365,24 +371,22 @@ function FileButton() {
   )
 }
 
-// ---- small tables ----
+/** "Run this case" and "Copy for SQL Server" of a case. */
+interface CaseTools {
+  ran: Record<string, Ran>
+  run: (c: ProjectCase) => void
+  staleRun: (id: string) => boolean
+  project: Open['project']
+}
 
-function Rows({ columns, rows, other, label }: { columns: string[]; rows: readonly (readonly (string | number | null)[])[]; /** rows to compare with: the ones not among them are marked */ other?: readonly (readonly (string | number | null)[])[]; label: string }) {
-  if (!rows.length) return <span className="tp-none">no rows</span>
-  const key = (r: readonly (string | number | null)[]) => r.map((v) => (v === null ? 'NULL' : String(v))).join('|')
-  const left = other?.map(key)
+function CaseActions({ c, tools }: { c: ProjectCase; tools: CaseTools }) {
+  const running = tools.ran[c.id]?.status === 'running'
   return (
-    <div className="mk-tablewrap tp-rows">
-      <table className="mk-table mono" aria-label={label}>
-        <thead><tr>{columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-        <tbody>
-          {rows.map((r, i) => {
-            const at = left ? left.indexOf(key(r)) : 0
-            if (left && at >= 0) left.splice(at, 1)
-            return <tr key={i} data-odd={at < 0 || undefined}>{r.map((v, j) => <td key={j} className={v === null ? 'mk-null' : undefined}>{v === null ? 'NULL' : v}</td>)}</tr>
-          })}
-        </tbody>
-      </table>
+    <div className="mk-row tp-case-actions">
+      <button type="button" className="mk-btn" onClick={() => tools.run(c)} disabled={running} data-testid={`run-case-${c.id}`}>
+        {running ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Play size={14} aria-hidden="true" />} Run this case
+      </button>
+      <CopyButton label="Copy for SQL Server" text={() => caseScript(tools.project, c)} testId={`copy-case-${c.id}`} />
     </div>
   )
 }
@@ -402,7 +406,7 @@ function caseParts(c: ProjectCase, r: CaseResult | undefined) {
 
 /** A case. Before Check and after it passes: what it tries and what is expected, what came out folded away. After it fails: a
  *  whole row, Expected beside Got, with the errors and the triggers that fired. */
-function CaseRow({ c, r, stale }: { c: ProjectCase; r?: CaseResult; stale: boolean }) {
+function CaseRow({ c, r, stale, tools }: { c: ProjectCase; r?: CaseResult; stale: boolean; tools?: CaseTools }) {
   const { failed, errors, got, expected } = caseParts(c, r)
   return (
     <li className="tp-case" data-testid={`case-${c.id}`} data-result={r ? (r.ok ? 'pass' : 'fail') : undefined} data-stale={stale || undefined}>
@@ -426,12 +430,14 @@ function CaseRow({ c, r, stale }: { c: ProjectCase; r?: CaseResult; stale: boole
         )}
       </div>
       {failed && r?.trace && <div className="tp-trace"><TriggerTrace trace={r.trace} /></div>}
+      {tools && <CaseActions c={c} tools={tools} />}
+      {tools?.ran[c.id] && <CaseRun c={c} ran={tools.ran[c.id]} stale={tools.staleRun(c.id)} onStop={stopProject} />}
     </li>
   )
 }
 
 /** Under the row of a case in the table of cases: all of it at once. */
-function CaseDetail({ c, r }: { c: ProjectCase; r?: CaseResult }) {
+function CaseDetail({ c, r, tools }: { c: ProjectCase; r?: CaseResult; tools: CaseTools }) {
   const { failed, errors, got, expected } = caseParts(c, r)
   return (
     <div className="tp-case-detail">
@@ -442,6 +448,8 @@ function CaseDetail({ c, r }: { c: ProjectCase; r?: CaseResult }) {
       </div>
       {!failed && errors}
       {r?.trace && <div className="tp-trace"><TriggerTrace trace={r.trace} /></div>}
+      <CaseActions c={c} tools={tools} />
+      {tools.ran[c.id] && <CaseRun c={c} ran={tools.ran[c.id]} stale={tools.staleRun(c.id)} onStop={stopProject} />}
     </div>
   )
 }
@@ -516,6 +524,11 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
     <StageMap stage={stage} open={false} onPick={go} extra={<DataButton where="map" />} />
     <div className="tp-tools">
       <button type="button" className="mk-btn" data-testid="fold-all" onClick={() => setFolded(allFolded ? [] : FOLDABLE)}>{allFolded ? 'Unfold all' : 'Fold stages 1-4'}</button>
+      <button type="button" className="mk-link tp-progress-link" data-testid="progress-link" onClick={() => {
+        const at = document.querySelector('[data-testid="progress-files"]')
+        at?.scrollIntoView({ block: 'center' })
+        at?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+      }}>Save or load progress</button>
       {!!lesson.defence?.length && <DefenceLink step={step} />}
     </div>
     <div className="tp-grid" ref={root} onPointerDownCapture={follow} onFocusCapture={follow}>
@@ -836,7 +849,7 @@ function Guess({ step, lesson, day }: { step: ProjectStep; lesson: StepLesson; d
             {g.rows.map((r, i) => (
               <li key={i} data-right={answered ? answered[i] === r.yes : undefined}>
                 <label>
-                  <input type="checkbox" checked={ticks[i]} disabled={!!answered} onChange={(e) => setTicks(ticks.map((t, j) => (j === i ? e.target.checked : t)))} /> <span lang={langOf(r.label)}>{r.label}</span>
+                  <input type="checkbox" checked={(answered ?? ticks)[i]} disabled={!!answered} onChange={(e) => setTicks(ticks.map((t, j) => (j === i ? e.target.checked : t)))} /> <span lang={langOf(r.label)}>{r.label}</span>
                 </label>
                 {day && view === 'timeline' && r.ref !== undefined && <div className="tp-tl tp-tl-guess"><Strip step={step} day={day} moment={r} /></div>}
                 {answered && <p className="tp-because"><b lang={langOf(r.yes ? yes : no)}>{r.yes ? yes : no}</b> <Words text={r.why} /></p>}
@@ -898,7 +911,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
   const editor = useMemo(() => editorFor(open, step), [open, step])
   const progress = useProject((s) => s.progress)
   const mine = progress[step.id]
-  const { patch, put } = useProject.getState()
+  const { patch, update } = useProject.getState()
   const levels = useMemo(() => levelsOf(step, lesson), [step, lesson])
   const levelled = levels.length > 1
   // someone who has already worked in the editor finds the editor; a step with blanks starts with reading
@@ -908,6 +921,18 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
   // the editor keeps its own text: a new `epoch` makes it again when the text comes from elsewhere
   const [epoch, setEpoch] = useState(0)
   const [checked, setChecked] = useState<Checked>({ status: 'idle' })
+  const outside = useProject((s) => s.outside)
+  const seenOutside = useRef(outside)
+  useEffect(() => {
+    if (seenOutside.current === outside) return
+    seenOutside.current = outside
+    const now = startText(steps, useProject.getState().progress, step, skeleton)
+    if (now === text) return
+    setText(now)
+    setEpoch((e) => e + 1)
+    setChecked({ status: 'idle' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outside])
   const busy = useRef(false)
   const root = useRef<HTMLElement>(null)
   const insert = useRef<((snippet: string) => void) | null>(null)
@@ -1081,6 +1106,33 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
     }
   }
 
+  // ---- one case alone ----
+  const [ran, setRan] = useState<Record<string, Ran>>({})
+  const sayRun = (id: string, r: Ran) => alive.current && setRan((all) => ({ ...all, [id]: r }))
+  const runOne = async (c: ProjectCase) => {
+    if (busy.current) return // one job at a time, so a double click runs it once
+    if (board && made.missing.length) return sayRun(c.id, { status: 'problem', title: missingText(made.missing, level), text: 'Fill it in, then run the case.' })
+    busy.current = true
+    const code = made.code
+    sayRun(c.id, { status: 'running', message: 'Running…' })
+    try {
+      const others = otherTriggers(steps, useProject.getState().progress, step)
+      const out = await withProjectDb(project.database, async (db): Promise<Ran> => {
+        const problem = await db.tryDraft(project, others, code, step)
+        if (problem) return { status: 'problem', title: problem.title, text: problem.text }
+        const triggers = [...others, code]
+        const before = await db.before(project, triggers, c)
+        return { status: 'done', before, result: await db.runCase(project, triggers, c), code }
+      }, (message) => sayRun(c.id, { status: 'running', message }))
+      sayRun(c.id, out)
+    } catch (e) {
+      sayRun(c.id, { status: 'problem', title: e instanceof ProjectStopped ? 'Stopped.' : 'The case could not run', text: e instanceof ProjectStopped ? 'Nothing was changed.' : `${words(e)}\nRun it again. If it stays like this, reload the page: your code is kept.` })
+    } finally {
+      busy.current = false
+    }
+  }
+  const tools: CaseTools = { ran, run: (c) => void runOne(c), staleRun: (id) => { const r = ran[id]; return r?.status === 'done' && r.code !== made.code }, project }
+
   const heads = useMemo(() => (lesson.blocks?.length ? Object.fromEntries(lesson.blocks.map((b) => [b.from, <BlockHead key={b.from} block={b} />])) : undefined), [lesson])
   const running = checked.status === 'running'
   const done = checked.status === 'done' ? checked : null
@@ -1130,6 +1182,9 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
   }
   // the list of the tables stays under the picture; the skeleton takes its place
   const sideOf = (list: ReactNode) => (!isWide || !beside ? list : aside === 'tables' ? <>{beside}{list}</> : beside)
+  const condition = !!lesson.conditions?.length && (level === 'lines' || level === 'blank') && (
+    <ConditionBuilder conditions={lesson.conditions} work={mine?.built} onWork={(built) => patch(step.id, { built })} />
+  )
   const tables = (
     <div className="tp-side-tables">
       <h4 className="tp-h4">Tables of this rule</h4>
@@ -1146,8 +1201,8 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
           {missing.length === 1 ? `Step ${steps.indexOf(missing[0]) + 1} is` : `Steps ${missing.map((s) => steps.indexOf(s) + 1).join(', ')} are`} not done yet. You can start here anyway: ready code for {missing.length === 1 ? 'it' : 'them'} goes into your file, marked as not yours.
           <div className="mk-row">
             <button type="button" className="mk-btn" onClick={() => {
-              const next = startFromHere(steps, useProject.getState().progress, step.id)
-              put(next)
+              update((fresh) => startFromHere(steps, fresh, step.id))
+              const next = useProject.getState().progress
               if (!next[step.id]?.draft) replace(startText(steps, next, step, skeleton), false)
             }}>Start from here</button>
           </div>
@@ -1156,14 +1211,18 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
       {cases(
         <section className="mk-card tp-casecard" aria-label="Cases" data-stage={3} data-main="" tabIndex={-1}>
           <h3 className="mk-h3">Cases: what your {step.script ? 'script' : 'trigger'} must do</h3>
-          <p className="mk-muted tp-lead">Check makes the tables again for every case, runs its statement and compares the rows with the expected ones.{step.cases.some((c) => c.situation) && ' Press a case for its statement and rows.'}{day && <> <ViewSwitch step={step} /></>}</p>
+          <p className="mk-muted tp-lead">Check makes the tables again for every case, runs its statement and compares the rows with the expected ones.{step.cases.some((c) => c.situation) && ' Press a case for its statement and rows, or to run it alone.'}{day && <> <ViewSwitch step={step} /></>}</p>
+          <div className="mk-row tp-copyall">
+            <CopyButton label="Copy all cases" text={() => allCasesScript(project, step)} testId="copy-all-cases" />
+            <span className="mk-muted">Scripts for SQL Server: first install the database and your triggers with {open.route === 'file' ? '“Download .sql with tables” (stage 7)' : '“Download .sql”'}. Each case is rolled back.</span>
+          </div>
           <div className="tp-casebox" data-testid="project-cases">
             {step.cases.some((c) => c.situation) ? (
               <CaseTable step={step} day={day} cases={step.cases} stale={stale} resultOf={(id) => done?.results.find((r) => r.id === id)}
-                detail={(c) => <CaseDetail c={c} r={done?.results.find((r) => r.id === c.id)} />} />
+                detail={(c) => <CaseDetail c={c} r={done?.results.find((r) => r.id === c.id)} tools={tools} />} onRun={tools.run} />
             ) : (
               <ol className="tp-cases">
-                {step.cases.map((c) => <CaseRow key={c.id} c={c} r={done?.results.find((r) => r.id === c.id)} stale={stale} />)}
+                {step.cases.map((c) => <CaseRow key={c.id} c={c} r={done?.results.find((r) => r.id === c.id)} stale={stale} tools={tools} />)}
               </ol>
             )}
           </div>
@@ -1178,10 +1237,10 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
           {levelled && <LevelSwitch levels={levels} level={level} done={(l) => !!mine?.levels?.[l]?.done || (l === 'blank' && mine?.passed?.from === 'own' && !mine.passed.level)} disabled={running} onPick={pickLevel} />}
           {written && (
             <div className="tp-write-tools" role="toolbar" aria-label="Help with writing">
-              {!!points.length && <button type="button" className="mk-btn" aria-pressed={aside === 'skeleton'} onClick={() => useAside.getState().toggle('skeleton')} data-testid="skeleton-toggle" title="The order of the parts of a trigger, with a question for each"><ListTree size={14} aria-hidden="true" /> Skeleton</button>}
-              <button type="button" className="mk-btn" aria-pressed={aside === 'tables'} onClick={() => useAside.getState().toggle('tables')} data-testid="tables-toggle" title="The tables of this rule and how they are linked"><Network size={14} aria-hidden="true" /> Tables</button>
+              {!!points.length && <button type="button" className="mk-btn" aria-pressed={aside === 'skeleton'} onClick={() => useAside.getState().toggle('skeleton')} data-testid="skeleton-toggle" aria-label="Skeleton" title="Skeleton: the order of the parts of a trigger, with a question for each"><ListTree size={14} aria-hidden="true" /> Skeleton</button>}
+              <button type="button" className="mk-btn" aria-pressed={aside === 'tables'} onClick={() => useAside.getState().toggle('tables')} data-testid="tables-toggle" aria-label="Tables" title="Tables: the tables of this rule and how they are linked"><Network size={14} aria-hidden="true" /> Tables</button>
               {level === 'blank' && (
-                <button type="button" className="mk-btn" data-testid="project-format" title="Indent the code. Only spaces and line breaks change; Ctrl+Z takes it back" onClick={() => rewrite.current?.(formatEdits)}><WrapText size={14} aria-hidden="true" /> Format</button>
+                <button type="button" className="mk-btn" data-testid="project-format" aria-label="Format" title="Format: indent the code. Only spaces and line breaks change; Ctrl+Z takes it back" onClick={() => rewrite.current?.(formatEdits)}><WrapText size={14} aria-hidden="true" /> Format</button>
               )}
             </div>
           )}
@@ -1189,11 +1248,12 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
         <div className="tp-desk" data-desk={level}>
         {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} /></div>}
         {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
-          <LevelBoard key={level} level={level} failed={failedNow} outline={level === 'tiles' ? null : level === 'lines' ? <>{over}<div className="tp-helps"><SelfCheck /></div></> : over} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} right={right.map((b) => b.key)} schema={open.project.tables} tables={level === 'type' || isWide ? sideOf(tables) : null} onAnswers={(a) => patchLevel(level, { answers: a })}
+          <LevelBoard key={level} level={level} failed={failedNow} outline={level === 'tiles' ? null : level === 'lines' ? <>{over}{condition}<div className="tp-helps"><SelfCheck /></div></> : over} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} right={right.map((b) => b.key)} schema={open.project.tables} tables={level === 'type' || isWide ? sideOf(tables) : null} onAnswers={(a) => patchLevel(level, { answers: a })}
             onHint={(k, n) => patchLevel(level, { hints: { ...hinted, [k]: n } })} onCheck={() => void check()} />
         )}
         {level === 'blank' && <div className="tp-desk-main">
           {over}
+          {condition}
           <div className="tp-helps"><SelfCheck />{!!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}</div>
           <BookContext.Provider value={editor}>
             <div className="tp-editor" onFocus={() => setWriting(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) afterPress(() => setWriting(e.target.ownerDocument.activeElement?.closest('.tp-editor') != null)) }}><CellEditor look={CODE_LOOK[darkCode(theme) ? 'dark' : 'light']} key={epoch} insert={insert} rewrite={rewrite} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={help} onChange={(v) => { setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
@@ -1401,6 +1461,7 @@ function YourFile() {
         <button type="button" className="mk-btn" onClick={() => save(open)} data-testid="project-study"><Download size={15} aria-hidden="true" /> Download .sql with tables</button>
         <span className="mk-muted">To study: open it in SSMS and press F5. It makes its own database, <code className="mono">{project.database}</code>.</span>
       </div>
+      <ProgressFiles project={project.id} steps={steps} useProject={useProject} />
     </section>
   )
 }

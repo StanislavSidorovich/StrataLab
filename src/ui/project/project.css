@@ -820,3 +820,60 @@
 @media (min-width: 1001px) and (max-width: 1099px) {
   .tp-root .tp-code-head .tp-stage-name { display: none; }
 }
+
+/* ---- "Run this case", "Copy for SQL Server", the rounds of a loop ---- */
+.tp-case-actions { margin-top: 6px; gap: 8px; }
+.tp-root .tp-case-actions .mk-btn, .tp-root .tp-copyall .mk-btn { min-height: 30px; padding-block: 3px; }
+.tp-copyall { margin: 0 0 8px; align-items: center; }
+.tp-copyall .mk-muted { flex: 1 1 20rem; font-size: 12.5px; }
+.tp-root .tp-sit-run { display: block; margin-top: 4px; font-size: 12.5px; }
+.tp-run { display: grid; gap: 8px; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; min-width: 0; }
+.tp-run[data-result='fail'] { border-left-color: var(--danger); }
+.tp-run[data-stale] { opacity: 0.6; }
+.tp-run .tp-pair { align-items: start; }
+.tp-rounds { margin: 4px 0; padding-left: 0; list-style: none; display: grid; gap: 8px; }
+.tp-rounds > li { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.tp-round-change { margin-top: 4px; min-width: 0; }
+.tp-manual { flex-basis: 100%; display: grid; gap: 4px; justify-items: start; }
+.tp-manual textarea { width: 100%; box-sizing: border-box; font-size: 12px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
+
+/* ---- "Build the condition" ---- */
+.tp-condbox { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.tp-cond-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.tp-cond-head .mk-muted { font-size: 12.5px; }
+.tp-cond + .tp-cond { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.tp-cond-diff { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 6px; margin: 4px 0 10px; font-size: 13px; }
+.tp-cond-diff > div { padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.tp-cond-diff > div[data-on] { border-color: var(--accent); background: var(--accent-soft); }
+.tp-cond-diff dt { font-weight: 700; }
+.tp-cond-diff dd { margin: 0; }
+.tp-cond-from { overflow-wrap: anywhere; font-size: 12.5px; }
+.tp-cond-lines { margin: 4px 0; padding-left: 20px; list-style: decimal; display: grid; gap: 8px; }
+.tp-cond-ask { display: block; margin-bottom: 3px; }
+.tp-cond-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tp-cond-pick select { max-width: 100%; min-height: 32px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--text); font-size: 13px; }
+.tp-cond-mark[data-ok='true'] { color: #2e8b57; }
+.tp-cond-mark[data-ok='false'] { color: var(--danger); }
+.tp-root .tp-cond-why { margin: 3px 0 0; font-size: 13.5px; }
+
+/* ---- the progress as a file ---- */
+.tp-progressfile { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.tp-root .tp-tools .tp-progress-link { margin-left: auto; }
+.tp-root .tp-tools .tp-progress-link + .tp-defend-link { margin-left: 0; }
+
+/* a laptop of 1200-1280: the tabs of the steps stay low, the number beside the first line of the name only */
+@media (min-width: 1001px) and (max-width: 1360px) {
+  .tp-groups { gap: 8px; }
+  .tp-group + .tp-group { padding-left: 8px; }
+  .tp-steps { gap: 4px; }
+  .tp-root a.tp-step { display: block; padding: 4px 6px; font-size: 12.5px; line-height: 1.25; }
+  .tp-root a.tp-step .tp-step-n { float: left; width: 16px; height: 16px; margin: 0 5px 0 0; font-size: 11px; }
+  .tp-root a.tp-step .tp-step-t { overflow-wrap: break-word; }
+  .tp-root a.tp-step .tp-step-state { font-size: 10.5px; }
+}
+@media (min-width: 1001px) and (max-width: 1360px) {
+  .tp-group[data-group='start'] { flex-grow: 1.5; }
+  /* "not started" and "to read" say nothing the number or the book does not: kept for a screen reader */
+  .tp-root a.tp-step:not([data-done], [data-started]) .tp-step-state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tp-root a.tp-step { position: relative; }
+}

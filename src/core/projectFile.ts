@@ -2,6 +2,7 @@
 // opened on the project page (`#project=file`). Nothing of it is in Lab's code or goes to a server. Checked when read: every
 // problem at once, and nothing opens when there is any. Pure.
 import type { ProjectStep, StepLesson, TriggerProject } from '../data/triggerProject/types'
+import { conditionProblems } from './projectCondition'
 import { blockProblems, continuationProblems, gapProblems } from './projectLevels'
 import type { Translation } from './projectTranslation'
 import { STEP_ID_RE } from './triggerProject'
@@ -39,6 +40,7 @@ const full: Check = (v, at, say) => void ((typeof v === 'string' && v.trim() !==
 const flag: Check = (v, at, say) => void (typeof v === 'boolean' || say(`${at} should be true or false.`))
 const name: Check = (v, at, say) => void ((typeof v === 'string' && NAME_RE.test(v)) || say(`${at} should be a name: letters, digits and _, not starting with a digit.`))
 const id: Check = (v, at, say) => void ((typeof v === 'string' && STEP_ID_RE.test(v)) || say(`${at} should be an id of up to 30 small letters, digits and dashes.`))
+const texts2: Check = (v, at, say) => void ((isObj(v) && Object.values(v).every((x) => typeof x === 'string')) || say(`${at} should be an object of texts.`))
 const notes: Check = (v, at, say) => void ((Array.isArray(v) && v.every((n) => n === null || typeof n === 'string')) || say(`${at} should be a list with a note or null for every line.`))
 const optional = (c: Check): Check => (v, at, say) => void (v === undefined || c(v, at, say))
 const list = (item: Check, min = 0, max = 1000): Check => (v, at, say) => {
@@ -134,6 +136,7 @@ const lesson = object({
   where: optional(text),
   gaps: optional(list(object({ line: count, text: full, level: full, means: full, decoys: optional(list(full, 0, 6)) }), 0, 40)),
   blocks: optional(list(object({ from: count, to: count, question: full, why: full }), 0, 12)),
+  conditions: optional(list(object({ title: full, intro: full, looks: full, from: full, not: optional(flag), table: optional(object({ columns: list(full, 1, 8), rows: list(row, 1, 20) })), lines: list(object({ ask: full, left: full, op: full, right: optional(full), lefts: optional(list(full, 0, 6)), rights: optional(list(full, 0, 6)), why: full, ops: optional(texts2) }), 1, 8) }), 0, 4)),
   defence: optional(list(object({ question: full, answer: full, short: optional(full) }), 0, 12)),
 })
 
@@ -215,7 +218,7 @@ export function readProjectFile(source: string): ProjectRead {
       if (!s) say(`lessons.${k}: there is no step with this id.`)
       else if (s.read) say(`lessons.${k}: this step is only read, it has no lesson.`)
       else if (!s.wrong.some((w) => w.id === l!.mistake.wrong)) say(`lessons.${k}.mistake.wrong: the step has no wrong answer "${l!.mistake.wrong}".`)
-      if (s && !s.read) for (const problem of [...gapProblems(s, l!.gaps ?? []), ...blockProblems(s, l!.blocks ?? []), ...continuationProblems(s, l!)]) say(`lessons.${k}.${problem}`)
+      if (s && !s.read) for (const problem of [...gapProblems(s, l!.gaps ?? []), ...blockProblems(s, l!.blocks ?? []), ...continuationProblems(s, l!), ...conditionProblems(l!.conditions ?? [])]) say(`lessons.${k}.${problem}`)
       l!.quiz?.forEach((q, i) => {
         if (!q.options.some((o) => o.right)) say(`lessons.${k}.quiz[${i + 1}] has no right option.`)
       })

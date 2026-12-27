@@ -124,6 +124,8 @@ export interface StepProgress {
   level?: Level
   /** the work on each level but Blank, which is `draft` */
   levels?: Partial<Record<Level, LevelWork>>
+  /** "Build the condition": the lines picked, and whether it is open */
+  built?: { picks?: Record<string, string[]>; open?: boolean }
   /** the stages from 1 to 4 that are folded to one line */
   folded?: number[]
   /** the oral defence: per question what the student wrote, whether the sample answer is open and, after a short one, the full one */
@@ -177,6 +179,10 @@ export function readProgress(text: string | null, stepIds: readonly string[]): P
     const levels = readLevels(s.levels)
     if (levels) p.levels = levels
     if (Array.isArray(s.folded) && s.folded.length && s.folded.every(isFoldable)) p.folded = s.folded
+    if (isObj(s.built)) {
+      const picks = only(s.built.picks, (x): x is string[] => Array.isArray(x) && x.every(isText))
+      p.built = { ...(Object.keys(picks).length ? { picks } : {}), ...(s.built.open === true ? { open: true } : {}) }
+    }
     if (isObj(s.defence)) p.defence = only(s.defence, (d): d is { text: string; open?: boolean; more?: boolean } => isObj(d) && isText(d.text))
     out[id] = p
   }

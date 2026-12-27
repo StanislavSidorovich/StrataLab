@@ -146,6 +146,22 @@ A step with one level (River Kayaks) shows no switch. Without `gaps` a step open
 
 Hints of a blank: `means`, the first letters, the answer; a line has its note already, so it starts with the first letters. With at most one answer opened the page offers the next level. The file keeps the code of the highest level passed (on one level the latest); after See it is the solution, the page says so, and the step is not finished yet. Answers are kept under `line:text`, so an updated file drops only the blanks that changed.
 
+### Build the condition (`conditions`)
+
+Optional, per lesson, up to four. An exercise before the code, offered from the level Lines on (and on a step without levels) behind a button, so it is never in the way. Each is one `EXISTS` or `NOT EXISTS`, picked line by line as column, sign, column:
+
+- `title`, `intro`: the question and what it asks, in words.
+- `looks`: `other` when another row is searched for (the id is `<>`), `same` when it is the same row as before the change (`deleted`, the id is `=`). The page shows both and marks the one in play.
+- `from`: the first line inside the brackets (`SELECT 1 FROM rentals o`); `not: true` for `NOT EXISTS`.
+- `table`: a few example rows (`columns`, `rows`, `null` is NULL) that the explanations speak of.
+- `lines`: `ask` (the question of the line), `left`, `op` (`=`, `<>`, `<`, `<=`, `>`, `>=`, `IS NULL`, `IS NOT NULL`), `right` (left out with the two NULL signs), `lefts` / `rights` (extra columns offered), `why` (said when the line is wrong, with numbers), `ops` (the same for one particular wrong sign, such as `<=` letting touching times count).
+
+A line is right as written or with its sides swapped. Nothing is run: the check is against the sample.
+
+### Run a case, copy it, and the rounds of a loop
+
+Every case can be run alone (before, statement, after, expected, the `look` query) and copied as a script for SQL Server (`src/core/caseScript.ts`). No field is needed for either. A `WHILE` loop in a trigger is shown round by round from the run itself, with the rows each round changed; nothing about it is written by hand.
+
 ### Commands over several lines (`continues`)
 
 `continues: [6, 7]`: these lines of the step's own solution go on with the command of the line above (a list of columns in `SET`, `INSERT INTO` or `SELECT`). On Lines they are one field of several rows under one note, the note of the command's first line; give the continuation lines `null` in `solutionNotes`. Conditions (`WHERE`, `AND`, `EXISTS`) are decisions of their own: leave them out of the list. A line in the list cannot be empty, cannot start a part, and the command it goes on with has a note. Without the field every noted line is a field of its own. What a student had typed line by line is joined into the new field.

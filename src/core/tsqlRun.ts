@@ -12,7 +12,7 @@ import { identitySequence } from './identityColumns'
 import { identitySyncSql } from './identitySync'
 import { lex, parseRoutine, parseScript, routineKey, TsqlSyntaxError, unquote, type Node, type Routine, type TriggerHeader } from './tsqlScript'
 import { createdViews, dmlTargets, flatten, parseView, viewFailure, viewRewrite, insertColumns, type ViewCtx, type ViewDef } from './tsqlViews'
-import { emptyTable, TRACE_FIRINGS, TRACE_ROWS, type TraceTable, type TriggerFiring, type TriggerTrace } from './triggerTrace'
+import { changedRows, emptyTable, TRACE_FIRINGS, TRACE_ROUNDS, TRACE_ROWS, type LoopTrace, type TraceTable, type TriggerFiring, type TriggerTrace } from './triggerTrace'
 import { dmlShape, insertInto, rowsAfterUpdate, rowsBefore, tableKey, type DmlShape, type DmlVerb } from './tsqlTriggers'
 
 /** What the interpreter needs from the outside. */
@@ -25,6 +25,8 @@ export interface TsqlEngine {
   stopped(): boolean
   /** A transaction is open (BEGIN TRAN without COMMIT / ROLLBACK yet) */
   inTransaction(): Promise<boolean>
+  /** Write down every round of the WHILE loops of triggers, with the rows each changed (the trigger project's pages) */
+  loopRounds?: boolean
   /** A statement changed the tables (CREATE / ALTER / DROP) or the database in use: what the translator was told is out of date */
   schemaChanged?(): void
   /** The database the tab is in; USE changes it, and the translator reads it (src/core/databases.ts) */
@@ -233,6 +235,8 @@ export class TsqlRunner {
   /** the trigger trace: firings kept (at most TRACE_FIRINGS), firings in all, and the top-level statement being run */
   private traceFirings: TriggerFiring[] = []
   private traceTotal = 0
+  /** the firing whose body runs now, when its loops are written down */
+  private loopsOf: TriggerFiring | null = null
   private stmtNo = 0
   /** Lab opened a transaction around a statement and its triggers */
   private wrapping = false
@@ -516,19 +520,42 @@ export class TsqlRunner {
       }
       case 'while': {
         let rounds = 0
+        // only the outer loop of a trigger is written down
+        const firing = this.loopsOf
+        this.loopsOf = null
+        const loop: LoopTrace | null = firing ? { condition: node.cond.trim(), rounds: [], total: 0, ended: 'stopped' } : null
+        if (firing && loop) (firing.loops ??= []).push(loop)
+        let rows = loop ? await this.tableRows() : null
+        try {
         while (await this.truth(node.cond, frame)) {
           if (++rounds > WHILE_LIMIT)
             throw new Halt(`Lab stopped the WHILE loop of line ${node.line} after ${WHILE_LIMIT.toLocaleString('en')} rounds: its limit, so a loop that never ends cannot hang the page (SQL Server has no such limit). Check that the loop changes what its condition tests.`)
           if (this.engine.stopped()) throw new Halt('Stopped: the script was cancelled before it finished.')
+          let leave = false
           try {
             await this.node(node.body, frame)
           } catch (s) {
-            if (s instanceof Signal && s.kind === 'break') break
-            if (s instanceof Signal && s.kind === 'continue') continue
-            throw s
+            if (s instanceof Signal && s.kind === 'break') leave = true
+            else if (!(s instanceof Signal && s.kind === 'continue')) throw s
+          }
+          if (loop && rows) {
+            loop.total++
+            if (loop.rounds.length < TRACE_ROUNDS) {
+              const now = await this.tableRows()
+              loop.rounds.push(changedRows(rows, now))
+              rows = now
+            }
+          }
+          if (leave) {
+            if (loop) loop.ended = 'break'
+            return
           }
         }
+        if (loop) loop.ended = 'condition'
         return
+        } finally {
+          this.loopsOf = firing
+        }
       }
       case 'break':
       case 'continue':
@@ -1692,6 +1719,24 @@ export class TsqlRunner {
     }
   }
 
+  /** Every row of the tables of the database, as text, for the rounds of a loop: small tables only, a few of them. */
+  private async tableRows(): Promise<Map<string, { columns: string[]; rows: (string | null)[][] }> | null> {
+    try {
+      const list = await this.engine.query("SELECT schema_name, table_name FROM duckdb_tables() WHERE NOT temporary AND schema_name <> 'lab_sys' AND table_name NOT LIKE '!_!_lab%' ESCAPE '!' ORDER BY 1, 2 LIMIT 12")
+      const out = new Map<string, { columns: string[]; rows: (string | null)[][] }>()
+      for (let t = 0; t < list.rowCount; t++) {
+        const [schema, table] = [String(list.get(t, 0)), String(list.get(t, 1))]
+        const r = await this.engine.query(`SELECT COLUMNS(*)::VARCHAR FROM "${schema.replace(/"/g, '""')}"."${table.replace(/"/g, '""')}" LIMIT ${TRACE_ROWS * 4}`)
+        const rows: (string | null)[][] = []
+        for (let i = 0; i < r.rowCount; i++) rows.push(r.columns.map((_, c) => (r.get(i, c) == null ? null : String(r.get(i, c)))))
+        out.set(table, { columns: r.columns, rows })
+      }
+      return out
+    } catch {
+      return null
+    }
+  }
+
   /** Writes down a firing before its body runs (its nested firings then come after it). */
   private async startTrace(trig: Trig, cap: Capture): Promise<TriggerFiring | null> {
     this.traceTotal++
@@ -1740,6 +1785,8 @@ export class TsqlRunner {
     this.rowcount = cap.n
     this.firing++
     let rolled = false
+    const outerLoops = this.loopsOf
+    this.loopsOf = this.engine.loopRounds ? traced : null
     try {
       await this.showCapture(cap)
       await this.inDatabaseOf(trig.table, () => this.call(trig.routine, tframe))
@@ -1750,6 +1797,7 @@ export class TsqlRunner {
       }
       throw e
     } finally {
+      this.loopsOf = outerLoops
       this.firing--
       this.trigStack.pop()
       this.capStack.pop()

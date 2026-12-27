@@ -269,13 +269,15 @@ export interface CaseState {
 /** Every case in one table: what is in the database, what is tried, what the rule asks, the result; a row of the table per row of
  *  the statement. A press on a case opens its statement and rows under it (`detail`), a failed one is open by itself. With the
  *  time line chosen, each row has its bar under it. */
-export function CaseTable({ step, day, cases, resultOf, stale, detail }: {
+export function CaseTable({ step, day, cases, resultOf, stale, detail, onRun }: {
   step: ProjectStep
   day: Day | null
   cases: readonly ProjectCase[]
   resultOf: (id: string) => CaseState | undefined
   stale: boolean
   detail: (c: ProjectCase) => ReactNode
+  /** "Run" beside the case: runs it alone and opens its detail */
+  onRun: (c: ProjectCase) => void
 }) {
   const say = sayFor(step)
   const lines = useView(step) === 'timeline'
@@ -305,6 +307,7 @@ export function CaseTable({ step, day, cases, resultOf, stale, detail }: {
                         <ChevronRight size={13} aria-hidden="true" /><b>{c.id}</b> <span lang={langOf(c.what)}>{c.what}</span>
                       </button>
                       {r && <span className="tp-badge" data-ok={r.ok || undefined}>{r.ok ? 'PASS' : 'FAIL'}</span>}
+                      <button type="button" className="mk-link tp-sit-run" data-testid={`run-row-${c.id}`} title="Run this case alone" aria-label={`Run case ${c.id} alone`} onClick={() => { setChosen({ ...chosen, [c.id]: true }); onRun(c) }}>Run</button>
                     </td>
                   )}
                   {s ? (

@@ -197,6 +197,40 @@ export interface DefenceQuestion {
   short?: string
 }
 
+export type ConditionOp = '=' | '<>' | '<' | '<=' | '>' | '>=' | 'IS NULL' | 'IS NOT NULL'
+
+/** One line of an EXISTS: `left op right`, asked in words. */
+export interface ConditionLine {
+  /** the question in words: "The same kayak?" */
+  ask: string
+  left: string
+  op: ConditionOp
+  /** left out with IS NULL and IS NOT NULL */
+  right?: string
+  /** columns offered that belong to no line */
+  lefts?: string[]
+  rights?: string[]
+  /** said when the line is wrong: an example with numbers */
+  why: string
+  /** the same, for a particular wrong sign ("<=" lets touching times count) */
+  ops?: Partial<Record<ConditionOp, string>>
+}
+
+/** An EXISTS or NOT EXISTS the learner builds line by line before the code (src/core/projectCondition.ts). */
+export interface ConditionBuild {
+  title: string
+  /** what the condition asks, in words */
+  intro: string
+  /** `other`: another row is looked for (the id differs); `same`: the same row as it was (the id is equal) */
+  looks: 'other' | 'same'
+  /** the first line inside the brackets: `SELECT 1 FROM rentals o` */
+  from: string
+  not?: boolean
+  /** a few rows the explanations speak of; a null cell is NULL */
+  table?: { columns: string[]; rows: (string | null)[][] }
+  lines: ConditionLine[]
+}
+
 export interface StepLesson {
   /** a tiny trigger on ANOTHER table, a note at each line; it must not solve the step */
   example: {
@@ -254,6 +288,8 @@ export interface StepLesson {
   solutionNotes?: LineNotes
   /** lines of the solution that go on with the command of the line above (a list of columns): on Lines one field and one note */
   continues?: number[]
+  /** "Build the condition": offered from the level Lines on, always skippable */
+  conditions?: ConditionBuild[]
   /** where this pattern turns up again */
   where?: string
   /** blanks for the levels Tiles and Type (src/core/projectLevels.ts); with them Blank starts from an empty editor */
