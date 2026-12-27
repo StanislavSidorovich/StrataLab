@@ -29,6 +29,14 @@ export function stepGroups(steps: readonly ProjectStep[]): StepGroup[] {
 export const ruleNumber = (steps: readonly ProjectStep[], step: ProjectStep): number =>
   step.read ? 0 : steps.filter((s) => !s.read).indexOf(step) + 1
 
+/** "1, 2 and 3" */
+export const andList = (l: readonly (string | number)[]): string =>
+  l.length < 2 ? String(l[0] ?? '') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`
+
+/** Rules as the student sees them numbered: "Rule 2", "Rules 2, 3, 4 and 5". */
+export const ruleNames = (steps: readonly ProjectStep[], list: readonly ProjectStep[]): string =>
+  `${list.length === 1 ? 'Rule' : 'Rules'} ${andList(list.map((s) => ruleNumber(steps, s)))}`
+
 /** Something of the learner's own is kept for this step. */
 export const started = (p: StepProgress | undefined): boolean =>
   !!p && (!!p.draft || !!p.passed || !!p.levels && Object.keys(p.levels).length > 0 || !!p.hints || !!p.guess?.some(Boolean))

@@ -2,6 +2,7 @@
 // one text of code, which Check runs against the same cases: an answer is never compared with the reference. Pure, no React.
 import type { CodeBlock, ProjectGap, ProjectStep, StepLesson } from '../data/triggerProject/types'
 import { codeLines, notesOf } from './annotated'
+import type { StepProgress } from './triggerProject'
 
 export const LEVELS = ['see', 'tiles', 'type', 'lines', 'blank'] as const
 export type Level = (typeof LEVELS)[number]
@@ -32,6 +33,17 @@ export function levelsOf(step: ProjectStep, lesson: StepLesson): Level[] {
   const noted = !!notesOf(own(step), lesson.solutionNotes)
   const gaps = lesson.gaps ?? []
   return LEVELS.filter((l) => (l === 'see' || l === 'lines' ? noted : l === 'tiles' ? gaps.some((g) => g.level === 'tiles') : l === 'type' ? gaps.length > 0 : true))
+}
+
+/**
+ * The level a step opens on: the one picked before; else the empty editor for who has worked in it (a draft, or own code from
+ * before there were levels) and for a step without blanks; else the first, See. Ready code put in by Start from here is no work
+ * of one's own.
+ */
+export function openLevel(levels: readonly Level[], p: StepProgress | undefined, hasGaps: boolean): Level {
+  if (p?.level && levels.includes(p.level)) return p.level
+  const worked = p?.draft !== undefined || (!!p?.passed && !p.passed.level && p.passed.from !== 'given')
+  return !hasGaps || worked ? 'blank' : levels[0]
 }
 
 /** What is wrong with the gaps of a step, for the reader of a project file. */

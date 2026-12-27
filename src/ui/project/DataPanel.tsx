@@ -31,7 +31,8 @@ export function DataPanel({ data, rule, recipes }: { data: ReactNode; rule: Reac
       // Esc in the editor is how the keyboard leaves it
       if (e.key !== 'Escape' || e.defaultPrevented || (e.target instanceof Element && e.target.closest('.cm-editor'))) return
       set({ open: false })
-      document.querySelector<HTMLElement>('.tp-data-btn:not([hidden])')?.focus({ preventScroll: true })
+      // the header and the map each have one: the one that is shown takes the focus back
+      ;[...document.querySelectorAll<HTMLElement>('.tp-data-btn')].find((b) => b.getClientRects().length)?.focus({ preventScroll: true })
     }
     addEventListener('keydown', esc)
     return () => removeEventListener('keydown', esc)

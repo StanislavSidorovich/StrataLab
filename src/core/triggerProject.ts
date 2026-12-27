@@ -218,6 +218,9 @@ export function passStep(step: ProjectStep, p: StepProgress | undefined, code: s
   return out
 }
 
+/** The rule is solved with EXISTS: the word in a comment or in a text does not count. */
+export const usesExists = (step: ProjectStep): boolean => /\bexists\b/i.test(bare(ownSolution(step)))
+
 /** The solution of the step itself (its trigger), without the triggers of earlier steps. */
 export const ownSolution = (step: ProjectStep) => step.solution[step.solution.length - 1]
 

@@ -5,13 +5,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { createPortal, flushSync } from 'react-dom'
 import { sql } from '@codemirror/lang-sql'
 import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X, TriangleAlert, WrapText, ListTree, Network } from 'lucide-react'
-import { GROUP_NAME, openingId, ruleNumber, started, stepGroups } from '../../core/projectSteps'
+import { andList, GROUP_NAME, openingId, ruleNames, ruleNumber, started, stepGroups } from '../../core/projectSteps'
 import { progressSum, readRaw, sumText } from '../../core/projectProgress'
 import { lostMuch } from '../../core/projectVersions'
 import { SavedLine } from './SavedLine'
 import { StepTabs } from './StepTabs'
-import { commonError, draftProblem, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, plainText, projectHash, startFromHere, startText, stepDone, stepTable, FOLDABLE, type CaseResult, type DraftProblem } from '../../core/triggerProject'
-import { assemble, blanksOf, differing, fieldsAt, hintCount, hintsFor, keptHints, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
+import { commonError, draftProblem, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, plainText, projectHash, startFromHere, startText, stepDone, stepTable, usesExists, FOLDABLE, type CaseResult, type DraftProblem } from '../../core/triggerProject'
+import { assemble, blanksOf, differing, fieldsAt, hintCount, hintsFor, keptHints, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, openLevel, tilesOf, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import { exportName, exportSql, notExported } from '../../core/sqlExport'
 import { errorSpot } from '../../core/errorSpot'
 import { plainError } from '../../core/plainError'
@@ -288,6 +288,8 @@ function Project({ asked }: { asked: string | null }) {
         {route === 'file' ? <ExportButton /> : <FileButton />}
         {!(wideHead && slot) && reading}
         <OpenButton />
+        {/* shown on a narrow window only: there the map scrolls away and this header stays */}
+        {lesson && <DataButton where="header" />}
         {route === 'file' && <button type="button" className="mk-btn" onClick={forgetProjectFile} data-testid="project-forget" title="Forget this file. Your progress stays for the next time you open it.">Close this project</button>}
         <CloseButton />
       </header>
@@ -303,8 +305,6 @@ function Project({ asked }: { asked: string | null }) {
         {lesson ? <Step key={step.id} step={step} lesson={lesson} /> : step.read ? <Reading key={step.id} step={step} read={step.read} /> : <Soon step={step} />}
       </div>
       {wideHead && slot && createPortal(reading, slot)}
-      {/* outside the header: on a narrow window it floats in the corner */}
-      {lesson && <DataButton where="header" />}
     </Frame>
   )
 }
@@ -503,7 +503,7 @@ type Checked =
   | { status: 'running'; message: string }
   | { status: 'problem'; problem: DraftProblem }
   | { status: 'stopped' }
-  | { status: 'done'; results: CaseResult[]; earlier: CaseResult[]; code: string; ok: boolean; /** all cases would pass with these texts written with their own capitals */ capital?: string }
+  | { status: 'done'; results: CaseResult[]; earlier: CaseResult[]; code: string; ok: boolean; /** all cases would pass with these texts written with their own capitals */ capital?: string; /** failed cases that pass with the ready code of the rules not done yet */ needs: string[] }
 
 /** The rule in four lines. Their names follow the language of the lines, as on the time line. */
 function Brief({ brief }: { brief: NonNullable<StepLesson['brief']> }) {
@@ -615,10 +615,11 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
             <Fold n={1} className="tp-rulecard" folded={folded(1)} onToggle={() => toggle(1)} summary={<span lang={langOf(lesson.brief?.task ?? step.rule)}>{plainText(lesson.brief?.task ?? step.rule)}</span>}>
               <div>
                 <h3 className="mk-h3">Rule</h3>
+                {lesson.simple && <p className="tp-simple" lang={langOf(lesson.simple)} data-testid="project-simple"><b>In simple words.</b> <Words text={lesson.simple} /></p>}
                 {lesson.flow && <FlowRows flow={lesson.flow} label="What the rule changes" />}
                 <div className="tp-rule1">
                   <blockquote className="tp-rule" data-testid="project-rule"><Words text={step.rule} /></blockquote>
-                  {lesson.brief ? <Brief brief={lesson.brief} /> : lesson.simple && <p data-testid="project-simple"><b>In simple words.</b> <Words text={lesson.simple} /></p>}
+                  {lesson.brief && <Brief brief={lesson.brief} />}
                 </div>
                 {!!lesson.blocks?.length && (
                   <div className="tp-rule-blocks" data-testid="rule-blocks">
@@ -1055,8 +1056,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
   const { patch, update } = useProject.getState()
   const levels = useMemo(() => levelsOf(step, lesson), [step, lesson])
   const levelled = levels.length > 1
-  // someone who has already worked in the editor finds the editor; a step with blanks starts with reading
-  const level: Level = mine?.level && levels.includes(mine.level) ? mine.level : !lesson.gaps?.length || mine?.draft !== undefined || (mine?.passed && !mine.passed.level) ? 'blank' : levels[0]
+  const level = openLevel(levels, mine, !!lesson.gaps?.length)
   const skeleton = lesson.gaps?.length ? '' : lesson.start
   const [text, setText] = useState(() => startText(steps, progress, step, skeleton))
   // the editor keeps its own text: a new `epoch` makes it again when the text comes from elsewhere
@@ -1098,6 +1098,12 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
   }, [])
   const missing = missingBefore(steps, progress, step.id)
   const say = (c: Checked) => alive.current && setChecked(c)
+  /** ready code for the rules before that are not passed; what the student wrote stays */
+  const fromHere = () => {
+    update((fresh) => startFromHere(steps, fresh, step.id))
+    const next = useProject.getState().progress
+    if (next[step.id]?.draft === undefined) replace(startText(steps, next, step, skeleton), false)
+  }
 
   // ---- the open level ----
   const work = mine?.levels?.[level]
@@ -1284,7 +1290,13 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
         }
         const error = commonError(results.filter((_, i) => !step.cases[i].fails))
         if (error) return { status: 'problem', problem: { kind: 'error', title: 'The trigger stops with an error, whatever the rows are', text: error } }
-        return { status: 'done', results, earlier: got.slice(step.cases.length), code, ok: got.every((r) => r.ok), capital }
+        // a failed case that passes once the rules not done yet are there with their ready code: that is what it lacks, not this code
+        const needs: string[] = []
+        if (missingBefore(steps, now, step.id).length) {
+          const ready = otherTriggers(steps, startFromHere(steps, now, step.id), step)
+          for (const [i, c] of step.cases.entries()) if (!results[i].ok && (await db.runCase(project, [...ready, code], c)).ok) needs.push(c.id)
+        }
+        return { status: 'done', results, earlier: got.slice(step.cases.length), code, ok: got.every((r) => r.ok), capital, needs }
       }, (message) => say({ status: 'running', message }))
       if (out.status === 'done' && out.ok) {
         patch(step.id, passStep(step, useProject.getState().progress[step.id], code, at))
@@ -1376,7 +1388,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
   // the list of the tables stays under the picture; the skeleton takes its place
   const sideOf = (list: ReactNode) => (!isWide || !beside ? list : aside === 'tables' ? <>{beside}{list}</> : beside)
   const condition = !!lesson.conditions?.length && (level === 'lines' || level === 'blank') && (
-    <ConditionBuilder conditions={lesson.conditions} work={mine?.built} onWork={(built) => patch(step.id, { built })} />
+    <ConditionBuilder conditions={lesson.conditions} exists={usesExists(step)} work={mine?.built} onWork={(built) => patch(step.id, { built })} />
   )
   const tables = (
     <div className="tp-side-tables">
@@ -1391,13 +1403,9 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
       {before}
       {missing.length > 0 && (
         <div className="mk-note" data-testid="start-from-here">
-          {missing.length === 1 ? `Step ${steps.indexOf(missing[0]) + 1} is` : `Steps ${missing.map((s) => steps.indexOf(s) + 1).join(', ')} are`} not done yet. You can start here anyway: ready code for {missing.length === 1 ? 'it' : 'them'} goes into your file, marked as not yours.
+          {ruleNames(steps, missing)} {missing.length === 1 ? 'is' : 'are'} not done yet. You can start here anyway: ready code for {missing.length === 1 ? 'it' : 'them'} goes into your file, marked as not yours.
           <div className="mk-row">
-            <button type="button" className="mk-btn" onClick={() => {
-              update((fresh) => startFromHere(steps, fresh, step.id))
-              const next = useProject.getState().progress
-              if (!next[step.id]?.draft) replace(startText(steps, next, step, skeleton), false)
-            }}>Start from here</button>
+            <button type="button" className="mk-btn" onClick={fromHere}>Start from here</button>
           </div>
         </div>
       )}
@@ -1535,7 +1543,21 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
             <div className="tp-problem" data-testid="project-score">
               <b>{passes} of {done.results.length} cases pass.</b>
               {borderCase && <p data-testid="border-tip">Put the numbers of case {borderCase} into your own comparison, the value on the border too. Is it true where the rule says so?</p>}
-              <p>{passes < done.results.length ? `Not yet: ${done.results.filter((r) => !r.ok).map((r) => r.id).join(', ')}. Compare Expected with Got in the first of them; "Triggers that fired" shows the rows your trigger received.` : 'The new rule works, but it broke an earlier one. Look at the cases below.'}</p>
+              <p>{passes < done.results.length ? `Not yet: ${done.results.filter((r) => !r.ok).map((r) => r.id).join(', ')}.${done.results.every((r) => r.ok || done.needs.includes(r.id)) && !stale && missing.length ? '' : ' Compare Expected with Got in the first of them; "Triggers that fired" shows the rows your trigger received.'}` : 'The new rule works, but it broke an earlier one. Look at the cases below.'}</p>
+              {!!done.needs.length && !!missing.length && !stale && (
+                <div className="mk-note" data-testid="needs-earlier">
+                  <p>{done.needs.length === 1 ? 'Case' : 'Cases'} {andList(done.needs)} {done.needs.length === 1 ? 'needs' : 'need'} the {missing.length === 1 ? 'trigger' : 'triggers'} of {ruleNames(steps, missing)}, which {missing.length === 1 ? 'is' : 'are'} not in your file yet: with the ready code {done.needs.length === 1 ? 'this case passes' : 'these cases pass'} as your trigger is now.</p>
+                  <div className="mk-row">
+                    <button type="button" className="mk-btn" onClick={(e) => {
+                      const card = e.currentTarget.closest('.tp-codecard')
+                      fromHere()
+                      setChecked({ status: 'idle' })
+                      card?.querySelector<HTMLElement>('[data-testid="project-check"]')?.focus()
+                    }}>Start from here</button>
+                    <span className="mk-muted">Then press Check again.</span>
+                  </div>
+                </div>
+              )}
             </div>
           )}
           {done?.ok && !stale && (

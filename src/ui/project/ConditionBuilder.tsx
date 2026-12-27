@@ -84,7 +84,7 @@ function Difference({ looks }: { looks: Set<ConditionBuild['looks']> }) {
   )
 }
 
-export function ConditionBuilder({ conditions, work, onWork }: { conditions: ConditionBuild[]; work: ConditionWork | undefined; onWork: (w: ConditionWork) => void }) {
+export function ConditionBuilder({ conditions, exists, work, onWork }: { conditions: ConditionBuild[]; /** the rule is solved with EXISTS */ exists: boolean; work: ConditionWork | undefined; onWork: (w: ConditionWork) => void }) {
   const open = !!work?.open
   return (
     <section className="tp-condbox" data-testid="condition-builder">
@@ -92,7 +92,7 @@ export function ConditionBuilder({ conditions, work, onWork }: { conditions: Con
         <button type="button" className={open ? 'mk-link' : 'mk-btn'} aria-expanded={open} onClick={() => onWork({ ...work, open: !open })} data-testid="cond-toggle">
           {open ? 'Skip: go straight to the code' : 'Build the condition first'}
         </button>
-        {!open && <span className="mk-muted">Stuck on EXISTS? Pick each line in words first.</span>}
+        {!open && <span className="mk-muted">{exists ? 'Stuck on EXISTS?' : 'Not sure about the condition?'} Pick each line in words first.</span>}
       </div>
       {open && (
         <div>

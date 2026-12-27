@@ -215,12 +215,9 @@
 .tp-levels-h { display: block; font-size: 13px; margin-bottom: 4px; }
 /* the levels stay in sight while the code scrolls: looking back at the level before is part of learning. --tp-levels-h: its height */
 .tp-levels-row { display: flex; gap: 4px; position: sticky; top: var(--tp-head-h, 52px); z-index: 2; padding: 4px 3px; margin: 0 -3px; background: var(--panel); }
-.tp-level { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; align-items: center; column-gap: 7px; flex: 1 1 0; min-width: 0; min-height: 38px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--accent) var(--tone, 4%), var(--panel)); color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.25; cursor: pointer; }
-.tp-level[data-level='2'] { --tone: 11%; }
-.tp-level[data-level='3'] { --tone: 19%; }
-.tp-level[data-level='4'] { --tone: 28%; }
-.tp-level[data-level='5'] { background: var(--accent); color: var(--accent-ink); }
-.tp-level[aria-pressed='true'] { outline: 2px solid var(--text); outline-offset: 1px; font-weight: 700; }
+.tp-level { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; align-items: center; column-gap: 7px; flex: 1 1 0; min-width: 0; min-height: 38px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.25; cursor: pointer; }
+/* only the open level is filled, and it has a ring and bold letters too; the dots say how hard each one is */
+.tp-level[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); outline: 2px solid var(--text); outline-offset: 1px; font-weight: 700; }
 .tp-level:disabled { cursor: not-allowed; opacity: 0.6; }
 .tp-level-name { display: flex; align-items: center; justify-content: center; gap: 3px; }
 .tp-dots { display: block; font-size: 9px; line-height: 1.1; letter-spacing: 1px; }
@@ -762,10 +759,9 @@
 .tp-map > .tp-map-row { flex: 1; min-width: 0; }
 .tp-root .tp-map .tp-data-map { min-height: 26px; padding-block: 0; }
 .tp-root .tp-data-header { display: none; }
-/* a narrow window: the map scrolls away and the header is full already, so the button floats in the corner */
+/* a narrow window: the map scrolls away, so the button is in the header, which stays: nothing of the page lies under it */
 @media (max-width: 1000px) {
-  .tp-root .tp-data-header { display: inline-flex; position: fixed; right: 10px; bottom: 12px; z-index: 5; box-shadow: 0 3px 10px rgb(0 0 0 / 30%); background: var(--panel); }
-  .tp-root:has([data-desk='tiles']) .tp-data-header { bottom: calc(var(--tp-bank-h, 0px) + 12px); }
+  .tp-root .tp-data-header { display: inline-flex; }
   .tp-root .tp-data-map { display: none; }
 }
 .tp-panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(var(--tp-panel-w, 480px), 100vw); z-index: 6; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -6px 0 18px rgb(0 0 0 / 18%); }
@@ -778,6 +774,7 @@
 .tp-panel-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 12px 16px; }
 .tp-panel .tp-tables .tp-cols { display: none; }
 .tp-panel .tp-table-rows .tp-rows { max-height: none; }
+.tp-root .tp-simple { margin: 0 0 10px; max-width: 66ch; }
 .tp-brief { display: grid; gap: 8px; margin: 10px 0; }
 .tp-brief dt { font-weight: 700; font-size: 12px; color: var(--muted); }
 .tp-brief dd { margin: 0; }
@@ -892,8 +889,7 @@
 .tp-root .tp-map-row [aria-current] .tp-map-n { border-color: var(--tp-stage); background: var(--tp-stage); color: #fff; }
 @media (min-width: 1001px) { .tp-root .tp-code-head { background: linear-gradient(var(--tp-stage-soft), var(--tp-stage-soft)), var(--panel); box-shadow: inset 4px 0 0 var(--tp-stage-edge); } }
 @media (max-width: 1000px) { .tp-root .tp-codecard .tp-code-head > .tp-stage-head { background: var(--tp-stage-soft); box-shadow: inset 4px 0 0 var(--tp-stage-edge); } }
-.tp-root .tp-level { background: color-mix(in srgb, var(--tp-stage) var(--tone, 4%), var(--panel)); }
-.tp-root .tp-level[data-level='5'] { background: var(--tp-stage); color: #fff; }
+.tp-root .tp-level[aria-pressed='true'] { background: var(--tp-stage); color: #fff; }
 .tp-root .mk-btn.primary:is([data-testid='project-check'], [data-testid='continue-write']) { background: var(--tp-stage); border-color: var(--tp-stage-edge); color: #fff; }
 
 /* "Focus on step 5": the page around the cards a shade darker while the code is on screen */
