@@ -5,7 +5,10 @@ import { createContext, useContext, useCallback, useEffect, useMemo, useRef, use
 import { createPortal, flushSync } from 'react-dom'
 import { sql } from '@codemirror/lang-sql'
 import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X, TriangleAlert, WrapText, ListTree, Network } from 'lucide-react'
-import { GROUP_NAME, openingId, ruleNumber, stepGroups } from '../../core/projectSteps'
+import { GROUP_NAME, openingId, ruleNumber, started, stepGroups } from '../../core/projectSteps'
+import { progressSum, readRaw, sumText } from '../../core/projectProgress'
+import { lostMuch } from '../../core/projectVersions'
+import { SavedLine } from './SavedLine'
 import { StepTabs } from './StepTabs'
 import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, plainText, projectHash, startFromHere, startText, stepDone, stepTable, FOLDABLE, type CaseResult, type DraftProblem } from '../../core/triggerProject'
 import { assemble, blanksOf, differing, hintCount, hintsFor, keptHints, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
@@ -31,6 +34,7 @@ import { langOf, translateBundle, type ProjectLang } from '../../core/projectTra
 import { KAYAKS } from '../../data/triggerProject/kayaks'
 import { KAYAK_LESSONS } from '../../data/triggerProject/lessons'
 import type { ProjectCase, ProjectStep, ReadStep, StepLesson } from '../../data/triggerProject/types'
+import type { Snapshot } from '../../core/projectVersions'
 import { download } from '../../db/export'
 import { ProjectStopped, type ScriptRun } from '../../db/projectRun'
 import { AnnotatedCode } from '../AnnotatedCode'
@@ -164,8 +168,9 @@ function Frame({ children, ...rest }: { children: ReactNode; step?: string; root
 async function take(file: File) {
   // read before the file opens: the page that comes with it writes its own step into the address
   const was = projectFromHash(location.hash)?.project
-  if (!(await openProjectFile(file))) document.querySelector('.tp-root')?.scrollTo(0, 0)
-  else if (was !== 'file') location.hash = projectHash('file')
+  const to = await openProjectFile(file)
+  if (!to || useProjectFile.getState().incoming) document.querySelector('.tp-root')?.scrollTo(0, 0)
+  if (to && was !== to) location.hash = projectHash(to)
 }
 
 function OpenButton({ primary = false }: { primary?: boolean }) {
@@ -293,6 +298,7 @@ function Project({ asked }: { asked: string | null }) {
       </header>
       <div className="mk-wrap tp-wrap">
         <FileErrors />
+        <IncomingProgress />
         {route === 'file' && <p className="mk-muted" data-testid="project-private">Opened from your file{opened && <> on <span data-testid="project-opened">{opened}</span></>}. It is read and kept in this browser; nothing is uploaded. If the file has changed since, open it again: this page shows the copy it kept.</p>}
         {route === 'file' && memoryOnly && <p className="mk-warn" data-testid="project-memory">This browser could not keep the file{memoryOnly === 'full' ? ': there is not enough room left in its storage for this site. It stays open until you close the page' : ''}: after a reload, open it again.</p>}
         {!saved && <p className="mk-warn" data-testid="project-unsaved">This browser does not keep data for this site. Your work is lost when you close the page: use Download .sql first.</p>}
@@ -306,6 +312,40 @@ function Project({ asked }: { asked: string | null }) {
       {lesson && <DataButton where="header" />}
     </Frame>
   )
+}
+
+/** The progress that came with a file: into an empty place it goes at once, over something of the learner's own after a press. */
+function IncomingProgress() {
+  const { route, project, steps, useProject } = useOpen()
+  const incoming = useProjectFile((s) => s.incoming)
+  const progress = useProject((s) => s.progress)
+  const [loaded, setLoaded] = useState('')
+  const mine = incoming && incoming.route === route && incoming.project === project.id ? incoming : null
+  const here = Object.values(progress).some((p) => started(p) || p.quiz?.some((q) => q >= 0) || !!p.built || Object.values(p.defence ?? {}).some((d) => d.text.trim()))
+  const ids = steps.map((s) => s.id)
+  const take = () => {
+    if (!mine) return
+    useProject.getState().load(mine.raw)
+    useProjectFile.setState({ incoming: null })
+    setLoaded(mine.name)
+  }
+  useEffect(() => {
+    if (mine && !here) take()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mine])
+  if (mine && here)
+    return (
+      <div className="mk-note" role="group" aria-label="Progress in the file" data-testid="copy-confirm">
+        <p><b>In the file</b> ({mine.name}{mine.savedAt && <>, saved {new Date(mine.savedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</>}): {sumText(progressSum(steps, readRaw(mine.raw, ids)))}.</p>
+        <p><b>Now here:</b> {sumText(progressSum(steps, progress))}.</p>
+        <div className="mk-row">
+          <button type="button" className="mk-btn primary" data-testid="copy-replace" onClick={take}>Use the file's progress</button>
+          <button type="button" className="mk-btn" data-testid="copy-keep" onClick={() => useProjectFile.setState({ incoming: null })}>Keep what is here</button>
+        </div>
+        <p className="mk-muted">Code that is replaced stays under "Earlier versions" of its step.</p>
+      </div>
+    )
+  return loaded ? <p className="mk-note" role="status" data-testid="copy-loaded"><b>Opened with your progress</b> from {loaded}: {sumText(progressSum(steps, progress))}.</p> : null
 }
 
 /** A step without code: cards to read, then questions. */
@@ -1104,12 +1144,39 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
   }
   /** this level from the start: the answers and the hints go, that it was passed stays */
   const again = () => {
+    const was = snapshot()
+    useProject.getState().keep(step.id, 'start-again', was)
+    setUndo(was)
     patchLevel(level, { answers: {}, hints: {} })
     setChecked({ status: 'idle' })
     setEmpty([])
   }
 
+  /** the text at its longest since the last earlier version: half of it gone is a large deletion */
+  const longest = useRef(text)
+  const typed = (v: string) => {
+    if (lostMuch(longest.current, v)) {
+      useProject.getState().keep(step.id, 'delete', { draft: longest.current, levels: useProject.getState().progress[step.id]?.levels })
+      longest.current = v
+    } else if (v.length > longest.current.length) longest.current = v
+  }
+  /** what the step holds now, before something takes its place */
+  const snapshot = () => ({ draft: level === 'blank' ? (text === startText(steps, { ...progress, [step.id]: {} }, step, skeleton) ? undefined : text) : mine?.draft, levels: mine?.levels })
+  /** "Start again" can be taken back until the next one */
+  const [undo, setUndo] = useState<Snapshot | null>(null)
+  const putBack = (was: Snapshot) => {
+    useProject.getState().keep(step.id, 'restore', snapshot())
+    patch(step.id, { draft: was.draft, levels: was.levels })
+    const code = was.draft ?? startText(steps, useProject.getState().progress, step, skeleton)
+    longest.current = code
+    setText(code)
+    setEpoch((e) => e + 1)
+    setChecked({ status: 'idle' })
+    setEmpty([])
+    setUndo(null)
+  }
   const replace = (code: string, keep: boolean) => {
+    longest.current = code
     setText(code)
     setEpoch((e) => e + 1)
     setChecked({ status: 'idle' })
@@ -1309,7 +1376,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
           {condition}
           <div className="tp-helps"><SelfCheck />{!!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}</div>
           <BookContext.Provider value={editor}>
-            <div className="tp-editor" onFocus={() => setWriting(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) afterPress(() => setWriting(e.target.ownerDocument.activeElement?.closest('.tp-editor') != null)) }}><CellEditor look={CODE_LOOK[darkCode(theme) ? 'dark' : 'light']} key={epoch} insert={insert} rewrite={rewrite} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={help} onChange={(v) => { onBegin(); setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
+            <div className="tp-editor" onFocus={() => setWriting(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) afterPress(() => setWriting(e.target.ownerDocument.activeElement?.closest('.tp-editor') != null)) }}><CellEditor look={CODE_LOOK[darkCode(theme) ? 'dark' : 'light']} key={epoch} insert={insert} rewrite={rewrite} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={help} onChange={(v) => { onBegin(); typed(v); setUndo(null); setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
           </BookContext.Provider>
           {slips.length + questions.length > 0 && <ul className="tp-typos" role="status" data-testid="slips">{[...new Set([...slips, ...questions].map((s) => (s.kind === 'from' || s.kind === 'nested' ? s.message : `Line ${s.line}: ${s.message}`)))].map((m) => <li key={m}><TriangleAlert size={13} aria-hidden="true" /> {m}</li>)}</ul>}
           {typos.length > 0 && <ul className="tp-typos" role="status" data-testid="typos">{typos.map((t) => <li key={t.from}><TriangleAlert size={13} aria-hidden="true" /> Line {text.slice(0, t.from).split('\n').length}: {t.message}</li>)}</ul>}
@@ -1337,7 +1404,10 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
               return
             }
             const start = startText(steps, { ...progress, [step.id]: {} }, step, skeleton)
-            if (text === start || confirm('Put the starting code back? What you wrote in this editor is lost.')) {
+            if (text === start || confirm('Put the starting code back? You can take it back with Undo.')) {
+              const was = snapshot()
+              useProject.getState().keep(step.id, 'start-again', was)
+              if (text !== start) setUndo(was)
               replace(start, false)
               // a new attempt from an empty editor: the hints and the solution close again
               if (levelled) patch(step.id, { hints: undefined, solutionSeen: undefined })
@@ -1345,6 +1415,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
               closeReview()
             }
           }} data-testid="project-again"><RotateCcw size={13} aria-hidden="true" /> Start again</button>}
+          {undo && <button type="button" className="mk-link tp-undo" data-testid="undo-again" onClick={() => putBack(undo)}>Undo Start again</button>}
           {running && <span className="mk-muted" role="status" data-testid="project-running"><Loader2 size={13} className="animate-spin tp-spin" aria-hidden="true" /> {checked.message}</span>}
           {!running && short && (
             <span className="tp-short" data-testid="check-short" data-ok={(done?.ok && !stale) || undefined}>
@@ -1362,7 +1433,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
         )}
         <div className="tp-desk-foot">
         <div className="tp-stage6" ref={result} data-testid="project-stage6" data-stage={6} data-main="" tabIndex={-1}>
-        <div className="tp-band"><StageHead n={6} /></div>
+        <div className="tp-band"><StageHead n={6} /><SavedLine route={open.route} project={project.id} step={step.id} useProject={useProject} onRestore={putBack} /></div>
         {(checked.status === 'idle' || running) && (
           <p className="mk-muted tp-lead" data-testid="check-waiting">{running ? 'Running the cases…' : `${mine?.passed && stepDone(step, mine) ? 'This step has passed. ' : ''}The result appears here: press Check, next to the code, or Ctrl+Enter.`}</p>
         )}
@@ -1428,7 +1499,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
             <div data-testid="project-solution">
               <h4 className="tp-h4">Solution</h4>
               <AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} />
-              <div className="mk-row"><button type="button" className="mk-btn" onClick={() => replace(ownSolution(step), true)}>Put it in the editor</button><span className="mk-muted">Your file will say that this code is the solution.</span></div>
+              <div className="mk-row"><button type="button" className="mk-btn" onClick={() => { useProject.getState().keep(step.id, 'solution', snapshot()); replace(ownSolution(step), true) }}>Put it in the editor</button><span className="mk-muted">Your file will say that this code is the solution.</span></div>
             </div>
           ) : null} />
         )}

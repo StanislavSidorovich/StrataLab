@@ -915,3 +915,17 @@
 /* a folded stage is found by Ctrl+F where the browser can open it (hidden="until-found"); on paper everything is open */
 .tp-fold-body[hidden='until-found'] { display: grid; padding-block: 0; }
 @media print { .tp-fold-body[hidden] { display: grid !important; content-visibility: visible; } }
+
+/* "Saved in this browser · 14:32", "Save a copy", "Earlier versions": one quiet line between the code and the result */
+.tp-saved { font-size: 12.5px; color: var(--muted); }
+/* in the title row of stage 6: right under Check, before and after a result, at no height of its own */
+.tp-band:has(> .tp-saved) { flex-wrap: wrap; column-gap: 12px; }
+.tp-band > .tp-saved { margin-left: auto; min-width: 0; font-weight: 400; }
+.tp-band > .tp-saved:has(.tp-versions, p) { flex-basis: 100%; }
+.tp-saved-row { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; }
+.tp-root .tp-saved p { margin: 2px 0; }
+.tp-versions { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 4px; max-height: 260px; overflow-y: auto; color: var(--text); }
+.tp-versions li { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; }
+.tp-versions li pre { flex-basis: 100%; margin: 2px 0; }
+.tp-undo { font-size: 13px; }
+@media (min-width: 1001px) { .tp-root .tp-actions .tp-undo { order: 1; } }

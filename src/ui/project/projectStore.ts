@@ -5,6 +5,7 @@
 import { create, type StoreApi, type UseBoundStore } from 'zustand'
 import { loadedRaw, mergeStep, parseRaw, readRaw, type RawProgress } from '../../core/projectProgress'
 import { type Progress, type StepProgress } from '../../core/triggerProject'
+import { addVersion, parseVersions, type Snapshot, type Versions, type VersionWhy } from '../../core/projectVersions'
 
 export const PROJECT_KEY = 'stratalab.project-kayaks.v1'
 
@@ -19,8 +20,13 @@ interface ProjectState {
   update: (change: (fresh: Progress) => Progress) => void
   /** the progress as kept, with every id and field */
   raw: () => RawProgress
-  /** takes the progress of a file in place of this one */
+  /** takes the progress of a file in place of this one; what it throws away goes to the earlier versions */
   load: (file: RawProgress) => void
+  /** when the progress was last written, null before the first time */
+  savedAt: number | null
+  versions: Versions
+  /** keeps `was` (else what the step holds now) as an earlier version of the step */
+  keep: (step: string, why: VersionWhy, was?: Snapshot) => void
 }
 
 export type ProjectStore = UseBoundStore<StoreApi<ProjectState>>
@@ -53,20 +59,57 @@ export function projectStore(key: string, stepIds: readonly string[]): ProjectSt
         return memory
       }
     }
+    const versionsKey = `${key}.versions`
+    const savedKey = `${key}.saved-at`
+    const kept = <T,>(k: string, read: (text: string | null) => T): T => {
+      try {
+        return read(localStorage.getItem(k))
+      } catch {
+        return read(null)
+      }
+    }
     store = create<ProjectState>((set, get) => {
       const write = (raw: RawProgress, more: Partial<ProjectState> = {}) => {
         memory = raw
         let saved = true
-        try {
+        const at = Date.now()
+        const put = () => {
           localStorage.setItem(key, JSON.stringify(raw))
-        } catch {
-          saved = false
+          localStorage.setItem(savedKey, String(at))
         }
-        set({ ...more, progress: readRaw(raw, stepIds), saved })
+        try {
+          put()
+        } catch {
+          // no room: the earlier versions go first, never the progress
+          try {
+            localStorage.removeItem(versionsKey)
+            put()
+            set({ versions: {} })
+          } catch {
+            saved = false
+          }
+        }
+        set({ ...more, progress: readRaw(raw, stepIds), saved, ...(saved ? { savedAt: at } : {}) })
+      }
+      const keep = (step: string, why: VersionWhy, was?: Snapshot) => {
+        const now = readRaw(get().saved ? read() : memory, stepIds)[step]
+        const all = get().saved ? kept(versionsKey, parseVersions) : get().versions
+        const snapshot = was ?? { draft: now?.draft, levels: now?.levels }
+        const list = addVersion(all[step] ?? [], { at: Date.now(), why, ...snapshot })
+        const next = { ...all, [step]: list }
+        try {
+          localStorage.setItem(versionsKey, JSON.stringify(next))
+        } catch {
+          /* held for this page only */
+        }
+        set({ versions: next })
       }
       return {
         ...open(key, stepIds),
         outside: 0,
+        savedAt: kept(savedKey, (t) => (Number(t) > 0 ? Number(t) : null)),
+        versions: kept(versionsKey, parseVersions),
+        keep,
         patch: (step, p) => write(mergeStep(get().saved ? read() : memory, step, p)),
         update: (change) => {
           let raw = get().saved ? read() : memory
@@ -76,7 +119,16 @@ export function projectStore(key: string, stepIds: readonly string[]): ProjectSt
           write(raw)
         },
         raw: () => (get().saved ? read() : memory),
-        load: (file) => write(loadedRaw(get().saved ? read() : memory, file, stepIds), { outside: get().outside + 1 }),
+        load: (file) => {
+          const current = get().saved ? read() : memory
+          const next = loadedRaw(current, file, stepIds)
+          const [was, will] = [readRaw(current, stepIds), readRaw(next, stepIds)]
+          for (const id of stepIds) {
+            const [a, b] = [was[id], will[id]]
+            if (a && JSON.stringify([a.draft, a.levels]) !== JSON.stringify([b?.draft, b?.levels])) keep(id, 'load')
+          }
+          write(next, { outside: get().outside + 1 })
+        },
       }
     })
     stores.set(at, store)
