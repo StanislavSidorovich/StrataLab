@@ -29,6 +29,7 @@ export const ONLY_IN: StepLesson = {
     need: 'One command can bring many rows: keep the good ones, leave out the bad ones, no error.',
     how: '`INSTEAD OF INSERT`: the command saves nothing, and our own INSERT saves only the good rows.',
   },
+  simple: 'The shop rents out a kayak only when it is in. Somebody may ask for several kayaks at once: the good rentals are saved, and the others are quietly left out.',
   theory: [
     { text: 'The skeleton. Build it in this order: the head, what we save, where the rows come from, the question.',
       code: 'CREATE OR ALTER TRIGGER trg_rentals_insert ON rentals\nINSTEAD OF INSERT AS\nBEGIN\n  SET NOCOUNT ON;\n  -- which columns do we fill?\n  INSERT INTO rentals (...)\n  -- the same values, from the new rows\n  SELECT ...\n  FROM inserted i\n  -- where is the status of each kayak?\n  JOIN ... ON ...\n  -- which rows may be saved?\n  WHERE ...;\nEND', outline: true },
@@ -42,6 +43,32 @@ export const ONLY_IN: StepLesson = {
     ask: 'Which lines of your trigger are not needed for the course?',
     answer: 'The `JOIN`. The age is in the new row, so `WHERE` can test it directly. In the shop the status is in another table.',
   },
+  quiz: [
+    {
+      question: 'One command asks for Otter (In) and Pike (Repair). What is in `rentals` afterwards?',
+      options: [
+        { text: 'Nothing new, because Pike spoils the whole command', right: false, why: 'That is what `ROLLBACK` would do. This trigger writes the rows itself and only skips Pike.' },
+        { text: 'Only the Otter rental', right: true, why: 'The `SELECT` gives one row, the one for Otter, and that is what the trigger saves.' },
+        { text: 'Both rentals, and the trigger marks Pike as bad', right: false, why: 'The trigger adds no mark. A row is either selected and saved, or not.' },
+      ],
+    },
+    {
+      question: 'An `INSTEAD OF INSERT` trigger does nothing but `SET NOCOUNT ON`. Somebody inserts a rental for Otter. What happens?',
+      options: [
+        { text: 'The rental is saved as usual', right: false, why: '`INSTEAD OF` runs in place of the command, so the `INSERT` of the user saves nothing.' },
+        { text: 'The command ends with an error', right: false, why: 'A body that writes nothing is allowed. The command just finishes.' },
+        { text: 'Nothing is saved, and there is no error', right: true, why: 'The `INSERT` of the user never runs. Only code in the trigger could save the row, and there is none.' },
+      ],
+    },
+    {
+      question: 'The shop also wants to leave out rentals longer than 8 hours, and still keep the good rows. Where does that test go?',
+      options: [
+        { text: 'In `WHERE`, next to the status test, with `AND`', right: true, why: '`WHERE` decides row by row, so a long rental is skipped and the others are saved.' },
+        { text: 'In an `IF` that stops the trigger before it saves', right: false, why: 'An `IF` decides once for the whole command: one long rental would stop all of them.' },
+        { text: 'In the list of values after `SELECT`', right: false, why: 'That list says which values are saved, not which rows.' },
+      ],
+    },
+  ],
   guess: {
     prompt: 'This is the shop screen sending four new rentals in one command, one for each customer at the counter. The trigger is already in place and you write no code: tick the rows that end up in `rentals`.',
     statement: `INSERT INTO rentals (kayak_id, customer_id, start_at, hours) VALUES
@@ -94,10 +121,10 @@ END`,
     { line: 8, text: "k.status = 'In'", level: 'tiles', means: 'The test a row must pass.', decoys: ["k.status <> 'Repair'"] },
   ],
   blocks: [
-    { from: 1, to: 3, question: 'When does the code run?', why: 'It names the trigger, its table and the event.' },
-    { from: 4, to: 5, question: 'What do we save?', why: 'The command of the user never ran, so the code has to write the rows itself.' },
-    { from: 6, to: 7, question: 'Which rows came in, and what do we look up for them?', why: 'The status is not in the new row: it is in another table.' },
-    { from: 8, to: 8, question: 'Which rows may be saved?', why: 'This is the rule of the shop.' },
+    { from: 1, to: 3, question: 'When does the trigger run, and for which command?', why: 'It names the trigger, its table and the event.' },
+    { from: 4, to: 5, question: 'Which columns of a rental do we save ourselves?', why: 'The command of the user never runs, so our own `INSERT` has to write the rows.' },
+    { from: 6, to: 7, question: 'Where do the new rows come from, and where is the status of each kayak?', why: 'The status is not in the new row: it is in another table.' },
+    { from: 8, to: 8, question: 'Which rows do we save? Only those whose kayak is In.', why: 'This is the rule of the shop.' },
   ],
   defence: [
     {
@@ -116,5 +143,6 @@ END`,
       answer: "The app could check the status, or a stored procedure (saved code that you call by name) could. Both can be bypassed: an import or a query typed by hand goes straight to the table. A `CHECK` sees only its own row, and reading `kayaks` needs a function, which is fragile. A foreign key only says the kayak exists. A trigger runs for every `INSERT`, whoever sends it, and can leave single rows out. It guards `INSERT` only: a later rule has to guard `UPDATE`.",
     },
   ],
+  where: 'The pattern: check each new row against another table and keep only the rows that pass. For example, a project office imports a plan of who does which task and loads only the lines for people who are still on the project; an online shop takes only the order lines for products still on sale. In pandas: `m = new.merge(kayaks, on="kayak_id")`, then `ok = m[m["status"] == "In"]`.',
   mistake: { wrong: 'after-rollback', text: 'An `AFTER INSERT` trigger with ROLLBACK looks like the same rule. But ROLLBACK undoes the whole command: one kayak in repair, and the good rentals beside it are gone too.' },
 }

@@ -30,6 +30,7 @@ export const CLOSED: StepLesson = {
     need: 'An open rental may change `hours` and `returned_at` only. A returned rental stays as it is, also inside one command with open ones.',
     how: '`INSTEAD OF UPDATE`: the command changes nothing, and our own UPDATE changes only open rows and only two columns.',
   },
+  simple: 'A rental that is still going can change: it can get more hours, and its return time can be written in. Once the kayak is back, the rental is history and nobody changes it. Other changes to a rental are ignored.',
   theory: [
     { text: 'The skeleton. Build it in this order: the head, what may change, which row is which, the question.',
       code: 'CREATE OR ALTER TRIGGER trg_rentals_update ON rentals\nINSTEAD OF UPDATE AS\nBEGIN\n  SET NOCOUNT ON;\n  UPDATE r\n  -- which columns may change?\n  SET ...\n  FROM rentals r\n  -- which new row belongs to which stored row?\n  JOIN inserted i ON ...\n  -- which stored rows are still open?\n  WHERE ...;\nEND', outline: true },
@@ -43,6 +44,32 @@ export const CLOSED: StepLesson = {
     ask: 'The club compares the new value with the old one. What does your trigger look at instead?',
     answer: 'Only the old value: whether `r.returned_at` is NULL. What the command wants in it does not matter.',
   },
+  quiz: [
+    {
+      question: 'Rental 1 is open. Somebody changes its kayak to Heron. What happens?',
+      options: [
+        { text: 'The kayak changes, because the rental is open', right: false, why: 'An open rental lets only its hours and return time change.' },
+        { text: 'The command ends with an error', right: false, why: 'The trigger raises none. It just does not copy that column.' },
+        { text: 'Nothing changes, and there is no error', right: true, why: '`SET` copies `hours` and `returned_at` only, so the new kayak is ignored.' },
+      ],
+    },
+    {
+      question: 'One command adds an hour to every rental. Rental 1 is open, rental 2 is finished. What happens?',
+      options: [
+        { text: 'Only rental 1 gets the hour', right: true, why: 'The `WHERE` picks open rows one by one, so rental 2 is left as it was.' },
+        { text: 'Nothing changes, because rental 2 is finished', right: false, why: 'That would be `ROLLBACK`, which undoes the whole command.' },
+        { text: 'Both rentals get the hour', right: false, why: 'Rental 2 has a return time, so it is closed.' },
+      ],
+    },
+    {
+      question: 'A signed contract must not change either. Which version of the row do you ask whether it is signed?',
+      options: [
+        { text: 'The new one, as the command wants it', right: false, why: 'It says what somebody wants, which may be to remove the signature.' },
+        { text: 'The stored one, as it was before the command', right: true, why: 'Only the stored row says what was true when the command arrived.' },
+        { text: 'Either one, since they say the same', right: false, why: 'They differ exactly when somebody changes whether it is signed.' },
+      ],
+    },
+  ],
   guess: {
     prompt: 'This is closing time: somebody sends one command that marks both rentals as returned after 4 hours. The trigger is already in place and you write no code: tick the changes that are saved.',
     statement: "UPDATE rentals SET hours = 4, returned_at = '2026-07-01T13:00:00';",
@@ -91,10 +118,10 @@ END`,
     { line: 8, text: 'r.returned_at IS NULL', level: 'tiles', means: 'The test a stored row must pass before it may change.', decoys: ['i.returned_at IS NULL'] },
   ],
   blocks: [
-    { from: 1, to: 3, question: 'When does the code run?', why: 'It names the trigger, its table and the event.' },
-    { from: 4, to: 5, question: 'What may change?', why: 'The shop lets only two things change.' },
-    { from: 6, to: 7, question: 'Which rows did the command aim at?', why: 'The old row and the wanted row are matched by the key.' },
-    { from: 8, to: 8, question: 'Which rows may still change?', why: 'A finished rental is closed for good.' },
+    { from: 1, to: 3, question: 'When does the trigger run, and for which command?', why: 'A new trigger, for `UPDATE`. Your trigger from rules 1 to 4 checks only new rentals.' },
+    { from: 4, to: 5, question: 'Which columns of a rental may change?', why: 'The shop lets two things change: the hours and the return time.' },
+    { from: 6, to: 7, question: 'Which stored row does each new row belong to?', why: 'The stored row and the wanted row are matched by the key.' },
+    { from: 8, to: 8, question: 'Which rows may still change? Only those not returned yet.', why: 'Ask the stored row: what was true before the command.' },
   ],
   defence: [
     {
@@ -129,5 +156,6 @@ END`,
         ops: { 'IS NULL': '`IS NULL` finds the rows that were still open, so this `NOT EXISTS` would protect the open rentals and change the finished ones.', '=': 'Nothing equals NULL, not even NULL. Test a missing value with `IS NULL` or `IS NOT NULL`.' } },
     ],
   }],
+  where: 'The pattern: before you change a stored row, ask how it is now, not how the command wants it. For example, a project office can edit the time sheet of an open week but not of a closed one; an online shop keeps the lines of a shipped order as they are. In pandas, with both tables indexed by `rental_id`: `is_open = table["returned_at"].isna()`, then `table.loc[is_open, "hours"] = wanted.loc[is_open, "hours"]`.',
   mistake: { wrong: 'new-value', text: 'Filtering on `i.returned_at IS NULL` looks at the new value instead of the old one. When someone fills in `returned_at` to return a kayak, `i.returned_at` is no longer NULL, so the return itself is blocked.' },
 }

@@ -29,7 +29,16 @@ export const STATUS: StepLesson = {
     need: 'A new rental makes the kayak Out. A return makes it In, unless it is in repair. A change of hours changes nothing.',
     how: '`AFTER INSERT, UPDATE`: when the rows are saved, two UPDATEs write the status into `kayaks`.',
   },
+  simple: 'When a new rental is saved, its kayak goes out. When the kayak comes back, it is free again, unless it went to repair. Changing the hours moves no kayak, so the status stays the same.',
   theory: [
+    { text: 'Three words for the whole trigger: out, back, repair.',
+      table: { columns: ['Word', 'What the trigger does', 'Which kayaks'], rows: [
+        ['out', 'First `UPDATE`: sets Out.', 'Kayaks of new rentals.'],
+        ['back', 'Second `UPDATE`: sets In.', 'Kayaks of returned rentals.'],
+        ['repair', 'Leaves them as they are.', 'Returned kayaks that are not Out.'],
+      ] } },
+    { text: 'A part that finds no rows changes nothing. You already know `inserted`, the new rows. New here is `deleted` next to it. Think of a library book: it is lent, returned, or sent for repair.',
+      code: 'new rental → first UPDATE only\nreturn     → second UPDATE only\nhours only → neither' },
     { text: 'The skeleton. Two commands, one for leaving and one for coming back.',
       code: 'CREATE OR ALTER TRIGGER trg_rentals_status ON rentals\nAFTER INSERT, UPDATE AS\nBEGIN\n  SET NOCOUNT ON;\n  UPDATE kayaks SET status = ...\n  WHERE kayak_id IN (SELECT ... FROM inserted i\n                     ... JOIN deleted d ON ...\n                     -- which rows are new rentals?\n                     WHERE ...);\n\n  UPDATE kayaks SET status = ...\n  WHERE kayak_id IN (SELECT ... FROM inserted i\n                     JOIN deleted d ON ...\n                     -- which rows are returns?\n                     WHERE ...)\n    -- which kayaks may be freed?\n    AND ...;\nEND', outline: true },
     { text: '`AFTER` runs when the rows are already saved. `deleted` holds the rows as they were before an UPDATE, and is empty for an INSERT.',
@@ -42,6 +51,32 @@ export const STATUS: StepLesson = {
     ask: 'The log records every change. Why can your trigger not do that?',
     answer: 'Only two kinds of change mean something for the kayak: a new rental and a return. So each UPDATE picks its own rows with `WHERE`, and a change of hours is picked by neither.',
   },
+  quiz: [
+    {
+      question: 'A customer on the river adds one hour. Which part of the trigger changes the kayak?',
+      options: [
+        { text: 'The first `UPDATE`, which looks for new rentals', right: false, why: 'This rental already has an old row in `deleted`, so it is not new.' },
+        { text: 'Neither of the two', right: true, why: 'The rental is not new and it still has no return time. The kayak stays Out.' },
+        { text: 'The second `UPDATE`, which looks for returns', right: false, why: '`returned_at` is still empty, so it is not a return.' },
+      ],
+    },
+    {
+      question: 'A kayak is sent to repair while it is on the river. Then its rental is returned. What is its status?',
+      options: [
+        { text: 'In, because it has come back', right: false, why: 'The second `UPDATE` frees only a kayak that is still Out.' },
+        { text: 'Out, because nothing changes it', right: false, why: 'The shop had already set it to Repair by hand.' },
+        { text: 'Repair', right: true, why: 'It is not Out, so `status = \'Out\'` leaves it out of the second `UPDATE`.' },
+      ],
+    },
+    {
+      question: 'One command returns two rentals at once. What does the trigger do with their two kayaks?',
+      options: [
+        { text: 'Frees both in one run, if both are still Out', right: true, why: 'The `IN (SELECT ...)` list holds both kayaks, and one `UPDATE` changes all of them.' },
+        { text: 'Runs once for each rental, one kayak each time', right: false, why: 'A trigger runs once for a whole command.' },
+        { text: 'Frees one kayak, the first it finds', right: false, why: 'A variable would hold only one. A list after `IN` holds them all.' },
+      ],
+    },
+  ],
   guess: {
     prompt: 'This is one command with four new rentals on a busy morning, and all three triggers are in place. You write no code: tick the kayaks that end up as Out.',
     statement: `INSERT INTO rentals (kayak_id, customer_id, start_at, hours, voucher_code) VALUES
@@ -108,10 +143,10 @@ END`,
     { line: 13, text: "status = 'Out'", level: 'tiles', means: 'Which kayaks may become free again.', decoys: ["status <> 'In'"] },
   ],
   blocks: [
-    { from: 1, to: 3, question: 'When does the code run?', why: 'This rule reacts to what was really saved.' },
-    { from: 4, to: 7, question: 'Which kayaks have just gone out?', why: 'A new rental means the boat has left.' },
-    { from: 9, to: 12, question: 'Which kayaks have just come back?', why: 'A return is a change of a rental, not a new one.' },
-    { from: 13, to: 13, question: 'Which of them may become free again?', why: 'A broken boat must not look free.' },
+    { from: 1, to: 3, question: 'When does the trigger run: before or after the rental is saved?', why: 'It reacts to what was really saved.' },
+    { from: 4, to: 7, question: 'Which kayaks do we mark Out? 1) the rental is new, 2) it has no return time.', why: 'A new rental means the boat has left.' },
+    { from: 9, to: 12, question: 'Which kayaks came back? 1) the return time was empty, 2) now it is filled.', why: 'A return is a change of a rental, not a new one.' },
+    { from: 13, to: 13, question: 'Which of these do we mark In? Only those that are still Out.', why: 'A broken boat must not look free.' },
   ],
   defence: [
     {
@@ -149,5 +184,6 @@ END`,
         ops: { 'IS NOT NULL': '`IS NOT NULL` finds the finished rentals, the ones that no longer hold the kayak.', '=': 'Nothing equals NULL. A missing value is tested with `IS NULL`.' } },
     ],
   }],
+  where: 'The pattern: compare before and after, then act only on the change that matters. For example, in a project office a task moves to Done, so its person becomes available, while a new deadline changes nothing; in an online shop an order becomes Paid, so the stock goes down, while a new delivery address changes nothing. In pandas: `both = new.merge(old, on="rental_id", suffixes=("", "_old"))`, then `back = both[both["returned_at_old"].isna() & both["returned_at"].notna()]`.',
   mistake: { wrong: 'any-update', text: 'Without checking `d.returned_at IS NULL AND i.returned_at IS NOT NULL`, any UPDATE on `rentals` looks like a return. Changing only `hours` flips a kayak that is still on the river back to `In`.' },
 }

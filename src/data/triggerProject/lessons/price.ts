@@ -32,7 +32,16 @@ export const PRICE: StepLesson = {
     need: 'Hours × the hourly rate for this kind of kayak on the start day, less the voucher percent. No rate: leave the row out.',
     how: 'Join `rates` by kind and by day, take the voucher with `LEFT JOIN`, and calculate in the `SELECT`.',
   },
+  simple: 'Nobody types a price. The shop works it out: the hours, times the hourly price of this kind of kayak on the day the rental starts, less the discount of a real voucher. If there is no price for that day, the rental is not saved.',
   theory: [
+    { text: 'Three words for the whole trigger: find, count, keep. Each part below is small.',
+      table: { columns: ['Word', 'What it does', 'Which rows'], rows: [
+        ['find', 'Puts beside each new row its kayak, the rate of that day and the voucher, if any.', 'The rows of this command.'],
+        ['count', 'Works out the price: hours × rate, less the percent.', 'One price for each row.'],
+        ['keep', 'Saves a row only if its kayak is In and a rate was found.', 'The others are left out, without an error.'],
+      ] } },
+    { text: 'What happens to one row in one run. You already know two parts: your trigger from rule 1 keeps only kayaks that are In, and your trigger from rule 2 saves a wrong code as empty. New are the rate by kind and day, and the sum. Think of a cinema ticket: the price depends on the day, and a coupon takes some off.',
+      code: 'In, rate found → saved, priced\nno rate        → left out\nno or bad code → saved, 0% off' },
     { text: 'The skeleton: rule 2 with one more column and one more join.',
       code: 'CREATE OR ALTER TRIGGER trg_rentals_insert ON rentals\nINSTEAD OF INSERT AS\nBEGIN\n  SET NOCOUNT ON;\n  INSERT INTO rentals (..., price)\n  -- how is the price worked out?\n  SELECT ..., ...\n  FROM inserted i\n  JOIN kayaks k ON ...\n  -- which rate fits this kayak on that day?\n  JOIN rates r ON ...\n  LEFT JOIN vouchers v ON v.code = i.voucher_code\n  WHERE ...;\nEND', outline: true },
     { text: '`CAST(x AS DATE)` keeps the day of x and drops the time. A date alone means midnight at the start of that day.',
@@ -45,6 +54,32 @@ export const PRICE: StepLesson = {
     ask: 'The parking lot has no `kayaks` table. Which join of your trigger disappears?',
     answer: 'The join to `kayaks`. It was needed for the kind of the kayak and for its status. A car has neither, so the tariff is found by the date alone.',
   },
+  quiz: [
+    {
+      question: 'A single kayak goes out on 31 May at 23:00 for 3 hours, past midnight. Which hourly price counts?',
+      options: [
+        { text: 'The new price, because the rental ends in June', right: false, why: 'The rule looks at the day the rental starts, not the day it ends.' },
+        { text: 'Old for the first hour, new for the other two', right: false, why: 'One rental gets one rate, the price of its start day.' },
+        { text: 'The old price, because the rental starts on 31 May', right: true, why: 'The start day decides, and `CAST` makes all of 31 May part of the old rate.' },
+      ],
+    },
+    {
+      question: 'Seal (15.00 an hour) goes out for 2 hours with a code that is not a voucher. What is the price?',
+      options: [
+        { text: '30.00', right: true, why: 'No voucher is found, so `percent_off` is NULL and `COALESCE` turns it into 0.' },
+        { text: 'Empty (NULL), because the discount is unknown', right: false, why: 'That would happen without `COALESCE`: a number less NULL is NULL.' },
+        { text: 'No price, the rental is left out', right: false, why: '`LEFT JOIN` keeps a rental that finds no voucher.' },
+      ],
+    },
+    {
+      question: 'The shop buys a kayak of a new kind, `tandem`, but nobody enters its hourly price. Somebody rents it. What happens?',
+      options: [
+        { text: 'It is saved with the price 0', right: false, why: 'No price is made up. With no rate the row finds no partner.' },
+        { text: 'It is not saved, with no error', right: true, why: 'The plain `JOIN` to `rates` finds nothing for the row, so it is not selected.' },
+        { text: 'It is saved at the price of a single kayak', right: false, why: 'The `JOIN` matches the kind exactly: a tandem rate or nothing.' },
+      ],
+    },
+  ],
   guess: {
     prompt: 'This is one command with four rentals on different days of the year, some with a voucher. The trigger is already in place and you write no code: tick the rows that end up in `rentals`.',
     statement: `INSERT INTO rentals (kayak_id, customer_id, start_at, hours, voucher_code) VALUES
@@ -109,12 +144,12 @@ END`,
     { line: 12, text: 'LEFT JOIN', level: 'tiles', means: 'A join that keeps the rows with no match.', decoys: ['JOIN'] },
   ],
   blocks: [
-    { from: 1, to: 3, question: 'When does the code run?', why: 'The same trigger as before, with one more job.' },
-    { from: 4, to: 6, question: 'What do we save, and what does it cost?', why: 'The price is worked out here, the user never types it.' },
-    { from: 7, to: 8, question: 'Which rows came in, and what kayak is each?', why: 'The kind of the kayak decides the price.' },
-    { from: 9, to: 11, question: 'Which price is valid on that day?', why: 'One kind has different prices in different periods.' },
-    { from: 12, to: 12, question: 'Is there a discount?', why: 'A rental without a voucher must stay.' },
-    { from: 13, to: 13, question: 'Which rows may be saved?', why: 'The first rule still holds.' },
+    { from: 1, to: 3, question: 'When does the trigger run, and for which command?', why: 'It is your trigger from rule 2, which saves a wrong voucher code as empty, with one more job.' },
+    { from: 4, to: 6, question: 'What do we save? 1) the new row, 2) the real voucher code, 3) the price.', why: 'The price is worked out here, nobody types it.' },
+    { from: 7, to: 8, question: 'Where do the new rows come from, and what kind is each kayak?', why: 'The kind of the kayak decides the price.' },
+    { from: 9, to: 11, question: 'Which rate fits? 1) same kind, 2) it has started, 3) it has not ended.', why: 'One kind has different prices in different periods.' },
+    { from: 12, to: 12, question: 'Is the voucher code real?', why: 'As in your trigger from rule 2. A rental without a voucher must stay.' },
+    { from: 13, to: 13, question: 'Which rows do we save? Only those whose kayak is In.', why: 'The test of your trigger from rule 1 still holds.' },
   ],
   defence: [
     {
@@ -133,5 +168,6 @@ END`,
       answer: 'A computed column cannot read the rate from another table (short of a function). A view (a saved query) could, but then an old rental would get a new price when a rate is edited. The app could send the price, but it can be wrong or missing. The trigger takes the rate of that day and stores the result for every `INSERT`.',
     },
   ],
+  where: 'The pattern: pick the line of a price list that was valid on that day, then calculate from it. For example, a project office costs a day of work with the hourly cost the person had on that date; an online shop prices an order by the price list of the order day, so a later price change leaves it alone. In pandas, when `new` already has the columns `kind` and `day`: `m = new.merge(rates, on="kind")`, then `m = m[(m["valid_from"] <= m["day"]) & (m["valid_to"].isna() | (m["day"] <= m["valid_to"]))]`.',
   mistake: { wrong: 'no-open-end', text: '`BETWEEN r.valid_from AND r.valid_to` fails whenever `valid_to` is NULL, because comparing a date with NULL is never true. Every rental under an open-ended rate is left out.' },
 }

@@ -29,6 +29,7 @@ export const VOUCHER: StepLesson = {
     need: 'An unknown or empty code: the rental is still saved, with `voucher_code` NULL (no value).',
     how: '`LEFT JOIN vouchers`, and save the code found there, not the code that was typed.',
   },
+  simple: 'A discount code never stops a rental. A real code is kept with the rental. A wrong or missing one is simply not written down.',
   theory: [
     { text: 'The skeleton: the trigger of rule 1 with one new join and one changed value.',
       code: 'CREATE OR ALTER TRIGGER trg_rentals_insert ON rentals\nINSTEAD OF INSERT AS\nBEGIN\n  SET NOCOUNT ON;\n  INSERT INTO rentals (...)\n  -- which code do we save: typed or found?\n  SELECT ...\n  FROM inserted i\n  -- as in rule 1\n  JOIN kayaks k ON ...\n  -- what if there is no such voucher?\n  ... JOIN vouchers v ON ...\n  -- as in rule 1\n  WHERE ...;\nEND', outline: true },
@@ -40,6 +41,32 @@ export const VOUCHER: StepLesson = {
     ask: 'A runner names a team that does not exist. What is saved in `captain`, and is the runner saved?',
     answer: 'The runner is saved, with `captain` NULL. `LEFT JOIN` keeps the row and finds nothing to take.',
   },
+  quiz: [
+    {
+      question: 'Seal is In. Tomas rents it and types `SUMER10`, with one M. What is saved?',
+      options: [
+        { text: 'The rental, with `SUMER10` as its code', right: false, why: 'The trigger saves the code it found in `vouchers`, not the text that was typed.' },
+        { text: 'The rental, with the code left empty (NULL)', right: true, why: 'There is no such voucher, so `v.code` is NULL, and `LEFT JOIN` keeps the row.' },
+        { text: 'Nothing, because the code is wrong', right: false, why: '`LEFT JOIN` keeps a row that finds no voucher.' },
+      ],
+    },
+    {
+      question: 'Somebody writes `JOIN` instead of `LEFT JOIN`. Which rentals of kayaks that are In get lost?',
+      options: [
+        { text: 'Those with a wrong code, but not those with no code', right: false, why: 'A rental with no code finds no voucher either: NULL matches nothing.' },
+        { text: 'None of them, only the code becomes empty', right: false, why: 'That is what `LEFT JOIN` does. `JOIN` keeps only rows with a partner.' },
+        { text: 'Those with a wrong code and those with no code', right: true, why: 'Both find no row in `vouchers`, and `JOIN` keeps only rows that find one.' },
+      ],
+    },
+    {
+      question: 'A rental may also name a guide. A name that is not in the table `guides` should be left empty. What do you do?',
+      options: [
+        { text: 'Add a `LEFT JOIN` to `guides` and save the name found there', right: true, why: 'The same move as with the voucher: the value is cleaned and the row stays.' },
+        { text: 'Add a `JOIN` to `guides` and save the typed name', right: false, why: 'Rentals with no guide would be lost.' },
+        { text: 'Add a `WHERE` that keeps only known guides', right: false, why: 'That refuses the rental. The wish is to keep it and clear the name.' },
+      ],
+    },
+  ],
   guess: {
     prompt: 'This is one command with four new rentals, some with a discount code typed at the counter. The trigger is already in place and you write no code: tick the rows that end up in `rentals`.',
     statement: `INSERT INTO rentals (kayak_id, customer_id, start_at, hours, voucher_code) VALUES
@@ -95,11 +122,11 @@ END`,
     { line: 9, text: "k.status = 'In'", level: 'tiles', means: 'The test of the first rule.' },
   ],
   blocks: [
-    { from: 1, to: 3, question: 'When does the code run?', why: 'The same trigger as before, with one more job.' },
-    { from: 4, to: 5, question: 'What do we save?', why: 'One value is now taken from another place.' },
-    { from: 6, to: 7, question: 'Which rows came in, and where is each kayak?', why: 'The first rule stays.' },
-    { from: 8, to: 8, question: 'Is the voucher real?', why: 'A code is real only if it is in the list, and a rental without one must stay.' },
-    { from: 9, to: 9, question: 'Which rows may be saved?', why: 'The voucher does not change this.' },
+    { from: 1, to: 3, question: 'When does the trigger run, and for which command?', why: 'It is your trigger from rule 1, which saves only kayaks that are In, with one more job.' },
+    { from: 4, to: 5, question: 'What do we save, and which voucher code goes with it?', why: 'One value is now taken from the list of real codes.' },
+    { from: 6, to: 7, question: 'Where do the new rows come from, and where is the status of each kayak?', why: 'The test of your trigger from rule 1 needs it.' },
+    { from: 8, to: 8, question: 'Is the voucher code real?', why: 'A code is real only if it is in the list. A rental without one must stay.' },
+    { from: 9, to: 9, question: 'Which rows do we save? Only those whose kayak is In.', why: 'The voucher does not change the test from rule 1.' },
   ],
   defence: [
     {
@@ -118,5 +145,6 @@ END`,
       answer: 'A foreign key (a column that must match a key of another table) is the simplest guard and allows NULL. But it refuses an unknown code with an error, and the good rows of the same command are lost with it. The app could clean the code, but an import would skip it. The trigger changes the value and lets the rental through.',
     },
   ],
+  where: 'The pattern: look up an optional value in a list, keep it if it is there, and keep the row either way. For example, a project office records the hours of a time sheet even when its cost code is unknown, with the code left empty; an online shop takes an order with a mistyped promo code, at the full price. In pandas: `m = new.merge(vouchers, left_on="voucher_code", right_on="code", how="left")`, then `m["voucher_code"] = m["code"]`.',
   mistake: { wrong: 'inner-join', text: 'A plain `JOIN` only keeps rows that match a row in `vouchers`. Every rental with no voucher or an unknown code has no match, so those rows are silently dropped.' },
 }

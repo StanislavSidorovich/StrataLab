@@ -46,6 +46,17 @@ export const TABLES_STEP = read(
         ],
       },
       {
+        title: 'Why the data is split',
+        table: { columns: ['Table', 'Why it is a table of its own'], rows: [
+          ['rentals', 'One row for each time a kayak goes out. It points to the kayak and the customer.'],
+          ['kayaks', 'Each boat once, with its name, kind and status.'],
+          ['customers', 'Each person once, however often they rent.'],
+          ['rates', 'One kind of kayak has different prices in different periods.'],
+          ['vouchers', 'The list of codes that really exist, to check a typed code against.'],
+        ] },
+        after: ['`rentals` points to `kayaks`: one kayak is rented many times, so its name and status are stored once, and each rental keeps only the id of the kayak.'],
+      },
+      {
         title: 'What a trigger is made of',
         text: ['A trigger is code that the database runs by itself when a table changes. Every trigger in this project has the same parts.'],
         table: { columns: ['Part', 'In the code', 'What it answers'], rows: [

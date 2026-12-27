@@ -29,7 +29,16 @@ export const TWICE: StepLesson = {
     need: 'When two or more rows of one command ask for one kayak, save none of them. Save the other rows.',
     how: 'Count in `inserted` how many rows ask for the same kayak, and keep a row only when it is alone.',
   },
+  simple: 'One command cannot give the same kayak to two rentals. If two or more rows ask for one kayak, none of them is saved. The other rows are saved as usual.',
   theory: [
+    { text: 'Three words for the whole trigger: price, free, alone. It looks long, but only one line is new.',
+      table: { columns: ['Word', 'What it does', 'Which rows'], rows: [
+        ['price', 'Your trigger from rule 3: finds the rate and works out the price.', 'Each row of the command.'],
+        ['free', 'Your test from rule 1: the kayak is In.', 'Rows for a busy or broken kayak go.'],
+        ['alone', 'New: counts the rows of the command that ask for the same kayak.', 'All rows of a kayak asked for twice go.'],
+      ] } },
+    { text: 'What happens in one run. A row must pass every word. Think of one booking form for a group: if two guests pick the same seat, both picks are sent back, and the other seats are booked.',
+      code: 'Otter once, In    → saved\nOtter twice       → both left out\nSeal twice, Heron → only Heron' },
     { text: 'The skeleton: rule 3 with one more question at the end.',
       code: 'CREATE OR ALTER TRIGGER trg_rentals_insert ON rentals\nINSTEAD OF INSERT AS\nBEGIN\n  SET NOCOUNT ON;\n  INSERT INTO rentals (...)\n  SELECT ...\n  FROM inserted i\n  -- the joins of rules 1 to 3\n  ...\n  -- is the kayak In?\n  WHERE ...\n    AND (SELECT ... FROM inserted x WHERE ...)\n        -- how many rows may ask for one kayak?\n        ...;\nEND', outline: true },
     { text: 'The same table can be read twice in one query, under two names. `i` is the row we are deciding about, `x` is all rows of the command.',
@@ -40,6 +49,32 @@ export const TWICE: StepLesson = {
     ask: 'The concert hall only writes the count down. What would you change to refuse the seats asked for twice?',
     answer: 'Move the count from the `SELECT` list to `WHERE` and keep the rows where it is 1. That is what your trigger does.',
   },
+  quiz: [
+    {
+      question: 'One command has three rows: Otter, Otter and Heron, all free. How many rentals are saved?',
+      options: [
+        { text: 'Two: one for Otter and one for Heron', right: false, why: 'The trigger does not choose a winner: both rows for Otter are left out.' },
+        { text: 'One: only Heron', right: true, why: 'Otter is asked for twice, so both its rows go. Heron is alone and stays.' },
+        { text: 'None: the command is refused', right: false, why: 'There is no error and no `ROLLBACK`. The row for Heron is saved.' },
+      ],
+    },
+    {
+      question: 'Two rows of one command ask for Manta: one in July, one in December, when Manta has no price. What is saved for Manta?',
+      options: [
+        { text: 'The July rental, since December cannot be saved anyway', right: false, why: 'The count reads `inserted`, all rows of the command, also those another test drops. It finds 2.' },
+        { text: 'Both rentals, the December one with no price', right: false, why: 'With no rate the December row is dropped, and the count of 2 drops the July row.' },
+        { text: 'Nothing', right: true, why: 'The July row counts 2 rows for Manta in `inserted`, and the December row finds no rate.' },
+      ],
+    },
+    {
+      question: 'Why does the trigger count the rows in `inserted` and not in `rentals`?',
+      options: [
+        { text: 'The new rows are not in `rentals` yet, so it could not see them', right: true, why: 'The command of the user has not saved anything. Only `inserted` holds both rows.' },
+        { text: 'Counting in `rentals` would be much slower', right: false, why: 'Speed is not the point here: the count would be wrong.' },
+        { text: 'A trigger may not read its own table', right: false, why: 'It may. The new rows are just not there yet.' },
+      ],
+    },
+  ],
   guess: {
     prompt: 'This is one command with four rentals, and two of them ask for the same kayak. The trigger is already in place and you write no code: tick the rows that end up in `rentals`.',
     statement: `INSERT INTO rentals (kayak_id, customer_id, start_at, hours, voucher_code) VALUES
@@ -107,13 +142,13 @@ END`,
     { line: 14, text: '= 1', level: 'tiles', means: 'How many rows may ask for one kayak, the row itself included.', decoys: ['<= 2'] },
   ],
   blocks: [
-    { from: 1, to: 3, question: 'When does the code run?', why: 'The same trigger as before, with one more job.' },
-    { from: 4, to: 6, question: 'What do we save, and what does it cost?', why: 'The price is worked out here, the user never types it.' },
-    { from: 7, to: 8, question: 'Which rows came in, and what kayak is each?', why: 'The first rule needs the kayak.' },
-    { from: 9, to: 11, question: 'Which price is valid on that day?', why: 'The third rule stays.' },
-    { from: 12, to: 12, question: 'Is there a discount?', why: 'A rental without a voucher must stay.' },
-    { from: 13, to: 13, question: 'Is the kayak in the shop?', why: 'The first rule still holds.' },
-    { from: 14, to: 14, question: 'Is this kayak asked for only once in the command?', why: 'The rows of one command must be compared with each other.' },
+    { from: 1, to: 3, question: 'When does the trigger run, and for which command?', why: 'It is your trigger from rule 3, which works out the price, with one more test.' },
+    { from: 4, to: 6, question: 'What do we save? 1) the new row, 2) the real voucher code, 3) the price.', why: 'As in your trigger from rule 3.' },
+    { from: 7, to: 8, question: 'Where do the new rows come from, and what kayak is each?', why: 'The status and the kind of the kayak are needed.' },
+    { from: 9, to: 11, question: 'Which rate fits the day?', why: 'As in your trigger from rule 3, which works out the price.' },
+    { from: 12, to: 12, question: 'Is the voucher code real?', why: 'As in your trigger from rule 2, which saves a wrong code as empty.' },
+    { from: 13, to: 13, question: 'Is the kayak In?', why: 'The test of your trigger from rule 1, which keeps only kayaks that are in the shop.' },
+    { from: 14, to: 14, question: 'Which rows do we save? Only a row that alone asks for its kayak.', why: 'The rows of one command all see the same tables, so they have to be compared with each other.' },
   ],
   defence: [
     {
@@ -152,5 +187,6 @@ END`,
         ops: { '>=': 'Booking 1 ends at 12. For a new booking that starts at 12, `>=` says 12 >= 12 is true: two bookings that only touch would be refused.' } },
     ],
   }],
+  where: 'The pattern: compare the rows of one command with each other, not only with the table. For example, a project office imports a plan where one room is booked twice for the same hour, and holds both rows back for a person to decide; an online shop finds one order number twice in a file and loads neither line. In pandas: `ok = new[~new.duplicated("kayak_id", keep=False)]`, where `keep=False` marks every copy, not only the second.',
   mistake: { wrong: 'not-compared', text: "Checking only `k.status = 'In'` lets every duplicate row through, because the kayak is still In while the INSERT runs. Both rows for the same kayak end up in `rentals`." },
 }
