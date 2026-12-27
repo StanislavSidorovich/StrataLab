@@ -941,3 +941,24 @@
 .tp-flow ol { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .tp-flow li { border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; background: var(--panel); font-size: 13px; }
 .tp-flow li.tp-flow-to { border: 0; padding: 0; background: none; color: var(--muted); }
+
+/* the pages to read: short blocks side by side, a picture or a table beside its words; one column on a narrower page */
+.tp-reading { container-type: inline-size; }
+.tp-readrow { display: grid; gap: 12px; }
+.tp-cardbody { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 24px; align-items: start; }
+.tp-cardbody > * { min-width: 0; }
+@container (min-width: 1060px) {
+  .tp-readrow { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .tp-cardbody[data-split] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: min-content 1fr; }
+  .tp-cardbody[data-split='table'] > .mk-tablewrap { grid-column: 1; grid-row: 1 / span 2; }
+  .tp-cardbody[data-split='table'] > .tp-cardbody-text, .tp-cardbody[data-split='table'] > .tp-cardbody-after { grid-column: 2; }
+  .tp-cardbody[data-split='picture'] > .tp-cardbody-text, .tp-cardbody[data-split='picture'] > .tp-cardbody-after { grid-column: 1; }
+  .tp-cardbody[data-split='picture'] > .tp-cardbody-picture { grid-column: 2; grid-row: 1 / span 2; }
+  .tp-cardbody[data-split='picture'] > .tp-annot, .tp-cardbody[data-split='picture'] > pre { grid-column: 1 / -1; }
+  .tp-origin { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
+.tp-origin { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tp-origin li { display: grid; gap: 2px; align-content: start; min-width: 0; border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 8px; padding: 6px 10px 8px; font-size: 13.5px; }
+.tp-links { margin: 8px 0; min-width: 0; }
+.tp-links .tp-dia-box, .tp-all-links .tp-dia-box { font-size: 12.5px; padding: 4px 8px; }
+.tp-all-links > summary { cursor: pointer; font-weight: 600; }

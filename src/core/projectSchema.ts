@@ -94,6 +94,8 @@ export interface MapOptions {
   /** the table the trigger is on; none: the step's code is a script, there is no new row */
   on: string | null
   all?: boolean
+  /** only the columns that make a link: PK and FK */
+  keys?: boolean
   /** per table, the columns the step shows first */
   shown?: Record<string, readonly string[] | undefined>
   /** `TABLE.COLUMN` → what the link means */
@@ -101,14 +103,15 @@ export interface MapOptions {
 }
 
 /** The boxes and arrows of the rule's tables, plus `inserted`, which refers to what its table refers to. */
-export function tableMap(tables: readonly SetupTable[], rule: readonly string[], { on, all, shown, words }: MapOptions): Diagram {
+export function tableMap(tables: readonly SetupTable[], rule: readonly string[], { on, all, keys, shown, words }: MapOptions): Diagram {
   const mine = tables.filter((t) => [...rule, ...(on ? [on] : [])].some((n) => same(n, t.name)))
   const said = (t: SetupTable, column: string, to: string) => Object.entries(words ?? {}).find(([k]) => same(k, `${t.name}.${column}`))?.[1] ?? wordsOfLink(column, to)
   const box = (id: string, title: string, t: SetupTable) => {
-    const columns = all ? t.columns.map((c) => c.name) : keyColumns(t, shown?.[t.name])
+    const linking = [...t.key, ...t.links.flatMap((l) => l.columns)]
+    const columns = all ? t.columns.map((c) => c.name) : keys ? t.columns.map((c) => c.name).filter((c) => linking.some((k) => same(k, c))) : keyColumns(t, shown?.[t.name])
     const rows = columns.map((c) => `${c}${t.key.some((k) => same(k, c)) ? ' PK' : ''}${t.links.some((l) => l.columns.some((x) => same(x, c))) ? ' FK' : ''}`)
     const left = t.columns.length - columns.length
-    return { id, title, rows: left ? [...rows, `… ${left} more`] : rows }
+    return { id, title, rows: left && !keys ? [...rows, `… ${left} more`] : rows }
   }
   // the trigger's table and the new row first: they are what is written about
   const boxes = [...mine].sort((a, b) => Number(!!on && same(b.name, on)) - Number(!!on && same(a.name, on))).map((t) => box(t.name, t.name, t))

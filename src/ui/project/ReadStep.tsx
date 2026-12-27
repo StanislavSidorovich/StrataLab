@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { DefenceQuestion, Question, ReadBlock } from '../../data/triggerProject/types'
 import type { StepProgress } from '../../core/triggerProject'
 import { twoColumns } from '../../core/tableColumns'
+import { splitOf } from '../../core/readLayout'
 import { About } from './About'
 import { AnnotatedCode } from '../AnnotatedCode'
 import { Words } from './Words'
@@ -13,11 +14,13 @@ import { sqlNodes } from './Sql'
 
 const Paragraphs = ({ text }: { text?: string[] }) => <>{text?.map((p, i) => <p key={i}><Words text={p} /></p>)}</>
 
-export function ReadCard({ block: b }: { block: ReadBlock }) {
+export function ReadCard({ block: b, alone }: { block: ReadBlock; /** it has the width of the page to itself */ alone: boolean }) {
+  const split = alone ? splitOf(b) : null
   return (
     <section className="mk-card" data-testid="read-block">
       <h3 className="mk-h3">{b.title}</h3>
-      <Paragraphs text={b.text} />
+      <div className="tp-cardbody" data-split={split ?? undefined}>
+      {b.text && <div className="tp-cardbody-text"><Paragraphs text={b.text} /></div>}
       {b.schema && (
         <div className="tp-schema">
           <Schema tables={b.schema} />
@@ -31,10 +34,13 @@ export function ReadCard({ block: b }: { block: ReadBlock }) {
           </table>
         </div>
       )}
-      {b.diagram && <DiagramView diagram={b.diagram} label={b.title} />}
-      {b.flow && <FlowRows flow={b.flow} label={b.title} />}
+      {(b.diagram || b.flow) && <div className="tp-cardbody-picture">
+        {b.diagram && <DiagramView diagram={b.diagram} label={b.title} />}
+        {b.flow && <FlowRows flow={b.flow} label={b.title} />}
+      </div>}
       {b.code && <AnnotatedCode code={b.code} notes={b.notes} colour={sqlNodes} />}
-      <Paragraphs text={b.after} />
+      {b.after && <div className="tp-cardbody-after"><Paragraphs text={b.after} /></div>}
+      </div>
     </section>
   )
 }

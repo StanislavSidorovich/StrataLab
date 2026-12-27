@@ -1,7 +1,7 @@
 // A trigger project, one step per screen: on the left what to read (rule, tables, example, Guess first), on the right what to do (the
 // cases, the editor, Check, why it matters). The cases are the task: they are there before the first line of code, and Check fills
 // them in. Data: src/data/triggerProject/; rules: src/core/triggerProject.ts; running: src/db/projectRun.ts.
-import { createContext, useContext, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { sql } from '@codemirror/lang-sql'
 import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X, TriangleAlert, WrapText, ListTree, Network } from 'lucide-react'
@@ -64,6 +64,10 @@ import { splitSetup } from '../../core/projectTimeline'
 import { twoColumns } from '../../core/tableColumns'
 import { CommandRows } from './CommandRows'
 import { FlowRows } from './FlowRows'
+import { AllLinks, TableLinks } from './TableLinks'
+import { Ctx, useOpen, type Open } from './openContext'
+import { Origin } from './Origin'
+import { readRows } from '../../core/readLayout'
 import { CaseTable, DayTable, DayView, Strip, timelineRefs, useDay, useView, ViewSwitch, type Day } from './Timeline'
 import { DataButton, DataPanel } from './DataPanel'
 import { ProgressFiles } from './ProgressFiles'
@@ -73,7 +77,7 @@ import { useStageLook } from './stageLookStore'
 import { ConditionBuilder } from './ConditionBuilder'
 import { useDataPanel } from './panelStore'
 import { hintName, Pager, usePage } from './Pager'
-import { PROJECT_KEY, projectStore, type ProjectStore } from './projectStore'
+import { PROJECT_KEY, projectStore } from './projectStore'
 import './project.css'
 
 const words = (e: unknown) => String(e instanceof Error ? e.message : e)
@@ -86,22 +90,6 @@ const useWide = () => useSyncExternalStore((changed) => {
   return () => q.removeEventListener('change', changed)
 }, wide)
 
-/** The open project: River Kayaks, or the user's file. */
-interface Open extends ProjectBundle {
-  /** where the progress is kept */
-  key: string
-  /** its id in the address */
-  route: string
-  steps: ProjectStep[]
-  useProject: ProjectStore
-  /** per step the questions of the defence as the file has them: what the answers are kept by, in either language */
-  defenceKeys: Partial<Record<string, string[]>>
-  /** the file carries a translation: the header offers EN / RU */
-  bilingual: boolean
-}
-
-const Ctx = createContext<Open | null>(null)
-const useOpen = () => useContext(Ctx)!
 
 function openOf(route: string, bundle: ProjectBundle, lang: ProjectLang): Open {
   const { project, lessons } = lang === 'en' && bundle.translation ? translateBundle(bundle, bundle.translation) : bundle
@@ -362,7 +350,10 @@ function Reading({ step, read }: { step: ProjectStep; read: ReadStep }) {
     <div className="tp-reading" data-testid="project-read">
       <StageMap stage={read.stage ?? 1} open={steps[0] === step} />
       <p className="tp-rule"><Words text={step.rule} /></p>
-      {read.blocks.map((b, i) => <ReadCard key={i} block={b} />)}
+      {steps[0] === step && <><Origin /><AllLinks open={!read.blocks.some((b) => b.diagram)} /></>}
+      {readRows(read.blocks).map((row) => row.length === 1
+        ? <ReadCard key={row[0]} block={read.blocks[row[0]]} alone />
+        : <div key={row[0]} className="tp-readrow" data-testid="read-row">{row.map((i) => <ReadCard key={i} block={read.blocks[i]} alone={false} />)}</div>)}
       <section className="mk-card" data-testid="project-quiz">
         <h3 className="mk-h3">Questions</h3>
         <Questions name={step.id} quiz={read.quiz} picked={mine?.quiz} onPick={(quiz) => patch(step.id, { quiz })} />
@@ -757,13 +748,13 @@ function Tables({ step, shown, wide, rows }: { step: ProjectStep; /** the rows a
       </details>
     </>
   )
-  if (!rows) return <>{list}{more}</>
+  if (!rows) return <>{list}{wide && <TableLinks names={step.tables} />}{more}</>
   // one box whatever the width: the list of tables stays where it is, and the columns are only a matter of CSS
   return (
     <div className="tp-place2box">
       <div className="tp-place2" data-view={rows.view} style={{ '--tp-rows': rows.count } as CSSProperties}>
         <div>{list}</div>
-        <div className="tp-place-rows">{rows.node}<div>{more}</div></div>
+        <div className="tp-place-rows">{rows.node}<div><TableLinks names={step.tables} />{more}</div></div>
       </div>
     </div>
   )

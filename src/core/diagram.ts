@@ -44,6 +44,16 @@ export function diagramLevels(diagram: Diagram): DiagramBox[][] | null {
     if (Number.isNaN(n)) return null
     ;(columns[n] ??= []).push(b)
   }
+  // fewer arrows cross when a box stands level with what it refers to; a box with a number of its own keeps its place
+  for (let n = 1; n < columns.length; n++) {
+    if (columns[n].some((b) => b.order !== undefined)) continue
+    const row = new Map(columns.slice(0, n).flatMap((c) => c.map((b, i) => [b.id, (i + 0.5) / c.length] as const)))
+    const height = (b: DiagramBox) => {
+      const at = to.get(b.id)!.flatMap((t) => row.get(t) ?? [])
+      return at.reduce((sum, x) => sum + x, 0) / (at.length || 1)
+    }
+    columns[n] = [...columns[n]].sort((a, b) => height(a) - height(b))
+  }
   return columns.length > 1 ? columns : null
 }
 
