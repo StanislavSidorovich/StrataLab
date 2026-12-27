@@ -25,9 +25,11 @@ const pick = async (page: Page, at: number, line: number, left: string, op: stri
 }
 const noSideScroll = async (page: Page) => expect(await page.evaluate(() => document.querySelector('.tp-root')!.scrollWidth - document.querySelector('.tp-root')!.clientWidth)).toBeLessThanOrEqual(1)
 
-test('build the condition, run one case, copy it', async ({ page, context }) => {
+test('build the condition, run one case, copy it', async ({ page, context, browserName }) => {
   const done = watchErrors(page)
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  // only Chromium lets a test read the clipboard
+  const reads = browserName === 'chromium'
+  if (reads) await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.setViewportSize({ width: 1440, height: 900 })
   await open(page, 'closed')
   await expect(page.getByTestId('condition-builder')).toHaveCount(0) // not on See
@@ -62,12 +64,14 @@ test('build the condition, run one case, copy it', async ({ page, context }) => 
   await expect(run).toContainText('3. After')
   await expect(run).toContainText('SELECT rental_id, hours FROM rentals')
 
-  await page.getByTestId('copy-case-5c').click()
-  const one = await page.evaluate(() => navigator.clipboard.readText())
-  expect(one.replace(/\r/g, '')).toContain('BEGIN TRAN;\nGO\nUPDATE rentals SET hours = hours + 1;')
-  await page.getByTestId('copy-all-cases').click()
-  const all = await page.evaluate(() => navigator.clipboard.readText())
-  expect(all.match(/BEGIN TRAN;/g)).toHaveLength(6)
+  if (reads) {
+    await page.getByTestId('copy-case-5c').click()
+    const one = await page.evaluate(() => navigator.clipboard.readText())
+    expect(one.replace(/\r/g, '')).toContain('BEGIN TRAN;\nGO\nUPDATE rentals SET hours = hours + 1;')
+    await page.getByTestId('copy-all-cases').click()
+    const all = await page.evaluate(() => navigator.clipboard.readText())
+    expect(all.match(/BEGIN TRAN;/g)).toHaveLength(6)
+  }
 
   // a browser that refuses the clipboard: the text is there to copy by hand
   await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')) })
@@ -101,6 +105,7 @@ test('save and load the progress, and two tabs', async ({ page, context }) => {
   await second.close()
 
   // ---- save ----
+  await page.getByTestId('export-more').locator('> summary').click()
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('progress-save').click()])
   const file = readFileSync(await download.path(), 'utf8')
   expect(JSON.parse(file).progress.status.draft).toContain('second tab')

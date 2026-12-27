@@ -1,4 +1,4 @@
-// Who an id is: "6 · Ines". The name is read from the project's own tables, along the links written in its `setup`. Pure.
+// Who an id is: "6 · Ada". The name is read from the project's own tables, along the links written in its `setup`. Pure.
 import type { SetupTable } from './projectSchema'
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
@@ -21,7 +21,7 @@ export function nameQuery(tables: readonly SetupTable[], table: string, column: 
   for (let hop = 0; hop < 3; hop++) {
     const name = nameColumn(at)
     if (name) return `SELECT ${id}, a${hop}.${name} FROM ${from.join(' ')}`
-    // a row that is a row of another table (a vet is an employee): its key is itself a link
+    // a row that is a row of another table (a coach is a person): its key is itself a link
     const up: SetupTable['links'][number] | undefined = at.links.find((l) => l.columns.length === 1 && l.toColumns.length === 1 && at!.key.length === 1 && same(l.columns[0], at!.key[0]))
       ?? (at.links.length === 1 && at.links[0].columns.length === 1 && at.links[0].toColumns.length === 1 ? at.links[0] : undefined)
     const next: SetupTable | undefined = up && find(up.to)

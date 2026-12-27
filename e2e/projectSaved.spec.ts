@@ -58,6 +58,7 @@ test('start again is undone, earlier versions come back, a copy opens filled', a
   await page.getByTestId('version-back-0').click()
   await expect(editor(page)).toContainText('-- mine')
   await page.reload()
+  await page.getByRole('region', { name: 'Your trigger' }).evaluate((e) => e.scrollIntoView()) // the editor is made in view
   await expect(editor(page)).toContainText('-- mine')
   await expect(page.getByTestId('versions-toggle')).toBeVisible()
 
@@ -88,6 +89,7 @@ test('start again is undone, earlier versions come back, a copy opens filled', a
   await pick(page, copy.name, copy.text)
   await page.getByTestId('copy-replace').click()
   await expect(page.getByTestId('copy-loaded')).toBeVisible()
+  await page.getByRole('region', { name: 'Your trigger' }).evaluate((e) => e.scrollIntoView())
   await expect(editor(page)).toContainText('-- mine')
   await page.getByTestId('versions-toggle').click()
   await expect(page.getByTestId('versions')).toContainText('before loading a file')

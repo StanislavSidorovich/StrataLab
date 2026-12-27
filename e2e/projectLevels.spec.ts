@@ -167,6 +167,7 @@ test('a read step, then the five levels of one trigger, a reload, the export', a
   expect(await save('project-export')).toEqual(['bike_stand_export.sql', `USE bike_stand;\nGO\n\n${LEVEL_TRIGGER}\nGO\n`])
   await page.getByRole('checkbox', { name: 'Keep comments' }).check()
   expect((await save('project-export'))[1]).toContain('BEGIN -- mine')
+  await page.getByTestId('export-more').locator('> summary').click() // the rest of stage 7 waits under its one line
   expect((await save('project-study'))[1]).toContain('CREATE TABLE bikes')
   await page.getByTestId('project-export-open').click()
   await expect(page.getByTestId('project-export')).toBeFocused()

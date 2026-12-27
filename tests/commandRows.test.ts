@@ -36,18 +36,18 @@ describe('the rows of a command', () => {
   it('an UPDATE shows the picked rows, what stood and what is written, with names', () => {
     const command = commandOf("UPDATE lessons SET lesson_status = 'Done' WHERE lesson_id IN (1, 2)")!
     const after = { header, rows: before.rows.map((r) => [...r.slice(0, 4), 'Done', r[5]]) }
-    const table = commandTable(command, lessons, before, after, [[1], [2]], { coach_id: new Map([['7', 'Ines']]) })!
+    const table = commandTable(command, lessons, before, after, [[1], [2]], { coach_id: new Map([['7', 'Ada']]) })!
     expect(table.columns).toEqual(['lesson_id', 'coach_id', 'hall_id', 'lesson_status', 'starts_at'])
-    expect(table.rows[0].cells.map((c) => c.value)).toEqual(['1', '7 · Ines', '1', 'Done', '2026-12-10 09:00'])
+    expect(table.rows[0].cells.map((c) => c.value)).toEqual(['1', '7 · Ada', '1', 'Done', '2026-12-10 09:00'])
     expect(table.rows[0].cells[3].was).toBe('Planned')
     expect(table.rows[1].cells[3].was).toBeUndefined()
   })
   it('an INSERT that cannot run is shown as written', () => {
     const sql = "INSERT INTO lessons (lesson_id, coach_id, starts_at, note) VALUES (3, 7, '2026-12-10 11:00', 'it''s on'), (3, 7, NULL, 'b');"
-    const table = writtenRows(commandOf(sql)!, lessons, sql, { coach_id: new Map([['7', 'Ines']]) })!
+    const table = writtenRows(commandOf(sql)!, lessons, sql, { coach_id: new Map([['7', 'Ada']]) })!
     expect(table.rows.map((r) => r.cells.map((c) => c.value)[table.columns.indexOf('note')])).toEqual(["it's on", 'b'])
     const free = 'INSERT INTO lessons (coach_id, note) VALUES (7, \'it\'\'s on\'), (7, NULL)'
-    expect(writtenRows(commandOf(free)!, lessons, free, { coach_id: new Map([['7', 'Ines']]) })!.rows.map((r) => r.cells.map((c) => c.value))).toEqual([['1', '7 · Ines', "it's on"], ['2', '7 · Ines', null]])
+    expect(writtenRows(commandOf(free)!, lessons, free, { coach_id: new Map([['7', 'Ada']]) })!.rows.map((r) => r.cells.map((c) => c.value))).toEqual([['1', '7 · Ada', "it's on"], ['2', '7 · Ada', null]])
     const computed = 'INSERT INTO lessons (coach_id) VALUES (abs(1))'
     expect(writtenRows(commandOf(computed)!, lessons, computed, {})).toBeNull()
   })

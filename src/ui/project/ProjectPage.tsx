@@ -63,6 +63,7 @@ import { useProjectLang } from './projectLang'
 import { splitSetup } from '../../core/projectTimeline'
 import { twoColumns } from '../../core/tableColumns'
 import { CommandRows } from './CommandRows'
+import { commandOf } from '../../core/commandRows'
 import { FlowRows } from './FlowRows'
 import { AllLinks, TableLinks } from './TableLinks'
 import { Ctx, useOpen, type Open } from './openContext'
@@ -922,7 +923,7 @@ function Guess({ step, lesson, day }: { step: ProjectStep; lesson: StepLesson; d
   const view = useView(step)
   const timed = !!day && refs.length > 0
   return (
-    <section className="mk-card" data-testid="project-guess" data-stage={3} data-rows={!timed || view === 'table' ? '' : undefined} data-strips={timed && view === 'timeline' ? '' : undefined}
+    <section className="mk-card" data-testid="project-guess" data-stage={3} data-rows={(timed ? view === 'table' : commandOf(g.statement)) ? '' : undefined} data-strips={timed && view === 'timeline' ? '' : undefined}
       onPointerEnter={() => useDataPanel.getState().look(timelineRefs(g.rows))} onFocus={() => useDataPanel.getState().look(timelineRefs(g.rows))}>
       <div className="tp-guess-head"><h3 className="mk-h3">Guess first</h3>{timed && <ViewSwitch step={step} />}</div>
       <div className="tp-guessbox">
@@ -932,7 +933,7 @@ function Guess({ step, lesson, day }: { step: ProjectStep; lesson: StepLesson; d
             <details className="mk-ref"><summary>The statement</summary><SqlPre code={g.statement} /></details>
           </div>
           {timed && view === 'table' && <div className="tp-guess-data"><DayTable step={step} day={day} refs={refs} /></div>}
-          {!timed && <div className="tp-guess-data"><CommandRows project={project} statement={g.statement} /></div>}
+          {!timed && commandOf(g.statement) && <div className="tp-guess-data"><CommandRows project={project} statement={g.statement} /></div>}
           <ul className="tp-guess">
             {g.rows.map((r, i) => (
               <li key={i} data-right={answered ? answered[i] === r.yes : undefined}>
