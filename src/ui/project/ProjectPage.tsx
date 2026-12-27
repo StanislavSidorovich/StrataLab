@@ -537,16 +537,30 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   /** "Fold stages 1-4" and "Unfold all": by hand, so what is unfolded stays open */
   const foldAll = (fold: boolean) => patch(step.id, { folded: fold ? [...FOLDABLE] : undefined, opened: fold ? undefined : [...FOLDABLE] })
   const allFolded = FOLDABLE.every(folded)
-  /** A move on to stage `to` folds what was read before it; `anchor` stays where it is on the screen. */
-  const moveTo = useCallback((to: number, anchor?: Element | null) => {
+  /** A move on to stage `to` folds what was read before it; `anchor` stays where it is on the screen, or nothing folds. */
+  const moveTo = useCallback((to: number, anchor?: Element | null, held?: { top: number; scroll: number } | null) => {
     const now = useProject.getState().progress[step.id]
     const next = foldOnMove(to, now?.folded, now?.opened)
     if (!next) return
     const page = root.current?.closest<HTMLElement>('.tp-root')
-    const before = anchor?.getBoundingClientRect().top
+    const before = held?.top ?? anchor?.getBoundingClientRect().top
+    const scrolled = held?.scroll ?? page?.scrollTop ?? 0
     flushSync(() => patch(step.id, { folded: next }))
-    if (page && anchor && before !== undefined) page.scrollTop += anchor.getBoundingClientRect().top - before
+    if (!page || !anchor || before === undefined) return
+    page.scrollTop += anchor.getBoundingClientRect().top - before
+    // a page that got too short cannot hold the anchor: the second press of a double click would land on something else, so this
+    // fold waits for the next move
+    if (Math.abs(anchor.getBoundingClientRect().top - before) < 2) return
+    flushSync(() => patch(step.id, { folded: now?.folded }))
+    page.scrollTop = scrolled
   }, [patch, step.id, useProject])
+  /** The first typing or Insert. The place is measured now: by the next frame the editor has scrolled to its cursor. */
+  const begin = () => {
+    const desk = root.current?.querySelector('.tp-desk')
+    const page = root.current?.closest<HTMLElement>('.tp-root')
+    const held = desk && page ? { top: desk.getBoundingClientRect().top, scroll: page.scrollTop } : null
+    requestAnimationFrame(() => moveTo(5, desk, held))
+  }
   // what the last Check said of the cases of this step: the line of a folded stage 3 says it too
   const [verdict, setVerdict] = useState<{ passed: number; of: number; failed: string[] } | null>(null)
   /** after the page is drawn: a folded stage has no place to scroll to */
@@ -590,7 +604,7 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
       {!!lesson.defence?.length && <DefenceLink step={step} />}
     </div>
     <div className="tp-grid" ref={root} onPointerDownCapture={follow} onFocusCapture={follow}>
-      <Work step={step} lesson={lesson} day={day} onCheck={() => setStage(6)} onVerdict={setVerdict} onBegin={() => requestAnimationFrame(() => moveTo(5, root.current?.querySelector('.tp-desk') ?? null))}
+      <Work step={step} lesson={lesson} day={day} onCheck={() => setStage(6)} onVerdict={setVerdict} onBegin={begin}
         before={
           <>
             <Fold n={1} className="tp-rulecard" folded={folded(1)} onToggle={() => toggle(1)} summary={<span lang={langOf(lesson.brief?.task ?? step.rule)}>{plainText(lesson.brief?.task ?? step.rule)}</span>}>
@@ -1411,7 +1425,12 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
               closeReview()
             }
           }} data-testid="project-again"><RotateCcw size={13} aria-hidden="true" /> Start again</button>}
-          {undo && <button type="button" className="mk-link tp-undo" data-testid="undo-again" onClick={() => putBack(undo)}>Undo Start again</button>}
+          {undo && <button type="button" className="mk-link tp-undo" data-testid="undo-again" onClick={(e) => {
+            // this button goes away: the keyboard stays in the same row
+            const row = e.currentTarget.parentElement
+            putBack(undo)
+            requestAnimationFrame(() => row?.querySelector<HTMLElement>('[data-testid="project-again"]')?.focus({ preventScroll: true }))
+          }}>Undo Start again</button>}
           {running && <span className="mk-muted" role="status" data-testid="project-running"><Loader2 size={13} className="animate-spin tp-spin" aria-hidden="true" /> {checked.message}</span>}
           {!running && short && (
             <span className="tp-short" data-testid="check-short" data-ok={(done?.ok && !stale) || undefined}>

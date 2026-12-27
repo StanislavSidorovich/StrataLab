@@ -45,8 +45,9 @@ test('start again is undone, earlier versions come back, a copy opens filled', a
   page.on('dialog', (d) => void d.accept())
   await page.getByTestId('project-again').click()
   await expect(editor(page)).not.toContainText('-- mine')
-  await page.getByTestId('undo-again').click()
+  await page.getByTestId('undo-again').press('Enter')
   await expect(editor(page)).toContainText('-- mine')
+  await expect(page.getByTestId('project-again')).toBeFocused()
 
   await write(page, MINE.replace('long enough', 'long enough, and edited,'))
   await write(page, '') // a large deletion keeps what was there
