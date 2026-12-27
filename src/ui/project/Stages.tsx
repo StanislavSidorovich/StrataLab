@@ -1,5 +1,5 @@
 // The map of stages at the top of a step and the parts of the code (`blocks` of a lesson). Texts: src/core/projectStages.ts.
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, ListTree } from 'lucide-react'
 import { STAGES, stageName } from '../../core/projectStages'
 import type { CodeBlock } from '../../data/triggerProject/types'
@@ -67,13 +67,28 @@ export const StageHead = ({ n, say }: { n: number; /** stands in place of the wo
  */
 export function Fold({ n, folded, summary, onToggle, children, className = '' }: { n: number; folded: boolean; summary: ReactNode; onToggle: () => void; children: ReactNode; className?: string }) {
   const id = useId()
+  const body = useRef<HTMLDivElement>(null)
+  // "until-found" lets Ctrl+F look inside and open it; where the browser does not know it, plain hidden
+  useLayoutEffect(() => {
+    const el = body.current!
+    if (folded) el.setAttribute('hidden', 'onbeforematch' in document.body ? 'until-found' : '')
+    else el.removeAttribute('hidden')
+  }, [folded])
+  const found = useRef(onToggle)
+  found.current = onToggle
+  useEffect(() => {
+    const el = body.current!
+    const open = () => found.current()
+    el.addEventListener('beforematch', open)
+    return () => el.removeEventListener('beforematch', open)
+  }, [])
   return (
     <div className={`tp-fold ${className}`} data-fold={n} data-folded={folded || undefined} data-stage={n} tabIndex={-1}>
       <button type="button" className="tp-fold-line" aria-expanded={!folded} aria-controls={id} onClick={onToggle} data-testid={`fold-${n}`}>
         {folded ? <ChevronRight size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
         <StageHead n={n} say={folded ? summary : undefined} />
       </button>
-      <div className="tp-fold-body" id={id} hidden={folded}>{children}</div>
+      <div className="tp-fold-body" id={id} ref={body}>{children}</div>
     </div>
   )
 }

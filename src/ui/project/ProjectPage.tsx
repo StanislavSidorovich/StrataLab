@@ -1,8 +1,8 @@
 // A trigger project, one step per screen: on the left what to read (rule, tables, example, Guess first), on the right what to do (the
 // cases, the editor, Check, why it matters). The cases are the task: they are there before the first line of code, and Check fills
 // them in. Data: src/data/triggerProject/; rules: src/core/triggerProject.ts; running: src/db/projectRun.ts.
-import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { createContext, useContext, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type ReactNode } from 'react'
+import { createPortal, flushSync } from 'react-dom'
 import { sql } from '@codemirror/lang-sql'
 import { Check, ChevronRight, Download, FileCode2, FolderOpen, Lightbulb, Loader2, Moon, Sun, Play, RotateCcw, ScanText, Square, X, TriangleAlert, WrapText, ListTree, Network } from 'lucide-react'
 import { GROUP_NAME, openingId, ruleNumber, stepGroups } from '../../core/projectSteps'
@@ -61,6 +61,9 @@ import { twoColumns } from '../../core/tableColumns'
 import { CaseTable, DayTable, DayView, Strip, timelineRefs, useDay, useView, ViewSwitch, type Day } from './Timeline'
 import { DataButton, DataPanel } from './DataPanel'
 import { ProgressFiles } from './ProgressFiles'
+import { foldOnMove, toggleStage } from '../../core/foldStages'
+import { focusOnCode, stageHex } from '../../core/stageLook'
+import { useStageLook } from './stageLookStore'
 import { ConditionBuilder } from './ConditionBuilder'
 import { useDataPanel } from './panelStore'
 import { hintName, Pager, usePage } from './Pager'
@@ -149,8 +152,9 @@ function Frame({ children, ...rest }: { children: ReactNode; step?: string; root
     void take(file)
   }
   const { theme } = useCodeTheme()
+  const look = useStageLook()
   return (
-    <div className="mk-root tp-root" data-testid="project-page" data-step={rest.step} data-code={theme} data-pack-drop="" ref={rest.root} onDrop={drop}
+    <div className="mk-root tp-root" data-testid="project-page" data-step={rest.step} data-code={theme} data-strength={look.strength} data-pack-drop="" ref={rest.root} onDrop={drop} style={{ '--tp-stage-hex': stageHex(look.color) } as CSSProperties}
       onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }}>
       {children}
     </div>
@@ -490,9 +494,25 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const patch = useProject((s) => s.patch)
   const kept = useProject((s) => s.progress[step.id]?.folded)
   const folded = (n: number) => !!kept?.includes(n)
-  const setFolded = (list: readonly number[]) => patch(step.id, { folded: list.length ? [...list] : undefined })
-  const toggle = (n: number) => setFolded(folded(n) ? kept!.filter((x) => x !== n) : [...(kept ?? []), n])
+  const list = (l: readonly number[]) => (l.length ? [...l] : undefined)
+  const toggle = (n: number) => {
+    const now = useProject.getState().progress[step.id]
+    const next = toggleStage(n, now?.folded, now?.opened)
+    patch(step.id, { folded: list(next.folded), opened: list(next.opened) })
+  }
+  /** "Fold stages 1-4" and "Unfold all": by hand, so what is unfolded stays open */
+  const foldAll = (fold: boolean) => patch(step.id, { folded: fold ? [...FOLDABLE] : undefined, opened: fold ? undefined : [...FOLDABLE] })
   const allFolded = FOLDABLE.every(folded)
+  /** A move on to stage `to` folds what was read before it; `anchor` stays where it is on the screen. */
+  const moveTo = useCallback((to: number, anchor?: Element | null) => {
+    const now = useProject.getState().progress[step.id]
+    const next = foldOnMove(to, now?.folded, now?.opened)
+    if (!next) return
+    const page = root.current?.closest<HTMLElement>('.tp-root')
+    const before = anchor?.getBoundingClientRect().top
+    flushSync(() => patch(step.id, { folded: next }))
+    if (page && anchor && before !== undefined) page.scrollTop += anchor.getBoundingClientRect().top - before
+  }, [patch, step.id, useProject])
   // what the last Check said of the cases of this step: the line of a folded stage 3 says it too
   const [verdict, setVerdict] = useState<{ passed: number; of: number; failed: string[] } | null>(null)
   /** after the page is drawn: a folded stage has no place to scroll to */
@@ -504,11 +524,13 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const go = (n: number) => {
     setStage(n)
     if (folded(n)) toggle(n)
+    moveTo(n)
     // the export card stands under the grid
     if (n === 7) { const file = document.querySelector<HTMLElement>('[data-testid="project-file"]'); return void (file && scrollToStage(file)) }
     show(n <= 4 ? `[data-fold="${n}"]` : `[data-stage="${n}"][data-main], [data-stage="${n}"]`)
   }
   useStageScroll(root, setStage)
+  useFocusOnCode(root)
   /** the line of stage 3: with a failed case, it leads to the first */
   const cases = () => {
     const first = folded(3) ? verdict?.failed[0] : undefined
@@ -523,16 +545,18 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
     <>
     <StageMap stage={stage} open={false} onPick={go} extra={<DataButton where="map" />} />
     <div className="tp-tools">
-      <button type="button" className="mk-btn" data-testid="fold-all" onClick={() => setFolded(allFolded ? [] : FOLDABLE)}>{allFolded ? 'Unfold all' : 'Fold stages 1-4'}</button>
+      <button type="button" className="mk-btn" data-testid="fold-all" onClick={() => foldAll(!allFolded)}>{allFolded ? 'Unfold all' : 'Fold stages 1-4'}</button>
       <button type="button" className="mk-link tp-progress-link" data-testid="progress-link" onClick={() => {
         const at = document.querySelector('[data-testid="progress-files"]')
+        const more = at?.closest('details')
+        if (more) more.open = true
         at?.scrollIntoView({ block: 'center' })
         at?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
       }}>Save or load progress</button>
       {!!lesson.defence?.length && <DefenceLink step={step} />}
     </div>
     <div className="tp-grid" ref={root} onPointerDownCapture={follow} onFocusCapture={follow}>
-      <Work step={step} lesson={lesson} day={day} onCheck={() => setStage(6)} onVerdict={setVerdict}
+      <Work step={step} lesson={lesson} day={day} onCheck={() => setStage(6)} onVerdict={setVerdict} onBegin={() => requestAnimationFrame(() => moveTo(5, root.current?.querySelector('.tp-desk') ?? null))}
         before={
           <>
             <Fold n={1} className="tp-rulecard" folded={folded(1)} onToggle={() => toggle(1)} summary={<span lang={langOf(lesson.brief?.task ?? step.rule)}>{plainText(lesson.brief?.task ?? step.rule)}</span>}>
@@ -579,6 +603,35 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
     </div>
     </>
   )
+}
+
+/** "Focus on step 5" (under "Aa"): while the code is what the screen is about, the page around it is a shade darker. A wide
+ *  window only: a phone has no margins. */
+function useFocusOnCode(grid: React.RefObject<HTMLElement | null>) {
+  const on = useStageLook((s) => s.focus)
+  useEffect(() => {
+    const page = grid.current?.closest<HTMLElement>('.tp-root')
+    if (!page || !on) return
+    let was = false
+    const look = () => {
+      const card = page.querySelector('.tp-codecard')
+      let part = 0
+      if (card && wide()) {
+        const [c, p] = [card.getBoundingClientRect(), page.getBoundingClientRect()]
+        part = Math.max(0, Math.min(c.bottom, p.bottom) - Math.max(c.top, p.top)) / p.height
+      }
+      was = focusOnCode(was, part)
+      page.toggleAttribute('data-focus5', was)
+    }
+    look()
+    page.addEventListener('scroll', look, { passive: true })
+    window.addEventListener('resize', look)
+    return () => {
+      page.removeEventListener('scroll', look)
+      window.removeEventListener('resize', look)
+      page.removeAttribute('data-focus5')
+    }
+  }, [on, grid])
 }
 
 /** The questions of the defence are at the foot of the page: this says they are there, and leads to them. */
@@ -804,11 +857,11 @@ function Example({ lesson }: { lesson: StepLesson }) {
 }
 
 /** The step's rule told about other tables: what matches what, one question, then the solved code that runs. */
-function Story({ lesson, title }: { lesson: StepLesson; title: string }) {
+function Story({ lesson, title, named }: { lesson: StepLesson; title: string; /** of the details that open one at a time */ named?: string }) {
   const story = lesson.story!
   const [shown, setShown] = useState(false)
   return (
-    <details className="tp-story" data-testid="project-story">
+    <details className="tp-story" data-testid="project-story" name={named}>
       <summary>{title}</summary>
       <ul className="tp-pairs">{story.pairs.map(([here, there], i) => <li key={i}><span><Words text={here} /></span> <span aria-hidden="true">→</span><span className="tp-sr">=</span> <span><Words text={there} /></span></li>)}</ul>
       <p><b><Words text={story.ask} /></b></p>
@@ -904,7 +957,7 @@ function cursorIn(target: HTMLElement): [string, string] | null {
   return [before, line.textContent!.slice(before.length)]
 }
 
-function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: { step: ProjectStep; lesson: StepLesson; day: Day | null; onCheck: () => void; onVerdict: (v: { passed: number; of: number; failed: string[] } | null) => void; before: ReactNode; cases: (card: ReactNode) => ReactNode; after: ReactNode }) {
+function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, after }: { step: ProjectStep; lesson: StepLesson; day: Day | null; onCheck: () => void; /** the first typing in the code */ onBegin: () => void; onVerdict: (v: { passed: number; of: number; failed: string[] } | null) => void; before: ReactNode; cases: (card: ReactNode) => ReactNode; after: ReactNode }) {
   const open = useOpen()
   const { project, steps, useProject } = open
   const { theme } = useCodeTheme()
@@ -1248,7 +1301,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
         <div className="tp-desk" data-desk={level}>
         {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} /></div>}
         {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
-          <LevelBoard key={level} level={level} failed={failedNow} outline={level === 'tiles' ? null : level === 'lines' ? <>{over}{condition}<div className="tp-helps"><SelfCheck /></div></> : over} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} right={right.map((b) => b.key)} schema={open.project.tables} tables={level === 'type' || isWide ? sideOf(tables) : null} onAnswers={(a) => patchLevel(level, { answers: a })}
+          <LevelBoard key={level} level={level} failed={failedNow} outline={level === 'tiles' ? null : level === 'lines' ? <>{over}{condition}<div className="tp-helps"><SelfCheck /></div></> : over} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} right={right.map((b) => b.key)} schema={open.project.tables} tables={level === 'type' || isWide ? sideOf(tables) : null} onAnswers={(a) => { onBegin(); patchLevel(level, { answers: a }) }}
             onHint={(k, n) => patchLevel(level, { hints: { ...hinted, [k]: n } })} onCheck={() => void check()} />
         )}
         {level === 'blank' && <div className="tp-desk-main">
@@ -1256,7 +1309,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
           {condition}
           <div className="tp-helps"><SelfCheck />{!!lesson.blocks?.length && <Plan blocks={lesson.blocks} />}</div>
           <BookContext.Provider value={editor}>
-            <div className="tp-editor" onFocus={() => setWriting(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) afterPress(() => setWriting(e.target.ownerDocument.activeElement?.closest('.tp-editor') != null)) }}><CellEditor look={CODE_LOOK[darkCode(theme) ? 'dark' : 'light']} key={epoch} insert={insert} rewrite={rewrite} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={help} onChange={(v) => { setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
+            <div className="tp-editor" onFocus={() => setWriting(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) afterPress(() => setWriting(e.target.ownerDocument.activeElement?.closest('.tp-editor') != null)) }}><CellEditor look={CODE_LOOK[darkCode(theme) ? 'dark' : 'light']} key={epoch} insert={insert} rewrite={rewrite} value={text} label={`Your trigger ${step.trigger}`} minLines={11} tabIndents extra={help} onChange={(v) => { onBegin(); setText(v); setPeek(null); patch(step.id, { draft: v }) }} onRun={() => void check()} onCheck={() => void check()} /></div>
           </BookContext.Provider>
           {slips.length + questions.length > 0 && <ul className="tp-typos" role="status" data-testid="slips">{[...new Set([...slips, ...questions].map((s) => (s.kind === 'from' || s.kind === 'nested' ? s.message : `Line ${s.line}: ${s.message}`)))].map((m) => <li key={m}><TriangleAlert size={13} aria-hidden="true" /> {m}</li>)}</ul>}
           {typos.length > 0 && <ul className="tp-typos" role="status" data-testid="typos">{typos.map((t) => <li key={t.from}><TriangleAlert size={13} aria-hidden="true" /> Line {text.slice(0, t.from).split('\n').length}: {t.message}</li>)}</ul>}
@@ -1384,7 +1437,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, before, cases, after }: {
       </section>
     <div className="tp-rest">
       {mine?.passed && stepDone(step, mine) && <After step={step} lesson={lesson} />}
-      {mine?.passed && stepDone(step, mine) && lesson.story && <div className="mk-card"><Story lesson={lesson} title="Same rule, another story" /></div>}
+      {mine?.passed && stepDone(step, mine) && lesson.story && <div className="mk-card"><Story lesson={lesson} title="Same rule, another story" named="tp-after" /></div>}
       {!!lesson.defence?.length && <Defence questions={lesson.defence} keys={open.defenceKeys[step.id]!} kept={mine?.defence} early={!stepDone(step, mine)} onChange={(defence) => patch(step.id, { defence })} />}
       <YourFile />
     </div>
@@ -1420,11 +1473,13 @@ function After({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const wrong = step.wrong.find((w) => w.id === lesson.mistake.wrong)
   return (
     <section className="mk-card tp-after" data-testid="project-why">
-      <h3 className="mk-h3">Why it matters</h3>
-      <p><Words text={lesson.why} /></p>
-      <p><b>A frequent mistake.</b> <Words text={lesson.mistake.text} /></p>
-      {wrong && <details className="mk-ref"><summary>The code of that mistake</summary><SqlPre code={wrong.sql[wrong.sql.length - 1]} /></details>}
-      {lesson.where && <p><b>Where you will meet this again.</b> <Words text={lesson.where} /></p>}
+      <details className="tp-why" name="tp-after" open>
+        <summary><h3 className="mk-h3">Why it matters</h3></summary>
+        <p><Words text={lesson.why} /></p>
+        <p><b>A frequent mistake.</b> <Words text={lesson.mistake.text} /></p>
+        {wrong && <details className="mk-ref"><summary>The code of that mistake</summary><SqlPre code={wrong.sql[wrong.sql.length - 1]} /></details>}
+        {lesson.where && <p><b>Where you will meet this again.</b> <Words text={lesson.where} /></p>}
+      </details>
       <NextStep step={step} />
     </section>
   )
@@ -1439,29 +1494,33 @@ function YourFile() {
   const [comments, setComments] = useState(false)
   const sections = fileSections(steps, progress)
   const left = notExported(steps, progress)
-  const none = left.length === steps.filter((s) => !s.read).length
+  const code = steps.filter((s) => !s.read).length
+  const none = left.length === code
   return (
-    <section className="mk-card" data-testid="project-file" data-stage={7} tabIndex={-1}>
-      <div className="tp-band"><StageHead n={7} /></div>
-      <h3 className="mk-h3">Your file</h3>
-      {sections.length === 0 ? (
-        <p className="mk-muted">When all cases pass, your trigger goes into one .sql file, which grows from step to step.</p>
-      ) : (
-        <ul className="tp-file">
-          {sections.map((s) => <li key={s.trigger}><FileCode2 size={14} aria-hidden="true" /> <code className="mono">{s.trigger}</code> <span className="mk-muted">step {steps.indexOf(s.step) + 1}, {FROM[s.from]}{s.level && <>, level {LEVEL_NAME[s.level]} <span aria-hidden="true">{levelDots(s.level)}</span></>}</span></li>)}
-        </ul>
-      )}
-      {left.length > 0 && <p data-testid="export-left"><b>Not in the export yet:</b> {left.map((s, i) => <span key={s.id}>{i > 0 && ', '}step {steps.indexOf(s) + 1} <code className="mono">{s.trigger}</code></span>)}.</p>}
-      <div className="mk-row">
+    <section className="mk-card tp-export" data-testid="project-file" data-stage={7} tabIndex={-1}>
+      <div className="tp-export-line">
+        <StageHead n={7} say={<span data-testid="export-count">{code - left.length} of {code} rules ready</span>} />
         <button type="button" className="mk-btn primary" disabled={none} onClick={(e) => e.detail < 2 && download(exportSql(project, progress, comments), exportName(project), 'application/sql;charset=utf-8')} data-testid="project-export"><Download size={15} aria-hidden="true" /> Export SQL</button>
         <label className="tp-keep"><input type="checkbox" checked={comments} onChange={(e) => setComments(e.target.checked)} /> Keep comments</label>
       </div>
-      <p className="mk-muted tp-lead">Clean code for the database <code className="mono">{project.exportDatabase ?? project.database}</code>: the version of each object that passed Check, without tables and rows. It can be run again and again.</p>
-      <div className="mk-row tp-study">
-        <button type="button" className="mk-btn" onClick={() => save(open)} data-testid="project-study"><Download size={15} aria-hidden="true" /> Download .sql with tables</button>
-        <span className="mk-muted">To study: open it in SSMS and press F5. It makes its own database, <code className="mono">{project.database}</code>.</span>
-      </div>
-      <ProgressFiles project={project.id} steps={steps} useProject={useProject} />
+      <details className="tp-export-more" data-testid="export-more">
+        <summary>Levels, files and progress</summary>
+        <h3 className="mk-h3">Your file</h3>
+        {sections.length === 0 ? (
+          <p className="mk-muted">When all cases pass, your trigger goes into one .sql file, which grows from step to step.</p>
+        ) : (
+          <ul className="tp-file">
+            {sections.map((s) => <li key={s.trigger}><FileCode2 size={14} aria-hidden="true" /> <code className="mono">{s.trigger}</code> <span className="mk-muted">step {steps.indexOf(s.step) + 1}, {FROM[s.from]}{s.level && <>, level {LEVEL_NAME[s.level]} <span aria-hidden="true">{levelDots(s.level)}</span></>}</span></li>)}
+          </ul>
+        )}
+        {left.length > 0 && <p data-testid="export-left"><b>Not in the export yet:</b> {left.map((s, i) => <span key={s.id}>{i > 0 && ', '}step {steps.indexOf(s) + 1} <code className="mono">{s.trigger}</code></span>)}.</p>}
+        <p className="mk-muted tp-lead">Export SQL gives clean code for the database <code className="mono">{project.exportDatabase ?? project.database}</code>: the version of each object that passed Check, without tables and rows. It can be run again and again.</p>
+        <div className="mk-row tp-study">
+          <button type="button" className="mk-btn" onClick={() => save(open)} data-testid="project-study"><Download size={15} aria-hidden="true" /> Download .sql with tables</button>
+          <span className="mk-muted">To study: open it in SSMS and press F5. It makes its own database, <code className="mono">{project.database}</code>.</span>
+        </div>
+        <ProgressFiles project={project.id} steps={steps} useProject={useProject} />
+      </details>
     </section>
   )
 }

@@ -9,6 +9,8 @@ import { lookColor, lookVars, NO_LOOK, parseLook, setLookColor, SWATCHES, type L
 import { clampTint, hslToHex, lightnessRange, NO_TINT, parseTint, SAT_MAX_OF, TINT_KEY, tintColor, tintVars, type Hsl, type Tint, type TintPart } from '../core/tint'
 import { toggleTheme, useLab } from './store'
 import { TEXT_ZOOM_EVENT, useViewportWidth } from './useTextZoom'
+import { projectFromHash } from '../core/triggerProject'
+import { StageLookRows } from './project/StageLookRows'
 import { hintSeen, markHintSeen } from '../core/onceHint'
 import './appearanceTint.css'
 import './panelColours.css'
@@ -288,6 +290,7 @@ export function AppearanceButton({ className = '' }: { className?: string }) {
               ))}
             </div>
           </div>
+          {projectFromHash(location.hash) && <StageLookRows />}
           {colorRow('editor', 'Centre (SQL editor, buttons in the work area)')}
           {colorRow('left', 'Left panel (tree, top bar, dialogs)')}
           {colorRow('right', 'Right panel (tables, AI helper)')}
