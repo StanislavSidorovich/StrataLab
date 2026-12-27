@@ -175,6 +175,7 @@ const pack: ProjectStep[] = [
 const steps = pack.map((step) => ({ ...step, ...STEP_WORDS[step.id], cases: step.cases.map((c) => ({ ...c, situation: CASE_SITUATIONS[c.id] })) }))
 
 export const KAYAKS: TriggerProject = {
+  valueWords: { 'kayaks.status': { In: 'in the shop', Out: 'on the river', Repair: 'being repaired' } },
   id: 'kayaks',
   title: 'River Kayaks',
   database: 'river_kayaks',

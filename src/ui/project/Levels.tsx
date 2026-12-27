@@ -6,6 +6,9 @@ import { Check, Lightbulb, TriangleAlert } from 'lucide-react'
 import { bankOf, blanksOf, cleanAnswer, hintsFor, LEVEL_NAME, LEVEL_WHAT, levelDots, levelNumber, tilesOf, type Blank, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import { hintName, Pager, usePage } from './Pager'
 import { findTypos } from '../../core/typo'
+import { caseSlips, caseSlipText, writtenTexts } from '../../core/storedText'
+import { differing } from '../../core/projectLevels'
+import { AllowedValues, type Values } from './AllowedValues'
 import { brackets, codeSlips, type Place } from '../../core/codeSlips'
 import { codeHints } from '../../core/codeHints'
 import { afterPress } from './afterPress'
@@ -36,7 +39,7 @@ export function LevelSwitch({ levels, level, done, disabled, onPick }: { levels:
 
 /** The newest open hint of a blank; the arrows lead to the earlier ones. All opened ones share one place, so that going from one
  *  to another moves no line of the code. */
-function HintTexts({ blank, open, n }: { blank: Blank; open: number; n?: number }) {
+function HintTexts({ blank, open, n, onHide }: { blank: Blank; open: number; n?: number; onHide: () => void }) {
   const all = hintsFor(blank)
   const shown = Math.min(open, all.length)
   const [at, setAt] = usePage(shown)
@@ -52,13 +55,21 @@ function HintTexts({ blank, open, n }: { blank: Blank; open: number; n?: number 
           </span>
         ))}
       </span>
+      <button type="button" className="mk-link tp-hint-hide" onClick={onHide} aria-label={`Hide the hint of blank ${blank.n}`}>Hide</button>
     </span>
   )
 }
 
 /** The button that opens the next hint of a blank. In the code it is short and names its blank by number. */
-function HintButton({ blank, open, label, n, onOpen }: { blank: Blank; open: number; label: string; n?: number; onOpen: () => void }) {
+function HintButton({ blank, open, shut, label, n, onOpen, onShow }: { blank: Blank; open: number; shut: boolean; label: string; n?: number; onOpen: () => void; onShow: (on: boolean) => void }) {
   const next = hintsFor(blank)[open]
+  if (open && (shut || !next))
+    return (
+      <button type="button" className="mk-link tp-hint-btn" onClick={() => onShow(shut)} aria-expanded={!shut} aria-label={`${label}: ${shut ? 'show' : 'hide'} the hint`} title={shut ? 'Show the hint again' : 'Hide the hint'}>
+        {n !== undefined && <span className="tp-slot-n" aria-hidden="true">{n}</span>}
+        <Lightbulb size={13} aria-hidden="true" /> <span className="tp-hint-say">{shut ? 'Hint' : 'Hide'}</span>
+      </button>
+    )
   if (!next) return null
   const say = next.kind === 'means' ? 'Hint' : next.kind === 'ghost' ? (n === undefined ? 'First letters' : 'Letters') : n === undefined ? 'Show the answer' : 'Answer'
   return (
@@ -82,6 +93,8 @@ interface BoardProps {
   wrong: string[]
   /** blanks known to be right after a Check that failed */
   right: string[]
+  /** the CHECK lists of the rule's tables, and the texts the sample writes */
+  values: Values
   /** the tables of the project, to know a name written wrong */
   schema: readonly { name: string; columns: string }[]
   /** the rule's tables, under the tiles beside the code */
@@ -127,7 +140,7 @@ function marked(segments: Segment[], from: number, marks: ReadonlyMap<number, st
 }
 
 /** The code of a level with its blanks, the tiles, and the hints of every blank. */
-export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, right, schema, tables, outline, failed, onAnswers, onHint, onCheck }: BoardProps) {
+export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, right, values, schema, tables, outline, failed, onAnswers, onHint, onCheck }: BoardProps) {
   const blanks = blanksOf(code)
   const tiles = level === 'tiles' ? tilesOf(blanks) : []
   const inBank = bankOf(tiles, blanks, answers)
@@ -151,7 +164,13 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
     if (level === 'tiles' && window.matchMedia('(max-width: 1000px)').matches) el.scrollIntoView({ block: 'nearest' })
   }
 
-  const set = (key: string, value: string) => onAnswers({ ...answers, [key]: value })
+  // a hint is folded by hand, or by itself once its blank is right; a changed answer is judged afresh
+  const [folds, setFolds] = useState<Record<string, boolean>>({})
+  const show = (key: string, on: boolean) => setFolds((f) => ({ ...f, [key]: !on }))
+  const set = (key: string, value: string) => {
+    setFolds(({ [key]: _, ...rest }) => rest)
+    onAnswers({ ...answers, [key]: value })
+  }
   const place = (key: string, tile: { text: string; from: string }) => {
     const next = { ...answers }
     delete next[tile.from] // a tile moved from another blank leaves it
@@ -193,8 +212,8 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
     })
   }
   const head = (line: number) => {
-    const b = blocks?.find((x) => x.from === line)
-    return b && <BlockHead block={b} />
+    const at = blocks?.findIndex((x) => x.from === line) ?? -1
+    return at >= 0 && <BlockHead block={blocks![at]} n={at + 1} />
   }
   const field = (n: number) => box.current?.querySelector<HTMLElement>(`[data-blank="${n}"]`)
   const keys = (e: KeyboardEvent, n: number, several = false) => {
@@ -219,6 +238,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
   }
   const typing = { autoCapitalize: 'off', autoCorrect: 'off', autoComplete: 'off', spellCheck: false } as const
   const opened = (b: Blank) => work?.hints?.[b.key] ?? 0
+  const openNext = (b: Blank) => { show(b.key, true); onHint(b.key, opened(b) + 1) }
   // a name written wrong is said once its field is left, not while it is typed; a tile cannot be mistyped
   const [typed, setTyped] = useState<string | null>(null)
   const leave = (key: string) => afterPress(() => setTyped((now) => (now === key ? null : now)))
@@ -237,8 +257,16 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
   const slipList = shownSlips.length > 0 && (
     <ul className="tp-typos" role="status" data-testid="slips">{[...new Set(shownSlips.map((s) => s.message))].map((m) => <li key={m}><TriangleAlert size={13} aria-hidden="true" /> {m}</li>)}</ul>
   )
+  // a text written with other capitals than the project stores it
+  const capitals = useMemo(() => {
+    const known = [...values.lists.flatMap((l) => l.values), ...writtenTexts(sample)]
+    return caseSlips(full.text, known)
+  }, [full, values, sample])
+  const capitalOf = (b: Blank) => (typed === b.key || !answers[b.key] ? [] : capitals.filter((s) => s.from >= full.at[b.key].from && s.from < full.at[b.key].to))
+  const solved = (b: Blank) => typed !== b.key && !!answers[b.key] && !differing([b], answers).length && !capitalOf(b).length
+  const shut = (b: Blank) => folds[b.key] ?? solved(b)
   const typoNote = (b: Blank, n?: number) => {
-    const list = typoOf(b)
+    const list = [...typoOf(b), ...capitalOf(b).map((c) => ({ message: caseSlipText(c) }))]
     if (!list.length) return null
     return (
       <span className="tp-blank-hint tp-typo" id={`tp-typo-${b.n}`} role="status" data-testid={`typo-${b.n}`}>
@@ -248,7 +276,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
     )
   }
   const mark = (b: Blank) => (wrong.includes(b.key) ? <span className="tp-mark" data-ok="false"><span aria-hidden="true">✗</span><span className="tp-sr">Blank {b.n} differs from the sample</span></span>
-    : right.includes(b.key) ? <span className="tp-mark" data-ok="true"><span aria-hidden="true">✓</span><span className="tp-sr">Blank {b.n} is right</span></span> : null)
+    : right.includes(b.key) && !capitalOf(b).length ? <span className="tp-mark" data-ok="true"><span aria-hidden="true">✓</span><span className="tp-sr">Blank {b.n} is right</span></span> : null)
   /** the first letters, once that hint is open */
   const shadow = (b: Blank) => hintsFor(b).slice(0, opened(b)).find((h) => h.kind === 'ghost')?.text ?? ''
 
@@ -302,8 +330,9 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
                 onChange={(e) => { setTyped(b.key); set(b.key, e.target.value) }} onBlur={() => leave(b.key)} onKeyDown={(e) => keys(e, b.n, !!b.parts)} />
               <div className="tp-blank-hints" data-testid={`hints-${b.n}`}>
                 {typoNote(b)}
-                <HintTexts blank={b} open={opened(b)} />
-                <HintButton blank={b} open={opened(b)} label={`Line ${b.n}`} onOpen={() => onHint(b.key, opened(b) + 1)} />
+                {!shut(b) && <HintTexts blank={b} open={opened(b)} onHide={() => show(b.key, false)} />}
+                <HintButton blank={b} open={opened(b)} shut={shut(b)} label={`Line ${b.n}`} onOpen={() => openNext(b)} onShow={(on) => show(b.key, on)} />
+                <AllowedValues text={b.text} values={values} />
               </div>
             </div>
             </Fragment>
@@ -324,7 +353,7 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
           return (
           <Fragment key={l.line}>
           {head(l.line)}
-          <div className="tp-code-line" data-open={here.some((b) => opened(b) > 0 || typoOf(b).length > 0) || undefined}>
+          <div className="tp-code-line" data-open={here.some((b) => (opened(b) > 0 && !shut(b)) || typoOf(b).length > 0 || capitalOf(b).length > 0) || undefined}>
             <span className="tp-code-n" aria-hidden="true">{l.line}</span>
             <span className="tp-code-t" style={here.length ? ({ '--hints': here.length } as CSSProperties) : undefined}>
               {l.pieces.map((p, i) => (
@@ -334,17 +363,18 @@ export function LevelBoard({ level, code, blocks, answers, work, empty, wrong, r
                       {slot(p.blank)}
                       {/* right after its blank for the keyboard, drawn at the right end of the code */}
                       <span className="tp-row-hint" data-testid={`hints-${p.blank.n}`} style={{ '--at': here.length - 1 - here.indexOf(p.blank) } as CSSProperties}>
-                        <HintButton blank={p.blank} open={opened(p.blank)} n={p.blank.n} label={`Blank ${p.blank.n}`} onOpen={() => onHint(p.blank.key, opened(p.blank) + 1)} />
+                        <HintButton blank={p.blank} open={opened(p.blank)} shut={shut(p.blank)} n={p.blank.n} label={`Blank ${p.blank.n}`} onOpen={() => openNext(p.blank)} onShow={(on) => show(p.blank.key, on)} />
                       </span>
                     </>
                   ) : parts[i]}
                 </span>
               ))}
             </span>
-            {here.map((b) => typoOf(b).length > 0 && <div key={`typo-${b.key}`} className="tp-blank-hints">{typoNote(b, here.length > 1 ? b.n : undefined)}</div>)}
-            {here.map((b) => opened(b) > 0 && (
-              <div key={b.key} className="tp-blank-hints" data-testid={`hint-text-${b.n}`}><HintTexts blank={b} open={opened(b)} n={here.length > 1 ? b.n : undefined} /></div>
+            {here.map((b) => (typoOf(b).length > 0 || capitalOf(b).length > 0) && <div key={`typo-${b.key}`} className="tp-blank-hints">{typoNote(b, here.length > 1 ? b.n : undefined)}</div>)}
+            {here.map((b) => opened(b) > 0 && !shut(b) && (
+              <div key={b.key} className="tp-blank-hints" data-testid={`hint-text-${b.n}`}><HintTexts blank={b} open={opened(b)} n={here.length > 1 ? b.n : undefined} onHide={() => show(b.key, false)} /></div>
             ))}
+            {here.map((b) => <AllowedValues key={`values-${b.key}`} text={b.text} values={values} n={here.length > 1 ? b.n : undefined} />)}
           </div>
           </Fragment>
           )

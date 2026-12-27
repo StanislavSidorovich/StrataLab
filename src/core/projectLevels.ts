@@ -171,6 +171,16 @@ export function assemble(code: readonly CodeLine[], answers: Record<string, stri
   return { code: text, missing }
 }
 
+/** For each line of the assembled code (from 1), the number of the blank or field it belongs to, or null for a given line. */
+export function fieldsAt(code: readonly CodeLine[], answers: Record<string, string> | undefined): (number | null)[] {
+  const out: (number | null)[] = [null]
+  for (const l of code) {
+    const blank = l.pieces.find((p): p is { blank: Blank } => 'blank' in p)?.blank.n ?? null
+    for (let i = assemble([l], answers).code.split('\n').length; i > 0; i--) out.push(blank)
+  }
+  return out
+}
+
 /** "Blank 2 is still empty" in words. */
 export function missingText(missing: readonly Blank[], level: Level): string {
   const what = level === 'lines' ? 'Line' : 'Blank'

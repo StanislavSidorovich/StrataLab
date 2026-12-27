@@ -116,6 +116,7 @@ All optional; a file without them looks as before.
 | step, project | `about` with line breaks | every line is one item of a list (`\n` in JSON); without them a paragraph |
 | lesson | `story` | `pairs[]` (`["here", "there"]`), `ask`, `answer`: the lesson's `example` leaves stage 4 and becomes "Same rule, another story" after Check (folded, optional) and "Similar solved example" on the Recipes tab of the panel |
 | project | `source` | one line on where the rows come from, beside the SQL of the tables |
+| project | `valueWords` | optional: `table.column` → what each value of its `CHECK (column IN (…))` means, shown with "Allowed values" beside a blank that takes a text |
 
 The page's own words around these (column titles, "saved") follow the language of the step's title: Russian or English. Every step with code has a "Data" button: a panel with the rows of the rule and the tables, the rule, and the recipes.
 

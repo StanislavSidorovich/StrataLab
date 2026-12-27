@@ -962,3 +962,27 @@
 .tp-links { margin: 8px 0; min-width: 0; }
 .tp-links .tp-dia-box, .tp-all-links .tp-dia-box { font-size: 12.5px; padding: 4px 8px; }
 .tp-all-links > summary { cursor: pointer; font-weight: 600; }
+
+/* block numbers, the parts of a rule, the check of one block, allowed values, a hint folded away */
+/* square and outlined: the round filled marks beside it are the numbers of the blanks */
+.tp-block-n { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 4px; margin-right: 4px; border: 2px solid var(--accent); border-radius: 4px; background: var(--surface, transparent); color: var(--text); font-size: 11.5px; font-weight: 700; vertical-align: 1px; }
+.tp-rule-blocks { margin-top: 10px; font-size: 13.5px; }
+.tp-rule-blocks ol { list-style: none; margin: 4px 0 0; padding: 0; columns: 2 260px; column-gap: 28px; }
+.tp-rule-blocks li { break-inside: avoid; }
+.tp-blockcheck { margin: 8px 0; }
+.tp-blockcheck > p { margin: 0 0 4px; font-size: 13px; }
+.tp-blockcheck .mk-row { flex-wrap: wrap; gap: 6px; }
+.tp-blockcheck .mk-row .mk-btn { min-width: 34px; justify-content: center; }
+.tp-blocksaid { margin-top: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13.5px; overflow-wrap: anywhere; }
+.tp-blocksaid p { margin: 0; }
+.tp-blocksaid svg { display: inline; vertical-align: -2px; }
+.tp-blocksaid ul { margin: 4px 0 0; padding-left: 1.2rem; }
+.tp-hint-hide { margin-left: 8px; font-size: 13px; }
+.tp-hints > .tp-hint-hide:first-child { margin-left: 0; }
+.tp-values { display: block; flex-basis: 100%; font-family: var(--q-font-sans); font-size: 13px; text-align: left; white-space: normal; }
+.tp-line .tp-values { grid-column: 1 / -1; margin-left: 24px; }
+.tp-values .tp-slot-n { margin-right: 6px; }
+.tp-values-box { display: flex; flex-wrap: wrap; gap: 6px 24px; max-height: 220px; overflow: auto; margin-top: 4px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.tp-values-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.tp-values-note { flex-basis: 100%; }
+@media (max-width: 620px) { .tp-line .tp-values { margin-left: 0; } }

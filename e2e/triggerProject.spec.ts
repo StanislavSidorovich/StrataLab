@@ -98,7 +98,9 @@ test('the first rule: empty, a syntax error, ROLLBACK, the right answer, reload,
   await expect(page.getByTestId('project-passed')).toContainText('4 of 4 cases pass')
   expect(await results(page)).toEqual(['pass', 'pass', 'pass', 'pass'])
   const passedCase = page.getByTestId('case-1c')
-  await page.getByTestId('fold-3').click() // the cases folded when the writing began
+  // the cases fold when the writing begins, unless the page would get too short to stay where it is (then they stay open)
+  const stage3 = page.getByTestId('fold-3')
+  if ((await stage3.getAttribute('aria-expanded')) === 'false') await stage3.click()
   await page.getByTestId('case-open-1c').click() // a passed case is one folded row of the table; opened, it shows everything
   await expect(passedCase.getByRole('table', { name: 'Got in case 1c' })).toBeVisible()
   await expect(passedCase.getByTestId('trigger-trace')).toContainText('inserted 4 rows')

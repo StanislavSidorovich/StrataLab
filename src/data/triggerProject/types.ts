@@ -188,6 +188,8 @@ export interface TriggerProject {
   steps: ProjectStep[]
   /** `TABLE.COLUMN` → what that foreign key means, on the picture of the tables; left out: read from the column's name */
   linkWords?: Record<string, string>
+  /** `table.column` → what each of its CHECK values means, shown with "Allowed values" */
+  valueWords?: Record<string, Record<string, string>>
   /** one line on where the rows come from, said beside the SQL of the tables */
   source?: string
 }

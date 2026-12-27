@@ -10,12 +10,16 @@ import { progressSum, readRaw, sumText } from '../../core/projectProgress'
 import { lostMuch } from '../../core/projectVersions'
 import { SavedLine } from './SavedLine'
 import { StepTabs } from './StepTabs'
-import { commonError, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, plainText, projectHash, startFromHere, startText, stepDone, stepTable, FOLDABLE, type CaseResult, type DraftProblem } from '../../core/triggerProject'
-import { assemble, blanksOf, differing, hintCount, hintsFor, keptHints, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
+import { commonError, draftProblem, expectedRows, fileSections, missingBefore, otherTriggers, ownSolution, passStep, projectFile, projectFileName, projectFromHash, plainText, projectHash, startFromHere, startText, stepDone, stepTable, FOLDABLE, type CaseResult, type DraftProblem } from '../../core/triggerProject'
+import { assemble, blanksOf, differing, fieldsAt, hintCount, hintsFor, keptHints, knownAnswers, LEVEL_NAME, levelAdvice, levelCode, levelDots, levelsOf, missingText, tilesOf, type CodeLine, type Level, type LevelWork } from '../../core/projectLevels'
 import { exportName, exportSql, notExported } from '../../core/sqlExport'
 import { errorSpot } from '../../core/errorSpot'
+import { plainError } from '../../core/plainError'
+import { caseSlips, caseSlipText, fixCase, writtenTexts } from '../../core/storedText'
+import { checkLists, listsOf } from '../../core/allowedValues'
+import { BlockCheck } from './BlockCheck'
 import { findTypos } from '../../core/typo'
-import { codeSlips } from '../../core/codeSlips'
+import { brokenShape, codeSlips, type Place } from '../../core/codeSlips'
 import { codeHints, comparesByOrder } from '../../core/codeHints'
 import { formatEdits, type Edit } from '../../core/formatSql'
 import { tsqlSchema } from '../../core/tsqlNames'
@@ -54,7 +58,7 @@ import { CopyButton } from './CopyButton'
 import { allCasesScript, caseScript } from '../../core/caseScript'
 import { Recipes } from './Recipes'
 import { Defence, Questions, ReadCard } from './ReadStep'
-import { BlockHead, Fold, Plan, StageHead, StageMap } from './Stages'
+import { blockCount, BlockHead, Fold, Plan, StageHead, StageMap } from './Stages'
 import { scrollToStage, useStageScroll } from './stageScroll'
 import { stopProject, warmProject, withProjectDb } from './projectEngine'
 import { forgetProjectFile, openProjectFile, useProjectFile } from './projectFileStore'
@@ -499,7 +503,7 @@ type Checked =
   | { status: 'running'; message: string }
   | { status: 'problem'; problem: DraftProblem }
   | { status: 'stopped' }
-  | { status: 'done'; results: CaseResult[]; earlier: CaseResult[]; code: string; ok: boolean }
+  | { status: 'done'; results: CaseResult[]; earlier: CaseResult[]; code: string; ok: boolean; /** all cases would pass with these texts written with their own capitals */ capital?: string }
 
 /** The rule in four lines. Their names follow the language of the lines, as on the time line. */
 function Brief({ brief }: { brief: NonNullable<StepLesson['brief']> }) {
@@ -615,6 +619,12 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
                   <blockquote className="tp-rule" data-testid="project-rule"><Words text={step.rule} /></blockquote>
                   {lesson.brief ? <Brief brief={lesson.brief} /> : lesson.simple && <p data-testid="project-simple"><b>In simple words.</b> <Words text={lesson.simple} /></p>}
                 </div>
+                {!!lesson.blocks?.length && (
+                  <div className="tp-rule-blocks" data-testid="rule-blocks">
+                    <h4 className="tp-h4">{blockCount(lesson.blocks.length)}</h4>
+                    <ol>{lesson.blocks.map((b, i) => <li key={b.from}><span className="tp-block-n" aria-hidden="true">{i + 1}</span> <Words text={b.question} /></li>)}</ol>
+                  </div>
+                )}
               </div>
             </Fold>
             <Fold n={2} className="tp-place" folded={folded(2)} onToggle={() => toggle(2)} summary={tableNames.join(', ')}>
@@ -771,6 +781,29 @@ function Tables({ step, shown, wide, rows }: { step: ProjectStep; /** the rows a
         <div>{list}</div>
         <div className="tp-place-rows">{rows.node}<div><TableLinks names={step.tables} />{more}</div></div>
       </div>
+    </div>
+  )
+}
+
+/** What stops the code: one main mistake in plain words where it can be told, and the database's own words. */
+function Problem({ problem, code, board, place }: { problem: DraftProblem; code: string; board: CodeLine[] | null; place: Place }) {
+  const { project } = useOpen()
+  // a problem found before the run is in plain words already, and names its place itself
+  const plain = problem.kind === 'error' && problem.line === undefined ? plainError(code, project.tables) : null
+  const said = problem.text.replace(/in the command that begins on line (\d+)|\bline (\d+)\b/g, (m, a, b) => {
+    const at = place(0, Number(a ?? b))
+    return at.startsWith('in field') ? at : m
+  })
+  return (
+    <div className="tp-problem" data-testid="project-problem" data-kind={problem.kind}>
+      <b>{problem.title}</b>
+      {plain ? (
+        <>
+          <p data-testid="plain-error">{place(0, plain.line).replace(/^./, (c) => c.toUpperCase())}: {plain.message}</p>
+          <p className="mk-muted">The database says: {said}</p>
+        </>
+      ) : <p>{said}</p>}
+      {problem.kind === 'error' && problem.line === undefined && !plain && <Spot code={code} message={problem.text} board={board} />}
     </div>
   )
 }
@@ -979,13 +1012,17 @@ function Guess({ step, lesson, day }: { step: ProjectStep; lesson: StepLesson; d
 function RuleHints({ hints, of, solution }: { hints: string[]; of: number; solution: ReactNode }) {
   const count = hints.length + (solution ? 1 : 0)
   const [at, setAt] = usePage(count)
+  const [shut, setShut] = useState(false)
+  // a hint just opened is in sight
+  useEffect(() => setShut(false), [count])
   return (
     <>
       <div className="tp-hints" data-testid="project-hints" role="status">
-        <Pager at={at} count={count} name={solution && at === hints.length ? 'Answer' : hintName(at, of)} onAt={setAt} />
-        {at < hints.length && <p><Words text={hints[at]} /></p>}
+        {!shut && <Pager at={at} count={count} name={solution && at === hints.length ? 'Answer' : hintName(at, of)} onAt={setAt} />}
+        <button type="button" className="mk-link tp-hint-hide" aria-expanded={!shut} onClick={() => setShut(!shut)}>{shut ? `Show the hint${count > 1 ? 's' : ''}` : 'Hide'}</button>
+        {!shut && at < hints.length && <p><Words text={hints[at]} /></p>}
       </div>
-      {solution && at === hints.length && solution}
+      {!shut && solution && at === hints.length && solution}
     </>
   )
 }
@@ -1097,11 +1134,22 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
   const [cursor, setCursor] = useState(1)
   const [asked, setAsked] = useState<string | null>(null)
   const slips = useMemo(() => (level === 'blank' ? codeSlips(text, undefined, open.project.tables.map((t) => t.name)).filter((s) => !writing || asked === text || (s.kind === 'stray' && s.line !== cursor)) : []), [level, text, writing, asked, cursor, open.project])
+  const values = useMemo(() => ({ lists: listsOf(checkLists(project.setup), step.tables), words: project.valueWords }), [project, step])
+  const capitals = useMemo(() => (level === 'blank' && (!writing || asked === text) ? caseSlips(text, [...values.lists.flatMap((l) => l.values), ...writtenTexts(ownSolution(step))]) : []), [level, text, writing, asked, values, step])
+  /** the fields of Lines, line by line of the code they make: a message names what is seen, not a line that is not */
+  const fields = useMemo(() => (board && level === 'lines' ? fieldsAt(board, answers) : null), [board, level, answers])
+  const place: Place = (_, line) => (fields?.[line] ? `in field ${fields[line]}` : `on line ${line}`)
+  /** Before a run: a bracket, a quote, BEGIN or CASE left open. The database would name another place, or none. */
+  const shapeOf = (code: string): DraftProblem | null => {
+    if (draftProblem(code, step.trigger, stepTable(step), step.script)) return null
+    const s = brokenShape(code, place)
+    return s && { kind: 'error', title: 'The code cannot run yet', text: s.message, line: s.line }
+  }
   // the last Check was of this very code and did not pass
   const failedNow = checked.status === 'done' ? !checked.ok && checked.code === made.code : checked.status === 'problem' && checked.problem.kind !== 'blank' && asked === made.code
   const questions = useMemo(() => (level === 'blank' && (!writing || asked === text) ? codeHints(text, { failed: failedNow }) : []), [level, text, writing, asked, failedNow])
   const onCursor = useMemo(() => cursorLine(setCursor), [])
-  const failedAt = level === 'blank' && checked.status === 'problem' && checked.problem.kind === 'error' ? errorSpot(text, checked.problem.text, open.project.tables)?.line : undefined
+  const failedAt = level === 'blank' && checked.status === 'problem' && checked.problem.kind === 'error' ? (checked.problem.line ?? plainError(text, open.project.tables)?.line ?? errorSpot(text, checked.problem.text, open.project.tables)?.line) : undefined
   const marksKey = JSON.stringify([
     [...shownNotes.flatMap((n) => (n.line === null ? [] : [n.line])), ...(failedAt ? [failedAt] : [])],
     shownNotes.flatMap((n) => ((rungs[n.id] ?? 0) >= 2 ? [{ after: n.after, text: rungs[n.id] >= 3 ? n.answer : n.ghost }] : [])),
@@ -1202,6 +1250,8 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
       setEmpty(made.missing.map((b) => b.key))
       return say({ status: 'problem', problem: { kind: 'blank', title: missingText(made.missing, level), text: 'Fill it in, then press Check. A hint can help.' } })
     }
+    const shape = shapeOf(made.code)
+    if (shape) return say({ status: 'problem', problem: shape })
     busy.current = true
     const code = made.code
     const at = levelled ? level : undefined
@@ -1214,16 +1264,25 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
       const out = await withProjectDb(project.database, async (db): Promise<Checked> => {
         const problem = await db.tryDraft(project, others, code, step)
         if (problem) return { status: 'problem', problem }
-        const all = [...step.cases, ...before]
+        const all_cases = [...step.cases, ...before]
         const got: CaseResult[] = []
-        for (const c of all) {
-          say({ status: 'running', message: `Case ${got.length + 1} of ${all.length}…` })
+        for (const c of all_cases) {
+          say({ status: 'running', message: `Case ${got.length + 1} of ${all_cases.length}…` })
           got.push(await db.runCase(project, [...others, code], c))
         }
         const results = got.slice(0, step.cases.length)
+        // only the capitals of a stored text: said as such when the same code with them set right passes everything
+        let capital: string | undefined
+        const slipped = got.every((r) => r.ok) ? [] : caseSlips(code, [...values.lists.flatMap((l) => l.values), ...writtenTexts(ownSolution(step))])
+        if (slipped.length) {
+          const fixed = fixCase(code, slipped)
+          let all = true
+          for (const c of all_cases) if (!(await db.runCase(project, [...others, fixed], c)).ok) { all = false; break }
+          if (all) capital = slipped.map((s) => `'${s.wrote}' should be '${s.want}'`).join(', ')
+        }
         const error = commonError(results.filter((_, i) => !step.cases[i].fails))
         if (error) return { status: 'problem', problem: { kind: 'error', title: 'The trigger stops with an error, whatever the rows are', text: error } }
-        return { status: 'done', results, earlier: got.slice(step.cases.length), code, ok: got.every((r) => r.ok) }
+        return { status: 'done', results, earlier: got.slice(step.cases.length), code, ok: got.every((r) => r.ok), capital }
       }, (message) => say({ status: 'running', message }))
       if (out.status === 'done' && out.ok) {
         patch(step.id, passStep(step, useProject.getState().progress[step.id], code, at))
@@ -1242,6 +1301,8 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
   const runOne = async (c: ProjectCase) => {
     if (busy.current) return // one job at a time, so a double click runs it once
     if (board && made.missing.length) return sayRun(c.id, { status: 'problem', title: missingText(made.missing, level), text: 'Fill it in, then run the case.' })
+    const shape = shapeOf(made.code)
+    if (shape) return sayRun(c.id, { status: 'problem', title: shape.title, text: shape.text })
     busy.current = true
     const code = made.code
     sayRun(c.id, { status: 'running', message: 'Running…' })
@@ -1263,7 +1324,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
   }
   const tools: CaseTools = { ran, run: (c) => void runOne(c), staleRun: (id) => { const r = ran[id]; return r?.status === 'done' && r.code !== made.code }, project }
 
-  const heads = useMemo(() => (lesson.blocks?.length ? Object.fromEntries(lesson.blocks.map((b) => [b.from, <BlockHead key={b.from} block={b} />])) : undefined), [lesson])
+  const heads = useMemo(() => (lesson.blocks?.length ? Object.fromEntries(lesson.blocks.map((b, i) => [b.from, <BlockHead key={b.from} block={b} n={i + 1} />])) : undefined), [lesson])
   const running = checked.status === 'running'
   const done = checked.status === 'done' ? checked : null
   const failed = !!board && !made.missing.length && ((checked.status === 'problem' && checked.problem.kind !== 'blank') || (!!done && !done.ok))
@@ -1378,7 +1439,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
         <div className="tp-desk" data-desk={level}>
         {level === 'see' && <div className="tp-desk-main"><AnnotatedCode code={ownSolution(step)} notes={lesson.solutionNotes} heads={heads} colour={sqlNodes} /></div>}
         {board && (level === 'tiles' || level === 'type' || level === 'lines') && (
-          <LevelBoard key={level} level={level} failed={failedNow} outline={level === 'tiles' ? null : level === 'lines' ? <>{over}{condition}<div className="tp-helps"><SelfCheck /></div></> : over} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} right={right.map((b) => b.key)} schema={open.project.tables} tables={level === 'type' || isWide ? sideOf(tables) : null} onAnswers={(a) => { onBegin(); patchLevel(level, { answers: a }) }}
+          <LevelBoard key={level} level={level} failed={failedNow} outline={level === 'tiles' ? null : level === 'lines' ? <>{over}{condition}<div className="tp-helps"><SelfCheck /></div></> : over} code={board} blocks={lesson.blocks} answers={answers} work={{ ...work, hints: hinted }} empty={empty} wrong={marked.map((b) => b.key)} right={right.map((b) => b.key)} values={values} schema={open.project.tables} tables={level === 'type' || isWide ? sideOf(tables) : null} onAnswers={(a) => { onBegin(); patchLevel(level, { answers: a }) }}
             onHint={(k, n) => patchLevel(level, { hints: { ...hinted, [k]: n } })} onCheck={() => void check()} />
         )}
         {level === 'blank' && <div className="tp-desk-main">
@@ -1390,6 +1451,8 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
           </BookContext.Provider>
           {slips.length + questions.length > 0 && <ul className="tp-typos" role="status" data-testid="slips">{[...new Set([...slips, ...questions].map((s) => (s.kind === 'from' || s.kind === 'nested' ? s.message : `Line ${s.line}: ${s.message}`)))].map((m) => <li key={m}><TriangleAlert size={13} aria-hidden="true" /> {m}</li>)}</ul>}
           {typos.length > 0 && <ul className="tp-typos" role="status" data-testid="typos">{typos.map((t) => <li key={t.from}><TriangleAlert size={13} aria-hidden="true" /> Line {text.slice(0, t.from).split('\n').length}: {t.message}</li>)}</ul>}
+          {capitals.length > 0 && <ul className="tp-typos" role="status" data-testid="capitals">{[...new Set(capitals.map((c) => `Line ${c.line}: ${caseSlipText(c)}`))].map((m) => <li key={m}><TriangleAlert size={13} aria-hidden="true" /> {m}</li>)}</ul>}
+          {!!lesson.blocks?.length && lesson.blocks.length > 1 && <BlockCheck key={step.id} blocks={lesson.blocks} draft={text} input={reviewInput} />}
           <p className="mk-muted tp-tabhint">Tab indents. To leave the editor with the keyboard: Esc, then Tab.</p>
         </div>}
         <div className="mk-row tp-actions">
@@ -1455,9 +1518,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
         <div aria-live="polite" data-testid="project-verdict">
           {checked.status === 'stopped' && <p className="mk-note">Stopped. Nothing was changed.</p>}
           {checked.status === 'problem' && (
-            <div className="tp-problem" data-testid="project-problem" data-kind={checked.problem.kind}><b>{checked.problem.title}</b><p>{checked.problem.text}</p>
-              {checked.problem.kind === 'error' && <Spot code={made.code} message={checked.problem.text} board={level === 'lines' ? null : board} />}
-            </div>
+            <Problem problem={checked.problem} code={made.code} board={level === 'lines' ? null : board} place={place} />
           )}
           {marked.length > 0 && (
             <div className="mk-row" data-testid="differ">
@@ -1488,6 +1549,7 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
               )}
             </div>
           )}
+          {done?.capital && !stale && <p className="tp-problem" data-testid="only-capitals"><b>Only the capitals differ:</b> {done.capital}. A stored text is kept exactly as written; in a WHERE any capitals match.</p>}
           {stale && <p className="mk-muted" data-testid="project-stale">The code has changed since this Check. Press Check again.</p>}
         </div>
         {done && done.earlier.length > 0 && (

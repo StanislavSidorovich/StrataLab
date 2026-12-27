@@ -154,6 +154,7 @@ const project = object({
   tables: list(object({ name, columns: full, about: text }), 1, 40),
   steps: list(step, 1, 30),
   source: optional(full),
+  valueWords: optional(byTable(texts2)),
 })
 
 const texts: Check = (v, at, say) => void ((isObj(v) && Object.values(v).every((x) => typeof x === 'string')) || say(`${at} should be an object of texts, one per key.`))

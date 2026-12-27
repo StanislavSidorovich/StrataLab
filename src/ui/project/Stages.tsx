@@ -94,16 +94,17 @@ export function Fold({ n, folded, summary, onToggle, children, className = '' }:
 }
 
 /** The question a part of the code answers, above its first line. */
-export const BlockHead = ({ block }: { block: CodeBlock }) => (
-  <div className="tp-block" data-testid="code-block"><b><Words text={block.question} /></b> <Words text={block.why} /></div>
+export const BlockHead = ({ block, n }: { block: CodeBlock; n: number }) => (
+  <div className="tp-block" data-testid="code-block"><span className="tp-block-n">{n}</span> <b><Words text={block.question} /></b> <Words text={block.why} /></div>
 )
+export const blockCount = (n: number) => `${n} block${n === 1 ? '' : 's'}`
 
 /** On Blank the parts are a plan to open; it gives no code, so it does not count as a hint. */
 export function Plan({ blocks }: { blocks: CodeBlock[] }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="tp-plan">
-      <button type="button" className="mk-btn" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="project-plan"><ListTree size={14} aria-hidden="true" /> {open ? 'Hide the plan' : 'Show the plan'}</button>
+      <button type="button" className="mk-btn" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="project-plan"><ListTree size={14} aria-hidden="true" /> {open ? 'Hide the plan' : `Show the plan (${blockCount(blocks.length)})`}</button>
       {open && <ol data-testid="project-plan-list">{blocks.map((b) => <li key={b.from}><b><Words text={b.question} /></b> <Words text={b.why} /></li>)}</ol>}
     </div>
   )

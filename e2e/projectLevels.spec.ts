@@ -651,7 +651,7 @@ test('Lines: the hint button stands beside its field, an opened hint goes under 
   await step(page, /A broken bike stays/)
   await page.getByTestId('level-lines').click()
   const field = blank(page, 1)
-  const button = page.getByTestId('hints-1').getByRole('button')
+  const button = page.getByTestId('hints-1').locator('.tp-hint-btn')
   const box = async (l: ReturnType<typeof blank>) => (await l.boundingBox())!
   const [f, b] = [await box(field), await box(button)]
   expect(b.x, 'to the right').toBeGreaterThan(f.x + f.width - 1)

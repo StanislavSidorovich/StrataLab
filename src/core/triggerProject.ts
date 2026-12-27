@@ -76,6 +76,8 @@ export interface DraftProblem {
   kind: 'empty' | 'blank' | 'no-trigger' | 'name' | 'table' | 'error' | 'data'
   title: string
   text: string
+  /** from 1, in the code that was checked: the line to mark */
+  line?: number
 }
 
 /** T-SQL with its comments and strings blanked out, so a word in a comment is never taken for code. */

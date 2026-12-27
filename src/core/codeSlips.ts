@@ -17,7 +17,7 @@ export function brackets(code: string): { at: number; depth: number; bad: boolea
 }
 
 export interface Slip {
-  kind: 'bracket' | 'open' | 'stray' | 'from'
+  kind: 'bracket' | 'open' | 'stray' | 'from' | 'block'
   from: number
   to: number
   /** from 1 */
@@ -86,6 +86,25 @@ function noFrom(toks: readonly Tok[], tables: readonly string[], place: Place): 
   return out
 }
 
+/** BEGIN, CASE and END without their other half. `BEGIN TRAN` opens no block. */
+function blocksOf(toks: readonly Tok[], place: Place): Slip[] {
+  const stack: Tok[] = []
+  const out: Slip[] = []
+  const say = (k: Tok, message: string) => out.push({ kind: 'block', from: k.from, to: k.to, line: k.line, message })
+  toks.forEach((k, i) => {
+    if (k.str || k.quoted || toks[i - 1]?.t === '.') return
+    const next = toks[i + 1]?.t ?? ''
+    if (k.t === 'case') stack.push(k)
+    else if (k.t === 'begin' && !/^(tran|transaction|distributed)$/.test(next)) stack.push(k)
+    else if (k.t === 'end' && next !== 'conversation' && !stack.pop()) say(k, `The END ${place(k.from, k.line)} has no BEGIN or CASE before it.`)
+  })
+  for (const k of stack) {
+    const word = k.t.toUpperCase()
+    say(k, `The ${word} opened ${place(k.from, k.line)} is not closed: it needs an END.`)
+  }
+  return out
+}
+
 /** `tables`: the names of the project's tables. */
 export function codeSlips(code: string, place: Place = onLine, tables: readonly string[] = []): Slip[] {
   if (code.length > MOST) return []
@@ -105,7 +124,15 @@ export function codeSlips(code: string, place: Place = onLine, tables: readonly 
   return [
     ...unclosed.map((k) => bracket(k, `The bracket opened ${place(k.from, k.line)} is not closed.`)),
     ...lone.map((k) => bracket(k, `The bracket closed ${place(k.from, k.line)} has no opening bracket.`)),
+    // with a bracket missing, a CASE or BEGIN count would only say the same again
+    ...(unclosed.length || lone.length ? [] : blocksOf(toks, place)),
     ...strays(toks),
     ...noFrom(toks, tables, place),
   ].sort((a, b) => a.from - b.from)
+}
+
+/** What makes the code impossible to run, the first that matters: a quote or a comment, then a bracket, then BEGIN, CASE and END. */
+export function brokenShape(code: string, place: Place = onLine): Slip | null {
+  const slips = codeSlips(code, place)
+  return (['open', 'bracket', 'block'] as const).map((kind) => slips.find((s) => s.kind === kind)).find(Boolean) ?? null
 }
