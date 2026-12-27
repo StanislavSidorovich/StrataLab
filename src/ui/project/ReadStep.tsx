@@ -8,6 +8,7 @@ import { About } from './About'
 import { AnnotatedCode } from '../AnnotatedCode'
 import { Words } from './Words'
 import { DiagramView } from './Diagram'
+import { FlowRows } from './FlowRows'
 import { sqlNodes } from './Sql'
 
 const Paragraphs = ({ text }: { text?: string[] }) => <>{text?.map((p, i) => <p key={i}><Words text={p} /></p>)}</>
@@ -31,6 +32,7 @@ export function ReadCard({ block: b }: { block: ReadBlock }) {
         </div>
       )}
       {b.diagram && <DiagramView diagram={b.diagram} label={b.title} />}
+      {b.flow && <FlowRows flow={b.flow} label={b.title} />}
       {b.code && <AnnotatedCode code={b.code} notes={b.notes} colour={sqlNodes} />}
       <Paragraphs text={b.after} />
     </section>

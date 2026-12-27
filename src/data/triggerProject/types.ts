@@ -137,6 +137,8 @@ export interface ReadBlock {
   table?: { columns: string[]; rows: (string | null)[][] }
   /** boxes with arrows, src/core/diagram.ts */
   diagram?: Diagram
+  /** chains of boxes joined by arrows: a path, or who changes to what */
+  flow?: string[][]
   code?: string
   notes?: LineNotes
   /** paragraphs after the picture, table or code */
@@ -282,6 +284,8 @@ export interface StepLesson {
   theory?: (string | TheoryPoint)[]
   /** the rule in four lines: the task, what goes wrong without the trigger, what is asked, how it is solved */
   brief?: { task: string; wrong: string; need: string; how: string }
+  /** who changes to what, drawn above the words of the rule: chains of boxes */
+  flow?: string[][]
   /** multiple choice questions, a reason for every option */
   quiz?: Question[]
   /** one note per line of the step's own solution */

@@ -929,3 +929,15 @@
 .tp-versions li pre { flex-basis: 100%; margin: 2px 0; }
 .tp-undo { font-size: 13px; }
 @media (min-width: 1001px) { .tp-root .tp-actions .tp-undo { order: 1; } }
+
+/* the rows a command of Guess first is about */
+.tp-command { margin: 0; }
+.tp-command figcaption { font-size: 12.5px; margin-bottom: 4px; }
+.tp-command td { white-space: nowrap; }
+.tp-root .tp-sit-say { margin: 0 0 6px; font-size: 12.5px; }
+
+/* chains of boxes: who changes to what */
+.tp-flow { display: grid; gap: 6px; margin: 4px 0 8px; }
+.tp-flow ol { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tp-flow li { border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; background: var(--panel); font-size: 13px; }
+.tp-flow li.tp-flow-to { border: 0; padding: 0; background: none; color: var(--muted); }

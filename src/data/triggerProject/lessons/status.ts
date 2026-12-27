@@ -58,6 +58,7 @@ export const STATUS: StepLesson = {
     look: "SELECT kayak_id, status FROM kayaks WHERE kayak_id IN (1, 2, 4, 5) AND status = 'Out' ORDER BY kayak_id",
     after: 'The AFTER trigger only sees rows that the INSTEAD OF trigger actually saved. Refused rentals never touch `kayaks`.',
   },
+  flow: [['Kayak: In', 'a rental is saved', 'Kayak: Out'], ['Kayak: Out', 'returned, not in repair', 'Kayak: In'], ['Kayak: in repair', 'returned', 'stays in repair']],
   start: `CREATE OR ALTER TRIGGER trg_rentals_status ON rentals
 AFTER INSERT, UPDATE AS
 BEGIN

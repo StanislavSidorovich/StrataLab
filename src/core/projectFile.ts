@@ -78,6 +78,8 @@ const byTable = (c: Check): Check => (v, at, say) => {
 }
 const theoryPoint: Check = (v, at, say) => (typeof v === 'string' ? full : object({ text: full, code: optional(full), table: optional(object({ columns: list(full, 1, 8), rows: list(row, 1, 20) })), outline: optional(flag) }))(v, at, say)
 
+const flow = list(list(full, 2, 6), 1, 8)
+
 const readPage = object({
   stage: optional(stage),
   blocks: list(
@@ -87,6 +89,7 @@ const readPage = object({
       schema: optional(list(object({ name: full, about: optional(text), columns: list(object({ name: full, key: optional(text), note: optional(text) }), 1, 60) }), 1, 40)),
       table: optional(object({ columns: list(full, 1), rows: list(row, 0, 200) })),
       diagram: optional(diagram),
+      flow: optional(flow),
       code: optional(full),
       notes: optional(notes),
       after: optional(list(full)),
@@ -130,6 +133,7 @@ const lesson = object({
   theory: optional(list(theoryPoint)),
   story: optional(object({ pairs: list(words, 1, 12), ask: full, answer: full })),
   brief: optional(object({ task: full, wrong: full, need: full, how: full })),
+  flow: optional(flow),
   quiz: optional(quiz(0)),
   solutionNotes: optional(notes),
   continues: optional(list(count, 0, 100)),

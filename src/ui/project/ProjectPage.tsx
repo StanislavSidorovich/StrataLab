@@ -62,6 +62,8 @@ import { closeTriggerProject } from './projectOpen'
 import { useProjectLang } from './projectLang'
 import { splitSetup } from '../../core/projectTimeline'
 import { twoColumns } from '../../core/tableColumns'
+import { CommandRows } from './CommandRows'
+import { FlowRows } from './FlowRows'
 import { CaseTable, DayTable, DayView, Strip, timelineRefs, useDay, useView, ViewSwitch, type Day } from './Timeline'
 import { DataButton, DataPanel } from './DataPanel'
 import { ProgressFiles } from './ProgressFiles'
@@ -602,6 +604,7 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
             <Fold n={1} className="tp-rulecard" folded={folded(1)} onToggle={() => toggle(1)} summary={<span lang={langOf(lesson.brief?.task ?? step.rule)}>{plainText(lesson.brief?.task ?? step.rule)}</span>}>
               <div>
                 <h3 className="mk-h3">Rule</h3>
+                {lesson.flow && <FlowRows flow={lesson.flow} label="What the rule changes" />}
                 <div className="tp-rule1">
                   <blockquote className="tp-rule" data-testid="project-rule"><Words text={step.rule} /></blockquote>
                   {lesson.brief ? <Brief brief={lesson.brief} /> : lesson.simple && <p data-testid="project-simple"><b>In simple words.</b> <Words text={lesson.simple} /></p>}
@@ -917,7 +920,7 @@ function Story({ lesson, title, named }: { lesson: StepLesson; title: string; /*
 
 function Guess({ step, lesson, day }: { step: ProjectStep; lesson: StepLesson; day: Day | null }) {
   const g = lesson.guess
-  const { useProject } = useOpen()
+  const { project, useProject } = useOpen()
   const [yes, no] = g.words ?? ['Saved.', 'Left out.']
   const kept = useProject((s) => s.progress[step.id]?.guess)
   const answered = kept?.length === g.rows.length ? kept : null
@@ -928,7 +931,7 @@ function Guess({ step, lesson, day }: { step: ProjectStep; lesson: StepLesson; d
   const view = useView(step)
   const timed = !!day && refs.length > 0
   return (
-    <section className="mk-card" data-testid="project-guess" data-stage={3} data-rows={timed && view === 'table' ? '' : undefined} data-strips={timed && view === 'timeline' ? '' : undefined}
+    <section className="mk-card" data-testid="project-guess" data-stage={3} data-rows={!timed || view === 'table' ? '' : undefined} data-strips={timed && view === 'timeline' ? '' : undefined}
       onPointerEnter={() => useDataPanel.getState().look(timelineRefs(g.rows))} onFocus={() => useDataPanel.getState().look(timelineRefs(g.rows))}>
       <div className="tp-guess-head"><h3 className="mk-h3">Guess first</h3>{timed && <ViewSwitch step={step} />}</div>
       <div className="tp-guessbox">
@@ -938,6 +941,7 @@ function Guess({ step, lesson, day }: { step: ProjectStep; lesson: StepLesson; d
             <details className="mk-ref"><summary>The statement</summary><SqlPre code={g.statement} /></details>
           </div>
           {timed && view === 'table' && <div className="tp-guess-data"><DayTable step={step} day={day} refs={refs} /></div>}
+          {!timed && <div className="tp-guess-data"><CommandRows project={project} statement={g.statement} /></div>}
           <ul className="tp-guess">
             {g.rows.map((r, i) => (
               <li key={i} data-right={answered ? answered[i] === r.yes : undefined}>

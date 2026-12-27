@@ -110,6 +110,7 @@ All optional; a file without them looks as before.
 | step | `show` | per table: `columns` shown at first ("All columns" opens the rest) and `where`, the rows of this rule ("All rows") |
 | step | `about` | per table a description for this step |
 | lesson | `brief` | four lines on the Rule tab of the Data panel: `task`, `wrong`, `need`, `how` |
+| lesson, read block | `flow` | optional: chains of 2 to 6 boxes joined by arrows, `[["Pending","Accepted"],["Pending","Declined"]]`: in a lesson above the words of the rule, in a block under its picture. An older Lab leaves it out |
 | lesson | `theory[]` | an entry may be `{ text, code?, table?, outline? }`: the code or table stands beside the text; a long theory is read in two columns on a wide window |
 | lesson | `theory[].outline` | `true`: the point is a part of the skeleton of the trigger (head, take the new rows, the questions, the message). Besides the theory it stands beside the code on Type, Lines and Blank, in a folded block "Outline". Give it `code` with the empty frame, not the answer |
 | step, project | `about` with line breaks | every line is one item of a list (`\n` in JSON); without them a paragraph |

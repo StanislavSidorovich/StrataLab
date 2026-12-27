@@ -5,6 +5,8 @@ import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'reac
 import { ChevronRight, Loader2 } from 'lucide-react'
 import { clock, markAt, minutesOf, missingEnd, percent, scaleOf, timelineQueries, timelineRows, type Scale, type TimeRow, barOf, dateOf, timeOn } from '../../core/projectTimeline'
 import { langOf } from '../../core/projectTranslation'
+import { nameQuery, namesOf } from '../../core/projectNames'
+import { setupTables } from '../../core/projectSchema'
 import type { Moment, ProjectCase, ProjectStep, Situation, TriggerProject } from '../../data/triggerProject/types'
 import { useDataPanel } from './panelStore'
 import { withProjectDb } from './projectEngine'
@@ -12,12 +14,12 @@ import { Words } from './Words'
 
 const SAY = {
   en: {
-    have: 'Already in the database', tries: 'We try to write', rule: 'The rule asks', result: 'Result', saved: 'saved', not: 'not saved', breaks: 'breaks the rule',
+    have: 'Already in the database', tries: 'We try to write', explain: '“We try to write” is the command we run. “Result” is what stays in the tables after your trigger.', rule: 'The rule asks', result: 'Result', saved: 'saved', not: 'not saved', breaks: 'breaks the rule',
     noStart: 'start not recorded', noEnd: 'end not recorded', lost: 'finished, end not recorded', going: 'still going on', planned: 'planned', missing: 'there is no such row', tried: 'tried', show: 'Show the time line',
     showTable: 'Show the rows', table: 'Table', line: 'Timeline', view: 'Data drawn as', status: 'Status', plan: 'Planned', start: 'Started', end: 'Ended', unknown: 'not recorded', case: 'Case', details: 'statement and expected rows',
   },
   ru: {
-    have: 'Уже в базе', tries: 'Пытаемся записать', rule: 'Правило требует', result: 'Итог', saved: 'запишется', not: 'не запишется', breaks: 'нарушает правило',
+    have: 'Уже в базе', tries: 'Пытаемся записать', explain: '«Пытаемся записать»: команда, которую мы запускаем. «Итог»: что осталось в таблицах после вашего триггера.', rule: 'Правило требует', result: 'Итог', saved: 'запишется', not: 'не запишется', breaks: 'нарушает правило',
     noStart: 'начало не записано', noEnd: 'конец не записан', lost: 'закончен, конец не записан', going: 'идёт', planned: 'по плану', missing: 'такой строки нет', tried: 'пытаемся записать', show: 'Показать шкалу времени',
     showTable: 'Показать строки', table: 'Таблица', line: 'Шкала', view: 'Данные показаны как', status: 'Статус', plan: 'План', start: 'Начат', end: 'Закончен', unknown: 'не записано', case: 'Случай', details: 'команда и ожидаемые строки',
   },
@@ -59,7 +61,15 @@ export function useDay(project: TriggerProject, step: ProjectStep, guess: readon
         if (!r.table) throw new Error(r.errors.join('\n'))
         results.push(r.table.rows)
       }
-      kept.set(key, timelineRows(config, results))
+      const rows = timelineRows(config, results)
+      // the group is an id more often than a word: say whose it is
+      const who = config.group && config.group !== config.status ? nameQuery(setupTables(project.setup), config.table, config.group) : null
+      if (who) {
+        const r = await db.run(who)
+        const names = r.table && namesOf(r.table.rows)
+        for (const row of rows) if (names?.has(row.group)) row.group = `${row.group} · ${names.get(row.group)}`
+      }
+      kept.set(key, rows)
     }, () => {}).then(() => setTurn((t) => t + 1), (e: unknown) => setError(e instanceof Error ? e.message : String(e))).finally(() => setLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
@@ -204,7 +214,7 @@ export function DayTable({ step, day, refs, sizer }: { step: ProjectStep; day: D
         <thead>
           <tr>
             <th>{config.name}</th>
-            {grouped && <th>{config.groupName}</th>}
+            {grouped && <th>{config.groupName ?? config.group}</th>}
             {config.status && <th>{say.status}</th>}
             {plan && <th>{say.plan}</th>}
             <th>{say.start}</th>
@@ -216,7 +226,7 @@ export function DayTable({ step, day, refs, sizer }: { step: ProjectStep; day: D
           {rows.map((r) => (
             <tr key={r.ref} data-ref={sizer ? undefined : r.ref} data-focus={(!refs && focus.includes(r.ref)) || undefined}>
               <th scope="row" data-label={config.name}>{r.ref}</th>
-              {grouped && <td data-label={config.groupName ?? ''}>{r.group}</td>}
+              {grouped && <td data-label={config.groupName ?? config.group}>{r.group}</td>}
               {config.status && <td data-label={say.status}>{r.status ?? none}</td>}
               {plan && <td data-label={say.plan}>{r.plan === null ? none : time(r.plan)}</td>}
               <td data-label={say.start}>{r.start === null ? none : time(r.start)}</td>
@@ -287,6 +297,7 @@ export function CaseTable({ step, day, cases, resultOf, stale, detail, onRun }: 
   useEffect(() => setChosen({}), [results])
   return (
     <div className="tp-sitbox">
+      <p className="mk-muted tp-sit-say">{say.explain}</p>
       <table className="tp-sit" data-testid="case-table">
         <thead><tr><th>{say.case}</th><th>{say.have}</th><th>{say.tries}</th><th>{say.rule}</th><th>{say.result}</th></tr></thead>
         {cases.map((c) => {
