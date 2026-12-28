@@ -7,7 +7,7 @@ export const CARDS: DmCard[] = [
     title: "Confidence",
     level: "Exam+",
     oneLine: "Measures the conditional probability that consequent Y appears in a transaction given antecedent X is present.",
-    figure: { src: 'figures/dm/card-basket.svg', caption: "Five shopping baskets and the rule Diapers → Beer. Shaded baskets hold both.", see: "the same 2 baskets give 67% confidence but 40% support: only the bottom number differs." },
+    figure: { src: 'figures/dm/card-basket.svg', caption: "Five shopping baskets and the rule Diapers → Beer. Shaded baskets hold both.", see: "the same 2 baskets give 67% one way and 100% the other: the bottom number counts the baskets with the item before the arrow." },
     formula: ["Confidence(X -> Y) = frq(X, Y) / frq(X)","where frq(X, Y) is the count of transactions containing both X and Y, and frq(X) is the count containing X."],
     example: ["Out of n = 1,000 baskets, {Diapers} appears in 200, {Beer} in 100, and {Diapers, Beer} together in 50.","1. Confidence(Diapers -> Beer) = 50 / 200 = 0.25 (25%).","2. Confidence(Beer -> Diapers) = 50 / 100 = 0.50 (50%)."],
     trap: "Assuming Confidence(X -> Y) = Confidence(Y -> X), or trusting high Confidence when Y is ubiquitous (check Lift > 1).",

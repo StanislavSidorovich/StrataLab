@@ -11,6 +11,8 @@ export interface DmCard {
   figure?: { src: string; caption: string; see: string }
   /** lines of the rule or formula, shown in monospace */
   formula: string[]
+  /** folded under `summary`, closed at first: the formula then moves here, with more steps of a calculation after it */
+  fold?: { summary: string; steps: string[] }
   /** the worked example: the set-up, then its steps, one line each */
   example: string[]
   trap: string

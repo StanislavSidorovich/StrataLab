@@ -122,8 +122,12 @@ function Card({ card, bare = false, code = [], yourTurn = null }: { card: DmCard
         </div>
       )}
       {card.figure && <Figure key={card.figure.src} src={card.figure.src} alt={card.figure.caption} caption={card.figure.caption} note={card.figure.see} testid="card-figure" />}
-      <h3 className="mk-h3">Formula or rule</h3>
-      <pre className="dc-formula">{card.formula.join('\n')}</pre>
+      {!card.fold && (
+        <>
+          <h3 className="mk-h3">Formula or rule</h3>
+          <pre className="dc-formula">{card.formula.join('\n')}</pre>
+        </>
+      )}
 
       <h3 className="mk-h3">Worked example</h3>
       <p className="dc-ex"><Rich text={intro} /></p>
@@ -131,6 +135,15 @@ function Card({ card, bare = false, code = [], yourTurn = null }: { card: DmCard
         <ul className="dc-steps">
           {rest.map((l, i) => (isStep(l) ? <li key={i} className="dc-step"><Rich text={l} /></li> : <li key={i} className="dc-note"><Rich text={l} /></li>))}
         </ul>
+      )}
+      {card.fold && (
+        <details className="dc-deeper" data-testid="card-fold">
+          <summary>{card.fold.summary}</summary>
+          <pre className="dc-formula">{card.formula.join('\n')}</pre>
+          <ul className="dc-steps">
+            {card.fold.steps.map((l, i) => <li key={i} className={isStep(l) ? 'dc-step' : 'dc-note'}><Rich text={l} /></li>)}
+          </ul>
+        </details>
       )}
       {code.length > 0 && <CodeTheory items={code} />}
       <h3 className="mk-h3">Exam trap</h3>

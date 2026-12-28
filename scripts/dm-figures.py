@@ -835,7 +835,7 @@ def fig_card_confusion():
 
 
 def fig_card_basket():
-    baskets = [('Diapers', 'Beer', 'Milk'), ('Diapers', 'Beer'), ('Diapers', 'Bread'), ('Beer', 'Bread'), ('Milk', 'Bread')]
+    baskets = [('Diapers', 'Beer', 'Milk'), ('Diapers', 'Beer'), ('Diapers', 'Bread'), ('Bread',), ('Milk', 'Bread')]
     items = ['Diapers', 'Beer', 'Milk', 'Bread']
     fig, ax = plt.subplots(figsize=(5.4, 3.5)); ax.axis('off')
     for j, name in enumerate(items): ax.text(1.6 + j, 6.0, name, ha='center', fontweight='bold')
@@ -847,9 +847,11 @@ def fig_card_basket():
         for j, name in enumerate(items): ax.text(1.6 + j, y, '●' if name in b else '·', ha='center', va='center', fontsize=15, color=BLUE if name in b else GREY)
     ax.text(0, 1.15, f'support(Diapers → Beer) = both / all baskets = {n_xy} / {len(baskets)} = {n_xy / len(baskets):.0%}', fontsize=11)
     ax.text(0, .5, f'confidence(Diapers → Beer) = both / with Diapers = {n_xy} / {n_x} = {n_xy / n_x:.0%}', fontsize=11)
-    ax.set_xlim(0, 5.6); ax.set_ylim(.2, 6.4)
+    n_y = sum('Beer' in b for b in baskets)
+    ax.text(0, -.15, f'confidence(Beer → Diapers) = both / with Beer = {n_xy} / {n_y} = {n_xy / n_y:.0%}', fontsize=11)
+    ax.set_xlim(0, 5.6); ax.set_ylim(-.45, 6.4)
     fig.tight_layout(); save(fig, 'card-basket')
-    check((n_xy, n_x, len(baskets)) == (2, 3, 5), (n_xy, n_x))
+    check((n_xy, n_x, n_y, len(baskets)) == (2, 3, 2, 5), (n_xy, n_x, n_y))
     return dict(support=n_xy / len(baskets), confidence=round(n_xy / n_x, 2))
 
 

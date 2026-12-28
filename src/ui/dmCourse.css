@@ -33,6 +33,8 @@
 .dc-soon { margin: 0; }
 /* a card's picture: the column's width up to 560px, on a white plate in both themes */
 .dc-card .mk-figure { margin: 10px 0 4px; max-width: 560px; }
+/* the metrics card holds a long table: its picture is smaller, a click enlarges it */
+.dc-card[data-card="intro-03"] .mk-figure { max-width: 380px; }
 .dc-card .mk-figure-btn { width: 100%; }
 .dc-card .mk-figure-btn img { width: 100%; max-height: none; }
 .dc-see { margin: 6px 0 0; font-size: 14px; overflow-wrap: anywhere; }
