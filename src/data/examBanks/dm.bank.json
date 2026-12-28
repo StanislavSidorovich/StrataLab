@@ -13746,7 +13746,7 @@
       "stem": "When tuning DBSCAN on a standardized dataset with D features, which parameter should you set first, and what is the standard starting rule?",
       "options": [
         {
-          "text": "Set epsilon (ε) first from the dataset mean, then set minPts equal to the number of clusters K.",
+          "text": "Set epsilon (ε) first from the average distance in the dataset, then set minPts equal to the number of clusters K.",
           "why": "DBSCAN has no K parameter, and ε cannot be read from a k-distance plot until minPts is chosen."
         },
         {
@@ -13875,7 +13875,7 @@
           "why": "The sensitivity goes the other way: changing ε typically alters clusters and noise much more than changing minPts."
         },
         {
-          "text": "Raise ε to the 100th percentile of the k-distance curve so that every point joins a cluster without noise.",
+          "text": "Raise ε to the 100th percentile of the k-distance curve so that every point joins a cluster and no customer is left out as noise.",
           "why": "Setting ε to the maximum distance removes noise detection and usually merges distinct clusters together."
         },
         {
@@ -13902,7 +13902,7 @@
           "right": true
         },
         {
-          "text": "HDBSCAN fits elliptical Gaussian curves around each group so spread differences are modeled by covariance matrices.",
+          "text": "HDBSCAN fits an elliptical Gaussian curve around each group, so the difference in spread is modelled by its covariance matrix.",
           "why": "Fitting Gaussian ellipses with covariance matrices describes a Gaussian Mixture Model (GMM), not HDBSCAN."
         },
         {
@@ -14017,7 +14017,7 @@
       "stem": "What does a higher Calinski-Harabasz (CH) index indicate about a clustering?",
       "options": [
         {
-          "text": "The clustering closely matches known external ground-truth labels after adjusting for chance.",
+          "text": "The clustering agrees closely with known external ground-truth labels, even after adjusting for agreement by chance.",
           "why": "Chance-adjusted agreement with external reference labels is measured by the Adjusted Rand Index (ARI), not CH."
         },
         {
@@ -14081,7 +14081,7 @@
           "why": "CH uses all n clustered points rather than subsampling."
         },
         {
-          "text": "CH skips calculating cluster centroids and counts only pair overlaps in a contingency table.",
+          "text": "CH skips calculating cluster centroids and only counts agreeing pairs of cases in a contingency table of two groupings.",
           "why": "Counting pair overlaps in a contingency table is how ARI works; CH explicitly uses cluster centroids."
         },
         {
@@ -14137,7 +14137,7 @@
       "stem": "An analyst runs k-means for three values of K and obtains Davies-Bouldin (DB) scores of 0.92 (K = 2), 0.54 (K = 3), and 0.81 (K = 4). Which K does Davies-Bouldin prefer, and why?",
       "options": [
         {
-          "text": "K = 2, because DB ranges from 0 to 1 and higher scores closer to 1 mean stronger separation.",
+          "text": "K = 2, because DB ranges from 0 to 1 like a proportion, and a score closer to 1 means the clusters are more strongly separated.",
           "why": "DB is not capped at 1 (range is 0 to infinity) and lower scores, not higher scores, indicate better separation."
         },
         {
@@ -14235,7 +14235,7 @@
           "why": "Mutual reachability trees are used by DBCV and HDBSCAN, not by Davies-Bouldin."
         },
         {
-          "text": "Because DB relies on centroids: both rings share nearly the same center (making M_12 near zero), so DB favors round centroid splits.",
+          "text": "Because DB uses centroids: the two rings share almost one center, so it favors round splits.",
           "why": "With two concentric rings, both centroids sit near the middle, shrinking M_12 and exploding (s_1 + s_2) / M_12, whereas cutting the rings in half puts centroids far apart.",
           "right": true
         },
@@ -14322,7 +14322,7 @@
           "right": true
         },
         {
-          "text": "DBCV uses known external ring labels to score accuracy, whereas Silhouette is purely internal.",
+          "text": "DBCV uses the known external ring labels to score accuracy, whereas Silhouette looks only at the features and so cannot tell which of the two splits is the correct one.",
           "why": "Both DBCV and Silhouette are internal measures that use no external labels."
         },
         {
@@ -14351,11 +14351,11 @@
           "why": "The numerator is sep(C) - spars(C) = 2.0 - 4.0 = -2.0, which is negative, not positive."
         },
         {
-          "text": "V(C) = -1.00: Cluster C has zero internal cohesion because (2.0 - 4.0) / 2.0 = -1.00.",
+          "text": "V(C) = -1.00: Cluster C has no internal cohesion at all, because (2.0 - 4.0) / 2.0 = -1.00 once it is scaled by sep(C).",
           "why": "The denominator is max{sep(C), spars(C)} = max{2.0, 4.0} = 4.0, not sep(C) = 2.0."
         },
         {
-          "text": "V(C) = -0.50: Cluster C's widest internal gap exceeds its separation from another cluster, showing poor density separation.",
+          "text": "V(C) = -0.50: the widest gap inside C is larger than its separation, so density separation is poor.",
           "why": "V(C) = (2.0 - 4.0) / max{2.0, 4.0} = -2.0 / 4.0 = -0.50; negative validity means the cluster is looser inside than its gap to a neighbor.",
           "right": true
         },
@@ -14390,7 +14390,7 @@
           "why": "ARI works cleanly with differing cluster counts on each side and is completely invariant to label permutations."
         },
         {
-          "text": "ARI near 0 means clusters are tightly separated around centroids, and swapping names changes the expected term E.",
+          "text": "ARI near 0 means the clusters are tightly packed around their centroids, and swapping cluster names changes the expected term E, so ARI changes too.",
           "why": "ARI is an external membership-only index (no centroids), and swapping row names does not alter row totals or E."
         }
       ],
@@ -14471,7 +14471,7 @@
           "right": true
         },
         {
-          "text": "Silhouette always prefers K = 2 on every dataset, whereas ARI always increases as K grows.",
+          "text": "Silhouette is built to prefer the smallest possible K on any dataset, whereas ARI rises automatically every time K grows, so the two can never point to the same number of clusters.",
           "why": "Silhouette can peak at any K depending on cluster geometry, and ARI drops if K splits true groups unnecessarily."
         },
         {
@@ -14508,7 +14508,7 @@
           "why": "ARI is not clamped at zero; values below 0 explicitly signal less agreement than random chance."
         },
         {
-          "text": "-0.125: agreement between the two partitions is worse than expected by random chance.",
+          "text": "-0.125: less agreement than expected by chance.",
           "why": "E = (12 x 12) / 36 = 4 and max = (12 + 12) / 2 = 12, so ARI = (3 - 4) / (12 - 4) = -1 / 8 = -0.125.",
           "right": true
         }
@@ -14615,7 +14615,7 @@
       "stem": "In a 100-resample bootstrap study, k-means scores mean stability ARI 0.99 at K = 2 and 0.96 at K = 5, while domain knowledge and BIC point to 3 real customer groups. What is the right conclusion?",
       "options": [
         {
-          "text": "Choose K = 5 because any K with stability above 0.95 is guaranteed to reflect the true clusters.",
+          "text": "Choose K = 5, because any K whose mean bootstrap stability is above 0.95 has reappeared so often that it is guaranteed to reflect the true customer groups.",
           "why": "High stability does not guarantee the clusters are right; an algorithm can reproduce a wrong split consistently."
         },
         {
@@ -14767,7 +14767,7 @@
           "right": true
         },
         {
-          "text": "Gaussian Mixture Model (GMM) paired with Davies-Bouldin, because ellipses fit curved zones and DB penalizes noise points.",
+          "text": "Gaussian Mixture Model (GMM) paired with Davies-Bouldin, because its ellipses can stretch along curved zones, its soft probabilities absorb sensor outliers, and DB penalizes whatever noise remains.",
           "why": "GMM assumes elliptical clusters (struggling on curved bands/rings) and requires K, while DB favors round centroids and ignores noise."
         },
         {
@@ -14918,7 +14918,7 @@
           "right": true
         },
         {
-          "text": "Noise, because a decision tree trained on DBSCAN labels automatically flags points far from any core point.",
+          "text": "Noise, because a decision tree trained on DBSCAN labels inherits the density rule and flags any point far from every core point as -1.",
           "why": "A decision tree checks only its rectangular feature thresholds and knows nothing about DBSCAN's ε or core points."
         },
         {
@@ -14973,7 +14973,7 @@
       "stem": "What is the key cluster assumption that allows semi-supervised learning to benefit from unlabeled data?",
       "options": [
         {
-          "text": "Every unlabeled observation belongs equally to all classes with probability 1 / K.",
+          "text": "Every unlabeled observation is equally likely to belong to each class, so adding it with probability 1 / K sharpens the boundary without risk.",
           "why": "Equal probabilities carry no structural information; semi-supervised methods rely on local density structure."
         },
         {
@@ -15065,7 +15065,7 @@
           "why": "Incorrect: leaning to a class is not enough, B and D are far below 0.90."
         },
         {
-          "text": "All four cases, to use every record",
+          "text": "All four cases, each with its more likely class",
           "why": "Incorrect: adding unsure cases would feed wrong labels back into the model."
         }
       ],
@@ -15090,7 +15090,7 @@
           "why": "Incorrect: the training set grows with every round; the trouble is the quality of the added labels."
         },
         {
-          "text": "Data leakage: test labels are used inside the loop",
+          "text": "Data leakage: the held-out test labels are reused inside the loop",
           "why": "Incorrect: nothing says test labels entered training; the added labels are the model's own guesses."
         },
         {
@@ -15411,7 +15411,7 @@
       "stem": "Why is linear (PCA) initialisation generally preferred over random initialisation when training a batch SOM?",
       "options": [
         {
-          "text": "It eliminates all empty units regardless of how large the grid is.",
+          "text": "It guarantees that no unit stays empty, however large the grid is compared with the number of cases that are available for training.",
           "why": "Empty units depend mainly on map size and data gaps, not only on initialisation."
         },
         {
@@ -15599,7 +15599,7 @@
           "why": "Batch SOM does not update per row, and QE is evaluated over the full dataset, not row by row."
         },
         {
-          "text": "The map keeps the same BMUs, but its prototypes drift because linear initialisation depends on row order.",
+          "text": "The map keeps the same BMU for every case, but its prototypes drift, because linear initialisation starts from the first rows it reads.",
           "why": "Principal components depend on the dataset's covariance, not on the order of rows in the table."
         },
         {
@@ -15711,7 +15711,7 @@
       "stem": "A company clusters 2,500 subscribers with spectral clustering and wants to assign newly arriving subscribers every day. How does spectral clustering compare with SOM and k-means for this requirement?",
       "options": [
         {
-          "text": "Spectral clustering assigns each new subscriber instantly by finding the nearest cluster centroid.",
+          "text": "Spectral clustering assigns each new subscriber instantly by finding the nearest cluster centroid in the original features, exactly as k-means does, so nothing has to be recomputed during the day.",
           "why": "Nearest-centroid assignment applies to k-means, not spectral clustering."
         },
         {
@@ -15905,7 +15905,7 @@
           "why": "Setting k upfront is a limitation of K-Means; hierarchical clustering builds the whole tree first and cuts at any k later."
         },
         {
-          "text": "It relies on random initial seeds that can shift results across restarts.",
+          "text": "It relies on random initial seeds, so two runs on the same data can end with noticeably different trees and groups.",
           "why": "Seed sensitivity is a K-Means limitation; standard agglomerative hierarchical clustering is deterministic for a fixed linkage."
         },
         {
@@ -16021,7 +16021,7 @@
       "stem": "In the CRISP-DM lifecycle diagram, which two pairs of phases are directly linked by bidirectional (two-way) inner arrows?",
       "options": [
         {
-          "text": "Data Understanding <-> Data Preparation and Evaluation <-> Deployment",
+          "text": "Data Understanding <-> Data Preparation, and also Evaluation <-> Deployment at the end",
           "why": "Both of those transitions are one-way forward arrows in the CRISP-DM diagram."
         },
         {
@@ -16141,7 +16141,7 @@
       "stem": "What is the main difference between exploratory and explanatory data visualization?",
       "options": [
         {
-          "text": "Exploratory charts help analysts discover patterns quickly with many rough visuals, while explanatory charts communicate a clear takeaway to decision-makers with a few polished visuals.",
+          "text": "Exploratory: many rough charts for the analyst to find patterns. Explanatory: a few polished ones with one message.",
           "why": "Exploratory serves discovery for technical teams; explanatory serves communication and decisions for broader audiences.",
           "right": true
         },
@@ -16201,7 +16201,7 @@
       "stem": "Under the principle 'Use color with intent', why should a report avoid relying solely on red vs. green shades with low contrast?",
       "options": [
         {
-          "text": "Because red and green bars automatically create a Lie Factor greater than 1.",
+          "text": "Because red and green bars of different heights distort the visual ratio between categories and push the Lie Factor well above 1.",
           "why": "Lie Factor measures proportion distortion in graphic sizes vs. data values, not color hues."
         },
         {
