@@ -204,8 +204,8 @@ def fig_som_umatrix_hits():
     d = ((X[:, None, None, :] - W[None]) ** 2).sum(-1).reshape(len(X), -1)
     hits = np.bincount(d.argmin(1), minlength=s * s).reshape(s, s)
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.4, 3.5))
-    # high = bright: the bank's captions and options say "bright ridges, dark valleys" (magma_r once drew it the other way round)
-    im = a1.imshow(U, cmap='magma', origin='upper'); a1.set_title('U-matrix'); colour_check('som-umatrix-hits', im)
+    # high = dark, the convention of the course: the bank's captions and options say "dark ridges, light areas"
+    im = a1.imshow(U, cmap='magma_r', origin='upper'); a1.set_title('U-matrix'); colour_check('som-umatrix-hits', im)
     cb = fig.colorbar(im, ax=a1, fraction=.046, pad=.03); cb.set_label('distance to neighbouring nodes')
     ys, xs = np.mgrid[0:s, 0:s]
     h = hits.ravel(); xf, yf = xs.ravel(), ys.ravel()
@@ -230,7 +230,7 @@ def fig_som_planes():
     X = som_data(); W = train_som(X)
     fig, axes = plt.subplots(1, 3, figsize=(7.4, 2.7))
     for j, ax in enumerate(axes):
-        im = ax.imshow(W[..., j], cmap='viridis', origin='upper'); ax.set_title(f'Component plane: x{j + 1}'); colour_check('som-planes', im)
+        im = ax.imshow(W[..., j], cmap='viridis_r', origin='upper'); ax.set_title(f'Component plane: x{j + 1}'); colour_check('som-planes', im)
         fig.colorbar(im, ax=ax, fraction=.046, pad=.03)
         ax.set_xticks([]); ax.set_yticks([])
         for sp in ax.spines.values(): sp.set_visible(True)
@@ -948,15 +948,15 @@ def fig_card_umatrix():
     X = np.vstack([c + rng.normal(0, .45, (150, 3)) for c in ((-2, -2, 0), (2, 2, 1))])
     U = umatrix(train_som(X, side=8, iters=5000, seed=4))
     fig, ax = plt.subplots(figsize=(4.8, 3.6))
-    im = ax.imshow(U, cmap='magma', origin='upper'); colour_check('card-umatrix', im)
+    im = ax.imshow(U, cmap='magma_r', origin='upper'); colour_check('card-umatrix', im)
     fig.colorbar(im, ax=ax, fraction=.046, pad=.03, label='distance to neighbours')
     low = U < np.percentile(U, 60)
     lab, n = ndimage.label(low)
     big = sorted(range(1, n + 1), key=lambda k: -(lab == k).sum())[:2]
     for name, k in zip(('cluster 1', 'cluster 2'), big):
         yy, xx = np.nonzero(lab == k)
-        ax.text(xx.mean(), yy.mean(), name, ha='center', va='center', color='white', fontweight='bold')
-    bare(ax, 'Bright ridge = the border')
+        ax.text(xx.mean(), yy.mean(), name, ha='center', va='center', color='black', fontweight='bold')
+    bare(ax, 'Dark ridge = the border')
     fig.tight_layout(); save(fig, 'card-umatrix')
     sizes = sorted(np.bincount(lab.ravel())[1:], reverse=True)
     check(n == 2 and sizes[1] >= 8, f'two valleys expected: {n} {sizes}')

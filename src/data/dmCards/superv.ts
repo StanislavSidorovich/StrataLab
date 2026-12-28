@@ -42,10 +42,25 @@ export const CARDS: DmCard[] = [
     id: "sup-02",
     title: "Supervised after Unsupervised (Cluster-then-Predict)",
     level: "Basic",
-    oneLine: "Clusters unlabeled data first to generate cluster IDs, then trains a supervised classifier on those IDs to score new unseen points.",
-    formula: ["Pipeline: Unlabeled Data -> Clustering (assigns cluster IDs) -> Supervised Classifier -> Predict cluster ID for new points."],
-    example: ["After running DBSCAN on 1,000 customers to get 4 cluster labels, train a KNN or Decision Tree on those labels so new signups are assigned automatically."],
-    trap: "Assuming Hierarchical Clustering or DBSCAN can natively classify new unseen points without a downstream supervised step.",
-    remember: ["Clustering errors propagate into the downstream supervised classifier."],
+    oneLine: "Handles new unseen points after transductive clustering (such as hierarchical clustering or DBSCAN) via a downstream supervised classifier, or via DBSCAN's direct core-point rule.",
+    formula: [
+      "Cluster-then-predict: Unlabeled X -> Clustering -> Cluster IDs -> Supervised Classifier (X -> Cluster ID) -> Score new points.",
+      "DBSCAN direct rule: new point within ε of a core point joins that core point's cluster (nearest core point breaks ties); border and noise points cannot pass on a cluster.",
+    ],
+    example: [
+      "After DBSCAN (ε = 1.0) groups 500 shoppers into 3 clusters plus noise, two new shoppers arrive:",
+      "1. Direct core-point rule: Shopper A sits 0.6 from a Cluster 1 core point (0.6 <= 1.0) -> joins Cluster 1. Shopper B sits 0.4 from a noise point and 1.8 from every core point -> labeled noise.",
+      "2. Cluster-then-predict: train a shallow decision tree on the cluster labels (either dropping noise or keeping it as a class) to score new shoppers and read segment rules.",
+    ],
+    trap: "Claiming DBSCAN has no direct way to place new points (it can use core points within ε, though clusters do not update until refitted), or treating high classifier accuracy on cluster labels as proof that the clusters are true or useful (it only shows how faithfully the classifier copies the partition).",
+    remember: [
+      "Inductive methods (K-Means, SOM, GMM, Fuzzy C-Means) score new cases natively; transductive methods (hierarchical, DBSCAN, HDBSCAN, spectral) do not.",
+      "Refit the clustering when many new or shifted cases accumulate.",
+    ],
+    plain: [
+      "Inductive clustering methods (K-Means via nearest centroid, SOM via BMU, GMM via responsibilities, Fuzzy C-Means via memberships) score new cases directly.",
+      "Transductive methods (hierarchical clustering, DBSCAN, HDBSCAN, spectral clustering) only label the training sample they saw, and re-running them on new data can change existing clusters.",
+      "There are two ways to place unseen points: train a supervised classifier (such as a shallow decision tree) on the cluster labels (cluster-then-predict, which also turns clusters into readable rules), or for DBSCAN, assign a new point directly to the cluster of a core point within radius ε (nearest core point breaks ties; otherwise noise).",
+    ],
   },
 ]

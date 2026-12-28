@@ -75,13 +75,38 @@ export const CARDS: DmCard[] = [
   },
   {
     id: "intro-04",
-    title: "Types of Learning (Supervised, Unsupervised, Reinforcement)",
+    title: "Types of Learning (By Labels Needed & Reinforcement Learning)",
     level: "Basic",
-    oneLine: "Separates Supervised (labeled targets), Unsupervised (unlabeled structure), and Reinforcement (reward-driven agent) learning.",
-    formula: ["Supervised = Classification/Regression (DM II); Unsupervised = Clustering/Association/DimRed (DM I); Reinforcement = sequential rewards."],
-    example: ["Predicting house prices from labeled sales is Supervised; segmenting shoppers with no labels is Unsupervised; training a game AI via win/loss rewards is Reinforcement."],
-    trap: "Treating unsupervised clustering as supervised classification.",
-    remember: ["Data Mining I focuses primarily on Unsupervised Learning."],
+    oneLine: "Groups machine learning into four types by the labels they need (unsupervised, self-supervised, semi-supervised, supervised), plus reward-driven reinforcement learning.",
+    formula: [
+      "By labels needed: Unsupervised (none) | Self-supervised (from data itself) | Semi-supervised (few + many unlabeled) | Supervised (every training case).",
+      "Reinforcement Learning: agent learns a policy (states -> actions) to maximize expected cumulative reward.",
+    ],
+    example: [
+      "Segmenting shoppers with no labels is Unsupervised; hiding words in raw text to pre-train a language encoder is Self-supervised; labeling 10 medical scans and spreading labels to 1,000 unlabeled scans is Semi-supervised; predicting default from fully labeled loans is Supervised; teaching a robot to navigate via reward scores is Reinforcement Learning.",
+    ],
+    trap: "Confusing self-supervised learning (Stage 1 uses zero human labels, creating pretext targets from the data itself) with semi-supervised learning (uses a small set of human labels alongside many unlabeled cases).",
+    remember: [
+      "Semi-supervised methods only beat a small labeled classifier when the true classes follow dense data clusters.",
+      "Reinforcement learning optimizes cumulative reward through a policy rather than fitting static input-output labels.",
+    ],
+    plain: [
+      "How much human labeling you have decides which kind of learning fits the problem:",
+      { rows: [[
+      "Unsupervised",
+      "no labels; discovers groups and maps (K-Means, DBSCAN, SOM); watch out: no ground truth to check against",
+    ], [
+      "Self-supervised",
+      "labels made from the data itself (pretext task, no human labels); learns reusable features (masked words, DeepCluster); watch out: pretext task must teach useful features",
+    ], [
+      "Semi-supervised",
+      "a few human labels plus many unlabeled cases; learns a classifier (label propagation, self-training); watch out: helps only if classes follow the clusters",
+    ], [
+      "Supervised",
+      "labels on every training case; predicts a known class or number (trees, regression); watch out: labels are costly and reflect the labeler's view",
+    ]] },
+      "Separately, Reinforcement Learning trains an agent through actions in an environment: it receives rewards or penalties and learns a policy (mapping from states to actions) that maximizes expected cumulative reward.",
+    ],
   },
   {
     id: "intro-05",
@@ -112,13 +137,22 @@ export const CARDS: DmCard[] = [
     oneLine: "After CRISP-DM, SEMMA, and KDD, compare when teams pick each and why CRISP-DM leads industry polls.",
     plain: [
       "Match the process to the job, and iterate instead of following a rigid waterfall (one-way steps with no going back).",
-      { rows: [
-        ["CRISP-DM", "full business-to-deployment project"],
-        ["SEMMA", "statistical modeling only"],
-        ["KDD", "technical database pipeline"],
-        ["Scrum / Kanban", "agile task boards from software"],
-        ["TDSP", "Team Data Science Process (Microsoft)"],
-      ] },
+      { rows: [[
+      "CRISP-DM",
+      "full business-to-deployment project",
+    ], [
+      "SEMMA",
+      "5-stage cycle emphasizing statistical analysis (uses both statistical and ML models)",
+    ], [
+      "KDD",
+      "technical database pipeline",
+    ], [
+      "Scrum / Kanban",
+      "agile task boards from software",
+    ], [
+      "TDSP",
+      "Team Data Science Process (Microsoft)",
+    ]] },
     ],
     formula: [
       "2020 industry poll: CRISP-DM 49%, Scrum 18%, Kanban 12%, My Own 12%, TDSP 4%, Other 3%, None 2%, SEMMA 1% (sums to 101% by rounding; KDD not listed).",

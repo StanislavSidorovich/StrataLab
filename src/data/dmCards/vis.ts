@@ -56,21 +56,47 @@ export const CARDS: DmCard[] = [
     id: "vis-02",
     title: "Data Types & NOIR Measurement Scales",
     level: "Core",
-    oneLine: "Classifies variables by NOIR scale: Nominal, Ordinal, Interval, and Ratio.",
-    formula: ["Nominal: unordered labels (mode)","Ordinal: ordered labels, unequal gaps (median)","Interval: equal gaps, no true zero (mean, differences valid; ratios invalid)","Ratio: equal gaps + true absolute zero (all arithmetic valid)"],
-    example: ["Survey scale [-20, 50] with equal steps and no true zero is Interval; Salary (€) and Experience (years) are Ratio; Satisfaction Level is Ordinal; Gender is Nominal."],
-    trap: "Treating Interval scales (like Celsius or [-20, 50] survey scores) as Ratio, or treating numeric IDs/zip codes as Ratio features.",
-    remember: ["Never compute means of Nominal/Ordinal codes or ratios (e.g., \"twice as much\") on Interval scales."],
+    oneLine: "Classifies every variable on the NOIR (Nominal, Ordinal, Interval, Ratio) scale so you only run valid math on it.",
+    formula: [
+      "Nominal: unordered categories (mode only).",
+      "Ordinal: ordered categories, gaps not quantifiable (median, mode).",
+      "Interval: equal distances, no absolute zero (differences valid; ratios invalid).",
+      "Ratio: equal distances + true absolute zero (differences and ratios valid).",
+    ],
+    example: [
+      "City name is Nominal; star rating (1 to 5 stars) is Ordinal; a comfort index with no fixed maximum limits and no absolute zero (where most readings fall between -10 and 40) is Interval; distance in km and annual spend in EUR are Ratio.",
+    ],
+    trap: "Treating an Interval scale (like Celsius or an open-ended comfort index with no true zero) as Ratio by saying '+40 is twice +20', or treating numeric postal codes and IDs as Ratio numbers.",
+    remember: [
+      "Never compute ratios ('twice as much') on Interval scales, and never take arithmetic means of Nominal labels.",
+    ],
+    plain: [
+      "A number on a jersey, a 1-to-5 star rating, Celsius temperature, and distance in kilometers all look like numbers, yet they support very different math.",
+      "Nominal variables are unordered labels (mode only). Ordinal variables have rank order but unequal or unknown gaps (median and mode).",
+      "Interval variables have equal steps and no absolute zero, so differences are valid while ratios are not. Ratio variables have equal steps plus a true absolute zero, so all arithmetic including ratios is valid.",
+    ],
   },
   {
     id: "vis-03",
     title: "Data Understanding & Data Quality Auditing",
     level: "Core",
-    oneLine: "Inspects raw tables for cleanliness, accuracy, completeness, and consistency before preprocessing.",
-    formula: ["Check every column for missingness, sentinel markers (0, 99999), unit/currency mismatches, and truncated leading zeros."],
-    example: ["In a customer table, Zip = 6269 is a truncated leading zero (06269), Age = 0 with Marital = S is an incoherency, and Income = 99999 is a sentinel code."],
-    trap: "Assuming populated numeric columns are clean without checking for sentinel values or stale fields (like Age vs Date of Birth).",
-    remember: ["Data Understanding limits GIGO by catching domain errors early."],
+    oneLine: "Audits raw tables before cleaning to catch missingness, disguised sentinel codes, ambiguous abbreviations, format mismatches, and cross-column incoherencies.",
+    formula: [
+      "Column checks: missingness, sentinel codes (0, -1, 99999), units/formats, truncated leading zeros, mixed types, ambiguous codes.",
+      "Row checks: cross-column logical incoherencies (e.g., a child earning a senior salary or listed as Retired).",
+    ],
+    example: [
+      "In a member table: Postal Code 7102 is a truncated leading zero (07102); Balance = 999999 is a sentinel code; Status = 'S' is ambiguous (Standard or Suspended? ask the database owner); Age = 0 is a likely missing-value marker, and pairing Age = 0 with Annual_Salary = 45,000 (or Age = 10 with Retired) is a logical incoherency.",
+    ],
+    trap: "Assuming populated numeric columns are clean because null counts report 0%, or mislabeling a valid pair (such as Age = 0 and Single) as an incoherency while missing genuine cross-column contradictions (such as Age = 0 with a full salary).",
+    remember: [
+      "Compute Age from Date of Birth so it does not become obsolete, and escalate unclear category codes to the database owner.",
+    ],
+    plain: [
+      "A column with zero blank cells can still be broken if someone typed 99999 or 0 whenever a real number was unknown.",
+      "Data quality auditing checks every column for missing values, disguised missing markers (sentinels like 0 or 99999), mixed formats or units, truncated leading zeros, mixed data types (text inside a number column), and stale fields like Age instead of Date of Birth.",
+      "Also check ambiguous category codes with the database administrator (instead of guessing) and look across columns for logical incoherencies (values valid alone that contradict each other together).",
+    ],
   },
   {
     id: "vis-04",

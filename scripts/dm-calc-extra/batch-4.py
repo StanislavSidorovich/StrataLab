@@ -57,11 +57,10 @@ r('dm-clust-06-001','spearman',1-6*d2/(n*(n*n-1)),0.70)
 # clust-06-002
 r('dm-clust-06-002','spearman n=4 d2=4 (expect 0.60 -> True)',1-6*4/(4*15),0.60)
 # eval-04-001
-nl=-2*-200;r('dm-eval-04-001','BIC,AIC',(nl+12*5,2*12+nl),(460,424))
+nl=-2*-200;r('dm-eval-04-001','BIC',nl+12*5,460)
+r('dm-eval-04-006','free parameters K=2 d=3 full',(2-1)+2*3+2*3*4//2,19)
 # eval-04-002
 bA=-2*-150+10*6;bB=-2*-140+15*6;r('dm-eval-04-002','BIC A,B (A preferred -> True)',(bA,bB),(360,370)); print('   A<B',bA<bB)
-# clust-07-005
-r('dm-clust-07-005','churn A,B',(30/200,30/50),(0.15,0.60))
 # clust-08-003
 r('dm-clust-08-003','u_i4',round(1-(0.42+0.31+0.19),2),0.08)
 # kmeans-02-004
@@ -77,7 +76,7 @@ ess=lambda v:sum((x-sum(v)/len(v))**2 for x in v)
 r('dm-hier-02-005','ESS increase',ess([2,4,6,8,10])-ess([2,4,6])-ess([8,10]),30.0)
 print('   ESS(A),ESS(B),ESS(AB)',ess([2,4,6]),ess([8,10]),ess([2,4,6,8,10]))
 # dbscan-02-003 (rule lookup)
-D_=8;r('dm-dbscan-02-003','MinPts=2D for noisy data (slide: minPts=2D)',2*D_,16)
+D_=8;r('dm-dbscan-02-003','minPts=2D, the standard start',2*D_,16)
 # eval-02-003
 c1=[(0,0),(6,8)];c2=[(10,0),(10,6)]
 def sse(v,c): return sum((x-c[0])**2+(y-c[1])**2 for x,y in v)

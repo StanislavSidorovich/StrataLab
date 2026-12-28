@@ -46,10 +46,6 @@ man=[min(sum(abs(np.array(v)-np.array(n))) for n in (N1,N2)) for v in X]
 # manhattan-to-euclid-BMU
 manb=[sum(abs(np.array(v)-np.array(N1 if d2(v,N1)<d2(v,N2) else N2))) for v in X]
 print('dm-som-05-002 | mean manhattan to BMU (distractor .60) |',round(sum(manb)/4,4),'| OK' if abs(sum(manb)/4-.6)<1e-9 else '| MISMATCH')
-# som-07-003
-s1=2**2+.5*6;s2=3**2+.5*1
-line('dm-som-07-003','N1 score',s1,7.0);line('dm-som-07-003','N2 score',s2,9.5)
-print('dm-som-07-003 | NOTE slide p35 formula garbled; digest: ||x-w||^2 + lambda*D_geo (squared) used | winner N1 | OK')
 # sup-01-001
 L=[[62,8,5],[4,54,7],[3,6,51],[38,5,7]];c=sum(max(l) for l in L);n=sum(sum(l) for l in L)
 line('dm-sup-01-001','sum maj',c,205);line('dm-sup-01-001','n',n,250);line('dm-sup-01-001','error',round(1-c/n,6),0.18)

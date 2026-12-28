@@ -18,7 +18,7 @@
     },
     {
       "id": "intro-04",
-      "title": "Types of Learning (Supervised, Unsupervised, Reinforcement)",
+      "title": "Types of Learning (By Labels Needed, and Reinforcement)",
       "part": "intro",
       "weight": 0
     },
@@ -414,7 +414,7 @@
     },
     {
       "id": "eval-04",
-      "title": "Model Selection for GMM: BIC, AIC & BIC Elbow Method",
+      "title": "Model Selection for GMM: Bayesian Information Criterion (BIC)",
       "part": "clust",
       "weight": 0
     },
@@ -444,7 +444,7 @@
     },
     {
       "id": "som-05",
-      "title": "SOM Evaluation Metrics ($q_e, t_e$, Entropy, Percentage of Dead Neurons)",
+      "title": "SOM Evaluation Metrics (QE, TE, and Empty Units)",
       "part": "som",
       "weight": 0.0167
     },
@@ -456,7 +456,7 @@
     },
     {
       "id": "som-07",
-      "title": "SOM Implementations & Variants (Standard SOM, GeoSOM, HSOM, K-Means SOM)",
+      "title": "SOM Variants (GeoSOM, GHSOM, Two-Level SOM, Supervised SOM)",
       "part": "som",
       "weight": 0
     },
@@ -488,9 +488,9 @@
       "calc": false,
       "stem": "Because unsupervised clustering assigns every training record to a labeled group, a finished clustering model directly classifies new unseen observations without any further step.",
       "answer": false,
-      "why": "Clustering is unsupervised: it discovers structure in unlabeled data and describes existing records rather than learning a target mapping. Classifying new unseen observations requires an extra step such as nearest-centroid assignment or training a downstream supervised classifier (cluster-then-predict).",
+      "why": "Clustering is unsupervised: it discovers structure in unlabeled data without a known target variable. Moreover, transductive clustering methods (such as hierarchical clustering, DBSCAN, HDBSCAN, and spectral clustering) label only the training sample and cannot score unseen points without an extra rule (such as DBSCAN's core-point rule) or a downstream supervised classifier, whereas inductive methods (such as K-Means, SOM, GMM, and Fuzzy C-Means) assign new points via their learned centroids, prototypes, or distributions.",
       "source": "own",
-      "sourceRef": "08_ClusteringI_MGIDMI2526.pdf, pp. 3–7"
+      "sourceRef": "card clust-01"
     },
     {
       "id": "dm-clust-02-001",
@@ -2213,29 +2213,29 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Why is SOM training commonly divided into an unfolding (rough) phase followed by a fine-tuning phase?",
+      "stem": "Why is SOM training divided into an ordering phase followed by a convergence phase?",
       "options": [
         {
-          "text": "Unfolding removes missing values first, while fine-tuning standardizes features to [0, 1]",
-          "why": "Incorrect: imputation and scaling belong to data preprocessing prior to SOM training."
+          "text": "The ordering phase imputes missing values first, while the convergence phase scales features to [0, 1]",
+          "why": "Incorrect: missing-value handling and feature scaling are preprocessing steps done before SOM training."
         },
         {
-          "text": "Unfolding runs supervised backpropagation first, while fine-tuning converts weights into integers",
-          "why": "Incorrect: SOM is unsupervised and keeps continuous weight vectors throughout training."
+          "text": "The ordering phase runs supervised backpropagation first, while the convergence phase rounds prototypes to integers",
+          "why": "Incorrect: a SOM is unsupervised (no output layer or target) and keeps continuous prototype vectors throughout training."
         },
         {
-          "text": "Unfolding selects the optimal number of clusters K, while fine-tuning removes border neurons",
-          "why": "Incorrect: SOM uses a fixed lattice size and retains border neurons rather than deleting them."
+          "text": "The ordering phase chooses the number of clusters K, while the convergence phase deletes border units",
+          "why": "Incorrect: a SOM uses a fixed lattice size and retains all border units rather than deleting them."
         },
         {
-          "text": "Unfolding uses large alpha and radius to order the map, then fine-tuning refines local fit",
+          "text": "The ordering phase uses a large radius sigma and learning rate alpha to untangle the map, then the convergence phase uses small values to fine-tune local prototypes",
           "right": true,
-          "why": "Correct: large initial alpha and neighborhood radius untangle global topology, while small fine-tuning values polish local neuron positions."
+          "why": "Correct: a wide initial neighborhood radius sigma and larger alpha untangle global map topology during the ordering phase, while small values during the convergence phase let prototypes settle accurately in local regions."
         }
       ],
-      "why": "Without a broad unfolding phase (large radius and learning rate), the lattice can become twisted into local topological folds; subsequent fine-tuning shrinks both parameters so neurons settle accurately into local data regions.",
+      "why": "Without a broad ordering phase (large neighborhood radius sigma and learning rate alpha), the grid can stay twisted in local folds; the longer convergence phase then shrinks both parameters so each prototype fine-tunes to its local data region.",
       "source": "own",
-      "sourceRef": "SOM.pdf, pp. 7, 14–16; Practical 5 SOM.ipynb"
+      "sourceRef": "card som-02"
     },
     {
       "id": "dm-som-02-007",
@@ -2296,17 +2296,17 @@
       "kind": "essay",
       "level": "core",
       "calc": false,
-      "stem": "Explain the three learning steps inside each SOM training iteration and why effective training separates unfolding from fine-tuning.",
-      "modelAnswer": "After initializing neuron weight vectors in input space, each SOM iteration processes a sample through three mechanisms. First, competition computes distances between the input vector and all neuron weights to select the closest Best Matching Unit (BMU). Second, cooperation evaluates a neighborhood kernel over grid distance from the BMU so nearby lattice neurons share activation. Third, adaptation pulls the BMU and its active neighbors toward the sample, scaled by the learning rate and neighborhood value. Effective training runs two phases because both parameters decay over time. The unfolding phase starts with a large learning rate and wide radius to untangle the lattice globally and match overall topology. The fine-tuning phase then uses small values so neurons settle accurately into local data regions.",
+      "stem": "Explain the three learning steps inside each SOM training iteration and why effective training separates the ordering phase from the convergence phase.",
+      "modelAnswer": "After initializing unit prototypes w_j in data space (either linearly along the top two principal components or randomly), each online SOM iteration processes an input x through three steps. First, competition computes data-space distances ||x - w_j|| to every unit prototype and selects the closest unit as the Best Matching Unit (BMU). Second, cooperation evaluates a neighborhood kernel h_cj over grid distance ||r_c - r_j|| from the BMU, controlled by neighborhood radius sigma, so nearby grid units share the win. Third, adaptation moves the BMU and its grid neighbors' prototypes toward x, scaled by learning rate alpha and h_cj. Effective training splits into two phases because alpha and sigma decay over time. The ordering phase uses a large radius sigma and larger alpha (around 1,000 steps) to untangle and globally order the grid. The convergence phase then runs much longer (at least 500 steps per unit) with a small radius sigma and small alpha so prototypes fine-tune locally.",
       "rubric": [
-        "Explain competition: measuring distances to find the closest Best Matching Unit (BMU).",
-        "Explain cooperation: using a neighborhood kernel on lattice distance around the BMU.",
-        "Explain adaptation: pulling BMU and neighbor weights toward the input scaled by learning rate and neighborhood value.",
-        "Contrast unfolding (large alpha and radius for global ordering) with fine-tuning (small alpha and radius for local precision)."
+        "Explain competition: measuring data-space distances ||x - w_j|| to find the closest Best Matching Unit (BMU).",
+        "Explain cooperation: using a neighborhood kernel h_cj on grid distance ||r_c - r_j|| controlled by radius sigma.",
+        "Explain adaptation: moving BMU and neighbor prototypes w_j toward input x scaled by learning rate alpha and neighborhood weight h_cj.",
+        "Contrast the ordering phase (large alpha and radius sigma to untangle the map) with the convergence phase (small alpha and radius sigma to fine-tune prototypes)."
       ],
-      "why": "Tests end-to-end mechanics of the Kohonen SOM training loop and the role of two-phase parameter scheduling.",
+      "why": "Tests end-to-end mechanics of the Kohonen SOM training loop and the purpose of the ordering and convergence phases.",
       "source": "own",
-      "sourceRef": "SOM.pdf, pp. 10, 14–16, 34"
+      "sourceRef": "card som-02"
     },
     {
       "id": "dm-som-03-001",
@@ -2374,11 +2374,11 @@
       "kind": "tf",
       "level": "core",
       "calc": false,
-      "stem": "Training a Self-Organizing Map twice on the exact same dataset with identical hyperparameters can produce different final neuron layouts if the initial weights differ.",
+      "stem": "Training a Self-Organizing Map twice on the exact same dataset with identical hyperparameters can produce different final unit layouts if different random initial prototypes are used.",
       "answer": true,
-      "why": "SOM optimization depends on initial prototype placement (and sample presentation order in sequential training), so different random initializations can converge to distinct map orientations or local arrangements.",
+      "why": "With random initialization (and different input order in online training), two runs can settle into distinct orientations or local folds. By contrast, linear initialization along the first two principal components combined with batch training is deterministic and yields the exact same map across runs.",
       "source": "own",
-      "sourceRef": "SOM.pdf, pp. 11, 17"
+      "sourceRef": "card som-03"
     },
     {
       "id": "dm-som-03-004",
@@ -2393,36 +2393,6 @@
       "sourceRef": "SOM.pdf, pp. 11, 17; Practical 5 Application Exercise_solved.ipynb"
     },
     {
-      "id": "dm-som-04-001",
-      "topic": "som-04",
-      "kind": "mcq",
-      "level": "basic",
-      "calc": false,
-      "stem": "Which SOM hyperparameter directly scales how far neuron weights move toward an input sample during adaptation, often described as the map's mobility?",
-      "options": [
-        {
-          "text": "The lattice shape (planar vs toroidal)",
-          "why": "Incorrect: lattice shape determines whether map edges wrap around, not update step magnitude."
-        },
-        {
-          "text": "The neighborhood radius parameter r",
-          "why": "Incorrect: neighborhood radius controls how many surrounding grid units participate, not the global step size."
-        },
-        {
-          "text": "The hexagonal versus square topology",
-          "why": "Incorrect: topology sets whether neurons have 6 or 4 immediate grid neighbors."
-        },
-        {
-          "text": "The learning rate parameter alpha",
-          "right": true,
-          "why": "Correct: learning rate alpha in ]0, 1[ multiplies (x - w) in the update rule, governing step size or mobility."
-        }
-      ],
-      "why": "In w_i(t+1) = w_i(t) + alpha(t) * h_ci(t) * (x_t - w_i(t)), alpha(t) scales the update magnitude ('mobility'), while radius r inside h_ci(t) controls the spatial reach around the BMU.",
-      "source": "own",
-      "sourceRef": "SOM.pdf, pp. 10, 14–15, 34"
-    },
-    {
       "id": "dm-som-04-002",
       "topic": "som-04",
       "kind": "mcq",
@@ -2431,9 +2401,9 @@
       "stem": "Why do inverse or exponential learning-rate decay schedules often outperform a constant learning rate in SOM training?",
       "options": [
         {
-          "text": "Decaying alpha enables fast early unfolding followed by smaller steps to stabilize weights",
+          "text": "Decaying alpha enables a fast early ordering phase followed by smaller steps to stabilize prototypes",
           "right": true,
-          "why": "Correct: decaying alpha(t) transitions smoothly from rapid broad unfolding to gentle local fine-tuning so neurons settle without oscillating."
+          "why": "Correct: decaying alpha(t) transitions smoothly from rapid broad ordering to gentle local convergence so prototypes settle without oscillating."
         },
         {
           "text": "They increase alpha(t) toward 1.0 near the end so late samples overwrite earlier clusters",
@@ -2448,7 +2418,7 @@
           "why": "Incorrect: the learning-rate schedule only scales alpha(t); it does not swap the functional form of the neighborhood kernel."
         }
       ],
-      "why": "Decaying alpha(t) linearly, exponentially, or inversely enables large early updates to unfold the map and small late updates to stabilize neuron weights around data modes.",
+      "why": "Decaying alpha(t) linearly, exponentially, or inversely enables large early updates to order the map and small late updates to stabilize prototypes around data modes.",
       "source": "own",
       "sourceRef": "SOM.pdf, pp. 14, 16"
     },
@@ -2488,11 +2458,11 @@
       "kind": "tf",
       "level": "exam",
       "calc": false,
-      "stem": "In the SOM neighborhood kernel h(d; r), the distance d measures the Euclidean distance between input vector x and neuron weight w in high-dimensional feature space.",
+      "stem": "In the SOM neighborhood kernel h(d) with radius sigma, the distance d measures the Euclidean distance between input vector x and unit prototype w_j in high-dimensional data space.",
       "answer": false,
-      "why": "Feature-space distance ||x - w|| is used during competition to select the BMU; inside the neighborhood kernel h(d; r), d is the lattice (grid) distance between the BMU and neuron i on the map.",
+      "why": "Data-space distance ||x - w_j|| is used during competition to select the BMU; inside the neighborhood kernel h(d) controlled by radius sigma, d = ||r_c - r_j|| is the distance between the BMU and unit j on the 2D grid (lattice).",
       "source": "own",
-      "sourceRef": "SOM.pdf, pp. 10, 15"
+      "sourceRef": "card som-04"
     },
     {
       "id": "dm-som-05-001",
@@ -2637,8 +2607,8 @@
           "why": "Correct: q_e measures vector representation accuracy while t_e measures topology preservation; minimizing q_e alone rewards bloated or twisted grids."
         },
         {
-          "text": "Quantization error only checks dead neurons, whereas topographic error measures runtime speed",
-          "why": "Incorrect: P_dead measures inactive neurons, while q_e measures average BMU distance and t_e measures adjacent first/second BMU preservation."
+          "text": "Quantization error only counts empty units, whereas topographic error measures runtime speed",
+          "why": "Incorrect: empty units are counted separately, while q_e measures average BMU distance and t_e measures adjacent first/second BMU preservation."
         },
         {
           "text": "Lower q_e always forces topographic error to reach its maximum value of 1.0",
@@ -2649,19 +2619,7 @@
           "why": "Incorrect: topographic error is a post-training evaluation metric, not an alternative distance rule."
         }
       ],
-      "why": "Evaluating SOM requires balancing representation quality (low q_e), topology preservation (low t_e), and map utilization (high entropy H, low dead-neuron percentage P_dead).",
-      "source": "own",
-      "sourceRef": "SOM.pdf, pp. 18–19"
-    },
-    {
-      "id": "dm-som-05-004",
-      "topic": "som-05",
-      "kind": "tf",
-      "level": "core",
-      "calc": false,
-      "stem": "A Self-Organizing Map with high hit-count entropy and nearly 0% dead neurons indicates that training observations are spread across most of the grid rather than leaving large regions unused.",
-      "answer": true,
-      "why": "Higher entropy H reflects more uniform neuron hit probabilities p_j = n_j / N, and P_dead near 0% confirms almost every neuron serves as BMU for at least one observation.",
+      "why": "Evaluating SOM requires balancing representation quality (low q_e), topology preservation (low t_e), and the share of empty units (a moderate share is normal, because they sit between groups).",
       "source": "own",
       "sourceRef": "SOM.pdf, pp. 18–19"
     },
@@ -2701,29 +2659,29 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "In a grayscale U-Matrix where darker shading indicates smaller distances and brighter shading indicates larger distances, how do you locate cluster boundaries?",
+      "stem": "In a U-Matrix where light shading indicates small prototype distances (low U) and dark shading indicates large distances (high U), how do you locate borders between groups?",
       "options": [
         {
-          "text": "By tracing the darkest valleys where adjacent neurons share nearly identical weights",
-          "why": "Incorrect: dark low-distance valleys represent dense cluster interiors, not boundaries."
+          "text": "By tracing the lightest areas where adjacent units hold nearly identical prototypes",
+          "why": "Incorrect: light low-U regions show units close to their grid neighbors, marking the interiors of groups rather than borders."
         },
         {
-          "text": "By selecting only the four corner cells of the rectangular grid",
-          "why": "Incorrect: cluster boundaries follow high inter-neuron distance paths across the map, not fixed grid corners."
+          "text": "By selecting only the four corner units of the grid",
+          "why": "Incorrect: group borders follow high-distance ridges across the map, not fixed grid corners."
         },
         {
-          "text": "By tracing the bright ridges separating dark regions of closely packed neurons",
+          "text": "By tracing the dark ridges separating light regions of closely packed prototypes",
           "right": true,
-          "why": "Correct: bright high-distance cells denote large weight jumps between neighboring neurons, marking boundaries between dense dark clusters."
+          "why": "Correct: dark high-U units mark large prototype jumps between neighboring units, forming border ridges between light group interiors."
         },
         {
-          "text": "By counting neurons whose hit count equals zero regardless of color",
-          "why": "Incorrect: zero-hit counts come from a Hit Map, whereas U-Matrix colors reflect weight distances."
+          "text": "By counting units whose hit count equals zero regardless of shading",
+          "why": "Incorrect: zero-hit counts come from a Hit Map, whereas U-Matrix shading reflects mean prototype distances to grid neighbors."
         }
       ],
-      "why": "Because dark U-Matrix cells represent small neighbor distances (dense, homogeneous cluster interiors), bright cells represent large gaps separating distinct clusters.",
+      "why": "On a U-Matrix shaded with dark = high U and light = low U, light regions indicate similar neighboring prototypes (group interiors), while dark ridges indicate large jumps marking borders between groups.",
       "source": "own",
-      "sourceRef": "SOM.pdf, pp. 21–22"
+      "sourceRef": "card som-06"
     },
     {
       "id": "dm-som-06-003",
@@ -2731,29 +2689,29 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "When inspecting Component Planes for Income and Spend (bright = high, dark = low) on the same SOM, high values occupy the top-left of Income and bottom-right of Spend. What does this show?",
+      "stem": "When inspecting Component Planes for Income and Spend (dark = high, light = low) on the same SOM, dark cells occupy the top-left of Income and the bottom-right of Spend. What does this show?",
       "options": [
         {
           "text": "Income and Spend are strongly positively correlated across mapped customers",
-          "why": "Incorrect: positive correlation would place bright (high) values in the exact same grid cells on both planes."
+          "why": "Incorrect: positive correlation would place dark (high) values in the same grid units on both component planes."
         },
         {
-          "text": "Income contains missing values in every neuron at the bottom-right corner",
-          "why": "Incorrect: dark shading represents low feature values, not missing data."
+          "text": "Income contains missing values in every unit at the bottom-right corner",
+          "why": "Incorrect: light shading on a component plane represents low prototype values, not missing data."
         },
         {
           "text": "Spend was omitted from SOM distance calculations during competition",
-          "why": "Incorrect: every input feature used to train the SOM has a corresponding component plane."
+          "why": "Incorrect: every input feature used to train the SOM has its own component plane."
         },
         {
           "text": "Income and Spend are negatively correlated across the mapped population",
           "right": true,
-          "why": "Correct: opposite color gradients across identical grid coordinates show that neurons high in Income are low in Spend (negative correlation)."
+          "why": "Correct: opposite dark/light patterns across identical grid positions show that units high in Income are low in Spend (negative correlation)."
         }
       ],
-      "why": "Component Planes align neuron by neuron across features: matching bright/dark patterns indicate positive correlation, whereas opposite gradients (bright vs dark in the same cells) reveal negative correlation.",
+      "why": "Component Planes align unit by unit across features using dark = high and light = low: matching shading reveals positive correlation, whereas mirror-image shading (dark in one plane where the other is light) reveals negative correlation.",
       "source": "own",
-      "sourceRef": "SOM.pdf, pp. 23–24"
+      "sourceRef": "card som-06"
     },
     {
       "id": "dm-som-06-004",
@@ -2791,7 +2749,7 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Which visualization shows how many dataset records map to each SOM neuron as its Best Matching Unit, helping detect dead neurons?",
+      "stem": "Which visualization shows how many dataset records map to each SOM neuron as its Best Matching Unit, helping to find empty units?",
       "options": [
         {
           "text": "A Sammon projection plot of weight vectors",
@@ -2800,7 +2758,7 @@
         {
           "text": "A Hit Map counting BMU matches per neuron",
           "right": true,
-          "why": "Correct: a Hit Map displays sample hit counts per lattice unit, highlighting dense regions and zero-hit dead neurons."
+          "why": "Correct: a Hit Map displays sample hit counts per lattice unit, highlighting dense regions and empty units with zero hits."
         },
         {
           "text": "A Component Plane of one input attribute",
@@ -2811,7 +2769,7 @@
           "why": "Incorrect: the U-Matrix displays inter-neuron weight distances, not how many records hit each neuron."
         }
       ],
-      "why": "Hit Maps display the number of observations assigned to each BMU on the lattice, revealing sample density and exposing inactive (dead) neurons.",
+      "why": "Hit Maps display the number of observations assigned to each BMU on the lattice, revealing sample density and showing empty units.",
       "source": "own",
       "sourceRef": "SOM.pdf, pp. 25–26"
     },
@@ -2851,11 +2809,11 @@
       "kind": "tf",
       "level": "exam",
       "calc": false,
-      "stem": "On a standard U-Matrix where lighter colors represent larger distances between neighboring neurons, bright high-value ridges indicate the dense centers of clusters.",
+      "stem": "On a U-Matrix where darker shading represents larger distances between neighboring prototypes, dark high-value ridges indicate the dense interiors of groups.",
       "answer": false,
-      "why": "Bright high-distance regions represent large gaps between neighboring neurons—marking cluster boundaries—whereas dark low-distance valleys mark dense cluster interiors.",
+      "why": "Dark high-U ridges represent large prototype jumps between neighboring units, marking borders between groups, whereas light low-U areas mark group interiors where neighboring prototypes are similar.",
       "source": "own",
-      "sourceRef": "SOM.pdf, pp. 21–22"
+      "sourceRef": "card som-06"
     },
     {
       "id": "dm-som-06-008",
@@ -2864,10 +2822,10 @@
       "level": "core",
       "calc": false,
       "stem": "Explain how an analyst uses the U-Matrix, Component Planes, and Hit Maps together to identify and profile segments on a trained SOM.",
-      "modelAnswer": "A trained SOM distributes prototype neurons across a fixed grid, and three complementary grid visualizations turn that map into interpretable segments. First, the U-Matrix plots average input-space distances between neighboring neurons. Dark valleys indicate closely packed neurons forming dense cluster interiors, while bright ridges reveal large gaps marking cluster boundaries. Second, Hit Maps count how many observations map to each neuron as their BMU, confirming segment sizes and exposing empty dead neurons or isolated outliers. Third, Component Planes display each input variable's weight distribution across the exact same grid coordinates. By overlaying Component Planes onto the U-Matrix segments, the analyst profiles what distinguishes each cluster and spots correlated features where high and low color gradients align or invert.",
+      "modelAnswer": "A trained SOM distributes prototype neurons across a fixed grid, and three complementary grid visualizations turn that map into interpretable segments. First, the U-Matrix plots average input-space distances between neighboring neurons. With dark = high and light = low, light areas indicate closely packed neurons inside a group, while dark ridges reveal large gaps marking borders between groups. Second, Hit Maps count how many observations map to each neuron as their BMU, confirming segment sizes and exposing empty units or isolated outliers. Third, Component Planes display each input variable's weight distribution across the exact same grid coordinates. By overlaying Component Planes onto the U-Matrix segments, the analyst profiles what distinguishes each cluster and spots correlated features where high and low color gradients align or invert.",
       "rubric": [
-        "Explain U-Matrix interpretation: dark low-distance regions as cluster interiors and bright high-distance ridges as boundaries.",
-        "Explain Hit Maps: counting observations per BMU to assess segment sizes and detect dead neurons or outliers.",
+        "Explain U-Matrix interpretation: light low-distance regions as cluster interiors and dark high-distance ridges as boundaries.",
+        "Explain Hit Maps: counting observations per BMU to assess segment sizes and spot empty units or outliers.",
         "Explain Component Planes: showing individual variable distributions across the same lattice coordinates.",
         "Describe combining them to profile cluster characteristics and detect feature correlations."
       ],
@@ -2884,26 +2842,26 @@
       "stem": "Which pairing correctly matches a SOM variant to its defining mechanism?",
       "options": [
         {
-          "text": "GeoSOM replaces the 2D lattice with a dendrogram; K-Means SOM adds geographic distance to BMUs",
-          "why": "Incorrect: GeoSOM adds weighted geographic distance to BMU selection, while K-Means SOM clusters trained codebook vectors."
+          "text": "GeoSOM replaces the 2D grid with a dendrogram; two-level SOM restricts BMU search by geographic coordinates",
+          "why": "Incorrect: GeoSOM restricts the BMU search geographically, whereas two-level SOM clusters trained prototypes into segments."
         },
         {
-          "text": "Hierarchical SOM enforces spatial coordinates via lambda; GeoSOM stacks multiple SOM layers",
-          "why": "Incorrect: this swaps Hierarchical SOM (stacked SOM layers) with GeoSOM (weighted spatial distance)."
+          "text": "Growing Hierarchical SOM (GHSOM) restricts BMU search by tolerance k; GeoSOM spawns child maps under high-error units",
+          "why": "Incorrect: this swaps GHSOM (growing maps that spawn child maps under high-error units) with GeoSOM (geographic tolerance k)."
         },
         {
-          "text": "K-Means SOM removes the competition step; GeoSOM forces every neuron to use bubble kernels",
-          "why": "Incorrect: K-Means SOM first trains a standard SOM with competition, then clusters its codebook vectors with K-Means."
+          "text": "Two-level SOM removes the competition step; GeoSOM forces every unit to use bubble kernels",
+          "why": "Incorrect: two-level SOM first trains a standard SOM with competition, then clusters its prototypes into segments."
         },
         {
-          "text": "GeoSOM weights geographic distance in BMU selection; K-Means SOM clusters codebook vectors",
+          "text": "GeoSOM restricts BMU search to units near the case's geographic location; two-level SOM clusters trained prototypes into segments",
           "right": true,
-          "why": "Correct: GeoSOM minimizes ||x - w_i||^2 + lambda * D_geo(x, w_i), and K-Means SOM clusters trained neurons so observations inherit hard cluster labels from their BMU."
+          "why": "Correct: GeoSOM limits BMU candidates using a geographic tolerance k, and two-level SOM (K-Means SOM) clusters trained prototypes with K-Means or Ward hierarchical clustering so cases inherit their BMU's segment."
         }
       ],
-      "why": "Standard SOM variants extend the base algorithm cleanly: GeoSOM integrates weighted geographic distance into BMU selection, Hierarchical SOM stacks SOM layers for multi-level abstraction, and K-Means SOM clusters trained prototypes into discrete labels.",
+      "why": "GeoSOM restricts BMU search geographically via tolerance k, Growing Hierarchical SOM (GHSOM) grows maps and spawns child maps under high-error units, Supervised SOM adds a second target layer, and two-level SOM clusters trained prototypes into discrete segments.",
       "source": "own",
-      "sourceRef": "SOM.pdf, pp. 31–37"
+      "sourceRef": "card som-07"
     },
     {
       "id": "dm-prep-01-001",
@@ -4094,29 +4052,29 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "A dataset has a 4-level nominal variable `Region` and a 4-level ordered variable `Satisfaction` (`Low` to `Very High`). How should they be encoded?",
+      "stem": "A dataset is being prepared for a linear regression model. It has a 4-level nominal variable `Region` and a 4-level ordered variable `Satisfaction` (`Low` to `Very High`). How should they be encoded?",
       "options": [
         {
           "text": "Use 4 dummy flags for `Region` and random unordered integers for `Satisfaction` to avoid bias.",
-          "why": "Keeping all `k = 4` dummy columns causes the dummy variable trap (multicollinearity), and random integers break `Satisfaction`'s rank order."
+          "why": "In linear regression, keeping all `k = 4` dummy columns causes the dummy variable trap (multicollinearity), and random integers break `Satisfaction`'s rank order."
         },
         {
           "text": "Use 3 (`k - 1`) dummy flags for `Region` and integers `1` to `4` matching `Satisfaction`'s true order.",
           "right": true,
-          "why": "Nominal features require `k - 1` binary flags (leaving the reference level as all zeros) to prevent multicollinearity, while ordinal encoding aligns integers with semantic order."
+          "why": "For linear regression, a 4-level nominal feature uses `k - 1 = 3` binary flags (leaving the omitted level as the all-zero reference) to prevent multicollinearity, while ordinal encoding aligns integers `1` to `4` with rank order."
         },
         {
           "text": "Use 1 integer column (`1` to `4`) for `Region` and 4 dummy flags for `Satisfaction`.",
-          "why": "Integer-encoding nominal `Region` invents a false numeric order, and 4 flags for 4 levels creates full collinearity."
+          "why": "Integer-encoding nominal `Region` invents a false order, and keeping 4 flags for 4 levels creates full collinearity in linear regression."
         },
         {
-          "text": "Use 3 dummy flags for `Region` and leave `Satisfaction` as raw strings for K-Means clustering.",
-          "why": "Standard K-Means computes Euclidean distances on numeric inputs and cannot process raw text strings."
+          "text": "Use 3 dummy flags for `Region` and leave `Satisfaction` as raw text strings.",
+          "why": "Linear regression requires numeric inputs and cannot compute directly on raw text strings."
         }
       ],
-      "why": "Flag encoding turns a `k`-level nominal attribute into `k - 1` binary indicators (`0`/`1`) to avoid multicollinearity, whereas ordinal encoding maps ordered categories to integers matching their rank.",
+      "why": "For linear and regression models, flag encoding turns a `k`-level nominal attribute into `k - 1` binary flags (`0`/`1`) to avoid multicollinearity (whereas clustering usually keeps all `k` flags so categories stay symmetric in distances). Ordinal encoding maps ordered categories to integers matching their rank.",
       "source": "own",
-      "sourceRef": "04_Data Preprocessing_MGIDMI2526.pdf, pp. 49–51 (PREP-11)"
+      "sourceRef": "card prep-11"
     },
     {
       "id": "dm-prep-12-001",
@@ -8559,24 +8517,24 @@
       "stem": "During Expectation-Maximization (EM) fitting of a Gaussian Mixture Model, what do the E-step and M-step compute?",
       "options": [
         {
-          "text": "E-step removes noise points; M-step merges closest dendrogram branches",
+          "text": "E-step removes noise points; M-step merges the closest dendrogram branches",
           "why": "Incorrect: noise points belong to DBSCAN and dendrogram merging belongs to hierarchical clustering."
         },
         {
-          "text": "E-step finds posterior cluster probabilities; M-step updates means and covariances",
+          "text": "E-step computes each point's responsibilities across components; M-step updates weights, means, and covariances",
           "right": true,
-          "why": "Correct: in GMM EM, the E-step computes posterior cluster probabilities per point, and the M-step updates Gaussian parameters (mu, Sigma)."
+          "why": "Correct: in GMM EM, the E-step computes responsibilities (gamma_ik) per point, and the M-step refits mixing weights (pi_k), means (mu_k), and spreads or covariances (Sigma_k)."
         },
         {
-          "text": "E-step assigns hard nearest centroids; M-step shifts neuron grid neighbors",
-          "why": "Incorrect: hard centroids belong to K-Means and grid neighbor shifts belong to SOM."
+          "text": "E-step assigns hard nearest centroids; M-step shifts unit prototypes on a grid",
+          "why": "Incorrect: hard nearest centroids belong to K-Means and grid neighbor shifts belong to SOM."
         },
         {
-          "text": "E-step chooses the cluster count k; M-step runs PCA on each component",
-          "why": "Incorrect: k is selected via criteria such as BIC/AIC outside EM, and M-step updates (mu, Sigma) directly."
+          "text": "E-step chooses the component count K; M-step runs PCA on each component",
+          "why": "Incorrect: K is selected outside EM using criteria such as BIC, and the M-step refits (pi_k, mu_k, Sigma_k) directly."
         }
       ],
-      "why": "Gaussian Mixture Models alternate between the E-step (computing soft posterior probabilities per point) and the M-step (updating Gaussian means mu and covariances Sigma).",
+      "why": "Gaussian Mixture Models alternate between the E-step (computing soft responsibilities gamma_ik per point) and the M-step (refitting mixing weights pi_k, means mu_k, and covariances Sigma_k with those responsibilities as weights).",
       "source": "own",
       "sourceRef": "card clust-09"
     },
@@ -8670,27 +8628,27 @@
       "kind": "mcq",
       "level": "core",
       "calc": true,
-      "stem": "A GMM has natural log-likelihood ln(L) = -200, k = 12 parameters, and ln(n) = 5. Using BIC = -2 ln(L) + k ln(n) and AIC = 2k - 2 ln(L), what are BIC and AIC?",
+      "stem": "A Gaussian Mixture Model has maximized natural log-likelihood ln(L_hat) = -200, p = 12 free parameters, and ln(n) = 5. Using BIC = -2 ln(L_hat) + p ln(n), what is the BIC?",
       "options": [
         {
-          "text": "BIC = 460, AIC = 424",
+          "text": "460",
           "right": true,
-          "why": "Correct: -2 ln(L) = 400, so BIC = 400 + (12 * 5) = 460 and AIC = (2 * 12) + 400 = 424."
+          "why": "Correct: -2 ln(L_hat) = -2 * (-200) = 400 and p ln(n) = 12 * 5 = 60, so BIC = 400 + 60 = 460."
         },
         {
-          "text": "BIC = 340, AIC = 376",
-          "why": "Incorrect: 340 and 376 subtract the complexity penalties (60 and 24) instead of adding them."
+          "text": "340",
+          "why": "Incorrect: 340 subtracts the parameter penalty (400 - 60) instead of adding it."
         },
         {
-          "text": "BIC = -340, AIC = -376",
-          "why": "Incorrect: -340 and -376 omit the negative sign on -2 ln(L), starting from -400 instead of +400."
+          "text": "-340",
+          "why": "Incorrect: -340 drops the minus sign in -2 ln(L_hat), starting from -400 + 60 instead of +400 + 60."
         },
         {
-          "text": "BIC = 260, AIC = 224",
-          "why": "Incorrect: 260 and 224 omit the factor of 2 in -2 ln(L), starting from 200 instead of 400."
+          "text": "260",
+          "why": "Incorrect: 260 drops the factor of 2 in -2 ln(L_hat), computing 200 + 60 instead of 400 + 60."
         }
       ],
-      "why": "Step 1: Compute -2 ln(L) = -2 * (-200) = 400. Step 2: BIC = 400 + k * ln(n) = 400 + 12 * 5 = 460. Step 3: AIC = 2k - 2 ln(L) = 2 * 12 + 400 = 424.",
+      "why": "1. Compute the fit term: -2 * ln(L_hat) = -2 * (-200) = 400. 2. Compute the complexity penalty: p * ln(n) = 12 * 5 = 60. 3. Add them: BIC = 400 + 60 = 460.",
       "source": "own",
       "sourceRef": "card eval-04"
     },
@@ -8700,7 +8658,7 @@
       "kind": "tf",
       "level": "exam",
       "calc": true,
-      "stem": "Using BIC = -2 ln(L) + k ln(n) with ln(n) = 6, Model A (ln(L) = -150, k = 10) is preferred over Model B (ln(L) = -140, k = 15).",
+      "stem": "Using BIC = -2 ln(L) + p ln(n) with ln(n) = 6, Model A (ln(L) = -150, p = 10) is preferred over Model B (ln(L) = -140, p = 15).",
       "answer": true,
       "why": "Step 1: BIC(A) = -2(-150) + 10 * 6 = 300 + 60 = 360. Step 2: BIC(B) = -2(-140) + 15 * 6 = 280 + 90 = 370. Step 3: Under the -2 ln(L) convention, lower BIC is better (360 < 370), so Model A is preferred despite Model B's higher log-likelihood.",
       "source": "own",
@@ -8712,27 +8670,27 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "When comparing candidate Gaussian Mixture Models across component counts k using BIC = -2 log(L) + k log(n), how should the best k be chosen?",
+      "stem": "When comparing candidate Gaussian Mixture Models across component counts K using BIC = -2 ln(L_hat) + p ln(n) (where p is the number of free parameters), how should the best model be chosen?",
       "options": [
         {
           "text": "Pick the model with the highest BIC to maximize likelihood fit",
-          "why": "Incorrect: under -2 log(L), higher BIC indicates worse penalized fit; BIC should be minimized."
+          "why": "Incorrect: under -2 ln(L_hat) + p ln(n), higher BIC means worse penalized fit; BIC is minimized."
         },
         {
-          "text": "Pick the minimum BIC, or the BIC elbow if values fall gradually",
+          "text": "Pick the model with the lowest (minimum) BIC",
           "right": true,
-          "why": "Correct: lower BIC is better, and when BIC keeps decreasing smoothly, the BIC elbow balances fit and complexity."
+          "why": "Correct: BIC adds a complexity penalty p ln(n) to the fit term -2 ln(L_hat), so the model with the minimum BIC gives the best trade-off."
         },
         {
-          "text": "Always pick the largest k tested so log-likelihood reaches its peak",
-          "why": "Incorrect: maximizing log-likelihood alone ignores complexity penalties and leads to overfitting."
+          "text": "Always pick the largest K tested so log-likelihood reaches its peak",
+          "why": "Incorrect: maximizing log-likelihood alone ignores the parameter penalty and leads to overfitting."
         },
         {
           "text": "Pick the model whose BIC equals zero regardless of sample size",
-          "why": "Incorrect: BIC depends on likelihood, parameters, and sample size and is not expected to equal zero."
+          "why": "Incorrect: BIC depends on likelihood, parameter count p, and sample size n, and is not expected to equal zero."
         }
       ],
-      "why": "Under BIC = -2 log(L) + k log(n), lower values indicate better trade-off between likelihood and complexity; choose the minimum BIC or the BIC elbow when decay is gradual.",
+      "why": "In BIC = -2 ln(L_hat) + p ln(n), better fit makes -2 ln(L_hat) smaller while extra free parameters p raise the penalty p ln(n), so the model with the minimum BIC is chosen.",
       "source": "own",
       "sourceRef": "card eval-04"
     },
@@ -8742,39 +8700,57 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "Why do BIC and AIC apply to Gaussian Mixture Models but not directly to standard K-Means or DBSCAN?",
+      "stem": "Why does BIC apply to Gaussian Mixture Models but not directly to standard K-Means or DBSCAN?",
       "options": [
         {
           "text": "K-Means and DBSCAN never allow changing cluster hyperparameters",
           "why": "Incorrect: K-Means uses k and DBSCAN uses epsilon and minPts."
         },
         {
-          "text": "BIC and AIC can only evaluate models with two or fewer features",
-          "why": "Incorrect: BIC and AIC apply to multivariate GMMs across any feature dimension."
+          "text": "BIC can only evaluate models with two or fewer features",
+          "why": "Incorrect: BIC applies to multivariate GMMs across any feature dimension."
         },
         {
-          "text": "BIC and AIC require a likelihood L, which non-probabilistic models lack",
+          "text": "BIC requires a likelihood L, which non-probabilistic models lack",
           "right": true,
-          "why": "Correct: BIC and AIC rely on model log-likelihood log(L), which probabilistic GMMs compute unlike K-Means or DBSCAN."
+          "why": "Correct: BIC relies on the model log-likelihood log(L), which probabilistic GMMs compute unlike K-Means or DBSCAN."
         },
         {
           "text": "K-Means and DBSCAN already optimize BIC internally at every step",
           "why": "Incorrect: K-Means minimizes SSE and DBSCAN groups dense regions; neither computes or optimizes BIC."
         }
       ],
-      "why": "BIC and AIC are likelihood-based model selection criteria; they apply to probabilistic models like GMM that define log(L), not non-probabilistic K-Means or DBSCAN.",
+      "why": "BIC is a likelihood-based model selection criterion; it applies to probabilistic models like GMM that define log(L), not non-probabilistic K-Means or DBSCAN.",
       "source": "own",
       "sourceRef": "card eval-04"
     },
     {
-      "id": "dm-eval-04-005",
+      "id": "dm-eval-04-006",
       "topic": "eval-04",
-      "kind": "tf",
-      "level": "exam",
-      "calc": false,
-      "stem": "Under the standard formulas BIC = -2 log(L) + k log(n) and AIC = 2k - 2 log(L), a higher BIC or AIC score indicates a better model.",
-      "answer": false,
-      "why": "Under the -2 log(L) convention, higher likelihood produces a smaller -2 log(L) term and complexity adds positive penalties, so lower BIC and AIC are better.",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "A Gaussian Mixture Model has K = 2 components with full covariance matrices in d = 3 dimensions. How many free parameters p go into BIC?",
+      "options": [
+        {
+          "text": "19",
+          "right": true,
+          "why": "Correct: 1 free weight (K - 1), 6 mean values (2 x 3) and 12 covariance terms (2 x 6, since a 3 x 3 symmetric matrix has 6)."
+        },
+        {
+          "text": "20",
+          "why": "Incorrect: the weights sum to 1, so only K - 1 = 1 of the two weights is free."
+        },
+        {
+          "text": "25",
+          "why": "Incorrect: a symmetric 3 x 3 covariance matrix has 6 free terms, not all 9 entries."
+        },
+        {
+          "text": "13",
+          "why": "Incorrect: this gives each component only 3 variances (the diag type), not the full matrix."
+        }
+      ],
+      "why": "Count the weights, the means and the covariance terms: p = (K - 1) + K x d + K x d(d + 1) / 2 = 1 + 6 + 12 = 19.",
       "source": "own",
       "sourceRef": "card eval-04"
     },
@@ -8874,9 +8850,9 @@
       "kind": "tf",
       "level": "exam",
       "calc": false,
-      "stem": "Hierarchical clustering and DBSCAN can natively classify new unseen observations into existing clusters without a downstream supervised model.",
+      "stem": "Hierarchical clustering and DBSCAN are inductive methods that automatically score new unseen observations the same way K-Means assigns points to the nearest centroid.",
       "answer": false,
-      "why": "Algorithms like Hierarchical Clustering and DBSCAN partition the training sample only; classifying new unseen points requires a downstream supervised classifier (cluster-then-predict).",
+      "why": "Both hierarchical clustering and DBSCAN are transductive: they label only the sample they were fitted on. For hierarchical clustering, scoring unseen points requires training a downstream supervised classifier on the cluster labels. For DBSCAN, new points can be placed either directly via core points within radius epsilon (nearest core point breaks ties; otherwise noise) or via a downstream supervised classifier.",
       "source": "own",
       "sourceRef": "card sup-02"
     },
@@ -9738,27 +9714,27 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "An index scores employee morale on `[-20, 50]` with equal step sizes and no true zero. Which comparison between Alice (`+40`), Bob (`+20`), and Carol (`0`) is valid?",
+      "stem": "An employee morale index has equal step sizes, no fixed maximum limits, and no true zero, with most recorded scores falling between -20 and 50. Which comparison between Alice (+40), Bob (+20), and Carol (0) is valid?",
       "options": [
         {
           "text": "Alice scored 20 points higher than Bob, matching the 20-point gap between Bob and Carol",
-          "why": "On an Interval scale, equal differences between scores are meaningful, whereas multiplicative ratios are invalid.",
+          "why": "Correct: on an Interval scale, equal differences between scores are meaningful, whereas multiplicative ratios are invalid.",
           "right": true
         },
         {
           "text": "Alice has twice the morale of Bob because +40 divided by +20 equals exactly two",
-          "why": "Ratios like 'twice as much' require a true absolute zero (Ratio scale), not an arbitrary zero."
+          "why": "Incorrect: ratios like 'twice as much' require a true absolute zero (Ratio scale), not an arbitrary zero."
         },
         {
           "text": "Carol has zero morale altogether, making ratios relative to Carol mathematically defined",
-          "why": "In `[-20, 50]`, zero is just a midpoint marker rather than an absence of morale."
+          "why": "Incorrect: on this Interval scale, zero is an arbitrary reference point rather than a total absence of morale."
         },
         {
           "text": "Differences cannot be compared because negative numbers turn equal-step scores into Ordinal ranks",
-          "why": "Negative values do not strip equal intervals; Celsius and `[-20, 50]` are Interval scales with valid subtraction."
+          "why": "Incorrect: negative values do not remove equal intervals; Celsius and this morale index are Interval scales with valid subtraction."
         }
       ],
-      "why": "Because `[-20, 50]` has equal intervals but an arbitrary zero, it is an Interval scale: differences (`40 - 20 = 20 - 0`) are valid, while ratios (`40 / 20 = 2`) are invalid.",
+      "why": "Because the morale index has equal intervals and no absolute zero, it is an Interval scale: differences (40 - 20 = 20 - 0) are valid, while ratios (40 / 20 = 2) are invalid.",
       "source": "own",
       "sourceRef": "card vis-02"
     },
@@ -9858,27 +9834,27 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "An automated script reports zero `NULL`/`NaN` cells in a customer table, yet mean `Income` is implausibly high and minimum `Age` for `Marital = S` clients is `0`. Why did the null check miss these errors?",
+      "stem": "An automated script reports zero `NULL`/`NaN` cells in a customer table, yet mean `Income` is implausibly high and minimum `Age` among salaried customers is `0`. Why did the null check miss these errors?",
       "options": [
         {
           "text": "Because `NULL` checks ignore integer columns unless they are first cast to strings",
-          "why": "Null checks inspect numeric columns directly; the problem is that placeholder integers are not `NULL`."
+          "why": "Incorrect: null checks inspect numeric columns directly; the issue is that placeholder numbers are not `NULL`."
         },
         {
-          "text": "Because sentinel codes like `99999` and `0` appear populated to null detectors despite being invalid",
-          "why": "Populated numeric columns can still contain sentinel missing markers (`0`, `99999`) or incoherent combinations.",
+          "text": "Because sentinel codes like `99999` and `0` appear populated to null detectors despite being invalid or disguised missing values",
+          "why": "Correct: populated numeric columns can still contain sentinel missing markers (`0`, `99999`) or incoherent combinations like a salaried customer with `Age = 0`.",
           "right": true
         },
         {
-          "text": "Because `Marital = S` forces relational databases to coerce unknown incomes into `0` automatically",
-          "why": "`Marital = S` does not automatically coerce income; `99999` and `0` are explicit sentinel entries."
+          "text": "Because positive salaries force relational databases to coerce unknown ages into `0` automatically",
+          "why": "Incorrect: databases do not coerce unknown ages to `0` because of salary; `0` and `99999` are explicit sentinel entries."
         },
         {
           "text": "Because mean calculations automatically exclude `0` and `99999` only when `NaN` values exist",
-          "why": "Standard arithmetic means include every non-null number, including `0` and `99999`."
+          "why": "Incorrect: standard arithmetic means include every non-null number, including `0` and `99999`."
         }
       ],
-      "why": "Assuming populated numeric columns are clean is a classic trap: sentinel values (`Income = 99999`, `Age = 0`) contain non-null digits, so automated null counts report 0% missingness while distorting statistics.",
+      "why": "Assuming populated numeric columns are clean is a classic trap: disguised missing values (`Income = 99999`, `Age = 0`) store non-null digits, so automated null counts report 0% missingness while distorting statistics and creating incoherencies.",
       "source": "own",
       "sourceRef": "card vis-03"
     },
@@ -12438,27 +12414,27 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "A retailer clusters 10,000 unlabeled customers into four segments and now wants to classify incoming new shoppers into those segments. What is required?",
+      "stem": "A retailer uses hierarchical clustering on 10,000 unlabeled customers to build four segments and now wants to assign incoming new shoppers to those segments. What is required?",
       "options": [
         {
-          "text": "Re-running clustering with a target variable y already present in raw logs",
-          "why": "Raw clustering has no target y; adding one changes the problem rather than assigning new shoppers to existing clusters."
+          "text": "Re-running hierarchical clustering with a target variable y already present in raw logs",
+          "why": "Incorrect: raw clustering has no target y; adding one turns it into a different supervised problem rather than assigning new shoppers to the four segments."
         },
         {
-          "text": "Deploying the raw clustering step as a direct classifier without extra rules",
-          "why": "Clustering outputs descriptive groupings on historical data and does not directly classify unseen points on its own."
+          "text": "Calling hierarchical clustering directly on each new shopper without any extra model",
+          "why": "Incorrect: hierarchical clustering is transductive and only labels the sample it saw; it has no built-in rule to predict unseen points."
         },
         {
           "text": "Dropping all behavioral inputs so new shoppers receive uniform cluster scores",
-          "why": "Removing behavioral features eliminates the information needed to match new shoppers to a segment."
+          "why": "Incorrect: removing behavioral features eliminates the information needed to match new shoppers to a segment."
         },
         {
-          "text": "Adding an assignment rule or training a supervised classifier on cluster IDs",
-          "why": "Correct. Clustering is descriptive; classifying unseen points requires an extra assignment step (like nearest centroid) or a supervised model.",
+          "text": "Training a downstream supervised classifier on the cluster IDs (or defining an extra assignment rule)",
+          "why": "Correct: because hierarchical clustering is transductive, scoring unseen shoppers requires a downstream supervised classifier (cluster-then-predict) or an added assignment rule.",
           "right": true
         }
       ],
-      "why": "Clustering discovers descriptive groups in unlabeled training data; labeling unseen observations requires a separate assignment rule or supervised classification step.",
+      "why": "Hierarchical clustering is transductive and only partitions historical records; assigning unseen shoppers requires a downstream supervised classifier trained on the cluster IDs (whereas inductive methods like K-Means, SOM, or GMM can score new points directly).",
       "source": "own",
       "sourceRef": "card clust-01"
     },
@@ -12793,36 +12769,6 @@
       "sourceRef": "card clust-07"
     },
     {
-      "id": "dm-clust-07-005",
-      "topic": "clust-07",
-      "kind": "mcq",
-      "level": "exam",
-      "calc": true,
-      "stem": "During Stage 4 profiling, Cluster A starts with 200 customers (170 stay, 30 exit) and Cluster B starts with 50 customers (20 stay, 30 exit). Which cluster has the higher churn rate, and what is that rate?",
-      "options": [
-        {
-          "text": "Cluster B, at a churn rate of 40%",
-          "why": "20 / 50 = 40% is Cluster B's retention rate (customers who stayed), not its churn rate."
-        },
-        {
-          "text": "Cluster A, at a churn rate of 85%",
-          "why": "170 / 200 = 85% is Cluster A's retention rate, not its churn rate."
-        },
-        {
-          "text": "Cluster B, at a churn rate of 60%",
-          "why": "Correct. Cluster A churn is 30 / 200 = 15%, whereas Cluster B churn is 30 / 50 = 60%, making Cluster B much higher.",
-          "right": true
-        },
-        {
-          "text": "Both tie, at a churn rate of 50%",
-          "why": "30 / 60 = 50% measures each cluster's share of total exits rather than its churn rate out of initial cluster size."
-        }
-      ],
-      "why": "Churn rate equals exits divided by initial customers in that cluster. Cluster A has 30 / 200 = 15% churn, while Cluster B has 30 / 50 = 60% churn (even though both lost 30 customers).",
-      "source": "own",
-      "sourceRef": "card clust-07"
-    },
-    {
       "id": "dm-clust-08-002",
       "topic": "clust-08",
       "kind": "mcq",
@@ -13128,57 +13074,27 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "Why does K-Means SOM apply K-Means clustering to the trained neuron codebook vectors after Standard SOM training?",
+      "stem": "Why does a two-level SOM (K-Means SOM) cluster the trained unit prototypes after standard SOM training?",
       "options": [
         {
-          "text": "To project geographic coordinates onto a spatial penalty grid before selecting any BMUs.",
-          "why": "Incorrect: weighting geographic proximity during BMU selection is the mechanism of GeoSOM, not K-Means SOM."
+          "text": "To restrict BMU search to units near each case's geographic coordinates",
+          "why": "Incorrect: restricting BMU search by geographic tolerance k is the mechanism of GeoSOM, not two-level SOM."
         },
         {
-          "text": "To stack multiple SOM lattices into a multi-level hierarchy of feature prototypes.",
-          "why": "Incorrect: building multi-level hierarchies across SOM layers describes Hierarchical SOM (HSOM)."
+          "text": "To grow map size dynamically and spawn child maps under high-error units",
+          "why": "Incorrect: growing nested child maps under high-error units describes Growing Hierarchical SOM (GHSOM)."
         },
         {
-          "text": "To assign discrete hard cluster labels to neurons so points inherit their BMU's label.",
-          "why": "Correct: clustering the trained codebook vectors with K-Means gives each neuron a hard cluster ID that observations inherit via their BMU.",
+          "text": "To group the trained prototypes into discrete segments so every case inherits its BMU's segment",
+          "why": "Correct: clustering the trained prototypes (with K-Means or Ward hierarchical clustering) assigns each unit a discrete segment that cases inherit through their BMU.",
           "right": true
         },
         {
-          "text": "To replace Euclidean feature distances with Hamming mismatch counts during SOM training.",
-          "why": "Incorrect: Hamming mismatch counts belong to K-Modes for categorical records, not K-Means SOM."
+          "text": "To replace Euclidean feature distances with Hamming mismatch counts during SOM training",
+          "why": "Incorrect: Hamming mismatch counts belong to K-Mode for categorical records, not two-level SOM."
         }
       ],
-      "why": "Standard SOM places observations onto a 2D map of neurons without hard cluster labels. K-Means SOM clusters the trained neuron codebook vectors so every observation inherits the cluster label of its Best Matching Unit (BMU).",
-      "source": "own",
-      "sourceRef": "card som-07"
-    },
-    {
-      "id": "dm-som-07-003",
-      "topic": "som-07",
-      "kind": "mcq",
-      "level": "core",
-      "calc": true,
-      "stem": "In GeoSOM with spatial weight lambda = 0.5, Neuron 1 has Euclidean feature distance ||x - w_1|| = 2 and D_geo = 6, while Neuron 2 has ||x - w_2|| = 3 and D_geo = 1. What is the combined GeoSOM score of the winning BMU?",
-      "options": [
-        {
-          "text": "5.0",
-          "why": "Incorrect: 5.0 omits squaring the Euclidean feature distance ||x - w_1|| in Neuron 1 (2 + 0.5 * 6 = 5.0)."
-        },
-        {
-          "text": "9.5",
-          "why": "Incorrect: 9.5 is Neuron 2's combined score (3^2 + 0.5 * 1 = 9.5), which loses to Neuron 1's lower score."
-        },
-        {
-          "text": "3.5",
-          "why": "Incorrect: 3.5 omits squaring Neuron 2's feature distance (3 + 0.5 * 1 = 3.5) and selects the wrong neuron."
-        },
-        {
-          "text": "7.0",
-          "why": "Correct: Neuron 1 scores 2^2 + 0.5 * 6 = 7.0 and Neuron 2 scores 3^2 + 0.5 * 1 = 9.5, so Neuron 1 wins with 7.0.",
-          "right": true
-        }
-      ],
-      "why": "1. Apply GeoSOM BMU score = ||x - w_i||^2 + lambda * D_geo(x, w_i).\n2. Neuron 1 score = 2^2 + 0.5 * 6 = 4 + 3 = 7.0.\n3. Neuron 2 score = 3^2 + 0.5 * 1 = 9 + 0.5 = 9.5.\n4. Because GeoSOM chooses argmin_i, Neuron 1 is the winning BMU with combined score 7.0.",
+      "why": "A standard SOM produces a 2D map of prototypes without hard cluster IDs. A two-level SOM (K-Means SOM) clusters those trained prototypes (using K-Means or Ward hierarchical clustering) into discrete segments so every observation inherits the segment of its Best Matching Unit (BMU).",
       "source": "own",
       "sourceRef": "card som-07"
     },
@@ -13188,27 +13104,27 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "Which task best calls for Hierarchical SOM (HSOM) rather than Standard SOM, GeoSOM, or K-Means SOM?",
+      "stem": "Which task best calls for a Growing Hierarchical SOM (GHSOM) rather than a Standard SOM, GeoSOM, two-level SOM, or Supervised SOM?",
       "options": [
         {
-          "text": "Organizing complex patterns across multiple levels of nested map granularity.",
-          "why": "Correct: HSOM extends Standard SOM to represent data across multi-level hierarchies.",
+          "text": "Organizing large data with nested structure by letting maps grow and spawning child maps under high-error units",
+          "why": "Correct: GHSOM dynamically expands map size and spawns child maps beneath units with high error to capture nested hierarchies.",
           "right": true
         },
         {
-          "text": "Balancing attribute similarity against geographic proximity during BMU selection.",
-          "why": "Incorrect: integrating geographic distance D_geo via lambda is the role of GeoSOM."
+          "text": "Restricting BMU search to units close to each record's geographic location via a spatial tolerance k",
+          "why": "Incorrect: restricting BMU search geographically using tolerance k is the role of GeoSOM."
         },
         {
-          "text": "Partitioning a trained single-layer map into a fixed count of hard cluster IDs.",
-          "why": "Incorrect: assigning hard cluster labels by clustering trained neuron weights is done by K-Means SOM."
+          "text": "Grouping a trained single-layer map's prototypes into a fixed number of discrete segments",
+          "why": "Incorrect: clustering trained prototypes (with K-Means or Ward) into discrete segments is done by a two-level SOM."
         },
         {
-          "text": "Replacing competitive neuron weight updates with agglomerative Ward's merges.",
-          "why": "Incorrect: Ward's merges belong to hierarchical agglomerative clustering, not HSOM."
+          "text": "Adding a second target layer per unit to predict a known class or numeric value alongside the map",
+          "why": "Incorrect: adding a second target layer describes a Supervised SOM, not GHSOM."
         }
       ],
-      "why": "Hierarchical SOM (HSOM) extends Standard SOM to build multi-level hierarchical map structures, whereas GeoSOM handles spatial data and K-Means SOM produces hard cluster labels.",
+      "why": "Growing Hierarchical SOM (GHSOM) grows map size and spawns child maps under high-error units for nested data, whereas GeoSOM handles spatial locality with tolerance k, two-level SOM clusters trained prototypes into segments, and Supervised SOM adds a target layer.",
       "source": "own",
       "sourceRef": "card som-07"
     },
@@ -13218,27 +13134,27 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "An analyst trains a 10x10 Standard SOM on unlabeled customer data and complains that the model did not assign each customer to one of 4 final cluster IDs. What was overlooked?",
+      "stem": "An analyst trains a 10x10 Standard SOM on unlabeled customer data and complains that the model did not assign each customer to one of 4 final segment IDs. What was overlooked?",
       "options": [
         {
-          "text": "Standard SOM requires setting spatial penalty lambda > 1 before it can emit hard cluster IDs.",
-          "why": "Incorrect: lambda is GeoSOM's spatial weighting parameter and does not turn a Standard SOM into hard clusters."
+          "text": "Standard SOM requires setting a geographic tolerance k before it can output discrete segment IDs",
+          "why": "Incorrect: geographic tolerance k is GeoSOM's spatial parameter and does not turn a Standard SOM into discrete segments."
         },
         {
-          "text": "Standard SOM maps points to a grid; hard clusters require K-Means SOM or U-Matrix partitioning.",
-          "why": "Correct: Standard SOM alone does not output discrete cluster IDs without clustering codebook vectors (K-Means SOM) or partitioning the U-Matrix.",
+          "text": "Standard SOM maps cases to a 2D grid of prototypes; discrete segments require a two-level SOM (clustering prototypes with K-Means or Ward) or U-Matrix partitioning",
+          "why": "Correct: Standard SOM alone does not output hard segment IDs without clustering the trained prototypes (with K-Means or Ward) or partitioning the U-Matrix.",
           "right": true
         },
         {
-          "text": "Standard SOM outputs hard clusters automatically once the learning rate reaches 0.",
-          "why": "Incorrect: learning-rate decay only ends training; it never labels clusters."
+          "text": "Standard SOM outputs discrete segment IDs automatically once the learning rate reaches 0",
+          "why": "Incorrect: shrinking the learning rate only finishes training; it never creates hard segment labels."
         },
         {
-          "text": "Standard SOM automatically prunes redundant codebook neurons until exactly 4 final clusters remain.",
-          "why": "Incorrect: Standard SOM keeps its fixed lattice size and never automatically prunes neurons down to k clusters."
+          "text": "Standard SOM automatically prunes redundant units until exactly 4 final segments remain",
+          "why": "Incorrect: Standard SOM keeps its fixed lattice size and never prunes units down to K segments."
         }
       ],
-      "why": "Standard SOM provides a topology-preserving 2D grid of neurons rather than discrete hard cluster assignments. Obtaining hard clusters requires a follow-up step such as K-Means SOM (clustering the trained codebook vectors) or U-Matrix partitioning.",
+      "why": "A Standard SOM produces a topology-preserving 2D grid of prototypes rather than hard segment labels. Obtaining discrete segments requires a second step such as clustering the trained prototypes (K-Means or Ward in a two-level SOM) or partitioning the U-Matrix.",
       "source": "own",
       "sourceRef": "card som-07"
     },
@@ -13252,7 +13168,7 @@
       "options": [
         {
           "text": "Scaling automatically determines the optimal MinPts without knowing feature count D.",
-          "why": "Incorrect: MinPts still depends on the feature count D (such as MinPts >= D + 1 or 2D for noisy data)."
+          "why": "Incorrect: MinPts still depends on the feature count D (such as starting at minPts = 2 * D)."
         },
         {
           "text": "Scaling guarantees that every dataset forms convex spherical clusters around centroids.",
@@ -13278,15 +13194,15 @@
       "kind": "mcq",
       "level": "core",
       "calc": true,
-      "stem": "An analyst prepares to run DBSCAN on a noisy dataset containing 2,500 customer records described by 8 scaled numerical features. Using the noisy-data rule of thumb, what value of MinPts should be chosen?",
+      "stem": "An analyst prepares to run DBSCAN on a dataset containing 2,500 customer records described by 8 scaled numerical features. Using the standard starting rule of thumb, what value of minPts should be tried first?",
       "options": [
         {
           "text": "8",
-          "why": "Incorrect: 8 equals D, which is below even the minimum baseline of D + 1."
+          "why": "Incorrect: 8 equals the feature count D, forgetting to multiply D by 2."
         },
         {
           "text": "9",
-          "why": "Incorrect: 9 uses D + 1 rather than the noisy-data rule of thumb MinPts = 2D."
+          "why": "Incorrect: 9 adds 1 to D instead of using the standard starting value 2 * D."
         },
         {
           "text": "4",
@@ -13294,11 +13210,11 @@
         },
         {
           "text": "16",
-          "why": "Correct: with D = 8 features on noisy data, the rule of thumb gives MinPts = 2 * D = 2 * 8 = 16.",
+          "why": "Correct: with D = 8 features, the standard starting value is minPts = 2 * D = 2 * 8 = 16 (and even larger values are recommended if the data is large or noisy).",
           "right": true
         }
       ],
-      "why": "1. Identify feature count D = 8 (sample size 2,500 does not enter the MinPts = 2D rule).\n2. For noisy data, the rule of thumb is MinPts = 2 * D = 2 * 8 = 16.",
+      "why": "1. Identify the feature count D = 8 (sample size 2,500 does not enter the 2 * D starting formula). 2. Compute the standard starting value: minPts = 2 * D = 2 * 8 = 16 (increase above 16 if the dataset is large or noisy).",
       "source": "own",
       "sourceRef": "card dbscan-02"
     },
