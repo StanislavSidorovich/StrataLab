@@ -7,12 +7,30 @@
       "title": "CRISP-DM: six phases",
       "fact": "CRISP-DM (Cross-Industry Standard Process for Data Mining) has six phases, in this order. The work can loop back to an earlier phase.",
       "rows": [
-        ["1. Business Understanding", "fix the business goal"],
-        ["2. Data Understanding", "look at the data and its quality"],
-        ["3. Data Preparation", "clean and build the table to model"],
-        ["4. Modelling", "choose, train and tune models"],
-        ["5. Evaluation", "check the result against the business goal"],
-        ["6. Deployment", "put the result into use"]
+        [
+          "1. Business Understanding",
+          "fix the business goal"
+        ],
+        [
+          "2. Data Understanding",
+          "look at the data and its quality"
+        ],
+        [
+          "3. Data Preparation",
+          "clean and build the table to model"
+        ],
+        [
+          "4. Modelling",
+          "choose, train and tune models"
+        ],
+        [
+          "5. Evaluation",
+          "check the result against the business goal"
+        ],
+        [
+          "6. Deployment",
+          "put the result into use"
+        ]
       ],
       "mixUp": "Technical quality of a model is judged in Modelling; Evaluation asks whether it meets the business goal.",
       "check": "Name the six phases of CRISP-DM (Cross-Industry Standard Process for Data Mining) in order.",
@@ -21,61 +39,522 @@
     {
       "id": "sprint-02",
       "tier": 1,
-      "topic": "assoc-02",
-      "title": "Support of a rule",
-      "fact": "Support(X -> Y) = baskets with both X and Y / all baskets. It is the same for Y -> X.",
-      "mixUp": "Dividing by the baskets that hold X gives confidence, not support.",
-      "check": "Bread and butter are together in 30 of 200 baskets. What is the support of Bread -> Butter?",
-      "answer": "30 / 200 = 0.15, so 15%."
+      "topic": "vis-02",
+      "title": "Four measurement scales",
+      "fact": "NOIR = Nominal, Ordinal, Interval, Ratio. Each scale allows everything the one before it allows, plus one thing more.",
+      "rows": [
+        [
+          "Nominal",
+          "names only: equal or not equal"
+        ],
+        [
+          "Ordinal",
+          "names with an order"
+        ],
+        [
+          "Interval",
+          "equal steps, no true zero"
+        ],
+        [
+          "Ratio",
+          "equal steps and a true zero"
+        ]
+      ],
+      "mixUp": "Interval has no true zero, so 20 °C is not \"twice as warm\" as 10 °C. Ratio has a true zero, so 20 kg is twice 10 kg.",
+      "check": "Which scale: shirt size S, M, L? Year of birth? Salary? Eye colour?",
+      "answer": "Shirt size: ordinal. Year of birth: interval. Salary: ratio. Eye colour: nominal."
     },
     {
       "id": "sprint-03",
       "tier": 1,
-      "topic": "kmeans-01",
-      "title": "K-means and SSE",
-      "fact": "K-means repeats two steps: give each point to the nearest centroid, then move each centroid to the mean of its points. SSE (Sum of Squared Errors): lower is better for the same number of clusters.",
-      "mixUp": "SSE keeps falling as the number of clusters grows, so never choose that number by the smallest SSE.",
-      "check": "A cluster holds the points 2 and 6 on a line. What are its centroid and its SSE (Sum of Squared Errors)?",
-      "answer": "The centroid is 4. SSE = 2² + 2² = 8."
+      "topic": "vis-04",
+      "title": "Mean, median, mode",
+      "fact": "The mean uses every value, so an extreme value pulls it. The median is the middle value after sorting. The mode is the most frequent value. A long right tail usually puts the mean above the median.",
+      "mixUp": "Sort before you take the median. The middle of the unsorted list is wrong.",
+      "check": "Find the median and the mean of 9, 2, 40, 5, 4.",
+      "answer": "Sorted: 2, 4, 5, 9, 40. Median 5, mean 60 / 5 = 12. The value 40 pulls the mean up."
     },
     {
       "id": "sprint-04",
-      "tier": 2,
-      "topic": "prep-05",
-      "title": "Filling missing values",
-      "rows": [
-        ["Mean", "numbers without a strong skew"],
-        ["Median", "numbers with a skew or outliers"],
-        ["Mode (most frequent value)", "categories"]
-      ],
-      "mixUp": "One very large value pulls the mean up but hardly moves the median.",
-      "check": "Incomes are 20, 22, 24, 200 and one is missing. Which fill is safer, and what value does it give?",
-      "answer": "The median: (22 + 24) / 2 = 23. The mean would give 266 / 4 = 66.5."
+      "tier": 1,
+      "topic": "vis-05",
+      "title": "The 68, 95, 99.7 rule",
+      "fact": "In a normal distribution about 68% of values lie within 1 standard deviation of the mean, 95% within 2, and 99.7% within 3.",
+      "mixUp": "The rest is split between two tails. Above \"mean + 2 standard deviations\" there is about 2.5%, not 5%.",
+      "check": "Scores are normal with mean 70 and standard deviation 5. About what share is above 80?",
+      "answer": "80 is 2 standard deviations above the mean, so about 5% / 2 = 2.5%."
     },
     {
       "id": "sprint-05",
-      "tier": 2,
-      "topic": "rfm-01",
-      "title": "RFM: the three measures",
-      "fact": "RFM (Recency, Frequency, Monetary) describes existing customers by their past purchases.",
-      "rows": [
-        ["Recency", "days since the last purchase; fewer is better"],
-        ["Frequency", "number of purchases; more is better"],
-        ["Monetary", "total money spent; more is better"]
-      ],
-      "mixUp": "Fewer recency days are better, but a higher recency score is better.",
-      "check": "In RFM (Recency, Frequency, Monetary), which raw value is better when it is smaller?",
-      "answer": "Recency, counted in days. As a score from 1 to 5 it turns round: 5 means a very recent buyer."
+      "tier": 1,
+      "topic": "vis-12",
+      "title": "Lie Factor",
+      "fact": "Lie Factor = size of the effect in the chart / size of the effect in the data. A value of 1 is honest, above 1 exaggerates, between 0 and 1 hides part of the effect.",
+      "mixUp": "An axis that does not start at zero makes bars differ more than the numbers do: the Lie Factor goes above 1.",
+      "check": "Data grow from 50 to 75. The bars grow from 2 cm to 6 cm. What is the Lie Factor?",
+      "answer": "Data: +50%. Bars: +200%. Lie Factor = 200 / 50 = 4, a strong exaggeration."
     },
     {
       "id": "sprint-06",
+      "tier": 1,
+      "topic": "prep-08",
+      "title": "Scaling",
+      "fact": "Min-Max: (x - min) / (max - min), the result is from 0 to 1. Z-score: (x - mean) / standard deviation, the result has mean 0 and standard deviation 1. Neither changes the shape of the distribution.",
+      "mixUp": "Scaling does not remove outliers. With Min-Max one extreme value squeezes all the others together.",
+      "check": "Values run from 20 to 60, mean 40, standard deviation 5. Scale x = 30 both ways.",
+      "answer": "Min-Max: 10 / 40 = 0.25. Z-score: -10 / 5 = -2."
+    },
+    {
+      "id": "sprint-07",
+      "tier": 1,
+      "topic": "assoc-03",
+      "title": "Support and confidence",
+      "fact": "Support(X -> Y) = baskets with X and Y / all baskets. Confidence(X -> Y) = baskets with X and Y / baskets with X.",
+      "mixUp": "Support is the same in both directions, confidence is not. Confidence divides by the left side of the rule.",
+      "check": "100 baskets: bread in 40, butter in 25, both in 20. Find support and confidence of Bread -> Butter.",
+      "answer": "Support 20 / 100 = 20%. Confidence 20 / 40 = 50%. For Butter -> Bread the confidence is 20 / 25 = 80%."
+    },
+    {
+      "id": "sprint-08",
+      "tier": 1,
+      "topic": "assoc-04",
+      "title": "Lift",
+      "fact": "Lift(X -> Y) = confidence(X -> Y) / support(Y). The support of Y is the expected confidence: what you would get if X did not matter.",
+      "rows": [
+        [
+          "Above 1",
+          "together more often than by chance"
+        ],
+        [
+          "Equal to 1",
+          "independent"
+        ],
+        [
+          "Below 1",
+          "together less often than by chance"
+        ]
+      ],
+      "mixUp": "High confidence alone proves nothing: if Y is in almost every basket, any rule that ends in Y looks strong.",
+      "check": "Confidence of X -> Y is 60% and Y is in 75% of baskets. What is the lift, and what does it mean?",
+      "answer": "0.60 / 0.75 = 0.8. Below 1: with X in the basket, Y is less likely than usual."
+    },
+    {
+      "id": "sprint-09",
+      "tier": 1,
+      "topic": "assoc-06",
+      "title": "The Apriori property",
+      "fact": "If an itemset is frequent, all its subsets are frequent. So if an itemset is not frequent, everything that contains it is not frequent either and is never counted.",
+      "mixUp": "It works upwards only. If {A, B} is rare, {A, B, C} is rare too, but {A} and {B} may still be frequent.",
+      "check": "{Tea, Honey} is not frequent. What do you know about {Tea, Honey, Lemon} and about {Tea}?",
+      "answer": "{Tea, Honey, Lemon} is not frequent for sure. About {Tea} you know nothing."
+    },
+    {
+      "id": "sprint-10",
+      "tier": 1,
+      "topic": "assoc-07",
+      "title": "Apriori: join and prune",
+      "fact": "Join frequent sets of size k that share all items but the last to get candidates of size k + 1. Prune a candidate if any of its subsets of size k is not frequent. Then count support for the rest.",
+      "mixUp": "A candidate that survives pruning is not frequent yet. It still has to pass minimum support.",
+      "check": "Frequent pairs: AB, AC, BC, BD. Which triples stay after join and prune?",
+      "answer": "Join gives ABC and BCD. BCD is pruned because CD is not frequent. ABC stays."
+    },
+    {
+      "id": "sprint-11",
+      "tier": 1,
+      "topic": "rfm-02",
+      "title": "RFM scoring",
+      "fact": "RFM = Recency, Frequency, Monetary. Sort customers, cut them into five equal groups and score them 5 to 1. A score of 5 is always the best group.",
+      "mixUp": "Recency runs the other way: fewer days since the last purchase means a higher score.",
+      "check": "Days since the last purchase: Ana 4, Ben 9, Cleo 20, Dan 33, Eva 60. What is the recency score of Dan?",
+      "answer": "Ana 5, Ben 4, Cleo 3, Dan 2, Eva 1. Dan gets 2."
+    },
+    {
+      "id": "sprint-12",
+      "tier": 1,
+      "topic": "rfm-03",
+      "title": "RFM segments to tell apart",
+      "fact": "Read Recency (R) first: is the customer still here? Then Frequency (F): how loyal?",
+      "rows": [
+        [
+          "Champions",
+          "R 5, F 4-5: reward them"
+        ],
+        [
+          "Loyal Customers",
+          "R 3-4, F 4-5: upsell, ask for reviews"
+        ],
+        [
+          "Potential Loyalists",
+          "R 4-5, F 2-3: offer membership"
+        ],
+        [
+          "New Customers",
+          "R 5, F 1: help them start"
+        ],
+        [
+          "At risk",
+          "R 1-2, F 3-4: personal message to come back"
+        ],
+        [
+          "Can't lose them",
+          "R 1-2, F 5: talk to them, win them back"
+        ],
+        [
+          "Hibernating",
+          "R 1-2, F 1-2: one last cheap offer"
+        ]
+      ],
+      "mixUp": "\"At risk\" and \"Can't lose them\" both have low recency. The second group bought most often (F = 5), so contact them personally.",
+      "check": "A customer has R = 1 and F = 5. Which segment, and what do you do?",
+      "answer": "Can't lose them. Contact the person directly, find out what went wrong and win them back."
+    },
+    {
+      "id": "sprint-13",
+      "tier": 1,
+      "topic": "kmeans-01",
+      "title": "K-means step by step",
+      "fact": "Choose k and the starting centroids. Then repeat: give each point to the nearest centroid, move each centroid to the mean of its points. Stop when nothing changes.",
+      "mixUp": "It finds a local best result, so another start can give other clusters. It needs k in advance, prefers round clusters and is sensitive to outliers.",
+      "check": "Points 1, 2, 9, 12. Starting centroids 1 and 9. Where are the centroids after one round?",
+      "answer": "Groups {1, 2} and {9, 12}. New centroids: 1.5 and 10.5."
+    },
+    {
+      "id": "sprint-14",
+      "tier": 1,
+      "topic": "kmeans-03",
+      "title": "What happens as k grows",
+      "fact": "SSE (Sum of Squared Errors) inside clusters falls with every extra cluster, down to 0 when each point is its own cluster. The clusters also get closer to each other. The elbow is where the fall slows down.",
+      "mixUp": "The smallest SSE is not the best k. Look for the bend, not for the minimum.",
+      "check": "SSE for k = 1, 2, 3, 4, 5 is 100, 60, 22, 18, 16. Which k does the elbow suggest?",
+      "answer": "k = 3. Up to 3 the fall is large (40, then 38), after it only 4 and 2."
+    },
+    {
+      "id": "sprint-15",
+      "tier": 1,
+      "topic": "hier-02",
+      "title": "Distance between two clusters",
+      "fact": "Agglomerative clustering starts with single points and merges the two closest clusters again and again. The linkage says what \"closest\" means.",
+      "rows": [
+        [
+          "Single",
+          "the two nearest points"
+        ],
+        [
+          "Complete",
+          "the two farthest points"
+        ],
+        [
+          "Average",
+          "the mean of all pairs"
+        ],
+        [
+          "Ward",
+          "the smallest growth of variance inside clusters"
+        ]
+      ],
+      "mixUp": "Single linkage makes long chains. Ward looks at the growth of variance, not at a distance between two chosen points.",
+      "check": "Clusters {1, 3} and {7, 12} on a line. Single, complete and average linkage?",
+      "answer": "Single 7 - 3 = 4. Complete 12 - 1 = 11. Average (6 + 11 + 4 + 9) / 4 = 7.5."
+    },
+    {
+      "id": "sprint-16",
+      "tier": 1,
+      "topic": "dbscan-01",
+      "title": "DBSCAN: core, border, noise",
+      "fact": "DBSCAN (Density-Based Spatial Clustering of Applications with Noise) counts the points within radius eps, the point itself included.",
+      "rows": [
+        [
+          "Core",
+          "at least minPts points within eps"
+        ],
+        [
+          "Border",
+          "fewer, but a core point is within eps"
+        ],
+        [
+          "Noise",
+          "neither: it belongs to no cluster"
+        ]
+      ],
+      "mixUp": "A border point does not extend a cluster. A point whose only neighbours are border points is noise.",
+      "check": "minPts = 4. Point P has 3 points in its radius, itself included, and one of them is a core point. What is P?",
+      "answer": "A border point: 3 is less than 4, but a core point is within eps."
+    },
+    {
+      "id": "sprint-17",
+      "tier": 1,
+      "topic": "dbscan-02",
+      "title": "Choosing eps and minPts",
+      "fact": "Start with minPts = 2 x number of features, more for large or noisy data. Then sort the distances to the k-th nearest other point, with k = minPts - 1, and take eps near the bend of the curve.",
+      "mixUp": "Larger eps merges clusters and leaves less noise. Smaller eps splits them and leaves more noise.",
+      "check": "Your data have 6 features. Which starting minPts, and which k for the distance plot?",
+      "answer": "minPts = 2 x 6 = 12, k = 11 when the point itself is not counted."
+    },
+    {
+      "id": "sprint-18",
+      "tier": 1,
+      "topic": "eval-03",
+      "title": "Silhouette",
+      "fact": "s = (b - a) / max(a, b). Here a is the mean distance to the own cluster and b is the mean distance to the nearest other cluster. The range is from -1 to 1, higher is better.",
+      "mixUp": "A high silhouette means compact and well separated clusters. It does not prove that the clusters are true or that k is right.",
+      "check": "A point has a = 2 and b = 8. What is its silhouette? What does a negative value mean?",
+      "answer": "(8 - 2) / 8 = 0.75. Negative: the point is closer to another cluster than to its own."
+    },
+    {
+      "id": "sprint-19",
+      "tier": 1,
+      "topic": "som-01",
+      "title": "SOM: how it learns",
+      "fact": "A SOM (Self-Organizing Map) is a grid of units, each with a prototype. For each case find the BMU (Best Matching Unit), the nearest prototype. Then pull the BMU and its grid neighbours towards the case.",
+      "mixUp": "Neighbours are neighbours on the grid, not in the data. There is no target and no output layer.",
+      "check": "A prototype is 2, the case is 6, the learning rate is 0.5. New value of the BMU? And of a neighbour with weight 0.5?",
+      "answer": "BMU: 2 + 0.5 x 4 = 4. Neighbour: 2 + 0.5 x 0.5 x 4 = 3."
+    },
+    {
+      "id": "sprint-20",
+      "tier": 1,
+      "topic": "som-06",
+      "title": "Reading the U-matrix",
+      "fact": "The U-matrix of a SOM (Self-Organizing Map) shows how far each unit is from its grid neighbours. Dark = far, a border between groups. Light = close, the inside of a group.",
+      "mixUp": "Always check the legend: other programs may use the opposite shading. A component plane is different: it shows one feature, darker = higher.",
+      "check": "On a U-matrix two light areas are divided by a dark line. What do you see?",
+      "answer": "Two groups of similar units with a border between them."
+    },
+    {
+      "id": "sprint-21",
+      "tier": 2,
+      "topic": "intro-04",
+      "title": "Learning with and without labels",
+      "fact": "The difference is where the labels come from.",
+      "rows": [
+        [
+          "Supervised",
+          "every case has a label"
+        ],
+        [
+          "Unsupervised",
+          "no labels"
+        ],
+        [
+          "Semi-supervised",
+          "a few labels, many cases without"
+        ],
+        [
+          "Self-supervised",
+          "labels made from the data itself, e.g. a hidden word"
+        ]
+      ],
+      "mixUp": "Self-supervised learning uses no human labels at the first stage. Semi-supervised learning needs a few from the start.",
+      "check": "1,000 photos, 20 of them labelled by people, all 1,000 used for training. Which kind of learning?",
+      "answer": "Semi-supervised: a few human labels and many cases without labels."
+    },
+    {
+      "id": "sprint-22",
+      "tier": 2,
+      "topic": "vis-06",
+      "title": "Outliers: the IQR rule",
+      "fact": "IQR (Interquartile Range) = Q3 - Q1. A value is a possible outlier below Q1 - 1.5 x IQR or above Q3 + 1.5 x IQR.",
+      "mixUp": "An outlier is not always an error. It can be a real, valuable group of customers.",
+      "check": "Q1 = 10, Q3 = 18. Is 29 an outlier?",
+      "answer": "IQR = 8, upper limit 18 + 12 = 30. So 29 is not an outlier."
+    },
+    {
+      "id": "sprint-23",
+      "tier": 2,
+      "topic": "prep-05",
+      "title": "Missing values",
+      "fact": "Delete the row, fill with a constant, mean, median or mode, or predict the value. Keep a flag column that says where a value was missing.",
+      "mixUp": "Codes such as 0, -1 or 99999 can hide missing values. Left as numbers, they spoil the mean.",
+      "check": "Ages: 20, 30, 40 and 999 for \"unknown\". What is the mean with the code and without it?",
+      "answer": "With the code 1,089 / 4 = 272.25. Without it 90 / 3 = 30."
+    },
+    {
+      "id": "sprint-24",
+      "tier": 2,
+      "topic": "clust-04",
+      "title": "Distances",
+      "fact": "Scale the features first, otherwise the one with the largest numbers decides.",
+      "rows": [
+        [
+          "Euclidean",
+          "straight line"
+        ],
+        [
+          "Manhattan",
+          "sum of the steps along the axes"
+        ],
+        [
+          "Cosine",
+          "angle between directions"
+        ],
+        [
+          "Hamming",
+          "number of positions that differ"
+        ]
+      ],
+      "mixUp": "Cosine ignores size: (1, 2) and (10, 20) have the same direction, so their cosine distance is 0.",
+      "check": "Points (0, 0) and (3, 4). Euclidean and Manhattan distance?",
+      "answer": "Euclidean: square root of 9 + 16 = 5. Manhattan: 3 + 4 = 7."
+    },
+    {
+      "id": "sprint-25",
+      "tier": 2,
+      "topic": "clust-09",
+      "title": "Gaussian mixture and BIC",
+      "fact": "A GMM (Gaussian Mixture Model) gives each point a probability for every cluster and allows stretched clusters. BIC (Bayesian Information Criterion) = -2 ln L + p ln n, where p is the number of parameters. The lowest BIC wins.",
+      "mixUp": "p counts all weights, means and covariances. It is not the number of clusters.",
+      "check": "ln n = 4.6. Model A: ln L = -100, p = 5. Model B: ln L = -97, p = 11. Which one does BIC choose?",
+      "answer": "A: 200 + 23 = 223. B: 194 + 50.6 = 244.6. BIC chooses A."
+    },
+    {
+      "id": "sprint-26",
+      "tier": 2,
+      "topic": "hdbscan-01",
+      "title": "HDBSCAN in one minute",
+      "fact": "HDBSCAN (Hierarchical DBSCAN) needs no eps. Its main setting is the minimum cluster size. It looks at all density levels and keeps the most stable clusters, so clusters can have different densities.",
+      "mixUp": "Mutual reachability distance is the maximum of three numbers: two core distances and the plain distance.",
+      "check": "Core distances 1.2 and 3.0, plain distance 2.0. Mutual reachability distance?",
+      "answer": "max(1.2, 3.0, 2.0) = 3.0."
+    },
+    {
+      "id": "sprint-27",
+      "tier": 2,
+      "topic": "eval-05",
+      "title": "Calinski-Harabasz and Davies-Bouldin",
+      "fact": "CH (Calinski-Harabasz) = [B / (K - 1)] / [W / (n - K)]: spread between clusters against spread inside, higher is better. DB (Davies-Bouldin) compares each cluster with its worst rival, lower is better, 0 is ideal.",
+      "mixUp": "The two run in opposite directions. Both prefer round clusters.",
+      "check": "n = 10, K = 2, B = 80, W = 20. What is CH?",
+      "answer": "(80 / 1) / (20 / 8) = 80 / 2.5 = 32."
+    },
+    {
+      "id": "sprint-28",
+      "tier": 2,
+      "topic": "eval-08",
+      "title": "Adjusted Rand Index",
+      "fact": "ARI (Adjusted Rand Index) compares two partitions, for example clusters with known classes. 1 = identical, about 0 = chance, below 0 = worse than chance. It is an external measure.",
+      "mixUp": "Cluster names do not matter: if clusters 1 and 2 swap names, ARI stays 1.",
+      "check": "ARI needs pairs: index = 20, expected = 8, maximum = 23. What is ARI?",
+      "answer": "(20 - 8) / (23 - 8) = 12 / 15 = 0.8."
+    },
+    {
+      "id": "sprint-29",
+      "tier": 2,
+      "topic": "som-05",
+      "title": "How good is the map: QE and TE",
+      "fact": "QE (Quantization Error) = mean distance from a case to its BMU (Best Matching Unit). TE (Topographic Error) = share of cases whose first and second best units are not neighbours. Lower is better for both.",
+      "mixUp": "A larger map always tends to lower QE because there are more prototypes. That does not make the groups better.",
+      "check": "200 cases, for 10 of them the two best units are not neighbours. What is TE?",
+      "answer": "10 / 200 = 0.05, so 5%."
+    },
+    {
+      "id": "sprint-30",
+      "tier": 2,
+      "topic": "spect-01",
+      "title": "Spectral clustering",
+      "fact": "It builds a graph of near neighbours and cuts it where few links cross. Steps: links W, degrees D, L = D - W, the eigenvectors of the K smallest eigenvalues, then k-means on their rows.",
+      "mixUp": "Take the smallest eigenvalues, not the largest as in PCA (Principal Component Analysis).",
+      "check": "Two rings, one inside the other. Why does spectral clustering succeed where k-means fails?",
+      "answer": "It follows links between neighbours along each ring. K-means cuts by distance to a centre and splits the rings."
+    },
+    {
+      "id": "sprint-31",
       "tier": 3,
-      "topic": "eval-01",
-      "title": "Internal and external validation",
-      "fact": "Internal validation needs no labels: it measures cohesion (points close inside a cluster) and separation (clusters far apart). External validation compares clusters with known labels.",
-      "mixUp": "Cohesion alone is not enough: separation matters too.",
-      "check": "Your customer data has no known groups. Which kind of cluster validation can you use?",
-      "answer": "Internal validation, from cohesion and separation."
+      "topic": "vis-11",
+      "title": "Explore or explain",
+      "fact": "Exploratory charts help you discover something. Explanatory charts show others what you have found: one message, no clutter.",
+      "mixUp": "A chart that was good for exploring is usually too busy for a presentation.",
+      "check": "You draw 20 quick histograms to look for odd values. Which purpose is it?",
+      "answer": "Exploratory: you do not know the message yet."
+    },
+    {
+      "id": "sprint-32",
+      "tier": 3,
+      "topic": "vis-10",
+      "title": "Pearson or Spearman",
+      "fact": "Pearson measures a straight-line relation. Spearman compares ranks, so it catches any steady rise or fall and suffers less from outliers. Both run from -1 to 1.",
+      "mixUp": "A correlation near 0 does not mean \"no relation\": a U shape can give 0.",
+      "check": "y = x³ for x = 1, 2, 3, 4. Which coefficient is exactly 1?",
+      "answer": "Spearman: the ranks match perfectly. Pearson is high but below 1 because the line is curved."
+    },
+    {
+      "id": "sprint-33",
+      "tier": 3,
+      "topic": "prep-11",
+      "title": "Turning categories into numbers",
+      "fact": "Nominal categories become 0/1 flags, one per value. Ordered categories can become 1, 2, 3. For clustering usually keep all k flags; for linear regression drop one (k - 1).",
+      "mixUp": "Numbers 1, 2, 3 for colours invent an order that does not exist.",
+      "check": "A column has 4 cities. How many flags for clustering, and how many for linear regression?",
+      "answer": "4 for clustering, 3 for linear regression."
+    },
+    {
+      "id": "sprint-34",
+      "tier": 3,
+      "topic": "prep-12",
+      "title": "Binning",
+      "fact": "Equal width: every interval has the same length. Equal frequency: every interval has about the same number of cases.",
+      "mixUp": "With skewed data equal width leaves some bins almost empty.",
+      "check": "Values 1, 2, 3, 4, 10, 21 in two bins. What are the bins by equal width and by equal frequency?",
+      "answer": "Equal width (length 10, cut at 11): {1, 2, 3, 4, 10} and {21}. Equal frequency: {1, 2, 3} and {4, 10, 21}."
+    },
+    {
+      "id": "sprint-35",
+      "tier": 3,
+      "topic": "assoc-08",
+      "title": "Can you trust the rule?",
+      "fact": "A useful rule is new and leads to an action. A trivial rule says what everybody knows. An unexplained rule needs a check before you act.",
+      "mixUp": "A huge lift with tiny support may rest on a few baskets.",
+      "check": "10,000 baskets, support 0.05%, lift 40. How many baskets are behind the rule, and what do you do?",
+      "answer": "Only 5 baskets. Interesting, but validate it on more data before acting."
+    },
+    {
+      "id": "sprint-36",
+      "tier": 3,
+      "topic": "clust-08",
+      "title": "Fuzzy c-means",
+      "fact": "Every point belongs to all clusters with weights that sum to 1. The fuzzifier m is above 1, usually 2; closer to 1 means sharper clusters.",
+      "mixUp": "A far outlier still gets weights that sum to 1, so it pulls all the centres.",
+      "check": "Two clusters, m = 2, distances to the centres are 1 and 3. What is the weight for the first cluster?",
+      "answer": "3² / (1² + 3²) = 9 / 10 = 0.9."
+    },
+    {
+      "id": "sprint-37",
+      "tier": 3,
+      "topic": "eval-07",
+      "title": "DBCV: a score for odd shapes",
+      "fact": "DBCV (Density-Based Clustering Validation) scores clusters of any shape, from -1 to 1, higher is better. For one cluster: (separation - sparseness) / the larger of the two.",
+      "mixUp": "Noise counts in the total, so a lot of noise lowers the score. Silhouette leaves noise out.",
+      "check": "Separation is 5, sparseness is 1. What is the value for this cluster?",
+      "answer": "(5 - 1) / 5 = 0.8."
+    },
+    {
+      "id": "sprint-38",
+      "tier": 3,
+      "topic": "eval-09",
+      "title": "Stability",
+      "fact": "Draw new samples with replacement, cluster each one and compare it with the full result, for example by ARI (Adjusted Rand Index). Clusters that come back are stable.",
+      "mixUp": "Stable does not mean right: a wrong number of clusters can be stable too.",
+      "check": "k = 2 gives a mean ARI of 0.97 over 50 samples. Is k = 2 proved right?",
+      "answer": "No. It is stable, which is necessary but not enough."
+    },
+    {
+      "id": "sprint-39",
+      "tier": 3,
+      "topic": "som-10",
+      "title": "SOM: size and batch training",
+      "fact": "Starting size of a SOM (Self-Organizing Map): about 5 x square root of n units. Batch training assigns all cases first, then moves all prototypes at once to weighted means.",
+      "mixUp": "Batch training has no learning rate and does not depend on the order of cases. With no neighbours it becomes k-means.",
+      "check": "400 cases. About how many units to start with?",
+      "answer": "5 x 20 = 100 units."
+    },
+    {
+      "id": "sprint-40",
+      "tier": 3,
+      "topic": "sup-02",
+      "title": "A new case after clustering",
+      "fact": "Inductive methods place a new case at once: k-means, GMM (Gaussian Mixture Model), fuzzy c-means, SOM (Self-Organizing Map). Transductive ones label only the cases they were fitted on: DBSCAN, HDBSCAN, hierarchical, spectral.",
+      "mixUp": "With DBSCAN a new point joins a cluster only if a core point is within eps. Border points do not count.",
+      "check": "eps = 1. A new point is 0.4 from a border point and 1.3 from the nearest core point. Which label?",
+      "answer": "Noise: no core point within 1."
     }
   ]
 }

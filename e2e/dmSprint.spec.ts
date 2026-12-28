@@ -3,7 +3,8 @@
 // SHOTS=<dir> saves screenshots. Fails on any console error.
 import { mkdirSync, readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { factsFor, parseSprint } from '../src/core/dmSprint'
+import { factsFor, parseSprint, SPRINT_KEY } from '../src/core/dmSprint'
+import { CARD_TOPIC } from '../src/data/dmCards'
 
 const FACTS = parseSprint(JSON.parse(readFileSync('src/data/dmSprint.json', 'utf8'))).facts
 const N = factsFor(FACTS, 30).length
@@ -84,11 +85,48 @@ test('the whole way, a reload in the middle and the end', async ({ page }) => {
   clean()
 })
 
+/** Open the answer of one fact: everything before it is marked known. */
+async function openFact(page: Page, id: string) {
+  const known = FACTS.slice(0, FACTS.findIndex((f) => f.id === id)).map((f) => f.id)
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [SPRINT_KEY, JSON.stringify({ minutes: 60, known, repeated: [], seconds: 0 })])
+  await page.reload()
+  await expect(card(page)).toHaveAttribute('data-fact', id)
+  await page.getByTestId('sprint-show').click()
+}
+const rowsOf = (f: (typeof FACTS)[number]) => f.rows?.length ?? 0
+const longest = [...FACTS].sort((a, b) => (b.fact?.length ?? 0) - (a.fact?.length ?? 0))[0]
+const tallest = [...FACTS].sort((a, b) => rowsOf(b) - rowsOf(a))[0]
+
+test('the longest fact and the longest table, wide and on a phone; a card that is not there has no link', async ({ page }) => {
+  const clean = watchErrors(page)
+  await page.goto('/#course=dm&sprint=1')
+  for (const [width, height] of [[1920, 1080], [375, 740]]) {
+    await page.setViewportSize({ width, height })
+    for (const f of [tallest, longest]) {
+      await openFact(page, f.id)
+      await expect(card(page).locator('tr')).toHaveCount(rowsOf(f))
+      // nothing is cut off sideways, and the marks can be pressed
+      const over = await page.evaluate(() => Math.max(...['.dc-main', '.sp-card'].map((q) => document.querySelector(q)!.scrollWidth - document.querySelector(q)!.clientWidth)))
+      expect(over).toBeLessThanOrEqual(0)
+      await expect(page.getByTestId('sprint-knew')).toBeInViewport()
+      await shot(page, `7-${f.id}-${width}`)
+      await page.getByTestId('sprint-mixup').scrollIntoViewIfNeeded()
+      await expect(page.getByTestId('sprint-mixup')).toBeInViewport()
+    }
+  }
+  for (const f of FACTS) {
+    if (CARD_TOPIC[f.topic]) continue
+    await openFact(page, f.id)
+    await expect(page.getByTestId('sprint-fullcard'), f.id).toHaveCount(0)
+  }
+  clean()
+})
+
 test('the print view: every fact of the length, light, no buttons on paper', async ({ page }) => {
   const clean = watchErrors(page)
   await page.emulateMedia({ colorScheme: 'dark' })
-  await page.goto('/#course=dm&sprint=1&print=45')
-  await expect(page.getByTestId('sprint-print-fact')).toHaveCount(factsFor(FACTS, 45).length)
+  await page.goto('/#course=dm&sprint=1&print=60')
+  await expect(page.getByTestId('sprint-print-fact')).toHaveCount(factsFor(FACTS, 60).length)
   await expect(page.getByTestId('sprint-print')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await page.emulateMedia({ media: 'print', colorScheme: 'dark' })
   await expect(page.getByTestId('sprint-do-print')).toBeHidden()
