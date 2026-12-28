@@ -7435,7 +7435,7 @@
       "options": [
         {
           "text": "Accuracy is defined exclusively for continuous regression targets rather than binary class labels.",
-          "why": "Incorrect: Accuracy is a classification metric; regression uses metrics such as MAE, MSE, and R-squared."
+          "why": "Incorrect: Accuracy is a classification metric; regression uses metrics such as MAE (Mean Absolute Error), MSE (Mean Squared Error), and R-squared (coefficient of determination)."
         },
         {
           "text": "Accuracy only evaluates unsupervised clustering partitions and ignores known class labels.",
@@ -7443,7 +7443,7 @@
         },
         {
           "text": "A trivial model predicting every transaction as legitimate achieves 99.5% accuracy while catching zero fraud.",
-          "why": "Correct: on heavily imbalanced classes, raw Accuracy is dominated by the majority class, so metrics like Recall, Precision, F1, Balanced Accuracy, or AUC are needed.",
+          "why": "Correct: on heavily imbalanced classes, raw Accuracy is dominated by the majority class, so metrics like Recall, Precision, F1 (Precision and Recall in one number), Balanced Accuracy, or AUC (Area Under the ROC Curve) are needed.",
           "right": true
         },
         {
@@ -7493,7 +7493,7 @@
       "calc": false,
       "stem": "Different Machine Learning algorithm families—such as Decision Trees, Ensembles, Bayesian models, Instance-Based learners, and Neural Networks—require evaluation metrics matched to the task type rather than using Accuracy for regression.",
       "answer": true,
-      "why": "Algorithm families span classification, regression, clustering, and dimensionality reduction, and evaluation metrics must fit the task: classification uses metrics like Accuracy, F1, or AUC, whereas regression uses error or variance metrics such as MAE, MSE, or R-squared.",
+      "why": "Algorithm families span classification, regression, clustering, and dimensionality reduction, and evaluation metrics must fit the task: classification uses metrics like Accuracy, F1 (Precision and Recall in one number), or AUC (Area Under the ROC Curve), whereas regression uses error or variance metrics such as MAE (Mean Absolute Error), MSE (Mean Squared Error), or R-squared (coefficient of determination).",
       "source": "own",
       "sourceRef": "01_Introduction to Data Mining I_MGIDMI2526.pdf, pp. 22–24 (_digest/01-theory.md INTRO-03)"
     },
@@ -9081,24 +9081,24 @@
       "stem": "A data scientist builds one model to predict monthly apartment rent in euros and another to group neighborhoods without labels. Which metric pair fits these tasks?",
       "options": [
         {
-          "text": "MSE for apartment rent and Silhouette score for neighborhood clusters.",
+          "text": "MSE (Mean Squared Error) for apartment rent and Silhouette score for neighborhood clusters.",
           "why": "Correct: MSE evaluates continuous regression predictions, while Silhouette evaluates unsupervised clusters.",
           "right": true
         },
         {
-          "text": "Accuracy for apartment rent and F1 score for neighborhood clusters.",
+          "text": "Accuracy for apartment rent and F1 score (Precision and Recall in one number) for neighborhood clusters.",
           "why": "Accuracy and F1 are classification metrics, not regression or clustering metrics."
         },
         {
-          "text": "AUC for apartment rent and Entropy for neighborhood clusters.",
+          "text": "AUC (Area Under the ROC Curve) for apartment rent and Entropy for neighborhood clusters.",
           "why": "AUC and Entropy apply to classification rather than continuous regression or clustering."
         },
         {
-          "text": "Precision for apartment rent and R-squared for neighborhood cluster quality.",
+          "text": "Precision for apartment rent and R-squared (coefficient of determination) for neighborhood cluster quality.",
           "why": "Precision is for classification and R-squared is for regression, reversing the task types."
         }
       ],
-      "why": "Evaluation metrics must match the task: Regression uses MAE, MSE, or R-squared, whereas Clustering uses Silhouette or SSE.",
+      "why": "Evaluation metrics must match the task: Regression uses MAE (Mean Absolute Error), MSE, or R-squared, whereas Clustering uses Silhouette or SSE (Sum of Squared Errors).",
       "source": "own",
       "sourceRef": "card intro-03"
     },

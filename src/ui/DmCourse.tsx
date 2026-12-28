@@ -100,6 +100,27 @@ function Card({ card, bare = false, code = [], yourTurn = null }: { card: DmCard
         <span className="mk-muted">{LEVEL_NOTE[card.level]}</span>
       </div>
       <p className="dc-lead">{card.oneLine}</p>
+      {card.plain && (
+        <div className="dc-plain" data-testid="card-plain">
+          {card.plain.map((b, i) =>
+            typeof b === 'string' ? (
+              <p key={i}><Rich text={b} /></p>
+            ) : (
+              <table key={i} className="dc-table-plain">
+                <tbody>
+                  {b.rows.map((r, j) =>
+                    r.length === 1 ? (
+                      <tr key={j} className="dc-group"><th colSpan={2} scope="rowgroup">{r[0]}</th></tr>
+                    ) : (
+                      <tr key={j}>{r.map((c, k) => <td key={k}><Rich text={c} /></td>)}</tr>
+                    ),
+                  )}
+                </tbody>
+              </table>
+            ),
+          )}
+        </div>
+      )}
       {card.figure && <Figure key={card.figure.src} src={card.figure.src} alt={card.figure.caption} caption={card.figure.caption} note={card.figure.see} testid="card-figure" />}
       <h3 className="mk-h3">Formula or rule</h3>
       <pre className="dc-formula">{card.formula.join('\n')}</pre>
