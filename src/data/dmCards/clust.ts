@@ -200,6 +200,7 @@ export const CARDS: DmCard[] = [
       "Each point i gets a weight u_ic from 0 to 1 (∈ [0, 1], meaning 'in 0 to 1') for every cluster c, summing (∑) to 1.",
       "Like K-Means, it loops between updating centers and weights, so clusters stay round and depend on starting seeds.",
     ],
+    figure: { src: 'figures/dm/card-fuzzy.svg', caption: "One point between two clusters, hard and soft assignment.", see: "Fuzzy C-Means keeps the doubt as weights that sum to 1; K-Means has to choose one side." },
     formula: [
       "u_ic ∈ [0, 1] and ∑(c=1..C) u_ic = 1 for each point i (u_ic = weight of point i in cluster c).",
     ],
@@ -252,6 +253,7 @@ export const CARDS: DmCard[] = [
         ["full", "ovals of any size and tilt"],
       ] },
     ],
+    figure: { src: 'figures/dm/card-gmm-shapes.svg', caption: "The same 20 points fitted with three covariance types.", see: "only full tilts its oval with the cloud; spherical and diag cover much empty space." },
     formula: [
       "E-step: compute posterior cluster probabilities per point",
       "M-step: update mean μ and covariance matrix Σ (full, diagonal, or spherical)",

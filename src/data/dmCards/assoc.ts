@@ -94,6 +94,7 @@ export const CARDS: DmCard[] = [
       "Keep items in alphabetical order and join pairs in L_k that share their first k - 1 items (for pairs, the first item).",
       "Before reading database D, drop (prune) any candidate in C_(k+1) with a k-subset not in L_k (∉ means 'not in'), then scan D for minsup.",
     ],
+    figure: { src: 'figures/dm/card-apriori-join.svg', caption: "From L2 to C3: join the pairs that share a first item, then prune.", see: "half of the joined candidates are dropped before the database is scanned, because {C, D} is not in L2." },
     formula: [
       "L_k -> join (match first k - 1 items) + prune (drop if any k-subset ∉ L_k) -> C_(k+1) -> scan D (>= minsup) -> L_(k+1)",
     ],

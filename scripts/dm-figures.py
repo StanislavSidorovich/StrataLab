@@ -985,13 +985,111 @@ def fig_card_knn():
     return dict(nearest=near[:3], votes=votes)
 
 
+def fig_card_apriori_join():
+    l2 = ['AB', 'AC', 'AD', 'BC', 'BD']  # the card's own example
+    joined = [a + b[1] for i, a in enumerate(l2) for b in l2[i + 1:] if a[0] == b[0]]
+    missing = {c: [p for p in (c[0] + c[1], c[0] + c[2], c[1] + c[2]) if p not in l2] for c in joined}
+    kept = [c for c in joined if not missing[c]]
+    fig, ax = plt.subplots(figsize=(5.8, 2.9)); ax.axis('off')
+    box = lambda x, y, text, fc, ec, ls='-': ax.text(x, y, text, ha='center', va='center', fontsize=12, bbox=dict(boxstyle='round,pad=.38', fc=fc, ec=ec, ls=ls, lw=1.5))
+    for x, title in ((0, 'L2: frequent pairs'), (2.3, 'Join'), (4.6, 'Prune: C3')):
+        ax.text(x, 4.75, title, ha='center', fontweight='bold')
+    for i, c in enumerate(l2): box(0, 4 - i, '{' + ', '.join(c) + '}', '#cfe3f3', BLUE)
+    for i, c in enumerate(joined):
+        y = 3.6 - i * 1.07
+        box(2.3, y, '{' + ', '.join(c) + '}', '#cfe3f3', BLUE)
+        if missing[c]:
+            box(4.6, y, '{' + ', '.join(c) + '}', '#e5e7eb', GREY, '--')
+            ax.plot([4.14, 5.06], [y, y], color=RED, lw=2, zorder=5)
+            ax.text(4.6, y - .47, f'{{{", ".join(missing[c][0])}}} not in L2', ha='center', va='center', color=RED, fontsize=9.5)
+        else:
+            box(4.6, y, '{' + ', '.join(c) + '}', '#cbeadd', GREEN)
+    for x in (1.15, 3.45): ax.annotate('', xy=(x + .35, 2), xytext=(x - .35, 2), arrowprops=dict(arrowstyle='->', color=GREY, lw=2))
+    ax.set_xlim(-.9, 5.6); ax.set_ylim(-.4, 5.0)
+    fig.tight_layout(); save(fig, 'card-apriori-join')
+    check(joined == ['ABC', 'ABD', 'ACD', 'BCD'] and kept == ['ABC', 'ABD'] and missing['ACD'] == ['CD'] == missing['BCD'], (joined, missing))
+    return dict(joined=joined, kept=kept)
+
+
+def fig_card_fuzzy():
+    rng = np.random.default_rng(8)
+    C = np.array([(0.0, 0.0), (5.0, 0.0)])
+    p = np.array([5 / (1 + np.sqrt(7 / 3)), 0.0])  # where the fuzzy weights (m = 2) are 0.7 and 0.3
+    d = np.linalg.norm(C - p, axis=1); u = (1 / d ** 2) / (1 / d ** 2).sum()
+    clouds = [c + rng.normal(0, .8, (40, 2)) for c in C]
+    fig, axes = plt.subplots(1, 2, figsize=(5.8, 2.6), sharex=True, sharey=True)
+    for ax, title, label in zip(axes, ('K-Means: one cluster', 'Fuzzy C-Means: shares'), ('(1, 0)', f'({u[0]:.1f}, {u[1]:.1f})')):
+        for pts, colour, marker in zip(clouds, (BLUE, ORANGE), ('o', 's')):
+            ax.scatter(pts[:, 0], pts[:, 1], s=16, color=colour, marker=marker, alpha=.55)
+        for c, colour, name in zip(C, (BLUE, ORANGE), ('cluster 1', 'cluster 2')):
+            ax.scatter(*c, s=170, marker='X', color=colour, edgecolor='black', zorder=4)
+            ax.text(c[0], -2.45, name, ha='center', fontsize=10.5)
+        ax.scatter(*p, s=170, marker='*', color=GREEN, edgecolor='black', zorder=5)
+        ax.text(p[0], 2.1, label, ha='center', fontweight='bold', fontsize=12.5)
+        ax.annotate('', xy=(p[0], .25), xytext=(p[0], 1.75), arrowprops=dict(arrowstyle='->', color='black', lw=1.1))
+        bare(ax, title); ax.set_aspect('equal'); ax.set_xlim(-2.2, 7.2); ax.set_ylim(-2.8, 3.1)
+    fig.tight_layout(); save(fig, 'card-fuzzy')
+    check(np.allclose(u, (.7, .3)) and d[0] < d[1], (u, d))
+    return dict(weights=u.round(2).tolist())
+
+
+def fig_card_gmm_shapes():
+    rng = np.random.default_rng(9)
+    a = np.radians(66)
+    turn = np.array([(np.cos(a), -np.sin(a)), (np.sin(a), np.cos(a))])
+    X = (rng.normal(0, 1, (20, 2)) * (1.7, .45)) @ turn.T
+    X -= X.mean(0)
+    S = np.cov(X.T, bias=True)  # what each covariance type keeps of the same data
+    shapes = {'spherical': np.eye(2) * np.trace(S) / 2, 'diag': np.diag(np.diag(S)), 'full': S}
+    fig, axes = plt.subplots(1, 3, figsize=(5.8, 2.6), sharex=True, sharey=True)
+    t = np.linspace(0, 2 * np.pi, 120); circle = np.c_[np.cos(t), np.sin(t)]
+    area = {}
+    for ax, (name, cov) in zip(axes, shapes.items()):
+        val, vec = np.linalg.eigh(cov)
+        e = 2 * (circle * np.sqrt(val)) @ vec.T
+        ax.fill(e[:, 0], e[:, 1], color='#cfe3f3', zorder=1); ax.plot(e[:, 0], e[:, 1], color=BLUE, lw=1.8, zorder=2)
+        ax.scatter(X[:, 0], X[:, 1], s=20, color='#111827', zorder=3)
+        bare(ax, name); ax.set_aspect('equal'); ax.set_xlim(-3.4, 3.4); ax.set_ylim(-3.8, 3.8)
+        area[name] = float(np.sqrt(np.linalg.det(cov)))
+    fig.tight_layout(); save(fig, 'card-gmm-shapes')
+    check(S[1, 1] > 1.5 * S[0, 0] and S[0, 1] > 0 and area['full'] < .7 * area['diag'] <= .7 * area['spherical'], (S.round(2), area))
+    return {k: round(v, 2) for k, v in area.items()}
+
+
+def fig_card_tree_split():
+    yes = np.array([(.6, 1.0), (1.1, 2.6), (1.7, 1.7), (2.2, 3.3), (4.1, 3.0), (5.0, 1.2)])
+    no = np.array([(3.6, 1.4), (4.4, .7), (5.3, 2.4), (5.6, 3.4)])
+    cut = 3.0
+    def entropy(n_yes, n_no):
+        return float(-sum(q * np.log2(q) for q in (n_yes / (n_yes + n_no), n_no / (n_yes + n_no)) if q)) + 0.0
+    left = (int((yes[:, 0] < cut).sum()), int((no[:, 0] < cut).sum()))
+    right = (len(yes) - left[0], len(no) - left[1])
+    H = [entropy(len(yes), len(no)), entropy(*left), entropy(*right)]
+    gain = H[0] - (sum(left) * H[1] + sum(right) * H[2]) / 10
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(5.8, 2.9), gridspec_kw=dict(width_ratios=[1.15, 1]))
+    a1.axis('off'); a1.set_xlim(0, 4); a1.set_ylim(0, 3)
+    node = lambda x, y, counts, h: a1.text(x, y, f'{counts[0]} Yes, {counts[1]} No\nH = {abs(h):.3g}', ha='center', va='center', fontsize=10.5, bbox=dict(boxstyle='round,pad=.4', fc='#cfe3f3', ec=BLUE))
+    for x in (1.0, 3.0): a1.plot([2, x], [2.4, .7], color=GREY, lw=1.2, zorder=0)
+    node(2, 2.5, (len(yes), len(no)), H[0]); node(1.0, .6, left, H[1]); node(3.0, .6, right, H[2])
+    a1.text(1.3, 1.6, 'x < 3', ha='right', fontsize=10.5); a1.text(2.7, 1.6, 'x >= 3', ha='left', fontsize=10.5)
+    a2.axvspan(0, cut, color='#cbeadd'); a2.axvline(cut, color='black', lw=1.8)
+    a2.scatter(yes[:, 0], yes[:, 1], s=55, color=BLUE, label='Yes', zorder=3)
+    a2.scatter(no[:, 0], no[:, 1], s=55, color=ORANGE, marker='s', label='No', zorder=3)
+    a2.set_xlim(0, 6); a2.set_ylim(0, 4); a2.set_xticks([cut]); a2.set_yticks([]); a2.set_xlabel('x')
+    a2.legend(loc='lower center', bbox_to_anchor=(.5, 1.0), ncol=2, frameon=False, fontsize=10.5)
+    fig.tight_layout(); save(fig, 'card-tree-split')
+    check((left, right) == ((4, 0), (2, 4)) and [round(h, 3) for h in H] == [.971, 0, .918] and round(gain, 3) == .42, (left, right, H, gain))
+    return dict(entropy=[round(h, 3) for h in H], gain=round(gain, 3))
+
+
 FIGURES = [fig_knn_panels, fig_knn_curve, fig_som_umatrix_hits, fig_som_planes, fig_scatter_outlier, fig_corr_panels, fig_corr_leverage,
            fig_box_outliers, fig_corr_heatmap, fig_chart_choices, fig_pie_eight, fig_truncated_bars, fig_dendro_cut, fig_dendro_gap,
            fig_elbow_silhouette, fig_silhouette_split, fig_dbscan_types, fig_cluster_profile,
            fig_card_kmeans_steps, fig_card_dendro_cut, fig_card_linkage, fig_card_dbscan_types, fig_card_dbscan_eps, fig_card_elbow,
            fig_card_silhouette, fig_card_scaling, fig_card_box_fences, fig_card_mean_median, fig_card_corr_matrix, fig_card_pearson,
            fig_card_spearman, fig_card_lie_factor, fig_card_distance, fig_card_confusion, fig_card_basket, fig_card_apriori,
-           fig_card_rfm_grid, fig_card_som_update, fig_card_som_topology, fig_card_umatrix, fig_card_knn]
+           fig_card_rfm_grid, fig_card_som_update, fig_card_som_topology, fig_card_umatrix, fig_card_knn,
+           fig_card_apriori_join, fig_card_fuzzy, fig_card_gmm_shapes, fig_card_tree_split]
 
 if __name__ == '__main__':
     only = set(sys.argv[1:])

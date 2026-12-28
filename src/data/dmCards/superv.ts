@@ -23,6 +23,7 @@ export const CARDS: DmCard[] = [
       "A decision tree classifies by asking one threshold question at a time (such as Income < 2,000), cutting a 2D plot into straight, axis-aligned rectangles.",
       "To choose the best split, it measures Entropy H (how mixed a group is: 0 = one pure class, 1 = even 50/50 split of two classes) and picks the split with the largest Information Gain (drop in weighted entropy).",
     ],
+    figure: { src: 'figures/dm/card-tree-split.svg', caption: "A one-split tree on 10 records and the cut it makes in the plane.", see: "the left part holds one class only, so its entropy is 0; a split is a straight line parallel to an axis." },
     formula: [
       "Entropy: H = -∑ p_c log₂(p_c), where p_c is the share of class c in the node",
       "H_after = (N_1 / N) × H_1 + (N_2 / N) × H_2,   Information Gain = H_parent - H_after",
