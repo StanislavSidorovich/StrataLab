@@ -655,22 +655,73 @@ def som():
     r_b, r_n = q_b + q_a*1*(q_x - q_b), q_n + q_a*q_h*(q_x - q_n)
     assert abs(q_x - q_b) < abs(q_x - q_n) and (round(r_b, 2), round(r_n, 2)) == (7.6, 13.6)
 
-    page('som', 'Self-Organizing Maps', 6,
-         (["<b>A SOM (Self-Organizing Map) is a grid of units.</b> Each unit has a fixed place on the grid and a <i>prototype</i>, a point in the data that it stands for. Neighbours on the grid end up with similar prototypes, so you get groups <i>and</i> a map of how they relate.",
-           "<b>It learns in three moves, one case at a time.</b> Competition: the closest prototype wins (the <b>BMU</b>, Best Matching Unit). Cooperation: its grid neighbours share the win. Adaptation: they all move towards the case.",
-           "<b>Both the step and the reach shrink.</b> The learning rate α sets how far prototypes move, the radius σ how many neighbours move. First the map untangles (<i>ordering</i>), then it fine-tunes (<i>convergence</i>). There is no target.",
-           "<b>You read the trained map.</b> Check how well it fits, then look at its pictures. For segments, cluster the prototypes afterwards (for example with k-means)."], ''),
+    # one small figure beside each of the four ideas
+    o = [line(40 + 46*c, 18 + 34*r, 40 + 46*(c + 1), 18 + 34*r, 'link') for r in range(3) for c in range(2)]
+    o += [line(40 + 46*c, 18 + 34*r, 40 + 46*c, 18 + 34*(r + 1), 'link') for r in range(2) for c in range(3)]
+    for r, row in enumerate(((1, 2, 3), (2, 3, 4), (7, 8, 9))):
+        o += [rect(26 + 46*c, 6 + 34*r, 28, 24, 'node', 4) + T(40 + 46*c, 23 + 34*r, v, 'b') for c, v in enumerate(row)]
+    o += [T(172, 36, 'neighbours on the', '', 'start'), T(172, 56, 'grid hold similar', '', 'start'), T(172, 76, 'prototypes', '', 'start')]
+    i1 = mini('som-idea-grid', 104, 'A three by three grid of units; neighbouring units hold similar prototype values', ''.join(o))
+    o = (box_text(2, 4, 92, 46, 'Compete', 'BMU wins') + arrow(94, 27, 112, 27) + box_text(112, 4, 100, 46, 'Cooperate', 'neighbours') + arrow(212, 27, 228, 27)
+         + box_text(228, 4, 90, 46, 'Adapt', 'all move'))
+    i2 = mini('som-idea-moves', 54, 'Competition picks the winner, cooperation adds its grid neighbours, adaptation moves them all', o)
+    o = []
+    for x0, reach, a, b in ((4, 2, 'early: wide,', 'big steps'), (170, 1, 'late: narrow,', 'small steps')):
+        for r in range(3):
+            for c in range(5):
+                d = abs(c - 2) + abs(r - 1)
+                o.append(circ(x0 + 14 + 26*c, 12 + 24*r, 'gb' if d == 0 else 'ga' if d <= reach else 'node', 7))
+        o += [T(x0 + 66, 92, a, ''), T(x0 + 66, 110, b, '')]
+    o.append(T(4, 132, 'orange = BMU, blue = neighbours that move', 's', 'start'))
+    i3 = mini('som-idea-shrink', 138, 'Early on the neighbourhood is wide and the steps are big; later only the closest neighbours move, in small steps', ''.join(o))
+    o = (box_text(2, 4, 92, 46, 'Check', 'QE, TE') + arrow(94, 27, 112, 27) + box_text(112, 4, 100, 46, 'Look at', 'the maps') + arrow(212, 27, 228, 27)
+         + box_text(228, 4, 90, 46, 'Cluster', 'the units'))
+    i4 = mini('som-idea-read', 54, 'First check QE and TE, then look at the U-matrix and component planes, then cluster the units', o)
+
+    # distance on the map against distance in the data
+    o = [line(30 + 50*k, 20, 80 + 50*k, 20, 'link') for k in range(4)] + [circ(30 + 50*k, 20, 'gb' if k == 0 else 'ga' if k == 3 else 'node', 9) for k in range(5)]
+    o += [arrow(36, 40, 176, 40), T(106, 58, '3 grid steps apart', 'b'), T(30, 9, 'BMU', 't b')]
+    grid_d = pic('som-grid-distance', 64, 'Five units in a row: the winner and another unit are three grid steps apart', ''.join(o))
+    assert math.dist((1, 1), (4, 5)) == 5
+    fx, fy = lambda x: 30 + x*30, lambda y: 62 - y*9
+    o = [line(fx(1), fy(1), fx(4), fy(5), 'tree'), circ(fx(1), fy(1), 'ga', 8), circ(fx(4), fy(5), 'case', 8), T(fx(1) + 14, fy(1) + 5, 'prototype', 's', 'start'),
+         T(fx(4) + 14, fy(5) + 5, 'case', 's', 'start'), T(fx(2.5) + 14, fy(3) + 14, '5 apart', 'b', 'start')]
+    data_d = pic('som-data-distance', 70, 'A case and a prototype five apart in the data', ''.join(o))
+
+    # the reminder beside the task: the rule, the names, an example on a number line
+    old_b, old_n, ex_case, ex_a, ex_h = 2, 4, 10, .5, .5
+    new_b, new_n = old_b + ex_a*1*(ex_case - old_b), old_n + ex_a*ex_h*(ex_case - old_n)
+    assert (new_b, new_n) == (6, 5.5)
+    gx = lambda v: 14 + v*30
+    o = [line(gx(0), 70, gx(10.4), 70, 'axis')] + [line(gx(v), 66, gx(v), 74, 'axis') for v in range(11)]
+    o += [T(gx(v), 90, v, 't') for v in (0, 2, 4, 6, 8, 10)]
+    o += [circ(gx(old_b), 70, 'ga', 7), circ(gx(old_n), 70, 'ga', 7), circ(gx(ex_case), 70, 'case', 8), T(gx(ex_case), 56, 'case', 't b')]
+    o += [arrow(gx(old_b), 38, gx(new_b), 38), T(gx(old_b) - 6, 30, 'winner 2 \u2192 6', 'b', 'start'), arrow(gx(old_n), 58, gx(new_n), 58),
+          T(gx(old_n), 110, 'neighbour 4 \u2192 5.5', '', 'start'), circ(gx(new_b), 38, 'was', 6), circ(gx(new_n), 58, 'was', 5)]
+    numline = svg('som-remind', 118, 'A number line: the case is at 10; the winner moves from 2 to 6 and the neighbour from 4 to 5.5', ''.join(o), w=340)
+    som_reminder = card('one update', ['new = old + \u03b1 \u00d7 h \u00d7 (case \u2212 old)', '\u03b1 = learning rate; h = 1 for the winner, smaller for a neighbour.',
+                        'BMU: Best Matching Unit, the closest prototype.', 'QE, Quantisation Error: mean distance from case to BMU.',
+                        'TE, Topographic Error: share of cases whose two best units are not neighbours.'],
+                        f'case {ex_case}, \u03b1 = {ex_a:g}. Winner 2 (h = 1), neighbour 4 (h = {ex_h:g}).', numline)
+
+    page('som', 'Self-Organizing Maps', 7,
+         ([("<b>A SOM (Self-Organizing Map) is a grid of units.</b> Each unit has a fixed place on the grid and a <i>prototype</i>, a point in the data that it stands for. Neighbours on the grid end up with similar prototypes, so you get groups <i>and</i> a map of how they relate.", i1),
+           ("<b>It learns in three moves, one case at a time.</b> Competition: the closest prototype wins (the <b>BMU</b>, Best Matching Unit). Cooperation: its grid neighbours share the win. Adaptation: they all move towards the case.", i2),
+           ("<b>Both the step and the reach shrink.</b> The learning rate \u03b1 sets how far prototypes move, the radius \u03c3 how many neighbours move. First the map untangles (<i>ordering</i>), then it fine-tunes (<i>convergence</i>). There is no target.", i3),
+           ("<b>You read the trained map.</b> Check how well it fits, then look at its pictures. For segments, cluster the prototypes afterwards (for example with k-means).", i4)], ''),
          [('training', 'Training', 'One training step',
            '<p>New prototype = old + α × h × (case − old). <b>h</b> is 1 for the winner and smaller the farther a unit is <i>on the grid</i>. Here α = 0.5 and h = 1, 0.61, 0.14 (a Gaussian neighbourhood with σ = 1).</p>\n' + step),
           ('umatrix', 'U-matrix', 'The U-matrix', split(um, '<p class="note">Always check the legend: this course draws dark = far apart, other programs may do the opposite.</p>'))],
-         [('Grid distance', 'Between places on the map. It decides h: who else moves.', 'Data distance', 'Between a case and a prototype. It decides who wins.'),
+         [('Grid distance', 'Between places on the map. It decides h: who else moves.' + grid_d, 'Data distance', 'Between a case and a prototype. It decides who wins.' + data_d),
           ('QE', 'Quantisation Error: mean distance from a case to its BMU. How close the fit is. A bigger map lowers it.',
            'TE', 'Topographic Error: share of cases whose best and second-best units are not neighbours. How folded the map is.'),
           ('U-matrix', 'How far each unit is from its neighbours, all variables together. Shows borders.',
            'Component plane', 'The value of <b>one</b> variable across the map. Darker = higher.'),
           ('Online training', 'One case at a time, with a learning rate.', 'Batch training', 'All cases each round, weighted means. No learning rate; the order of cases does not matter.')],
-         f'New numbers. The winner has prototype <b>{q_b}</b>, its neighbour <b>{q_n}</b>, the case is <b>{q_x}</b>. α = <b>{q_a}</b>, h = 1 for the winner and <b>{q_h}</b> for the neighbour. Where do both prototypes move?',
-         f'Winner: 10 + 0.4 × 1 × (4 − 10) = 10 − 2.4 = <b>{r_b:g}</b>.<br>\nNeighbour: 16 + 0.4 × 0.5 × (4 − 16) = 16 − 2.4 = <b>{r_n:g}</b>.<br>\nThe neighbour was twice as far from the case, so it travels as far as the winner here, but only 20% of its own way (the winner 40%).',
+         parts(f'The case is <b>{q_x}</b>, \u03b1 = <b>{q_a}</b>. h = 1 for the winner and <b>{q_h}</b> for its neighbour.', [
+             f'The winner has prototype <b>{q_b}</b>. Where does it move?', f'The neighbour has prototype <b>{q_n}</b>. Where does it move?',
+             'For 5 of 100 cases the two best units are not neighbours. What is the TE?']),
+         parts('', [f'10 + 0.4 \u00d7 1 \u00d7 (4 \u2212 10) = <b>{r_b:g}</b>.', f'16 + 0.4 \u00d7 0.5 \u00d7 (4 \u2212 16) = <b>{r_n:g}</b>.', '5 / 100 = <b>5%</b>.']),
          [('Map size', 'Start with about 5 × √n units (n = number of cases).'),
           ('Lattice and shape', 'Rectangular (4 neighbours) or hexagonal (6, preferred); flat sheet, cylinder or toroid (a doughnut, no border).'),
           ('Initialisation', 'Random, or linear along the main directions of the data: ordered from the start and repeatable.'),
@@ -681,7 +732,8 @@ def som():
           ('Two effects', 'Sparse areas get more units than their share of data; units at the edge are pulled to the centre.'),
           ('Variants', 'k-means SOM (cluster the prototypes), GeoSOM (geography), growing hierarchical SOM, supervised SOM (with a target).')],
          [('som-01', 'What a SOM is'), ('som-02', 'Training and its two phases'), ('som-03', 'Lattice and initialisation'), ('som-04', 'Learning rate and neighbourhood'),
-          ('som-05', 'QE, TE and empty units'), ('som-06', 'U-matrix and other views'), ('som-07', 'SOM variants')])
+          ('som-05', 'QE, TE and empty units'), ('som-06', 'U-matrix and other views'), ('som-07', 'SOM variants')],
+         mix_intro='<p>Pairs that are easy to confuse, and what tells them apart.</p>', reminder=som_reminder)
 
 
 # ====================================================================== helpers for the pages below
@@ -1207,28 +1259,81 @@ def superv():
                    svg('superv-tree-legend', 76, 'Legend and abbreviations', legend, y=y + 68)),
                svg('superv-tree-2', y + 68 - 221, 'Then: odd connected shapes lead to spectral clustering, a known number of clusters to k-means, otherwise hierarchical Ward', mark(106, 231) + solid(106, 240, 106, 256) + second, y=221)))
 
-    page('superv', 'Choosing an algorithm', 5,
-         (["<b>Labels decide the kind of problem.</b> With a known target you predict it (<i>supervised</i>: classification for a category, regression for a number). Without one you look for groups or patterns (<i>unsupervised</i>).",
-           "<b>Choose a clustering method by what \"cluster\" must mean for your problem:</b> near a centre, a branch of a tree, a dense region, a distribution.",
-           "<b>Some methods can place new cases, some cannot.</b> <i>Inductive</i> ones give a model for new data; <i>transductive</i> ones only describe the data they saw.",
-           "<b>Cluster labels can teach a classifier.</b> Its accuracy says how well it copies the clusters, not whether the clusters are right."], ''),
+    # one small figure beside each of the four ideas
+    o = []
+    for y, title, a, b in ((2, 'labels known', 'predict', 'the label'), (52, 'no labels', 'find', 'groups')):
+        o += [box_text(2, y, 132, 42, title), arrow(134, y + 21, 168, y + 21), box_text(168, y, 150, 42, a, b)]
+    i1 = mini('superv-idea-labels', 98, 'With known labels you predict the label; without labels you look for groups', ''.join(o))
+    o = [star(40, 24, 'cena', 11, 4.8)] + [circ(40 + dx, 24 + dy, 'ga', 4) for dx, dy in ((-18, -8), (18, -10), (-14, 14), (16, 14))]
+    o += ['<path d="M100 40V30H116V40M108 30V16H128V40M118 16V8" class="tree"/>']
+    o += [circ(188 + dx, 24 + dy, 'gb', 4) for dx, dy in ((-10, -6), (-2, -10), (6, -6), (-6, 2), (4, 4), (-12, 8), (2, 12), (12, 6))]
+    o += ['<path d="M240 40Q258 40 266 22Q272 6 280 6Q288 6 294 22Q302 40 318 40" class="curve"/>']
+    o += [T(x, 62, a, 'b') + T(x, 80, b, '') for x, a, b in ((40, 'near a', 'centre'), (114, 'branch of', 'a tree'), (188, 'dense', 'region'), (278, 'a distri-', 'bution'))]
+    i2 = mini('superv-idea-kinds', 88, 'Four meanings of a cluster: near a centre, a branch of a tree, a dense region, a distribution', ''.join(o))
+    o = [T(4, 14, 'A new customer arrives:', 'b', 'start')]
+    for y, name, answer, cls in ((24, 'inductive', 'gets a group', 'whole'), (70, 'transductive', 'no rule: ?', 'gone')):
+        o += [T(4, y + 25, name, '', 'start'), arrow(104, y + 20, 140, y + 20), box_text(140, y, 172, 40, answer, cls=cls)]
+    i3 = mini('superv-idea-new', 114, 'A new customer: an inductive method gives a group at once, a transductive one has no rule for it', ''.join(o))
+    o = (box_text(2, 4, 90, 46, 'Cluster', 'labels') + arrow(92, 27, 108, 27) + box_text(108, 4, 96, 46, 'Train a', 'tree') + arrow(204, 27, 220, 27)
+         + box_text(220, 4, 98, 46, 'Copies', 'well?'))
+    i4 = mini('superv-idea-teach', 54, 'Cluster labels train a tree; its accuracy says how well it copies the clusters', o)
+
+    # core, border, noise and two new cases, on the New case tab
+    eps = 64
+    core, border, noise = (130, 98), (185, 98), (330, 150)
+    nbrs = ((105, 70), (100, 118), (150, 60))
+    x_new, y_new = (112, 140), (236, 74)
+    assert math.dist(core, border) <= eps and math.dist(core, x_new) <= eps and math.dist(core, y_new) > eps and math.dist(border, y_new) <= eps
+    assert math.dist(noise, core) > eps and math.dist(noise, border) > eps
+    def cross(x, y, h=7):
+        return f'<path d="M{x-h} {y-h}l{2*h} {2*h}M{x+h} {y-h}l{-2*h} {2*h}" class="p-noise"/>'
+    o = [circ(*core, 'r-core', eps)] + [circ(*q, 'p-core', 7) for q in (core, *nbrs)] + [circ(*border, 'p-border', 7), cross(*noise),
+         circ(*x_new, 'case', 8), circ(*y_new, 'case', 8), line(core[0], core[1], core[0] - eps, core[1], 'radius'), T(core[0] - eps/2 - 6, core[1] - 6, 'eps', 't b')]
+    o += [T(core[0], core[1] - 12, 'core', 't b'), T(border[0] + 12, border[1] + 18, 'border', 't b', 'start'), T(noise[0], noise[1] - 14, 'noise', 't b'),
+          T(x_new[0], 180, 'X joins', 't b'), T(y_new[0] + 14, y_new[1] + 4, 'Y: noise', 't b', 'start')]
+    o += [T(8, 196, 'X is inside the circle of the core point: it joins.', 's', 'start'), T(8, 216, 'Y is near the border point only: noise.', 's', 'start'),
+          circ(16, 236, 'case', 7), T(30, 241, 'a new case', 's', 'start')]
+    newfig = svg('superv-newcase', 250, 'A core point with a circle of radius eps; new case X inside the circle joins the cluster, new case Y near only a border point is noise', ''.join(o))
+
+    # where the labels of semi- and self-supervised come from
+    o = [circ(14 + 24*k, 14, 'ga' if k in (1, 6) else 'node', 8) for k in range(10)] + [T(4, 40, 'a few labelled (blue), many not', 's', 'start')]
+    semi = pic('superv-semi', 46, 'Ten cases, two with a label and eight without', ''.join(o))
+    o = [T(4, 20, 'The cat sat on the', '', 'start'), line(146, 22, 196, 22, 'tree'), T(4, 40, 'the hidden word is the label', 's', 'start')]
+    self_ = pic('superv-self', 46, 'A sentence with the last word hidden: the data give their own label', ''.join(o))
+
+    old_eps, ex_c, ex_far = 3, 2.5, 3.5
+    assert ex_c <= old_eps < ex_far
+
+    page('superv', 'Choosing an algorithm', 6,
+         ([("<b>Labels decide the kind of problem.</b> With a known target you predict it (<i>supervised</i>: classification for a category, regression for a number). Without one you look for groups or patterns (<i>unsupervised</i>).", i1),
+           ("<b>Choose a clustering method by what \"cluster\" must mean for your problem:</b> near a centre, a branch of a tree, a dense region, a distribution.", i2),
+           ("<b>Some methods can place new cases, some cannot.</b> <i>Inductive</i> ones give a model for new data; <i>transductive</i> ones only describe the data they saw.", i3),
+           ("<b>Cluster labels can teach a classifier.</b> Its accuracy says how well it copies the clusters, not whether the clusters are right.", i4)], ''),
          [('method', 'Which method', 'Which clustering algorithm?', '<p>One reasonable route through the course\'s comparison of algorithms; real problems can need more than one.</p>' + tree),
-          ('newcase', 'New case', 'A new case after DBSCAN', dl([
-              ('Core point rule', 'If the new case lies within eps (the DBSCAN radius) of a <b>core</b> point, it joins that cluster (the nearest core decides). Otherwise it is noise.'),
-              ('Train a classifier', 'Use the cluster labels as the target, for example a small decision tree; its yes/no questions also describe the clusters. Test it on cases kept aside.')]))],
-         [('Inductive', 'Works on new cases: k-means (nearest centroid), SOM (best matching unit), Gaussian mixture.',
-           'Transductive', 'Only the given data: DBSCAN, HDBSCAN, hierarchical, spectral.'),
-          ('Semi-supervised', 'A few human labels plus many unlabelled cases.', 'Self-supervised', 'No human labels: the data make their own, such as guessing a hidden word.'),
+          ('newcase', 'New case', 'A new case after DBSCAN', split(dl([
+              ('Three kinds of point', '<b>Core:</b> at least minPts points within eps (the DBSCAN radius). <b>Border:</b> fewer, but within eps of a core point. <b>Noise:</b> neither.'),
+              ('Core point rule', 'If the new case lies within eps of a <b>core</b> point, it joins that cluster (the nearest core decides). Otherwise it is noise.'),
+              ('Train a classifier', 'Use the cluster labels as the target, for example a small decision tree; its yes/no questions also describe the clusters. Test it on cases kept aside.')]), newfig))],
+         [('Inductive', 'Learns a rule or model, so a customer who arrives next month gets a group at once: k-means (nearest centroid), SOM (best matching unit), Gaussian mixture.',
+           'Transductive', 'Only labels the customers it was given: DBSCAN, HDBSCAN, hierarchical, spectral. A new one needs an extra rule, or a new run.'),
+          ('Semi-supervised', 'A few human labels plus many unlabelled cases.' + semi, 'Self-supervised', 'No human labels: the data make their own, such as guessing a hidden word.' + self_),
           ('Clustering', 'Groups without known answers.', 'Classification', 'Learns known classes, then predicts them.')],
-         'DBSCAN with <b>eps = 2</b>. A new customer is <b>1.4</b> away from a border point of cluster A and <b>2.3</b> away from the nearest core point of any cluster. Which cluster?',
-         'None: it is <b>noise</b>. No core point is within eps (2.3 &gt; 2), and a border point does not pass on its cluster.',
+         parts('DBSCAN with <b>eps = 2</b>.', [
+             'A new customer is <b>1.4</b> from a border point of cluster A and <b>2.3</b> from the nearest core point of any cluster. Which cluster?',
+             'Another is <b>1.5</b> from a core point of cluster B and <b>1.0</b> from a border point of cluster A. Which cluster?',
+             'Is DBSCAN inductive or transductive?']),
+         parts('', ['None: it is <b>noise</b>. No core point is within eps (2.3 &gt; 2).', '<b>B</b>: a core point is within eps. A border point does not pass on its cluster.',
+                    '<b>Transductive</b>: it has no model for new cases, only the rule above.']),
          [('Label propagation', 'Labels spread along a graph of similar cases: each takes the average of its neighbours; the known labels are reset each round.'),
           ('Self-training', 'A model adds its most confident predictions as new labels; early mistakes reinforce themselves (confirmation bias).'),
           ('When unlabelled data help', 'When cases in the same cluster tend to share a class.'),
           ('SOM + clustering', 'Cluster the prototypes of a map; a new case goes to its BMU (Best Matching Unit), then to that segment.'),
           ('kNN (k-Nearest Neighbours)', 'The answer comes from the k most similar cases; scale the variables first.')],
          [('eval-10', 'Choosing measures and algorithms'), ('sup-01', 'Supervised or not'), ('sup-02', 'Cluster, then predict'), ('sup-04', 'Placing new points'),
-          ('sup-05', 'Semi-supervised learning'), ('sup-06', 'Self-supervised learning'), ('sup-03', 'k-nearest neighbours')])
+          ('sup-05', 'Semi-supervised learning'), ('sup-06', 'Self-supervised learning'), ('sup-03', 'k-nearest neighbours')],
+         mix_intro='<p>Pairs that are easy to confuse, and what tells them apart.</p>',
+         reminder=card('a new case after DBSCAN', ['Within eps of a core point: join that cluster (the nearest core).', 'Otherwise: noise. Border points do not pass on a cluster.'],
+                       f'eps = {old_eps}. A new case {ex_c} from a core point of C joins C. A case whose nearest core point is {ex_far} away is noise.'))
 
 
 if __name__ == '__main__':

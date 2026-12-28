@@ -831,8 +831,8 @@
  {
   "id": "som",
   "title": "Self-Organizing Maps",
-  "minutes": 6,
-  "ideas": "<ol class=\"ideas\"><li><b>A SOM (Self-Organizing Map) is a grid of units.</b> Each unit has a fixed place on the grid and a <i>prototype</i>, a point in the data that it stands for. Neighbours on the grid end up with similar prototypes, so you get groups <i>and</i> a map of how they relate.</li><li><b>It learns in three moves, one case at a time.</b> Competition: the closest prototype wins (the <b>BMU</b>, Best Matching Unit). Cooperation: its grid neighbours share the win. Adaptation: they all move towards the case.</li><li><b>Both the step and the reach shrink.</b> The learning rate α sets how far prototypes move, the radius σ how many neighbours move. First the map untangles (<i>ordering</i>), then it fine-tunes (<i>convergence</i>). There is no target.</li><li><b>You read the trained map.</b> Check how well it fits, then look at its pictures. For segments, cluster the prototypes afterwards (for example with k-means).</li></ol>",
+  "minutes": 7,
+  "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>A SOM (Self-Organizing Map) is a grid of units.</b> Each unit has a fixed place on the grid and a <i>prototype</i>, a point in the data that it stands for. Neighbours on the grid end up with similar prototypes, so you get groups <i>and</i> a map of how they relate.</div><!--fig:som-idea-grid-mini--></div></li><li><div class=\"th-idea\"><div><b>It learns in three moves, one case at a time.</b> Competition: the closest prototype wins (the <b>BMU</b>, Best Matching Unit). Cooperation: its grid neighbours share the win. Adaptation: they all move towards the case.</div><!--fig:som-idea-moves-mini--></div></li><li><div class=\"th-idea\"><div><b>Both the step and the reach shrink.</b> The learning rate α sets how far prototypes move, the radius σ how many neighbours move. First the map untangles (<i>ordering</i>), then it fine-tunes (<i>convergence</i>). There is no target.</div><!--fig:som-idea-shrink-mini--></div></li><li><div class=\"th-idea\"><div><b>You read the trained map.</b> Check how well it fits, then look at its pictures. For segments, cluster the prototypes afterwards (for example with k-means).</div><!--fig:som-idea-read-mini--></div></li></ol>",
   "topics": [
    {
     "id": "training",
@@ -850,9 +850,9 @@
   "mix": [
    {
     "a": "Grid distance",
-    "x": "Between places on the map. It decides h: who else moves.",
+    "x": "Between places on the map. It decides h: who else moves.<!--fig:som-grid-distance-pic-->",
     "b": "Data distance",
-    "y": "Between a case and a prototype. It decides who wins."
+    "y": "Between a case and a prototype. It decides who wins.<!--fig:som-data-distance-pic-->"
    },
    {
     "a": "QE",
@@ -873,8 +873,8 @@
     "y": "All cases each round, weighted means. No learning rate; the order of cases does not matter."
    }
   ],
-  "question": "New numbers. The winner has prototype <b>10</b>, its neighbour <b>16</b>, the case is <b>4</b>. α = <b>0.4</b>, h = 1 for the winner and <b>0.5</b> for the neighbour. Where do both prototypes move?",
-  "answer": "Winner: 10 + 0.4 × 1 × (4 − 10) = 10 − 2.4 = <b>7.6</b>.<br>\nNeighbour: 16 + 0.4 × 0.5 × (4 − 16) = 16 − 2.4 = <b>13.6</b>.<br>\nThe neighbour was twice as far from the case, so it travels as far as the winner here, but only 20% of its own way (the winner 40%).",
+  "question": "<p>The case is <b>4</b>, α = <b>0.4</b>. h = 1 for the winner and <b>0.5</b> for its neighbour.</p><ol class=\"th-parts\"><li>The winner has prototype <b>10</b>. Where does it move?</li><li>The neighbour has prototype <b>16</b>. Where does it move?</li><li>For 5 of 100 cases the two best units are not neighbours. What is the TE?</li></ol>",
+  "answer": "<ol class=\"th-parts\"><li>10 + 0.4 × 1 × (4 − 10) = <b>7.6</b>.</li><li>16 + 0.4 × 0.5 × (4 − 16) = <b>13.6</b>.</li><li>5 / 100 = <b>5%</b>.</li></ol>",
   "also": [
    {
     "term": "Map size",
@@ -942,13 +942,15 @@
     "topic": "som-07",
     "name": "SOM variants"
    }
-  ]
+  ],
+  "mixIntro": "<p>Pairs that are easy to confuse, and what tells them apart.</p>",
+  "reminder": "<h3>Reminder: one update</h3><p>new = old + α × h × (case − old)<br>α = learning rate; h = 1 for the winner, smaller for a neighbour.<br>BMU: Best Matching Unit, the closest prototype.<br>QE, Quantisation Error: mean distance from case to BMU.<br>TE, Topographic Error: share of cases whose two best units are not neighbours.</p><p><b>Example:</b> case 10, α = 0.5. Winner 2 (h = 1), neighbour 4 (h = 0.5).</p><!--fig:som-remind-->"
  },
  {
   "id": "superv",
   "title": "Choosing an algorithm",
-  "minutes": 5,
-  "ideas": "<ol class=\"ideas\"><li><b>Labels decide the kind of problem.</b> With a known target you predict it (<i>supervised</i>: classification for a category, regression for a number). Without one you look for groups or patterns (<i>unsupervised</i>).</li><li><b>Choose a clustering method by what \"cluster\" must mean for your problem:</b> near a centre, a branch of a tree, a dense region, a distribution.</li><li><b>Some methods can place new cases, some cannot.</b> <i>Inductive</i> ones give a model for new data; <i>transductive</i> ones only describe the data they saw.</li><li><b>Cluster labels can teach a classifier.</b> Its accuracy says how well it copies the clusters, not whether the clusters are right.</li></ol>",
+  "minutes": 6,
+  "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>Labels decide the kind of problem.</b> With a known target you predict it (<i>supervised</i>: classification for a category, regression for a number). Without one you look for groups or patterns (<i>unsupervised</i>).</div><!--fig:superv-idea-labels-mini--></div></li><li><div class=\"th-idea\"><div><b>Choose a clustering method by what \"cluster\" must mean for your problem:</b> near a centre, a branch of a tree, a dense region, a distribution.</div><!--fig:superv-idea-kinds-mini--></div></li><li><div class=\"th-idea\"><div><b>Some methods can place new cases, some cannot.</b> <i>Inductive</i> ones give a model for new data; <i>transductive</i> ones only describe the data they saw.</div><!--fig:superv-idea-new-mini--></div></li><li><div class=\"th-idea\"><div><b>Cluster labels can teach a classifier.</b> Its accuracy says how well it copies the clusters, not whether the clusters are right.</div><!--fig:superv-idea-teach-mini--></div></li></ol>",
   "topics": [
    {
     "id": "method",
@@ -960,21 +962,21 @@
     "id": "newcase",
     "label": "New case",
     "title": "A new case after DBSCAN",
-    "html": "<dl class=\"\"><div><dt>Core point rule</dt><dd>If the new case lies within eps (the DBSCAN radius) of a <b>core</b> point, it joins that cluster (the nearest core decides). Otherwise it is noise.</dd></div><div><dt>Train a classifier</dt><dd>Use the cluster labels as the target, for example a small decision tree; its yes/no questions also describe the clusters. Test it on cases kept aside.</dd></div></dl>"
+    "html": "<div class=\"th-split\"><dl class=\"\"><div><dt>Three kinds of point</dt><dd><b>Core:</b> at least minPts points within eps (the DBSCAN radius). <b>Border:</b> fewer, but within eps of a core point. <b>Noise:</b> neither.</dd></div><div><dt>Core point rule</dt><dd>If the new case lies within eps of a <b>core</b> point, it joins that cluster (the nearest core decides). Otherwise it is noise.</dd></div><div><dt>Train a classifier</dt><dd>Use the cluster labels as the target, for example a small decision tree; its yes/no questions also describe the clusters. Test it on cases kept aside.</dd></div></dl><!--fig:superv-newcase--></div>"
    }
   ],
   "mix": [
    {
     "a": "Inductive",
-    "x": "Works on new cases: k-means (nearest centroid), SOM (best matching unit), Gaussian mixture.",
+    "x": "Learns a rule or model, so a customer who arrives next month gets a group at once: k-means (nearest centroid), SOM (best matching unit), Gaussian mixture.",
     "b": "Transductive",
-    "y": "Only the given data: DBSCAN, HDBSCAN, hierarchical, spectral."
+    "y": "Only labels the customers it was given: DBSCAN, HDBSCAN, hierarchical, spectral. A new one needs an extra rule, or a new run."
    },
    {
     "a": "Semi-supervised",
-    "x": "A few human labels plus many unlabelled cases.",
+    "x": "A few human labels plus many unlabelled cases.<!--fig:superv-semi-pic-->",
     "b": "Self-supervised",
-    "y": "No human labels: the data make their own, such as guessing a hidden word."
+    "y": "No human labels: the data make their own, such as guessing a hidden word.<!--fig:superv-self-pic-->"
    },
    {
     "a": "Clustering",
@@ -983,8 +985,8 @@
     "y": "Learns known classes, then predicts them."
    }
   ],
-  "question": "DBSCAN with <b>eps = 2</b>. A new customer is <b>1.4</b> away from a border point of cluster A and <b>2.3</b> away from the nearest core point of any cluster. Which cluster?",
-  "answer": "None: it is <b>noise</b>. No core point is within eps (2.3 &gt; 2), and a border point does not pass on its cluster.",
+  "question": "<p>DBSCAN with <b>eps = 2</b>.</p><ol class=\"th-parts\"><li>A new customer is <b>1.4</b> from a border point of cluster A and <b>2.3</b> from the nearest core point of any cluster. Which cluster?</li><li>Another is <b>1.5</b> from a core point of cluster B and <b>1.0</b> from a border point of cluster A. Which cluster?</li><li>Is DBSCAN inductive or transductive?</li></ol>",
+  "answer": "<ol class=\"th-parts\"><li>None: it is <b>noise</b>. No core point is within eps (2.3 &gt; 2).</li><li><b>B</b>: a core point is within eps. A border point does not pass on its cluster.</li><li><b>Transductive</b>: it has no model for new cases, only the rule above.</li></ol>",
   "also": [
    {
     "term": "Label propagation",
@@ -1036,6 +1038,8 @@
     "topic": "sup-03",
     "name": "k-nearest neighbours"
    }
-  ]
+  ],
+  "mixIntro": "<p>Pairs that are easy to confuse, and what tells them apart.</p>",
+  "reminder": "<h3>Reminder: a new case after DBSCAN</h3><p>Within eps of a core point: join that cluster (the nearest core).<br>Otherwise: noise. Border points do not pass on a cluster.</p><p><b>Example:</b> eps = 3. A new case 2.5 from a core point of C joins C. A case whose nearest core point is 3.5 away is noise.</p>"
  }
 ]
