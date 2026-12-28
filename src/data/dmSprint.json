@@ -144,7 +144,7 @@
       "topic": "assoc-06",
       "title": "The Apriori property",
       "fact": "If an itemset is frequent, all its subsets are frequent. So if an itemset is not frequent, everything that contains it is not frequent either and is never counted.",
-      "mixUp": "It works upwards only. If {A, B} is rare, {A, B, C} is rare too, but {A} and {B} may still be frequent.",
+      "mixUp": "Rarity passes only upwards, to larger sets. If {A, B} is rare, {A, B, C} is rare too, but {A} and {B} may still be frequent.",
       "check": "{Tea, Honey} is not frequent. What do you know about {Tea, Honey, Lemon} and about {Tea}?",
       "answer": "{Tea, Honey, Lemon} is not frequent for sure. About {Tea} you know nothing."
     },
@@ -192,6 +192,18 @@
           "R 5, F 1: help them start"
         ],
         [
+          "Promising",
+          "R 4, F 1: show more of your products, free samples"
+        ],
+        [
+          "Need attention",
+          "R 3, F 3: personal recommendations, limited offers"
+        ],
+        [
+          "About to sleep",
+          "R 3, F 1-2: reconnect, offer a discount"
+        ],
+        [
           "At risk",
           "R 1-2, F 3-4: personal message to come back"
         ],
@@ -201,10 +213,10 @@
         ],
         [
           "Hibernating",
-          "R 1-2, F 1-2: one last cheap offer"
+          "R 1-2, F 1-2: one last promotion"
         ]
       ],
-      "mixUp": "\"At risk\" and \"Can't lose them\" both have low recency. The second group bought most often (F = 5), so contact them personally.",
+      "mixUp": "\"At risk\" and \"Can't lose them\" both have a low R score: a long time without buying. The second group bought most often (F = 5), so contact them personally. New Customers and Promising both have F = 1, but New Customers have R = 5 and Promising R = 4.",
       "check": "A customer has R = 1 and F = 5. Which segment, and what do you do?",
       "answer": "Can't lose them. Contact the person directly, find out what went wrong and win them back."
     },
@@ -276,7 +288,7 @@
           "neither: it belongs to no cluster"
         ]
       ],
-      "mixUp": "A border point does not extend a cluster. A point whose only neighbours are border points is noise.",
+      "mixUp": "A border point does not extend a cluster. A point with fewer than minPts points within eps and no core point among them is noise, even if a border point is next to it.",
       "check": "minPts = 4. Point P has 3 points in its radius, itself included, and one of them is a core point. What is P?",
       "answer": "A border point: 3 is less than 4, but a core point is within eps."
     },
@@ -305,10 +317,10 @@
       "tier": 1,
       "topic": "som-01",
       "title": "SOM: how it learns",
-      "fact": "A SOM (Self-Organizing Map) is a grid of units, each with a prototype. For each case find the BMU (Best Matching Unit), the nearest prototype. Then pull the BMU and its grid neighbours towards the case.",
+      "fact": "A SOM (Self-Organizing Map) is a grid of units, each with a prototype. For each case find the BMU (Best Matching Unit), the nearest prototype. Then pull the BMU and its grid neighbours towards the case. New prototype = old + learning rate x h x (case - old), where h is the neighbourhood value, 1 for the BMU.",
       "mixUp": "Neighbours are neighbours on the grid, not in the data. There is no target and no output layer.",
-      "check": "A prototype is 2, the case is 6, the learning rate is 0.5. New value of the BMU? And of a neighbour with weight 0.5?",
-      "answer": "BMU: 2 + 0.5 x 4 = 4. Neighbour: 2 + 0.5 x 0.5 x 4 = 3."
+      "check": "The BMU and a grid neighbour both have prototype 2. The case is 6, the learning rate is 0.5, h is 1 for the BMU and 0.5 for the neighbour. New values?",
+      "answer": "BMU: 2 + 0.5 x 1 x 4 = 4. Neighbour: 2 + 0.5 x 0.5 x 4 = 3."
     },
     {
       "id": "sprint-20",
@@ -431,7 +443,7 @@
       "tier": 2,
       "topic": "eval-08",
       "title": "Adjusted Rand Index",
-      "fact": "ARI (Adjusted Rand Index) compares two partitions, for example clusters with known classes. 1 = identical, about 0 = chance, below 0 = worse than chance. It is an external measure.",
+      "fact": "ARI (Adjusted Rand Index) compares two partitions, for example clusters with known classes. 1 = identical, about 0 = chance, below 0 = worse than chance. It is an external measure. It counts pairs of cases: ARI = (index - expected) / (maximum - expected).",
       "mixUp": "Cluster names do not matter: if clusters 1 and 2 swap names, ARI stays 1.",
       "check": "ARI needs pairs: index = 20, expected = 8, maximum = 23. What is ARI?",
       "answer": "(20 - 8) / (23 - 8) = 12 / 15 = 0.8."
@@ -481,7 +493,7 @@
       "tier": 3,
       "topic": "prep-11",
       "title": "Turning categories into numbers",
-      "fact": "Nominal categories become 0/1 flags, one per value. Ordered categories can become 1, 2, 3. For clustering usually keep all k flags; for linear regression drop one (k - 1).",
+      "fact": "Nominal categories become 0/1 flags. The usual rule is k - 1 flags for k values (the omitted value is the reference), as in linear regression; for clustering usually keep all k. Ordered categories can become 1, 2, 3.",
       "mixUp": "Numbers 1, 2, 3 for colours invent an order that does not exist.",
       "check": "A column has 4 cities. How many flags for clustering, and how many for linear regression?",
       "answer": "4 for clustering, 3 for linear regression."
@@ -511,9 +523,9 @@
       "tier": 3,
       "topic": "clust-08",
       "title": "Fuzzy c-means",
-      "fact": "Every point belongs to all clusters with weights that sum to 1. The fuzzifier m is above 1, usually 2; closer to 1 means sharper clusters.",
-      "mixUp": "A far outlier still gets weights that sum to 1, so it pulls all the centres.",
-      "check": "Two clusters, m = 2, distances to the centres are 1 and 3. What is the weight for the first cluster?",
+      "fact": "Every point belongs to all clusters with memberships that sum to 1. The fuzzifier m is above 1, usually 2; closer to 1 means sharper clusters. With two clusters and m = 2 the membership in cluster 1 is d2² / (d1² + d2²), where d1 and d2 are the distances to the two centres.",
+      "mixUp": "A far outlier still gets memberships that sum to 1, so it pulls all the centres.",
+      "check": "Two clusters, m = 2, distances to the centres are 1 and 3. What is the membership in the first cluster?",
       "answer": "3² / (1² + 3²) = 9 / 10 = 0.9."
     },
     {
@@ -551,10 +563,50 @@
       "tier": 3,
       "topic": "sup-02",
       "title": "A new case after clustering",
-      "fact": "Inductive methods place a new case at once: k-means, GMM (Gaussian Mixture Model), fuzzy c-means, SOM (Self-Organizing Map). Transductive ones label only the cases they were fitted on: DBSCAN, HDBSCAN, hierarchical, spectral.",
+      "fact": "Inductive methods place a new case at once: k-means, GMM (Gaussian Mixture Model), fuzzy c-means, SOM (Self-Organizing Map). Transductive ones have no predict step: DBSCAN, HDBSCAN, hierarchical, spectral. For a new case use an extra rule (DBSCAN: core points) or train a classifier on the cluster labels.",
       "mixUp": "With DBSCAN a new point joins a cluster only if a core point is within eps. Border points do not count.",
       "check": "eps = 1. A new point is 0.4 from a border point and 1.3 from the nearest core point. Which label?",
       "answer": "Noise: no core point within 1."
+    },
+    {
+      "id": "sprint-41",
+      "tier": 2,
+      "topic": "assoc-08",
+      "title": "A credible rule",
+      "fact": "A credible rule has good confidence, high support and a lift above 1. High confidence with low support needs caution.",
+      "mixUp": "One good number is not enough. Check all three.",
+      "check": "A rule has confidence 90%, support 30% and lift 0.95. Is it credible?",
+      "answer": "No. Lift is below 1, so the left side makes the right side slightly less likely."
+    },
+    {
+      "id": "sprint-43",
+      "tier": 2,
+      "topic": "clust-09",
+      "title": "Planning a segmentation",
+      "fact": "Three steps: prepare, cluster, evaluate and deploy. Skewed spending: log, then z-scores, and treat very large customers separately. Soft memberships: Gaussian mixture or fuzzy c-means, with k-means as a baseline. Then check BIC (Bayesian Information Criterion), silhouette, stability and the profiles with the business.",
+      "mixUp": "DBSCAN and hierarchical clustering give no soft memberships and have no predict step.",
+      "check": "Marketing wants a degree of membership and must place new customers every month. Which algorithm fits?",
+      "answer": "A Gaussian mixture: it gives probabilities and predicts them for new customers."
+    },
+    {
+      "id": "sprint-44",
+      "tier": 3,
+      "topic": "vis-08",
+      "title": "Two correlated predictors",
+      "fact": "Correlation above about 0.8 is high. Two highly correlated predictors carry nearly the same information: keep one. Keep the one less correlated with the other predictors, or ranked higher by another feature selection method.",
+      "mixUp": "A high correlation with the target is good (relevance). A high correlation between predictors is redundancy.",
+      "check": "A and B have correlation 0.92. A is strongly correlated with other predictors, B is not. Which one do you keep?",
+      "answer": "B."
+    },
+    {
+      "id": "sprint-45",
+      "tier": 3,
+      "topic": "prep-07",
+      "title": "Outliers and clusters",
+      "fact": "A few extreme cases can change the clusters: with k = 3 two real groups merge and the outliers take one cluster. Options: remove only a small share (about 3%), clip, impute a wrong value or transform.",
+      "mixUp": "A small group of extreme customers may be a real segment. That is a business decision, not only a statistical one.",
+      "check": "You see 3 customer groups and 4 very rich customers. K-means with k = 3 merges two of the groups. What can you try?",
+      "answer": "Try k = 4, or treat the 4 cases separately, then check with the business whether they are errors or a segment."
     }
   ]
 }
