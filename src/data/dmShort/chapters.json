@@ -261,14 +261,14 @@
  {
   "id": "prep",
   "title": "Data preprocessing",
-  "minutes": 6,
-  "ideas": "<ol class=\"ideas\"><li><b>Preprocessing turns raw data into what an algorithm can use.</b> Garbage in, garbage out; it is the largest share of the work (about 60% on the slides' older chart, 39-45% in newer surveys).</li><li><b>Cleaning covers three problems:</b> missing values, wrong or inconsistent values, and outliers. Find them first, then decide; dropping rows is not automatically right.</li><li><b>Scale before you measure distances.</b> Otherwise the variable with the biggest numbers decides.</li><li><b>Then reshape:</b> transform skewed values, build new features, encode categories, group values. (Removing rows and columns: see Data reduction.)</li></ol>",
+  "minutes": 7,
+  "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>Preprocessing turns raw data into what an algorithm can use.</b> Garbage in, garbage out; it is the largest share of the work (about 60% on the slides' older chart, 39-45% in newer surveys).</div><!--fig:prep-idea-raw-mini--></div></li><li><div class=\"th-idea\"><div><b>Cleaning covers three problems:</b> missing values, wrong or inconsistent values, and outliers. Find them first, then decide; dropping rows is not automatically right.</div><!--fig:prep-idea-clean-mini--></div></li><li><div class=\"th-idea\"><div><b>Scale before you measure distances.</b> Otherwise the variable with the biggest numbers decides.</div><!--fig:prep-idea-scale-mini--></div></li><li><div class=\"th-idea\"><div><b>Then reshape:</b> transform skewed values, build new features, encode categories, group values. (Removing rows and columns: see Data reduction.)</div><!--fig:prep-idea-shape-mini--></div></li></ol>",
   "topics": [
    {
     "id": "scaling",
     "label": "Scaling",
     "title": "Scaling, and what an outlier does",
-    "html": "<p>Linear scaling changes the units, <b>not the shape</b>: a skewed variable stays skewed. SD = standard deviation, here dividing by n − 1; Q1 = 20 and Q3 = 40 by linear interpolation.</p>\n<div class=\"th-grid th-two\"><!--fig:prep-scale-raw--><!--fig:prep-scale-minmax--><!--fig:prep-scale-minmax-clean--><!--fig:prep-scale-zscore--><!--fig:prep-scale-robust--><!--fig:prep-scale-legend--></div>"
+    "html": "<p>Min-max to [0, 1]: <b>(x − min) / (max − min)</b>. To another range [a, b], such as [1, 5]: <b>a + that × (b − a)</b>. Z-score: (x − mean) / SD (standard deviation, here dividing by n − 1). Robust: (x − median) / (Q3 − Q1), with Q1 = 20 and Q3 = 40. All are linear: they change the units, <b>not the shape</b>.</p>\n<div class=\"th-grid th-two\"><!--fig:prep-scale-raw--><!--fig:prep-scale-minmax--><!--fig:prep-scale-minmax-clean--><!--fig:prep-scale-zscore--><!--fig:prep-scale-robust--><!--fig:prep-scale-legend--></div>"
    },
    {
     "id": "missing",
@@ -279,10 +279,10 @@
   ],
   "mix": [
    {
-    "a": "MAR",
-    "x": "Missing At Random: other columns predict the gap (men skip a question more often).",
-    "b": "MNAR",
-    "y": "Missing Not At Random: the hidden value itself causes the gap (high incomes not told). <b>MCAR</b>, completely at random: nothing predicts it."
+    "a": "MCAR",
+    "x": "Missing Completely At Random: nothing predicts the gap.",
+    "b": "MAR / MNAR",
+    "y": "<b>MAR</b>, Missing At Random: <i>other columns</i> predict the gap. <b>MNAR</b>, Not At Random: <i>the hidden value itself</i> causes it."
    },
    {
     "a": "Min-max",
@@ -292,19 +292,19 @@
    },
    {
     "a": "k − 1 flags",
-    "x": "One 0/1 column per category except one, the reference.",
+    "x": "A flag is a 0/1 column. One per category except one, the reference (for regression).",
     "b": "k flags",
-    "y": "One per category: clustering usually keeps all."
+    "y": "One per category: clustering usually keeps all of them."
    },
    {
     "a": "Equal width",
-    "x": "Bins (groups of numbers) cover equal ranges.",
+    "x": "Bins (groups of neighbouring numbers) cover equal ranges.<!--fig:prep-bins-width-pic-->",
     "b": "Equal frequency",
-    "y": "Bins hold equal numbers of rows (n / k). K-means can also set bins."
+    "y": "Bins hold equal numbers of rows. (K-means can also set bins.)<!--fig:prep-bins-freq-pic-->"
    }
   ],
-  "question": "New numbers: a price column has minimum <b>50</b> and maximum <b>200</b>. Scale the price <b>80</b> to [0, 1], then to [1, 5].",
-  "answer": "[0, 1]: (80 − 50) / (200 − 50) = <b>0.2</b>.<br>\n[1, 5]: new min + 0.2 × (new max − new min) = 1 + 0.2 × 4 = <b>1.8</b>.",
+  "question": "<p>A price column has minimum <b>50</b> and maximum <b>200</b>.</p><ol class=\"th-parts\"><li>Scale the price <b>80</b> to [0, 1].</li><li>Scale the same price to [1, 5].</li><li>In a survey, high earners leave the income field empty. MCAR, MAR or MNAR?</li></ol>",
+  "answer": "<ol class=\"th-parts\"><li>(80 − 50) / (200 − 50) = <b>0.2</b>.</li><li>new min + 0.2 × (new max − new min) = 1 + 0.2 × 4 = <b>1.8</b>.</li><li><b>MNAR</b>: the hidden value itself causes the gap.</li></ol>",
   "also": [
    {
     "term": "Disguised missing",
@@ -396,7 +396,9 @@
     "topic": "prep-01",
     "name": "Data types"
    }
-  ]
+  ],
+  "mixIntro": "<p>Pairs that are easy to confuse. First, three reasons for a gap: what does it depend on?</p><div class=\"th-grid th-three\"><!--fig:prep-gap-mcar-pic--><!--fig:prep-gap-mar-pic--><!--fig:prep-gap-mnar-pic--></div>",
+  "reminder": "<h3>Reminder: scaling and gaps</h3><p>Min-max: v' = (v − min) / (max − min)<br>To [a, b]: a + v' × (b − a)<br>MCAR: chance. MAR: another column. MNAR: the value itself.</p><p><b>Example:</b> min 10, max 30, value 25: v' = 15 / 20 = 0.75. To [1, 5]: 1 + 0.75 × 4 = 4.</p>"
  },
  {
   "id": "reduct",

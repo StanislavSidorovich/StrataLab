@@ -70,6 +70,9 @@
 .th-strip .pair-a { border: 2.5px solid #2a78d6; }
 .th-strip .pair-b { border: 2.5px dashed #c95418; }
 .th-mix td .th-fig { max-width: 260px; margin: 4px 0 0; }
+/* compact figures of the ideas, the pictures above the mix-ups */
+.th-idea > .th-fig[data-figure$='-mini'] { flex-basis: 360px; max-width: 360px; }
+.th-mixintro .th-fig { max-width: 290px; margin: 0; }
 /* the four measurement scales, each a step further than the one above */
 .th-text ol.th-noir { list-style: none; margin: 0 0 8px; padding: 0; max-width: 900px; }
 .th-noir li { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; padding: 6px 12px; border: 1.5px solid var(--line); border-radius: 8px; }

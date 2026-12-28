@@ -543,6 +543,27 @@ def mark(x, y):
 def lines_at(x, y, rows, anchor='start', step=19):
     return ''.join(T(x, y + step*i, s, c, anchor) for i, (s, c) in enumerate(rows))
 
+def mini(name, h, label, body):
+    """A compact figure for an idea: 320 units wide with large type, so it stays readable on a phone."""
+    return svg(f'{name}-mini', h, label, body, w=320)
+
+
+def pic(name, h, label, body, w=260):
+    """A small picture in a cell of the mix-ups table or above it."""
+    return svg(f'{name}-pic', h, label, body, w=w)
+
+
+def card(title, rows, example, figure=''):
+    """The reminder beside a task: the rule and an example with numbers of its own."""
+    return f'<h3>Reminder: {title}</h3><p>{"<br>".join(rows)}</p><p><b>Example:</b> {example}</p>' + figure
+
+
+def box_text(x, y, w, h, *rows, cls='node'):
+    """A box with centred lines of normal size."""
+    top = y + h/2 - (len(rows) - 1)*9 + 5
+    return rect(x, y, w, h, cls) + ''.join(T(x + w/2, top + 18*i, r, 'b' if i == 0 else '') for i, r in enumerate(rows))
+
+
 # ====================================================================== Introduction and CRISP-DM
 def intro():
     W, H = 104, 42
@@ -803,26 +824,75 @@ def prep():
     a, b, x = 50, 200, 80
     m = (x - a)/(b - a)
     assert (m, 1 + m*4) == (.2, 1.8)
+    e_lo, e_hi, e_v = 10, 30, 25
+    e_m = (e_v - e_lo)/(e_hi - e_lo)
+    assert (e_m, 1 + e_m*4) == (.75, 4)
 
-    page('prep', 'Data preprocessing', 6,
-         (["<b>Preprocessing turns raw data into what an algorithm can use.</b> Garbage in, garbage out; it is the largest share of the work (about 60% on the slides' older chart, 39-45% in newer surveys).",
-           "<b>Cleaning covers three problems:</b> missing values, wrong or inconsistent values, and outliers. Find them first, then decide; dropping rows is not automatically right.",
-           "<b>Scale before you measure distances.</b> Otherwise the variable with the biggest numbers decides.",
-           "<b>Then reshape:</b> transform skewed values, build new features, encode categories, group values. (Removing rows and columns: see Data reduction.)"], ''),
-         [('scaling', 'Scaling', 'Scaling, and what an outlier does', '<p>Linear scaling changes the units, <b>not the shape</b>: a skewed variable stays skewed. SD = standard deviation, here dividing by n − 1; Q1 = 20 and Q3 = 40 by linear interpolation.</p>\n' + scale),
+    # one small figure beside each of the four ideas
+    i1 = mini('prep-idea-raw', 54, 'Raw data with gaps and errors is prepared into a clean table, which the algorithm uses',
+              box_text(2, 4, 96, 46, 'Raw data', 'gaps, errors') + arrow(98, 27, 118, 27) + box_text(118, 4, 96, 46, 'Prepared', 'clean table')
+              + arrow(214, 27, 234, 27) + box_text(234, 4, 84, 46, 'Model'))
+    o = []
+    for k, (name, what) in enumerate((('Missing', 'age: ?'), ('Inconsistent', 'US and USA'), ('Outlier', '10, 20, 30, 900'))):
+        y = 2 + 34*k
+        o.append(T(4, y + 20, name, 'b', 'start') + box_text(132, y, 180, 28, what))
+    i2 = mini('prep-idea-clean', 104, 'Three problems: a missing value, two spellings of one country, one value far from the rest', ''.join(o))
+    ages, incomes, r_age, r_inc = (25, 60), (30000, 30500), 50, 50000
+    d_age, d_inc = ages[1] - ages[0], incomes[1] - incomes[0]
+    assert (d_age, d_inc, d_age/r_age, d_inc/r_inc) == (35, 500, .7, .01)
+    o = [T(4, 16, 'How far apart are two customers?', 'b', 'start')]
+    for k, (title, rows) in enumerate((('raw', (('age: 35', d_age/500), ('income: 500', 1))), ('scaled', (('age: 0.70', .7), ('income: 0.01', .01))))):
+        y = 26 + 50*k
+        o.append(T(4, y + 25, title, 'b', 'start'))
+        for j, (label, share) in enumerate(rows):
+            o.append(T(160, y + 14 + 20*j, label, '', 'end') + rect(168, y + 3 + 20*j, max(3, 140*share), 13, 'proto' if j == 0 else 'case', 2))
+    i3 = mini('prep-idea-scale', 122, 'Raw: the income difference of 500 dwarfs the age difference of 35. Scaled to 0 to 1: age 0.70, income 0.01', ''.join(o))
+    o = [T(4, 16, 'Skewed values: take the logarithm', 'b', 'start'), T(4, 40, '1, 10, 100, 1000', '', 'start'), arrow(130, 35, 172, 35), T(180, 40, '0, 1, 2, 3', '', 'start'),
+         T(4, 70, 'Encode a category as 0/1 flags', 'b', 'start'), T(4, 94, 'colour: red', '', 'start'), arrow(100, 89, 142, 89), box_text(150, 76, 164, 28, 'red 1, blue 0')]
+    i4 = mini('prep-idea-shape', 108, 'A logarithm turns 1, 10, 100, 1000 into 0, 1, 2, 3; the category red becomes the flags red 1, blue 0', ''.join(o))
+
+    # what a gap can depend on
+    schemes = []
+    for name, cause, eg in (('MCAR', ('nothing', 'pure chance'), 'a lab tube is dropped'),
+                            ('MAR', ('age', 'another column'), 'the young skip it'),
+                            ('MNAR', ('income', 'itself'), 'high earners skip it')):
+        body = (T(4, 16, f'{name}: it depends on', 'h', 'start') + box_text(4, 24, 112, 48, *cause, cls='whole') + arrow(116, 48, 148, 48)
+                + box_text(148, 24, 108, 48, 'gap in', 'income') + T(4, 92, f'e.g. {eg}', 's', 'start'))
+        schemes.append(pic(f'prep-gap-{name.lower()}', 100, f'{name}: the gap in income depends on {cause[0]}, {cause[1]}. Example: {eg}', body))
+
+    # bins: the same values cut two ways
+    vals = [1, 2, 3, 4, 10, 21]
+    cut_w, cut_f = (1 + 21)/2, 3.5
+    assert [v < cut_w for v in vals] == [True]*5 + [False] and sum(v < cut_f for v in vals) == 3
+    def bins(name, cut, left, right):
+        fx = lambda v: 10 + (v - 1)*12
+        o = [line(6, 14, 254, 14, 'axis')] + [circ(fx(v), 14, 'ga' if v < cut else 'gb', 5) for v in vals]
+        o += [line(fx(cut), 0, fx(cut), 26, 'cut'), T(6, 40, left, 's', 'start'), T(254, 40, right, 's', 'end')]
+        return pic(f'prep-bins-{name}', 44, f'Values 1, 2, 3, 4, 10, 21 cut at {cut:g}: {left}, {right}', ''.join(o))
+    eq_w = bins('width', cut_w, '5 values', '1 value')
+    eq_f = bins('freq', cut_f, '3 values', '3 values')
+
+    page('prep', 'Data preprocessing', 7,
+         ([("<b>Preprocessing turns raw data into what an algorithm can use.</b> Garbage in, garbage out; it is the largest share of the work (about 60% on the slides' older chart, 39-45% in newer surveys).", i1),
+           ("<b>Cleaning covers three problems:</b> missing values, wrong or inconsistent values, and outliers. Find them first, then decide; dropping rows is not automatically right.", i2),
+           ("<b>Scale before you measure distances.</b> Otherwise the variable with the biggest numbers decides.", i3),
+           ("<b>Then reshape:</b> transform skewed values, build new features, encode categories, group values. (Removing rows and columns: see Data reduction.)", i4)], ''),
+         [('scaling', 'Scaling', 'Scaling, and what an outlier does',
+           '<p>Min-max to [0, 1]: <b>(x − min) / (max − min)</b>. To another range [a, b], such as [1, 5]: <b>a + that × (b − a)</b>. Z-score: (x − mean) / SD (standard deviation, here dividing by n − 1). Robust: (x − median) / (Q3 − Q1), with Q1 = 20 and Q3 = 40. All are linear: they change the units, <b>not the shape</b>.</p>\n' + scale),
           ('missing', 'Missing values', 'Missing values: what you can do', dl([
               ('Delete the rows', 'Simple, but biased if the gaps are not random, and you lose the other columns.'),
               ('Fill with a constant', '0 or "Missing". A 0 then looks like a real zero.'),
               ('Fill with mean, median or mode', 'Mean or median for numbers, mode (most frequent) for categories. Can create nonsense: "Divorced" at age 12.'),
               ('Fill with a random value', 'Drawn from the column\'s own values: keeps the variability.'),
               ('Predict it', 'A model, for example KNN (K-Nearest Neighbours): copy or average from the k most similar rows. Scale first.')], 'th-cols'))],
-         [('MAR', 'Missing At Random: other columns predict the gap (men skip a question more often).',
-           'MNAR', 'Missing Not At Random: the hidden value itself causes the gap (high incomes not told). <b>MCAR</b>, completely at random: nothing predicts it.'),
+         [('MCAR', 'Missing Completely At Random: nothing predicts the gap.',
+           'MAR / MNAR', '<b>MAR</b>, Missing At Random: <i>other columns</i> predict the gap. <b>MNAR</b>, Not At Random: <i>the hidden value itself</i> causes it.'),
           ('Min-max', 'Fixed range, usually 0 to 1. Very sensitive to outliers.', 'Z-score', 'Mean 0, standard deviation 1. No fixed range.'),
-          ('k − 1 flags', 'One 0/1 column per category except one, the reference.', 'k flags', 'One per category: clustering usually keeps all.'),
-          ('Equal width', 'Bins (groups of numbers) cover equal ranges.', 'Equal frequency', 'Bins hold equal numbers of rows (n / k). K-means can also set bins.')],
-         'New numbers: a price column has minimum <b>50</b> and maximum <b>200</b>. Scale the price <b>80</b> to [0, 1], then to [1, 5].',
-         '[0, 1]: (80 − 50) / (200 − 50) = <b>0.2</b>.<br>\n[1, 5]: new min + 0.2 × (new max − new min) = 1 + 0.2 × 4 = <b>1.8</b>.',
+          ('k − 1 flags', 'A flag is a 0/1 column. One per category except one, the reference (for regression).', 'k flags', 'One per category: clustering usually keeps all of them.'),
+          ('Equal width', 'Bins (groups of neighbouring numbers) cover equal ranges.' + eq_w, 'Equal frequency', 'Bins hold equal numbers of rows. (K-means can also set bins.)' + eq_f)],
+         parts('A price column has minimum <b>50</b> and maximum <b>200</b>.', [
+             'Scale the price <b>80</b> to [0, 1].', 'Scale the same price to [1, 5].', 'In a survey, high earners leave the income field empty. MCAR, MAR or MNAR?']),
+         parts('', ['(80 − 50) / (200 − 50) = <b>0.2</b>.', 'new min + 0.2 × (new max − new min) = 1 + 0.2 × 4 = <b>1.8</b>.', '<b>MNAR</b>: the hidden value itself causes the gap.']),
          [('Disguised missing', '0, −1, 99999 or "N/A" hide gaps. Add a flag column (1 = was missing) before filling.'),
           ('Incoherencies', 'Check that values fit together and use one label: USA and US.'),
           ('Outliers', 'Not always errors. Remove only a few (about 3% at most), clip to percentiles such as 1st and 99th, give a new value, or transform.'),
@@ -833,7 +903,11 @@ def prep():
           ('Reclassification', 'Merge many categories into a few.')],
          [('prep-02', 'Why preprocess'), ('prep-03', 'Auditing data'), ('prep-04', 'MCAR, MAR, MNAR'), ('prep-05', 'Imputation'), ('prep-06', 'Incoherencies'),
           ('prep-07', 'Outliers'), ('prep-15', 'Multivariate outliers'), ('prep-08', 'Scaling'), ('prep-09', 'Power transforms'), ('prep-10', 'Feature engineering'),
-          ('prep-11', 'Encoding'), ('prep-12', 'Binning'), ('prep-13', 'Reclassification'), ('prep-01', 'Data types')])
+          ('prep-11', 'Encoding'), ('prep-12', 'Binning'), ('prep-13', 'Reclassification'), ('prep-01', 'Data types')],
+         mix_intro='<p>Pairs that are easy to confuse. First, three reasons for a gap: what does it depend on?</p>' + box('th-grid th-three', *schemes),
+         reminder=card('scaling and gaps', ['Min-max: v\' = (v − min) / (max − min)', 'To [a, b]: a + v\' × (b − a)',
+                       'MCAR: chance. MAR: another column. MNAR: the value itself.'],
+                       f'min {e_lo}, max {e_hi}, value {e_v}: v\' = {e_v - e_lo} / {e_hi - e_lo} = {e_m:g}. To [1, 5]: 1 + {e_m:g} × 4 = {1 + e_m*4:g}.'))
 
 
 # ====================================================================== Data reduction
