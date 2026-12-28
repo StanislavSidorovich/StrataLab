@@ -669,7 +669,7 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
 /** "Focus on step 5" (under "Aa"): while the code is what the screen is about, the page around it is a shade darker. A wide
  *  window only: a phone has no margins. */
 function useFocusOnCode(grid: React.RefObject<HTMLElement | null>) {
-  const on = useStageLook((s) => s.focus)
+  const on = useStageLook((s) => s.shade)
   useEffect(() => {
     const page = grid.current?.closest<HTMLElement>('.tp-root')
     if (!page || !on) return
@@ -687,7 +687,11 @@ function useFocusOnCode(grid: React.RefObject<HTMLElement | null>) {
     look()
     page.addEventListener('scroll', look, { passive: true })
     window.addEventListener('resize', look)
+    // a fold, another level or the words of a Check move the code without a scroll
+    const grown = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(look)
+    if (grid.current) grown?.observe(grid.current)
     return () => {
+      grown?.disconnect()
       page.removeEventListener('scroll', look)
       window.removeEventListener('resize', look)
       page.removeAttribute('data-focus5')
@@ -720,10 +724,14 @@ function Quiz({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const patch = useProject((s) => s.patch)
   const quiz = lesson.quiz
   if (!quiz?.length) return null
+  const answered = quiz.filter((_, i) => (kept?.[i] ?? -1) >= 0).length
   return (
     <section className="mk-card" data-testid="project-quiz" data-stage={4}>
-      <h3 className="mk-h3">Quick questions</h3>
-      <Questions name={step.id} quiz={quiz} picked={kept} onPick={(q) => patch(step.id, { quiz: q })} />
+      {/* folded: with the theory and the questions both open the stage is two screens high */}
+      <details className="tp-quizfold">
+        <summary><h3 className="mk-h3">Quick questions</h3> <span className="mk-muted">{quiz.length}, {answered ? `${answered} answered` : 'open to answer'}</span></summary>
+        <Questions name={step.id} quiz={quiz} picked={kept} onPick={(q) => patch(step.id, { quiz: q })} />
+      </details>
     </section>
   )
 }
@@ -775,7 +783,8 @@ function Tables({ step, shown, wide, rows }: { step: ProjectStep; /** the rows a
       </details>
     </>
   )
-  if (!rows) return <>{list}{wide && <TableLinks names={step.tables} />}{more}</>
+  // without rows of the day the diagram of links stands beside the descriptions, where the window has room
+  if (!rows) return <>{wide ? <div className="tp-placelinks">{list}<TableLinks names={step.tables} /></div> : list}{more}</>
   // one box whatever the width: the list of tables stays where it is, and the columns are only a matter of CSS
   return (
     <div className="tp-place2box">

@@ -1,5 +1,6 @@
 // The look of the stages of a trigger project, chosen under "Aa": the colour of the stage heads and of Check, how strong the
-// band behind a head is, and "Focus on step 5" (the page around the code gets a shade darker). Kept in this browser. Pure.
+// band behind a head is, and "Focus on step 5" (the page around the code gets a shade darker, on unless switched off). Kept in
+// this browser. Pure.
 
 export const STAGE_COLORS = [
   { id: 'slate', name: 'Blue slate', hex: '#3f5b8c' },
@@ -16,10 +17,11 @@ export type StageStrength = (typeof STAGE_STRENGTHS)[number]
 export interface StageLook {
   color: StageColor
   strength: StageStrength
-  focus: boolean
+  /** "Focus on step 5" */
+  shade: boolean
 }
 
-export const DEFAULT_STAGE_LOOK: StageLook = { color: 'slate', strength: 14, focus: false }
+export const DEFAULT_STAGE_LOOK: StageLook = { color: 'slate', strength: 14, shade: true }
 
 export function parseStageLook(text: string | null): StageLook {
   let v: Partial<Record<keyof StageLook, unknown>> = {}
@@ -31,7 +33,8 @@ export function parseStageLook(text: string | null): StageLook {
   return {
     color: STAGE_COLORS.some((c) => c.id === v.color) ? (v.color as StageColor) : DEFAULT_STAGE_LOOK.color,
     strength: (STAGE_STRENGTHS as readonly unknown[]).includes(v.strength) ? (v.strength as StageStrength) : DEFAULT_STAGE_LOOK.strength,
-    focus: v.focus === true,
+    // not the old `focus`: it was off by default and was written along with any choice of colour, so it says nothing
+    shade: v.shade !== false,
   }
 }
 

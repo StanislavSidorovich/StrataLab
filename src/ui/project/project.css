@@ -403,6 +403,15 @@
 .tp-grid .tp-fold-body > .mk-card { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
 .tp-grid .tp-fold-body > * + .mk-card { padding-top: 12px; border-top: 1px solid var(--line); }
 .tp-continue { display: flex; justify-content: flex-end; }
+.tp-quizfold > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-height: 28px; cursor: pointer; }
+.tp-quizfold > summary::before { content: '▸'; color: var(--muted); }
+.tp-quizfold[open] > summary::before { content: '▾'; }
+.tp-quizfold > summary h3 { margin: 0; }
+.tp-quizfold[open] > summary { margin-bottom: 8px; }
+/* stage 2 without rows of the day: the links beside the descriptions */
+.tp-placelinks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 20px; align-items: start; }
+.tp-placelinks > * { min-width: 0; }
+@container (min-width: 1000px) { .tp-placelinks:has(> .tp-links) { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); } }
 .tp-stage6:not(:has(> [data-testid='check-waiting'])) > .tp-band { flex-basis: 100%; }
 .tp-band { display: flex; align-items: center; min-height: 44px; margin: 0 0 8px; padding: 5px 10px; border-radius: 8px; background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); font-size: 13.5px; }
 /* stage 5: the row of levels is its head, so the code loses no height */
@@ -591,6 +600,14 @@
 .tp-sit th { font-size: 11.5px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
 .tp-sit th:first-child { width: 22%; }
 .tp-sit th:last-child { width: 9.5rem; }
+/* a wide window: the results wrap less, and on a 1920 screen Run stands beside the name, so a row is one line high where it can be */
+@container (min-width: 64rem) {
+  .tp-sit th:last-child { width: 13rem; }
+}
+@container (min-width: 80rem) {
+  .tp-sit th:last-child { width: 14rem; }
+  .tp-root .tp-sit .tp-sit-run { display: inline; margin-left: 10px; }
+}
 .tp-sit tbody { scroll-margin-top: 120px; }
 .tp-sit tbody > tr:not(.tp-sit-wide) { cursor: pointer; }
 .tp-sit tbody:hover > tr:not(.tp-sit-wide) { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
@@ -894,9 +911,11 @@
 
 /* "Focus on step 5": the page around the cards a shade darker while the code is on screen */
 .tp-root { transition: background-color 250ms; }
-.tp-root[data-focus5] { background-color: color-mix(in srgb, var(--bg) 90%, #000); }
+.tp-root[data-focus5] { background-color: color-mix(in srgb, var(--bg) 91%, #000); }
+/* the dark theme is near black already: the same small step would not be seen */
+.dark .tp-root[data-focus5] { background-color: color-mix(in srgb, var(--bg) 62%, #000); }
 @media (prefers-reduced-motion: reduce) { .tp-root { transition: none; } }
-@media (max-width: 1000px) { .tp-root[data-focus5] { background-color: var(--bg); } }
+@media (max-width: 1000px) { :is(.tp-root, .dark .tp-root)[data-focus5] { background-color: var(--bg); } }
 
 /* ---- stage 7 in one line: the count, the button, the choice about comments; the rest under it ---- */
 .tp-export-line { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }

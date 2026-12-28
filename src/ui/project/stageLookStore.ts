@@ -15,9 +15,9 @@ export const useStageLook = create<StageLook & { set: (part: Partial<StageLook>)
   ...load(),
   set: (part) => {
     set(part)
-    const { color, strength, focus } = get()
+    const { color, strength, shade } = get()
     try {
-      localStorage.setItem(KEY, JSON.stringify({ color, strength, focus }))
+      localStorage.setItem(KEY, JSON.stringify({ color, strength, shade }))
     } catch {
       /* not kept */
     }

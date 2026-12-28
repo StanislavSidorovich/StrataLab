@@ -33,8 +33,10 @@ describe('the look of the stages', () => {
     expect(parseStageLook(null)).toEqual(DEFAULT_STAGE_LOOK)
     expect(parseStageLook('{nonsense')).toEqual(DEFAULT_STAGE_LOOK)
     expect(parseStageLook('null')).toEqual(DEFAULT_STAGE_LOOK)
-    expect(parseStageLook('{"color":"sea","strength":22,"focus":true}')).toEqual({ color: 'sea', strength: 22, focus: true })
-    expect(parseStageLook('{"color":"pink","strength":50,"focus":"yes"}')).toEqual(DEFAULT_STAGE_LOOK)
+    expect(parseStageLook('{"color":"sea","strength":22,"shade":false}')).toEqual({ color: 'sea', strength: 22, shade: false })
+    // the shade is on unless switched off; the choice kept before it was on by default is not read
+    expect(parseStageLook('{"color":"sea","focus":false}').shade).toBe(true)
+    expect(parseStageLook('{"color":"pink","strength":50,"shade":"yes"}')).toEqual(DEFAULT_STAGE_LOOK)
   })
   it('text reads at 4.5:1 or more on every colour and strength, light and dark', () => {
     // the text and panel of both themes (src/index.css)

@@ -397,6 +397,7 @@ test('a project of the user\'s own: refused file, open, solve, reload, close, op
   await expect(page).toHaveURL(/#project=file&step=loan-1$/)
   await expect(page.getByTestId('project-page').getByRole('heading', { level: 1 })).toContainText('Bike Stand')
   await expect(page.getByTestId('project-theory')).toContainText('holds the new rows')
+  await page.getByTestId('project-quiz').locator('summary').click()
   await page.getByTestId('project-quiz').getByRole('radio').first().check()
   await expect(page.getByTestId('project-quiz')).toContainText('Right.')
 
