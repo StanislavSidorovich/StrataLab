@@ -61,7 +61,7 @@ test('DBMS exam page: download link points under the site, the expected line and
   const res = await page.request.get(href!)
   expect(res.ok()).toBe(true)
   expect(await res.text()).toContain('RESULT: PASS')
-  await expect(page.getByTestId('verify-pass')).toContainText('RESULT: PASS 127 / FAIL 0 / SKIP 24')
+  await expect(page.getByTestId('verify-pass')).toContainText('RESULT: PASS 137 / FAIL 0 / SKIP 21')
   await expect(dialog(page)).toContainText('STOPPED:')
   await expect(page.getByTestId('verify-plain-url')).toHaveValue(href!)
   await expect(page.getByTestId('verify-teachers')).toHaveAttribute('href', /\/for-teachers\/#verify-dbms$/)

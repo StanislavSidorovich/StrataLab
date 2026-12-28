@@ -364,11 +364,11 @@
     <h2><span class="num">5c</span>Verify the DBMS bank yourself</h2>
     <p>The DBMS answers are T-SQL, so the honest check is to run them on a real SQL Server. One script does that on your own server and reports PASS or FAIL for every question. It reads nothing of yours.</p>
     <div class="stats" aria-label="What was checked">
-      <div class="stat ok"><b>127 / 127</b><span>SQL answers pass on SQL Server (of 151 questions in the DBMS banks)</span></div>
+      <div class="stat ok"><b>137 / 137</b><span>SQL answers pass on SQL Server (of 158 questions in the DBMS banks)</span></div>
       <div class="stat"><b>24</b><span>skipped: no SQL to run (an essay, a model to draw, a definition), each with its reason</span></div>
       <div class="stat"><b>~1 min</b><span>to run, one click</span></div>
     </div>
-    <p><b>How to run it.</b> Download <code>dbms-check.sql</code>, open it in SQL Server Management Studio (SSMS), connect to SQL Server 2019 or newer and press <i>F5</i>. In the Messages tab the last line reads <code>RESULT: PASS 127 / FAIL 0 / SKIP 24</code>.</p>
+    <p><b>How to run it.</b> Download <code>dbms-check.sql</code>, open it in SQL Server Management Studio (SSMS), connect to SQL Server 2019 or newer and press <i>F5</i>. In the Messages tab the last line reads <code>RESULT: PASS 137 / FAIL 0 / SKIP 21</code>.</p>
     <p><b>What it touches.</b> It creates its own scratch database <code>dbms_check</code>, works only inside it and drops it at the end. It needs the right to create a database. On an older server, or without that right, it stops at the start and changes nothing. The same steps are inside the app: the <i>Verify the answer key</i> button on the exam page and on the mock exam start screen opens them with the download.</p>
     <div class="try-push">
       <div class="try-row">

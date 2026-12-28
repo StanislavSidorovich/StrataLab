@@ -34,7 +34,7 @@ export function MockStart({ course, bank, onPreset, onExam }: { course: string; 
   // DBMS: the same real-format card, and a card for the three open questions alone (src/core/dbmsExamFormat.ts)
   const openOnly = bank.exams.find((e) => e.id === DBMS_OPEN_ONLY_EXAM)
   const sizeOf = (e: BankExam) => drawPaper(bank, e, e.seeds?.[0] ?? 1).items.length
-  // DBMS Exam format: 2, 3 or 4 open questions (the professor has not fixed the number)
+  // DBMS Exam format: 1, 2 or 3 open questions (the number is not fixed)
   const openN = parseOpenCount(choice.open)
   const formatExam = real && course === 'dbms' ? withOpenCount(bank, real, openN, real.seeds?.[0] ?? 1) : null
   const formatShort = real && course === 'dbms' ? openShort(bank, real, openN, real.seeds?.[0] ?? 1) : 0
@@ -68,7 +68,7 @@ export function MockStart({ course, bank, onPreset, onExam }: { course: string; 
     quick: 'Basic and Core questions, no timer.',
     standard: `Mixed levels, ${choice.timer ? 'about 1.5 minutes a question' : 'no timer'}.`,
     exam: real && course === 'dbms'
-      ? `The real exam: 10 pick-one and ${openN} open questions, ${DBMS_FORMAT_MINUTES} minutes. You grade the open answers yourself.`
+      ? `Expected format: 10 pick-one and up to 3 open questions, ${DBMS_FORMAT_MINUTES} minutes. An open question asks you to write a query, a trigger or a model; you grade it yourself.`
       : real
       ? 'The real format: 30 questions, 45 minutes, a wrong answer costs points. All topics.'
       : '30 questions over all lectures, 45 minutes, in the exam\'s style, written from the course slides.',
@@ -127,7 +127,7 @@ export function MockStart({ course, bank, onPreset, onExam }: { course: string; 
                     <button key={c} type="button" className="mk-btn" aria-pressed={openN === c} data-testid={`open-${c}`} onClick={() => keep({ open: c })}>{c}</button>
                   ))}
                 </div>
-                <span className="mk-muted">{openN === DEFAULT_OPEN ? 'One from each lecture group.' : openN === 2 ? 'Two of the three lecture groups, picked by the paper\'s seed.' : 'One from each lecture group and a second from the largest one.'} The open part is 10 points either way.</span>
+                <span className="mk-muted">{openN === DEFAULT_OPEN ? 'A data model, a query and a trigger, procedure or transaction.' : `${openN === 1 ? 'One' : 'Two'} of: a data model, a query, a trigger or procedure. The paper's seed picks.`} The open part is always 10 points.</span>
                 {formatShort > 0 && <span className="mk-note" data-testid="open-short">The bank has {formatShort} open question{formatShort === 1 ? '' : 's'} fewer than this choice asks for, so the paper has {n} questions.</span>}
                 {choice.preset === id && <span className="mk-preset-last">Your last choice</span>}
                 <button type="button" className="mk-preset-go" data-testid="preset-exam-start">Start</button>
@@ -149,7 +149,7 @@ export function MockStart({ course, bank, onPreset, onExam }: { course: string; 
           <button type="button" className="mk-preset" data-testid="preset-open" onClick={() => onExam(openOnly)}>
             <b>Open questions only</b>
             <span>{sizeOf(openOnly)} questions</span>
-            <span className="mk-muted">Three open questions, one from each lecture group, no timer. You grade yourself.</span>
+            <span className="mk-muted">Write a data model, a query and a trigger, procedure or transaction. No timer; you grade yourself.</span>
             <span className="mk-preset-go">Start</span>
           </button>
         )}

@@ -1,5 +1,5 @@
 // The DBMS exam format (10 pick-one + 3 open, 90 minutes, 20 points): the bank loads, the paper is the same for a seed,
-// the three open questions come one from each lecture group, views and cursors stay out until the constant says otherwise,
+// the three open questions come one from each group (model, query, trigger / procedure / transaction), views and cursors stay out until the constant says otherwise,
 // the total is out of 20, and the text for a chatbot has what a checker needs.
 import { describe, expect, it } from 'vitest'
 import { drawPaper, scorePaper, type Paper } from '../src/core/examBank'
@@ -12,11 +12,14 @@ const bank = withExamFormat(raw)
 const exam = bank.exams.find((e) => e.id === DBMS_FORMAT_EXAM)!
 const openOnly = bank.exams.find((e) => e.id === DBMS_OPEN_ONLY_EXAM)!
 const q = new Map(bank.questions.map((x) => [x.id, x]))
-const GROUPS = [[1, 2, 4, 9], [10, 11], [12, 13]]
+const groupIndex = (id: string) => {
+  const t = q.get(id)!.topic
+  return t.startsWith('mod-') ? 0 : t.startsWith('trg-') || t.startsWith('tsql-') || t === 'sql-dml-atomicity-fk' ? 2 : 1
+}
 
 describe('the bank', () => {
   it('loads with the open questions and both exams, and merges without a clash', () => {
-    expect(bank.questions.filter((x) => x.kind === 'essay')).toHaveLength(22)
+    expect(bank.questions.filter((x) => x.kind === 'essay')).toHaveLength(29)
     expect(exam).toBeTruthy()
     expect(openOnly).toBeTruthy()
     expect(exam.minutes).toBe(90)
@@ -48,14 +51,23 @@ describe('the paper', () => {
     const ids = (s: number) => drawPaper(bank, exam, s).items.map((i) => i.id).join()
     expect(new Set([1, 2, 3, 4, 5, 6].map(ids)).size).toBeGreaterThan(3)
   })
-  it('takes the three open questions one from each lecture group, in that order', () => {
+  it('takes the three open questions one from each group: a model, a query, a trigger or procedure', () => {
     for (let seed = 1; seed <= 30; seed++) {
       for (const e of [exam, openOnly]) {
-        const open = drawPaper(bank, e, seed).items.filter((i) => q.get(i.id)!.kind === 'essay').map((i) => q.get(i.id)!.lesson!)
-        expect(open).toHaveLength(3)
-        GROUPS.forEach((g, k) => expect(g).toContain(open[k]))
+        const open = drawPaper(bank, e, seed).items.filter((i) => q.get(i.id)!.kind === 'essay')
+        expect(open.map((i) => groupIndex(i.id))).toEqual([0, 1, 2])
       }
     }
+  })
+  it('every open question is in exactly one of the three groups', () => {
+    const groups = exam.draw.filter((g) => g.kind === 'essay')
+    for (const x of bank.questions.filter((y) => y.kind === 'essay')) expect(groups.filter((g) => g.topics!.includes(x.topic)), x.id).toHaveLength(1)
+  })
+  it('every open question can be drawn, the set-operation one as a query', () => {
+    const seen = new Set<string>()
+    for (let seed = 1; seed <= 600; seed++) for (const i of drawPaper(bank, openOnly, seed).items) seen.add(i.id)
+    expect(seen.size).toBe(29)
+    expect(groupIndex('dbms-open-001')).toBe(1)
   })
   it('asks 2 modelling and 8 SQL pick-one questions', () => {
     const part = new Map(bank.topics.map((t) => [t.id, t.part] as const))
@@ -131,6 +143,15 @@ describe('the total', () => {
 
 describe('the text for a chatbot', () => {
   const x = q.get('dbms-open-004')!
+  it('carries the parts and the tables of a question that has its own, not the library', () => {
+    const y = q.get('dbms-open-023')!
+    const t = aiCheckText(y, 'x', 'books (book_id, title)')
+    expect(t).toContain(`a) ${y.parts![0]}`)
+    expect(t).toContain(`b) ${y.parts![1]}`)
+    expect(t).toContain(y.tables!.join('\n'))
+    expect(t).not.toContain('books (book_id, title)')
+    expect(aiCheckText(q.get('dbms-open-028')!, 'x', 'books (book_id, title)')).not.toContain('TABLES')
+  })
   it('carries the question, the answer, the tables and every rubric point', () => {
     const t = aiCheckText(x, '  SELECT 1  ', 'books (book_id, title)')
     expect(t).toContain(x.stem)
@@ -147,71 +168,57 @@ describe('the text for a chatbot', () => {
   })
 })
 
-describe('the number of open questions (2, 3 or 4)', () => {
+describe('the number of open questions (1, 2 or 3)', () => {
   const openOf = (n: number, seed: number) => drawPaper(bank, withOpenCount(bank, exam, n, seed), seed).items.filter((i) => q.get(i.id)!.kind === 'essay')
-  const groupOf = (id: string) => GROUPS.findIndex((g) => g.includes(q.get(id)!.lesson!))
-  it('3 is the exam as it is, so an old link opens the same paper', () => {
+  it('3 is the exam as it is', () => {
     expect(withOpenCount(bank, exam, 3, 7)).toBe(exam)
     expect(drawPaper(bank, withOpenCount(bank, exam, 3, 7), 7)).toEqual(drawPaper(bank, exam, 7))
   })
-  it('reads the count from an address or a stored value: only 2, 3 and 4, otherwise 3', () => {
-    expect([2, 3, 4].map(parseOpenCount)).toEqual([2, 3, 4])
-    expect(['2', '4', '3'].map(parseOpenCount)).toEqual([2, 4, 3])
-    for (const v of [undefined, null, '', 'x', 0, 1, 5, 2.5, -3]) expect(parseOpenCount(v)).toBe(3)
+  it('reads the count from an address or a stored value: only 1, 2 and 3, otherwise 3 (an old link with 4 too)', () => {
+    expect([1, 2, 3].map(parseOpenCount)).toEqual([1, 2, 3])
+    expect(['2', '1', '3'].map(parseOpenCount)).toEqual([2, 1, 3])
+    for (const v of [undefined, null, '', 'x', 0, 4, '4', 5, 2.5, -3]) expect(parseOpenCount(v)).toBe(3)
+    expect(withOpenCount(bank, exam, 4, 7)).toBe(exam)
   })
-  it('4 is the three groups plus a second question from the largest group, 2.5 points each, no repeat', () => {
-    const sizes = GROUPS.map((g) => bank.questions.filter((x) => x.kind === 'essay' && g.includes(x.lesson!)).length)
-    const biggest = sizes.indexOf(Math.max(...sizes))
-    for (let seed = 1; seed <= 30; seed++) {
-      const p = drawPaper(bank, withOpenCount(bank, exam, 4, seed), seed)
-      const open = openOf(4, seed)
-      expect(p.short).toBe(0)
-      expect(open).toHaveLength(4)
-      expect(new Set(open.map((i) => i.id)).size).toBe(4)
-      expect(open.every((i) => i.points === 2.5)).toBe(true)
-      const per = GROUPS.map((_, k) => open.filter((i) => groupOf(i.id) === k).length)
-      expect(per.map((_, k) => (k === biggest ? 2 : 1))).toEqual(per)
-      expect(p.items.filter((i) => q.get(i.id)!.kind === 'mcq')).toHaveLength(10)
-      expect(p.items.reduce((a, i) => a + i.points, 0)).toBeCloseTo(20, 3)
-    }
-  })
-  it('2 is two different lecture groups, 5 points each; the seed decides which, and all three pairs happen', () => {
-    const pairs = new Set<string>()
-    for (let seed = 1; seed <= 60; seed++) {
-      const open = openOf(2, seed)
-      expect(open).toHaveLength(2)
-      expect(open.every((i) => i.points === 5)).toBe(true)
-      const g = open.map((i) => groupOf(i.id))
-      expect(new Set(g).size).toBe(2)
-      pairs.add(g.join())
-      expect(drawPaper(bank, withOpenCount(bank, exam, 2, seed), seed).items.reduce((a, i) => a + i.points, 0)).toBeCloseTo(20, 3)
-    }
-    expect(pairs.size).toBe(3)
-  })
+  for (const [n, each, kinds] of [[1, 10, 3], [2, 5, 3]] as const) {
+    it(`${n} takes ${n} of the three groups, ${each} points each; the seed decides, and every choice happens`, () => {
+      const chosen = new Set<string>()
+      for (let seed = 1; seed <= 60; seed++) {
+        const open = openOf(n, seed)
+        expect(open).toHaveLength(n)
+        expect(open.every((i) => i.points === each)).toBe(true)
+        const g = open.map((i) => groupIndex(i.id))
+        expect(new Set(g).size).toBe(n)
+        chosen.add(g.join())
+        const p = drawPaper(bank, withOpenCount(bank, exam, n, seed), seed)
+        expect(p.items.filter((i) => q.get(i.id)!.kind === 'mcq')).toHaveLength(10)
+        expect(p.items.reduce((a, i) => a + i.points, 0)).toBeCloseTo(20, 3)
+      }
+      expect(chosen.size).toBe(kinds)
+    })
+  }
   it('the same seed and count give the same paper, and the timer stays 90 minutes', () => {
-    for (const n of [2, 3, 4]) {
+    for (const n of [1, 2, 3]) {
       expect(drawPaper(bank, withOpenCount(bank, exam, n, 99), 99)).toEqual(drawPaper(bank, withOpenCount(bank, exam, n, 99), 99))
       expect(withOpenCount(bank, exam, n, 99).minutes).toBe(90)
     }
   })
   it('does not touch the other exams', () => {
-    expect(withOpenCount(bank, openOnly, 4, 1)).toBe(openOnly)
+    expect(withOpenCount(bank, openOnly, 1, 1)).toBe(openOnly)
   })
-  it('a group with fewer questions than asked is reported, not an error', () => {
-    expect(openShort(bank, exam, 4)).toBe(0)
-    // every group keeps one open question: 3 is whole, 4 has nowhere to take a second from
-    const seen = new Set<number>()
-    const thin = { ...bank, questions: bank.questions.filter((x) => x.kind !== 'essay' || (!seen.has(GROUPS.findIndex((g) => g.includes(x.lesson!))) && !!seen.add(GROUPS.findIndex((g) => g.includes(x.lesson!))))) }
-    expect(openShort(thin, exam, 4)).toBe(1)
-    expect(openShort(thin, exam, 3)).toBe(0)
-    expect(drawPaper(thin, withOpenCount(thin, exam, 4, 1), 1).items.filter((i) => thin.questions.find((x) => x.id === i.id)!.kind === 'essay')).toHaveLength(3)
+  it('a group with no question is reported, not an error', () => {
+    expect(openShort(bank, exam, 3)).toBe(0)
+    const thin = { ...bank, questions: bank.questions.filter((x) => x.kind !== 'essay' || !x.topic.startsWith('mod-')) }
+    expect(openShort(thin, exam, 3)).toBe(1)
+    expect(drawPaper(thin, exam, 1).items.filter((i) => thin.questions.find((x) => x.id === i.id)!.kind === 'essay')).toHaveLength(2)
   })
   it('lives in the address: `&open=` only when it is not 3; an old link has none and means 3', () => {
-    expect(mockHash({ course: 'dbms', exam: DBMS_FORMAT_EXAM, seed: 5, open: 4 })).toBe('#mock=dbms&exam=dbms-exam-format&seed=5&open=4')
+    expect(mockHash({ course: 'dbms', exam: DBMS_FORMAT_EXAM, seed: 5, open: 1 })).toBe('#mock=dbms&exam=dbms-exam-format&seed=5&open=1')
     expect(mockHash({ course: 'dbms', exam: DBMS_FORMAT_EXAM, seed: 5, open: 3 })).toBe('#mock=dbms&exam=dbms-exam-format&seed=5')
-    expect(mockHash({ course: 'dbms', exam: DBMS_OPEN_ONLY_EXAM, seed: 5, open: 4 })).toBe('#mock=dbms&exam=dbms-open-only&seed=5')
+    expect(mockHash({ course: 'dbms', exam: DBMS_OPEN_ONLY_EXAM, seed: 5, open: 1 })).toBe('#mock=dbms&exam=dbms-open-only&seed=5')
     expect(mockFromHash('#mock=dbms&exam=dbms-exam-format&seed=5&open=2')!.open).toBe(2)
     expect(mockFromHash('#mock=dbms&exam=dbms-exam-format&seed=5&open=9')!.open).toBe(3)
+    expect(mockFromHash('#mock=dbms&exam=dbms-exam-format&seed=5&open=4')!.open).toBe(3)
     expect(mockFromHash('#mock=dbms&exam=dbms-exam-format&seed=5')!.open).toBeUndefined()
   })
 })

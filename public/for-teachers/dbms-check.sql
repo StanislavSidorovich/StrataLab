@@ -5,7 +5,7 @@
   WHAT THIS DOES
   Quaera Lab (https://lab.quaera.app/#mock=dbms) has DBMS exam questions whose answers are T-SQL: queries, INSERT/UPDATE/DELETE
   statements, triggers, procedures, functions, views. This script runs that SQL on YOUR SQL Server and reports, for every
-  question, PASS or FAIL. It checks 127 of the 151 questions (the others have no SQL in them; they are listed as SKIP with the reason).
+  question, PASS or FAIL. It checks 137 of the 158 questions (the others have no SQL in them; they are listed as SKIP with the reason).
   For each question it checks two kinds of things:
     1. Every statement of the question (each answer option, the model answer, the code printed in the question) is run on the
        small exam library (shelves, authors, books, members, loans, reviews, log). It must give the same outcome as recorded
@@ -21,7 +21,7 @@
      You need the right to create a database (the CREATE ANY DATABASE permission, which sysadmin and dbcreator have).
   2. Press F5 (Execute). It takes about a minute. Open the Messages tab: one line per question, "PASS id title" or
      "FAIL id title" with what was expected and what came back, and at the very end one summary line:
-         RESULT: PASS n / FAIL 0 / SKIP m   (n + m = 151 questions)
+         RESULT: PASS n / FAIL 0 / SKIP m   (n + m = 158 questions)
      "FAIL 0" means every SQL answer in the exam bank behaves on your server as the bank says. The Results tab shows the same
      list as a table.
   3. SKIP is not a failure. A SKIP is a question with no SQL in it to run (a written essay, a model to draw, a definition to
@@ -425,18 +425,25 @@ INSERT INTO chk.q (qid, title) VALUES
   (N'dbms-open-008', N'Write a T-SQL scalar function dbo.fn_member_total_fines(@member_id INT)...'),
   (N'dbms-open-009', N'Write an AFTER UPDATE trigger dbo.tr_books_price_log on books that logs...'),
   (N'dbms-open-010', N'Write an INSTEAD OF INSERT trigger dbo.tr_reviews_must_borrow on reviews...'),
-  (N'dbms-open-011', N'Compare the WHERE and HAVING clauses in SQL Server.'),
-  (N'dbms-open-012', N'Compare stored procedures and scalar user-defined functions in SQL Server...'),
-  (N'dbms-open-013', N'Compare AFTER triggers and INSTEAD OF triggers in SQL Server.'),
-  (N'dbms-open-014', N'Explain what the inserted and deleted pseudo-tables contain during an...'),
-  (N'dbms-open-015', N'When should you enforce a business rule with a trigger instead of a CHECK...'),
-  (N'dbms-open-016', N'Compare nested triggers and recursive triggers in SQL Server.'),
+  (N'dbms-open-011', N'Write one query on books that returns every genre with at least 3 books...'),
+  (N'dbms-open-012', N'Write a function and a procedure on the library tables, then explain your...'),
+  (N'dbms-open-013', N'Write a trigger on books that rejects the whole UPDATE if any book would...'),
+  (N'dbms-open-014', N'Write one trigger on loans for INSERT, UPDATE and DELETE that adds one row...'),
+  (N'dbms-open-015', N'Add two rules to the library, then explain your choice.'),
+  (N'dbms-open-016', N'Write an AFTER INSERT, UPDATE trigger on loans that turns a NULL fine into...'),
   (N'dbms-open-017', N'The query below is meant to list every member in members alongside their...'),
   (N'dbms-open-018', N'The query below is intended to list every member in members who has never...'),
   (N'dbms-open-019', N'The AFTER INSERT trigger below on loans is meant to log every new loan...'),
   (N'dbms-open-020', N'A city bike-sharing service operates docking stations (unique station...'),
   (N'dbms-open-021', N'Convert this small Conceptual Data Model for a university workshop system...'),
-  (N'dbms-open-022', N'Consider the 1NF table ClinicAppointments(appt_id, test_code, appt_date,...');
+  (N'dbms-open-022', N'Consider the 1NF table ClinicAppointments(appt_id, test_code, appt_date,...'),
+  (N'dbms-open-023', N'A company runs solar sites.'),
+  (N'dbms-open-024', N'A sports club takes sign-ups for its courses.'),
+  (N'dbms-open-025', N'A courier service records its deliveries.'),
+  (N'dbms-open-026', N'The conceptual model of an airline workshop is below.'),
+  (N'dbms-open-027', N'The conceptual model of a gallery is below.'),
+  (N'dbms-open-028', N'A campsite wants a database for its stays.'),
+  (N'dbms-open-029', N'A dance school plans its teaching.');
 GO
 INSERT INTO chk.skip (qid, reason) VALUES
   (N'dbms-procedures-005', N'no SQL to run: a question about concepts'),
@@ -455,14 +462,11 @@ INSERT INTO chk.skip (qid, reason) VALUES
   (N'dbms-l13-004', N'no SQL to run: a question about concepts'),
   (N'dbms-l13-016', N'no SQL to run: a question about concepts'),
   (N'dbms-l13-018', N'no SQL to run: a question about concepts'),
-  (N'dbms-open-012', N'a written answer with no SQL'),
-  (N'dbms-open-013', N'a written answer with no SQL'),
-  (N'dbms-open-014', N'a written answer with no SQL'),
-  (N'dbms-open-015', N'a written answer with no SQL'),
-  (N'dbms-open-016', N'a written answer with no SQL'),
   (N'dbms-open-020', N'a written answer with no SQL'),
   (N'dbms-open-021', N'a written answer with no SQL'),
-  (N'dbms-open-022', N'a written answer with no SQL');
+  (N'dbms-open-022', N'a written answer with no SQL'),
+  (N'dbms-open-028', N'a written answer with no SQL'),
+  (N'dbms-open-029', N'a written answer with no SQL');
 GO
 INSERT INTO chk.cases (case_no, qid, label, ncols, ordered, exp_errors, exp_rows, exp_state, nondet, recursive) VALUES
   (1, N'dbms-select-null-001', N'option A: runs as recorded', 2, 0, N'', N'Bruno Dias | Porto¶Eva Moreira | Braga¶Filipe Rocha | Porto¶Hugo Matos | Coimbra¶João Faria | Faro', N'shelves=5 authors=8 books=16 members=11 loans=24 reviews=15 log=0', 0, 0),
@@ -702,8 +706,27 @@ INSERT INTO chk.cases (case_no, qid, label, ncols, ordered, exp_errors, exp_rows
   (235, N'dbms-open-008', N'fn_member_total_fines: 0.00 for a member without fines, 6.00 for David Silva, 3.50 for Eva Moreira', 2, 0, N'', N'1 | 0¶10 | 0¶4 | 6¶5 | 3.5', NULL, 0, 0),
   (236, N'dbms-open-009', N'the price-log trigger writes one row per book whose price changed, none for an unchanged price', 2, 0, N'', N'1 | Price changed from 18.90 to 20.00¶2 | Price changed from 16.50 to 17.60', NULL, 0, 0),
   (237, N'dbms-open-010', N'the INSTEAD OF trigger keeps the 2 reviews of books the member borrowed and skips the third', 2, 0, N'', N'2 | 8¶9 | 12', NULL, 0, 0),
-  (238, N'dbms-open-011', N'a condition on pages moved from WHERE into HAVING fails (Msg 8121); COUNT(*) in WHERE fails (Msg 147)', 0, 0, N'147,8121', NULL, NULL, 0, 0),
-  (239, N'dbms-open-019', N'the set-based trigger logs all 3 loans of one INSERT', 1, 0, N'', N'3', NULL, 0, 0);
+  (238, N'dbms-open-019', N'the set-based trigger logs all 3 loans of one INSERT', 1, 0, N'', N'3', NULL, 0, 0),
+  (239, N'dbms-open-011', N'Novel has 5 long books and Crime 3; History and Tech have fewer than 3', 3, 0, N'', N'Crime | 3 | 14.333333¶Novel | 5 | 18.08', NULL, 0, 0),
+  (240, N'dbms-open-012', N'a) 7 books have an open loan', 1, 0, N'', N'Cold Ledger¶Data Without Tears¶Harbour Lights¶Learning SQL by Hand¶Madrid at Night¶Northern Gardens¶Tide Tables', NULL, 0, 0),
+  (241, N'dbms-open-012', N'b) the procedure returns 1 for an open loan, 0 the second time and 0 for a loan that does not exist', 2, 0, N'', N'100 | 6', NULL, 0, 0),
+  (242, N'dbms-open-013', N'one of two books would lose more than half: the whole UPDATE is rejected', 1, 0, N'50000', N'16.5¶18.9', NULL, 0, 0),
+  (243, N'dbms-open-013', N'exactly half is allowed, and an UPDATE of no rows passes', 1, 0, N'', N'12', NULL, 0, 0),
+  (244, N'dbms-open-014', N'2 rows added, 2 changed, 1 deleted (no member), 0 updated: 2 LOAN_ADD, 2 LOAN_CHANGE, 1 LOAN_DEL', 4, 0, N'', N'LOAN_ADD | 2 | 0 | 3¶LOAN_CHANGE | 2 | 0 | 8¶LOAN_DEL | 1 | 1 | 10', NULL, 0, 0),
+  (245, N'dbms-open-015', N'a) due_on before the day of loaned_at is refused (Msg 547), the same day is fine', 1, 0, N'547', N'25', NULL, 0, 0),
+  (246, N'dbms-open-015', N'b) member 2 has 3 open loans: a 4th is rejected', 1, 0, N'50000', N'24', NULL, 0, 0),
+  (247, N'dbms-open-015', N'b) one statement: member 3 may go from 1 to 3, but 3 more for member 9 reject every row', 1, 0, N'50000', N'26', NULL, 0, 0),
+  (248, N'dbms-open-016', N'RECURSIVE_TRIGGERS ON: two returned loans get 0, the open one stays NULL, no error', 2, 0, N'', N'25 | 0¶26 | 0¶27 | NULL', NULL, 0, 1),
+  (249, N'dbms-open-023', N'a) North and South tie with 15 kWh in March', 2, 0, N'', N'North | 15¶South | 15', NULL, 0, 0),
+  (250, N'dbms-open-023', N'b) panels 5 and 6 have no reading', 3, 0, N'', N'5 | M5 | South¶6 | M6 | North', NULL, 0, 0),
+  (251, N'dbms-open-024', N'a) both Anas are kept apart; Rui and Eva show 0', 2, 0, N'', N'Ana | 1¶Ana | 4¶Eva | 0¶Rui | 0', NULL, 0, 0),
+  (252, N'dbms-open-024', N'b) only Yoga has more sign-ups than places (a full course does not count)', 3, 0, N'', N'Yoga | 2 | 3', NULL, 0, 0),
+  (253, N'dbms-open-025', N'a) Porto averages 4.5 over 3 deliveries, Braga has no rating, Lisbon has only 2', 3, 0, N'', N'Braga | 3 | NULL¶Porto | 3 | 4.5', NULL, 0, 0),
+  (254, N'dbms-open-025', N'b) Bia and Caio never delivered in their own city', 2, 0, N'', N'2 | Bia¶3 | Caio', NULL, 0, 0),
+  (255, N'dbms-open-026', N'a multi-row INSERT with one technician among the pilots adds nothing', 2, 0, N'50000', N'1 | 1', NULL, 0, 0),
+  (256, N'dbms-open-026', N'the other side is guarded too; valid rows of both kinds go in', 2, 0, N'50000', N'2 | 2', NULL, 0, 0),
+  (257, N'dbms-open-027', N'INSTEAD OF INSERT: one painting among the new sculptures rejects all, two clean rows go in', 1, 0, N'50000', N'2¶3', NULL, 0, 0),
+  (258, N'dbms-open-027', N'a sculpture cannot become a painting either', 1, 0, N'50000', N'1', NULL, 0, 0);
 GO
 INSERT INTO chk.batches (case_no, seq, is_last, sql) VALUES
   (1, 1, 1, N'SELECT full_name, city FROM members
@@ -1421,11 +1444,426 @@ INSERT INTO chk.batches (case_no, seq, is_last, sql) VALUES
   (237, 1, 0, N'CREATE TRIGGER dbo.tr_reviews_must_borrow ON reviews INSTEAD OF INSERT AS BEGIN SET NOCOUNT ON; INSERT INTO reviews (member_id, book_id, stars, reviewed_on) SELECT i.member_id, i.book_id, i.stars, i.reviewed_on FROM inserted i WHERE EXISTS (SELECT 1 FROM loans l WHERE l.member_id = i.member_id AND l.book_id = i.book_id); END;'),
   (237, 2, 0, N'INSERT INTO reviews (member_id, book_id, stars, reviewed_on) VALUES (2, 8, 4, ''2026-07-01''), (9, 12, 3, ''2026-07-01''), (10, 1, 5, ''2026-07-01'');'),
   (237, 3, 1, N'SELECT member_id, book_id FROM reviews WHERE reviewed_on = ''2026-07-01'''),
-  (238, 1, 0, N'SELECT genre, COUNT(*) FROM books GROUP BY genre HAVING pages > 200;'),
-  (238, 2, 1, N'SELECT genre FROM books WHERE COUNT(*) > 2 GROUP BY genre;'),
-  (239, 1, 0, N'CREATE TRIGGER dbo.tr_loans_log ON loans AFTER INSERT AS BEGIN SET NOCOUNT ON; INSERT INTO log (event, book_id, member_id, note) SELECT ''LOAN_NEW'', i.book_id, i.member_id, N''New loan recorded'' FROM inserted i; END;'),
-  (239, 2, 0, N'INSERT INTO loans (book_id, member_id, loaned_at, due_on) VALUES (1, 1, ''2026-07-01'', ''2026-07-15''), (2, 2, ''2026-07-01'', ''2026-07-15''), (3, 3, ''2026-07-01'', ''2026-07-15'');'),
-  (239, 3, 1, N'SELECT COUNT(*) FROM log WHERE event = ''LOAN_NEW''');
+  (238, 1, 0, N'CREATE TRIGGER dbo.tr_loans_log ON loans AFTER INSERT AS BEGIN SET NOCOUNT ON; INSERT INTO log (event, book_id, member_id, note) SELECT ''LOAN_NEW'', i.book_id, i.member_id, N''New loan recorded'' FROM inserted i; END;'),
+  (238, 2, 0, N'INSERT INTO loans (book_id, member_id, loaned_at, due_on) VALUES (1, 1, ''2026-07-01'', ''2026-07-15''), (2, 2, ''2026-07-01'', ''2026-07-15''), (3, 3, ''2026-07-01'', ''2026-07-15'');'),
+  (238, 3, 1, N'SELECT COUNT(*) FROM log WHERE event = ''LOAN_NEW'''),
+  (239, 1, 1, N'SELECT genre,
+       COUNT(*) AS long_books,
+       AVG(price) AS avg_price
+FROM books
+WHERE pages > 200
+  AND genre IS NOT NULL
+GROUP BY genre
+HAVING COUNT(*) >= 3;'),
+  (240, 1, 0, N'-- a)
+CREATE OR ALTER FUNCTION dbo.fn_open_loans (@book_id INT)
+RETURNS INT
+AS
+BEGIN
+    RETURN (SELECT COUNT(*) FROM loans
+            WHERE book_id = @book_id AND returned_at IS NULL);
+END;'),
+  (240, 2, 1, N'SELECT title
+FROM books
+WHERE dbo.fn_open_loans(book_id) > 0;'),
+  (241, 1, 0, N'-- b)
+CREATE OR ALTER PROCEDURE dbo.usp_return_loan
+    @loan_id INT,
+    @changed INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE loans
+    SET returned_at = GETDATE()
+    WHERE loan_id = @loan_id AND returned_at IS NULL;
+    SET @changed = @@ROWCOUNT;
+END;'),
+  (241, 2, 0, N'DECLARE @a INT, @b INT, @c INT; EXEC dbo.usp_return_loan @loan_id = 8, @changed = @a OUTPUT; EXEC dbo.usp_return_loan @loan_id = 8, @changed = @b OUTPUT; EXEC dbo.usp_return_loan @loan_id = 999, @changed = @c OUTPUT; INSERT INTO log (event, book_id, member_id) VALUES (''r'', @a * 100 + @b * 10 + @c, NULL);'),
+  (241, 3, 1, N'SELECT book_id, (SELECT COUNT(*) FROM loans WHERE returned_at IS NULL) FROM log'),
+  (242, 1, 0, N'CREATE OR ALTER TRIGGER dbo.tr_books_no_halving
+ON books
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (SELECT 1
+               FROM inserted i
+               JOIN deleted d ON d.book_id = i.book_id
+               WHERE i.price < d.price / 2)
+    BEGIN
+        RAISERROR(N''A price cannot drop by more than half.'', 16, 1);
+        ROLLBACK TRANSACTION;
+    END;
+END;'),
+  (242, 2, 0, N'UPDATE books SET price = CASE book_id WHEN 1 THEN price * 0.4 ELSE price * 0.9 END WHERE book_id IN (1, 2);'),
+  (242, 3, 1, N'SELECT price FROM books WHERE book_id IN (1, 2)'),
+  (243, 1, 0, N'CREATE OR ALTER TRIGGER dbo.tr_books_no_halving
+ON books
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (SELECT 1
+               FROM inserted i
+               JOIN deleted d ON d.book_id = i.book_id
+               WHERE i.price < d.price / 2)
+    BEGIN
+        RAISERROR(N''A price cannot drop by more than half.'', 16, 1);
+        ROLLBACK TRANSACTION;
+    END;
+END;'),
+  (243, 2, 0, N'UPDATE books SET price = price / 2 WHERE book_id = 3;'),
+  (243, 3, 0, N'UPDATE books SET price = 0 WHERE book_id = -1;'),
+  (243, 4, 1, N'SELECT price FROM books WHERE book_id = 3'),
+  (244, 1, 0, N'CREATE OR ALTER TRIGGER dbo.tr_loans_audit
+ON loans
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    INSERT INTO log (event, book_id, member_id)
+    SELECT CASE WHEN d.loan_id IS NULL THEN ''LOAN_ADD''
+                WHEN i.loan_id IS NULL THEN ''LOAN_DEL''
+                ELSE ''LOAN_CHANGE'' END,
+           COALESCE(i.book_id, d.book_id),
+           CASE WHEN i.loan_id IS NULL THEN d.member_id ELSE i.member_id END
+    FROM inserted i
+    FULL OUTER JOIN deleted d ON d.loan_id = i.loan_id;
+END;'),
+  (244, 2, 0, N'INSERT INTO dbo.loans (book_id, member_id, loaned_at, due_on) VALUES (1, 1, ''2026-07-01'', ''2026-07-15''), (2, 2, ''2026-07-01'', ''2026-07-15'');'),
+  (244, 3, 0, N'UPDATE dbo.loans SET fine = 1 WHERE loan_id IN (1, 2);'),
+  (244, 4, 0, N'DELETE FROM dbo.loans WHERE loan_id = 24;'),
+  (244, 5, 0, N'UPDATE dbo.loans SET fine = 1 WHERE loan_id = -1;'),
+  (244, 6, 1, N'SELECT event, COUNT(*), SUM(CASE WHEN member_id IS NULL THEN 1 ELSE 0 END), SUM(book_id) FROM log GROUP BY event'),
+  (245, 1, 0, N'-- a)
+ALTER TABLE loans
+ADD CONSTRAINT CK_loans_due CHECK (due_on >= CAST(loaned_at AS DATE));'),
+  (245, 2, 0, N'INSERT INTO dbo.loans (book_id, member_id, loaned_at, due_on) VALUES (1, 1, ''2026-07-02 09:00'', ''2026-07-01'');'),
+  (245, 3, 0, N'INSERT INTO dbo.loans (book_id, member_id, loaned_at, due_on, returned_at, fine) VALUES (1, 1, ''2026-07-01 10:00'', ''2026-07-01'', NULL, NULL);'),
+  (245, 4, 1, N'SELECT COUNT(*) FROM loans'),
+  (246, 1, 0, N'-- b)
+CREATE OR ALTER TRIGGER dbo.tr_loans_max_open
+ON loans
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (SELECT l.member_id
+               FROM loans l
+               WHERE l.returned_at IS NULL
+                 AND l.member_id IN (SELECT member_id FROM inserted)
+               GROUP BY l.member_id
+               HAVING COUNT(*) > 3)
+    BEGIN
+        RAISERROR(N''A member can have at most 3 open loans.'', 16, 1);
+        ROLLBACK TRANSACTION;
+    END;
+END;'),
+  (246, 2, 0, N'INSERT INTO dbo.loans (book_id, member_id, loaned_at, due_on, returned_at, fine) VALUES (1, 2, ''2026-07-01 10:00'', ''2026-07-01'', NULL, NULL);'),
+  (246, 3, 1, N'SELECT COUNT(*) FROM loans'),
+  (247, 1, 0, N'-- b)
+CREATE OR ALTER TRIGGER dbo.tr_loans_max_open
+ON loans
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (SELECT l.member_id
+               FROM loans l
+               WHERE l.returned_at IS NULL
+                 AND l.member_id IN (SELECT member_id FROM inserted)
+               GROUP BY l.member_id
+               HAVING COUNT(*) > 3)
+    BEGIN
+        RAISERROR(N''A member can have at most 3 open loans.'', 16, 1);
+        ROLLBACK TRANSACTION;
+    END;
+END;'),
+  (247, 2, 0, N'INSERT INTO dbo.loans (book_id, member_id, loaned_at, due_on) VALUES (1, 3, ''2026-07-01'', ''2026-07-15''), (2, 3, ''2026-07-01'', ''2026-07-15'');'),
+  (247, 3, 0, N'INSERT INTO dbo.loans (book_id, member_id, loaned_at, due_on) VALUES (1, 1, ''2026-07-01'', ''2026-07-15''), (1, 9, ''2026-07-01'', ''2026-07-15''), (2, 9, ''2026-07-01'', ''2026-07-15''), (3, 9, ''2026-07-01'', ''2026-07-15'');'),
+  (247, 4, 1, N'SELECT COUNT(*) FROM loans'),
+  (248, 1, 0, N'CREATE OR ALTER TRIGGER dbo.tr_loans_fine_zero
+ON loans
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM inserted
+                   WHERE returned_at IS NOT NULL AND fine IS NULL)
+        RETURN;
+
+    UPDATE l
+    SET fine = 0
+    FROM loans l
+    JOIN inserted i ON i.loan_id = l.loan_id
+    WHERE l.returned_at IS NOT NULL AND l.fine IS NULL;
+END;'),
+  (248, 2, 0, N'INSERT INTO dbo.loans (book_id, member_id, loaned_at, due_on, returned_at, fine) VALUES (1, 1, ''2026-07-01'', ''2026-07-15'', ''2026-07-02'', NULL), (2, 2, ''2026-07-01'', ''2026-07-15'', ''2026-07-02'', NULL), (3, 3, ''2026-07-01'', ''2026-07-15'', NULL, NULL);'),
+  (248, 3, 0, N'UPDATE dbo.loans SET fine = NULL WHERE loan_id = -1;'),
+  (248, 4, 1, N'SELECT loan_id, fine FROM loans WHERE loan_id > 24'),
+  (249, 1, 0, N'CREATE TABLE dbo.Site (site_id INT PRIMARY KEY, name NVARCHAR(30) NOT NULL, region NVARCHAR(30) NOT NULL); CREATE TABLE dbo.Panel (panel_id INT PRIMARY KEY, site_id INT NOT NULL REFERENCES dbo.Site, model VARCHAR(10) NOT NULL); CREATE TABLE dbo.Reading (panel_id INT NOT NULL REFERENCES dbo.Panel, read_on DATE NOT NULL, kwh DECIMAL(8,2) NOT NULL, PRIMARY KEY (panel_id, read_on));'),
+  (249, 2, 0, N'INSERT INTO dbo.Site VALUES (1, N''North'', N''a''), (2, N''South'', N''a''), (3, N''East'', N''b''), (4, N''West'', N''b''); INSERT INTO dbo.Panel VALUES (1, 1, ''M1''), (2, 1, ''M2''), (3, 2, ''M3''), (4, 3, ''M4''), (5, 2, ''M5''), (6, 1, ''M6'');'),
+  (249, 3, 0, N'INSERT INTO dbo.Reading VALUES (1, ''2026-03-01'', 10), (2, ''2026-03-31'', 5), (3, ''2026-03-15'', 15), (3, ''2026-02-28'', 50), (4, ''2026-04-01'', 100), (4, ''2026-02-01'', 20);'),
+  (249, 4, 1, N'-- a)
+SELECT s.name, SUM(r.kwh) AS total_kwh
+FROM Site s
+JOIN Panel p ON p.site_id = s.site_id
+JOIN Reading r ON r.panel_id = p.panel_id
+WHERE r.read_on >= ''2026-03-01'' AND r.read_on < ''2026-04-01''
+GROUP BY s.site_id, s.name
+HAVING SUM(r.kwh) >= ALL (
+    SELECT SUM(r2.kwh)
+    FROM Panel p2
+    JOIN Reading r2 ON r2.panel_id = p2.panel_id
+    WHERE r2.read_on >= ''2026-03-01'' AND r2.read_on < ''2026-04-01''
+    GROUP BY p2.site_id);'),
+  (250, 1, 0, N'CREATE TABLE dbo.Site (site_id INT PRIMARY KEY, name NVARCHAR(30) NOT NULL, region NVARCHAR(30) NOT NULL); CREATE TABLE dbo.Panel (panel_id INT PRIMARY KEY, site_id INT NOT NULL REFERENCES dbo.Site, model VARCHAR(10) NOT NULL); CREATE TABLE dbo.Reading (panel_id INT NOT NULL REFERENCES dbo.Panel, read_on DATE NOT NULL, kwh DECIMAL(8,2) NOT NULL, PRIMARY KEY (panel_id, read_on));'),
+  (250, 2, 0, N'INSERT INTO dbo.Site VALUES (1, N''North'', N''a''), (2, N''South'', N''a''), (3, N''East'', N''b''), (4, N''West'', N''b''); INSERT INTO dbo.Panel VALUES (1, 1, ''M1''), (2, 1, ''M2''), (3, 2, ''M3''), (4, 3, ''M4''), (5, 2, ''M5''), (6, 1, ''M6'');'),
+  (250, 3, 0, N'INSERT INTO dbo.Reading VALUES (1, ''2026-03-01'', 10), (2, ''2026-03-31'', 5), (3, ''2026-03-15'', 15), (3, ''2026-02-28'', 50), (4, ''2026-04-01'', 100), (4, ''2026-02-01'', 20);'),
+  (250, 4, 1, N'-- b)
+SELECT p.panel_id, p.model, s.name
+FROM Panel p
+JOIN Site s ON s.site_id = p.site_id
+WHERE NOT EXISTS (SELECT 1 FROM Reading r WHERE r.panel_id = p.panel_id);'),
+  (251, 1, 0, N'CREATE TABLE dbo.Trainer (trainer_id INT PRIMARY KEY, name NVARCHAR(30) NOT NULL); CREATE TABLE dbo.Course (course_id INT PRIMARY KEY, trainer_id INT NOT NULL REFERENCES dbo.Trainer, title NVARCHAR(30) NOT NULL, places INT NOT NULL); CREATE TABLE dbo.Signup (course_id INT NOT NULL REFERENCES dbo.Course, member_no INT NOT NULL, signed_on DATE NOT NULL, PRIMARY KEY (course_id, member_no));'),
+  (251, 2, 0, N'INSERT INTO dbo.Trainer VALUES (1, N''Ana''), (2, N''Rui''), (3, N''Eva''), (4, N''Ana''); INSERT INTO dbo.Course VALUES (1, 1, N''Yoga'', 2), (2, 1, N''Spin'', 1), (3, 2, N''Judo'', 5), (4, 4, N''Swim'', 1);'),
+  (251, 3, 0, N'INSERT INTO dbo.Signup VALUES (1, 1, ''2026-01-01''), (1, 2, ''2026-01-01''), (1, 3, ''2026-01-02''), (2, 1, ''2026-01-01''), (4, 9, ''2026-01-01'');'),
+  (251, 4, 1, N'-- a)
+SELECT t.name, COUNT(su.course_id) AS signups
+FROM Trainer t
+LEFT JOIN Course c ON c.trainer_id = t.trainer_id
+LEFT JOIN Signup su ON su.course_id = c.course_id
+GROUP BY t.trainer_id, t.name;'),
+  (252, 1, 0, N'CREATE TABLE dbo.Trainer (trainer_id INT PRIMARY KEY, name NVARCHAR(30) NOT NULL); CREATE TABLE dbo.Course (course_id INT PRIMARY KEY, trainer_id INT NOT NULL REFERENCES dbo.Trainer, title NVARCHAR(30) NOT NULL, places INT NOT NULL); CREATE TABLE dbo.Signup (course_id INT NOT NULL REFERENCES dbo.Course, member_no INT NOT NULL, signed_on DATE NOT NULL, PRIMARY KEY (course_id, member_no));'),
+  (252, 2, 0, N'INSERT INTO dbo.Trainer VALUES (1, N''Ana''), (2, N''Rui''), (3, N''Eva''), (4, N''Ana''); INSERT INTO dbo.Course VALUES (1, 1, N''Yoga'', 2), (2, 1, N''Spin'', 1), (3, 2, N''Judo'', 5), (4, 4, N''Swim'', 1);'),
+  (252, 3, 0, N'INSERT INTO dbo.Signup VALUES (1, 1, ''2026-01-01''), (1, 2, ''2026-01-01''), (1, 3, ''2026-01-02''), (2, 1, ''2026-01-01''), (4, 9, ''2026-01-01'');'),
+  (252, 4, 1, N'-- b)
+SELECT c.title, c.places, COUNT(*) AS signups
+FROM Course c
+JOIN Signup su ON su.course_id = c.course_id
+GROUP BY c.course_id, c.title, c.places
+HAVING COUNT(*) > c.places;'),
+  (253, 1, 0, N'CREATE TABLE dbo.Courier (courier_id INT PRIMARY KEY, name NVARCHAR(30) NOT NULL, city NVARCHAR(30) NOT NULL); CREATE TABLE dbo.Customer (customer_id INT PRIMARY KEY, name NVARCHAR(30) NOT NULL, city NVARCHAR(30) NOT NULL); CREATE TABLE dbo.Delivery (delivery_id INT PRIMARY KEY, courier_id INT NOT NULL REFERENCES dbo.Courier, customer_id INT NOT NULL REFERENCES dbo.Customer, rating INT NULL CHECK (rating BETWEEN 1 AND 5));'),
+  (253, 2, 0, N'INSERT INTO dbo.Courier VALUES (1, N''Ari'', N''Porto''), (2, N''Bia'', N''Lisbon''), (3, N''Caio'', N''Porto''); INSERT INTO dbo.Customer VALUES (1, N''x'', N''Porto''), (2, N''y'', N''Braga''), (3, N''z'', N''Lisbon'');'),
+  (253, 3, 0, N'INSERT INTO dbo.Delivery VALUES (1, 1, 1, 4), (2, 2, 1, 5), (3, 1, 1, NULL), (4, 1, 2, NULL), (5, 2, 2, NULL), (6, 2, 2, NULL), (7, 1, 3, 3), (8, 1, 3, 2);'),
+  (253, 4, 1, N'-- a)
+SELECT cu.city, COUNT(*) AS deliveries, AVG(d.rating * 1.0) AS avg_rating
+FROM Delivery d
+JOIN Customer cu ON cu.customer_id = d.customer_id
+GROUP BY cu.city
+HAVING COUNT(*) >= 3;'),
+  (254, 1, 0, N'CREATE TABLE dbo.Courier (courier_id INT PRIMARY KEY, name NVARCHAR(30) NOT NULL, city NVARCHAR(30) NOT NULL); CREATE TABLE dbo.Customer (customer_id INT PRIMARY KEY, name NVARCHAR(30) NOT NULL, city NVARCHAR(30) NOT NULL); CREATE TABLE dbo.Delivery (delivery_id INT PRIMARY KEY, courier_id INT NOT NULL REFERENCES dbo.Courier, customer_id INT NOT NULL REFERENCES dbo.Customer, rating INT NULL CHECK (rating BETWEEN 1 AND 5));'),
+  (254, 2, 0, N'INSERT INTO dbo.Courier VALUES (1, N''Ari'', N''Porto''), (2, N''Bia'', N''Lisbon''), (3, N''Caio'', N''Porto''); INSERT INTO dbo.Customer VALUES (1, N''x'', N''Porto''), (2, N''y'', N''Braga''), (3, N''z'', N''Lisbon'');'),
+  (254, 3, 0, N'INSERT INTO dbo.Delivery VALUES (1, 1, 1, 4), (2, 2, 1, 5), (3, 1, 1, NULL), (4, 1, 2, NULL), (5, 2, 2, NULL), (6, 2, 2, NULL), (7, 1, 3, 3), (8, 1, 3, 2);'),
+  (254, 4, 1, N'-- b)
+SELECT co.courier_id, co.name
+FROM Courier co
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Delivery d
+    JOIN Customer cu ON cu.customer_id = d.customer_id
+    WHERE d.courier_id = co.courier_id
+      AND cu.city = co.city);'),
+  (255, 1, 0, N'-- a)
+CREATE TABLE Employee (
+    emp_id INT NOT NULL PRIMARY KEY,
+    name NVARCHAR(60) NOT NULL,
+    tax_number VARCHAR(20) NOT NULL UNIQUE);
+CREATE TABLE Pilot (
+    emp_id INT NOT NULL PRIMARY KEY REFERENCES Employee (emp_id),
+    licence_no VARCHAR(20) NOT NULL UNIQUE,
+    flight_hours INT NOT NULL CHECK (flight_hours >= 0));
+CREATE TABLE Technician (
+    emp_id INT NOT NULL PRIMARY KEY REFERENCES Employee (emp_id),
+    grade INT NOT NULL CHECK (grade BETWEEN 1 AND 3));
+CREATE TABLE Aircraft (
+    reg_code VARCHAR(10) NOT NULL PRIMARY KEY,
+    model NVARCHAR(40) NOT NULL,
+    technician_id INT NULL REFERENCES Technician (emp_id));'),
+  (255, 2, 0, N'-- b)
+CREATE TRIGGER dbo.tr_Pilot_not_technician
+ON Pilot
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN Technician t ON t.emp_id = i.emp_id)
+    BEGIN
+        RAISERROR(N''A technician cannot also be a pilot.'', 16, 1);
+        ROLLBACK TRANSACTION;
+    END;
+END;'),
+  (255, 3, 0, N'CREATE TRIGGER dbo.tr_Technician_not_pilot
+ON Technician
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN Pilot p ON p.emp_id = i.emp_id)
+    BEGIN
+        RAISERROR(N''A pilot cannot also be a technician.'', 16, 1);
+        ROLLBACK TRANSACTION;
+    END;
+END;'),
+  (255, 4, 0, N'INSERT INTO dbo.Employee VALUES (1, N''a'', ''t1''), (2, N''b'', ''t2''), (3, N''c'', ''t3''), (4, N''d'', ''t4''); INSERT INTO dbo.Pilot VALUES (1, ''L1'', 10); INSERT INTO dbo.Technician VALUES (2, 1);'),
+  (255, 5, 0, N'INSERT INTO dbo.Pilot VALUES (3, ''L3'', 5), (2, ''L2'', 5);'),
+  (255, 6, 1, N'SELECT (SELECT COUNT(*) FROM Pilot), (SELECT COUNT(*) FROM Technician)'),
+  (256, 1, 0, N'-- a)
+CREATE TABLE Employee (
+    emp_id INT NOT NULL PRIMARY KEY,
+    name NVARCHAR(60) NOT NULL,
+    tax_number VARCHAR(20) NOT NULL UNIQUE);
+CREATE TABLE Pilot (
+    emp_id INT NOT NULL PRIMARY KEY REFERENCES Employee (emp_id),
+    licence_no VARCHAR(20) NOT NULL UNIQUE,
+    flight_hours INT NOT NULL CHECK (flight_hours >= 0));
+CREATE TABLE Technician (
+    emp_id INT NOT NULL PRIMARY KEY REFERENCES Employee (emp_id),
+    grade INT NOT NULL CHECK (grade BETWEEN 1 AND 3));
+CREATE TABLE Aircraft (
+    reg_code VARCHAR(10) NOT NULL PRIMARY KEY,
+    model NVARCHAR(40) NOT NULL,
+    technician_id INT NULL REFERENCES Technician (emp_id));'),
+  (256, 2, 0, N'-- b)
+CREATE TRIGGER dbo.tr_Pilot_not_technician
+ON Pilot
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN Technician t ON t.emp_id = i.emp_id)
+    BEGIN
+        RAISERROR(N''A technician cannot also be a pilot.'', 16, 1);
+        ROLLBACK TRANSACTION;
+    END;
+END;'),
+  (256, 3, 0, N'CREATE TRIGGER dbo.tr_Technician_not_pilot
+ON Technician
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN Pilot p ON p.emp_id = i.emp_id)
+    BEGIN
+        RAISERROR(N''A pilot cannot also be a technician.'', 16, 1);
+        ROLLBACK TRANSACTION;
+    END;
+END;'),
+  (256, 4, 0, N'INSERT INTO dbo.Employee VALUES (1, N''a'', ''t1''), (2, N''b'', ''t2''), (3, N''c'', ''t3''), (4, N''d'', ''t4''); INSERT INTO dbo.Pilot VALUES (1, ''L1'', 10); INSERT INTO dbo.Technician VALUES (2, 1);'),
+  (256, 5, 0, N'INSERT INTO dbo.Pilot VALUES (3, ''L3'', 5);'),
+  (256, 6, 0, N'INSERT INTO dbo.Technician VALUES (4, 2), (1, 2);'),
+  (256, 7, 0, N'INSERT INTO dbo.Technician VALUES (4, 3);'),
+  (256, 8, 1, N'SELECT (SELECT COUNT(*) FROM Pilot), (SELECT COUNT(*) FROM Technician)'),
+  (257, 1, 0, N'-- a)
+CREATE TABLE Artwork (
+    art_id INT NOT NULL PRIMARY KEY,
+    inventory_no VARCHAR(20) NOT NULL UNIQUE,
+    title NVARCHAR(100) NOT NULL);
+CREATE TABLE Painting (
+    art_id INT NOT NULL PRIMARY KEY REFERENCES Artwork (art_id),
+    technique NVARCHAR(30) NOT NULL,
+    width_cm INT NOT NULL);
+CREATE TABLE Sculpture (
+    art_id INT NOT NULL PRIMARY KEY REFERENCES Artwork (art_id),
+    material NVARCHAR(30) NOT NULL,
+    weight_kg DECIMAL(8,2) NOT NULL);
+CREATE TABLE Exhibition (
+    exhibition_id INT NOT NULL PRIMARY KEY,
+    title NVARCHAR(100) NOT NULL,
+    opens_on DATE NOT NULL);
+CREATE TABLE Shown (
+    exhibition_id INT NOT NULL REFERENCES Exhibition (exhibition_id),
+    art_id INT NOT NULL REFERENCES Artwork (art_id),
+    PRIMARY KEY (exhibition_id, art_id));'),
+  (257, 2, 0, N'-- b)
+CREATE TRIGGER dbo.tr_Sculpture_not_painting
+ON Sculpture
+INSTEAD OF INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN Painting p ON p.art_id = i.art_id)
+    BEGIN
+        RAISERROR(N''A painting cannot also be a sculpture.'', 16, 1);
+        RETURN;
+    END;
+    INSERT INTO Sculpture (art_id, material, weight_kg)
+    SELECT art_id, material, weight_kg FROM inserted;
+END;'),
+  (257, 3, 0, N'CREATE TRIGGER dbo.tr_Painting_not_sculpture
+ON Painting
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN Sculpture s ON s.art_id = i.art_id)
+    BEGIN
+        RAISERROR(N''A sculpture cannot also be a painting.'', 16, 1);
+        ROLLBACK TRANSACTION;
+    END;
+END;'),
+  (257, 4, 0, N'INSERT INTO dbo.Artwork VALUES (1, ''A1'', N''one''), (2, ''A2'', N''two''), (3, ''A3'', N''three''), (4, ''A4'', N''four''); INSERT INTO dbo.Painting VALUES (1, N''oil'', 50);'),
+  (257, 5, 0, N'INSERT INTO dbo.Sculpture VALUES (2, N''clay'', 3), (1, N''clay'', 3);'),
+  (257, 6, 0, N'INSERT INTO dbo.Sculpture VALUES (2, N''clay'', 3), (3, N''wood'', 4);'),
+  (257, 7, 1, N'SELECT art_id FROM Sculpture'),
+  (258, 1, 0, N'-- a)
+CREATE TABLE Artwork (
+    art_id INT NOT NULL PRIMARY KEY,
+    inventory_no VARCHAR(20) NOT NULL UNIQUE,
+    title NVARCHAR(100) NOT NULL);
+CREATE TABLE Painting (
+    art_id INT NOT NULL PRIMARY KEY REFERENCES Artwork (art_id),
+    technique NVARCHAR(30) NOT NULL,
+    width_cm INT NOT NULL);
+CREATE TABLE Sculpture (
+    art_id INT NOT NULL PRIMARY KEY REFERENCES Artwork (art_id),
+    material NVARCHAR(30) NOT NULL,
+    weight_kg DECIMAL(8,2) NOT NULL);
+CREATE TABLE Exhibition (
+    exhibition_id INT NOT NULL PRIMARY KEY,
+    title NVARCHAR(100) NOT NULL,
+    opens_on DATE NOT NULL);
+CREATE TABLE Shown (
+    exhibition_id INT NOT NULL REFERENCES Exhibition (exhibition_id),
+    art_id INT NOT NULL REFERENCES Artwork (art_id),
+    PRIMARY KEY (exhibition_id, art_id));'),
+  (258, 2, 0, N'-- b)
+CREATE TRIGGER dbo.tr_Sculpture_not_painting
+ON Sculpture
+INSTEAD OF INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN Painting p ON p.art_id = i.art_id)
+    BEGIN
+        RAISERROR(N''A painting cannot also be a sculpture.'', 16, 1);
+        RETURN;
+    END;
+    INSERT INTO Sculpture (art_id, material, weight_kg)
+    SELECT art_id, material, weight_kg FROM inserted;
+END;'),
+  (258, 3, 0, N'CREATE TRIGGER dbo.tr_Painting_not_sculpture
+ON Painting
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN Sculpture s ON s.art_id = i.art_id)
+    BEGIN
+        RAISERROR(N''A sculpture cannot also be a painting.'', 16, 1);
+        ROLLBACK TRANSACTION;
+    END;
+END;'),
+  (258, 4, 0, N'INSERT INTO dbo.Artwork VALUES (1, ''A1'', N''one''), (2, ''A2'', N''two''), (3, ''A3'', N''three''), (4, ''A4'', N''four''); INSERT INTO dbo.Painting VALUES (1, N''oil'', 50);'),
+  (258, 5, 0, N'INSERT INTO dbo.Sculpture VALUES (2, N''clay'', 3);'),
+  (258, 6, 0, N'INSERT INTO dbo.Painting VALUES (3, N''oil'', 1), (2, N''oil'', 1);'),
+  (258, 7, 1, N'SELECT COUNT(*) FROM Painting');
 GO
 
 -- ===== 3. The runner ===============================================================================================
@@ -1489,7 +1927,7 @@ BEGIN
   WHILE @c <= @n BEGIN IF NOT EXISTS (SELECT 1 FROM chk.cases WHERE case_no = @c AND recursive = 1) EXEC chk.run_case @c; SET @c += 1; END;
 END;
 GO
-PRINT N'Running 239 checks of 127 questions on ' + @@VERSION;
+PRINT N'Running 258 checks of 137 questions on ' + @@VERSION;
 GO
 EXEC chk.run_all;
 GO
@@ -1505,6 +1943,8 @@ GO
 EXEC chk.run_case 221;
 GO
 EXEC chk.run_case 222;
+GO
+EXEC chk.run_case 248;
 GO
 ALTER DATABASE dbms_check SET RECURSIVE_TRIGGERS OFF;
 GO

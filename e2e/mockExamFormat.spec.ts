@@ -57,33 +57,33 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['375', { w
       expectNoErrors()
     })
 
-    test('the card asks 2, 3 or 4 open questions: 3 by default, the choice goes into the link, an old link means 3', async ({ page }) => {
+    test('the card asks 1, 2 or 3 open questions: 3 by default, the choice goes into the link, an old link means 3', async ({ page }) => {
       const expectNoErrors = watchErrors(page)
       await page.goto('/#mock=dbms')
       const card = page.getByTestId('preset-exam')
       await expect(card.getByTestId('open-3')).toHaveAttribute('aria-pressed', 'true')
       await expect(card).toContainText('13 questions')
-      await card.getByTestId('open-4').click()
-      await expect(card.getByTestId('open-4')).toHaveAttribute('aria-pressed', 'true')
-      await expect(card).toContainText('14 questions')
-      await expect(card).toContainText('4 open questions')
+      await card.getByTestId('open-1').click()
+      await expect(card.getByTestId('open-1')).toHaveAttribute('aria-pressed', 'true')
+      await expect(card).toContainText('11 questions')
+      await expect(card).toContainText('up to 3 open questions')
       await expect(page.getByTestId('open-short')).toHaveCount(0)
       // no sideways scroll on the card, and the choice buttons are big enough to tap
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
       const box = await card.getByTestId('open-2').boundingBox()
       expect(box!.height).toBeGreaterThanOrEqual(40)
-      await shot(page, `exam-format-card-open4-${label}`)
+      await shot(page, `exam-format-card-open1-${label}`)
       if (process.env.SHOTS) await card.screenshot({ path: `${process.env.SHOTS}/exam-format-card-only-${label}.png` })
       await card.getByTestId('preset-exam-start').click()
-      await expect(chips(page)).toHaveCount(14)
-      await expect(page).toHaveURL(/exam=dbms-exam-format&seed=\d+&open=4/)
+      await expect(chips(page)).toHaveCount(11)
+      await expect(page).toHaveURL(/exam=dbms-exam-format&seed=\d+&open=1/)
       const url = page.url()
       await expect(page.getByTestId('mock-timer')).toContainText(/89:\d\d|90:00/)
       // the link opens the same paper with the same count
       const titles = await chips(page).allTextContents()
       await page.goto('/#mock=dbms')
       await page.goto(url)
-      await expect(chips(page)).toHaveCount(14)
+      await expect(chips(page)).toHaveCount(11)
       expect(await chips(page).allTextContents()).toEqual(titles)
       // 2, and a link without the parameter (starting over drops the paper in progress: accept the question)
       page.on('dialog', (d) => void d.accept())
@@ -93,6 +93,9 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['375', { w
       await page.getByTestId('preset-exam-start').click()
       await expect(chips(page)).toHaveCount(12)
       await page.goto('/#mock=dbms&exam=dbms-exam-format&seed=2027')
+      await expect(chips(page)).toHaveCount(13)
+      // an old link that asked for 4 opens with 3
+      await page.goto('/#mock=dbms&exam=dbms-exam-format&seed=2028&open=4')
       await expect(chips(page)).toHaveCount(13)
       expectNoErrors()
     })
@@ -105,10 +108,9 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['375', { w
       // one pick-one answer, then an open answer
       await page.getByRole('radiogroup', { name: 'Answers' }).getByRole('radio').first().click()
       await writeOpen(page, ANSWER)
-      await expect(page.getByTestId('mock-question')).toContainText('Essay')
+      await expect(page.getByTestId('mock-question')).toContainText('Open question')
       // code font in the answer box, wrapping kept
       await expect(page.getByTestId('mock-essay')).toHaveCSS('font-family', /mono|Consolas/i)
-      await expect(page.getByText('Tables of the exam library')).toBeVisible()
       await shot(page, `exam-format-running-open-${label}`)
       // a reload keeps the answer and the clock
       await page.reload()
@@ -214,7 +216,7 @@ test('Open questions only: three open questions, no timer', async ({ page }) => 
   await expect(page).toHaveURL(/#mock=dbms&exam=dbms-open-only&seed=\d+$/)
   await expect(chips(page)).toHaveCount(3)
   await expect(page.getByTestId('mock-timer')).toHaveCount(0)
-  await expect(page.getByTestId('mock-question')).toContainText('Essay')
+  await expect(page.getByTestId('mock-question')).toContainText('Open question')
   await submit(page)
   await expect(page.getByTestId('mock-model')).toHaveCount(3)
   expectNoErrors()
@@ -227,3 +229,35 @@ test('the same seed is the same paper for a class', async ({ page }) => {
   await startFormat(page, 4242)
   expect(await page.evaluate(() => document.querySelector('[data-testid="mock-stem"]')!.textContent)).toBe(stems)
 })
+
+// one new question of each kind: its own tables and parts on their own lines, the library's list hidden, no sideways scroll
+for (const [label, size] of [['1536', { width: 1536, height: 864 }], ['390', { width: 390, height: 844 }]] as const) {
+  test.describe(`open questions at ${label}px`, () => {
+    test.use({ viewport: size })
+    for (const [kind, seedOf, tables] of [['model', 'dbms-open-028', 0], ['conversion', 'dbms-open-026', 5], ['query', 'dbms-open-023', 3]] as const) {
+      test(`${kind}: ${seedOf} before and after Submit`, async ({ page }) => {
+        const expectNoErrors = watchErrors(page)
+        // a paper with this question first: the attempt kept by the page, with its picks
+        await page.goto('/#mock=dbms')
+        await expect(page.getByTestId('mock-start')).toBeVisible()
+        if (kind === 'model') await shot(page, `open-start-${label}`, true)
+        await page.evaluate((id) => sessionStorage.setItem('quaera.mock.attempt.dbms', JSON.stringify({ bank: 'public', course: 'dbms', examId: 'dbms-open-only', seed: 1, startedAt: Date.now(), minutes: 0, answers: {}, essays: {}, flags: [], index: 0, ticks: {}, picks: [{ id, points: 10 }] })), seedOf)
+        await page.goto('/#mock=dbms&exam=dbms-open-only&seed=1&retry=1')
+        await expect(chips(page)).toHaveCount(1)
+        await expect(page.getByTestId('mock-tables').locator('li')).toHaveCount(tables)
+        await expect(page.getByTestId('mock-parts').locator('li')).toHaveCount(2)
+        await expect(page.getByText('Tables of the exam library')).toHaveCount(0)
+        const noScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+        expect(await noScroll()).toBe(true)
+        await page.getByTestId('mock-essay').fill(ANSWER)
+        await shot(page, `open-${kind}-before-${label}`, true)
+        await submit(page)
+        await expect(page.getByTestId('mock-model')).toHaveCount(1)
+        expect(await noScroll()).toBe(true)
+        await page.getByTestId('mock-rq').scrollIntoViewIfNeeded()
+        await shot(page, `open-${kind}-after-${label}`, true)
+        expectNoErrors()
+      })
+    }
+  })
+}

@@ -16,6 +16,17 @@ export const NOT_RUNNABLE = {
   'dbms-l09-013#code': "uses the slides' own Movies/Ratings tables",
   'dbms-l09-015#code': "uses the slides' own pizza tables (claims.mjs builds them)",
   'dbms-procedures-004#stem1': 'the batch of the question without its trigger (claims.mjs runs both)',
+  'dbms-open-011#model': 'run by its claims in claims.mjs, which take the code from the bank',
+  'dbms-open-012#model': 'run by its claims in claims.mjs, which take the code from the bank',
+  'dbms-open-013#model': 'run by its claims in claims.mjs, which take the code from the bank',
+  'dbms-open-014#model': 'run by its claims in claims.mjs, which take the code from the bank',
+  'dbms-open-015#model': 'run by its claims in claims.mjs, which take the code from the bank',
+  'dbms-open-016#model': 'run by its claims in claims.mjs, which take the code from the bank',
+  'dbms-open-023#model': 'run by its claims in claims.mjs, which take the code from the bank',
+  'dbms-open-024#model': 'run by its claims in claims.mjs, which take the code from the bank',
+  'dbms-open-025#model': 'run by its claims in claims.mjs, which take the code from the bank',
+  'dbms-open-026#model': 'run by its claims in claims.mjs, which take the code from the bank',
+  'dbms-open-027#model': 'run by its claims in claims.mjs, which take the code from the bank',
 }
 
 export function extractCases(files = BANK_FILES) {

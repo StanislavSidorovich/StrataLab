@@ -41,7 +41,7 @@ describe('answer key checks record', () => {
     const sql = read(`public/${DBMS_CHECK_PATH}`)
     expect(sql).toContain("N'RESULT: PASS '")
     expect(sql).toContain("N'STOPPED:")
-    expect(dbmsResultLine(checks.dbms)).toBe('RESULT: PASS 127 / FAIL 0 / SKIP 24')
+    expect(dbmsResultLine(checks.dbms)).toBe('RESULT: PASS 137 / FAIL 0 / SKIP 21')
     expect(teachers).toContain(dbmsResultLine(checks.dbms))
     expect(teachers).toContain(`<b>${checks.dbms.pass} / ${checks.dbms.pass}</b>`)
     expect(teachers).toContain(`href="${DM_COLAB_URL}"`)

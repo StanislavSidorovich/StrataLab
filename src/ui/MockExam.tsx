@@ -10,6 +10,7 @@ import {
   examPart,
   examPlayable,
   paperOf,
+  partLabel,
   readPrivateBank,
   scorePaper,
   showPoints,
@@ -104,10 +105,20 @@ function Stem({ q, bank }: { q: BankQuestion; bank: ExamBank }) {
   return (
     <>
       <p className="mk-stem" data-testid="mock-stem"><Rich text={q.stem} /></p>
+      {!!q.tables?.length && (
+        <ul className="mk-code mk-lines" data-testid="mock-tables">
+          {q.tables.map((t) => <li key={t}>{t}</li>)}
+        </ul>
+      )}
+      {q.parts && (
+        <ol className="mk-parts" data-testid="mock-parts">
+          {q.parts.map((t, i) => <li key={i}><b>{partLabel(i)}</b><span><Rich text={t} /></span></li>)}
+        </ol>
+      )}
       <QTable q={q} />
       {q.code && <pre className="mk-code">{q.code}</pre>}
       <QuestionFigure q={q} />
-      {bank.reference && (q.sql || (q.kind === 'essay' && bank.course === 'dbms')) && (
+      {bank.reference && !q.tables && (q.sql || (q.kind === 'essay' && bank.course === 'dbms')) && (
         <details className="mk-ref" open={q.kind === 'essay' || undefined}>
           <summary>{bank.reference.title}</summary>
           <pre className="mk-code">{bank.reference.text}</pre>
@@ -659,7 +670,7 @@ function AttemptView(p: {
           <span className="mk-tag">Question {index + 1} of {total}</span>
           <span className="mk-tag">{showPoints(it.points)} point{it.points === 1 ? '' : 's'}</span>
           {q.kind === 'tf' && <span className="mk-tag">True / false</span>}
-          {q.kind === 'essay' && <span className="mk-tag">Essay</span>}
+          {q.kind === 'essay' && <span className="mk-tag">Open question</span>}
           {exam.penalty ? <span className="mk-tag warn">wrong: −{showPoints(it.points * exam.penalty)}</span> : null}
         </div>
         <Stem q={q} bank={bank} />
@@ -687,8 +698,8 @@ function AttemptView(p: {
         )}
         {q.kind === 'essay' && (
           <label className="mk-essay">
-            <span className="mk-muted">Write your answer. After Submit you compare it with the model answer and tick what you covered.</span>
-            <textarea rows={8} maxLength={ESSAY_MAX} value={a.essays[q.id] ?? ''} onChange={(e) => p.save((x) => ({ ...x, essays: { ...x.essays, [q.id]: e.target.value } }))} data-testid="mock-essay" />
+            <span className="mk-muted">Write your query, trigger, model or explanation. After Submit you compare it with the model answer and tick what you covered.</span>
+            <textarea rows={12} spellCheck={false} maxLength={ESSAY_MAX} value={a.essays[q.id] ?? ''} onChange={(e) => p.save((x) => ({ ...x, essays: { ...x.essays, [q.id]: e.target.value } }))} data-testid="mock-essay" />
             {(a.essays[q.id]?.length ?? 0) > ESSAY_MAX * 0.9 && <span className="mk-muted" data-testid="mock-essay-limit">{a.essays[q.id]!.length} of {ESSAY_MAX} characters.</span>}
           </label>
         )}

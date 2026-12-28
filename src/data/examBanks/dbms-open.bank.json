@@ -255,15 +255,16 @@
       "level": "core",
       "calc": false,
       "minutes": 7,
-      "stem": "Compare the WHERE and HAVING clauses in SQL Server. Explain when each runs relative to GROUP BY, what kinds of expressions each allows, and give a short example using books where moving a condition between WHERE and HAVING changes the result or fails.",
-      "modelAnswer": "WHERE filters individual rows before GROUP BY forms groups, whereas HAVING filters entire groups after GROUP BY and aggregate functions have been computed. Because WHERE runs before aggregation, it cannot reference aggregate functions such as COUNT(*), SUM(), or AVG(); putting COUNT(*) > 2 in WHERE produces an error. Conversely, HAVING can test aggregate expressions and grouped columns, but it cannot reference unaggregated, non-grouped columns. For example, on books, filtering WHERE pages > 200 before GROUP BY genre excludes short books from both COUNT(*) and AVG(price). Trying to move pages > 200 into HAVING fails because pages is neither aggregated nor in GROUP BY. Filtering individual rows in WHERE also shrinks the input to GROUP BY, making execution cheaper.",
+      "stem": "Write one query on books that returns every genre with at least 3 books longer than 200 pages: the genre, the number of those books and their average price. Leave out books with no genre. Then explain in one or two sentences why one condition is in WHERE and the other in HAVING.",
+      "modelAnswer": "The page limit is a fact about one book, so it goes in WHERE: the short books are removed before the groups are formed and they never reach COUNT(*) or AVG(price). The minimum of three books is a fact about a whole group, so it can only be tested after GROUP BY, in HAVING. Swapping them fails: COUNT(*) is not allowed in WHERE, and pages cannot be used in HAVING because it is neither grouped nor aggregated. Books with a NULL genre would otherwise form a group of their own, so genre IS NOT NULL belongs in WHERE too.",
+      "modelCode": "SELECT genre,\n       COUNT(*) AS long_books,\n       AVG(price) AS avg_price\nFROM books\nWHERE pages > 200\n  AND genre IS NOT NULL\nGROUP BY genre\nHAVING COUNT(*) >= 3;",
       "rubric": [
-        "States that WHERE filters individual rows before GROUP BY, while HAVING filters groups after GROUP BY.",
-        "Explains that aggregate functions (COUNT, SUM, AVG) are allowed in HAVING but forbidden in WHERE.",
-        "Explains that HAVING can only reference grouped columns or aggregate expressions, not arbitrary ungrouped columns.",
-        "Gives a valid example on books showing how moving a row condition or aggregate condition between WHERE and HAVING fails or changes group results."
+        "Filters pages > 200 and genre IS NOT NULL in WHERE, before grouping.",
+        "Groups by genre and returns genre, COUNT(*) (or COUNT of a NOT NULL column) and AVG(price).",
+        "Keeps only groups with HAVING COUNT(*) >= 3.",
+        "Explains: WHERE tests single rows before GROUP BY, HAVING tests groups after it, and aggregates are allowed only in HAVING."
       ],
-      "why": "Tests conceptual mastery of query evaluation order between WHERE, GROUP BY, and HAVING.",
+      "why": "Tests WHERE against HAVING by writing a query that needs both.",
       "source": "own",
       "sourceRef": "Class10_without_solutions (2).pdf, slides 42-46"
     },
@@ -274,18 +275,24 @@
       "kind": "essay",
       "level": "core",
       "calc": false,
-      "minutes": 8,
-      "stem": "Compare stored procedures and scalar user-defined functions in SQL Server across four dimensions: how they are invoked, whether they can appear inside SELECT or WHERE, whether they can modify database tables, and how they return results to the caller.",
-      "modelAnswer": "A stored procedure is executed as a standalone statement with EXEC (or EXECUTE) and cannot be embedded inside a SELECT list, WHERE clause, or ORDER BY clause. A scalar function is invoked inline inside SQL expressions such as SELECT, WHERE, or ORDER BY using its two-part schema name (for example, dbo.fn_member_total_fines(member_id)). Stored procedures are allowed to perform DML side effects (INSERT, UPDATE, DELETE) and control transactions, whereas scalar functions must be read-only with respect to permanent tables and cannot run INSERT, UPDATE, or DELETE on base tables. Finally, a scalar function must always return exactly one value via RETURN, while a stored procedure may return zero or more result sets, pass values back via OUTPUT parameters, and return an optional integer status code.",
-      "rubric": [
-        "Contrasts invocation: EXEC for procedures vs two-part inline call (dbo.func()) for scalar functions.",
-        "Notes that scalar functions can be used inside SELECT/WHERE/ORDER BY, while stored procedures cannot.",
-        "States that procedures can modify base tables (INSERT/UPDATE/DELETE), whereas functions cannot have DML side effects on base tables.",
-        "Contrasts return mechanisms: functions always return a single value via RETURN; procedures return result sets and/or OUTPUT parameters."
+      "minutes": 11,
+      "stem": "Write a function and a procedure on the library tables, then explain your choice.",
+      "parts": [
+        "Write a scalar function dbo.fn_open_loans(@book_id) that returns how many loans of the book are not returned yet. Use it to list the titles of the books with at least one open loan.",
+        "Write a stored procedure dbo.usp_return_loan that takes @loan_id, sets returned_at to the current time if the loan is still open, and gives back through an OUTPUT parameter how many rows it changed. Explain in one or two sentences why b) cannot be a function."
       ],
-      "why": "Tests the four core architectural differences between T-SQL stored procedures and scalar functions.",
+      "modelAnswer": "The function only reads and returns one value, so it can stand inside a query, here in WHERE; it is called with its schema name, dbo.fn_open_loans. The procedure changes a table, which a scalar function is not allowed to do, so it has to be a procedure run with EXEC. Its OUTPUT parameter takes @@ROWCOUNT straight after the UPDATE: 1 when the loan was open, 0 when it was already returned or does not exist. The condition returned_at IS NULL keeps a second call from overwriting the first return time.",
+      "modelCode": "-- a)\nCREATE OR ALTER FUNCTION dbo.fn_open_loans (@book_id INT)\nRETURNS INT\nAS\nBEGIN\n    RETURN (SELECT COUNT(*) FROM loans\n            WHERE book_id = @book_id AND returned_at IS NULL);\nEND;\nGO\nSELECT title\nFROM books\nWHERE dbo.fn_open_loans(book_id) > 0;\nGO\n-- b)\nCREATE OR ALTER PROCEDURE dbo.usp_return_loan\n    @loan_id INT,\n    @changed INT OUTPUT\nAS\nBEGIN\n    SET NOCOUNT ON;\n    UPDATE loans\n    SET returned_at = GETDATE()\n    WHERE loan_id = @loan_id AND returned_at IS NULL;\n    SET @changed = @@ROWCOUNT;\nEND;",
+      "rubric": [
+        "a) Scalar function with a parameter, RETURNS INT, that counts the loans of that book with returned_at IS NULL.",
+        "a) Uses the function in a query on books, with the dbo. prefix, and keeps the books where it is greater than 0.",
+        "b) Procedure that updates returned_at only for that loan_id AND returned_at IS NULL.",
+        "b) Returns the number of changed rows through an OUTPUT parameter (from @@ROWCOUNT).",
+        "Explains: a function cannot INSERT, UPDATE or DELETE table rows, a procedure can (but cannot be used inside SELECT or WHERE)."
+      ],
+      "why": "Tests writing both and knowing what only one of them can do.",
       "source": "own",
-      "sourceRef": "Class12_without_solutions.pdf, slides 40-41"
+      "sourceRef": "Class12_without_solutions.pdf, slides 27-41"
     },
     {
       "id": "dbms-open-013",
@@ -294,18 +301,20 @@
       "kind": "essay",
       "level": "core",
       "calc": false,
-      "minutes": 8,
-      "stem": "Compare AFTER triggers and INSTEAD OF triggers in SQL Server. Explain when each fires relative to table constraints, what happens to the triggering DML statement, and give one concrete library use case where each type is the better choice.",
-      "modelAnswer": "An AFTER trigger fires only after the triggering INSERT, UPDATE, or DELETE has already modified the table and all declarative constraints (PRIMARY KEY, FOREIGN KEY, UNIQUE, CHECK) have passed. If a constraint fails, an AFTER trigger never runs. By contrast, an INSTEAD OF trigger fires before constraints are checked and replaces the triggering statement completely: SQL Server does not execute the original DML unless the trigger body explicitly runs its own INSERT, UPDATE, or DELETE. Choose an AFTER trigger for audit logging (such as recording books price changes into log) or rejecting an entire invalid batch with ROLLBACK. Choose an INSTEAD OF trigger when you must intervene before a foreign key blocks a DELETE (manual cascade) or filter a multi-row INSERT to keep only valid rows.",
+      "minutes": 9,
+      "stem": "Write a trigger on books that rejects the whole UPDATE if any book would get a price lower than half of its old price. Then explain in one or two sentences why you chose AFTER or INSTEAD OF.",
+      "modelAnswer": "An AFTER UPDATE trigger fits because the rule only has to veto the change: the update is already applied, the trigger compares old and new prices by joining deleted and inserted on book_id, and ROLLBACK undoes the whole statement when one row breaks the rule. An INSTEAD OF trigger would replace the UPDATE, so the trigger would have to write the update itself for every column that can change, which is more code and easy to get wrong. The test uses EXISTS on the whole set, so it also works when one UPDATE changes many books.",
+      "modelCode": "CREATE OR ALTER TRIGGER dbo.tr_books_no_halving\nON books\nAFTER UPDATE\nAS\nBEGIN\n    SET NOCOUNT ON;\n\n    IF EXISTS (SELECT 1\n               FROM inserted i\n               JOIN deleted d ON d.book_id = i.book_id\n               WHERE i.price < d.price / 2)\n    BEGIN\n        RAISERROR(N'A price cannot drop by more than half.', 16, 1);\n        ROLLBACK TRANSACTION;\n    END;\nEND;",
       "rubric": [
-        "States that AFTER triggers fire after the DML change and after constraints succeed, whereas INSTEAD OF triggers fire before constraints.",
-        "Explains that an INSTEAD OF trigger replaces the original DML statement, so the trigger must explicitly perform any desired modification.",
-        "Gives a suitable AFTER trigger use case (e.g., audit logging into log or rolling back invalid state).",
-        "Gives a suitable INSTEAD OF trigger use case (e.g., filtering valid rows from a batch or manual cascade before FK failure)."
+        "Declares a trigger ON books AFTER UPDATE (an INSTEAD OF UPDATE trigger is accepted if it performs the update itself for the valid case).",
+        "Compares old and new price by joining inserted and deleted on book_id.",
+        "Works for many rows: EXISTS or a set-based test, no scalar variables.",
+        "Rejects the whole statement: ROLLBACK TRANSACTION (with RAISERROR or THROW).",
+        "Explains the choice: AFTER only has to undo, INSTEAD OF replaces the statement and must redo it."
       ],
-      "why": "Tests the execution lifecycle of AFTER vs INSTEAD OF triggers and how to choose between them.",
+      "why": "Tests writing a veto trigger and choosing the trigger type for it.",
       "source": "own",
-      "sourceRef": "Class12_without_solutions.pdf, slides 52-53, 62"
+      "sourceRef": "Class12_without_solutions.pdf, slides 52-59"
     },
     {
       "id": "dbms-open-014",
@@ -314,16 +323,18 @@
       "kind": "essay",
       "level": "exam",
       "calc": false,
-      "minutes": 8,
-      "stem": "Explain what the inserted and deleted pseudo-tables contain during an INSERT, a DELETE, and a multi-row UPDATE in SQL Server. How does an UPDATE trigger compare each row's old and new values, and why does it fire once per statement rather than once per row?",
-      "modelAnswer": "Inside a DML trigger, SQL Server provides two read-only memory-resident pseudo-tables with the same columns as the base table: inserted and deleted. During an INSERT, inserted holds the new rows and deleted is empty. During a DELETE, deleted holds the removed rows and inserted is empty. During an UPDATE, SQL Server treats the operation as a delete of the old versions followed by an insert of the new versions: deleted holds every affected row before the update, and inserted holds every affected row after the update. To compare a row's old and new values in a multi-row UPDATE, join inserted and deleted on the table's primary key (for example, book_id). Triggers fire once per statement—even when zero or many rows are affected—because SQL Server has no FOR EACH ROW trigger mode.",
+      "minutes": 11,
+      "stem": "Write one trigger on loans for INSERT, UPDATE and DELETE that adds one row to log for every affected loan: event 'LOAN_ADD', 'LOAN_CHANGE' or 'LOAN_DEL', with book_id and member_id. Then explain in one or two sentences how it tells the three cases apart.",
+      "modelAnswer": "On INSERT only inserted has rows, on DELETE only deleted has rows, and on UPDATE both have the same loans: the new version in inserted and the old one in deleted. A FULL OUTER JOIN of the two on loan_id keeps every affected loan once, and the side that is NULL shows which action happened. The values come from the new row, or from the old row for a delete; member_id uses CASE rather than COALESCE because the new value can itself be NULL. One INSERT ... SELECT handles any number of rows, because the trigger fires once per statement, not once per row, and it writes nothing when no row was affected.",
+      "modelCode": "CREATE OR ALTER TRIGGER dbo.tr_loans_audit\nON loans\nAFTER INSERT, UPDATE, DELETE\nAS\nBEGIN\n    SET NOCOUNT ON;\n\n    INSERT INTO log (event, book_id, member_id)\n    SELECT CASE WHEN d.loan_id IS NULL THEN 'LOAN_ADD'\n                WHEN i.loan_id IS NULL THEN 'LOAN_DEL'\n                ELSE 'LOAN_CHANGE' END,\n           COALESCE(i.book_id, d.book_id),\n           CASE WHEN i.loan_id IS NULL THEN d.member_id ELSE i.member_id END\n    FROM inserted i\n    FULL OUTER JOIN deleted d ON d.loan_id = i.loan_id;\nEND;",
       "rubric": [
-        "Accurately states inserted/deleted contents for INSERT (inserted populated, deleted empty) and DELETE (deleted populated, inserted empty).",
-        "Explains that during UPDATE, deleted holds old row values and inserted holds new row values.",
-        "Explains that old and new versions of each row are matched by joining inserted and deleted on the primary key.",
-        "States that SQL Server triggers fire once per statement (no FOR EACH ROW), even for zero or multiple rows."
+        "One trigger ON loans AFTER INSERT, UPDATE, DELETE.",
+        "Joins inserted and deleted on loan_id with a FULL OUTER JOIN (or three separate INSERT ... SELECT with EXISTS / NOT EXISTS).",
+        "Gives the right event for each of the three cases.",
+        "Set-based: logs every affected row, no scalar variables; takes values from deleted when the row was deleted.",
+        "Explains: INSERT fills only inserted, DELETE only deleted, UPDATE both."
       ],
-      "why": "Tests exact understanding of inserted/deleted semantics and statement-level trigger execution in SQL Server.",
+      "why": "Tests what inserted and deleted hold by writing one trigger that needs all three cases.",
       "source": "own",
       "sourceRef": "Class12_without_solutions.pdf, slides 55-57"
     },
@@ -334,16 +345,22 @@
       "kind": "essay",
       "level": "core",
       "calc": false,
-      "minutes": 8,
-      "stem": "When should you enforce a business rule with a trigger instead of a CHECK constraint in SQL Server? Explain why CHECK constraints are preferred when possible, and name three distinct capabilities that require a trigger.",
-      "modelAnswer": "Declarative CHECK constraints should be preferred whenever a rule depends only on columns of a single row (such as pages > 0 or stars BETWEEN 1 AND 5), because they are simpler, faster, self-documenting in the schema, and automatically enforced on every write. However, CHECK constraints cannot query other rows or other tables, cannot modify data, and always reject the entire statement on failure. A trigger is required for at least three capabilities: (1) cross-row or cross-table validation, such as requiring a review's (member_id, book_id) to exist in loans or enforcing a functional dependency across rows; (2) automatic side effects like audit logging into log or maintaining derived values in another table; and (3) partial-batch filtering with INSTEAD OF (keeping valid rows while rejecting invalid ones) or manual cascades SQL Server's FK rules disallow.",
-      "rubric": [
-        "States that CHECK constraints are preferred for single-row column rules because they are simpler, faster, and declarative.",
-        "Identifies cross-row or cross-table validation (subqueries on other rows/tables) as a trigger-only capability.",
-        "Identifies automatic side effects such as audit logging or updating derived values in another table.",
-        "Identifies partial-batch filtering (INSTEAD OF keeping valid rows) or complex custom cascades disallowed by declarative FKs."
+      "minutes": 11,
+      "stem": "Add two rules to the library, then explain your choice.",
+      "parts": [
+        "Write a CHECK constraint: due_on is never before the day of loaned_at.",
+        "Write a trigger: a member never has more than 3 loans that are not returned yet. Explain in one or two sentences why only b) needs a trigger."
       ],
-      "why": "Tests architectural judgment on choosing declarative constraints versus DML triggers.",
+      "modelAnswer": "The first rule looks at two columns of the same row, so a CHECK constraint can state it; SQL Server then tests it on every insert and update with no code. The second rule counts other rows of loans for the same member, and a CHECK cannot contain a subquery, so it needs a trigger. The AFTER trigger counts the open loans of just the members touched by the statement, after the change, so a multi-row insert that pushes a member from 2 to 4 is caught, and ROLLBACK undoes the whole statement. CAST compares dates with dates.",
+      "modelCode": "-- a)\nALTER TABLE loans\nADD CONSTRAINT CK_loans_due CHECK (due_on >= CAST(loaned_at AS DATE));\nGO\n-- b)\nCREATE OR ALTER TRIGGER dbo.tr_loans_max_open\nON loans\nAFTER INSERT, UPDATE\nAS\nBEGIN\n    SET NOCOUNT ON;\n\n    IF EXISTS (SELECT l.member_id\n               FROM loans l\n               WHERE l.returned_at IS NULL\n                 AND l.member_id IN (SELECT member_id FROM inserted)\n               GROUP BY l.member_id\n               HAVING COUNT(*) > 3)\n    BEGIN\n        RAISERROR(N'A member can have at most 3 open loans.', 16, 1);\n        ROLLBACK TRANSACTION;\n    END;\nEND;",
+      "rubric": [
+        "a) ALTER TABLE loans ADD CONSTRAINT ... CHECK that compares due_on with the date part of loaned_at.",
+        "b) Trigger on loans AFTER INSERT, UPDATE (both can create a fourth open loan).",
+        "b) Counts the open loans (returned_at IS NULL) per member in loans, only for members in inserted, with GROUP BY and HAVING COUNT(*) > 3.",
+        "b) Rejects with ROLLBACK and works when one statement inserts several loans.",
+        "Explains: a CHECK sees only one row and cannot use a subquery; counting other rows needs a trigger."
+      ],
+      "why": "Tests choosing between a constraint and a trigger, and writing both.",
       "source": "own",
       "sourceRef": "Class12_without_solutions.pdf, slides 62, 64-65"
     },
@@ -354,16 +371,18 @@
       "kind": "essay",
       "level": "exam",
       "calc": false,
-      "minutes": 9,
-      "stem": "Compare nested triggers and recursive triggers in SQL Server. State their default settings, explain what causes the 32-level nesting error, and describe how to prevent infinite recursion in an AFTER trigger that modifies its own table.",
-      "modelAnswer": "Nested triggers occur when a trigger on table A performs a DML statement on table B, causing a trigger on table B to fire. Direct recursive triggers occur when a trigger on table A modifies table A itself and re-invokes the same trigger (indirect recursion loops A → B → A). By default in SQL Server, server-level nested triggers are ON, while database-level RECURSIVE_TRIGGERS is OFF; direct recursion only runs if enabled with ALTER DATABASE ... SET RECURSIVE_TRIGGERS ON. Both nested and recursive chains are capped at 32 levels; exceeding 32 raises an error and rolls back the statement. Because an AFTER trigger fires even when an inner DML affects zero rows, a WHERE filter alone does not stop recursion—the trigger must exit early using IF @@ROWCOUNT = 0 RETURN or check TRIGGER_NESTLEVEL().",
+      "minutes": 10,
+      "stem": "Write an AFTER INSERT, UPDATE trigger on loans that turns a NULL fine into 0 for returned loans, by updating loans itself. It must end safely even when RECURSIVE_TRIGGERS is ON. Then explain in one or two sentences what stops it.",
+      "modelAnswer": "With RECURSIVE_TRIGGERS ON, the UPDATE inside the trigger fires the trigger again (it is OFF by default). The first line is the way out: the second time, inserted holds rows whose fine is now 0, so no returned loan with a NULL fine is left and the trigger returns before it updates again. A WHERE clause on the UPDATE alone is not enough, because an AFTER trigger also fires for an UPDATE that changes no row, so it would call itself until the limit of 32 levels gives an error and everything is rolled back.",
+      "modelCode": "CREATE OR ALTER TRIGGER dbo.tr_loans_fine_zero\nON loans\nAFTER INSERT, UPDATE\nAS\nBEGIN\n    SET NOCOUNT ON;\n\n    IF NOT EXISTS (SELECT 1 FROM inserted\n                   WHERE returned_at IS NOT NULL AND fine IS NULL)\n        RETURN;\n\n    UPDATE l\n    SET fine = 0\n    FROM loans l\n    JOIN inserted i ON i.loan_id = l.loan_id\n    WHERE l.returned_at IS NOT NULL AND l.fine IS NULL;\nEND;",
       "rubric": [
-        "Distinguishes nested triggers (trigger on A fires trigger on B) from recursive triggers (trigger on A re-triggers itself directly or indirectly).",
-        "States the default SQL Server settings: nested triggers ON by default, RECURSIVE_TRIGGERS OFF by default.",
-        "Explains the 32-level nesting limit and that exceeding it causes an error and rollback.",
-        "Explains that a WHERE filter alone does not stop recursion because AFTER triggers fire on 0 rows, requiring IF @@ROWCOUNT = 0 RETURN or TRIGGER_NESTLEVEL()."
+        "AFTER INSERT, UPDATE trigger on loans that updates loans.",
+        "Updates only the affected rows: join on inserted by loan_id, with returned_at IS NOT NULL AND fine IS NULL.",
+        "Has an exit before the UPDATE: IF NOT EXISTS such a row in inserted RETURN (or TRIGGER_NESTLEVEL, or @@ROWCOUNT together with that test).",
+        "Explains that the next call finds nothing to change and returns.",
+        "Notes that without the exit an AFTER trigger fires even for 0 rows and stops only with the 32-level error."
       ],
-      "why": "Tests understanding of nested vs recursive trigger settings, the 32-level cap, and zero-row recursion traps.",
+      "why": "Tests a self-updating trigger that ends.",
       "source": "own",
       "sourceRef": "Class13-without_solutions.pdf, slides 30-36"
     },
@@ -442,6 +461,7 @@
       "calc": false,
       "minutes": 10,
       "stem": "A city bike-sharing service operates docking stations (unique station code, name, capacity) and bikes (unique serial number, purchase year). Each bike is currently docked at at most one station, while a station can hold zero or many bikes. Registered members (unique member id, full name, email) take trips: each trip belongs to one member and one bike, starts at one station at a start timestamp, and may end at one station with an end timestamp. Identify the entities, primary identifiers, key attributes, relationships, and min/max cardinalities.",
+      "tables": [],
       "modelAnswer": "The conceptual data model (CDM) has four entities: Station (PI: station_code; attributes: name, capacity), Bike (PI: serial_no; attribute: purchase_year), Member (PI: member_id; attributes: full_name, email—alternate key), and Trip (PI: trip_id; attributes: start_time, end_time). Trip is modeled as its own entity with a surrogate identifier because the same member can ride the same bike multiple times. Four relationships connect them: (1) Docked_At between Bike and Station: a Bike is docked at (0,1) Station (0 when on a trip), and a Station holds (0,N) Bikes. (2) Takes between Member and Trip: a Member takes (0,N) Trips; a Trip is taken by (1,1) Member. (3) Uses between Bike and Trip: a Bike is used in (0,N) Trips; a Trip uses (1,1) Bike. (4) Starts_At and Ends_At between Trip and Station: a Trip starts at (1,1) Station and ends at (0,1) Station (optional while ongoing), while a Station is start/end of (0,N) Trips.",
       "rubric": [
         "Identifies all four entities (Station, Bike, Member, Trip) with appropriate primary identifiers and key attributes.",
@@ -463,6 +483,7 @@
       "calc": false,
       "minutes": 10,
       "stem": "Convert this small Conceptual Data Model for a university workshop system into relational tables (PDM), specifying every Primary Key (PK) and Foreign Key (FK): Instructor (instructor_id PI, full_name) teaches (0,N) Workshop (workshop_id PI, title), where each Workshop has (1,1) Instructor. Student (student_id PI, full_name) enrolls in (0,N) Workshop with relationship attribute enrolled_on, and each Workshop has (0,N) Students. Session (session_no partial identifier, topic) is a weak entity dependent on Workshop (1,1), while each Workshop has (1,N) Sessions.",
+      "tables": [],
       "modelAnswer": "Applying the standard CDM-to-PDM conversion rules produces five relational tables. First, each strong entity becomes a table with its primary identifier as PK: Instructor(instructor_id PK, full_name) and Student(student_id PK, full_name). Second, the 1:N relationship Instructor–Workshop propagates the parent's PK into the 'many' side as a NOT NULL FK: Workshop(workshop_id PK, title, instructor_id FK -> Instructor.instructor_id). Third, the M:N relationship Student–Workshop becomes a bridge table whose composite PK combines both FKs and carries the relationship attribute: Enrollment(student_id PK/FK -> Student.student_id, workshop_id PK/FK -> Workshop.workshop_id, enrolled_on). Fourth, the weak (dependent) entity Session inherits its owner's PK into a composite PK: Session(workshop_id PK/FK -> Workshop.workshop_id, session_no PK, topic).",
       "rubric": [
         "Creates strong entity tables Instructor(instructor_id PK, full_name) and Student(student_id PK, full_name).",
@@ -484,6 +505,7 @@
       "calc": false,
       "minutes": 11,
       "stem": "Consider the 1NF table ClinicAppointments(appt_id, test_code, appt_date, patient_id, patient_name, doctor_id, doctor_name, dept_code, dept_name, test_fee), with composite PK (appt_id, test_code). Each appointment has one date, one patient, and one doctor; each doctor belongs to one department; each test_code has a fixed test_fee. Describe one insertion, one update, and one deletion anomaly in this table, then decompose it into 3NF tables with PKs and FKs.",
+      "tables": [],
       "modelAnswer": "Because non-key attributes depend on only part of the composite key (2NF violations) and on other non-key attributes (3NF transitive violations), the table suffers from three anomalies: (1) Insertion anomaly: you cannot record a new department or a new lab test and its fee until an appointment actually uses it. (2) Update anomaly: if a patient changes their name or a department is renamed, every appointment row mentioning them must be updated or data becomes inconsistent. (3) Deletion anomaly: deleting the last appointment for a doctor or test loses that doctor's department or that test's fee. Decomposing to 3NF removes partial and transitive dependencies into six tables: Department(dept_code PK, dept_name), Doctor(doctor_id PK, doctor_name, dept_code FK), Patient(patient_id PK, patient_name), Test(test_code PK, test_fee), Appointment(appt_id PK, appt_date, patient_id FK, doctor_id FK), and AppointmentTest(appt_id PK/FK, test_code PK/FK).",
       "rubric": [
         "Gives a concrete insertion anomaly (e.g., cannot add a new test/department/doctor without an appointment).",
@@ -496,6 +518,217 @@
       "source": "own",
       "sourceRef": "Class04_without_solutions.pdf, pp. 14-22; Class05.pdf, pp. 13-23",
       "tryIn": "https://model.quaera.app/#example=quaera"
+    },
+    {
+      "id": "dbms-open-023",
+      "topic": "sql-group-max-ties",
+      "lesson": 11,
+      "kind": "essay",
+      "level": "exam",
+      "calc": false,
+      "minutes": 14,
+      "stem": "A company runs solar sites. No column below is NULL. Write one query for a) and one for b).",
+      "tables": [
+        "Site(site_id PK, name, region)",
+        "Panel(panel_id PK, site_id → Site, model)",
+        "Reading(panel_id → Panel, read_on, kwh), PK (panel_id, read_on)"
+      ],
+      "parts": [
+        "Which site or sites produced the most energy (total kwh) in March 2026? Show the site name and the total. If sites tie, show all of them.",
+        "List every panel that has no reading at all: panel_id, model and the name of its site."
+      ],
+      "modelAnswer": "For a), join the three tables, keep the March readings with a date range and add up kwh for each site. A site stays only if its total is at least as large as every site total, so all tied sites are returned; the subquery needs the same March filter, or it would compare March with all time. For b), NOT EXISTS keeps a panel only when Reading has no row for it. Because the question is about any reading at all, b) has no date filter. A panel without readings simply does not take part in a).",
+      "modelCode": "-- a)\nSELECT s.name, SUM(r.kwh) AS total_kwh\nFROM Site s\nJOIN Panel p ON p.site_id = s.site_id\nJOIN Reading r ON r.panel_id = p.panel_id\nWHERE r.read_on >= '2026-03-01' AND r.read_on < '2026-04-01'\nGROUP BY s.site_id, s.name\nHAVING SUM(r.kwh) >= ALL (\n    SELECT SUM(r2.kwh)\n    FROM Panel p2\n    JOIN Reading r2 ON r2.panel_id = p2.panel_id\n    WHERE r2.read_on >= '2026-03-01' AND r2.read_on < '2026-04-01'\n    GROUP BY p2.site_id);\nGO\n-- b)\nSELECT p.panel_id, p.model, s.name\nFROM Panel p\nJOIN Site s ON s.site_id = p.site_id\nWHERE NOT EXISTS (SELECT 1 FROM Reading r WHERE r.panel_id = p.panel_id);",
+      "rubric": [
+        "a) Joins Site, Panel and Reading and keeps only March 2026 in WHERE (date range, or YEAR and MONTH).",
+        "a) Groups by site (site_id and name) and shows SUM(kwh).",
+        "a) Returns every tied leader: HAVING SUM(kwh) >= ALL (...), = (SELECT MAX(...) FROM (...)), or TOP (1) WITH TIES; the inner query has the same March filter; no plain TOP 1.",
+        "b) NOT EXISTS correlated on panel_id (LEFT JOIN ... IS NULL or NOT IN is also right here).",
+        "b) Returns panel_id, model and the site name."
+      ],
+      "why": "Tests a maximum over group totals with ties, and an anti-join.",
+      "source": "own",
+      "sourceRef": "Class11.pdf, slides 4-9; Class10_without_solutions (2).pdf, slides 30-46"
+    },
+    {
+      "id": "dbms-open-024",
+      "topic": "sql-outer-join-pitfalls",
+      "lesson": 10,
+      "kind": "essay",
+      "level": "core",
+      "calc": false,
+      "minutes": 11,
+      "stem": "A sports club takes sign-ups for its courses. No column below is NULL. Write one query for a) and one for b).",
+      "tables": [
+        "Trainer(trainer_id PK, name)",
+        "Course(course_id PK, trainer_id → Trainer, title, places)",
+        "Signup(course_id → Course, member_no, signed_on), PK (course_id, member_no)"
+      ],
+      "parts": [
+        "For every trainer show the name and the number of sign-ups for all their courses. A trainer with none must appear with 0.",
+        "List the courses that have more sign-ups than places: title, places and number of sign-ups."
+      ],
+      "modelAnswer": "In a) a trainer may have no course, and a course may have no sign-up, so both joins are LEFT JOINs. COUNT(su.course_id) counts only real sign-up rows and gives 0 for the empty ones, while COUNT(*) would give 1. Grouping by trainer_id keeps two trainers with the same name apart. In b) the comparison uses a count, so it belongs in HAVING; places is listed in GROUP BY, which lets HAVING compare it with COUNT(*). Only courses with sign-ups can be over their limit, so an inner join is enough there.",
+      "modelCode": "-- a)\nSELECT t.name, COUNT(su.course_id) AS signups\nFROM Trainer t\nLEFT JOIN Course c ON c.trainer_id = t.trainer_id\nLEFT JOIN Signup su ON su.course_id = c.course_id\nGROUP BY t.trainer_id, t.name;\nGO\n-- b)\nSELECT c.title, c.places, COUNT(*) AS signups\nFROM Course c\nJOIN Signup su ON su.course_id = c.course_id\nGROUP BY c.course_id, c.title, c.places\nHAVING COUNT(*) > c.places;",
+      "rubric": [
+        "a) LEFT JOIN from Trainer to Course and from Course to Signup.",
+        "a) Counts a column of Signup (not COUNT(*)), so a trainer with no sign-ups shows 0.",
+        "a) Groups by trainer_id and name.",
+        "b) Joins Course and Signup and groups by course_id, title and places.",
+        "b) Filters with HAVING COUNT(*) > places (a count cannot be tested in WHERE)."
+      ],
+      "why": "Tests an outer join with a count, and HAVING against a column.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slides 6, 37-48"
+    },
+    {
+      "id": "dbms-open-025",
+      "topic": "sql-subqueries",
+      "lesson": 10,
+      "kind": "essay",
+      "level": "core",
+      "calc": false,
+      "minutes": 12,
+      "stem": "A courier service records its deliveries. Only rating can be NULL (not rated). Write one query for a) and one for b).",
+      "tables": [
+        "Courier(courier_id PK, name, city)",
+        "Customer(customer_id PK, name, city)",
+        "Delivery(delivery_id PK, courier_id → Courier, customer_id → Customer, rating)  -- rating is an INT from 1 to 5, or NULL"
+      ],
+      "parts": [
+        "For each city where customers live, show the number of deliveries to it and their average rating with decimals. Only cities with at least 3 deliveries.",
+        "List the couriers who never delivered to a customer living in the courier's own city."
+      ],
+      "modelAnswer": "In a) the city is the customer city, so Delivery is joined to Customer and grouped by it; the minimum of three deliveries is a condition on a group, so it goes in HAVING. rating is an INT, so it is multiplied by 1.0 before AVG, otherwise SQL Server cuts off the decimals; AVG skips the unrated deliveries. In b) the question is about something that never happened, so NOT EXISTS looks for one delivery of this courier to a customer in the same city. A courier with no delivery at all has no such row and is listed too.",
+      "modelCode": "-- a)\nSELECT cu.city, COUNT(*) AS deliveries, AVG(d.rating * 1.0) AS avg_rating\nFROM Delivery d\nJOIN Customer cu ON cu.customer_id = d.customer_id\nGROUP BY cu.city\nHAVING COUNT(*) >= 3;\nGO\n-- b)\nSELECT co.courier_id, co.name\nFROM Courier co\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM Delivery d\n    JOIN Customer cu ON cu.customer_id = d.customer_id\n    WHERE d.courier_id = co.courier_id\n      AND cu.city = co.city);",
+      "rubric": [
+        "a) Joins Delivery and Customer and groups by the city of the customer.",
+        "a) Shows COUNT(*) and keeps only groups with HAVING COUNT(*) >= 3.",
+        "a) Averages without integer division: AVG(rating * 1.0) or a CAST (NULL ratings are skipped by AVG).",
+        "b) NOT EXISTS with a subquery that joins Delivery to Customer and correlates on courier_id and on the city.",
+        "b) Couriers with no delivery are listed too."
+      ],
+      "why": "Tests a grouped average over a join, and NOT EXISTS with two correlations.",
+      "source": "own",
+      "sourceRef": "Class10_without_solutions (2).pdf, slides 30-46"
+    },
+    {
+      "id": "dbms-open-026",
+      "topic": "mod-cdm-to-pdm-conversion",
+      "lesson": 1,
+      "kind": "essay",
+      "level": "exam",
+      "calc": false,
+      "minutes": 18,
+      "stem": "The conceptual model of an airline workshop is below. Pilot and Technician are subtypes of Employee, and no employee is both.",
+      "tables": [
+        "Employee(emp_id identifier, name, tax_number: also unique)",
+        "Pilot, a subtype of Employee (licence_no: unique, flight_hours)",
+        "Technician, a subtype of Employee (grade: 1 to 3)",
+        "Aircraft(reg_code identifier, model)",
+        "Each aircraft has 0 or 1 responsible technician; a technician is responsible for 0 or many aircraft."
+      ],
+      "parts": [
+        "Turn it into a physical model for SQL Server: the tables with primary, alternate and foreign keys (CREATE TABLE, or one line per table).",
+        "Explain how to guarantee that one emp_id is never in both Pilot and Technician, and write the trigger on Pilot. One INSERT can add many rows."
+      ],
+      "modelAnswer": "Each entity becomes a table. The subtypes share the key of the parent: emp_id is their primary key and also a foreign key to Employee. The alternate identifiers become UNIQUE columns, and Aircraft gets a nullable foreign key to Technician, because an aircraft may have nobody responsible. No key or CHECK constraint can compare two tables (a CHECK cannot hold a subquery), so two triggers guard the rule, one on Pilot and one on Technician. Each tests all rows of inserted against the other subtype and rolls back the whole statement.",
+      "modelCode": "-- a)\nCREATE TABLE Employee (\n    emp_id INT NOT NULL PRIMARY KEY,\n    name NVARCHAR(60) NOT NULL,\n    tax_number VARCHAR(20) NOT NULL UNIQUE);\nCREATE TABLE Pilot (\n    emp_id INT NOT NULL PRIMARY KEY REFERENCES Employee (emp_id),\n    licence_no VARCHAR(20) NOT NULL UNIQUE,\n    flight_hours INT NOT NULL CHECK (flight_hours >= 0));\nCREATE TABLE Technician (\n    emp_id INT NOT NULL PRIMARY KEY REFERENCES Employee (emp_id),\n    grade INT NOT NULL CHECK (grade BETWEEN 1 AND 3));\nCREATE TABLE Aircraft (\n    reg_code VARCHAR(10) NOT NULL PRIMARY KEY,\n    model NVARCHAR(40) NOT NULL,\n    technician_id INT NULL REFERENCES Technician (emp_id));\nGO\n-- b)\nCREATE TRIGGER dbo.tr_Pilot_not_technician\nON Pilot\nAFTER INSERT, UPDATE\nAS\nBEGIN\n    SET NOCOUNT ON;\n    IF EXISTS (SELECT 1 FROM inserted i JOIN Technician t ON t.emp_id = i.emp_id)\n    BEGIN\n        RAISERROR(N'A technician cannot also be a pilot.', 16, 1);\n        ROLLBACK TRANSACTION;\n    END;\nEND;\nGO\nCREATE TRIGGER dbo.tr_Technician_not_pilot\nON Technician\nAFTER INSERT, UPDATE\nAS\nBEGIN\n    SET NOCOUNT ON;\n    IF EXISTS (SELECT 1 FROM inserted i JOIN Pilot p ON p.emp_id = i.emp_id)\n    BEGIN\n        RAISERROR(N'A pilot cannot also be a technician.', 16, 1);\n        ROLLBACK TRANSACTION;\n    END;\nEND;",
+      "rubric": [
+        "a) Four tables with primary keys; tax_number and licence_no are alternate keys (UNIQUE).",
+        "a) Pilot and Technician use emp_id as primary key and as foreign key to Employee.",
+        "a) Aircraft has a nullable foreign key to Technician (not to Employee).",
+        "b) Explains that a CHECK cannot look into another table, so two triggers are needed, one on each subtype table (AFTER or INSTEAD OF).",
+        "b) Trigger code is set-based (inserted joined to the other subtype, no scalar variables), covers INSERT and UPDATE, and rejects the statement."
+      ],
+      "why": "Tests converting inheritance to tables and keeping the subtypes disjoint.",
+      "source": "own",
+      "sourceRef": "Class02_without_solutions.pdf; Class12_without_solutions.pdf, slides 55-65"
+    },
+    {
+      "id": "dbms-open-027",
+      "topic": "mod-cdm-to-pdm-conversion",
+      "lesson": 1,
+      "kind": "essay",
+      "level": "exam",
+      "calc": false,
+      "minutes": 18,
+      "stem": "The conceptual model of a gallery is below. Painting and Sculpture are subtypes of Artwork, and no artwork is both.",
+      "tables": [
+        "Artwork(art_id identifier, inventory_no: also unique, title)",
+        "Painting, a subtype of Artwork (technique, width_cm)",
+        "Sculpture, a subtype of Artwork (material, weight_kg)",
+        "Exhibition(exhibition_id identifier, title, opens_on)",
+        "An exhibition shows 1 or many artworks; an artwork is shown in 0 or many exhibitions."
+      ],
+      "parts": [
+        "Turn it into a physical model for SQL Server: the tables with primary, alternate and foreign keys (CREATE TABLE, or one line per table).",
+        "Explain how to guarantee that one art_id is never in both Painting and Sculpture, and write an INSTEAD OF INSERT trigger on Sculpture that rejects the whole INSERT if any row is already a painting. One INSERT can add many rows."
+      ],
+      "modelAnswer": "The parent and each subtype become tables, and the subtypes take art_id as both primary key and foreign key. The many-to-many relationship becomes its own table with a two-column key. The minimum of one artwork per exhibition cannot be declared with keys. Disjoint subtypes need a trigger on each subtype table, because a CHECK cannot read another table. The INSTEAD OF trigger on Sculpture replaces the insert: it tests every new row first and only then inserts them all itself. The Painting trigger checks the other direction. Both assume art_id, a key, is never changed afterwards.",
+      "modelCode": "-- a)\nCREATE TABLE Artwork (\n    art_id INT NOT NULL PRIMARY KEY,\n    inventory_no VARCHAR(20) NOT NULL UNIQUE,\n    title NVARCHAR(100) NOT NULL);\nCREATE TABLE Painting (\n    art_id INT NOT NULL PRIMARY KEY REFERENCES Artwork (art_id),\n    technique NVARCHAR(30) NOT NULL,\n    width_cm INT NOT NULL);\nCREATE TABLE Sculpture (\n    art_id INT NOT NULL PRIMARY KEY REFERENCES Artwork (art_id),\n    material NVARCHAR(30) NOT NULL,\n    weight_kg DECIMAL(8,2) NOT NULL);\nCREATE TABLE Exhibition (\n    exhibition_id INT NOT NULL PRIMARY KEY,\n    title NVARCHAR(100) NOT NULL,\n    opens_on DATE NOT NULL);\nCREATE TABLE Shown (\n    exhibition_id INT NOT NULL REFERENCES Exhibition (exhibition_id),\n    art_id INT NOT NULL REFERENCES Artwork (art_id),\n    PRIMARY KEY (exhibition_id, art_id));\nGO\n-- b)\nCREATE TRIGGER dbo.tr_Sculpture_not_painting\nON Sculpture\nINSTEAD OF INSERT\nAS\nBEGIN\n    SET NOCOUNT ON;\n    IF EXISTS (SELECT 1 FROM inserted i JOIN Painting p ON p.art_id = i.art_id)\n    BEGIN\n        RAISERROR(N'A painting cannot also be a sculpture.', 16, 1);\n        RETURN;\n    END;\n    INSERT INTO Sculpture (art_id, material, weight_kg)\n    SELECT art_id, material, weight_kg FROM inserted;\nEND;\nGO\nCREATE TRIGGER dbo.tr_Painting_not_sculpture\nON Painting\nAFTER INSERT, UPDATE\nAS\nBEGIN\n    SET NOCOUNT ON;\n    IF EXISTS (SELECT 1 FROM inserted i JOIN Sculpture s ON s.art_id = i.art_id)\n    BEGIN\n        RAISERROR(N'A sculpture cannot also be a painting.', 16, 1);\n        ROLLBACK TRANSACTION;\n    END;\nEND;",
+      "rubric": [
+        "a) Artwork, Painting and Sculpture with art_id as primary key; in the subtypes it is also a foreign key; inventory_no is UNIQUE.",
+        "a) The many-to-many relationship becomes a table with primary key (exhibition_id, art_id) and two foreign keys.",
+        "b) Explains that the rule spans two tables, so it needs a trigger on each subtype (Painting too), not a CHECK.",
+        "b) INSTEAD OF INSERT trigger on Sculpture tests all rows of inserted against Painting and rejects the whole statement.",
+        "b) In the valid case the trigger itself inserts all rows from inserted (set-based, so many rows work)."
+      ],
+      "why": "Tests inheritance and many-to-many conversion, and an INSTEAD OF trigger that must do the insert.",
+      "source": "own",
+      "sourceRef": "Class02_without_solutions.pdf; Class12_without_solutions.pdf, slides 52-65"
+    },
+    {
+      "id": "dbms-open-028",
+      "topic": "mod-business-rules-to-cdm",
+      "lesson": 2,
+      "kind": "essay",
+      "level": "exam",
+      "calc": false,
+      "minutes": 20,
+      "stem": "A campsite wants a database for its stays.\n\nEach guest has a guest number, a name and an email, and no two guests share an email.\nEvery pitch has a number, a zone and a price per night. A pitch is either a tent pitch (with or without electricity) or a cabin (with a unique cabin name and a number of beds, at most 6), never both.\nGuests book stays. A stay is made by one guest for one pitch and has an arrival date, a departure date after it, and a number of people. Two stays of the same pitch cannot overlap, and a cabin stay cannot have more people than beds.\nExtras (a bike, towels) have a name and a price. A stay can take several extras, each with a quantity.",
+      "tables": [],
+      "parts": [
+        "Draw or describe the conceptual (entity-relationship) model: entities, identifiers, relationships with minimum and maximum cardinality, and subtypes.",
+        "For each rule in the text, say whether UNIQUE, CHECK or a trigger enforces it in SQL Server."
+      ],
+      "modelAnswer": "Guest (guest_no; name, email)\nPitch (pitch_no; zone, price_per_night)\n  subtypes, disjoint and total: TentPitch (has_electricity), Cabin (cabin_name, beds)\nStay (stay_id; arrival, departure, people)\nExtra (extra_id; name, price)\n\nGuest 0..N Stay, a Stay has exactly 1 Guest\nPitch 0..N Stay, a Stay has exactly 1 Pitch\nStay 0..N Extra, Extra 0..N Stay, with the attribute quantity\n\nUNIQUE: guest email, cabin_name\nCHECK: beds between 1 and 6, departure > arrival, people > 0, quantity > 0\nTriggers: no overlapping stays on a pitch; people <= beds for a cabin; a pitch is not both a tent pitch and a cabin",
+      "rubric": [
+        "a) Entities Guest, Pitch, Stay and Extra with identifiers and their attributes (Stay is an entity with its own identifier).",
+        "a) TentPitch and Cabin are subtypes of Pitch, disjoint, with their own attributes.",
+        "a) Guest to Stay and Pitch to Stay are one-to-many: each Stay has exactly (1,1) of each, the other side is (0,N).",
+        "a) Stay to Extra is many-to-many with quantity on the relationship (or an association entity).",
+        "b) UNIQUE for email and cabin name; CHECK for beds <= 6 and departure > arrival; triggers for overlap and people against beds (and for disjoint subtypes in the physical model)."
+      ],
+      "why": "Tests reading a text description into a model and sorting the rules into constraints and triggers.",
+      "source": "own",
+      "sourceRef": "Class01_without_solutions.pdf; Class02_without_solutions.pdf"
+    },
+    {
+      "id": "dbms-open-029",
+      "topic": "mod-business-rules-to-cdm",
+      "lesson": 2,
+      "kind": "essay",
+      "level": "exam",
+      "calc": false,
+      "minutes": 20,
+      "stem": "A dance school plans its teaching.\n\nEach teacher has a staff number, a name and a hire date. A teacher can be the mentor of other teachers; each teacher has at most one mentor, never themselves.\nEach student has a student number, a name and a birth date.\nA class has a code, a unique title, a monthly price and a maximum number of students, never above 20. A class is either a regular class, with a level from 1 to 5, or a workshop, with a start date and an end date that is not before it. No class is both.\nEvery class is taught by exactly one teacher; a teacher can teach many classes or none yet.\nStudents enrol in classes, at most once in each class; the school keeps the enrolment date and whether it is paid. A class cannot have more students than its maximum.",
+      "tables": [],
+      "parts": [
+        "Draw or describe the conceptual (entity-relationship) model: entities, identifiers, relationships with minimum and maximum cardinality, and subtypes.",
+        "For each rule in the text, say whether UNIQUE, CHECK or a trigger enforces it in SQL Server."
+      ],
+      "modelAnswer": "Teacher (staff_no; name, hire_date)\nStudent (student_no; name, birth_date)\nClass (class_code; title, monthly_price, max_students)\n  subtypes, disjoint and total: RegularClass (level), Workshop (start_date, end_date)\n\nTeacher mentors Teacher: a teacher has 0..1 mentor, a mentor has 0..N teachers\nTeacher 0..N Class, a Class has exactly 1 Teacher\nStudent 0..N Class, Class 0..N Student: Enrolment (enrolled_on, paid)\n\nUNIQUE: class title; the enrolment key (student_no, class_code)\nCHECK: max_students between 1 and 20, level between 1 and 5, end_date >= start_date, mentor_no <> staff_no\nTriggers: enrolments of a class not above max_students; a class is not both regular and workshop",
+      "rubric": [
+        "a) Entities Teacher, Student and Class with identifiers and attributes; title is unique.",
+        "a) RegularClass and Workshop are disjoint subtypes of Class with their own attributes.",
+        "a) Mentoring is a relationship of Teacher with itself (0..1 mentor, 0..N mentored); Teacher to Class is one-to-many with (1,1) on Class.",
+        "a) Enrolment is many-to-many between Student and Class with date and paid; one row per student and class.",
+        "b) UNIQUE for title and the enrolment pair; CHECK for the limit of 20, level, the two dates and mentor not itself; triggers for class capacity (and disjoint subtypes)."
+      ],
+      "why": "Tests a model with a relationship of an entity with itself, subtypes and rules of both kinds.",
+      "source": "own",
+      "sourceRef": "Class01_without_solutions.pdf; Class02_without_solutions.pdf"
     }
   ],
   "exams": [
@@ -538,9 +771,51 @@
             "trg-recursive-triggers"
           ]
         },
-        { "kind": "essay", "count": 1, "points": 3.3333, "lessons": [1, 2, 4, 9] },
-        { "kind": "essay", "count": 1, "points": 3.3333, "lessons": [10, 11] },
-        { "kind": "essay", "count": 1, "points": 3.3333, "lessons": [12, 13] }
+        {
+          "kind": "essay",
+          "count": 1,
+          "points": 3.3333,
+          "topics": [
+            "mod-cdm-to-pdm-conversion",
+            "mod-business-rules-to-cdm",
+            "mod-normalization-3nf-anomalies"
+          ]
+        },
+        {
+          "kind": "essay",
+          "count": 1,
+          "points": 3.3333,
+          "topics": [
+            "sql-select-where",
+            "sql-expressions-cast",
+            "sql-three-valued-logic",
+            "sql-comma-self-joins",
+            "sql-and-or-precedence",
+            "sql-set-operations",
+            "sql-fk-delete-order",
+            "sql-inner-cross-joins",
+            "sql-outer-joins",
+            "sql-outer-join-pitfalls",
+            "sql-subqueries",
+            "sql-aggregations-having",
+            "sql-group-max-ties",
+            "sql-not-in-null-trap"
+          ]
+        },
+        {
+          "kind": "essay",
+          "count": 1,
+          "points": 3.3333,
+          "topics": [
+            "sql-dml-atomicity-fk",
+            "tsql-variables-control-flow",
+            "tsql-procedures-functions",
+            "trg-after-vs-instead-of",
+            "trg-inserted-deleted-sets",
+            "trg-reject-nest-vs-constraint",
+            "trg-recursive-triggers"
+          ]
+        }
       ],
       "penalty": 0,
       "skip": false,
@@ -548,12 +823,54 @@
     },
     {
       "id": "dbms-open-only",
-      "title": "DBMS Open-Ended Practice (3 Essays)",
+      "title": "DBMS Open Questions (model, query, trigger)",
       "minutes": 30,
       "draw": [
-        { "kind": "essay", "count": 1, "points": 3.3333, "lessons": [1, 2, 4, 9] },
-        { "kind": "essay", "count": 1, "points": 3.3333, "lessons": [10, 11] },
-        { "kind": "essay", "count": 1, "points": 3.3333, "lessons": [12, 13] }
+        {
+          "kind": "essay",
+          "count": 1,
+          "points": 3.3333,
+          "topics": [
+            "mod-cdm-to-pdm-conversion",
+            "mod-business-rules-to-cdm",
+            "mod-normalization-3nf-anomalies"
+          ]
+        },
+        {
+          "kind": "essay",
+          "count": 1,
+          "points": 3.3333,
+          "topics": [
+            "sql-select-where",
+            "sql-expressions-cast",
+            "sql-three-valued-logic",
+            "sql-comma-self-joins",
+            "sql-and-or-precedence",
+            "sql-set-operations",
+            "sql-fk-delete-order",
+            "sql-inner-cross-joins",
+            "sql-outer-joins",
+            "sql-outer-join-pitfalls",
+            "sql-subqueries",
+            "sql-aggregations-having",
+            "sql-group-max-ties",
+            "sql-not-in-null-trap"
+          ]
+        },
+        {
+          "kind": "essay",
+          "count": 1,
+          "points": 3.3333,
+          "topics": [
+            "sql-dml-atomicity-fk",
+            "tsql-variables-control-flow",
+            "tsql-procedures-functions",
+            "trg-after-vs-instead-of",
+            "trg-inserted-deleted-sets",
+            "trg-reject-nest-vs-constraint",
+            "trg-recursive-triggers"
+          ]
+        }
       ],
       "penalty": 0,
       "skip": false,

@@ -52,6 +52,10 @@ export interface BankQuestion {
   calc?: boolean
   stem: string
   code?: string
+  /** an open question with its own schema or facts: one line each, shown instead of the bank's reference text. `[]`: it needs none (a text to model) */
+  tables?: string[]
+  /** an open question in parts: shown as a), b) under the tables */
+  parts?: string[]
   table?: BankTable
   figure?: BankFigure
   options?: BankOption[]
@@ -129,6 +133,8 @@ const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const str = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
 export const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length
+/** A part's letter: a), b) … */
+export const partLabel = (i: number) => `${'abcdefgh'[i]})`
 const LEVELS = ['basic', 'core', 'exam']
 const KINDS = ['mcq', 'tf', 'essay']
 
@@ -185,7 +191,8 @@ export function checkBank(raw: unknown, isPublic: boolean, siblings: ExamBank[] 
     }
     if (!LEVELS.includes(String(q.level))) e('level must be basic, core or exam.')
     if (!str(q.stem)) e('no stem.')
-    else if (wordCount(q.stem) > 60) warn(`${id}: the stem has ${wordCount(q.stem)} words (more than 60).`)
+    // a task to build something may tell a story; a pick-one stem stays short
+    else if (wordCount(q.stem) > (q.kind === 'essay' ? 200 : 60)) warn(`${id}: the stem has ${wordCount(q.stem)} words (more than ${q.kind === 'essay' ? 200 : 60}).`)
     if (!str(q.sourceRef)) e('no sourceRef: a question with no source in the course material is not written.')
     if (!str(q.source)) e('no source ("own").')
     else if (q.source !== 'own' && !/^past:.+/.test(q.source)) e(`source "${q.source}" must be "own" or "past:<sitting>".`)
@@ -216,9 +223,12 @@ export function checkBank(raw: unknown, isPublic: boolean, siblings: ExamBank[] 
       if (!str(q.modelAnswer)) e('an essay needs a modelAnswer.')
       else {
         const w = wordCount(q.modelAnswer)
-        if (w < 80 || w > 150) warn(`${id}: the modelAnswer has ${w} words (80 to 150 wanted).`)
+        // a model written out line by line (a data model) is a list, not prose
+        if (w < 80 || (w > 150 && !q.modelAnswer.includes('\n'))) warn(`${id}: the modelAnswer has ${w} words (80 to 150 wanted).`)
       }
       if (!Array.isArray(q.rubric) || q.rubric.length < 3 || q.rubric.length > 5 || !q.rubric.every(str)) e('an essay needs a rubric of 3 to 5 points.')
+      if (q.tables !== undefined && !(Array.isArray(q.tables) && q.tables.every(str))) e('tables must be a list of lines.')
+      if (q.parts !== undefined && !(Array.isArray(q.parts) && q.parts.length >= 2 && q.parts.length <= 8 && q.parts.every(str))) e('parts must be a list of 2 or more texts.')
     }
     if (q.figure !== undefined) {
       const f = q.figure
