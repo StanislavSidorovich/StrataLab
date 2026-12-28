@@ -447,11 +447,49 @@ def rfm():
     q = quintile(q_days, True)
     assert q['Zoe'] == 3 and segment(q['Zoe'], 3) == 'Need Attention' and round((3 + 3 + 5)/3, 1) == 3.7
 
-    page('rfm', 'RFM', 5,
-         (["<b>RFM groups customers you already have by what they did.</b> <b>R</b>ecency: days since the last purchase. <b>F</b>requency: number of purchases. <b>M</b>onetary: total money spent.",
-           "<b>Each gets a score from 1 to 5.</b> Sort the customers and cut them into five equal groups (20% each). 5 is always the best group.",
-           "<b>R and F give one of ten segments, and each segment gets its own action.</b> Read R first (is the customer still here?), then F (how loyal?).",
-           "<b>It only looks back.</b> It says little about new customers, you must choose which time period to analyse, and F and M tend to move together (one fix: use average money per purchase)."], ''),
+    e_days = [6, 90, 12, 33, 2]
+    e_r = {d: 5 - i for i, d in enumerate(sorted(e_days))}
+    assert [e_r[d] for d in sorted(e_days)] == [5, 4, 3, 2, 1] and segment(5, 1) == 'New Customers' and round((5 + 1 + 2)/3, 1) == 2.7
+
+    # one small figure beside each of the four ideas
+    buys3 = ((70, 20), (150, 35), (230, 15))
+    assert sum(v for _, v in buys3) == 70
+    o = [line(8, 40, 290, 40, 'axis')] + [circ(x, 40, 'ga', 7) + T(x, 25, f'\u20ac{v}', 'b') for x, v in buys3]
+    o += [line(290, 22, 290, 58, 'tree'), T(290, 16, 'today', 'b'), arrow(232, 58, 288, 58), T(260, 76, '12 days', '')]
+    o += [T(4, 100, 'R = 12 days, F = 3 buys, M = \u20ac70', 'b', 'start')]
+    i1 = mini('rfm-idea-three', 108, 'One customer: three purchases of 20, 35 and 15 euros, the last one 12 days ago', ''.join(o))
+    o = []
+    for k in range(5):
+        x = 6 + 62*k
+        o += [rect(x, 4, 58, 32, 'whole' if k == 4 else 'node', 4), T(x + 29, 26, k + 1, 'b'), T(x + 29, 54, '20%', 't')]
+    o += [T(6, 80, 'worst', 's', 'start'), T(314, 80, 'best', 's', 'end'), arrow(60, 76, 270, 76)]
+    i2 = mini('rfm-idea-fifths', 88, 'Sorted customers cut into five equal groups of 20 percent, scored 1 for the worst to 5 for the best', ''.join(o))
+    o = (box_text(2, 4, 86, 46, 'R 1, F 5', 'long ago') + arrow(88, 27, 104, 27) + box_text(104, 4, 108, 46, "Can't lose", 'them') + arrow(212, 27, 228, 27)
+         + box_text(228, 4, 90, 46, 'talk to', 'them'))
+    i3 = mini('rfm-idea-action', 54, "R 1 and F 5 give the segment Can't lose them, whose action is to talk to them", o)
+    o = [rect(8, 22, 180, 34, 'whole', 4), T(98, 44, 'past purchases', 'b'), line(190, 12, 190, 66, 'tree'), T(190, 80, 'today', ''),
+         rect(194, 22, 118, 34, 'gone', 4), T(253, 44, 'future: ?')]
+    i4 = mini('rfm-idea-past', 88, 'RFM counts past purchases only and says nothing about the future', ''.join(o))
+
+    # the segments that are easy to confuse, on the same grid as the Segments tab
+    CW, CH, GX, GY = 72, 30, 34, 4
+    o = []
+    for name, col, label in (("Can't lose them", 'e', "Can't lose"), ('At risk', 'b', 'At risk'), ('Loyal Customers', 'c', 'Loyal'),
+                             ('Champions', 'd', 'Champions'), ('Promising', 'd', 'Promising'), ('New Customers', 'a', 'New')):
+        _, (r0, r1), (f0, f1), _, _ = next(s for s in SEGMENTS if s[0] == name)
+        x, y, w, h = GX + (r0 - 1)*CW, GY + (5 - f1)*CH, (r1 - r0 + 1)*CW, (f1 - f0 + 1)*CH
+        o.append(rect(x + 1.5, y + 1.5, w - 3, h - 3, 'seg', 5, f'style="fill:var(--{col});stroke:var(--{col})"'))
+        o.append(T(x + w/2, y + h/2 + 5, label, 't b'))
+    o.append(rect(GX, GY, 5*CW, 5*CH, 'box', 0))
+    o += [T(GX + (v - .5)*CW, GY + 5*CH + 17, f'R{v}', 't') for v in range(1, 6)]
+    o += [T(GX - 8, GY + (5.5 - v)*CH + 5, f'F{v}', 't', 'end') for v in range(1, 6)]
+    pairs_grid = svg('rfm-pairs-pic', 178, "A small grid of R and F scores with Can't lose them, At risk, Loyal Customers, Champions, Promising and New Customers marked", ''.join(o), w=400)
+
+    page('rfm', 'RFM', 6,
+         ([("<b>RFM groups customers you already have by what they did.</b> <b>R</b>ecency: days since the last purchase. <b>F</b>requency: number of purchases. <b>M</b>onetary: total money spent.", i1),
+           ("<b>Each gets a score from 1 to 5.</b> Sort the customers and cut them into five equal groups (20% each). 5 is always the best group.", i2),
+           ("<b>R and F give one of ten segments, and each segment gets its own action.</b> A segment is a group of similar customers. Read R first (is the customer still here?), then F (how loyal?).", i3),
+           ("<b>It only looks back.</b> It says little about new customers, you must choose which time period to analyse, and F and M tend to move together (one fix: use average money per purchase).", i4)], ''),
          [('scores', 'Scores', 'From raw data to scores', scoring),
           ('segments', 'Segments', 'The ten segments', split(grid, '<p class="note">All 25 pairs of R and F belong to exactly one segment. M is not on this grid.</p>')),
           ('actions', 'Actions', 'What to do with each', act_html)],
@@ -459,14 +497,19 @@ def rfm():
           ("Can't lose them", 'R 1-2 and <b>F 5</b>: talk to them in person.', 'At risk', 'R 1-2 and <b>F 3-4</b>: send personal messages.'),
           ('New Customers', '<b>R 5</b>, F 1: help them start.', 'Promising', '<b>R 4</b>, F 1: show your products, give samples.'),
           ('Champions', '<b>R 5</b>, F 4-5.', 'Loyal Customers', '<b>R 3-4</b>, F 4-5.')],
-         'New customers, days since the last purchase: Rui <b>40</b>, Mia <b>3</b>, Zoe <b>21</b>, Tom <b>9</b>, Ida <b>55</b>. Zoe has F = 3 and M = 5. What are Zoe\'s R score, segment, action and average RFM score?',
-         'Sorted by days: Mia 5, Tom 4, <b>Zoe 3</b>, Rui 2, Ida 1.<br>\nR 3 and F 3 → <b>Need Attention</b>: personal recommendations and limited offers.<br>\nAverage score = (3 + 3 + 5) / 3 = <b>3.7</b>.',
+         '<p>Five customers and the days since their last purchase. Zoe has F = 3 and M = 5.</p>' + data_table(('Customer', *q_days), [('Days', *q_days.values())])
+         + parts('', ["What is Zoe's R score?", 'Which segment is Zoe in, and what is its action?', "What is Zoe's average RFM score?"]),
+         parts('', ['Sorted by days: Mia 5, Tom 4, <b>Zoe 3</b>, Rui 2, Ida 1.', 'R 3 and F 3 \u2192 <b>Need Attention</b>: personal recommendations and limited offers.', '(3 + 3 + 5) / 3 = <b>3.7</b>.']),
          [('The RFM score', 'The three scores written together, or their average. Higher = more valuable to the business.'),
           ('Monetary tiers', 'Platinum, Gold, Silver, Bronze: the more they spend with you, the more you invest in them.'),
           ('What each score tells', 'Recency: engagement; a low score warns of churn (leaving). Frequency: loyalty. Monetary: the value of the customer.'),
           ('Questions it answers', 'Who is most valuable, whom to target, who may leave or has left, whom to keep, who may buy a new product.'),
           ('Why it matters', 'Customers are not worth the same, so the money for winning and keeping them should follow their value.')],
-         [('rfm-01', 'RFM basics and assumptions'), ('rfm-02', 'Scoring and the RFM score'), ('rfm-03', 'The segments on the grid'), ('rfm-04', 'Monetary tiers')])
+         [('rfm-01', 'RFM basics and assumptions'), ('rfm-02', 'Scoring and the RFM score'), ('rfm-03', 'The segments on the grid'), ('rfm-04', 'Monetary tiers')],
+         mix_intro=split('<p>Pairs that are easy to confuse, and what tells them apart. The grid marks where the compared segments sit: R across, F upwards.</p>', pairs_grid),
+         reminder=card('scoring', ['Sort the customers and cut them into five equal groups.', 'R: fewest days = 5. F and M: the most = 5.', 'Average RFM = (R + F + M) / 3.',
+                       'Segment: read R, then F (tab Segments).'],
+                       f'days {", ".join(map(str, e_days))}. Sorted {", ".join(map(str, sorted(e_days)))} \u2192 R = 5, 4, 3, 2, 1. A customer with R 5, F 1, M 2 is a New Customer, average 2.7.'))
 
 
 # ====================================================================== SOM

@@ -577,8 +577,8 @@
  {
   "id": "rfm",
   "title": "RFM",
-  "minutes": 5,
-  "ideas": "<ol class=\"ideas\"><li><b>RFM groups customers you already have by what they did.</b> <b>R</b>ecency: days since the last purchase. <b>F</b>requency: number of purchases. <b>M</b>onetary: total money spent.</li><li><b>Each gets a score from 1 to 5.</b> Sort the customers and cut them into five equal groups (20% each). 5 is always the best group.</li><li><b>R and F give one of ten segments, and each segment gets its own action.</b> Read R first (is the customer still here?), then F (how loyal?).</li><li><b>It only looks back.</b> It says little about new customers, you must choose which time period to analyse, and F and M tend to move together (one fix: use average money per purchase).</li></ol>",
+  "minutes": 6,
+  "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>RFM groups customers you already have by what they did.</b> <b>R</b>ecency: days since the last purchase. <b>F</b>requency: number of purchases. <b>M</b>onetary: total money spent.</div><!--fig:rfm-idea-three-mini--></div></li><li><div class=\"th-idea\"><div><b>Each gets a score from 1 to 5.</b> Sort the customers and cut them into five equal groups (20% each). 5 is always the best group.</div><!--fig:rfm-idea-fifths-mini--></div></li><li><div class=\"th-idea\"><div><b>R and F give one of ten segments, and each segment gets its own action.</b> A segment is a group of similar customers. Read R first (is the customer still here?), then F (how loyal?).</div><!--fig:rfm-idea-action-mini--></div></li><li><div class=\"th-idea\"><div><b>It only looks back.</b> It says little about new customers, you must choose which time period to analyse, and F and M tend to move together (one fix: use average money per purchase).</div><!--fig:rfm-idea-past-mini--></div></li></ol>",
   "topics": [
    {
     "id": "scores",
@@ -625,8 +625,8 @@
     "y": "<b>R 3-4</b>, F 4-5."
    }
   ],
-  "question": "New customers, days since the last purchase: Rui <b>40</b>, Mia <b>3</b>, Zoe <b>21</b>, Tom <b>9</b>, Ida <b>55</b>. Zoe has F = 3 and M = 5. What are Zoe's R score, segment, action and average RFM score?",
-  "answer": "Sorted by days: Mia 5, Tom 4, <b>Zoe 3</b>, Rui 2, Ida 1.<br>\nR 3 and F 3 → <b>Need Attention</b>: personal recommendations and limited offers.<br>\nAverage score = (3 + 3 + 5) / 3 = <b>3.7</b>.",
+  "question": "<p>Five customers and the days since their last purchase. Zoe has F = 3 and M = 5.</p><table class=\"th-data\"><thead><tr><th>Customer</th><th>Rui</th><th>Mia</th><th>Zoe</th><th>Tom</th><th>Ida</th></tr></thead><tbody><tr><td>Days</td><td>40</td><td>3</td><td>21</td><td>9</td><td>55</td></tr></tbody></table><ol class=\"th-parts\"><li>What is Zoe's R score?</li><li>Which segment is Zoe in, and what is its action?</li><li>What is Zoe's average RFM score?</li></ol>",
+  "answer": "<ol class=\"th-parts\"><li>Sorted by days: Mia 5, Tom 4, <b>Zoe 3</b>, Rui 2, Ida 1.</li><li>R 3 and F 3 → <b>Need Attention</b>: personal recommendations and limited offers.</li><li>(3 + 3 + 5) / 3 = <b>3.7</b>.</li></ol>",
   "also": [
    {
     "term": "The RFM score",
@@ -666,7 +666,9 @@
     "topic": "rfm-04",
     "name": "Monetary tiers"
    }
-  ]
+  ],
+  "mixIntro": "<div class=\"th-split\"><p>Pairs that are easy to confuse, and what tells them apart. The grid marks where the compared segments sit: R across, F upwards.</p><!--fig:rfm-pairs-pic--></div>",
+  "reminder": "<h3>Reminder: scoring</h3><p>Sort the customers and cut them into five equal groups.<br>R: fewest days = 5. F and M: the most = 5.<br>Average RFM = (R + F + M) / 3.<br>Segment: read R, then F (tab Segments).</p><p><b>Example:</b> days 6, 90, 12, 33, 2. Sorted 2, 6, 12, 33, 90 → R = 5, 4, 3, 2, 1. A customer with R 5, F 1, M 2 is a New Customer, average 2.7.</p>"
  },
  {
   "id": "clust",
