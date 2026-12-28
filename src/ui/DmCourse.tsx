@@ -19,6 +19,7 @@ import { checkMap, courseParts, topicQuestions } from '../core/dmCourse'
 import { mockHash } from '../core/mockLink'
 import { chapterHasTest, partOfTopic, topicHasTest } from '../core/dmTest'
 import { DmRail, DmSelect, type RailMode } from './DmNav'
+import { SHORT_MINUTES } from './dmShortTotal'
 import { PracticeNav } from './PracticeNav'
 import { DmTestView } from './DmTest'
 import { DmOverview } from './DmOverview'
@@ -821,7 +822,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
               </a>
             )}
             <div className="mk-row dc-actionsrow">
-              <a className="mk-btn" href={courseHash({ course: 'dm', theory: '1' })} data-testid="list-theory"><span className="leading-tight">Theory in short<small className="block font-normal" style={{ fontSize: 11 }}>Nine chapters, about 48 minutes: read before you test yourself</small></span></a>
+              <a className="mk-btn" href={courseHash({ course: 'dm', theory: '1' })} data-testid="list-theory"><span className="leading-tight">Theory in short<small className="block font-normal" style={{ fontSize: 11 }}>Nine chapters, about {SHORT_MINUTES} minutes: read before you test yourself</small></span></a>
               <a className="mk-btn primary" href={mockHash({ course: 'dm' })} data-testid="list-mock"><span className="leading-tight">Mock exam<small className="block font-normal" style={{ fontSize: 11 }}>10, 20 or 30 questions</small></span></a>
               <a className="mk-btn" href={courseHash({ course: 'dm', sprint: true })} data-testid="list-sprint"><span className="leading-tight">Exam sprint<small className="block font-normal" style={{ fontSize: 11 }}>Review in 30, 45 or 60 minutes</small></span></a>
               <a className="mk-btn dc-mistakes" href={MISTAKES_HASH} data-testid="list-mistakes" data-empty={!mistakes || undefined}><span className="leading-tight">My mistakes ({mistakes})<small className="block font-normal" style={{ fontSize: 11 }}>{mistakes ? 'Wrong and not put right yet' : 'Questions you get wrong are collected here'}</small></span></a>

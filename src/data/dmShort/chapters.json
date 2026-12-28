@@ -941,7 +941,7 @@
     "id": "method",
     "label": "Which method",
     "title": "Which clustering algorithm?",
-    "html": "<p>One reasonable route through the course's comparison of algorithms; real problems can need more than one.</p><div class=\"th-grid th-two\"><div class=\"\"><!--fig:superv-tree-1--><!--fig:superv-tree-legend--></div><!--fig:superv-tree-2--></div>"
+    "html": "<p>One reasonable route through the course's comparison of algorithms; real problems can need more than one.</p><div class=\"th-tree\"><div class=\"th-grid th-two\"><div class=\"\"><!--fig:superv-tree-1--><!--fig:superv-tree-legend--></div><!--fig:superv-tree-2--></div></div>"
    },
    {
     "id": "newcase",

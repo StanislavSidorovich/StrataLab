@@ -182,3 +182,59 @@ test('a browser that does not let the page save', async ({ page }) => {
   await expect(page.getByTestId('theory-chapter').first().getByLabel('read')).toBeVisible()
   clean()
 })
+
+test('the left panel leads there from All topics and from an open topic; on a phone the select does', async ({ page }) => {
+  const clean = watchErrors(page)
+  const entry = page.getByTestId('dm-rail-theory')
+  for (const size of [{ width: 1536, height: 864 }, { width: 1920, height: 1080 }]) {
+    await page.setViewportSize(size)
+    for (const [name, hash] of [['all', '#course=dm'], ['topic', '#course=dm&topic=eval-10']]) {
+      await page.goto(`/${hash}`)
+      await expect(entry).toBeInViewport({ ratio: 1 })
+      await expect(entry).toContainText(`Nine chapters, ${CHAPTERS.reduce((n, c) => n + c.minutes, 0)} min`)
+      await expect(page.getByTestId('dm-rail-mock')).toBeInViewport({ ratio: 1 })
+      // with the chapters folded the whole list stands above the buttons: nothing is hidden behind them
+      if (name === 'all') {
+        const note = (await page.getByTestId('dm-rail-project-note').boundingBox())!
+        expect(note.y + note.height, `${size.width}: the last line of the list is under the buttons`).toBeLessThanOrEqual((await entry.boundingBox())!.y)
+      }
+      await shot(page, `rail-${size.width}-${name}`)
+      await page.evaluate(() => document.documentElement.classList.add('dark'))
+      await shot(page, `rail-${size.width}-${name}-dark`)
+      await page.evaluate(() => document.documentElement.classList.remove('dark'))
+    }
+    // with chapters folded out the list scrolls under the foot, and its last row can still be reached
+    for (const fold of await page.getByTestId('dm-rail-fold').all()) if ((await fold.getAttribute('aria-expanded')) === 'false') await fold.click()
+    await page.getByTestId('dm-rail-project').scrollIntoViewIfNeeded()
+    await page.getByTestId('dm-rail-project').click({ trial: true })
+    await expect(entry).toBeInViewport({ ratio: 1 })
+  }
+  await entry.click()
+  await at(page, 'intro', 'ideas')
+
+  await page.setViewportSize({ width: 375, height: 760 })
+  await page.goto('/#course=dm&topic=eval-10')
+  await page.getByTestId('dm-select').selectOption('theory')
+  await at(page, 'intro', 'ideas')
+  clean()
+})
+
+test('the cut decision tree says where it goes on, side by side and in one column', async ({ page }) => {
+  const clean = watchErrors(page)
+  const panel = page.locator('.th-panel')
+  for (const [width, height, shown, hidden] of [
+    [1536, 864, 'continues at the top right', 'continues below'],
+    [375, 760, 'continues below', 'continues at the top right'],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/#course=dm&theory=superv&tab=method')
+    await expect(panel.getByText(shown, { exact: true })).toBeVisible()
+    await expect(panel.getByText(hidden, { exact: true })).toBeHidden()
+    await shot(page, `tree-${width}`)
+    await page.evaluate(() => document.documentElement.classList.add('dark'))
+    await panel.getByText(shown, { exact: true }).scrollIntoViewIfNeeded()
+    await shot(page, `tree-${width}-dark`)
+    await page.evaluate(() => document.documentElement.classList.remove('dark'))
+  }
+  clean()
+})

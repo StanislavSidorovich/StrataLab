@@ -493,6 +493,9 @@ def solid(x1, y1, x2, y2):
     a = math.atan2(y2 - y1, x2 - x1)
     return line(x1, y1, x2 - 6*math.cos(a), y2 - 6*math.sin(a), 'tree') + head(x2, y2, a)
 
+def mark(x, y):
+    return circ(x, y, 'node', 9) + T(x, y + 4.5, 'A', 't b')
+
 def lines_at(x, y, rows, anchor='start', step=19):
     return ''.join(T(x, y + step*i, s, c, anchor) for i, (s, c) in enumerate(rows))
 
@@ -772,7 +775,11 @@ def superv():
         o.append(solid(204, y + 36, 250, y + 36) + T(226, y + 28, 'yes', 't b'))
         o.append(rect(252, y, 142, 84, 'node', 6, 'style="stroke-width:3"'))
         o.append(lines_at(323, y + 18, [(a[0], 't b'), (a[1], 't'), (b[0], 't b' if b[0].startswith('or ') else 't'), (b[1], 't')], 'middle', 18))
-        o.append(solid(106, y + 62, 106, y + 118) + T(116, y + 94, 'no', 't b', 'start'))
+        o.append(solid(106, y + 62, 106, y + (104 if i == 1 else 118)) + T(116, y + 94, 'no', 't b', 'start'))
+        if i == 1:
+            # the two panels break here: the same mark A at both ends; the words follow the layout (dmShortFigure.css)
+            o.append(mark(106, y + 113) + T(122, y + 118, 'continues at the top right', 't b th-beside', 'start')
+                     + T(122, y + 118, 'continues below', 't b th-under', 'start'))
     y = 30 + 4*108
     end = len(o)
     o.append(rect(8, y + 10, 270, 52, 'node', 6, 'style="stroke-width:3"') + T(143, y + 32, 'Hierarchical (Ward)', 't b') + T(143, y + 50, 'cut the tree at a K or a height', 't'))
@@ -781,10 +788,10 @@ def superv():
     o.append(T(8, y + 112, 'K = number of clusters; m = how soft the memberships are.', 's', 'start'))
     o.append(T(8, y + 132, 'BIC = Bayesian Information Criterion, lower is better.', 's', 'start'))
     first, second, legend = ''.join(o[:cuts[2]]), ''.join(o[cuts[2]:end + 1]), ''.join(o[end + 1:])
-    tree = box('th-grid th-two',
-               box('', svg('superv-tree-1', 259, 'Choosing a clustering algorithm: soft memberships lead to fuzzy c-means or a Gaussian mixture, noise to DBSCAN or HDBSCAN', first),
+    tree = box('th-tree', box('th-grid th-two',
+               box('', svg('superv-tree-1', 262, 'Choosing a clustering algorithm: soft memberships lead to fuzzy c-means or a Gaussian mixture, noise to DBSCAN or HDBSCAN', first),
                    svg('superv-tree-legend', 76, 'Legend and abbreviations', legend, y=y + 68)),
-               svg('superv-tree-2', y + 68 - 244, 'Then: odd connected shapes lead to spectral clustering, a known number of clusters to k-means, otherwise hierarchical Ward', solid(106, 244, 106, 256) + second, y=244))
+               svg('superv-tree-2', y + 68 - 221, 'Then: odd connected shapes lead to spectral clustering, a known number of clusters to k-means, otherwise hierarchical Ward', mark(106, 231) + solid(106, 240, 106, 256) + second, y=221)))
 
     page('superv', 'Choosing an algorithm', 5,
          (["<b>Labels decide the kind of problem.</b> With a known target you predict it (<i>supervised</i>: classification for a category, regression for a number). Without one you look for groups or patterns (<i>unsupervised</i>).",

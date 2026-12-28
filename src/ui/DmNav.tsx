@@ -1,7 +1,7 @@
 // The chapters and topics of the Data Mining course on the left of its page, as the sections of the DBMS exam page: a chapter folds
 // its topics out, each with a progress mark, then "Test this chapter". Under 768 px a select takes the list's place.
 import { useEffect, useState, type CSSProperties } from 'react'
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, GraduationCap, ListChecks } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, GraduationCap, ListChecks } from 'lucide-react'
 import { useProjectProgress } from './dmProjectStore'
 import { courseHash } from '../core/courseLink'
 import { chapterHasTest } from '../core/dmTest'
@@ -10,6 +10,7 @@ import { mockHash } from '../core/mockLink'
 import { GENERATORS } from '../core/dmGen'
 import type { ExamBank } from '../core/examBank'
 import { PracticeNav } from './PracticeNav'
+import { SHORT_MINUTES } from './dmShortTotal'
 import type { CourseChapter } from './DmParts'
 
 export interface DmNavProps {
@@ -60,6 +61,7 @@ const Done = () => <CheckCircle2 size={13} style={{ color: 'var(--accent)' }} ar
 
 const calcHash = (gen: string) => courseHash({ course: 'dm', gen })
 const topicsHash = () => courseHash({ course: 'dm' })
+const theoryHash = () => courseHash({ course: 'dm', theory: '1' })
 
 /** The first row of the project and calculation modes: back to the chapters and topics. */
 function BackRow() {
@@ -227,6 +229,7 @@ export function DmRail({ bank, chapters, progress, topic, test, project = null, 
         {mode === 'study' && <OtherSections />}
       </ul>
       <div className="dc-rail-foot">
+        <button type="button" className="btn w-full justify-start" onClick={() => go(theoryHash())} data-testid="dm-rail-theory"><BookOpen size={14} className="shrink-0" /> <span className="leading-tight text-left">Theory in short<small className="block font-normal" style={{ fontSize: 11 }}>Nine chapters, {SHORT_MINUTES} min</small></span></button>
         <button type="button" className="btn w-full justify-start" onClick={() => go(testHash('pick'))} data-testid="dm-rail-mix"><ListChecks size={14} /> Test several chapters</button>
         <button type="button" className="btn btn-primary w-full justify-start" onClick={() => go(mockHash({ course: 'dm' }))} data-testid="dm-rail-mock"><GraduationCap size={14} className="shrink-0" /> <span className="leading-tight text-left">Mock exam<small className="block font-normal" style={{ fontSize: 11 }}>10, 20 or 30 questions</small></span></button>
       </div>
@@ -246,6 +249,7 @@ export function DmSelect({ bank, chapters, topic, test, project = null, projectH
         onChange={(e) => {
           const v = e.target.value
           if (v === 'mock') go(mockHash({ course: 'dm' }))
+          else if (v === 'theory') go(theoryHash())
           else if (v === 'switch:topics') go(topicsHash())
           else if (v === 'switch:project') go(projectHash(''))
           else if (v === 'switch:calc') go(calcHash('all'))
@@ -290,6 +294,7 @@ export function DmSelect({ bank, chapters, topic, test, project = null, projectH
             <option value="switch:project">Whole project →</option>
           </>
         )}
+        <option value="theory">Theory in short</option>
         <option value="test:pick">Test several chapters</option>
         <option value="mock">Mock exam</option>
       </select>

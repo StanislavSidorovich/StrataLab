@@ -9,13 +9,13 @@ import { courseHash, type CourseRoute } from '../core/courseLink'
 import { isRead, placeOf, stepFrom, tabsOf, type ShortChapter } from '../core/dmShort'
 import { mockHash } from '../core/mockLink'
 import data from '../data/dmShort/chapters.json'
+import { SHORT_MINUTES } from './dmShortTotal'
 import { PracticeNav } from './PracticeNav'
 import { withFigures } from './DmShortFigure'
 import { seeTab, useShortSeen } from './dmShortStore'
 import './dmShort.css'
 
 const CHAPTERS = data as ShortChapter[]
-const MINUTES = CHAPTERS.reduce((n, c) => n + c.minutes, 0)
 
 const hashOf = (chapter: number, tab: number) => courseHash({ course: 'dm', theory: CHAPTERS[chapter].id, tab: tabsOf(CHAPTERS[chapter])[tab].id })
 const goTo = (chapter: number, tab: number) => {
@@ -183,7 +183,7 @@ export default function DmTheory({ route }: { route: CourseRoute }) {
               <span className="dc-rail-t">All topics</span>
             </a>
           </li>
-          <li className="th-rail-head">Theory in short · {MINUTES} min</li>
+          <li className="th-rail-head">Theory in short · {SHORT_MINUTES} min</li>
           {CHAPTERS.map((x, i) => (
             <li key={x.id}>
               <a className="dc-rail-row th-rail-row" href={hashOf(i, 0)} aria-current={i === place.chapter ? 'true' : undefined} data-testid="theory-chapter" data-chapter={x.id}>
