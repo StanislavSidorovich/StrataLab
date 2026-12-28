@@ -1,0 +1,81 @@
+{
+  "facts": [
+    {
+      "id": "sprint-01",
+      "tier": 1,
+      "topic": "intro-07",
+      "title": "CRISP-DM: six phases",
+      "fact": "CRISP-DM (Cross-Industry Standard Process for Data Mining) has six phases, in this order. The work can loop back to an earlier phase.",
+      "rows": [
+        ["1. Business Understanding", "fix the business goal"],
+        ["2. Data Understanding", "look at the data and its quality"],
+        ["3. Data Preparation", "clean and build the table to model"],
+        ["4. Modelling", "choose, train and tune models"],
+        ["5. Evaluation", "check the result against the business goal"],
+        ["6. Deployment", "put the result into use"]
+      ],
+      "mixUp": "Technical quality of a model is judged in Modelling; Evaluation asks whether it meets the business goal.",
+      "check": "Name the six phases of CRISP-DM (Cross-Industry Standard Process for Data Mining) in order.",
+      "answer": "Business Understanding, Data Understanding, Data Preparation, Modelling, Evaluation, Deployment."
+    },
+    {
+      "id": "sprint-02",
+      "tier": 1,
+      "topic": "assoc-02",
+      "title": "Support of a rule",
+      "fact": "Support(X -> Y) = baskets with both X and Y / all baskets. It is the same for Y -> X.",
+      "mixUp": "Dividing by the baskets that hold X gives confidence, not support.",
+      "check": "Bread and butter are together in 30 of 200 baskets. What is the support of Bread -> Butter?",
+      "answer": "30 / 200 = 0.15, so 15%."
+    },
+    {
+      "id": "sprint-03",
+      "tier": 1,
+      "topic": "kmeans-01",
+      "title": "K-means and SSE",
+      "fact": "K-means repeats two steps: give each point to the nearest centroid, then move each centroid to the mean of its points. SSE (Sum of Squared Errors): lower is better for the same number of clusters.",
+      "mixUp": "SSE keeps falling as the number of clusters grows, so never choose that number by the smallest SSE.",
+      "check": "A cluster holds the points 2 and 6 on a line. What are its centroid and its SSE (Sum of Squared Errors)?",
+      "answer": "The centroid is 4. SSE = 2² + 2² = 8."
+    },
+    {
+      "id": "sprint-04",
+      "tier": 2,
+      "topic": "prep-05",
+      "title": "Filling missing values",
+      "rows": [
+        ["Mean", "numbers without a strong skew"],
+        ["Median", "numbers with a skew or outliers"],
+        ["Mode (most frequent value)", "categories"]
+      ],
+      "mixUp": "One very large value pulls the mean up but hardly moves the median.",
+      "check": "Incomes are 20, 22, 24, 200 and one is missing. Which fill is safer, and what value does it give?",
+      "answer": "The median: (22 + 24) / 2 = 23. The mean would give 266 / 4 = 66.5."
+    },
+    {
+      "id": "sprint-05",
+      "tier": 2,
+      "topic": "rfm-01",
+      "title": "RFM: the three measures",
+      "fact": "RFM (Recency, Frequency, Monetary) describes existing customers by their past purchases.",
+      "rows": [
+        ["Recency", "days since the last purchase; fewer is better"],
+        ["Frequency", "number of purchases; more is better"],
+        ["Monetary", "total money spent; more is better"]
+      ],
+      "mixUp": "Fewer recency days are better, but a higher recency score is better.",
+      "check": "In RFM (Recency, Frequency, Monetary), which raw value is better when it is smaller?",
+      "answer": "Recency, counted in days. As a score from 1 to 5 it turns round: 5 means a very recent buyer."
+    },
+    {
+      "id": "sprint-06",
+      "tier": 3,
+      "topic": "eval-01",
+      "title": "Internal and external validation",
+      "fact": "Internal validation needs no labels: it measures cohesion (points close inside a cluster) and separation (clusters far apart). External validation compares clusters with known labels.",
+      "mixUp": "Cohesion alone is not enough: separation matters too.",
+      "check": "Your customer data has no known groups. Which kind of cluster validation can you use?",
+      "answer": "Internal validation, from cohesion and separation."
+    }
+  ]
+}

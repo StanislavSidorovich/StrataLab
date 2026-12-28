@@ -34,6 +34,9 @@ export interface CourseRoute {
   /** "My mistakes" (`&mistakes=1`, src/core/dmMistakes.ts), and the question on screen there (`&at=<question id>`) */
   mistakes?: boolean
   at?: string
+  /** "Exam sprint" (`&sprint=1`, src/core/dmSprint.ts); `print`: its sheet for that many minutes (`&print=45`) */
+  sprint?: boolean
+  print?: number
 }
 
 export const COURSE_PAGES = ['dm']
@@ -52,6 +55,10 @@ export function courseFromHash(hash: string): CourseRoute | null {
   const topic = p.get('topic') ?? ''
   const q = /^[1-9][0-9]{0,2}$/.test(p.get('q') ?? '') ? Number(p.get('q')) : null
   const okTopic = /^[a-z0-9-]{1,40}$/i.test(topic) ? topic : null
+  if (p.get('sprint') === '1') {
+    const pr = /^(30|45|60)$/.test(p.get('print') ?? '') ? Number(p.get('print')) : null
+    return { course, topic: null, q: null, gen: null, seed: null, sprint: true, ...(pr ? { print: pr } : {}) }
+  }
   if (p.get('mistakes') === '1') {
     const at = p.get('at') ?? ''
     return { course, topic: null, q: null, gen: null, seed: null, mistakes: true, ...(/^[a-z0-9-]{1,60}$/i.test(at) ? { at } : {}) }
@@ -83,9 +90,14 @@ export function courseFromHash(hash: string): CourseRoute | null {
   return { course, topic: okTopic, q: okTopic ? q : null, gen: null, seed: null }
 }
 
-export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null; code?: string | null; t?: number | null; project?: string | null; projectHome?: boolean; from?: string | null; chapter?: string | null }): string {
+export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null; code?: string | null; t?: number | null; project?: string | null; projectHome?: boolean; from?: string | null; chapter?: string | null; sprint?: boolean; print?: number | null }): string {
   const p = new URLSearchParams()
   p.set('course', r.course)
+  if (r.sprint) {
+    p.set('sprint', '1')
+    if (r.print) p.set('print', String(r.print))
+    return '#' + p.toString()
+  }
   if (r.test) {
     p.set('test', r.test)
     if (r.parts?.length) p.set('parts', r.parts.join(','))

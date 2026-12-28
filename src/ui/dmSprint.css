@@ -1,0 +1,40 @@
+/* Exam sprint (src/ui/DmSprint.tsx) */
+.sp-root { max-width: 720px; margin: 0 auto; }
+.sp-lengths { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+.sp-length { display: grid; gap: 4px; justify-items: center; flex: 1 1 10rem; }
+.sp-length .mk-btn { flex-direction: column; justify-content: center; gap: 2px; width: 100%; padding: 14px; }
+.sp-length b { font-size: 18px; }
+.sp-status { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sp-bar { margin: 4px 0 12px; }
+.sp-card { overflow-wrap: anywhere; }
+.sp-check { font-size: 20px; line-height: 1.35; font-weight: 600; margin: 4px 0; }
+.sp-answer { font-size: 17px; margin: 12px 0; padding: 10px 12px; background: var(--accent-soft); border-radius: 8px; }
+.sp-fact { margin: 0 0 8px; }
+.sp-table { margin: 0 0 8px; }
+.sp-mix { margin: 8px 0; padding: 8px 12px; background: var(--warn-soft); color: var(--warn-text); border-radius: 8px; }
+/* the marks stay in reach while a long fact scrolls */
+.sp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 8px 0 2px; position: sticky; bottom: 0; background: var(--panel); }
+.sp-actions .mk-btn { min-height: 42px; user-select: none; }
+.sp-actions kbd { font: 11px ui-monospace, Consolas, monospace; border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; opacity: 0.7; }
+.sp-foot { justify-content: center; gap: 20px; }
+@media (hover: none) { .sp-actions kbd { display: none; } }
+@media (max-width: 480px) { .sp-check { font-size: 18px; } .sp-actions .mk-btn { flex: 1; justify-content: center; } }
+
+/* the print view: one light sheet over everything, whatever the theme */
+.sp-print { position: fixed; inset: 0; z-index: 100; overflow-y: auto; background: #fff; color: #111; padding: 16px max(16px, calc(50% - 380px)) 48px; font-size: 14px; line-height: 1.45; }
+.sp-print h1 { font-size: 20px; margin: 8px 0 16px; }
+.sp-print h2 { font-size: 15px; margin: 0 0 4px; }
+.sp-print section { margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid #ccc; break-inside: avoid; }
+.sp-print p { margin: 4px 0; }
+.sp-print .dc-table-plain th, .sp-print .dc-table-plain td { border-color: #bbb; }
+.sp-print .dc-table-plain .dc-group th, .sp-print .sp-mix { background: none; color: #111; }
+.sp-print .sp-mix { padding: 0; }
+.sp-print-tools { display: flex; gap: 16px; align-items: center; }
+.sp-print-tools a { color: #14532d; }
+.sp-print-tools button { display: inline-flex; gap: 6px; align-items: center; font: inherit; padding: 6px 12px; border: 1px solid #999; border-radius: 8px; background: #fff; color: #111; cursor: pointer; }
+@media print {
+  html:has(.sp-print), body:has(.sp-print) { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body:has(.sp-print) > :not(.sp-print) { display: none !important; }
+  .sp-print { position: static; overflow: visible; padding: 0; font-size: 11pt; }
+  .sp-print-tools { display: none; }
+}

@@ -43,6 +43,7 @@ import { useDmProject, useProjectProgress } from './dmProjectStore'
 import { PROJECT_STAGES, projectTasksOfTopic, stageOf, stageTaskIds, type TopicProjectTask } from '../core/dmProject'
 import { chapterOfSection, type DmCodeBook } from '../core/dmCode'
 import { DmMistakes } from './DmMistakes'
+import { DmSprint } from './DmSprint'
 import { MISTAKES_HASH, mistakeIds } from '../core/dmMistakes'
 
 type CoursePart = CourseChapter
@@ -692,7 +693,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
   // (not a calculation inside a topic's tab: that keeps its topic lit), else the chapters
   const genPage = !!route.gen && !(route.topic && route.gen !== 'all' && (bank === undefined || cur))
   const railMode: RailMode = test ? 'study' : route.project || route.projectHome ? 'project' : genPage ? 'calc' : 'study'
-  const overview = bank !== undefined && bank !== null && !cur && !test && !chapterPage && !route.gen && !route.code && !route.project && !route.projectHome
+  const overview = bank !== undefined && bank !== null && !cur && !test && !chapterPage && !route.gen && !route.code && !route.project && !route.projectHome && !route.sprint
   useEffect(() => {
     if (!overview || route.mistakes) return
     writeLastPractice('dm', null)
@@ -730,7 +731,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
         <button type="button" className="mk-btn" onClick={() => openVerifyKeys('dm')} data-testid="verify-open" title="Check the answer key yourself, outside Lab">Verify the answer key</button>
         {overview && bank && <DmCoverageButton bank={bank} parts={parts} code={codeBook?.sections ?? null} project={projectBook?.sections ?? null} />}
         {cur && !test && <button type="button" className="mk-btn" aria-pressed={theoryOnly} onClick={() => setTheoryOnly(!theoryOnly)} data-testid="theory-only" title="Hide the tasks column on every topic: read before a class, or on a phone">Theory only</button>}
-        {(cur || test || route.chapter || route.gen || route.code || route.project || route.projectHome) && <a className="mk-link" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>}
+        {(cur || test || route.chapter || route.gen || route.code || route.project || route.projectHome || route.sprint) && <a className="mk-link" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>}
         <button type="button" className="mk-btn mk-close" onClick={closeCourse} aria-label="Close the course page" title="Close"><X size={16} /></button>
       </header>
       <div className="dc-body">
@@ -746,6 +747,8 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
           <p className="mk-muted">Loading the course…</p>
         ) : bank === null ? (
           <p className="mk-warn">The Data Mining questions could not be loaded. Reload the page, or try again with a network.</p>
+        ) : route.sprint ? (
+          <DmSprint print={route.print} />
         ) : route.mistakes ? (
           <DmMistakes bank={bank} topics={flat} at={route.at} View={QuestionView} />
         ) : test ? (
@@ -805,6 +808,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
             )}
             <div className="mk-row dc-actionsrow">
               <a className="mk-btn primary" href={mockHash({ course: 'dm' })} data-testid="list-mock"><span className="leading-tight">Mock exam<small className="block font-normal" style={{ fontSize: 11 }}>10, 20 or 30 questions</small></span></a>
+              <a className="mk-btn" href={courseHash({ course: 'dm', sprint: true })} data-testid="list-sprint"><span className="leading-tight">Exam sprint<small className="block font-normal" style={{ fontSize: 11 }}>Review in 30, 45 or 60 minutes</small></span></a>
               <a className="mk-btn dc-mistakes" href={MISTAKES_HASH} data-testid="list-mistakes" data-empty={!mistakes || undefined}><span className="leading-tight">My mistakes ({mistakes})<small className="block font-normal" style={{ fontSize: 11 }}>{mistakes ? 'Wrong and not put right yet' : 'Questions you get wrong are collected here'}</small></span></a>
               <a className="mk-btn" href={courseHash({ course: 'dm', test: 'pick' })} data-testid="list-mix">Test several chapters</a>
             </div>
