@@ -91,7 +91,8 @@ test('a Check that fails only by capitals says so', async ({ page }) => {
   await page.locator('.tp-editor').scrollIntoViewIfNeeded()
   await editor(page).fill(SAMPLE.replace("SET status = 'Out'", "SET status = 'out'"))
   await check(page)
-  await expect(page.getByTestId('only-capitals')).toContainText("'out' should be 'Out'")
+  // every case of the six rules runs before the note: a minute and more in WebKit, as a Check that passes does
+  await expect(page.getByTestId('only-capitals')).toContainText("'out' should be 'Out'", { timeout: 150_000 })
 })
 
 test('375 px: nothing is wider than the screen', async ({ page }) => {

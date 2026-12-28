@@ -563,7 +563,8 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
     const desk = root.current?.querySelector('.tp-desk')
     const page = root.current?.closest<HTMLElement>('.tp-root')
     const held = desk && page ? { top: desk.getBoundingClientRect().top, scroll: page.scrollTop } : null
-    requestAnimationFrame(() => moveTo(5, desk, held))
+    // three frames on: Insert puts the old scroll position back on the next two, which would undo the scroll of a fold
+    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => moveTo(5, desk, held))))
   }
   // what the last Check said of the cases of this step: the line of a folded stage 3 says it too
   const [verdict, setVerdict] = useState<{ passed: number; of: number; failed: string[] } | null>(null)
@@ -1277,7 +1278,8 @@ function Work({ step, lesson, day, onCheck, onVerdict, onBegin, before, cases, a
         if (slipped.length) {
           const fixed = fixCase(code, slipped)
           let all = true
-          for (const c of all_cases) if (!(await db.runCase(project, [...others, fixed], c)).ok) { all = false; break }
+          // only the cases that failed: capitals change what is stored, so a case that passed has nothing new to say, and a Check is slow
+          for (const [i, c] of all_cases.entries()) if (!got[i].ok && !(await db.runCase(project, [...others, fixed], c)).ok) { all = false; break }
           if (all) capital = slipped.map((s) => `'${s.wrote}' should be '${s.want}'`).join(', ')
         }
         const error = commonError(results.filter((_, i) => !step.cases[i].fails))
