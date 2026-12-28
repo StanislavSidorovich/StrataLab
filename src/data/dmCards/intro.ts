@@ -109,8 +109,20 @@ export const CARDS: DmCard[] = [
     id: "intro-06",
     title: "Data Mining Methodologies Landscape & Polls",
     level: "Basic",
-    oneLine: "Compares project methodologies (CRISP-DM, SEMMA, KDD, Scrum, Kanban), with CRISP-DM leading industry adoption.",
-    formula: ["2020 industry poll: CRISP-DM 49%, Scrum 18%, Kanban 12%, My Own 12%, TDSP 4%, Other 3%, None 2%, SEMMA 1%."],
+    oneLine: "After CRISP-DM, SEMMA, and KDD, compare when teams pick each and why CRISP-DM leads industry polls.",
+    plain: [
+      "Match the process to the job, and iterate instead of following a rigid waterfall (one-way steps with no going back).",
+      { rows: [
+        ["CRISP-DM", "full business-to-deployment project"],
+        ["SEMMA", "statistical modeling only"],
+        ["KDD", "technical database pipeline"],
+        ["Scrum / Kanban", "agile task boards from software"],
+        ["TDSP", "Team Data Science Process (Microsoft)"],
+      ] },
+    ],
+    formula: [
+      "2020 industry poll: CRISP-DM 49%, Scrum 18%, Kanban 12%, My Own 12%, TDSP 4%, Other 3%, None 2%, SEMMA 1% (sums to 101% by rounding; KDD not listed).",
+    ],
     example: ["Nearly half (49%) of surveyed teams use CRISP-DM, compared to 1% using SEMMA."],
     trap: "Treating methodology stages as a rigid one-way waterfall without feedback loops.",
     remember: ["Always iterate between phases as data findings reshape business questions."],
