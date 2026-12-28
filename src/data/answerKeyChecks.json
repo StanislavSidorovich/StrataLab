@@ -10,7 +10,7 @@
   },
   "dbms": {
     "date": "2026-12-28",
-    "labVersion": "0.199.0",
+    "labVersion": "0.201.0",
     "server": "SQL Server 2025 Developer",
     "pass": 137,
     "fail": 0,
