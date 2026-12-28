@@ -68,7 +68,7 @@
     $('note').textContent = s.note || ''
     $('fill').style.width = ((i + 1) / N) * 100 + '%'
     if ($('end')) $('end').hidden = i !== N - 1
-    Array.prototype.forEach.call($('chapters').children, function (b, k) { b.setAttribute('aria-current', String(T.chapters[k].id === s.chapter)) })
+    if ($('chapters')) Array.prototype.forEach.call($('chapters').children, function (b, k) { b.setAttribute('aria-current', String(T.chapters[k].id === s.chapter)) })
     if (!ONLY && history.replaceState && chapterIn(location.hash) !== s.chapter) history.replaceState(null, '', '#chapter=' + s.chapter)
     schedule()
   }
