@@ -210,4 +210,85 @@ export const CARDS: DmCard[] = [
     ]] },
     ],
   },
+  {
+    id: "som-08",
+    title: "Preparing Features for a SOM",
+    level: "Core",
+    oneLine: "A Self-Organizing Map (SOM) compares cases by distance, so scaling, logs, feature weights, correlated columns, and missing values decide what the map learns.",
+    plain: [
+      "Imagine mapping gym members using Visits, Annual Spend, and three correlated body measures (Height, Chest, Waist): without preparation, Spend in euros overwhelms Visits and the three body columns triple-count size.",
+      "Every feature's share of squared Euclidean distance (straight-line distance squared) is a modelling choice that must be planned and reported.",
+      { rows: [["Different units", "use z-scores (mean 0, standard deviation 1); range scaling is pulled by extremes"], ["Skewed amounts/counts", "apply log(x), or log(1 + x) with zeros, before scaling so huge values do not stretch the map"], ["Categories", "one-hot encode and down-weight the block, or leave out and paint as an overlay later"], ["Correlated features", "drop, combine, or down-weight so one theme does not dominate the map"], ["Missing values", "find the BMU (Best Matching Unit) on available features only; read the missing value from that prototype"]] },
+    ],
+    formula: [
+      "Multiplying a z-score feature by c multiplies its squared-distance weight by c^2 (squared).",
+      "Missing value BMU: compute distance ||x - w_j|| using observed features only, then estimate the missing feature from w_BMU.",
+    ],
+    example: [
+      "A gym member has z-scores Visits = 2.0 and Spend = 1.0, measured from a prototype at [0.0, 0.0].",
+      "1. Unweighted squared distance = (2.0 - 0.0)^2 + (1.0 - 0.0)^2 = 4.0 + 1.0 = 5.0.",
+      "2. Multiply Visits by c = 0.5 -> scaled Visits = 1.0; its squared contribution drops to c^2 = 0.5^2 = 0.25 of before (4.0 x 0.25 = 1.0), giving squared distance 1.0 + 1.0 = 2.0.",
+      "3. For a new member with [Visits = 1.0, Spend = missing, Classes = 0.0], Unit A [1.2, 2.5, 0.0] has observed distance sqrt((1.0 - 1.2)^2 + 0^2) = 0.20, beating Unit B [0.0, 0.1, 1.0] at sqrt(1 + 1) = 1.41, so estimated Spend = 2.5.",
+    ],
+    trap: "Thinking multiplying a z-score by 0.5 cuts its squared-distance weight in half (it cuts it to 0.5^2 = 0.25, one quarter), or letting many one-hot columns or correlated features hijack the whole map.",
+    remember: [
+      "Apply log or log(1 + x) before z-score scaling on skewed amounts or counts.",
+      "Estimating a missing value from the BMU works best when only one or a few features are missing.",
+    ],
+  },
+  {
+    id: "som-09",
+    title: "SOM Map Size and Starting Point",
+    level: "Core",
+    oneLine: "Choose SOM grid size with 5 times the square root of n, set side lengths from the top two eigenvalues, and start with a flat linear sheet.",
+    plain: [
+      "Think of spreading a blanket over a long, narrow bed: you match the blanket's area to the bed, lay the long side along the bed's length, and start flat rather than crumpled in a ball.",
+      "For n cases, the SOM Toolbox rule suggests about 5 x sqrt(n) units (sqrt means square root), with the side ratio set by sqrt(lambda_1 / lambda_2), where lambda_1 and lambda_2 are the two largest eigenvalues (variances along the two main data directions).",
+      "A hexagonal grid uses a 0.866 spacing factor for the short side. Larger maps give finer detail but train slower and leave more empty units.",
+      "Linear (PCA, Principal Component Analysis) initialisation lays prototypes as a flat sheet along the first two principal components, so the map starts ordered and batch training gives the exact same map every run; random starts can leave folds (higher TE, Topographic Error).",
+    ],
+    formula: [
+      "Target units: munits = 5 x sqrt(n),   side ratio = sqrt(lambda_1 / lambda_2)",
+      "Hexagonal grid: short side = round(sqrt(munits / ratio x 0.866)),   long side = round(munits / short side)",
+    ],
+    example: [
+      "An online bookstore has n = 400 customers with largest eigenvalues lambda_1 = 4.0 and lambda_2 = 1.0.",
+      "1. Target units: munits = 5 x sqrt(400) = 5 x 20 = 100 units.",
+      "2. Side ratio: sqrt(4.0 / 1.0) = sqrt(4) = 2.0 (a 2 : 1 shape).",
+      "3. Hexagonal short side: sqrt(100 / 2.0 x 0.866) = sqrt(43.3) = 6.58, rounded to 7.",
+      "4. Long side: 100 / 7 = 14.29, rounded to 14 -> final map has 7 x 14 = 98 hexagonal units.",
+    ],
+    trap: "Forgetting the square root in side ratio sqrt(lambda_1 / lambda_2), dropping the 0.866 hexagonal factor, or assuming random and linear starts always converge to the same unfolded map.",
+    remember: [
+      "Linear initialisation plus batch training is deterministic and skips most of the ordering phase.",
+      "Start from the 5 x sqrt(n) rule, then compare nearby sizes using Quantization Error (QE), Topographic Error (TE), and empty units.",
+    ],
+  },
+  {
+    id: "som-10",
+    title: "The Batch SOM Algorithm",
+    level: "Core",
+    oneLine: "Batch SOM trains on all cases at once using neighbourhood-weighted averages, needs no learning rate, and reduces to k-means at radius zero.",
+    plain: [
+      "Instead of nudging prototypes after every single customer (online SOM), imagine collecting the whole day's orders and moving every warehouse straight to the weighted average of the orders in its zone.",
+      "Each round runs three steps: assign every case i to its BMU (Best Matching Unit) c(i), update every prototype w_j simultaneously to the h-weighted average of cases, and shrink the neighbourhood radius sigma.",
+      "Because prototypes jump directly to weighted averages, batch SOM needs no learning rate alpha and does not depend on the order of rows in the table.",
+      "When sigma shrinks to 0 so h = 1 for the BMU only and 0 for all neighbours, each prototype becomes the plain mean of its own cases, which is the exact k-means centroid update.",
+    ],
+    formula: [
+      "w_j = [ sum(i = 1..n) h_(c(i), j) x x_i ] / [ sum(i = 1..n) h_(c(i), j) ]",
+      "where c(i) is the BMU of case x_i, h_(c(i), j) is the neighbourhood weight from unit c(i) to unit j, and sum means add over all n cases.",
+    ],
+    example: [
+      "Four bakery orders P = (0, 2), Q = (2, 4), R = (4, 0), S = (6, 2) sit on a 3-unit chain 1 - 2 - 3 with BMUs P -> 1, Q -> 1, R -> 2, S -> 3, using bubble h (1 if grid distance <= sigma, else 0).",
+      "1. With sigma = 1, unit 1 covers units {1, 2} (cases P, Q, R): w_1 = ((0 + 2 + 4)/3, (2 + 4 + 0)/3) = (2.0, 2.0).",
+      "2. Unit 2 covers {1, 2, 3} (all 4 cases): w_2 = ((0 + 2 + 4 + 6)/4, (2 + 4 + 0 + 2)/4) = (3.0, 2.0); unit 3 covers {2, 3} (R, S): w_3 = (5.0, 1.0).",
+      "3. Shrink to sigma = 0 (k-means step): unit 1 uses only P, Q -> w_1 = (1.0, 3.0); unit 2 -> (4.0, 0.0); unit 3 -> (6.0, 2.0).",
+    ],
+    trap: "Dividing the weighted sum by n instead of the sum of weights sum(h), or thinking Quantization Error (QE) must drop on every round (with wide sigma, smoothing can temporarily raise QE while the map untangles).",
+    remember: [
+      "Batch SOM is the standard choice for stored datasets: no learning rate to tune and independent of row order.",
+      "Only radius sigma(t) is scheduled across the ordering and convergence phases.",
+    ],
+  },
 ]

@@ -167,4 +167,31 @@ export const CARDS: DmCard[] = [
     trap: "One-hot encoding 50+ sparse categories directly, causing high dimensionality and overfitting.",
     remember: ["Categorical equivalent of binning; avoid if fine-grained categories are well-populated and essential."],
   },
+  {
+    id: "prep-15",
+    title: "Multivariate Outliers and Disguised Missing Values",
+    level: "Core",
+    oneLine: "Multivariate outliers look normal in each column alone yet abnormal together, while sentinel codes like 0 or 99999 hide missingness unless flagged before imputing.",
+    plain: [
+      "An apartment listing with 1 bedroom (normal: 1 to 5) and 380 square meters of floor area (normal for a large villa) passes every single-column check, yet the combination is clearly abnormal.",
+      "Univariate IQR (Interquartile Range) and Z-score rules check one column at a time and miss multivariate outliers. Detect them with Mahalanobis distance, LOF (Local Outlier Factor), DBSCAN (Density-Based Spatial Clustering of Applications with Noise) noise points, or Isolation Forest.",
+      "Disguised missing values happen when blanks are coded as 0, -1, 99999, or 'N/A', or when imputing nulls with 0.0 collides with genuine zeros. Both distort averages and hide which records were truly observed.",
+      "Always create a binary missingness flag (for example, Rent_missing = 1 if missing, 0 if present; MissingIndicator in Python) before imputing so the missingness signal is preserved.",
+    ],
+    formula: [
+      "Multivariate detectors: Mahalanobis distance, LOF, DBSCAN (noise points), Isolation Forest.",
+      "Disguised missing safeguard: create binary flag col_missing in {0, 1} BEFORE filling nulls.",
+    ],
+    example: [
+      "Five apartment rents (EUR) are [800, 900, Missing, 0 (free staff studio), 1000].",
+      "1. Observed 4-row mean (including the real 0) = (800 + 900 + 0 + 1000) / 4 = 2,700 / 4 = 675 EUR; median of [0, 800, 900, 1000] = 850 EUR.",
+      "2. Filling Missing with 0.0 makes two rows equal 0 (indistinguishable!) and drags the 5-row mean down to 2,700 / 5 = 540 EUR (a -135 EUR bias).",
+      "3. Better: record Rent_missing = [0, 0, 1, 0, 0] first, then impute the missing row with the median (850 EUR) or a predictive model.",
+    ],
+    trap: "Assuming clean single-column boxplots mean there are no outliers, or filling missing numbers with 0.0 when 0 is already a real measurement in that column.",
+    remember: [
+      "Multivariate outliers require joint detectors (Mahalanobis, LOF, DBSCAN, Isolation Forest).",
+      "Flag missingness with a 1/0 indicator before imputation so no information is lost.",
+    ],
+  },
 ]

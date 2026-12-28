@@ -65,6 +65,12 @@
       "weight": 0
     },
     {
+      "id": "intro-11",
+      "title": "CRISP-DM Tasks Inside Six Phases and Phase Arrows",
+      "part": "intro",
+      "weight": 0.0083
+    },
+    {
       "id": "vis-01",
       "title": "Data Formats, Objects, Features & Unstructured Representations",
       "part": "vis",
@@ -141,6 +147,18 @@
       "title": "Practical EDA Workflow (Titanic Case Study)",
       "part": "vis",
       "weight": 0
+    },
+    {
+      "id": "vis-14",
+      "title": "Exploratory vs. Explanatory Charts and Five Principles",
+      "part": "vis",
+      "weight": 0.0083
+    },
+    {
+      "id": "vis-15",
+      "title": "Showing the Results of a Model (Supervised and Unsupervised)",
+      "part": "vis",
+      "weight": 0.0083
     },
     {
       "id": "prep-01",
@@ -227,6 +245,12 @@
       "weight": 0.0917
     },
     {
+      "id": "prep-15",
+      "title": "Multivariate Outliers and Disguised Missing Values",
+      "part": "prep",
+      "weight": 0.0083
+    },
+    {
       "id": "assoc-01",
       "title": "Association Rules Formalism & Market Basket Setup",
       "part": "assoc",
@@ -275,6 +299,12 @@
       "weight": 0
     },
     {
+      "id": "assoc-09",
+      "title": "Reading an Association Rule Before Acting on It",
+      "part": "assoc",
+      "weight": 0.0083
+    },
+    {
       "id": "rfm-01",
       "title": "RFM Analysis Foundations, Metrics & Assumptions",
       "part": "rfm",
@@ -297,6 +327,12 @@
       "title": "Monetary Score Tiering",
       "part": "rfm",
       "weight": 0
+    },
+    {
+      "id": "rfm-05",
+      "title": "The Ten RFM Segments and Recommended Actions",
+      "part": "rfm",
+      "weight": 0.0083
     },
     {
       "id": "clust-01",
@@ -351,6 +387,12 @@
       "title": "Linkage Criteria & Ward's Method (Minimum Variance / ESS)",
       "part": "clust",
       "weight": 0
+    },
+    {
+      "id": "clust-10",
+      "title": "K-Means vs. Hierarchical Clustering and Growing k",
+      "part": "clust",
+      "weight": 0.0083
     },
     {
       "id": "kmeans-01",
@@ -467,6 +509,18 @@
       "weight": 0.0083
     },
     {
+      "id": "spect-01",
+      "title": "Spectral Clustering: Idea and Neighbour Graph",
+      "part": "clust",
+      "weight": 0.0083
+    },
+    {
+      "id": "spect-02",
+      "title": "Spectral Clustering: Four Steps and Graph Laplacian",
+      "part": "clust",
+      "weight": 0.0083
+    },
+    {
       "id": "som-01",
       "title": "Self-Organizing Maps (SOM): Concept, Architecture & Biological Inspiration",
       "part": "som",
@@ -507,6 +561,24 @@
       "title": "SOM Variants (GeoSOM, GHSOM, Two-Level SOM, Supervised SOM)",
       "part": "som",
       "weight": 0
+    },
+    {
+      "id": "som-08",
+      "title": "Preparing Features for a SOM",
+      "part": "som",
+      "weight": 0.0083
+    },
+    {
+      "id": "som-09",
+      "title": "SOM Map Size and Starting Point",
+      "part": "som",
+      "weight": 0.0083
+    },
+    {
+      "id": "som-10",
+      "title": "The Batch SOM Algorithm",
+      "part": "som",
+      "weight": 0.0083
     },
     {
       "id": "sup-01",
@@ -15150,6 +15222,1620 @@
       "why": "Stage 1 of self-supervised learning uses zero human labels; the labels enter in stage 2.",
       "source": "own",
       "sourceRef": "DMI_Density_and_Soft_Clustering_2627.pdf, p. 104"
+    },
+    {
+      "id": "dm-som-08-001",
+      "topic": "som-08",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "A retail dataset includes Annual_Spend, which is strongly right-skewed and contains many zeros for inactive accounts. How should Annual_Spend be prepared before training a SOM?",
+      "options": [
+        {
+          "text": "Apply range scaling to [0, 1] directly on raw Annual_Spend so extreme spenders keep their exact spacing.",
+          "why": "Range scaling on skewed data lets a few extreme spenders compress normal accounts into a tiny corner and stretch the map."
+        },
+        {
+          "text": "Leave Annual_Spend unscaled because a SOM automatically normalizes each input feature during competition.",
+          "why": "A SOM computes Euclidean distance directly on the inputs it receives; unscaled large-range features dominate the BMU choice."
+        },
+        {
+          "text": "Apply log(1 + x) first to compress extreme values safely with zeros, then standardize to z-scores.",
+          "why": "log(1 + x) handles zeros without errors and tames right skew before z-score scaling puts all features on a common scale.",
+          "right": true
+        },
+        {
+          "text": "Multiply Annual_Spend by 2 before scaling so rare big spenders receive extra distance weight.",
+          "why": "Multiplying by 2 increases squared-distance weight by 4 and worsens the distortion caused by extreme values."
+        }
+      ],
+      "why": "Skewed amounts or counts with zeros should be transformed with log(1 + x) before scaling so a few very large values do not stretch the whole SOM.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, p. 10"
+    },
+    {
+      "id": "dm-som-08-002",
+      "topic": "som-08",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "A fitness dataset has four highly correlated body-size features, each standardized to a z-score (variance 1). To avoid over-counting body size in a SOM, the analyst multiplies each of the four z-scores by c = 0.5. What is the squared-distance weight of one body-size feature and of all four combined?",
+      "options": [
+        {
+          "text": "0.25 for each feature, and 1.00 for all four combined.",
+          "why": "Multiplying a z-score by c = 0.5 scales its squared-distance contribution by c^2 = 0.25, so four features sum to 4 x 0.25 = 1.00.",
+          "right": true
+        },
+        {
+          "text": "0.50 for each feature, and 2.00 for all four combined.",
+          "why": "This uses c = 0.5 linearly instead of squaring it to c^2 = 0.25 inside Euclidean squared distance."
+        },
+        {
+          "text": "0.25 for each feature, and 0.25 for all four combined.",
+          "why": "Each individual feature drops to 0.25, so four such features add up to 4 x 0.25 = 1.00, not 0.25."
+        },
+        {
+          "text": "0.50 for each feature, and 1.00 for all four combined.",
+          "why": "If each of the four features carried weight 0.50, their combined squared-distance weight would be 2.00, not 1.00."
+        }
+      ],
+      "why": "Step 1: Multiplying a z-score by c multiplies its squared contribution to Euclidean distance by c^2 = 0.5^2 = 0.25. Step 2: Summing across the four correlated features gives 4 x 0.25 = 1.00, equal to one unweighted z-score feature.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, p. 10"
+    },
+    {
+      "id": "dm-som-08-003",
+      "topic": "som-08",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "A trained SOM has three candidate units with z-score prototypes shown in the table. A new coffee-shop customer has [z_Visits = 2.0, z_Spend = missing, z_Pastry = -1.0]. Which unit is the customer's BMU, and what value does the SOM estimate for z_Spend?",
+      "table": {
+        "caption": "Candidate SOM prototypes in z-scores",
+        "columns": [
+          "Unit",
+          "z_Visits",
+          "z_Spend",
+          "z_Pastry"
+        ],
+        "rows": [
+          [
+            "U1",
+            1.5,
+            3,
+            -1
+          ],
+          [
+            "U2",
+            2,
+            -0.5,
+            0
+          ],
+          [
+            "U3",
+            0,
+            0,
+            -1
+          ]
+        ]
+      },
+      "options": [
+        {
+          "text": "BMU is U2, estimating z_Spend = -0.5.",
+          "why": "U2 wins only if you wrongly replace missing z_Spend with 0 before computing distances; on observed features U2 has distance 1.00 > 0.50."
+        },
+        {
+          "text": "BMU is U3, estimating z_Spend = 0.0.",
+          "why": "On observed features, U3 has distance sqrt((2.0 - 0.0)^2 + (-1.0 - (-1.0))^2) = 2.00, the farthest of the three."
+        },
+        {
+          "text": "No BMU can be assigned because Euclidean distance cannot skip a missing feature.",
+          "why": "A SOM handles missing values by computing distance on the available features only and reading the missing value from the winning prototype."
+        },
+        {
+          "text": "BMU is U1, estimating z_Spend = 3.0.",
+          "why": "On observed features (z_Visits, z_Pastry), distances are U1 = 0.50, U2 = 1.00, U3 = 2.00, so U1 wins and supplies z_Spend = 3.0.",
+          "right": true
+        }
+      ],
+      "why": "Step 1: Ignore the missing feature (z_Spend) and compute Euclidean distance on [z_Visits, z_Pastry] = [2.0, -1.0]. Step 2: d(U1) = sqrt((2.0 - 1.5)^2 + (-1.0 - (-1.0))^2) = sqrt(0.25) = 0.50; d(U2) = sqrt(0^2 + (-1.0 - 0)^2) = 1.00; d(U3) = sqrt(2.0^2 + 0^2) = 2.00. Step 3: U1 is closest (BMU), so estimated z_Spend = 3.0.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, p. 46"
+    },
+    {
+      "id": "dm-som-08-004",
+      "topic": "som-08",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "Three independent input features A, B, and C are standardized to z-scores (variance 1 each). An analyst wants feature A to matter more in a SOM and multiplies A by c = 2 while leaving B and C unchanged (c = 1). What share of expected squared distance does feature A now carry?",
+      "options": [
+        {
+          "text": "50.0% (2 out of 4)",
+          "why": "This uses the linear weight c = 2 instead of the squared weight c^2 = 4 in squared Euclidean distance."
+        },
+        {
+          "text": "66.7% (4 out of 6)",
+          "why": "Multiplying A by c = 2 gives squared weight 2^2 = 4 while B and C stay at 1 each, so A carries 4 / (4 + 1 + 1) = 4 / 6 = 66.7%.",
+          "right": true
+        },
+        {
+          "text": "33.3% (1 out of 3)",
+          "why": "All three features start at 33.3% before weighting, but scaling A by 2 changes its variance from 1 to 4."
+        },
+        {
+          "text": "80.0% (4 out of 5)",
+          "why": "This squares A's weight to 4 correctly but counts only one of the two remaining features in the denominator."
+        }
+      ],
+      "why": "Step 1: In squared distance, each z-score's weight scales by c^2: A has 2^2 = 4, B has 1^2 = 1, and C has 1^2 = 1. Step 2: Total expected squared weight = 4 + 1 + 1 = 6. Step 3: Share of A = 4 / 6 = 66.7%.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, pp. 10, 57"
+    },
+    {
+      "id": "dm-som-09-001",
+      "topic": "som-09",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": true,
+      "stem": "A bakery has n = 900 loyalty-card members. Using the SOM Toolbox heuristic for map size, roughly how many units should the SOM start with?",
+      "options": [
+        {
+          "text": "30 units",
+          "why": "30 is sqrt(900) before multiplying by 5."
+        },
+        {
+          "text": "150 units",
+          "why": "The SOM Toolbox heuristic gives munits = 5 x sqrt(n) = 5 x sqrt(900) = 5 x 30 = 150 units.",
+          "right": true
+        },
+        {
+          "text": "180 units",
+          "why": "180 comes from dividing n by 5 (900 / 5) rather than computing 5 x sqrt(n)."
+        },
+        {
+          "text": "450 units",
+          "why": "450 is half of n (0.5 x 900), which creates far too many units and many empty tiles."
+        }
+      ],
+      "why": "Step 1: Compute the square root of sample size n = 900: sqrt(900) = 30. Step 2: Multiply by 5: 5 x 30 = 150 units.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, p. 20"
+    },
+    {
+      "id": "dm-som-09-002",
+      "topic": "som-09",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Why is linear (PCA) initialisation generally preferred over random initialisation when training a batch SOM?",
+      "options": [
+        {
+          "text": "It eliminates all empty units regardless of how large the grid is.",
+          "why": "Empty units depend mainly on map size and data gaps, not only on initialisation."
+        },
+        {
+          "text": "It removes the need to standardize features with different measurement units.",
+          "why": "Both PCA and SOM distances still require feature scaling before training."
+        },
+        {
+          "text": "It forces every grid unit to hold the exact same number of observations.",
+          "why": "SOM units reflect data density with magnification rather than equal hit counts."
+        },
+        {
+          "text": "It starts the grid already ordered along the two main variance directions, reducing folds and making runs reproducible.",
+          "why": "Placing prototypes on the first two principal components shortens the ordering phase, lowers TE, and gives identical maps across runs.",
+          "right": true
+        }
+      ],
+      "why": "Linear initialisation places prototypes on a flat 2D sheet spanning the first two principal components. Because the grid starts unfolded, training skips most of the ordering phase, avoids random twists, and yields the exact same batch map across runs.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, pp. 27-28"
+    },
+    {
+      "id": "dm-som-09-003",
+      "topic": "som-09",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "A dataset of n = 100 local shops has two largest eigenvalues lambda_1 = 9.0 and lambda_2 = 1.0. What target unit count and side ratio do the SOM sizing rules suggest?",
+      "options": [
+        {
+          "text": "50 units and a side ratio of 3 : 1",
+          "why": "munits = 5 x sqrt(100) = 50, and side ratio = sqrt(lambda_1 / lambda_2) = sqrt(9.0 / 1.0) = 3.0 (3 : 1).",
+          "right": true
+        },
+        {
+          "text": "50 units and a side ratio of 9 : 1",
+          "why": "9 : 1 uses lambda_1 / lambda_2 directly without taking the square root."
+        },
+        {
+          "text": "20 units and a side ratio of 3 : 1",
+          "why": "20 comes from 100 / 5 instead of 5 x sqrt(100) = 50."
+        },
+        {
+          "text": "50 units and a side ratio of 1 : 3",
+          "why": "1 : 3 inverts the ratio to sqrt(lambda_2 / lambda_1); the long side follows the largest eigenvalue lambda_1."
+        }
+      ],
+      "why": "Step 1: Target unit count = 5 x sqrt(100) = 5 x 10 = 50. Step 2: Aspect ratio = sqrt(lambda_1 / lambda_2) = sqrt(9.0 / 1.0) = 3.0, so the map sides follow a 3 : 1 ratio.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, pp. 20, 58"
+    },
+    {
+      "id": "dm-som-09-004",
+      "topic": "som-09",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "A hotel chain has n = 1,600 bookings with two largest eigenvalues lambda_1 = 4.5 and lambda_2 = 2.0. Using the hexagonal SOM sizing steps (munits = 5 x sqrt(n), ratio = sqrt(lambda_1 / lambda_2), short = round(sqrt(munits / ratio x 0.866)), long = round(munits / short)), what are the grid dimensions?",
+      "options": [
+        {
+          "text": "12 x 17 (204 units)",
+          "why": "12 x 17 omits the 0.866 hexagonal spacing factor, computing sqrt(133.33) = 11.55 -> 12."
+        },
+        {
+          "text": "9 x 22 (198 units)",
+          "why": "9 x 22 uses ratio = 4.5 / 2.0 = 2.25 without taking the square root to get 1.5."
+        },
+        {
+          "text": "11 x 18 (198 units)",
+          "why": "munits = 200, ratio = sqrt(2.25) = 1.5, short = round(sqrt(200 / 1.5 x 0.866)) = round(10.75) = 11, long = round(200 / 11) = 18.",
+          "right": true
+        },
+        {
+          "text": "14 x 14 (196 units)",
+          "why": "14 x 14 ignores the 1.5 : 1 eigenvalue aspect ratio and forces a square grid."
+        }
+      ],
+      "why": "Step 1: munits = 5 x sqrt(1,600) = 5 x 40 = 200. Step 2: ratio = sqrt(4.5 / 2.0) = sqrt(2.25) = 1.5. Step 3: short side = round(sqrt(200 / 1.5 x 0.866)) = round(sqrt(115.47)) = round(10.75) = 11. Step 4: long side = round(200 / 11) = round(18.18) = 18. Final hexagonal map is 11 x 18.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, pp. 20, 58"
+    },
+    {
+      "id": "dm-som-10-001",
+      "topic": "som-10",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which training parameter used in online SOM is NOT needed in the batch SOM algorithm?",
+      "options": [
+        {
+          "text": "The learning rate alpha(t)",
+          "why": "Batch SOM replaces incremental learning-rate steps with direct neighbourhood-weighted averages, so only sigma(t) is scheduled.",
+          "right": true
+        },
+        {
+          "text": "The neighbourhood radius sigma(t)",
+          "why": "Batch SOM still shrinks sigma(t) across rounds from ordering to convergence."
+        },
+        {
+          "text": "The neighbourhood function h",
+          "why": "Batch SOM uses h_(c(i), j) as the weight of every observation in each prototype's weighted mean."
+        },
+        {
+          "text": "The lattice size (rows and columns)",
+          "why": "Both online and batch SOM require choosing the grid dimensions before training."
+        }
+      ],
+      "why": "In batch SOM, every prototype is updated directly to the h-weighted average of all observations in one pass, so no learning rate alpha(t) is used; only the neighbourhood radius sigma(t) decays over rounds.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, pp. 21, 25, 28"
+    },
+    {
+      "id": "dm-som-10-002",
+      "topic": "som-10",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Under what condition does one round of the batch SOM update become identical to a k-means centroid update?",
+      "options": [
+        {
+          "text": "When the neighbourhood radius sigma is set larger than the entire map width.",
+          "why": "A very large radius averages almost all cases into every unit, pulling all prototypes toward the global mean rather than doing k-means."
+        },
+        {
+          "text": "When observations are shuffled into a random order before each round.",
+          "why": "Batch SOM is already independent of observation order regardless of sigma."
+        },
+        {
+          "text": "When h = 1 for the BMU only and h = 0 for all other units (radius sigma = 0).",
+          "why": "With zero neighbour cooperation, each unit averages only the cases assigned to itself, which is the exact k-means centroid step.",
+          "right": true
+        },
+        {
+          "text": "When prototypes are initialised randomly instead of along principal components.",
+          "why": "Initialisation changes the starting point, not whether neighbour weights h couple adjacent units."
+        }
+      ],
+      "why": "In w_j = sum(h_(c(i), j) x_i) / sum(h_(c(i), j)), setting h = 1 only when c(i) = j and 0 otherwise makes w_j the plain arithmetic mean of the cases whose BMU is unit j, which is the k-means centroid update.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, pp. 25-26"
+    },
+    {
+      "id": "dm-som-10-003",
+      "topic": "som-10",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "Three 1D observations are assigned to a 3-unit chain 1 - 2 - 3 as follows: x_1 = 2 (BMU = unit 1), x_2 = 6 (BMU = unit 1), and x_3 = 10 (BMU = unit 2). Using neighbourhood weights h = 1.0 at grid distance 0 and h = 0.5 at grid distance 1 (and 0 beyond), what is the updated prototype w_1 after one batch SOM round?",
+      "options": [
+        {
+          "text": "4.0",
+          "why": "4.0 = (2 + 6) / 2 averages only unit 1's own cases and ignores neighbour case x_3 on unit 2."
+        },
+        {
+          "text": "5.2",
+          "why": "Weighted sum = 1.0(2) + 1.0(6) + 0.5(10) = 13, divided by weight sum 1.0 + 1.0 + 0.5 = 2.5, giving 13 / 2.5 = 5.2.",
+          "right": true
+        },
+        {
+          "text": "6.0",
+          "why": "6.0 = (2 + 6 + 10) / 3 treats x_3 with weight 1.0 instead of its neighbour weight h = 0.5."
+        },
+        {
+          "text": "4.33",
+          "why": "4.33 = 13 / 3 divides the weighted sum by n = 3 instead of the sum of weights 2.5."
+        }
+      ],
+      "why": "Step 1: Find weights for unit 1: x_1 and x_2 have BMU 1 (grid distance 0 -> h = 1.0 each); x_3 has BMU 2 (grid distance 1 -> h = 0.5). Step 2: Numerator = 1.0 x 2 + 1.0 x 6 + 0.5 x 10 = 2 + 6 + 5 = 13. Step 3: Denominator = 1.0 + 1.0 + 0.5 = 2.5. Step 4: w_1 = 13 / 2.5 = 5.2.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, pp. 25-26"
+    },
+    {
+      "id": "dm-som-10-004",
+      "topic": "som-10",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "An analyst runs a batch SOM with linear initialisation on a stored customer table, then randomly shuffles the rows and runs it again with the exact same settings. What happens to the resulting map, and why?",
+      "options": [
+        {
+          "text": "The map changes noticeably because later rows overwrite earlier rows as the learning rate decays.",
+          "why": "That describes online SOM; batch SOM uses no learning rate and updates once per pass over all rows."
+        },
+        {
+          "text": "The map changes slightly because Quantization Error must decrease in the exact order rows are read.",
+          "why": "Batch SOM does not update per row, and QE is evaluated over the full dataset, not row by row."
+        },
+        {
+          "text": "The map keeps the same BMUs, but its prototypes drift because linear initialisation depends on row order.",
+          "why": "Principal components depend on the dataset's covariance, not on the order of rows in the table."
+        },
+        {
+          "text": "The map is identical because linear initialisation and full-pass weighted averages do not depend on row order.",
+          "why": "Both PCA starting weights and batch sums over all n observations are invariant to row permutations.",
+          "right": true
+        }
+      ],
+      "why": "Linear initialisation uses the data's principal components and batch SOM sums all n cases simultaneously in each round, so shuffling rows produces the exact same prototypes and final map.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, pp. 25, 27"
+    },
+    {
+      "id": "dm-spect-01-001",
+      "topic": "spect-01",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "A 2D dataset forms two concentric rings separated by an empty gap. Why does spectral clustering with a k-nearest-neighbour graph separate the rings cleanly while k-means fails?",
+      "options": [
+        {
+          "text": "Spectral clustering projects the rings onto a 2D hexagonal grid of prototypes.",
+          "why": "Mapping onto a 2D hexagonal grid describes a Self-Organizing Map (SOM), not spectral clustering."
+        },
+        {
+          "text": "Spectral clustering links each point to nearby points along the same ring with no edges crossing the gap, whereas k-means cuts straight regions around centroids.",
+          "why": "Neighbour chains keep each ring connected internally with zero inter-ring edges, while k-means partitions space with flat Voronoi lines.",
+          "right": true
+        },
+        {
+          "text": "Spectral clustering automatically chooses K without requiring the user to specify the number of clusters.",
+          "why": "Spectral clustering still requires choosing K (and the graph parameter) upfront."
+        },
+        {
+          "text": "Spectral clustering discards outer-ring points as -1 noise so only the inner ring remains.",
+          "why": "Flagging outliers as -1 noise is a DBSCAN feature; spectral clustering assigns every graph node to one of K groups."
+        }
+      ],
+      "why": "In a k-nearest-neighbour graph, every point connects to adjacent points along its own ring while the gap has no edges. Spectral clustering cuts between disconnected or weakly linked graph pieces rather than forming round centroid regions.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, pp. 71, 79"
+    },
+    {
+      "id": "dm-spect-01-002",
+      "topic": "spect-01",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "Four shops lie on a 2D grid at P = (0, 0), Q = (0, 3), R = (4, 0), and S = (4, 3). If you build an epsilon-neighbourhood graph that connects two shops whenever their Euclidean distance is strictly below epsilon = 3.5, how many undirected edges does the graph contain?",
+      "options": [
+        {
+          "text": "1 edge",
+          "why": "Both P-Q (length 3.0) and R-S (length 3.0) are below 3.5, giving 2 edges, not 1."
+        },
+        {
+          "text": "4 edges",
+          "why": "4 edges wrongly includes P-R and Q-S, whose lengths are 4.0 (not below 3.5)."
+        },
+        {
+          "text": "6 edges",
+          "why": "6 edges connects all pairs, including lengths 4.0 and diagonals P-S and Q-R of length 5.0."
+        },
+        {
+          "text": "2 edges",
+          "why": "Pairwise distances are 3.0 (P-Q), 3.0 (R-S), 4.0 (P-R), 4.0 (Q-S), 5.0 (P-S), and 5.0 (Q-R); only 2 pairs are under 3.5.",
+          "right": true
+        }
+      ],
+      "why": "Step 1: Compute all 6 pairwise Euclidean distances: d(P, Q) = 3.0, d(R, S) = 3.0, d(P, R) = 4.0, d(Q, S) = 4.0, d(P, S) = sqrt(4^2 + 3^2) = 5.0, d(Q, R) = 5.0. Step 2: Count pairs strictly below epsilon = 3.5: only P-Q and R-S qualify, giving 2 edges.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, pp. 72-73"
+    },
+    {
+      "id": "dm-spect-01-003",
+      "topic": "spect-01",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "In a Gaussian RBF similarity graph, edge weight is w_ij = exp(-gamma x ||x_i - x_j||^2). If gamma = 0.5 and two points sit at Euclidean distance ||x_i - x_j|| = 2, what is w_ij rounded to 2 decimal places? (Use exp(-1) = 0.37, exp(-2) = 0.14, exp(-4) = 0.02.)",
+      "options": [
+        {
+          "text": "0.14",
+          "why": "Squared distance is 2^2 = 4, so -gamma x 4 = -0.5 x 4 = -2, giving w_ij = exp(-2) = 0.14.",
+          "right": true
+        },
+        {
+          "text": "0.37",
+          "why": "0.37 = exp(-1) forgets to square the distance (computing -0.5 x 2 instead of -0.5 x 2^2)."
+        },
+        {
+          "text": "0.02",
+          "why": "0.02 = exp(-4) ignores gamma = 0.5 and uses gamma = 1.0."
+        },
+        {
+          "text": "0.50",
+          "why": "0.50 confuses the weight with gamma itself rather than evaluating the exponential decay."
+        }
+      ],
+      "why": "Step 1: Square the Euclidean distance: ||x_i - x_j||^2 = 2^2 = 4. Step 2: Multiply by -gamma = -0.5: -0.5 x 4 = -2. Step 3: Evaluate w_ij = exp(-2) = 0.14.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, p. 78"
+    },
+    {
+      "id": "dm-spect-01-004",
+      "topic": "spect-01",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A company clusters 2,500 subscribers with spectral clustering and wants to assign newly arriving subscribers every day. How does spectral clustering compare with SOM and k-means for this requirement?",
+      "options": [
+        {
+          "text": "Spectral clustering assigns each new subscriber instantly by finding the nearest cluster centroid.",
+          "why": "Nearest-centroid assignment applies to k-means, not spectral clustering."
+        },
+        {
+          "text": "Spectral clustering assigns each new subscriber to its Best Matching Unit on the neighbour graph.",
+          "why": "Best Matching Unit (BMU) placement belongs to SOM, whereas spectral clustering has no native rule for new cases."
+        },
+        {
+          "text": "Spectral clustering has no built-in rule for new cases, so you must rerun on all data or train a supervised classifier on the labels, whereas k-means and SOM place new cases directly.",
+          "why": "Spectral clustering is transductive (fixed to the fitted n x n graph), while k-means uses the nearest centroid and SOM uses the BMU.",
+          "right": true
+        },
+        {
+          "text": "None of the three methods can place unseen cases because all clustering algorithms are strictly transductive.",
+          "why": "k-means and SOM are inductive and score unseen points directly via nearest centroid or BMU."
+        }
+      ],
+      "why": "Spectral clustering builds an n x n graph over the fitted sample only and has no native rule to score unseen cases (rerun or train a classifier). In contrast, k-means assigns new cases to the nearest centroid and SOM assigns them to their BMU.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, pp. 80-81"
+    },
+    {
+      "id": "dm-spect-02-001",
+      "topic": "spect-02",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In Step 3 of spectral clustering for K clusters, which eigenvectors of the graph Laplacian L are placed into the n x K coordinate matrix U?",
+      "options": [
+        {
+          "text": "The K eigenvectors with the largest eigenvalues, just like in PCA.",
+          "why": "Large eigenvalues correspond to high cut costs (splitting strongly linked points); spectral clustering minimizes cut cost."
+        },
+        {
+          "text": "Any K eigenvectors selected at random from the full n x n decomposition.",
+          "why": "Random eigenvectors do not capture the cheapest cuts of the similarity graph."
+        },
+        {
+          "text": "The K eigenvectors with the smallest eigenvalues of L.",
+          "why": "Smaller eigenvalues correspond to lower cut cost x^T L x, mapping connected graph pieces into compact spots for k-means.",
+          "right": true
+        },
+        {
+          "text": "Only the eigenvectors whose eigenvalues are strictly negative.",
+          "why": "The graph Laplacian L has non-negative eigenvalues starting from 0, so there are no negative eigenvalues."
+        }
+      ],
+      "why": "Because x^T L x measures the cost of cutting edges, the eigenvectors linked to the K smallest eigenvalues of L give the lowest-cost coordinates for separating weakly joined graph components.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, pp. 72, 76"
+    },
+    {
+      "id": "dm-spect-02-002",
+      "topic": "spect-02",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "The table shows the unweighted similarity matrix W for four nodes A, B, C, and D. What is row C of the unnormalized graph Laplacian L = D - W?",
+      "table": {
+        "caption": "Similarity matrix W for four nodes",
+        "columns": [
+          "Node",
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "rows": [
+          [
+            "A",
+            0,
+            1,
+            1,
+            0
+          ],
+          [
+            "B",
+            1,
+            0,
+            1,
+            0
+          ],
+          [
+            "C",
+            1,
+            1,
+            0,
+            1
+          ],
+          [
+            "D",
+            0,
+            0,
+            1,
+            0
+          ]
+        ]
+      },
+      "options": [
+        {
+          "text": "[-1, -1, 3, -1]",
+          "why": "Node C has degree d_C = 1 + 1 + 0 + 1 = 3, so row C of D - W is [0, 0, 3, 0] - [1, 1, 0, 1] = [-1, -1, 3, -1] (sums to 0).",
+          "right": true
+        },
+        {
+          "text": "[1, 1, -3, 1]",
+          "why": "This reverses the subtraction to W - D instead of D - W."
+        },
+        {
+          "text": "[1, 1, 3, 1]",
+          "why": "This adds D + W instead of subtracting W from D, so the row does not sum to 0."
+        },
+        {
+          "text": "[-1, -1, 2, -1]",
+          "why": "Node C connects to three neighbours (A, B, and D), so its diagonal degree is 3, not 2 (row sum must equal 0)."
+        }
+      ],
+      "why": "Step 1: Sum row C of W to get degree d_C = 1 + 1 + 0 + 1 = 3. Step 2: Subtract row C of W from row C of D: [0, 0, 3, 0] - [1, 1, 0, 1] = [-1, -1, 3, -1]. Step 3: Check row sum: -1 - 1 + 3 - 1 = 0.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, p. 74"
+    },
+    {
+      "id": "dm-spect-02-003",
+      "topic": "spect-02",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "A 4-point weighted graph has three edges: A-B (weight 2), B-C (weight 1), and C-D (weight 2). Using cut cost x^T L x = sum_(edges i-j) w_ij (x_i - x_j)^2, compare split 1 with x = (+1, +1, -1, -1) against split 2 with y = (+1, -1, -1, -1). What are x^T L x and y^T L y?",
+      "options": [
+        {
+          "text": "x^T L x = 1 and y^T L y = 2",
+          "why": "1 and 2 give the raw cut weights without multiplying by (1 - (-1))^2 = 4."
+        },
+        {
+          "text": "x^T L x = 2 and y^T L y = 4",
+          "why": "2 and 4 multiply cut weights by |x_i - x_j| = 2 instead of squaring to (x_i - x_j)^2 = 4."
+        },
+        {
+          "text": "x^T L x = 8 and y^T L y = 4",
+          "why": "This swaps the two splits: x cuts the weak B-C edge (weight 1), whereas y cuts the stronger A-B edge (weight 2)."
+        },
+        {
+          "text": "x^T L x = 4 and y^T L y = 8",
+          "why": "Split x cuts only B-C: 1 x (1 - (-1))^2 = 4. Split y cuts only A-B: 2 x (1 - (-1))^2 = 8.",
+          "right": true
+        }
+      ],
+      "why": "Step 1: For x = (+1, +1, -1, -1), edges A-B and C-D lie inside one side (difference 0), while B-C crosses the cut: x^T L x = 1 x (1 - (-1))^2 = 1 x 4 = 4. Step 2: For y = (+1, -1, -1, -1), only A-B crosses the cut: y^T L y = 2 x (1 - (-1))^2 = 2 x 4 = 8.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, p. 75"
+    },
+    {
+      "id": "dm-spect-02-004",
+      "topic": "spect-02",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "Why does eigenvalue 0 always exist for L = D - W, and why does scikit-learn use the normalised Laplacian I - D^(-1/2) W D^(-1/2) with unit-length rows of U instead?",
+      "options": [
+        {
+          "text": "Eigenvalue 0 exists because W has zeros off the diagonal, and normalisation removes the need to run k-means in Step 4.",
+          "why": "W has zeros on the diagonal (not off-diagonal), and scikit-learn still clusters the rows of U in Step 4."
+        },
+        {
+          "text": "Eigenvalue 0 exists because every row of L sums to 0 (giving a constant eigenvector), and dividing by node degrees in the normalised Laplacian balances groups with different densities.",
+          "why": "L times a constant vector equals 0 (since d_i - sum_j w_ij = 0), and degree normalisation keeps dense groups from dominating sparse ones.",
+          "right": true
+        },
+        {
+          "text": "Eigenvalue 0 exists only when the graph is disconnected, and normalisation turns spectral clustering into an inductive model for new cases.",
+          "why": "Eigenvalue 0 exists even on a single connected graph, and normalised spectral clustering remains transductive."
+        },
+        {
+          "text": "Eigenvalue 0 exists because D = W on every graph, and normalisation reduces memory cost from O(n^2) to O(n).",
+          "why": "D is diagonal while W holds off-diagonal weights, and the n x n similarity matrix still requires O(n^2) memory."
+        }
+      ],
+      "why": "Every row i of L = D - W sums to d_i - sum_j w_ij = 0, so L times a constant vector is 0 and lambda_1 = 0 always exists. Replacing L with I - D^(-1/2) W D^(-1/2) and normalising rows of U to length 1 prevents high-degree dense clusters from overpowering sparser groups.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf, pp. 74, 78, 80"
+    },
+    {
+      "id": "dm-clust-10-001",
+      "topic": "clust-10",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which limitation applies specifically to hierarchical clustering rather than K-Means?",
+      "options": [
+        {
+          "text": "The user must pick the exact number of clusters k before running the algorithm.",
+          "why": "Setting k upfront is a limitation of K-Means; hierarchical clustering builds the whole tree first and cuts at any k later."
+        },
+        {
+          "text": "It relies on random initial seeds that can shift results across restarts.",
+          "why": "Seed sensitivity is a K-Means limitation; standard agglomerative hierarchical clustering is deterministic for a fixed linkage."
+        },
+        {
+          "text": "It assumes clusters are spherical and always assigns points to the nearest mean.",
+          "why": "Spherical clusters around nearest means describe K-Means, not single or average hierarchical linkage."
+        },
+        {
+          "text": "It is greedy (cannot undo an early merge or split) and cannot directly assign unseen observations.",
+          "why": "Hierarchical clustering makes permanent merges/splits and has no centroid rule to place new cases, whereas K-Means reassigns iteratively and adapts to new points.",
+          "right": true
+        }
+      ],
+      "why": "Because hierarchical clustering is greedy and non-iterative, it cannot undo early merges or splits, can be unstable, and cannot directly classify unseen data points.",
+      "source": "own",
+      "sourceRef": "08_ClusteringI_MGIDMI2627.pdf, pp. 44, 62, 69"
+    },
+    {
+      "id": "dm-clust-10-002",
+      "topic": "clust-10",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "As the number of clusters k increases in K-Means, what happens to within-cluster distance (Distortion / SSE) and to the distance between clusters?",
+      "options": [
+        {
+          "text": "Within-cluster distance decreases while between-cluster distance increases.",
+          "why": "Splitting existing clusters places new adjacent centroids closer together, so between-cluster separation shrinks rather than grows."
+        },
+        {
+          "text": "Within-cluster distance decreases and between-cluster distance also decreases.",
+          "why": "More clusters make each group tighter (lower SSE) while dividing the space into closer neighbouring clusters (smaller inter-cluster distance).",
+          "right": true
+        },
+        {
+          "text": "Within-cluster distance increases while between-cluster distance stays constant.",
+          "why": "Adding centroids always lowers or maintains within-cluster Distortion/SSE, never increases it."
+        },
+        {
+          "text": "Both within-cluster distance and between-cluster distance increase steadily with k.",
+          "why": "Neither increases with k: extra clusters pack centroids tighter inside the same data cloud, shrinking both distances."
+        }
+      ],
+      "why": "As k grows, observations sit closer to their assigned centroid (within-cluster Distortion/SSE falls), but breaking clusters into finer pieces brings neighbouring clusters closer together (between-cluster distance also decreases).",
+      "source": "own",
+      "sourceRef": "08_ClusteringI_MGIDMI2627.pdf, p. 65"
+    },
+    {
+      "id": "dm-clust-10-003",
+      "topic": "clust-10",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "A grocery chain plans to group n = 2,000 stores into k = 4 clusters. How many unique pairwise distances must hierarchical clustering compute initially, compared with point-to-centroid distances in one K-Means assignment pass?",
+      "options": [
+        {
+          "text": "1,999,000 pairwise distances for hierarchical clustering vs. 8,000 distances for one K-Means pass.",
+          "why": "Hierarchical needs n(n - 1) / 2 = 2,000 x 1,999 / 2 = 1,999,000 pairs; one K-Means pass needs n x k = 2,000 x 4 = 8,000 distances.",
+          "right": true
+        },
+        {
+          "text": "8,000 pairwise distances for hierarchical clustering vs. 1,999,000 distances for one K-Means pass.",
+          "why": "This swaps the two methods: hierarchical clustering is the computationally expensive pairwise method, while K-Means is cheap."
+        },
+        {
+          "text": "4,000,000 pairwise distances for hierarchical clustering vs. 2,000 distances for one K-Means pass.",
+          "why": "4,000,000 double-counts pairs plus self-distances, and 2,000 forgets to multiply by k = 4 centroids."
+        },
+        {
+          "text": "1,999,000 distances for both methods because K-Means also computes a full pairwise distance matrix.",
+          "why": "K-Means only measures each store's distance to the k = 4 centroids, never all store-to-store pairs."
+        }
+      ],
+      "why": "Step 1: Unique pairwise distances = n(n - 1) / 2 = 2,000 x 1,999 / 2 = 1,999,000. Step 2: One K-Means assignment step computes n x k = 2,000 x 4 = 8,000 distances, showing why hierarchical clustering is much more expensive on large datasets.",
+      "source": "own",
+      "sourceRef": "08_ClusteringI_MGIDMI2627.pdf, pp. 44, 62, 69"
+    },
+    {
+      "id": "dm-clust-10-004",
+      "topic": "clust-10",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "Four customer spend scores are [2, 4, 10, 12]. Compare the k = 2 partition ({2, 4}, {10, 12}) with the k = 3 partition ({2}, {4}, {10, 12}). How do within-cluster SSE and the minimum distance between cluster centroids change?",
+      "options": [
+        {
+          "text": "SSE drops from 4 to 2, while minimum centroid distance rises from 2 to 8.",
+          "why": "Minimum centroid distance falls from 8 to 2 when {2, 4} splits into {2} and {4}; it does not rise."
+        },
+        {
+          "text": "SSE drops from 8 to 4, while minimum centroid distance drops from 8 to 6.",
+          "why": "At k = 2, SSE is 1 + 1 + 1 + 1 = 4 (not 8), and at k = 3 the closest centroids are 2 and 4 (distance 2, not 6)."
+        },
+        {
+          "text": "SSE drops from 4 to 2, and minimum centroid distance drops from 8 to 2.",
+          "why": "At k = 2, centroids 3 and 11 give SSE = 4 and gap 8. At k = 3, centroids 2, 4, and 11 give SSE = 2 and min gap |4 - 2| = 2.",
+          "right": true
+        },
+        {
+          "text": "SSE stays at 4, while minimum centroid distance drops from 8 to 2.",
+          "why": "Splitting {2, 4} into two singletons cuts their squared error from 2 to 0, reducing total SSE from 4 to 2."
+        }
+      ],
+      "why": "Step 1 (k = 2): Centroids are (2 + 4)/2 = 3 and (10 + 12)/2 = 11. SSE = (2 - 3)^2 + (4 - 3)^2 + (10 - 11)^2 + (12 - 11)^2 = 4; centroid distance = |11 - 3| = 8. Step 2 (k = 3): Centroids are 2, 4, and 11. SSE = 0 + 0 + 1 + 1 = 2; closest centroid distance = |4 - 2| = 2.",
+      "source": "own",
+      "sourceRef": "08_ClusteringI_MGIDMI2627.pdf, p. 65"
+    },
+    {
+      "id": "dm-intro-11-001",
+      "topic": "intro-11",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In the CRISP-DM lifecycle diagram, which two pairs of phases are directly linked by bidirectional (two-way) inner arrows?",
+      "options": [
+        {
+          "text": "Data Understanding <-> Data Preparation and Evaluation <-> Deployment",
+          "why": "Both of those transitions are one-way forward arrows in the CRISP-DM diagram."
+        },
+        {
+          "text": "Business Understanding <-> Data Understanding and Data Preparation <-> Modelling",
+          "why": "CRISP-DM places two-way inner arrows between Business Understanding and Data Understanding, and between Data Preparation and Modelling.",
+          "right": true
+        },
+        {
+          "text": "Business Understanding <-> Evaluation and Modelling <-> Evaluation",
+          "why": "Evaluation has a one-way backward arrow to Business Understanding and receives a one-way arrow from Modelling."
+        },
+        {
+          "text": "Every pair of consecutive phases has a two-way inner arrow.",
+          "why": "Only two specific pairs have bidirectional inner arrows; the other inner arrows are directional."
+        }
+      ],
+      "why": "In the CRISP-DM cycle diagram, the inner bidirectional loops sit specifically between Business Understanding <-> Data Understanding and between Data Preparation <-> Modelling, alongside a backward arrow from Evaluation -> Business Understanding.",
+      "source": "own",
+      "sourceRef": "01_Introduction to Data Mining I_MGIDMI2627.pdf, p. 37"
+    },
+    {
+      "id": "dm-intro-11-002",
+      "topic": "intro-11",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Before running a clustering package, an analyst reorders table columns and changes date strings to the syntactic format required by the software without changing any underlying meaning. Which CRISP-DM task and phase is this?",
+      "options": [
+        {
+          "text": "Describe Data in Data Understanding",
+          "why": "Describe Data inspects gross surface properties of raw data rather than reformatting files for a tool."
+        },
+        {
+          "text": "Construct Data in Data Preparation",
+          "why": "Construct Data creates new derived attributes, transformed values, or new records rather than purely syntactic formatting."
+        },
+        {
+          "text": "Select Modelling Technique in Modelling",
+          "why": "Select Modelling Technique chooses the algorithm rather than adjusting input file syntax."
+        },
+        {
+          "text": "Format Data in Data Preparation",
+          "why": "Format Data covers syntactic modifications needed by the modelling tool that do not alter the meaning of the data.",
+          "right": true
+        }
+      ],
+      "why": "Inside Data Preparation, Format Data specifically refers to syntactic adjustments required by the modelling tool that leave the meaning of the values unchanged.",
+      "source": "own",
+      "sourceRef": "01_Introduction to Data Mining I_MGIDMI2627.pdf, p. 43"
+    },
+    {
+      "id": "dm-intro-11-003",
+      "topic": "intro-11",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which pairing correctly distinguishes a task in CRISP-DM Phase 2 (Data Understanding) from a task in Phase 3 (Data Preparation)?",
+      "options": [
+        {
+          "text": "Verify Data Quality is in Data Understanding, while Clean Data is in Data Preparation.",
+          "why": "Data Understanding checks completeness and missingness (Verify Data Quality); Data Preparation fixes them (Clean Data).",
+          "right": true
+        },
+        {
+          "text": "Clean Data is in Data Understanding, while Verify Data Quality is in Data Preparation.",
+          "why": "This reverses the two phases: checking data quality happens in Phase 2 before cleaning in Phase 3."
+        },
+        {
+          "text": "Select Data is in Data Understanding, while Explore Data is in Data Preparation.",
+          "why": "Explore Data belongs to Data Understanding (Phase 2), whereas Select Data belongs to Data Preparation (Phase 3)."
+        },
+        {
+          "text": "Integrate Data is in Data Understanding, while Collect Initial Data is in Data Preparation.",
+          "why": "Collect Initial Data is the first task of Data Understanding (Phase 2); Integrate Data is listed under Data Preparation (Phase 3)."
+        }
+      ],
+      "why": "Data Understanding (Phase 2) contains Collect Initial Data, Describe Data, Explore Data, and Verify Data Quality; Data Preparation (Phase 3) contains Select Data, Clean Data, Construct Data, Integrate Data, and Format Data.",
+      "source": "own",
+      "sourceRef": "01_Introduction to Data Mining I_MGIDMI2627.pdf, pp. 40-43"
+    },
+    {
+      "id": "dm-intro-11-004",
+      "topic": "intro-11",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "After checking whether a model meets business goals, a project lead runs a quality-assurance audit asking whether any key modelling task was overlooked, then decides not to deploy yet. Which CRISP-DM task and phase is this audit, and where does the inner backward arrow from this phase point?",
+      "options": [
+        {
+          "text": "Assess Model in Modelling, with its backward arrow pointing to Data Preparation.",
+          "why": "Assess Model judges technical model performance in Phase 4, not full-engagement quality assurance."
+        },
+        {
+          "text": "Review Project in Deployment, with its backward arrow pointing to Evaluation.",
+          "why": "Review Project happens at the end of Deployment after rollout, and Deployment has no inner backward arrow to Evaluation."
+        },
+        {
+          "text": "Review Process in Evaluation, with its backward arrow pointing to Business Understanding.",
+          "why": "Review Process is the quality-assurance task in Evaluation (Phase 5), whose inner backward arrow returns to Business Understanding.",
+          "right": true
+        },
+        {
+          "text": "Assess Situation in Business Understanding, with its backward arrow pointing to Data Understanding.",
+          "why": "Assess Situation gathers resources and constraints at project start rather than auditing a finished model."
+        }
+      ],
+      "why": "Evaluation (Phase 5) has three tasks: Evaluate Results (business goals), Review Process (quality assurance checking if anything was overlooked), and Determine Next Steps. When results are not ready to deploy, the backward arrow loops from Evaluation to Business Understanding.",
+      "source": "own",
+      "sourceRef": "01_Introduction to Data Mining I_MGIDMI2627.pdf, pp. 37, 46-47"
+    },
+    {
+      "id": "dm-vis-14-001",
+      "topic": "vis-14",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What is the main difference between exploratory and explanatory data visualization?",
+      "options": [
+        {
+          "text": "Exploratory charts help analysts discover patterns quickly with many rough visuals, while explanatory charts communicate a clear takeaway to decision-makers with a few polished visuals.",
+          "why": "Exploratory serves discovery for technical teams; explanatory serves communication and decisions for broader audiences.",
+          "right": true
+        },
+        {
+          "text": "Exploratory charts are used only for categorical variables, while explanatory charts are used only for continuous variables.",
+          "why": "Both exploratory and explanatory analysis can plot either categorical or numerical data."
+        },
+        {
+          "text": "Exploratory charts must avoid all axes and titles, while explanatory charts always require 3D effects.",
+          "why": "Clarity removes decorative clutter like 3D effects from explanatory charts, and rough exploratory plots still use axes."
+        },
+        {
+          "text": "Exploratory charts are built after deploying a model, while explanatory charts are built only before cleaning data.",
+          "why": "Exploratory visualization happens early during discovery, and explanatory visualization presents confirmed findings to stakeholders."
+        }
+      ],
+      "why": "The purpose and audience separate the two: exploratory visualization prioritizes speed and discovery for analysts, whereas explanatory visualization uses a small set of polished, consistent charts to support decisions.",
+      "source": "own",
+      "sourceRef": "Data_Visualization_2627.pdf, pp. 43, 56"
+    },
+    {
+      "id": "dm-vis-14-002",
+      "topic": "vis-14",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A sales report compares exact quarterly profits of four stores using unlabeled circle areas, and colors Store North blue on page 1 but green on page 2. Which two principles of effective visualization are violated?",
+      "options": [
+        {
+          "text": "Clarity and Accuracy and integrity",
+          "why": "While labels help clarity, the specific errors here are encoding exact values via area and changing category colors across pages."
+        },
+        {
+          "text": "Use color with intent and Clarity",
+          "why": "Color is encoding store identity (not purely decorative), but it fails to stay consistent across pages and area is a poor channel for precise values."
+        },
+        {
+          "text": "Use perception well and Consistency",
+          "why": "Comparing exact quantities by area violates Use perception well (prefer position/bars), and switching Store North's color violates Consistency.",
+          "right": true
+        },
+        {
+          "text": "Consistency and Accuracy and integrity",
+          "why": "Consistency is violated, but choosing circle areas over bar length is specifically the Use perception well principle."
+        }
+      ],
+      "why": "Use perception well advises preferring position, bars, and lines rather than area or color alone for exact comparisons. Consistency requires keeping the same colors, units, and styles for the same categories throughout a report.",
+      "source": "own",
+      "sourceRef": "Data_Visualization_2627.pdf, pp. 60, 62"
+    },
+    {
+      "id": "dm-vis-14-003",
+      "topic": "vis-14",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Under the principle 'Use color with intent', why should a report avoid relying solely on red vs. green shades with low contrast?",
+      "options": [
+        {
+          "text": "Because red and green bars automatically create a Lie Factor greater than 1.",
+          "why": "Lie Factor measures proportion distortion in graphic sizes vs. data values, not color hues."
+        },
+        {
+          "text": "Because readers with red-green color-vision deficiency or total color blindness can fail to distinguish the categories.",
+          "why": "Color should encode meaning with accessible contrast so readers with color-vision deficiencies can still read the message accurately.",
+          "right": true
+        },
+        {
+          "text": "Because exploratory charts are not allowed to use more than one color.",
+          "why": "Multiple colors are fine when they encode distinct categories clearly and accessibly."
+        },
+        {
+          "text": "Because red and green cannot be displayed consistently in bar charts or line plots.",
+          "why": "Software can render them consistently, yet accessible palettes are still required for human readability."
+        }
+      ],
+      "why": "Use color with intent requires using color to convey meaning rather than decoration and preserving legible contrast for readers with red-green deficiency or total color blindness.",
+      "source": "own",
+      "sourceRef": "Data_Visualization_2627.pdf, pp. 59, 62"
+    },
+    {
+      "id": "dm-vis-14-004",
+      "topic": "vis-14",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "While revising a board presentation, an analyst (1) removes decorative background patterns, (2) resets a truncated y-axis to start at zero, and (3) replaces a color-gradient heat scale with aligned horizontal bars for precise budget comparisons. Which three principles do these edits apply in order?",
+      "options": [
+        {
+          "text": "Consistency, Use perception well, and Clarity",
+          "why": "Removing background decoration is Clarity (not Consistency), and starting a bar axis at zero is Accuracy and integrity."
+        },
+        {
+          "text": "Use color with intent, Consistency, and Accuracy and integrity",
+          "why": "None of the three edits is about cross-chart Consistency, and switching from color shade to bar length targets Perception."
+        },
+        {
+          "text": "Accuracy and integrity, Clarity, and Use color with intent",
+          "why": "This mixes up the first two edits and mislabels switching from color to bar length."
+        },
+        {
+          "text": "Clarity, Accuracy and integrity, and Use perception well",
+          "why": "Removing clutter = Clarity; honest zero-based axis = Accuracy and integrity; using bar length over color shade for exact numbers = Use perception well.",
+          "right": true
+        }
+      ],
+      "why": "Edit (1) removes non-data decoration (Clarity). Edit (2) keeps visual proportions honest on the axis (Accuracy and integrity). Edit (3) switches from color shade to bar length for precise numerical comparison (Use perception well).",
+      "source": "own",
+      "sourceRef": "Data_Visualization_2627.pdf, p. 62"
+    },
+    {
+      "id": "dm-vis-15-001",
+      "topic": "vis-15",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "When an unsupervised clustering model exports its results as a case-level table for visualization, which trio of columns is a typical output?",
+      "options": [
+        {
+          "text": "Predicted target class, recall score, and false-negative flag",
+          "why": "Targets, recall, and false negatives require known ground-truth labels from supervised learning."
+        },
+        {
+          "text": "Actual outcome, baseline accuracy, and AUC score",
+          "why": "Actual outcomes and AUC are supervised evaluation metrics, not unsupervised case outputs."
+        },
+        {
+          "text": "Cluster/segment label, distance to the cluster center, and anomaly score",
+          "why": "Unsupervised outputs attach each case's group label, how typical it is (distance to center), and how unusual it is (anomaly score).",
+          "right": true
+        },
+        {
+          "text": "R-squared, mean absolute error, and residual plot value",
+          "why": "Those are supervised regression error metrics requiring a numeric target column."
+        }
+      ],
+      "why": "Without a target variable, unsupervised models add descriptive case-level columns such as cluster/segment label, distance to the cluster center (typicality), and an anomaly score flagging records for review.",
+      "source": "own",
+      "sourceRef": "Data_Visualization_2627.pdf, p. 54"
+    },
+    {
+      "id": "dm-vis-15-002",
+      "topic": "vis-15",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which set of four views gives a complete visual report for a supervised classification model?",
+      "options": [
+        {
+          "text": "Model quality vs. a baseline, performance across segments (with a formatted confusion matrix), case-level errors, and before-vs.-after business KPIs.",
+          "why": "These four angles cover technical quality, subgroup fairness/reliability, costly individual mistakes, and real business impact.",
+          "right": true
+        },
+        {
+          "text": "2D cluster scatterplot, cluster-size bar chart, parallel coordinates plot, and anomaly-score table.",
+          "why": "Those charts visualize unsupervised clustering outputs rather than supervised classification performance."
+        },
+        {
+          "text": "Training accuracy only, raw Python code, database schema, and a list of dropped columns.",
+          "why": "Decision-makers need baseline comparisons, segment breakdowns, error analysis, and business KPIs, not raw code."
+        },
+        {
+          "text": "Silhouette score, elbow curve, dendrogram cut height, and U-matrix shading.",
+          "why": "Those are unsupervised clustering and SOM diagnostic plots."
+        }
+      ],
+      "why": "Effective reporting of a supervised model covers four areas: overall quality vs. a simple baseline, segment-level breakdown with a conditionally formatted confusion matrix, case-level predictions highlighting costly errors (like false negatives), and before-vs.-after business KPIs.",
+      "source": "own",
+      "sourceRef": "Data_Visualization_2627.pdf, p. 51"
+    },
+    {
+      "id": "dm-vis-15-003",
+      "topic": "vis-15",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "An analyst groups 800 streaming listeners into 3 segments using 5 listening habits and wants to show how the segments separate, how large they are, and how they differ across all 5 habits. Which trio of charts fits best?",
+      "options": [
+        {
+          "text": "A confusion matrix, a ROC curve, and a before-vs.-after KPI bar chart",
+          "why": "Those charts require known supervised labels and post-deployment KPIs, not unsupervised segment profiles."
+        },
+        {
+          "text": "Three separate pie charts showing only listener IDs",
+          "why": "Pie charts of IDs do not show feature separation, segment counts, or multi-feature profiles."
+        },
+        {
+          "text": "A single line chart connecting all 800 listeners in alphabetical order",
+          "why": "Line charts require a continuous time or ordered axis, not unordered listener IDs."
+        },
+        {
+          "text": "A 2D cluster scatterplot, a cluster-size bar chart, and a parallel coordinates plot",
+          "why": "The scatterplot shows separation, the bar chart shows segment sizes, and parallel coordinates display multi-dimensional profiles across all 5 habits.",
+          "right": true
+        }
+      ],
+      "why": "Unsupervised segmentation outputs are commonly presented with a 2D cluster scatterplot (visual separation), a bar chart of cluster sizes (group counts), and a parallel coordinates plot (multi-feature cluster profiles).",
+      "source": "own",
+      "sourceRef": "Data_Visualization_2627.pdf, p. 55"
+    },
+    {
+      "id": "dm-vis-15-004",
+      "topic": "vis-15",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "The table shows exported outputs from an unsupervised model for four subscribers. Which subscriber is the most typical member of Cluster 2, and which subscriber should be reviewed first as a potential anomaly?",
+      "table": {
+        "caption": "Exported unsupervised model outputs for four subscribers",
+        "columns": [
+          "Subscriber",
+          "Cluster",
+          "Distance to Center",
+          "Anomaly Score"
+        ],
+        "rows": [
+          [
+            "S1",
+            "Cluster 1",
+            0.25,
+            0.12
+          ],
+          [
+            "S2",
+            "Cluster 2",
+            0.18,
+            0.1
+          ],
+          [
+            "S3",
+            "Cluster 2",
+            2.4,
+            0.91
+          ],
+          [
+            "S4",
+            "Cluster 1",
+            1.15,
+            0.45
+          ]
+        ]
+      },
+      "options": [
+        {
+          "text": "Most typical in Cluster 2: S3; review first: S2.",
+          "why": "This reverses typicality and anomaly: S3 sits far from its center (2.40) with the highest anomaly score (0.91)."
+        },
+        {
+          "text": "Most typical in Cluster 2: S2; review first: S3.",
+          "why": "S2 has the smallest distance to Cluster 2's center (0.18, most typical), while S3 has the highest anomaly score (0.91) and largest distance (2.40).",
+          "right": true
+        },
+        {
+          "text": "Most typical in Cluster 2: S1; review first: S4.",
+          "why": "S1 and S4 both belong to Cluster 1, and S3 has a much higher anomaly score (0.91) than S4 (0.45)."
+        },
+        {
+          "text": "Most typical in Cluster 2: S2; review first: S4.",
+          "why": "S2 is right for typicality, but S3 (anomaly score 0.91) outranks S4 (0.45) for urgent review."
+        }
+      ],
+      "why": "Step 1: Within Cluster 2 (S2 and S3), smaller distance to the cluster center means more typical: S2 (0.18) < S3 (2.40), so S2 is most typical. Step 2: Across all subscribers, S3 has the highest anomaly score (0.91), flagging S3 first for review.",
+      "source": "own",
+      "sourceRef": "Data_Visualization_2627.pdf, p. 54"
+    },
+    {
+      "id": "dm-prep-15-001",
+      "topic": "prep-15",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Why can a record pass every column's univariate IQR and Z-score check yet still be a multivariate outlier?",
+      "options": [
+        {
+          "text": "Because IQR and Z-score rules work only on categorical columns and ignore numeric data.",
+          "why": "IQR and Z-score are specifically designed for numeric columns, one variable at a time."
+        },
+        {
+          "text": "Because multivariate outliers exist only when a dataset contains missing values.",
+          "why": "A complete record with zero missing values can still be an abnormal combination of features."
+        },
+        {
+          "text": "Because each individual value sits inside its single-column range, while the combination across two or more columns is abnormal.",
+          "why": "Univariate rules inspect one feature at a time and cannot see unusual joint combinations across features.",
+          "right": true
+        },
+        {
+          "text": "Because Z-score rules flag only positive values and ignore negative values.",
+          "why": "The Z-score rule checks |z| > 3 on both tails (positive and negative)."
+        }
+      ],
+      "why": "A multivariate outlier has plausible values in every individual column (so single-column IQR and |z| > 3 checks miss it) but forms an extreme or impossible combination when two or more columns are examined together.",
+      "source": "own",
+      "sourceRef": "03_Data_Preprocessing_MGIDMI2526_revised.pdf, pp. 32, 34"
+    },
+    {
+      "id": "dm-prep-15-002",
+      "topic": "prep-15",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Which group lists four methods used to detect multivariate outliers?",
+      "options": [
+        {
+          "text": "Mahalanobis distance, Local Outlier Factor (LOF), DBSCAN noise points, and Isolation Forest",
+          "why": "All four inspect joint multi-feature structure to flag records that are abnormal across combinations of variables.",
+          "right": true
+        },
+        {
+          "text": "Tukey IQR fences, 3-sigma Z-score, Min-Max scaling, and Ordinal encoding",
+          "why": "IQR and Z-score are univariate rules, while Min-Max and Ordinal encoding are preprocessing transformations."
+        },
+        {
+          "text": "Equal-width binning, One-Hot encoding, SimpleImputer, and VarianceThreshold",
+          "why": "Those are discretization, encoding, imputation, and low-variance feature-dropping tools, not multivariate outlier detectors."
+        },
+        {
+          "text": "Mean, Median, Mode, and Shapiro-Wilk normality test",
+          "why": "Those are univariate summary statistics and a single-variable normality test."
+        }
+      ],
+      "why": "Multivariate anomaly detection uses joint distance, density, or isolation methods: Mahalanobis distance, Local Outlier Factor (LOF), DBSCAN noise points, and Isolation Forest.",
+      "source": "own",
+      "sourceRef": "03_Data_Preprocessing_MGIDMI2526_revised.pdf, pp. 34, 64"
+    },
+    {
+      "id": "dm-prep-15-003",
+      "topic": "prep-15",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "Five monthly phone bills (EUR) contain four true values [40, 50, 60, 50] and one missing bill coded with the sentinel 999. If the sentinel 999 is left in as a real number, how much does it inflate the mean compared with the true 4-row mean, and what happens to the median?",
+      "options": [
+        {
+          "text": "Mean rises by +189.8 EUR, and median rises from 50 EUR to 60 EUR.",
+          "why": "Sorted [40, 50, 50, 60, 999] still has 50 as its middle (3rd) value, so the median does not change."
+        },
+        {
+          "text": "Mean rises by +239.8 EUR, and median stays at 50 EUR.",
+          "why": "239.8 EUR is the new 5-row mean itself; the increase over the true mean of 50 EUR is 239.8 - 50 = +189.8 EUR."
+        },
+        {
+          "text": "Mean rises by +94.9 EUR, and median stays at 50 EUR.",
+          "why": "94.9 is half of the true inflation (+189.8 EUR)."
+        },
+        {
+          "text": "Mean rises by +189.8 EUR, and median stays at 50 EUR.",
+          "why": "True mean = 200 / 4 = 50; sentinel mean = (200 + 999) / 5 = 239.8 (increase +189.8); median stays 50 in both.",
+          "right": true
+        }
+      ],
+      "why": "Step 1: True 4-row mean = (40 + 50 + 60 + 50) / 4 = 200 / 4 = 50 EUR; sorted [40, 50, 50, 60] has median = 50 EUR. Step 2: With sentinel 999, 5-row mean = (200 + 999) / 5 = 1,199 / 5 = 239.8 EUR, an inflation of 239.8 - 50 = +189.8 EUR. Step 3: Sorted [40, 50, 50, 60, 999] still has median = 50 EUR.",
+      "source": "own",
+      "sourceRef": "03_Data_Preprocessing_MGIDMI2526_revised.pdf, p. 18"
+    },
+    {
+      "id": "dm-prep-15-004",
+      "topic": "prep-15",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "In a subscription table where inactive users genuinely have Monthly_Spend = 0, an analyst replaces missing Monthly_Spend entries with 0.0 and drops no rows. What two issues does this create, and what should be done before imputing?",
+      "options": [
+        {
+          "text": "It increases data variance and creates multivariate outliers; apply Min-Max scaling before imputing.",
+          "why": "Constant 0.0 fill collides with genuine zeros and pulls down averages; scaling does not preserve missingness."
+        },
+        {
+          "text": "Imputed blanks become indistinguishable from genuine zeros and bias summary statistics; create a binary MissingIndicator flag (1/0) before imputing.",
+          "why": "Adding a 1/0 missingness flag before imputation preserves which entries were originally absent and avoids conflating real zeros with disguised nulls.",
+          "right": true
+        },
+        {
+          "text": "It turns a ratio feature into a nominal feature; apply OrdinalEncoder before imputing.",
+          "why": "Monthly_Spend remains numeric; the issue is disguised missingness colliding with genuine zeros."
+        },
+        {
+          "text": "It deletes the affected rows silently; add the binary MissingIndicator flag after imputing.",
+          "why": "Filling with 0.0 keeps the rows, and creating a flag after imputation fails because no missing values remain to flag."
+        }
+      ],
+      "why": "Filling nulls with 0.0 makes imputed values indistinguishable from genuine 0 observations and drags down the column mean. Good practice is to create a binary indicator flag (such as Monthly_Spend_missing = 1/0 via MissingIndicator) BEFORE imputing.",
+      "source": "own",
+      "sourceRef": "03_Data_Preprocessing_MGIDMI2526_revised.pdf, pp. 18, 64"
+    },
+    {
+      "id": "dm-rfm-05-001",
+      "topic": "rfm-05",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": true,
+      "stem": "On the 10-segment RFM grid, which segment holds a customer with R = 4 and F = 1, and what action is recommended?",
+      "options": [
+        {
+          "text": "Promising: build brand awareness with free trials or product samples.",
+          "why": "R = 4, F = 1 maps to Promising, recent buyers with low frequency who benefit from free trials or samples.",
+          "right": true
+        },
+        {
+          "text": "New Customers: provide onboarding support and targeted intro campaigns.",
+          "why": "New Customers sit at R = 5, F = 1, not R = 4, F = 1."
+        },
+        {
+          "text": "About to sleep: send discounts and deals as a final reconnect push.",
+          "why": "About to sleep sits at R = 3, F = 1-2."
+        },
+        {
+          "text": "Potential Loyalists: offer loyalty memberships and repeat incentives.",
+          "why": "Potential Loyalists sit at R = 4-5, F = 2-3 (bought more than once)."
+        }
+      ],
+      "why": "On the 5 x 5 RFM grid, (R = 4, F = 1) is the Promising segment: recent shoppers who have not bought often yet, best engaged by building brand awareness through free trials or product samples.",
+      "source": "own",
+      "sourceRef": "06_AssociationRules_and_RFM_MGIDMI2627_Moodle (1).pdf, pp. 54, 61"
+    },
+    {
+      "id": "dm-rfm-05-002",
+      "topic": "rfm-05",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "A bookstore scores four readers on (R, F): Ava (5, 5), Bruno (3, 4), Clara (3, 2), and Diego (1, 3). Which segment list matches all four readers accurately?",
+      "options": [
+        {
+          "text": "Ava: Champions; Bruno: Need Attention; Clara: About to sleep; Diego: Hibernating",
+          "why": "Bruno (3, 4) is Loyal Customers (Need Attention is 3, 3), and Diego (1, 3) is At risk (Hibernating is 1-2, 1-2)."
+        },
+        {
+          "text": "Ava: Champions; Bruno: Loyal Customers; Clara: Need Attention; Diego: Can't lose them",
+          "why": "Clara (3, 2) is About to sleep (Need Attention is 3, 3), and Diego (1, 3) is At risk (Can't lose them requires F = 5)."
+        },
+        {
+          "text": "Ava: Champions; Bruno: Loyal Customers; Clara: About to sleep; Diego: At risk",
+          "why": "(5, 5) = Champions, (3, 4) = Loyal Customers, (3, 2) = About to sleep, and (1, 3) = At risk.",
+          "right": true
+        },
+        {
+          "text": "Ava: Loyal Customers; Bruno: Potential Loyalists; Clara: Hibernating; Diego: At risk",
+          "why": "Ava (5, 5) is Champions, Bruno (3, 4) is Loyal Customers, and Clara (3, 2) is About to sleep."
+        }
+      ],
+      "why": "Check each pair on the 10-segment grid: Ava (R=5, F=5) -> Champions (5, 4-5); Bruno (R=3, F=4) -> Loyal Customers (3-4, 4-5); Clara (R=3, F=2) -> About to sleep (3, 1-2); Diego (R=1, F=3) -> At risk (1-2, 3-4).",
+      "source": "own",
+      "sourceRef": "06_AssociationRules_and_RFM_MGIDMI2627_Moodle (1).pdf, pp. 54-55"
+    },
+    {
+      "id": "dm-rfm-05-003",
+      "topic": "rfm-05",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Both 'Can't lose them' (R = 1-2, F = 5) and 'Hibernating' (R = 1-2, F = 1-2) customers have not bought recently. How should a company's marketing action differ between the two segments?",
+      "options": [
+        {
+          "text": "Send free product samples to Can't lose them and offer loyalty-card points to Hibernating buyers.",
+          "why": "Free samples fit Promising buyers and loyalty-card points fit active Champions, not lapsed segments."
+        },
+        {
+          "text": "Stop contacting Can't lose them immediately and run detailed personal surveys for Hibernating buyers.",
+          "why": "This reverses priorities: Can't lose them were the highest-frequency buyers and warrant high-touch recovery."
+        },
+        {
+          "text": "Treat both identically with one automated generic discount email because both have R = 1-2.",
+          "why": "Frequency separates high-value lapsed regulars (F = 5) from low-engagement lapsed buyers (F = 1-2)."
+        },
+        {
+          "text": "Talk directly and run surveys to learn what went wrong and win back Can't lose them, while giving Hibernating buyers just one last promotion.",
+          "why": "Can't lose them justify direct outreach to diagnose dissatisfaction and recover value; Hibernating get one final low-cost promotion.",
+          "right": true
+        }
+      ],
+      "why": "Can't lose them (R = 1-2, F = 5) were once top-frequency buyers, so the company should survey and talk to them to uncover what went wrong and win them back. Hibernating buyers (R = 1-2, F = 1-2) have low recency and frequency and warrant only one last promotion.",
+      "source": "own",
+      "sourceRef": "06_AssociationRules_and_RFM_MGIDMI2627_Moodle (1).pdf, pp. 65-67"
+    },
+    {
+      "id": "dm-rfm-05-004",
+      "topic": "rfm-05",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "An outdoor gear store has five customers with (R, F) scores in the table. Which customer is the best match for upselling/cross-selling and review requests, and which customer should receive onboarding education and ongoing assistance?",
+      "table": {
+        "caption": "Recency and Frequency scores for five outdoor-gear buyers",
+        "columns": [
+          "Customer",
+          "R Score",
+          "F Score"
+        ],
+        "rows": [
+          [
+            "C1",
+            5,
+            2
+          ],
+          [
+            "C2",
+            4,
+            5
+          ],
+          [
+            "C3",
+            3,
+            3
+          ],
+          [
+            "C4",
+            5,
+            1
+          ],
+          [
+            "C5",
+            2,
+            5
+          ]
+        ]
+      },
+      "options": [
+        {
+          "text": "Upsell/reviews: C1; onboarding assistance: C3.",
+          "why": "C1 (5, 2) is Potential Loyalists and C3 (3, 3) is Need Attention."
+        },
+        {
+          "text": "Upsell/reviews: C2; onboarding assistance: C4.",
+          "why": "C2 (4, 5) is Loyal Customers (upsell/cross-sell, encourage reviews) and C4 (5, 1) is New Customers (onboarding education and ongoing support).",
+          "right": true
+        },
+        {
+          "text": "Upsell/reviews: C5; onboarding assistance: C1.",
+          "why": "C5 (2, 5) is Can't lose them (needs win-back outreach) and C1 (5, 2) is Potential Loyalists."
+        },
+        {
+          "text": "Upsell/reviews: C2; onboarding assistance: C1.",
+          "why": "C2 is right, but C1 (5, 2) has already bought multiple times (Potential Loyalists); C4 (5, 1) is New Customers."
+        }
+      ],
+      "why": "Step 1: Map each customer: C1 (5, 2) = Potential Loyalists, C2 (4, 5) = Loyal Customers, C3 (3, 3) = Need Attention, C4 (5, 1) = New Customers, C5 (2, 5) = Can't lose them. Step 2: Loyal Customers (C2) get upsell/cross-sell and review requests; New Customers (C4) get onboarding and ongoing assistance.",
+      "source": "own",
+      "sourceRef": "06_AssociationRules_and_RFM_MGIDMI2627_Moodle (1).pdf, pp. 54, 58-60"
+    },
+    {
+      "id": "dm-assoc-09-001",
+      "topic": "assoc-09",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "A store mines two rules: (1) {Inkjet printer} -> {Ink cartridge} with high support, confidence, and lift, and (2) {USB cable} -> {Herbal tea} with no known customer reason. How should these two rules be classified?",
+      "options": [
+        {
+          "text": "Rule 1 is useful; Rule 2 is trivial.",
+          "why": "Printer -> ink is an obvious product dependency (trivial), and USB cable -> herbal tea has no obvious link (unexplained)."
+        },
+        {
+          "text": "Rule 1 is unexplained; Rule 2 is useful.",
+          "why": "Printer -> ink has an obvious explanation, and an unexplained link should not be treated as immediately useful."
+        },
+        {
+          "text": "Both rules are useful because both appeared in the transaction database.",
+          "why": "Mined rules must be screened for business usefulness, triviality, and explainability before acting."
+        },
+        {
+          "text": "Rule 1 is trivial; Rule 2 is unexplained.",
+          "why": "Printer -> ink states an obvious fact everyone knows (trivial), while USB cable -> herbal tea lacks a clear reason (unexplained).",
+          "right": true
+        }
+      ],
+      "why": "Trivial rules repeat obvious domain dependencies (such as printers with ink cartridges), whereas unexplained rules link unrelated items with no clear reason and must be investigated before taking action.",
+      "source": "own",
+      "sourceRef": "06_AssociationRules_and_RFM_MGIDMI2627_Moodle (1).pdf, p. 36"
+    },
+    {
+      "id": "dm-assoc-09-002",
+      "topic": "assoc-09",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "In a specialty shop with n = 20,000 baskets, {Truffle oil} appears in 10 baskets, {Saffron} appears in 20 baskets, and both appear together in 8 baskets. What are Support, Confidence, and Lift for {Truffle oil} -> {Saffron}, and what should the manager do?",
+      "options": [
+        {
+          "text": "Support = 0.04%, Confidence = 80%, Lift = 800; launch a store-wide campaign right away.",
+          "why": "The numbers are right, but launching a store-wide campaign on just 8 baskets out of 20,000 is premature without validation."
+        },
+        {
+          "text": "Support = 0.04%, Confidence = 80%, Lift = 800; treat with caution and validate before acting because it rests on only 8 baskets.",
+          "why": "Support = 8 / 20,000 = 0.04%, Confidence = 8 / 10 = 80%, Expected Confidence = 20 / 20,000 = 0.1%, Lift = 0.80 / 0.001 = 800; tiny support requires caution.",
+          "right": true
+        },
+        {
+          "text": "Support = 0.05%, Confidence = 40%, Lift = 800; discard it because Confidence is below 50%.",
+          "why": "0.05% is Support(Truffle oil) = 10 / 20,000 and 40% = 8 / 20 is Confidence in the reverse direction."
+        },
+        {
+          "text": "Support = 0.04%, Confidence = 80%, Lift = 80; discard it because Lift > 1 means negative association.",
+          "why": "Lift is 800 (not 80), and Lift > 1 means positive association, not negative."
+        }
+      ],
+      "why": "Step 1: Support = 8 / 20,000 = 0.0004 (0.04%). Step 2: Confidence = 8 / 10 = 0.80 (80%). Step 3: Expected Confidence(Saffron) = 20 / 20,000 = 0.001 (0.1%). Step 4: Lift = 0.80 / 0.001 = 800. Because only 8 baskets support the rule, validate it before acting.",
+      "source": "own",
+      "sourceRef": "06_AssociationRules_and_RFM_MGIDMI2627_Moodle (1).pdf, pp. 37-38"
+    },
+    {
+      "id": "dm-assoc-09-003",
+      "topic": "assoc-09",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Why can a rule linking two very rare items produce a huge Lift (such as 100 or 500) even when it rests on only a few coincidental receipts?",
+      "options": [
+        {
+          "text": "Because Lift divides Confidence by Expected Confidence(Y), and a rare consequent Y makes that denominator tiny.",
+          "why": "Dividing even a moderate Confidence by a tiny baseline frequency frq(Y) / n inflates Lift dramatically from a handful of baskets.",
+          "right": true
+        },
+        {
+          "text": "Because Lift multiplies Support by total transaction count n, which grows larger on big databases.",
+          "why": "Lift is Confidence(X -> Y) / Expected Confidence(Y), not Support x n."
+        },
+        {
+          "text": "Because rare items always have Confidence equal to 100% in Apriori.",
+          "why": "Rare items can have low or high Confidence; Lift spikes because Expected Confidence(Y) in the denominator is very small."
+        },
+        {
+          "text": "Because Lift ignores how often item X appears and uses only the item price.",
+          "why": "Standard association rules ignore item prices and depend on frq(X), frq(Y), frq(X, Y), and n."
+        }
+      ],
+      "why": "Lift(X -> Y) = Confidence(X -> Y) / Expected Confidence(Y). When Y is very rare, Expected Confidence(Y) = frq(Y) / n is close to 0, so dividing by it inflates Lift even when only a few receipts contain X and Y together.",
+      "source": "own",
+      "sourceRef": "06_AssociationRules_and_RFM_MGIDMI2627_Moodle (1).pdf, pp. 16, 37-38"
+    },
+    {
+      "id": "dm-assoc-09-004",
+      "topic": "assoc-09",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "stem": "A pharmacy mines n = 5,000 receipts and obtains the four rules in the table. Which rule is the strongest candidate to act on directly for a cross-sell display?",
+      "table": {
+        "caption": "Four candidate rules from n = 5,000 pharmacy receipts",
+        "columns": [
+          "Rule",
+          "Support",
+          "Confidence",
+          "Lift"
+        ],
+        "rows": [
+          [
+            "R1: {Electric toothbrush} -> {Replacement brush heads}",
+            "5.0%",
+            "85%",
+            4.2
+          ],
+          [
+            "R2: {Sunscreen} -> {Lip balm with SPF}",
+            "6.0%",
+            "65%",
+            2.6
+          ],
+          [
+            "R3: {Luxury perfume} -> {Silk sleep mask}",
+            "0.08%",
+            "80%",
+            40
+          ],
+          [
+            "R4: {Vitamins} -> {Bottled water}",
+            "12.0%",
+            "72%",
+            0.9
+          ]
+        ]
+      },
+      "options": [
+        {
+          "text": "R1: {Electric toothbrush} -> {Replacement brush heads}",
+          "why": "Although R1 has 250 receipts and strong metrics, brush heads are an obvious mandatory refill (a trivial rule)."
+        },
+        {
+          "text": "R3: {Luxury perfume} -> {Silk sleep mask}",
+          "why": "Support 0.08% of 5,000 is only 4 receipts (0.0008 x 5,000 = 4), so Lift = 40 is too fragile to act on without validation."
+        },
+        {
+          "text": "R2: {Sunscreen} -> {Lip balm with SPF}",
+          "why": "R2 rests on 0.06 x 5,000 = 300 receipts with solid Confidence (65%), Lift 2.6 > 1, and a non-trivial actionable bundle.",
+          "right": true
+        },
+        {
+          "text": "R4: {Vitamins} -> {Bottled water}",
+          "why": "Despite 600 receipts and 72% Confidence, Lift = 0.90 < 1 shows a negative association (vitamin buyers buy water less often than average)."
+        }
+      ],
+      "why": "Step 1: Convert Support to raw counts: R1 = 250, R2 = 300, R3 = 4, R4 = 600. Step 2: Eliminate R4 (Lift 0.90 < 1, negative association), R3 (only 4 receipts, needs validation), and R1 (trivial refill dependency). Step 3: R2 combines 300 receipts, 65% Confidence, Lift 2.6 > 1, and a clear cross-sell action.",
+      "source": "own",
+      "sourceRef": "06_AssociationRules_and_RFM_MGIDMI2627_Moodle (1).pdf, pp. 36-38"
     }
   ],
   "exams": [

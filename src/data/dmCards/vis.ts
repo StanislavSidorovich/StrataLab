@@ -183,4 +183,57 @@ export const CARDS: DmCard[] = [
     trap: "Reversing H_0 (thinking p < 0.05 confirms normality, when it actually rejects normality).",
     remember: ["Visual plots and skewness/kurtosis moments usually suffice in practice."],
   },
+  {
+    id: "vis-14",
+    title: "Exploratory vs. Explanatory Charts and Five Principles",
+    level: "Core",
+    oneLine: "Separate rough discovery charts (exploratory) from polished decision charts (explanatory), and apply five universal principles to every visual.",
+    plain: [
+      "A hospital analyst first sketches 15 quick boxplots to find why ambulances arrive late (exploratory), then brings 1 clean bar chart to the hospital board showing delays before and after opening a new hub (explanatory).",
+      { rows: [["Exploratory (discovery)", "many fast, rough, iterative charts for analysts to spot patterns, outliers, quality issues, and hypotheses"], ["Explanatory (communication)", "few polished, consistent charts for decision-makers to tell one clear data-backed story"]] },
+      "Five principles of effective visualization apply across every tool:",
+      { rows: [["1. Clarity", "cut decorative clutter and emphasize the key message"], ["2. Use color with intent", "encode meaning or highlight insight, with accessible contrast for color-vision deficiencies"], ["3. Consistency", "keep identical category colors, units, number formats, and styles across charts"], ["4. Use perception well", "prefer position, bar length, and lines over area or color alone for precise numbers"], ["5. Accuracy and integrity", "use honest axes and scales that preserve true proportions"]] },
+    ],
+    formula: [
+      "Purpose + Audience -> Exploratory (analysts, discovery) OR Explanatory (decision-makers, story).",
+      "Five principles: Clarity, Color with intent, Consistency, Perception, Accuracy and integrity.",
+    ],
+    example: [
+      "Reviewing a quarterly retail report for store managers:",
+      "1. Replace 8 raw exploratory histograms with 1 explanatory bar chart highlighting the two underperforming regions.",
+      "2. Keep Region A blue and Region B orange on every chart (Consistency) and check red-green contrast (Color with intent).",
+      "3. Replace unlabeled bubble areas with bars starting at zero (Use perception well + Accuracy) and drop 3D shadows (Clarity).",
+    ],
+    trap: "Pasting rough exploratory plots straight into executive reports, encoding exact numeric comparisons via bubble area instead of bar length, or treating color-blind accessibility as optional decoration.",
+    remember: [
+      "Readers with red-green color-vision deficiency or total color blindness can misread red/green charts.",
+      "Position and length are read far more accurately by the human eye than area or color shade.",
+    ],
+  },
+  {
+    id: "vis-15",
+    title: "Showing the Results of a Model (Supervised and Unsupervised)",
+    level: "Core",
+    oneLine: "Export model outputs as case-level tables for charting: supervised reports check quality, segments, errors, and KPIs, while unsupervised reports show cluster labels, typicality, and anomalies.",
+    plain: [
+      "A trained machine learning model does not store raw data; it adds new columns to every case (a group, a probability/score, or a prediction) that Business Intelligence (BI) or plotting tools turn into actionable views.",
+      { rows: [["Supervised: Model quality", "metrics like Accuracy, Recall, and AUC (Area Under the Curve) vs. a simple baseline"], ["Supervised: Segments", "break down results by region or channel; use a conditionally formatted confusion matrix"], ["Supervised: Case-level", "list prediction, score, and actual outcome to spotlight costly errors like false negatives"], ["Supervised: Business impact", "compare KPIs (Key Performance Indicators) before and after deploying the model"], ["Unsupervised outputs", "export Cluster/Segment label, Distance to cluster center (typicality), and Anomaly score (review need)"]] },
+      "Because unsupervised models have no known target, humans must inspect and name the segments using three standard charts: a 2D cluster scatterplot, a cluster-size bar chart, and a parallel coordinates profile plot.",
+    ],
+    formula: [
+      "Supervised report = Quality vs. baseline + Segment performance + Case-level errors + Before/after KPIs.",
+      "Unsupervised outputs = [Cluster label, Distance to center, Anomaly score] -> Scatterplot + Size bar chart + Parallel coordinates.",
+    ],
+    example: [
+      "A hotel chain clusters 500 guests into 3 segments and exports a table with Segment, Distance_to_Center, and Anomaly_Score.",
+      "1. A 2D scatterplot of Stay Length vs. Nightly Spend shows 3 separated clouds.",
+      "2. A bar chart confirms balanced sizes: Segment 1 = 210, Segment 2 = 170, Segment 3 = 120 guests.",
+      "3. A parallel coordinates plot across 4 booking habits profiles each segment, while sorting by Anomaly_Score flags atypical bookings for review.",
+    ],
+    trap: "Evaluating a supervised model on overall Accuracy alone without comparing to a baseline, checking segment errors, or tracking business KPIs, or expecting unsupervised models to have a ground-truth accuracy chart.",
+    remember: [
+      "Small distance to cluster center means a typical member; a high anomaly score flags a record for human review.",
+      "Filters on exported Cluster/Segment columns let decision-makers compare groups interactively.",
+    ],
+  },
 ]

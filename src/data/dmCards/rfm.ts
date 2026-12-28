@@ -49,4 +49,30 @@ export const CARDS: DmCard[] = [
     trap: "Ignoring Monetary completely because the 10-cluster behavioral grid uses only R and F.",
     remember: ["Do not allocate retention spend by Monetary alone without checking Recency and Frequency."],
   },
+  {
+    id: "rfm-05",
+    title: "The Ten RFM Segments and Recommended Actions",
+    level: "Core",
+    oneLine: "Each of the 25 cells on the 5 x 5 Recency (R) and Frequency (F) grid maps to one of ten CRM (Customer Relationship Management) segments with a tailored marketing action.",
+    plain: [
+      "In an online pet store, a recent one-time buyer needs product discovery, while a once-monthly buyer who went silent needs a personal check-in to find what went wrong: same store, opposite actions.",
+      "High R (5) means bought most recently and high F (5) means bought most often. All 25 (R, F) pairs divide cleanly into 10 segments:",
+      { rows: [["Segment", "R / F score", "Action"], ["Champions", "R = 5, F = 4-5", "Loyalty points, exclusive rewards, early adopters for launches"], ["Loyal Customers", "R = 3-4, F = 4-5", "Loyalty programs, upsell/cross-sell, ask for reviews"], ["Potential Loyalists", "R = 4-5, F = 2-3", "Offer membership, recommend items, incentivize repeats"], ["New Customers", "R = 5, F = 1", "Onboard and educate, provide support, targeted campaigns"], ["Promising", "R = 4, F = 1", "Build brand awareness via free trials or product samples"], ["Need Attention", "R = 3, F = 3", "Personalize comms, history-based recs, limited offers"], ["About to sleep", "R = 3, F = 1-2", "Reconnect with a final push of discounts and deals"], ["At risk", "R = 1-2, F = 3-4", "Send personalized reactivation messages to bring them back"], ["Can't lose them", "R = 1-2, F = 5", "Survey and talk directly to diagnose dissatisfaction and win back"], ["Hibernating", "R = 1-2, F = 1-2", "Send one last promotion (low-cost final effort)"]] },
+    ],
+    formula: [
+      "Read the 5 x 5 grid by R (1 = lapsed to 5 = very recent) and F (1 = rare to 5 = very frequent).",
+      "Pair the (R, F) segment with Monetary (M) tiers (Platinum, Gold, Silver, Bronze) when allocating budget.",
+    ],
+    example: [
+      "Three pet-store shoppers have (R, F) scores: Maya (4, 1), Liam (2, 5), and Noah (5, 3).",
+      "1. Maya (R = 4, F = 1) -> Promising: send free treat samples to build brand awareness.",
+      "2. Liam (R = 2, F = 5) -> Can't lose them: call or send a survey to learn what went wrong and win him back.",
+      "3. Noah (R = 5, F = 3) -> Potential Loyalists: invite him into a loyalty membership to turn him into a Loyal Customer.",
+    ],
+    trap: "Giving free samples to a Can't lose them buyer (R = 1-2, F = 5) who already knows the brand well, or confusing New Customers (R = 5, F = 1) with Potential Loyalists (R = 4-5, F = 2-3).",
+    remember: [
+      "Only R = 1-2 with F = 5 is Can't lose them; R = 1-2 with F = 3-4 is At risk, and F = 1-2 is Hibernating.",
+      "Champions (R = 5, F = 4-5) are the top candidates for testing new product launches.",
+    ],
+  },
 ]

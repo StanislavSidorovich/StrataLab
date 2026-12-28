@@ -581,4 +581,85 @@ export const CARDS: DmCard[] = [
       "DBCV is the only internal measure here that directly rewards non-convex density shapes and penalizes noise.",
     ],
   },
+  {
+    id: "spect-01",
+    title: "Spectral Clustering: Idea and Neighbour Graph",
+    level: "Core",
+    oneLine: "Spectral clustering finds connected non-round groups by turning observations into a similarity graph of neighbours and cutting weak links.",
+    plain: [
+      "Picture two concentric circular running tracks: k-means slices both tracks in half because it groups around round centres, whereas walking step by step along nearby runners keeps each ring intact.",
+      "A SOM arranges neighbours on a fixed 2D grid; spectral clustering links neighbours directly in a similarity graph W, where w_ij measures how similar cases i and j are (0 means no edge).",
+      { rows: [["epsilon-graph", "link i and j with w_ij = 1 when distance < epsilon (radius threshold)"], ["k-NN (k-Nearest Neighbours)", "link each case to its k closest neighbours; strong on rings and bands"], ["Gaussian RBF (Radial Basis Function)", "smooth weight w_ij = exp(-gamma x ||x_i - x_j||^2), where exp(u) = e^u and gamma sets decay speed"]] },
+      "The graph is the model: changing epsilon, k, or gamma changes the clusters. Spectral clustering needs an n x n matrix (heavy beyond thousands of cases) and has no built-in rule to place new unseen cases (transductive).",
+    ],
+    formula: [
+      "epsilon-graph: w_ij = 1 if ||x_i - x_j|| < epsilon, else 0",
+      "Gaussian RBF: w_ij = exp(-gamma x ||x_i - x_j||^2),   where ||x_i - x_j|| is Euclidean distance and gamma > 0.",
+    ],
+    example: [
+      "Four city bikes sit on a line at A = (0, 0), B = (1, 0), C = (4, 0), D = (5, 0).",
+      "1. Distances: d(A, B) = 1.0, d(C, D) = 1.0, d(B, C) = 3.0, d(A, C) = 4.0, d(B, D) = 4.0, d(A, D) = 5.0.",
+      "2. With epsilon = 1.5, only pairs under 1.5 connect: w_AB = 1 and w_CD = 1, forming two clean separate pieces {A, B} and {C, D}.",
+      "3. With Gaussian RBF and gamma = 1: w_AB = exp(-1 x 1^2) = 0.37, while w_BC = exp(-1 x 3^2) = exp(-9) = 0.0001 (almost no link).",
+    ],
+    trap: "Using default RBF gamma = 1 blindly on concentric rings (it can fail just like k-means; switch to a k-NN graph), or expecting spectral clustering to score a new case without refitting or training a classifier.",
+    remember: [
+      "Use spectral clustering for rings, curved bands, or networks held together by chains of neighbours.",
+      "Unlike k-means and SOM, spectral clustering is transductive and scales poorly on very large n.",
+    ],
+  },
+  {
+    id: "spect-02",
+    title: "Spectral Clustering: Four Steps and Graph Laplacian",
+    level: "Exam+",
+    oneLine: "Builds W, forms the Laplacian L = D - W, takes the eigenvectors of its K smallest eigenvalues as new coordinates U, and runs k-means on the rows of U.",
+    plain: [
+      "Imagine cutting a road network into K towns by snapping as few bridges as possible: checking every possible split is impossible on big data, so the graph Laplacian turns the cheapest cut into an eigenvalue problem.",
+      "Step 1 builds the n x n similarity matrix W. Step 2 puts each node's degree d_i (sum of its edge weights) on the diagonal of D and forms L = D - W; every row of L sums to 0, so eigenvalue 0 with a constant eigenvector always exists.",
+      "Step 3 takes the K eigenvectors with the K smallest eigenvalues of L as columns of the n x K matrix U. For any +1 / -1 split vector x, x^T L x (x transpose times L times x) equals 4 times the total cut edge weight, so small eigenvalues give cheap cuts.",
+      "Step 4 runs k-means on the n rows of U, and case i takes row i's group. Software like scikit-learn uses the normalised Laplacian I - D^(-1/2) W D^(-1/2) (I is the identity matrix) and scales each row of U to length 1 to balance dense and sparse groups.",
+    ],
+    formula: [
+      "d_i = sum_j w_ij,   D = diag(d_1, ..., d_n),   L = D - W",
+      "Cut cost: x^T L x = sum_(edges i-j) w_ij (x_i - x_j)^2   (each cut edge adds 4 x w_ij when x_i is +1 or -1)",
+      "Normalised Laplacian: L_norm = I - D^(-1/2) W D^(-1/2), then scale rows of U to length 1 and run k-means.",
+    ],
+    example: [
+      "Four cafes A, B, C, D have edges A-B (weight 3), B-C (weight 1), and C-D (weight 3).",
+      "1. Degrees: d_A = 3, d_B = 4, d_C = 4, d_D = 3. Rows of L = D - W: A [3, -3, 0, 0], B [-3, 4, -1, 0], C [0, -1, 4, -3], D [0, 0, -3, 3] (every row sums to 0).",
+      "2. Split {A, B} vs {C, D} with x = (+1, +1, -1, -1): only B-C crosses the cut, so x^T L x = 1 x (1 - (-1))^2 = 4 (divided by x^T x = 4 gives 1.0).",
+      "3. Split {A} vs {B, C, D} with x = (+1, -1, -1, -1): A-B crosses the cut, so x^T L x = 3 x 2^2 = 12 (divided by 4 gives 3.0). Cheaper cut wins; the second eigenvector v_2 has signs (+, +, -, -), separating {A, B} from {C, D}.",
+    ],
+    trap: "Taking the K largest eigenvalues (like PCA) instead of the K smallest eigenvalues of L, or forgetting that Steps 1 and 4 hold the modelling choices (graph rule and K) while Steps 2 and 3 are exact computations.",
+    remember: [
+      "Every row of L = D - W sums to 0, guaranteeing eigenvalue lambda_1 = 0 with a constant eigenvector v_1.",
+      "Normalising L by D^(-1/2) stops dense clusters from overpowering sparse ones.",
+    ],
+  },
+  {
+    id: "clust-10",
+    title: "K-Means vs. Hierarchical Clustering and Growing k",
+    level: "Core",
+    oneLine: "Choose between fast, iterative K-Means and tree-based hierarchical clustering by data size, stability, and shape, and note that larger k shrinks both within-cluster and between-cluster distances.",
+    plain: [
+      "Imagine sorting 10,000 books: comparing every pair of books to build a full family tree takes millions of checks and never undoes an early slip, whereas sorting into k shelves and adjusting shelves repeatedly is much faster.",
+      { rows: [["Hierarchical strengths", "visual dendrogram of all k at once; no rerun needed to change k"], ["Hierarchical limits", "greedy (cannot undo merges), can be unstable, expensive pairwise cost O(n^2), cannot assign unseen cases"], ["K-Means strengths", "simple, fast and cheap, more stable via reassignment, easily assigns new cases to nearest centroid"], ["K-Means limits", "must set k upfront, sensitive to seeds and outliers, Euclidean fails in high dimensions/unscaled data, round shapes only"]] },
+      "As k grows, points sit closer to their own centroid so within-cluster Distortion (SSE, Sum of Squared Errors) falls, but splitting groups also pushes neighbouring clusters closer together, so between-cluster distance decreases too.",
+    ],
+    formula: [
+      "Hierarchical pairwise distances: n(n - 1) / 2 (grows as n^2);   K-Means one pass: n x k point-to-centroid distances.",
+      "As k increases -> within-cluster distance (Distortion / SSE) decreases AND between-cluster distance decreases.",
+    ],
+    example: [
+      "Four coffee shops have 1D price scores [1, 3, 7, 9].",
+      "1. At k = 2 ({1, 3} centroid 2; {7, 9} centroid 8): SSE = (1 - 2)^2 + (3 - 2)^2 + (7 - 8)^2 + (9 - 8)^2 = 4, and between-cluster centroid distance = |8 - 2| = 6.",
+      "2. At k = 4 ({1}, {3}, {7}, {9}): SSE drops to 0, while the nearest between-cluster centroid distance shrinks from 6 down to |3 - 1| = 2.",
+      "3. Cost check for n = 10,000 records and k = 5: hierarchical needs 10,000 x 9,999 / 2 = 49,995,000 pairs, while one K-Means pass needs 10,000 x 5 = 50,000 distances.",
+    ],
+    trap: "Assuming that increasing k improves separation between clusters (it actually reduces between-cluster distance while lowering SSE), or relying on K-Means for elongated non-round bands.",
+    remember: [
+      "You can combine both: inspect a hierarchical dendrogram on a sample to pick k, then run K-Means.",
+      "Always check whether clusters are meaningful, because random noise can still be partitioned.",
+    ],
+  },
 ]

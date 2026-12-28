@@ -181,4 +181,31 @@ export const CARDS: DmCard[] = [
     trap: "Using \"KDD\" and \"Data Mining\" as synonyms: Data Mining is only Step 4 inside KDD.",
     remember: ["KDD focuses on the technical data pipeline rather than business deployment governance."],
   },
+  {
+    id: "intro-11",
+    title: "CRISP-DM Tasks Inside Six Phases and Phase Arrows",
+    level: "Core",
+    oneLine: "CRISP-DM (Cross-Industry Standard Process for Data Mining) organizes 22 specific tasks across six phases linked by exact two-way and backward arrows.",
+    plain: [
+      "Launching a bike-share demand model is not a one-way conveyor belt: finding broken sensor logs sends you back to clarify business goals, and testing a model often sends you back to reshape features.",
+      "Created in 1996, CRISP-DM is non-proprietary, industry neutral, tool neutral, and balances business and technical work around DATA at the center inside a continuous outer loop.",
+      { rows: [["1. Business Understanding", "Determine Business Objectives; Assess Situation"], ["2. Data Understanding", "Collect Initial Data; Describe Data; Explore Data; Verify Data Quality"], ["3. Data Preparation", "Select Data; Clean Data; Construct Data; Integrate Data; Format Data (syntax only, same meaning)"], ["4. Modelling", "Select Modelling Technique; Generate Test Design; Build Model; Assess Model (technical)"], ["5. Evaluation", "Evaluate Results (business goals); Review Process (quality assurance); Determine Next Steps"], ["6. Deployment", "Plan Deployment; Plan Monitoring and Maintenance; Produce Final Report; Review Project"]] },
+    ],
+    formula: [
+      "Two-way inner arrows: Business Understanding <-> Data Understanding,   Data Preparation <-> Modelling.",
+      "Forward arrows: Data Understanding -> Data Preparation, Modelling -> Evaluation, Evaluation -> Deployment.",
+      "Backward arrow: Evaluation -> Business Understanding (plus continuous outer cycle around DATA).",
+    ],
+    example: [
+      "A bike-share team builds a station-shortage model:",
+      "1. In Data Understanding, Verify Data Quality flags 12% missing rain records; in Data Preparation, Clean Data imputes them and Format Data reorders columns for the tool without altering values.",
+      "2. In Modelling, Generate Test Design sets a train/test split and Assess Model checks technical error; a poor score triggers the arrow back to Data Preparation.",
+      "3. In Evaluation, Review Process checks if any step was missed and Evaluate Results checks the business target; failing it follows the backward arrow to Business Understanding.",
+    ],
+    trap: "Placing Verify Data Quality in Data Preparation (it belongs to Data Understanding), confusing Format Data (syntactic change only) with Construct Data (new derived features), or drawing two-way arrows between every pair of phases.",
+    remember: [
+      "Assess Model (Phase 4) is technical; Evaluate Results (Phase 5) tests business goals and Review Process checks quality assurance.",
+      "Only two phase pairs have bidirectional inner arrows: Business <-> Data Understanding and Data Preparation <-> Modelling.",
+    ],
+  },
 ]

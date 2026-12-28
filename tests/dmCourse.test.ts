@@ -12,9 +12,9 @@ const bank = mergeBanks(files.map((f) => JSON.parse(readFileSync(`${DIR}/${f}`, 
 
 describe('card to topic map', () => {
   const r = checkMap(bank, DM_CARDS, CARD_TOPIC)
-  it('has 90 cards with unique ids', () => {
-    expect(DM_CARDS).toHaveLength(90)
-    expect(new Set(DM_CARDS.map((c) => c.id)).size).toBe(90)
+  it('has 102 cards with unique ids', () => {
+    expect(DM_CARDS).toHaveLength(102)
+    expect(new Set(DM_CARDS.map((c) => c.id)).size).toBe(102)
   })
   it('maps every card to an existing topic', () => expect(r.badCards).toEqual([]))
   it('leaves no topic of the bank without a card', () => expect(r.topicsWithoutCard).toEqual([]))
@@ -29,7 +29,7 @@ describe('card to topic map', () => {
   })
   it('lists each card under a part, in the bank order', () => {
     const parts = courseParts(bank, DM_CARDS, CARD_TOPIC)
-    expect(parts.flatMap((p) => p.topics).filter((t) => t.card)).toHaveLength(90)
+    expect(parts.flatMap((p) => p.topics).filter((t) => t.card)).toHaveLength(102)
     expect(parts.map((p) => p.id)).toEqual(['intro', 'vis', 'prep', 'reduct', 'assoc', 'rfm', 'clust', 'som', 'superv'])
   })
   it('counts the questions of a topic', () => {

@@ -119,4 +119,30 @@ export const CARDS: DmCard[] = [
     trap: "Acting on high-Confidence, high-Lift rules that have negligible Support.",
     remember: ["Trivial rules state obvious domain facts; unexplained rules are spurious coincidences."],
   },
+  {
+    id: "assoc-09",
+    title: "Reading an Association Rule Before Acting on It",
+    level: "Core",
+    oneLine: "Before spending budget on a mined rule, convert Support into raw basket count so rare-item Lift spikes do not fool you, and screen out trivial or unexplained pairs.",
+    plain: [
+      "Imagine a home-goods shop with 10,000 receipts where 4 out of 5 espresso-machine buyers also buy descaling tablets: Confidence is 80% and Lift is 800, yet the whole pattern rests on just 4 receipts and states an obvious pairing.",
+      "Because Lift divides Confidence by Expected Confidence(Y), any pair of very rare items divides by a tiny denominator and explodes Lift from a handful of transactions. Always multiply Support by n (total baskets) to see how many receipts actually support the rule.",
+      { rows: [["Tiny support + huge Lift", "interesting lead, but rests on too few baskets; validate on more data before running a broad campaign"], ["Trivial rule", "obvious product link (printer -> ink); strong numbers add no new business insight"], ["Unexplained rule", "no clear customer link (USB cable -> herbal tea); check for promos, data quirks, or chance before acting"], ["Useful rule", "surprising yet logical link backed by high support, good confidence, and Lift > 1"]] },
+    ],
+    formula: [
+      "Raw count = Support(X -> Y) x n;   Lift(X -> Y) = [frq(X, Y) x n] / [frq(X) x frq(Y)]",
+      "Check in order: (1) Raw basket count (Support), (2) Lift > 1 and Confidence, (3) Useful vs. trivial vs. unexplained.",
+    ],
+    example: [
+      "Out of n = 10,000 home-goods receipts, {Espresso machine} appears in 5, {Descaling tablets} in 10, and both in 4.",
+      "1. Support = 4 / 10,000 = 0.04% (only 4 receipts); Confidence = 4 / 5 = 80%.",
+      "2. Expected Confidence = 10 / 10,000 = 0.1%, so Lift = 0.80 / 0.001 = 800.",
+      "3. Decision: do NOT launch a store-wide campaign; the rule rests on 4 receipts (validate first) and is trivial (obvious refill). Compare with {Running shoes} -> {Energy gels} at 600 receipts (6%), 60% Confidence, Lift 3.0 (useful and actionable).",
+    ],
+    trap: "Equating a huge Lift or > 90% Confidence with a profitable store-wide campaign without checking raw basket count or whether the link is obvious (trivial) or a coincidence (unexplained).",
+    remember: [
+      "Co-occurrence in baskets does not prove causation; unexplained rules need a reason before spending money.",
+      "A high-confidence rule with Lift <= 1 is misleading because the consequent is already very common.",
+    ],
+  },
 ]
