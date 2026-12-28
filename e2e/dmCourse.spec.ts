@@ -29,7 +29,7 @@ test('Courses → Data Mining study page → a topic: card, then a question answ
   await page.getByRole('menuitem', { name: /^Data Mining: theory and practice/ }).click()
   await expect(page).toHaveURL(/#course=dm$/)
   await expect(page.getByTestId('course-parts')).toBeVisible()
-  await expect(page.locator('.dc-topic')).toHaveCount(79)
+  await expect(page.locator('.dc-topic')).toHaveCount(90)
   await shot(page, 'course-list-1366')
 
   await page.locator('[data-topic="clust-01"]').click()
@@ -75,7 +75,7 @@ test('every topic has questions (none says "questions coming"); an unknown topic
   await page.goto('/#course=dm&topic=nope-99')
   await page.reload()
   await expect(page.getByTestId('course-unknown')).toContainText('nope-99')
-  await expect(page.locator('.dc-topic')).toHaveCount(79)
+  await expect(page.locator('.dc-topic')).toHaveCount(90)
   expectNoErrors()
 })
 

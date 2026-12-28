@@ -63,4 +63,85 @@ export const CARDS: DmCard[] = [
       "There are two ways to place unseen points: train a supervised classifier (such as a shallow decision tree) on the cluster labels (cluster-then-predict, which also turns clusters into readable rules), or for DBSCAN, assign a new point directly to the cluster of a core point within radius ε (nearest core point breaks ties; otherwise noise).",
     ],
   },
+  {
+    id: "sup-04",
+    title: "Placing New Points: Inductive vs. Transductive, DBSCAN Core Rule and Small Trees",
+    level: "Core",
+    oneLine: "Transductive methods like DBSCAN label only seen data, so place new cases using the core-point rule or a small decision tree trained on cluster labels.",
+    plain: [
+      "Suppose you segment existing shoppers this month, and 50 new shoppers sign up next month. Re-clustering everyone from scratch can shift boundaries and rename every segment.",
+      "Inductive clustering builds a model that directly scores unseen cases: k-means (nearest centroid), SOM (Self-Organizing Map, via BMU, Best Matching Unit), GMM (Gaussian Mixture Model), and fuzzy c-means.",
+      "Transductive clustering labels only the fitted sample and has no built-in predict step: DBSCAN (Density-Based Spatial Clustering of Applications with Noise), HDBSCAN (Hierarchical DBSCAN), hierarchical clustering, and spectral clustering.",
+      "Two ways forward: (1) DBSCAN core-point rule, where a new point joins the cluster of a core point within radius ε (epsilon); or (2) train a small decision tree on cluster labels to both place new points and explain clusters with simple rules.",
+    ],
+    formula: [
+      "DBSCAN core rule: if new point q is within ε of >= 1 core point -> cluster of nearest core point; else -> noise.",
+      "Explainable tree: train shallow classifier on X -> cluster label (decide whether to drop noise or keep it as a class).",
+    ],
+    example: [
+      "DBSCAN (ε = 2.0) fitted on cafes leaves Core A at (0, 0) in Cluster 1, Border B at (1.5, 0) in Cluster 1, Noise N at (4.0, 0), and Core C at (8.0, 0) in Cluster 2.",
+      "1. New cafe P1 at (1.2, 0.9): distance to Core A is √(1.2² + 0.9²) = √(1.44 + 0.81) = √2.25 = 1.50 ≤ 2.0 -> Cluster 1.",
+      "2. New cafe P2 at (3.2, 0): distance to Noise N is 0.80 and to Border B is 1.70, yet distance to Core A is 3.2 and Core C is 4.8 (both > 2.0) -> Noise, because only core points pass on clusters.",
+      "3. A depth-2 tree trained on cluster labels (noise left out) turns clusters into readable cuts and scores new cafes quickly, though it also routes future noise into some cluster.",
+    ],
+    trap: "Letting a nearby border or noise point pass its label in DBSCAN, or thinking high test accuracy on a cluster-label tree proves the clusters themselves are useful or true.",
+    remember: [
+      "The core-point rule does not update clusters; refit DBSCAN once many new points accumulate.",
+      "Test accuracy on a cluster-label tree measures only how faithfully the tree copies the partition.",
+    ],
+  },
+  {
+    id: "sup-05",
+    title: "Semi-Supervised Learning: Label Propagation, Self-Training and Confirmation Bias",
+    level: "Core",
+    oneLine: "Uses a few human labels plus many unlabeled cases under the cluster assumption via cluster-then-label, label propagation, or self-training.",
+    plain: [
+      "Labeling medical scans takes an expert's time, while thousands of unlabeled scans sit ready on disk. Semi-supervised learning uses both, assuming cases in the same dense cluster share a label (the cluster assumption).",
+      "Three main methods: cluster-then-label (cluster all data, then name each cluster from its labeled members), label propagation (labels flow along a similarity graph), and self-training (a model labels its own most confident predictions).",
+      "Label propagation stores a label vector F_i per case (1 for its known class, 0 for others; unlabeled start at 0), repeats Spread (average neighbors' F_j) and Reset (restore known labels) until convergence, and picks the largest entry of F_i.",
+      "Self-training trains on known labels, predicts probabilities p on unlabeled cases, adds confident cases (such as p ≥ 0.9) as labels, and retrains. Watch out for confirmation bias: an early confident mistake becomes a label and reinforces itself.",
+    ],
+    formula: [
+      "Label propagation: Start F_i = known label or (0, 0) -> Spread F_i <- mean of neighbors' F_j -> Reset known F_i -> Repeat until stable.",
+      "Self-training: Train on labeled -> Predict p on unlabeled -> Add cases with p ≥ 0.9 -> Retrain (stop when none ≥ 0.9).",
+    ],
+    example: [
+      "Chain graph 1 - 2 - 3 - 4 plus isolated scan 5; known labels: 1 = Pos (1, 0), 4 = Neg (0, 1); unlabeled 2, 3, 5 start at (0, 0).",
+      "1. Round 1 Spread + Reset: F_2 = mean(F_1, F_3) = (0.50, 0.00); F_3 = mean(F_2, F_4) = (0.00, 0.50); 1 and 4 reset; isolated 5 stays (0, 0).",
+      "2. Round 2 Spread + Reset: F_2 = ((1, 0) + (0, 0.50)) / 2 = (0.50, 0.25) -> Pos; F_3 = ((0.50, 0) + (0, 1)) / 2 = (0.25, 0.50) -> Neg.",
+      "3. Disconnected node 5 has no path to any labeled scan, so it stays unlabeled.",
+    ],
+    trap: "Assuming unlabeled data always beat a classifier trained on the few labels alone: unlabeled data help when classes follow clusters (like rings), while self-training can drop accuracy through confirmation bias.",
+    remember: [
+      "Always reset known labels after every spread step in label propagation so seed labels keep feeding the graph.",
+      "In self-training, a high confidence threshold (like p ≥ 0.9) does not guarantee a prediction is right.",
+    ],
+  },
+  {
+    id: "sup-06",
+    title: "Self-Supervised Learning and the Four Ways to Learn",
+    level: "Core",
+    oneLine: "Pre-trains an encoder on unlabeled data with a data-made pretext task (zero human labels), then reuses that encoder on a real task with few labels.",
+    plain: [
+      "Think of practicing a language by covering one word in each newspaper sentence and guessing it: nobody had to grade your worksheets, yet you still learn how words fit together.",
+      "Self-supervised learning works in two stages. Stage 1 pre-trains an encoder plus a pretext head on unlabeled data using labels created from the data itself (zero human labels). Stage 2 drops the pretext head, keeps the encoder, and fine-tunes a new small head on a few real labels.",
+      "Three pretext tasks: masked or next-word prediction (BERT, Bidirectional Encoder Representations from Transformers; GPT, Generative Pre-trained Transformers), contrastive matching of two altered image views (SimCLR, Simple Framework for Contrastive Learning), and predicting k-means cluster IDs (DeepCluster).",
+      { rows: [["Unsupervised", "No labels -> groups/maps (k-means, DBSCAN, SOM); watch out: no answer to check against"], ["Self-supervised", "Data-made labels -> reusable features (BERT, SimCLR, DeepCluster); watch out: pretext must teach useful features"], ["Semi-supervised", "Few human labels + many unlabeled -> classifier (label propagation, self-training); watch out: needs classes to follow clusters"], ["Supervised", "Every training case labeled -> classifier/regressor (tree on cluster labels); watch out: costly labels copy the labeler's view"]] },
+    ],
+    formula: [
+      "Stage 1 (Pre-training, 0 human labels): Unlabeled data -> Pretext task -> Encoder + Pretext head.",
+      "Stage 2 (Fine-tuning, few human labels): Labeled data -> Copied Encoder + New small head -> Real task.",
+    ],
+    example: [
+      "A clinic has 100,000 unlabeled patient notes and only 50 notes labeled by doctors for rare side effects.",
+      "1. Stage 1: hide random words in the 100,000 notes ('reports mild [MASK]') and train an encoder + pretext head with zero doctor labels.",
+      "2. Stage 2: discard the word-guessing head, attach a small side-effect head to the copied encoder, and fine-tune on the 50 labeled notes.",
+      "3. By contrast, semi-supervised learning would use those 50 doctor labels together with the 100,000 unlabeled notes directly from the start.",
+    ],
+    trap: "Confusing self-supervised learning with semi-supervised learning: Stage 1 of self-supervised learning uses zero human labels, whereas semi-supervised learning starts with a few human labels.",
+    remember: [
+      "After self-supervised pre-training, keep the encoder and drop the pretext head.",
+      "The four ways to learn are ordered by the labels they need: none, data-made, few + unlabeled, all labeled.",
+    ],
+  },
 ]
