@@ -673,8 +673,8 @@
  {
   "id": "clust",
   "title": "Clustering",
-  "minutes": 6,
-  "ideas": "<div class=\"th-split\"><ol class=\"ideas\"><li><b>Clustering groups similar cases without labels.</b> Nobody says what the right group is (this is <i>unsupervised</i> learning). Classification learns from known labels.</li><li><b>The distance decides what \"similar\" means.</b> Euclidean is the straight line, Manhattan adds the steps along each axis. Scale the variables first, or the one with the largest numbers wins.</li><li><b>\"Cluster\" has more than one definition.</b> k-means needs the number of clusters k in advance, a tree lets you cut it later, DBSCAN needs no k and can leave points out as noise.</li><li><b>A good score is not the truth.</b> Algorithms find groups even in random data. Check that they are stable (they come back on a new sample) and that you can describe and use them.</li></ol><!--fig:clust-ways--></div>",
+  "minutes": 7,
+  "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>Clustering groups similar cases without labels.</b> Nobody says what the right group is (this is <i>unsupervised</i> learning). Classification learns from known labels.</div><!--fig:clust-idea-groups-mini--></div></li><li><div class=\"th-idea\"><div><b>The distance decides what \"similar\" means.</b> Euclidean is the straight line, Manhattan adds the steps along each axis. Scale the variables first, or the one with the largest numbers wins.</div><!--fig:clust-idea-distance-mini--></div></li><li><div class=\"th-idea\"><div><b>\"Cluster\" has more than one definition.</b> k-means needs the number of clusters k in advance, a tree lets you cut it later, DBSCAN needs no k and can leave points out as noise.</div><!--fig:clust-ways--></div></li><li><div class=\"th-idea\"><div><b>A good score is not the truth.</b> Algorithms find groups even in random data. Check that they are stable (they come back on a new sample) and that you can describe and use them.</div><!--fig:clust-idea-random-mini--></div></li></ol>",
   "topics": [
    {
     "id": "kmeans",
@@ -692,21 +692,21 @@
   "mix": [
    {
     "a": "Elbow",
-    "x": "Plot SSE against k and take the bend. SSE always falls as k grows, so the smallest is not the best.",
+    "x": "Plot SSE against k, take the bend. The smallest SSE is not the best k.<!--fig:clust-elbow-pic-->",
     "b": "Silhouette",
-    "y": "s = (b − a) / max(a, b): a = mean distance to own cluster, b = to the nearest other one. From −1 to 1, higher is better."
+    "y": "(b − a) / max(a, b): a = mean distance to own cluster, b = to the nearest other. −1 to 1, higher is better.<!--fig:clust-silhouette-pic-->"
    },
    {
     "a": "k-means",
     "x": "Needs k first. Fast, points can change group. New cases go to the nearest centroid.",
     "b": "Hierarchical",
-    "y": "Builds a tree (dendrogram), cut it at any height. A merge is never undone, slow on big data, no place for new cases."
+    "y": "Builds a tree (dendrogram), cut at any height. A merge is never undone; no place for new cases."
    },
    {
     "a": "Single linkage",
-    "x": "Distance between clusters = the two <b>nearest</b> points.",
+    "x": "<i>Linkage</i> = the distance between two clusters. Single: the two <b>nearest</b> points.<!--fig:clust-link-single-pic-->",
     "b": "Complete linkage",
-    "y": "The two <b>farthest</b> points. (Average: all pairs. <b>Ward</b>: smallest growth of variance inside clusters.)"
+    "y": "The two <b>farthest</b> points. (Average: all pairs. <b>Ward</b>: smallest growth of the spread inside clusters.)<!--fig:clust-link-complete-pic-->"
    },
    {
     "a": "k-means",
@@ -715,8 +715,8 @@
     "y": "Any shape, noise is allowed, no k. One eps cannot fit very different densities."
    }
   ],
-  "question": "New numbers: points <b>2, 5, 10, 12</b>. Starting centres <b>2</b> and <b>5</b>. Work it out on paper first: where do the centres end?",
-  "answer": "Groups {2} and {5, 10, 12} → centres <b>2</b> and <b>9</b>.<br>\nPoint 5 is now nearer to 2 (distance 3, not 4): groups {2, 5} and {10, 12} → centres <b>3.5</b> and <b>11</b>.<br>\nNothing changes after that: the answer is <b>3.5 and 11</b>.",
+  "question": "<p>New numbers.</p><ol class=\"th-parts\"><li>Points <b>2, 5, 10, 12</b>, starting centres <b>2</b> and <b>5</b>. Where do the k-means centres end?</li><li>A point has a = <b>2</b> and b = <b>5</b>. What is its silhouette?</li><li>Clusters {1, 3} and {8, 10} on a line. What is their distance by single and by complete linkage?</li></ol>",
+  "answer": "<ol class=\"th-parts\"><li>Groups {2} and {5, 10, 12} → centres 2 and 9. Point 5 is now nearer to 2: groups {2, 5} and {10, 12}. Nothing changes after that: the answer is <b>3.5 and 11</b>.</li><li>(5 − 2) / 5 = <b>0.6</b>.</li><li>Single: 8 − 3 = <b>5</b>. Complete: 10 − 1 = <b>9</b>.</li></ol>",
   "also": [
    {
     "term": "k-means++",
@@ -824,7 +824,9 @@
     "topic": "eval-08",
     "name": "Adjusted Rand Index"
    }
-  ]
+  ],
+  "mixIntro": "<p>Pairs that are easy to confuse, and what tells them apart.</p>",
+  "reminder": "<h3>Reminder: three rules</h3><p>k-means: assign to the nearest centre, move each centre to the mean, repeat.<br>s = (b − a) / max(a, b)<br>Single linkage: nearest pair. Complete: farthest pair.</p><p><b>Example:</b> a = 1, b = 4: s = 3 / 4 = 0.75. One k-means round, centres 4 and 6:</p><!--fig:clust-remind-->"
  },
  {
   "id": "som",

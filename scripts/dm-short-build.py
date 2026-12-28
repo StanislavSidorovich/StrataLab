@@ -4,7 +4,7 @@
 
 The texts and numbers were checked against the course slides; every number on a picture is computed here and asserted.
 The figures are styled by src/ui/dmShortFigure.css and shown by src/ui/DmShortFigure.tsx. Don't edit the output by hand."""
-import json, math, pathlib
+import json, math, pathlib, random
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'src' / 'data' / 'dmShort'
 CHAPTERS = {}
@@ -108,6 +108,26 @@ def node(x, y, w, h, *rows):
     return rect(x, y, w, h, 'node') + ''.join(T(x + w/2, yy, r, 't b' if k == 0 else 't') for k, (r, yy) in enumerate(zip(rows, ys)))
 
 
+def clust_reminder():
+    """Two k-means steps on other points, the silhouette and the two linkages."""
+    X = [4, 6, 13, 17]
+    A, B = 4, 6
+    g = [0 if abs(x - A) <= abs(x - B) else 1 for x in X]
+    nb = sum(x for x, gi in zip(X, g) if gi) / g.count(1)
+    assert g == [0, 1, 1, 1] and nb == 12 and (4 - 1)/4 == .75
+    fx = lambda v: 20 + (v - 3)*21
+    o = []
+    for k, (title, cb) in enumerate((('1. Assign: join the nearest centre', B), ('2. Move: B to the mean, 12', nb))):
+        y = 4 + 62*k
+        o += [T(4, y + 12, title, 'b', 'start'), line(10, y + 30, 330, y + 30, 'axis')]
+        o += [circ(fx(x), y + 30, 'ga', 6) if gi == 0 else sq(fx(x), y + 30, 'gb', 5) for x, gi in zip(X, g)]
+        o += [star(fx(A), y + 46, 'cena', 9, 4), star(fx(cb), y + 46, 'cenb', 9, 4), T(fx(A) - 12, y + 52, 'A', 'b', 'end'), T(fx(cb) + 12, y + 52, 'B', 'b', 'start')]
+    fig = svg('clust-remind', 132, 'Points 4, 6, 13 and 17 with centres 4 and 6: first each point joins the nearest centre, then centre B moves to 12', ''.join(o), w=340)
+    return card('three rules', ['k-means: assign to the nearest centre, move each centre to the mean, repeat.', 's = (b \u2212 a) / max(a, b)',
+                                'Single linkage: nearest pair. Complete: farthest pair.'],
+                'a = 1, b = 4: s = 3 / 4 = 0.75. One k-means round, centres 4 and 6:', fig)
+
+
 # ====================================================================== Clustering
 def clustering():
     X, start = [1, 3, 8, 10], [1, 3]
@@ -191,11 +211,54 @@ def clustering():
     o.append(cross(334, 27, 4.5) + T(334, 45, 'noise', 't'))
     ways = svg('clust-ways', 116, 'Three ways to define a cluster', ''.join(o))
 
-    page('clust', 'Clustering', 6,
-         (["<b>Clustering groups similar cases without labels.</b> Nobody says what the right group is (this is <i>unsupervised</i> learning). Classification learns from known labels.",
-           "<b>The distance decides what \"similar\" means.</b> Euclidean is the straight line, Manhattan adds the steps along each axis. Scale the variables first, or the one with the largest numbers wins.",
-           "<b>\"Cluster\" has more than one definition.</b> k-means needs the number of clusters k in advance, a tree lets you cut it later, DBSCAN needs no k and can leave points out as noise.",
-           "<b>A good score is not the truth.</b> Algorithms find groups even in random data. Check that they are stable (they come back on a new sample) and that you can describe and use them."], ways),
+    # one small figure beside each of the four ideas (the third is the three definitions above)
+    left = ((14, 20), (36, 44), (20, 62), (50, 24))
+    right = ((96, 56), (116, 30), (124, 64), (100, 22))
+    o = [circ(x, y, 'node', 6) for x, y in left + right]
+    o += [arrow(150, 42, 178, 42)]
+    o += [circ(188 + x, y, 'ga', 6) for x, y in left] + [sq(188 + x, y, 'gb', 5) for x, y in right]
+    o += [T(70, 90, 'no labels', 's'), T(258, 90, 'two groups', 's')]
+    i1 = mini('clust-idea-groups', 96, 'Unlabelled points on the left, the same points split into two groups on the right', ''.join(o))
+    assert math.dist((0, 0), (3, 4)) == 5 and 3 + 4 == 7
+    o = [line(50, 90, 140, 10, 'tree'), '<path d="M50 90H140V10" class="cut" style="fill:none"/>', circ(50, 90, 'ga', 6), circ(140, 10, 'gb', 6),
+         T(95, 108, '3', ''), T(150, 56, '4', '', 'start'), T(4, 30, 'Euclidean 5', 'b', 'start'), T(170, 40, 'Manhattan', 'b', 'start'), T(170, 60, '3 + 4 = 7', '', 'start')]
+    i2 = mini('clust-idea-distance', 114, 'Between two points 3 apart across and 4 apart up: the straight line is 5, the steps along the axes are 7', ''.join(o))
+    rnd = random.Random(7)
+    pts = [(rnd.uniform(10, 310), rnd.uniform(8, 68)) for _ in range(30)]
+    c = [pts[0], pts[1]]
+    for _ in range(30):
+        g = [min((0, 1), key=lambda i: math.dist(q, c[i])) for q in pts]
+        c = [(sum(q[0] for q, gi in zip(pts, g) if gi == i)/g.count(i), sum(q[1] for q, gi in zip(pts, g) if gi == i)/g.count(i)) for i in (0, 1)]
+    assert min(g.count(0), g.count(1)) >= 8
+    o = [circ(x, y, 'ga', 5) if gi == 0 else sq(x, y, 'gb', 4) for (x, y), gi in zip(pts, g)]
+    o.append(T(4, 92, 'random points: k-means still finds 2 groups', 's', 'start'))
+    i4 = mini('clust-idea-random', 98, 'Random points that k-means still splits into two groups', ''.join(o))
+
+    # the elbow, the silhouette, the two linkages: small pictures in the mix-ups
+    sse = [90, 40, 18, 15, 13]
+    fx = lambda k: 30 + (k - 1)*52
+    fy = lambda v: 56 - v*.5
+    o = [line(20, 58, 250, 58, 'axis'), '<polyline points="' + ' '.join(f'{fx(k+1)},{fy(v):.1f}' for k, v in enumerate(sse)) + '" class="tree"/>']
+    o += [circ(fx(k + 1), fy(v), 'ga', 4) for k, v in enumerate(sse)] + [circ(fx(3), fy(sse[2]), 'halo', 10), T(fx(3) + 6, fy(sse[2]) - 14, 'bend: k = 3', 'b', 'start')]
+    o += [T(fx(k), 72, k, 't') for k in range(1, 6)] + [T(4, 12, 'SSE', 't b', 'start'), T(254, 72, 'k', 't', 'end')]
+    elbow = pic('clust-elbow', 76, 'SSE falls as k grows: steeply up to k = 3, then slowly. The bend is at k = 3', ''.join(o))
+    own, other, me = ((28, 10), (30, 46), (62, 48)), ((192, 8), (226, 28), (196, 48)), (62, 22)
+    o = [line(*me, *q, 'tree') for q in own] + [line(*me, *q, 'cut') for q in other] + [circ(*q, 'ga', 6) for q in own] + [sq(*q, 'gb', 5) for q in other]
+    o += [circ(*me, 'ga', 7), circ(*me, 'halo', 11), T(4, 72, 'a: solid lines, own cluster', 's', 'start'), T(4, 88, 'b: dashed, nearest other one', 's', 'start')]
+    silh = pic('clust-silhouette', 94, 'One circled point with solid lines to its own cluster, which make a, and dashed lines to the nearest other cluster, which make b', ''.join(o))
+    ca, cb = (30, 72), (168, 236)
+    assert min(y - x for x in ca for y in cb) == 96 and max(y - x for x in ca for y in cb) == 206
+    links = []
+    for name, x1, x2, words in (('single', ca[1], cb[0], 'nearest pair'), ('complete', ca[0], cb[1], 'farthest pair')):
+        o = [line(x1, 22, x2, 22, 'tree'), line(x1, 22, x1, 30, 'sep'), line(x2, 22, x2, 30, 'sep')]
+        o += [circ(x, 32, 'ga', 6) for x in ca] + [sq(x, 32, 'gb', 5) for x in cb] + [T((x1 + x2)/2, 15, words, 'b')]
+        links.append(pic(f'clust-link-{name}', 42, f'Two clusters; {name} linkage measures the {words}', ''.join(o)))
+
+    page('clust', 'Clustering', 7,
+         ([("<b>Clustering groups similar cases without labels.</b> Nobody says what the right group is (this is <i>unsupervised</i> learning). Classification learns from known labels.", i1),
+           ("<b>The distance decides what \"similar\" means.</b> Euclidean is the straight line, Manhattan adds the steps along each axis. Scale the variables first, or the one with the largest numbers wins.", i2),
+           ("<b>\"Cluster\" has more than one definition.</b> k-means needs the number of clusters k in advance, a tree lets you cut it later, DBSCAN needs no k and can leave points out as noise.", ways),
+           ("<b>A good score is not the truth.</b> Algorithms find groups even in random data. Check that they are stable (they come back on a new sample) and that you can describe and use them.", i4)], ''),
          [('kmeans', 'k-means', 'k-means, step by step',
            '<p>Choose k and the starting <i>centroids</i> (the centre of a group, the mean of its points). Then repeat <b>assign</b> and <b>move</b> until nothing changes. '
            'Here k = 2: circles are group A, squares group B, a star in the group\'s colour under the line marks its centre.</p>\n' + kmsvg +
@@ -203,15 +266,18 @@ def clustering():
           ('dbscan', 'DBSCAN', 'DBSCAN: core, border, noise',
            '<p><b>DBSCAN</b> (Density-Based Spatial Clustering of Applications with Noise) counts the points within a radius <b>eps</b> of each point. <b>minPts</b> is the count that makes a place dense.</p>\n' + split(dbsvg,
            '<div><ul>\n<li><b>Core:</b> at least minPts points within eps (P has 5).</li>\n<li><b>Border:</b> fewer, but inside the circle of a core point (B has 3, P is within eps).</li>\n<li><b>Noise:</b> neither. N is next to B, but B is not core.</li>\n</ul>\n<p>Core points within eps of each other form one cluster; border points join it.</p></div>'))],
-         [('Elbow', 'Plot SSE against k and take the bend. SSE always falls as k grows, so the smallest is not the best.',
-           'Silhouette', 's = (b − a) / max(a, b): a = mean distance to own cluster, b = to the nearest other one. From −1 to 1, higher is better.'),
+         [('Elbow', 'Plot SSE against k, take the bend. The smallest SSE is not the best k.' + elbow,
+           'Silhouette', '(b \u2212 a) / max(a, b): a = mean distance to own cluster, b = to the nearest other. \u22121 to 1, higher is better.' + silh),
           ('k-means', 'Needs k first. Fast, points can change group. New cases go to the nearest centroid.',
-           'Hierarchical', 'Builds a tree (dendrogram), cut it at any height. A merge is never undone, slow on big data, no place for new cases.'),
-          ('Single linkage', 'Distance between clusters = the two <b>nearest</b> points.',
-           'Complete linkage', 'The two <b>farthest</b> points. (Average: all pairs. <b>Ward</b>: smallest growth of variance inside clusters.)'),
+           'Hierarchical', 'Builds a tree (dendrogram), cut at any height. A merge is never undone; no place for new cases.'),
+          ('Single linkage', '<i>Linkage</i> = the distance between two clusters. Single: the two <b>nearest</b> points.' + links[0],
+           'Complete linkage', 'The two <b>farthest</b> points. (Average: all pairs. <b>Ward</b>: smallest growth of the spread inside clusters.)' + links[1]),
           ('k-means', 'Every point gets a cluster. Round clusters.', 'DBSCAN', 'Any shape, noise is allowed, no k. One eps cannot fit very different densities.')],
-         'New numbers: points <b>2, 5, 10, 12</b>. Starting centres <b>2</b> and <b>5</b>. Work it out on paper first: where do the centres end?',
-         'Groups {2} and {5, 10, 12} → centres <b>2</b> and <b>9</b>.<br>\nPoint 5 is now nearer to 2 (distance 3, not 4): groups {2, 5} and {10, 12} → centres <b>3.5</b> and <b>11</b>.<br>\nNothing changes after that: the answer is <b>3.5 and 11</b>.',
+         parts('New numbers.', ['Points <b>2, 5, 10, 12</b>, starting centres <b>2</b> and <b>5</b>. Where do the k-means centres end?',
+                                'A point has a = <b>2</b> and b = <b>5</b>. What is its silhouette?',
+                                'Clusters {1, 3} and {8, 10} on a line. What is their distance by single and by complete linkage?']),
+         parts('', ['Groups {2} and {5, 10, 12} \u2192 centres 2 and 9. Point 5 is now nearer to 2: groups {2, 5} and {10, 12}. Nothing changes after that: the answer is <b>3.5 and 11</b>.',
+                    '(5 \u2212 2) / 5 = <b>0.6</b>.', 'Single: 8 \u2212 3 = <b>5</b>. Complete: 10 \u2212 1 = <b>9</b>.']),
          [('k-means++', 'Spreads the starting centres: a point far from the chosen ones is more likely to be next.'),
           ('K-medoids, k-mode', 'The centre is a real point (less sensitive to outliers); modes replace means for categories.'),
           ('Choosing eps', "Start with minPts = 2 × number of variables. Sort each point's distance to its (minPts − 1)-th nearest other point; take eps at the bend."),
@@ -223,7 +289,9 @@ def clustering():
           ('dbscan-01', 'DBSCAN: core, border, noise'), ('dbscan-02', 'DBSCAN: eps and minPts'), ('eval-03', 'Silhouette score'), ('clust-04', 'Distances'),
           ('kmeans-02', 'K-medoids and k-mode'), ('clust-08', 'Fuzzy c-means'), ('clust-09', 'Gaussian mixtures'), ('eval-04', 'BIC'),
           ('spect-01', 'Spectral clustering'), ('hdbscan-01', 'HDBSCAN'), ('dbscan-03', 'The k-distance plot'),
-          ('eval-05', 'Calinski-Harabasz'), ('eval-06', 'Davies-Bouldin'), ('eval-07', 'DBCV'), ('eval-08', 'Adjusted Rand Index')])
+          ('eval-05', 'Calinski-Harabasz'), ('eval-06', 'Davies-Bouldin'), ('eval-07', 'DBCV'), ('eval-08', 'Adjusted Rand Index')],
+         mix_intro='<p>Pairs that are easy to confuse, and what tells them apart.</p>',
+         reminder=clust_reminder())
 
 
 # ====================================================================== Association rules
