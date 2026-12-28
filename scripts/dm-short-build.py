@@ -659,7 +659,7 @@ def som():
     # one small figure beside each of the four ideas
     o = [line(40 + 46*c, 18 + 34*r, 40 + 46*(c + 1), 18 + 34*r, 'link') for r in range(3) for c in range(2)]
     o += [line(40 + 46*c, 18 + 34*r, 40 + 46*c, 18 + 34*(r + 1), 'link') for r in range(2) for c in range(3)]
-    for r, row in enumerate(((1, 2, 3), (2, 3, 4), (7, 8, 9))):
+    for r, row in enumerate(((1, 2, 3), (2, 3, 4), (3, 4, 5))):
         o += [rect(26 + 46*c, 6 + 34*r, 28, 24, 'node', 4) + T(40 + 46*c, 23 + 34*r, v, 'b') for c, v in enumerate(row)]
     o += [T(172, 36, 'neighbours on the', '', 'start'), T(172, 56, 'grid hold similar', '', 'start'), T(172, 76, 'prototypes', '', 'start')]
     i1 = mini('som-idea-grid', 104, 'A three by three grid of units; neighbouring units hold similar prototype values', ''.join(o))
