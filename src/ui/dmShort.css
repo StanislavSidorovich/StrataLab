@@ -51,8 +51,9 @@
 .th-mix tbody th { width: 22%; }
 .th-try { max-width: 80ch; }
 .th-answer { margin-top: 12px; padding: 10px 14px 2px; background: var(--accent-soft); border-radius: 8px; }
-.th-more .th-also { columns: 3 17rem; margin-bottom: 10px; }
-.th-text ul.th-links { list-style: none; padding: 0; columns: 4 11rem; }
+.th-more .th-also { columns: 3 17rem; margin-bottom: 4px; }
+.th-text .th-also > div { break-inside: avoid; }
+.th-text ul.th-links { list-style: none; padding: 0; columns: 5 10rem; margin-bottom: 0; }
 .th-links li { margin-bottom: 2px; break-inside: avoid; }
 .dc-root .th-links a { color: var(--accent); }
 .th-done { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }

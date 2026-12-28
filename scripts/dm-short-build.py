@@ -429,7 +429,7 @@ def som():
     whole = ''.join(o)
     step = box('th-grid th-two',
                svg('som-before', 252, 'Before the step: unit 1 is closest to case x, so it is the winner', whole),
-               svg('som-after', 282, f'After one step: the winner moves {pct[1]}% of the way, its grid neighbour {pct[2]}%, the unit two steps away {pct[3]}%', whole, y=256),
+               svg('som-after', 268, f'After one step: the winner moves {pct[1]}% of the way, its grid neighbour {pct[2]}%, the unit two steps away {pct[3]}%', whole, y=258),
                ) + svg('som-legend', 74, 'Legend: prototype, where it was, grid link, the case', whole, y=ly - 12)
 
     # U-matrix on a chain of five units
@@ -764,7 +764,9 @@ def superv():
           (['Odd but connected shapes,', 'such as rings?'], ['Spectral', 'needs K and a'], ['neighbour graph', '']),
           (['Do you know the number', 'of clusters K?'], ['k-means', 'round groups;'], ['fast', ''])]
     o = [T(8, 16, 'Start here (no labels, you want groups)', 'h', 'start')]
+    cuts = []
     for i, (q, a, b) in enumerate(qs):
+        cuts.append(len(o))
         y = 30 + i*108
         o.append(rect(8, y + 10, 196, 52, 'node') + T(106, y + 32, q[0], 't b') + T(106, y + 50, q[1], 't b'))
         o.append(solid(204, y + 36, 250, y + 36) + T(226, y + 28, 'yes', 't b'))
@@ -772,16 +774,17 @@ def superv():
         o.append(lines_at(323, y + 18, [(a[0], 't b'), (a[1], 't'), (b[0], 't b' if b[0].startswith('or ') else 't'), (b[1], 't')], 'middle', 18))
         o.append(solid(106, y + 62, 106, y + 118) + T(116, y + 94, 'no', 't b', 'start'))
     y = 30 + 4*108
+    end = len(o)
     o.append(rect(8, y + 10, 270, 52, 'node', 6, 'style="stroke-width:3"') + T(143, y + 32, 'Hierarchical (Ward)', 't b') + T(143, y + 50, 'cut the tree at a K or a height', 't'))
     o.append(rect(12, y + 74, 24, 16, 'node') + T(44, y + 87, 'thin frame: a question', 's', 'start')
              + rect(202, y + 74, 24, 16, 'node', 6, 'style="stroke-width:3"') + T(234, y + 87, 'thick: an answer', 's', 'start'))
     o.append(T(8, y + 112, 'K = number of clusters; m = how soft the memberships are.', 's', 'start'))
     o.append(T(8, y + 132, 'BIC = Bayesian Information Criterion, lower is better.', 's', 'start'))
-    whole = ''.join(o)
+    first, second, legend = ''.join(o[:cuts[2]]), ''.join(o[cuts[2]:end + 1]), ''.join(o[end + 1:])
     tree = box('th-grid th-two',
-               box('', svg('superv-tree-1', 259, 'Choosing a clustering algorithm: soft memberships lead to fuzzy c-means or a Gaussian mixture, noise to DBSCAN or HDBSCAN', whole),
-                   svg('superv-tree-legend', 76, 'Legend and abbreviations', whole, y=y + 68)),
-               svg('superv-tree-2', y + 68 - 246, 'Then: odd connected shapes lead to spectral clustering, a known number of clusters to k-means, otherwise hierarchical Ward', whole, y=246))
+               box('', svg('superv-tree-1', 259, 'Choosing a clustering algorithm: soft memberships lead to fuzzy c-means or a Gaussian mixture, noise to DBSCAN or HDBSCAN', first),
+                   svg('superv-tree-legend', 76, 'Legend and abbreviations', legend, y=y + 68)),
+               svg('superv-tree-2', y + 68 - 244, 'Then: odd connected shapes lead to spectral clustering, a known number of clusters to k-means, otherwise hierarchical Ward', solid(106, 244, 106, 256) + second, y=244))
 
     page('superv', 'Choosing an algorithm', 5,
          (["<b>Labels decide the kind of problem.</b> With a known target you predict it (<i>supervised</i>: classification for a category, regression for a number). Without one you look for groups or patterns (<i>unsupervised</i>).",
