@@ -4534,7 +4534,8 @@
       "answer": true,
       "why": "t-SNE models high-dimensional similarities as Gaussian probabilities and low-dimensional similarities as Student-t probabilities, minimizing KL divergence between them.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §2–3; _digest/01-theory.md (VIS-11, PREP-14)"
+      "sourceRef": "_digest/03-exam-format.md §2–3; _digest/01-theory.md (VIS-11, PREP-14)",
+      "mock": false
     },
     {
       "id": "dm-prep-14-012",
@@ -4626,7 +4627,8 @@
       ],
       "why": "Because t-SNE prioritizes local similarity matching over global geometry, apparent cluster sizes and wide gaps between distant clusters are unreliable.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §2–3; _digest/01-theory.md (VIS-11, PREP-14)"
+      "sourceRef": "_digest/03-exam-format.md §2–3; _digest/01-theory.md (VIS-11, PREP-14)",
+      "mock": false
     },
     {
       "id": "dm-prep-14-015",
@@ -5724,7 +5726,8 @@
       ],
       "why": "Growing a classification tree until every leaf is pure creates overly specific rules that fit random noise in the training set (high variance / overfitting), degrading predictive accuracy on new data.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §2 (INTRO-07, SUP-01); _digest/01-theory.md (SUP-01)"
+      "sourceRef": "_digest/03-exam-format.md §2 (INTRO-07, SUP-01); _digest/01-theory.md (SUP-01)",
+      "mock": false
     },
     {
       "id": "dm-sup-01-006",
@@ -5754,7 +5757,8 @@
       ],
       "why": "Pruning combats overfitting by removing branches that add complexity without improving out-of-sample performance, trading a small increase in training error for better generalization.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §2 (INTRO-07, SUP-01); _digest/01-theory.md (SUP-01)"
+      "sourceRef": "_digest/03-exam-format.md §2 (INTRO-07, SUP-01); _digest/01-theory.md (SUP-01)",
+      "mock": false
     },
     {
       "id": "dm-sup-01-007",
@@ -17069,7 +17073,7 @@
       "draw": [
         {
           "kind": "mcq",
-          "count": 5,
+          "count": 4,
           "points": 1,
           "parts": [
             "reduct"
@@ -17077,7 +17081,7 @@
         },
         {
           "kind": "tf",
-          "count": 3,
+          "count": 2,
           "points": 1,
           "parts": [
             "reduct"
