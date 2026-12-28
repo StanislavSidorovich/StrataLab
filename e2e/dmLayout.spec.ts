@@ -92,7 +92,7 @@ test('chapter test: answers, a reload keeps them, another topic and back, score,
   await page.reload()
   await expect(page.locator('.ps-chip[data-solved]')).toHaveCount(2)
   // leaving for a topic and coming back keeps the run
-  await page.locator('[data-topic-id="rfm-01"]').click()
+  await page.locator('[data-topic-id="rfm-04"]').click()
   await expect(page.getByTestId('course-question')).toBeVisible()
   await page.goBack()
   await expect(page.locator('.ps-chip[data-solved]')).toHaveCount(2)

@@ -95,6 +95,19 @@ export const exampleOfTopic = (sections: readonly PracticeSection[], topic: stri
 /** A piece of Code-tab theory on the study card: a chapter note or an example. */
 export type CardTheory = { kind: 'note'; key: string; block: PracticeNote } | { kind: 'example'; key: string; block: PracticeExampleCell; folded?: boolean }
 
+/**
+ * "In Python" of a topic's card. No Code task on screen: the topic's examples. With one: what the chapter shows above it,
+ * except that a topic in `LEAD_EXAMPLE` keeps its lead example first and folds the task's own.
+ */
+export function cardTheory(sections: readonly PracticeSection[], topic: string, taskId: string | null): CardTheory[] {
+  const own = examplesOfTopic(sections, topic).map((block, i): CardTheory => ({ kind: 'example', key: block.id, block, folded: i > 0 }))
+  if (!taskId) return own
+  const task = theoryOfTask(sections, taskId)
+  const lead = LEAD_EXAMPLE[topic]
+  if (!lead || task.some((i) => i.key === lead)) return task
+  return [...own.slice(0, 1), ...task.map((i): CardTheory => (i.kind === 'example' ? { ...i, folded: true } : i))]
+}
+
 /** What the chapter shows above this task (its notes and examples, as on the Code tab); empty for an id that is not a task. */
 export function theoryOfTask(sections: readonly PracticeSection[], taskId: string): CardTheory[] {
   for (const s of sections) {

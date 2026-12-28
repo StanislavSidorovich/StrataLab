@@ -28,7 +28,7 @@ import { loadPublicBank } from '../data/examBanks'
 import { Figure } from './QuestionFigure'
 import { CARD_TOPIC, DM_CARDS, type DmCard } from '../data/dmCards'
 import { generatorById, generatorsForTopic, GENERATORS } from '../core/dmGen'
-import { codeTasksOfTopic, examplesOfTopic, firstCodeTopic, planTopic, projectStageOfTopic, theoryOfTask, topicOfCodeTask, yourTurnTask, type CardTheory, type TopicStep } from '../core/dmTopicSteps'
+import { codeTasksOfTopic, cardTheory, firstCodeTopic, planTopic, projectStageOfTopic, topicOfCodeTask, yourTurnTask, type CardTheory, type TopicStep } from '../core/dmTopicSteps'
 import { splitComments } from '../core/annotated'
 import { KIND_NAMES } from '../core/dmClass'
 import { Prose } from './Prose'
@@ -314,7 +314,6 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook, projectBook }:
   const [exampleOpen, setExampleOpen] = useState(false)
   const gens = generatorsForTopic(cur.topic.id)
   const code = useMemo(() => (codeBook ? codeTasksOfTopic(codeBook.sections, cur.topic.id) : []), [codeBook, cur.topic.id])
-  const examples = useMemo(() => (codeBook ? examplesOfTopic(codeBook.sections, cur.topic.id) : []), [codeBook, cur.topic.id])
   const taskById = useMemo(() => new Map((codeBook?.sections ?? []).flatMap((s) => tasksOf(s)).map((t) => [t.id, t])), [codeBook])
   const plan = useMemo(() => planTopic(qs.map((q) => ({ id: q.id, level: q.level })), code, gens.map((g) => g.id)), [qs, code]) // eslint-disable-line react-hooks/exhaustive-deps
   const steps = plan.steps
@@ -447,9 +446,8 @@ function TopicSteps({ bank, cur, qs, prev, next, route, codeBook, projectBook }:
   const codeOn = !theoryOnly && step?.kind === 'code'
   const header = codeOn || cursor === null ? null : makeHeader()
   const cardCode = useMemo((): CardTheory[] => {
-    if (codeOn && codeBook && step) return theoryOfTask(codeBook.sections, step.id)
-    return examples.map((block, i): CardTheory => ({ kind: 'example', key: block.id, block, folded: i > 0 }))
-  }, [codeOn, codeBook, step?.id, examples]) // eslint-disable-line react-hooks/exhaustive-deps
+    return codeBook ? cardTheory(codeBook.sections, cur.topic.id, codeOn && step ? step.id : null) : []
+  }, [codeOn, codeBook, step?.id, cur.topic.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // a Code task the learner picks scrolls the card to its Python part; on any other step it stays where the learner left it.
   // The task a topic opens on by itself does not: the theory is read from its first line
   const cardBox = useRef<HTMLDivElement>(null)
