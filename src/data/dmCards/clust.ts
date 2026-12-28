@@ -643,15 +643,15 @@ export const CARDS: DmCard[] = [
     id: "clust-10",
     title: "K-Means vs. Hierarchical Clustering and Growing k",
     level: "Core",
-    oneLine: "Choose between fast, iterative K-Means and tree-based hierarchical clustering by data size, stability, and shape, and note that larger k shrinks both within-cluster and between-cluster distances.",
+    oneLine: "Choose between fast, iterative K-Means and tree-based hierarchical clustering by data size, stability, and shape, and note that larger k shrinks both within-cluster distance and the gap between neighbouring centres.",
     plain: [
       "Imagine sorting 10,000 books: comparing every pair of books to build a full family tree takes millions of checks and never undoes an early slip, whereas sorting into k shelves and adjusting shelves repeatedly is much faster.",
       { rows: [["Hierarchical strengths", "visual dendrogram of all k at once; no rerun needed to change k"], ["Hierarchical limits", "greedy (cannot undo merges), can be unstable, expensive pairwise cost O(n^2), cannot assign unseen cases"], ["K-Means strengths", "simple, fast and cheap, more stable via reassignment, easily assigns new cases to nearest centroid"], ["K-Means limits", "must set k upfront, sensitive to seeds and outliers, Euclidean fails in high dimensions/unscaled data, round shapes only"]] },
-      "As k grows, points sit closer to their own centroid so within-cluster Distortion (SSE, Sum of Squared Errors) falls, but splitting groups also pushes neighbouring clusters closer together, so between-cluster distance decreases too.",
+      "As k grows, points sit closer to their own centroid so within-cluster Distortion (SSE, Sum of Squared Errors) falls, but splitting groups also leaves neighbouring cluster centres closer together, so the distance between them shrinks too.",
     ],
     formula: [
       "Hierarchical pairwise distances: n(n - 1) / 2 (grows as n^2);   K-Means one pass: n x k point-to-centroid distances.",
-      "As k increases -> within-cluster distance (Distortion / SSE) decreases AND between-cluster distance decreases.",
+      "As k increases -> within-cluster distance (Distortion / SSE) decreases AND neighbouring cluster centres get closer (the between-cluster sum of squares, a different quantity, grows).",
     ],
     example: [
       "Four coffee shops have 1D price scores [1, 3, 7, 9].",
@@ -659,7 +659,7 @@ export const CARDS: DmCard[] = [
       "2. At k = 4 ({1}, {3}, {7}, {9}): SSE drops to 0, while the nearest between-cluster centroid distance shrinks from 6 down to |3 - 1| = 2.",
       "3. Cost check for n = 10,000 records and k = 5: hierarchical needs 10,000 x 9,999 / 2 = 49,995,000 pairs, while one K-Means pass needs 10,000 x 5 = 50,000 distances.",
     ],
-    trap: "Assuming that increasing k improves separation between clusters (it actually reduces between-cluster distance while lowering SSE), or relying on K-Means for elongated non-round bands.",
+    trap: "Assuming that increasing k improves separation between clusters (it lowers SSE but brings neighbouring cluster centres closer together), or relying on K-Means for elongated non-round bands.",
     remember: [
       "You can combine both: inspect a hierarchical dendrogram on a sample to pick k, then run K-Means.",
       "Always check whether clusters are meaningful, because random noise can still be partitioned.",

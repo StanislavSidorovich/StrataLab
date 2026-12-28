@@ -14314,7 +14314,7 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "On two concentric rings, k-means (K = 2) scores Silhouette 0.36 and DBCV -0.42, whereas DBSCAN scores Silhouette 0.12 and DBCV 0.28. Why do the two metrics pick opposite winners?",
+      "stem": "On two concentric rings, k-means (K = 2) scores Silhouette 0.34 and DBCV -0.49, whereas DBSCAN scores Silhouette 0.13 and DBCV 0.25. Why do the two metrics pick opposite winners?",
       "options": [
         {
           "text": "Silhouette rewards compact round shapes and penalizes wide rings, while DBCV compares mutual reachability density inside each ring against the gap between rings.",
@@ -15928,27 +15928,27 @@
       "kind": "mcq",
       "level": "core",
       "calc": false,
-      "stem": "As the number of clusters k increases in K-Means, what happens to within-cluster distance (Distortion / SSE) and to the distance between clusters?",
+      "stem": "As the number of clusters k increases in K-Means, what typically happens to within-cluster distance (Distortion / SSE) and to the distance between neighbouring cluster centres?",
       "options": [
         {
-          "text": "Within-cluster distance decreases while between-cluster distance increases.",
-          "why": "Splitting existing clusters places new adjacent centroids closer together, so between-cluster separation shrinks rather than grows."
+          "text": "Within-cluster distance decreases while the distance between neighbouring centres increases.",
+          "why": "Splitting existing clusters places new adjacent centroids closer together, so that distance shrinks. (What does grow with k is the between-cluster sum of squares, which is a different quantity.)"
         },
         {
-          "text": "Within-cluster distance decreases and between-cluster distance also decreases.",
-          "why": "More clusters make each group tighter (lower SSE) while dividing the space into closer neighbouring clusters (smaller inter-cluster distance).",
+          "text": "Within-cluster distance decreases and the distance between neighbouring centres also decreases.",
+          "why": "More clusters make each group tighter (lower SSE) while dividing the space into pieces whose centres sit closer to each other.",
           "right": true
         },
         {
-          "text": "Within-cluster distance increases while between-cluster distance stays constant.",
+          "text": "Within-cluster distance increases while the distance between neighbouring centres stays constant.",
           "why": "Adding centroids always lowers or maintains within-cluster Distortion/SSE, never increases it."
         },
         {
-          "text": "Both within-cluster distance and between-cluster distance increase steadily with k.",
+          "text": "Both within-cluster distance and the distance between neighbouring centres increase steadily with k.",
           "why": "Neither increases with k: extra clusters pack centroids tighter inside the same data cloud, shrinking both distances."
         }
       ],
-      "why": "As k grows, observations sit closer to their assigned centroid (within-cluster Distortion/SSE falls), but breaking clusters into finer pieces brings neighbouring clusters closer together (between-cluster distance also decreases).",
+      "why": "As k grows, observations sit closer to their assigned centroid (within-cluster Distortion/SSE falls), and breaking clusters into finer pieces brings neighbouring cluster centres closer together.",
       "source": "own",
       "sourceRef": "08_ClusteringI_MGIDMI2627.pdf, p. 65"
     },

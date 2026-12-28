@@ -185,11 +185,11 @@ export const CARDS: DmCard[] = [
     id: "intro-11",
     title: "CRISP-DM Tasks Inside Six Phases and Phase Arrows",
     level: "Core",
-    oneLine: "CRISP-DM (Cross-Industry Standard Process for Data Mining) organizes 22 specific tasks across six phases linked by exact two-way and backward arrows.",
+    oneLine: "CRISP-DM (Cross-Industry Standard Process for Data Mining) organizes a project's tasks into six phases linked by exact two-way and backward arrows.",
     plain: [
       "Launching a bike-share demand model is not a one-way conveyor belt: finding broken sensor logs sends you back to clarify business goals, and testing a model often sends you back to reshape features.",
       "Created in 1996, CRISP-DM is non-proprietary, industry neutral, tool neutral, and balances business and technical work around DATA at the center inside a continuous outer loop.",
-      { rows: [["1. Business Understanding", "Determine Business Objectives; Assess Situation"], ["2. Data Understanding", "Collect Initial Data; Describe Data; Explore Data; Verify Data Quality"], ["3. Data Preparation", "Select Data; Clean Data; Construct Data; Integrate Data; Format Data (syntax only, same meaning)"], ["4. Modelling", "Select Modelling Technique; Generate Test Design; Build Model; Assess Model (technical)"], ["5. Evaluation", "Evaluate Results (business goals); Review Process (quality assurance); Determine Next Steps"], ["6. Deployment", "Plan Deployment; Plan Monitoring and Maintenance; Produce Final Report; Review Project"]] },
+      { rows: [["1. Business Understanding", "Determine Business Objectives; Assess Situation (the two taught in this course; the full standard adds data mining goals and a project plan)"], ["2. Data Understanding", "Collect Initial Data; Describe Data; Explore Data; Verify Data Quality"], ["3. Data Preparation", "Select Data; Clean Data; Construct Data; Integrate Data; Format Data (syntax only, same meaning)"], ["4. Modelling", "Select Modelling Technique; Generate Test Design; Build Model; Assess Model (technical)"], ["5. Evaluation", "Evaluate Results (business goals); Review Process (quality assurance); Determine Next Steps"], ["6. Deployment", "Plan Deployment; Plan Monitoring and Maintenance; Produce Final Report; Review Project"]] },
     ],
     formula: [
       "Two-way inner arrows: Business Understanding <-> Data Understanding,   Data Preparation <-> Modelling.",

@@ -57,12 +57,12 @@ test('the deep link opens a topic, also followed while Lab is open; Quartile met
   await expect(page.getByTestId('course-card')).toContainText('IQR = 6')
   await page.evaluate(() => (location.hash = '#course=dm&topic=vis-13'))
   await expect(page.getByTestId('step-title')).toHaveText(/Titanic/)
-  await expect(page.getByTestId('course-card')).toContainText('taken from the course lectures')
+  await expect(page.getByTestId('course-card')).toContainText('891-row data set is not included')
   // past the last question the finish card goes on to the next topic of the course
   // (a topic of one question has no Next, only the next topic's button)
   for (let i = 0; i < 40 && (await page.getByTestId('step-next').count()) && !(await page.getByTestId('step-finish').isVisible()); i++) await page.getByTestId('step-next').click()
   await (await page.getByTestId('step-finish').isVisible() ? page.getByTestId('finish-next-section') : page.getByTestId('step-next-section')).click()
-  await expect(page).toHaveURL(/topic=prep-01(&code=prep&t=\d+)?$/)
+  await expect(page).toHaveURL(/topic=vis-14(&code=prep&t=\d+)?$/)
   expectNoErrors()
 })
 

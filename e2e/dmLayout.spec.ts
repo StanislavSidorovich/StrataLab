@@ -46,7 +46,7 @@ test('desktop: chapters on the left fold out, a topic has its card, tasks and ca
   await shot(page, 'layout-all-1366')
 
   await page.locator('[data-testid="dm-rail-chapter"][data-chapter="prep"]').click()
-  await expect(page.getByTestId('dm-rail-topic')).toHaveCount(13)
+  await expect(page.getByTestId('dm-rail-topic')).toHaveCount(14)
   await page.locator('[data-topic-id="prep-08"]').click()
   // a topic with Code tasks opens on the first one, and the address says so
   await expect(page).toHaveURL(/#course=dm&topic=prep-08&code=prep&t=\d+$/)

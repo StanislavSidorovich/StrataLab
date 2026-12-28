@@ -114,17 +114,19 @@ function Card({ card, bare = false, code = [], yourTurn = null }: { card: DmCard
             typeof b === 'string' ? (
               <p key={i}><Rich text={b} /></p>
             ) : (
-              <table key={i} className="dc-table-plain">
-                <tbody>
-                  {b.rows.map((r, j) =>
-                    r.length === 1 ? (
-                      <tr key={j} className="dc-group"><th colSpan={2} scope="rowgroup">{r[0]}</th></tr>
-                    ) : (
-                      <tr key={j}>{r.map((c, k) => <td key={k}><Rich text={c} /></td>)}</tr>
-                    ),
-                  )}
-                </tbody>
-              </table>
+              <div key={i} className="mk-tablewrap">
+                <table className={b.rows.some((r) => r.length > 3) ? 'dc-table-plain dc-table-wide' : 'dc-table-plain'}>
+                  <tbody>
+                    {b.rows.map((r, j) =>
+                      r.length === 1 ? (
+                        <tr key={j} className="dc-group"><th colSpan={2} scope="rowgroup">{r[0]}</th></tr>
+                      ) : (
+                        <tr key={j}>{r.map((c, k) => <td key={k}><Rich text={c} /></td>)}</tr>
+                      ),
+                    )}
+                  </tbody>
+                </table>
+              </div>
             ),
           )}
         </div>
