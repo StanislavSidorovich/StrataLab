@@ -63,6 +63,8 @@ export interface BankQuestion {
   rubric?: string[]
   /** DBMS only: every option's text is a query the checker runs on Lab's exam library */
   sql?: { dataset: string; options?: boolean }
+  /** false: outside what the exam asks. The topic still shows it, a mock paper never draws it (`inMock`) */
+  mock?: false
   source: string
   sourceRef: string
   tryIn?: string
@@ -228,6 +230,7 @@ export function checkBank(raw: unknown, isPublic: boolean, siblings: ExamBank[] 
         if (f.caption !== undefined && !str(f.caption)) e('figure.caption is empty.')
       }
     }
+    if (q.mock !== undefined && q.mock !== false) e('mock is only written as false.')
     if (q.sql !== undefined) {
       if (!isObj(q.sql) || !str(q.sql.dataset)) e('sql needs a dataset.')
       else if (q.sql.options && q.kind !== 'mcq') e('sql.options is for an mcq.')
@@ -288,6 +291,7 @@ export function checkBank(raw: unknown, isPublic: boolean, siblings: ExamBank[] 
     for (const [k, g] of (x.draw as unknown as DrawGroup[]).entries()) {
       const have = bank.questions.filter(
         (q) =>
+          inMock(q) &&
           q.kind === g.kind &&
           (!g.topics?.length || g.topics.includes(q.topic)) &&
           (!g.lessons?.length || (q.lesson !== undefined && g.lessons.includes(q.lesson))) &&
@@ -446,6 +450,9 @@ export function optionOrder(q: BankQuestion, seed: number): number[] {
   return shuffled(Array.from({ length: n }, (_, i) => i), mulberry32(hashString(`${seed}|${q.id}`)))
 }
 
+/** A question a mock paper may draw. */
+export const inMock = (q: BankQuestion) => q.mock !== false
+
 /** The paper of an exam for a seed. The same seed gives the same paper; a question never comes twice. */
 export function drawPaper(bank: ExamBank, exam: BankExam, seed: number): Paper {
   const qs = byId(bank)
@@ -470,6 +477,7 @@ export function drawPaper(bank: ExamBank, exam: BankExam, seed: number): Paper {
   for (const g of exam.draw ?? []) {
     const pool = bank.questions.filter(
       (q) =>
+        inMock(q) &&
         q.kind === g.kind &&
         !used.has(q.id) &&
         (!g.topics?.length || g.topics.includes(q.topic)) &&

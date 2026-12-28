@@ -1,5 +1,6 @@
 // Data Mining one-click papers hold questions with pictures: at least 1 in "Quick check", 2 in "Standard", fewer only when the
 // chosen chapters have fewer.
+import { inMock } from '../src/core/examBank'
 import { describe, expect, it } from 'vitest'
 import { drawPreset, presetUnits, PRESET_COUNT, PRESET_FIGURES } from '../src/core/mockPreset'
 import { loadPublicBank } from '../src/data/examBanks'
@@ -7,7 +8,7 @@ import { loadPublicBank } from '../src/data/examBanks'
 const dm = (await loadPublicBank('dm'))!
 const byId = new Map(dm.questions.map((x) => [x.id, x]))
 const part = new Map(dm.topics.map((t) => [t.id, t.part]))
-const figuresIn = (unit: string, quick: boolean) => dm.questions.filter((q) => q.figure && q.kind === 'mcq' && part.get(q.topic) === unit && (!quick || q.level !== 'exam')).length
+const figuresIn = (unit: string, quick: boolean) => dm.questions.filter((q) => q.figure && inMock(q) && q.kind === 'mcq' && part.get(q.topic) === unit && (!quick || q.level !== 'exam')).length
 const units = presetUnits(dm).map((u) => u.id)
 
 describe.each(['quick', 'standard'] as const)('%s', (preset) => {

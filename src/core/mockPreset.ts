@@ -3,7 +3,7 @@
 // same as for the exams of the bank. Its exam id carries the preset and the chosen units (`preset-quick~prep.som`), and the
 // seed picks the questions, so a link gives the same paper. Pure.
 import { parseOpenCount } from './dbmsExamFormat'
-import { hashString, mulberry32, type BankExam, type BankQuestion, type ExamBank } from './examBank'
+import { inMock, hashString, mulberry32, type BankExam, type BankQuestion, type ExamBank } from './examBank'
 
 export type PresetId = 'quick' | 'standard' | 'exam'
 export const PRESET_IDS: readonly PresetId[] = ['quick', 'standard', 'exam']
@@ -56,7 +56,8 @@ export interface Unit {
   easy: number
 }
 
-const isPick = (q: BankQuestion) => q.kind === 'mcq' && !!q.options?.length
+// what a preset paper may hold: a pick-one question the exam could ask
+const isPick = (q: BankQuestion) => q.kind === 'mcq' && !!q.options?.length && inMock(q)
 
 /** What a question's topic filter is: the lesson (DBMS) or the chapter (Data Mining). */
 function unitOfTopic(course: string, t: ExamBank['topics'][number] | undefined, q?: BankQuestion): string {

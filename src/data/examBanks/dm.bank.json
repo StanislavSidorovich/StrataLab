@@ -4290,7 +4290,8 @@
       ],
       "why": "A recurring exam misconception claims all PCs explain equal variance; in reality, PCA ranks orthogonal linear combinations in decreasing order of variance.",
       "source": "own",
-      "sourceRef": "Exam 2024 Q1 (key B), 1a Fase DM.pdf (2021) Q11 and DM exam correction.pdf MCQ 1, DM Exam 2015.pdf Q1, DM Exam 2.pdf Q20 (PCA tested); 04_Data Preprocessing_MGIDMI2526.pdf, p. 61 (slides label PCA 'out of scope')"
+      "sourceRef": "Exam 2024 Q1 (key B), 1a Fase DM.pdf (2021) Q11 and DM exam correction.pdf MCQ 1, DM Exam 2015.pdf Q1, DM Exam 2.pdf Q20 (PCA tested); 04_Data Preprocessing_MGIDMI2526.pdf, p. 61 (slides label PCA 'out of scope')",
+      "mock": false
     },
     {
       "id": "dm-prep-14-008",
@@ -4320,7 +4321,8 @@
       ],
       "why": "PCA produces as many components as original variables (assuming enough records), retaining 100% of variance until trailing negligible components are dropped.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §2–3; _digest/01-theory.md (PREP-14)"
+      "sourceRef": "_digest/03-exam-format.md §2–3; _digest/01-theory.md (PREP-14)",
+      "mock": false
     },
     {
       "id": "dm-prep-14-009",
@@ -4350,7 +4352,8 @@
       ],
       "why": "Because PCA maximizes raw variance, differing measurement scales distort principal directions; standardizing places features on comparable variance footing.",
       "source": "own",
-      "sourceRef": "_digest/01-theory.md (PREP-08, PREP-14); _digest/03-exam-format.md §2–3"
+      "sourceRef": "_digest/01-theory.md (PREP-08, PREP-14); _digest/03-exam-format.md §2–3",
+      "mock": false
     },
     {
       "id": "dm-prep-14-010",
@@ -4380,7 +4383,8 @@
       ],
       "why": "PCA is unsupervised and optimizes variance rather than class separability; additionally, dense linear combinations reduce feature interpretability.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §2–3; _digest/01-theory.md (PREP-14)"
+      "sourceRef": "_digest/03-exam-format.md §2–3; _digest/01-theory.md (PREP-14)",
+      "mock": false
     },
     {
       "id": "dm-prep-14-011",
@@ -4422,7 +4426,8 @@
       ],
       "why": "Exam questions distinguish t-SNE (a non-parametric manifold visualization tool for 2D/3D exploration) from PCA (a parametric linear projection reusable on new observations).",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §2–3; _digest/01-theory.md (PREP-14, SOM-01)"
+      "sourceRef": "_digest/03-exam-format.md §2–3; _digest/01-theory.md (PREP-14, SOM-01)",
+      "mock": false
     },
     {
       "id": "dm-prep-14-013",
@@ -4452,7 +4457,8 @@
       ],
       "why": "UMAP was designed to run faster than t-SNE on large data while often keeping more of the broader layout, not only local neighborhoods.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §2–3; _digest/01-theory.md (VIS-11, PREP-14)"
+      "sourceRef": "_digest/03-exam-format.md §2–3; _digest/01-theory.md (VIS-11, PREP-14)",
+      "mock": false
     },
     {
       "id": "dm-prep-14-014",
@@ -4500,7 +4506,8 @@
       ],
       "why": "Mirrors the recurring DM I input-space reduction essay by linking curse-of-dimensionality risks, relevance-and-redundancy selection rules, and PCA's compression-versus-interpretability trade-off.",
       "source": "own",
-      "sourceRef": "04_Data Preprocessing_MGIDMI2526.pdf pp. 56–61; _digest/01-theory.md (PREP-14, VIS-08); _digest/03-exam-format.md §2–3"
+      "sourceRef": "04_Data Preprocessing_MGIDMI2526.pdf pp. 56–61; _digest/01-theory.md (PREP-14, VIS-08); _digest/03-exam-format.md §2–3",
+      "mock": false
     },
     {
       "id": "dm-prep-14-016",
@@ -4518,7 +4525,8 @@
       ],
       "why": "Synthesizes the linear-versus-manifold distinctions repeatedly assessed in DM I exams across PCA, t-SNE, and UMAP.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §2–3; _digest/01-theory.md (PREP-14, VIS-11)"
+      "sourceRef": "_digest/03-exam-format.md §2–3; _digest/01-theory.md (PREP-14, VIS-11)",
+      "mock": false
     },
     {
       "id": "dm-rfm-01-001",
@@ -5482,7 +5490,8 @@
       ],
       "why": "Classification trees evaluate candidate splits by comparing parent impurity against the size-weighted average impurity of the child nodes, selecting the split with the highest information gain.",
       "source": "own",
-      "sourceRef": "_digest/01-theory.md (SUP-01); _digest/03-exam-format.md §3 #15, §4 #7"
+      "sourceRef": "_digest/01-theory.md (SUP-01); _digest/03-exam-format.md §3 #15, §4 #7",
+      "mock": false
     },
     {
       "id": "dm-sup-01-004",
@@ -5644,7 +5653,8 @@
       "answer": false,
       "why": "Step 1: Compute weighted post-split entropy: H_after = (25/40) * 0.960 + (15/40) * 0.400 = 0.625 * 0.960 + 0.375 * 0.400 = 0.600 + 0.150 = 0.750. Step 2: Compare with parent entropy: Information Gain = 0.880 - 0.750 = 0.130 > 0. Even though the left child alone has higher entropy (0.960 > 0.880), overall weighted entropy decreases, so the statement is False.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §3 #15, §4 #7; DM Exam 2.pdf, Q6"
+      "sourceRef": "_digest/03-exam-format.md §3 #15, §4 #7; DM Exam 2.pdf, Q6",
+      "mock": false
     },
     {
       "id": "dm-sup-01-008",
@@ -5668,7 +5678,8 @@
       "stem": "Continuous predictors must be normalized with Min-Max or Z-score scaling before training a classification tree, because wide-range attributes otherwise dominate entropy calculations.",
       "why": "False: classification trees split one attribute at a time using threshold orderings, so monotonic transformations like Min-Max or Z-score scaling leave split impurity and tree structure unchanged—unlike distance-based methods such as k-NN.",
       "source": "own",
-      "sourceRef": "_digest/01-theory.md (PREP-08, SUP-01); 04_Data Preprocessing_MGIDMI2526.pdf, pp. 38–42"
+      "sourceRef": "_digest/01-theory.md (PREP-08, SUP-01); 04_Data Preprocessing_MGIDMI2526.pdf, pp. 38–42",
+      "mock": false
     },
     {
       "id": "dm-sup-01-010",
@@ -5686,7 +5697,8 @@
       ],
       "why": "Tests conceptual mastery of the supervised-versus-unsupervised taxonomy alongside how classification trees learn splits via information gain and manage the bias-variance trade-off through pruning.",
       "source": "own",
-      "sourceRef": "_digest/01-theory.md (SUP-01, CLUST-01); _digest/03-exam-format.md §3–4; DBSCAN and Supervised Learning.pdf, pp. 21–25"
+      "sourceRef": "_digest/01-theory.md (SUP-01, CLUST-01); _digest/03-exam-format.md §3–4; DBSCAN and Supervised Learning.pdf, pp. 21–25",
+      "mock": false
     },
     {
       "id": "dm-sup-03-001",
@@ -5929,7 +5941,8 @@
       ],
       "why": "Step 1: Compute squared Euclidean distances to Q = (0, 1): P1 = 0+1 = 1 (High); P2 = 1+1 = 2 (Low); P3 = 1+1 = 2 (Low); P4 = 4+0 = 4 (High); P5 = 4+1 = 5; P6 = 4+4 = 8; P7 = 0+9 = 9; P8 = 9+1 = 10. Step 2: Top 3 neighbors are {P1, P2, P3}: 2 Low risk vs. 1 High risk, so 3-NN predicts Low risk.",
       "source": "own",
-      "sourceRef": "_digest/01-theory.md (SUP-03); _digest/03-exam-format.md §4 #7; DBSCAN and Supervised Learning.pdf, pp. 28–30"
+      "sourceRef": "_digest/01-theory.md (SUP-03); _digest/03-exam-format.md §4 #7; DBSCAN and Supervised Learning.pdf, pp. 28–30",
+      "mock": false
     },
     {
       "id": "dm-sup-03-004",
@@ -6020,7 +6033,8 @@
       ],
       "why": "Step 1: Compute squared Euclidean distances to (1, 1, 1): C1 = 0+0+1 = 1 (Gold); C2 = 0+1+1 = 2 (Silver); C3 = 1+1+0 = 2 (Silver); C4 = 4+0+0 = 4 (Gold); C5 = 4+1+1 = 6; C6 = 4+4+0 = 8; C7 = 0+0+9 = 9. Step 2: Top 3 are {C1, C2, C3} -> 2 Silver vs. 1 Gold, predicting Silver.",
       "source": "own",
-      "sourceRef": "_digest/01-theory.md (SUP-03); _digest/03-exam-format.md §4 #7; DBSCAN and Supervised Learning.pdf, pp. 28–30"
+      "sourceRef": "_digest/01-theory.md (SUP-03); _digest/03-exam-format.md §4 #7; DBSCAN and Supervised Learning.pdf, pp. 28–30",
+      "mock": false
     },
     {
       "id": "dm-sup-03-005",
@@ -6050,7 +6064,8 @@
       ],
       "why": "This tests the core bias-variance trade-off of k in k-NN: overly small k overfits local noise, whereas overly large k dilutes local class structure with distant neighbors from other classes.",
       "source": "own",
-      "sourceRef": "_digest/01-theory.md (SUP-03); _digest/03-exam-format.md §3 #10; DBSCAN and Supervised Learning.pdf, pp. 28–30"
+      "sourceRef": "_digest/01-theory.md (SUP-03); _digest/03-exam-format.md §3 #10; DBSCAN and Supervised Learning.pdf, pp. 28–30",
+      "mock": false
     },
     {
       "id": "dm-sup-03-006",
@@ -6080,7 +6095,8 @@
       ],
       "why": "Raising k reduces variance and smooths the jagged islands produced by small k, but too large a k increases bias and underfits local class structure.",
       "source": "own",
-      "sourceRef": "_digest/01-theory.md (SUP-03); _digest/03-exam-format.md §3 #10; DBSCAN and Supervised Learning.pdf, p. 30"
+      "sourceRef": "_digest/01-theory.md (SUP-03); _digest/03-exam-format.md §3 #10; DBSCAN and Supervised Learning.pdf, p. 30",
+      "mock": false
     },
     {
       "id": "dm-sup-03-007",
@@ -6110,7 +6126,8 @@
       ],
       "why": "Because Euclidean distance sums squared coordinate differences directly, features measured on large numeric scales dominate nearest-neighbor selection unless predictors are normalized or standardized.",
       "source": "own",
-      "sourceRef": "_digest/01-theory.md (SUP-03, PREP-08); 04_Data Preprocessing_MGIDMI2526.pdf, pp. 38–42"
+      "sourceRef": "_digest/01-theory.md (SUP-03, PREP-08); 04_Data Preprocessing_MGIDMI2526.pdf, pp. 38–42",
+      "mock": false
     },
     {
       "id": "dm-sup-03-008",
@@ -6140,7 +6157,8 @@
       ],
       "why": "Adding irrelevant or redundant dimensions inflates distance noise and sparsity so nearest neighbors are no longer meaningfully close in the relevant features, degrading k-NN accuracy.",
       "source": "own",
-      "sourceRef": "_digest/01-theory.md (SUP-03, PREP-14, CLUST-03); 04_Data Preprocessing_MGIDMI2526.pdf, pp. 56–61"
+      "sourceRef": "_digest/01-theory.md (SUP-03, PREP-14, CLUST-03); 04_Data Preprocessing_MGIDMI2526.pdf, pp. 56–61",
+      "mock": false
     },
     {
       "id": "dm-sup-03-009",
@@ -6152,7 +6170,8 @@
       "stem": "Unlike eager models such as decision trees, k-NN is a lazy, instance-based learner that stores the training data and defers distance computations until prediction time.",
       "why": "True: k-NN does not construct an explicit global model during training; instead, it retains the labeled training records and computes distances to query points at inference time.",
       "source": "own",
-      "sourceRef": "_digest/01-theory.md (SUP-03, INTRO-03); DBSCAN and Supervised Learning.pdf, pp. 28–29"
+      "sourceRef": "_digest/01-theory.md (SUP-03, INTRO-03); DBSCAN and Supervised Learning.pdf, pp. 28–29",
+      "mock": false
     },
     {
       "id": "dm-sup-03-010",
@@ -6164,7 +6183,8 @@
       "stem": "In binary k-NN classification without distance weighting, choosing an odd value for k prevents exact ties in the majority class vote.",
       "why": "True: when there are exactly two classes and k neighbors cast equal unweighted votes, an odd k ensures one class strictly outnumbers the other (assuming no distance ties at the k-th boundary).",
       "source": "own",
-      "sourceRef": "_digest/01-theory.md (SUP-03); DBSCAN and Supervised Learning.pdf, pp. 28–30"
+      "sourceRef": "_digest/01-theory.md (SUP-03); DBSCAN and Supervised Learning.pdf, pp. 28–30",
+      "mock": false
     },
     {
       "id": "dm-sup-03-011",
@@ -6182,7 +6202,8 @@
       ],
       "why": "Assesses end-to-end understanding of k-NN mechanics across supervised classification and preprocessing imputation, plus its sensitivity to scaling, k, and feature dimensionality.",
       "source": "own",
-      "sourceRef": "_digest/01-theory.md (SUP-03, PREP-05, PREP-08, PREP-14); DBSCAN and Supervised Learning.pdf, pp. 28–30"
+      "sourceRef": "_digest/01-theory.md (SUP-03, PREP-05, PREP-08, PREP-14); DBSCAN and Supervised Learning.pdf, pp. 28–30",
+      "mock": false
     },
     {
       "id": "dm-vis-01-001",
@@ -13810,7 +13831,7 @@
       "draw": [
         {
           "kind": "mcq",
-          "count": 7,
+          "count": 5,
           "points": 1,
           "parts": [
             "reduct"
@@ -13950,7 +13971,7 @@
     },
     {
       "id": "dm-quiz-superv",
-      "title": "Quiz: Supervised Learning (Decision Trees & k-NN)",
+      "title": "Quiz: Supervised Learning",
       "minutes": 0,
       "draw": [
         {

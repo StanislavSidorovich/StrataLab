@@ -512,7 +512,8 @@
       ],
       "why": "k controls how local the vote is: the smaller k, the more jagged and flexible the boundary.",
       "source": "own",
-      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)"
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)",
+      "mock": false
     },
     {
       "id": "dm-fig-sup-03-02",
@@ -546,7 +547,8 @@
       ],
       "why": "Very large k smooths the boundary until it is too simple for the data: the model underfits.",
       "source": "own",
-      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)"
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)",
+      "mock": false
     },
     {
       "id": "dm-fig-sup-03-03",
@@ -580,7 +582,8 @@
       ],
       "why": "A perfect training score at k = 1 is not evidence of a good model; compare with held-out data.",
       "source": "own",
-      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)"
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)",
+      "mock": false
     },
     {
       "id": "dm-fig-sup-03-04",
@@ -614,7 +617,8 @@
       ],
       "why": "Choose k on held-out data, between too jagged (small k) and too smooth (large k).",
       "source": "own",
-      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)"
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)",
+      "mock": false
     },
     {
       "id": "dm-fig-sup-01-01",
@@ -630,7 +634,8 @@
       "answer": true,
       "why": "With k = 1 every training point finds itself as its nearest neighbour, so training accuracy is trivially 100%. Only test accuracy shows how well the model generalises.",
       "source": "own",
-      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 21-25 (overfitting, train vs test)"
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 21-25 (overfitting, train vs test)",
+      "mock": false
     },
     {
       "id": "dm-fig-som-06-01",
