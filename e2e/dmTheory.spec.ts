@@ -41,7 +41,7 @@ test.beforeEach(({ page }) => page.addInitScript(() => {
 test('the way in, tabs, arrows, Back of the browser and the read mark', async ({ page }) => {
   const clean = watchErrors(page)
   await page.goto('/#course=dm')
-  await expect(page.getByTestId('list-theory')).toContainText('about 50 minutes')
+  await expect(page.getByTestId('list-theory')).toContainText('about 57 minutes')
   await page.getByTestId('list-theory').click()
   await at(page, 'intro', 'ideas')
   await expect(page.getByTestId('theory-chapter')).toHaveCount(9)
@@ -114,7 +114,9 @@ test('direct and wrong links, the end of the section, print', async ({ page }) =
   await expect(sheet).toBeVisible()
   await expect(sheet).toContainText('the answer is 3.5 and 11')
   await expect(sheet.getByRole('button')).toHaveCount(0)
-  await expect(sheet.locator('[data-figure]')).toHaveCount(6)
+  // every figure of the chapter is on paper: ideas, tabs, mix-ups and the reminder
+  const clust = CHAPTERS.find((c) => c.id === 'clust')!
+  await expect(sheet.locator('[data-figure]')).toHaveCount(JSON.stringify(clust).split('<!--fig:').length - 1)
   await expect(page.getByTestId('course-page')).toBeHidden()
   await shot(page, 'print-clust')
   await page.emulateMedia({ media: 'screen' })

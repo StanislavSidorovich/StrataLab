@@ -540,18 +540,19 @@ def rfm():
     i4 = mini('rfm-idea-past', 88, 'RFM counts past purchases only and says nothing about the future', ''.join(o))
 
     # the segments that are easy to confuse, on the same grid as the Segments tab
-    CW, CH, GX, GY = 72, 30, 34, 4
+    widths, CH, GX, GY = (44, 44, 54, 82, 88), 32, 30, 4
+    left = [GX + sum(widths[:i]) for i in range(6)]
     o = []
     for name, col, label in (("Can't lose them", 'e', "Can't lose"), ('At risk', 'b', 'At risk'), ('Loyal Customers', 'c', 'Loyal'),
                              ('Champions', 'd', 'Champions'), ('Promising', 'd', 'Promising'), ('New Customers', 'a', 'New')):
         _, (r0, r1), (f0, f1), _, _ = next(s for s in SEGMENTS if s[0] == name)
-        x, y, w, h = GX + (r0 - 1)*CW, GY + (5 - f1)*CH, (r1 - r0 + 1)*CW, (f1 - f0 + 1)*CH
+        x, y, w, h = left[r0 - 1], GY + (5 - f1)*CH, left[r1] - left[r0 - 1], (f1 - f0 + 1)*CH
         o.append(rect(x + 1.5, y + 1.5, w - 3, h - 3, 'seg', 5, f'style="fill:var(--{col});stroke:var(--{col})"'))
-        o.append(T(x + w/2, y + h/2 + 5, label, 't b'))
-    o.append(rect(GX, GY, 5*CW, 5*CH, 'box', 0))
-    o += [T(GX + (v - .5)*CW, GY + 5*CH + 17, f'R{v}', 't') for v in range(1, 6)]
-    o += [T(GX - 8, GY + (5.5 - v)*CH + 5, f'F{v}', 't', 'end') for v in range(1, 6)]
-    pairs_grid = svg('rfm-pairs-pic', 178, "A small grid of R and F scores with Can't lose them, At risk, Loyal Customers, Champions, Promising and New Customers marked", ''.join(o), w=400)
+        o.append(T(x + w/2, y + h/2 + 5, label, 'b'))
+    o.append(rect(GX, GY, left[5] - GX, 5*CH, 'box', 0))
+    o += [T(left[v - 1] + widths[v - 1]/2, GY + 5*CH + 18, f'R{v}') for v in range(1, 6)]
+    o += [T(GX - 6, GY + (5.5 - v)*CH + 5, f'F{v}', '', 'end') for v in range(1, 6)]
+    pairs_grid = svg('rfm-pairs-pic', 190, "A small grid of R and F scores with Can't lose them, At risk, Loyal Customers, Champions, Promising and New Customers marked", ''.join(o), w=346)
 
     page('rfm', 'RFM', 6,
          ([("<b>RFM groups customers you already have by what they did.</b> <b>R</b>ecency: days since the last purchase. <b>F</b>requency: number of purchases. <b>M</b>onetary: total money spent.", i1),
@@ -1280,7 +1281,7 @@ def superv():
 
     # core, border, noise and two new cases, on the New case tab
     eps = 64
-    core, border, noise = (130, 98), (185, 98), (330, 150)
+    core, border, noise = (130, 98), (185, 98), (308, 150)
     nbrs = ((105, 70), (100, 118), (150, 60))
     x_new, y_new = (112, 140), (236, 74)
     assert math.dist(core, border) <= eps and math.dist(core, x_new) <= eps and math.dist(core, y_new) > eps and math.dist(border, y_new) <= eps
@@ -1288,12 +1289,12 @@ def superv():
     def cross(x, y, h=7):
         return f'<path d="M{x-h} {y-h}l{2*h} {2*h}M{x+h} {y-h}l{-2*h} {2*h}" class="p-noise"/>'
     o = [circ(*core, 'r-core', eps)] + [circ(*q, 'p-core', 7) for q in (core, *nbrs)] + [circ(*border, 'p-border', 7), cross(*noise),
-         circ(*x_new, 'case', 8), circ(*y_new, 'case', 8), line(core[0], core[1], core[0] - eps, core[1], 'radius'), T(core[0] - eps/2 - 6, core[1] - 6, 'eps', 't b')]
-    o += [T(core[0], core[1] - 12, 'core', 't b'), T(border[0] + 12, border[1] + 18, 'border', 't b', 'start'), T(noise[0], noise[1] - 14, 'noise', 't b'),
-          T(x_new[0], 180, 'X joins', 't b'), T(y_new[0] + 14, y_new[1] + 4, 'Y: noise', 't b', 'start')]
-    o += [T(8, 196, 'X is inside the circle of the core point: it joins.', 's', 'start'), T(8, 216, 'Y is near the border point only: noise.', 's', 'start'),
-          circ(16, 236, 'case', 7), T(30, 241, 'a new case', 's', 'start')]
-    newfig = svg('superv-newcase', 250, 'A core point with a circle of radius eps; new case X inside the circle joins the cluster, new case Y near only a border point is noise', ''.join(o))
+         circ(*x_new, 'case', 8), circ(*y_new, 'case', 8), line(core[0], core[1], core[0] - eps, core[1], 'radius'), T(core[0] - eps/2 - 6, core[1] - 6, 'eps', 'b')]
+    o += [T(core[0] + 6, core[1] - 12, 'core', 'b'), T(border[0] + 12, border[1] + 18, 'border', 'b', 'start'), T(noise[0], noise[1] - 14, 'noise', 'b'),
+          T(x_new[0], 182, 'X joins', 'b'), T(y_new[0] + 14, y_new[1] + 4, 'Y: noise', 'b', 'start')]
+    o += [T(50, 206, 'X: inside the circle of the core point.', 's', 'start'), T(50, 226, 'Y: near the border point only.', 's', 'start'),
+          circ(58, 246, 'case', 7), T(72, 251, 'a new case', 's', 'start')]
+    newfig = svg('superv-newcase', 260, 'A core point with a circle of radius eps; new case X inside the circle joins the cluster, new case Y near only a border point is noise', ''.join(o), x=40, w=330)
 
     # where the labels of semi- and self-supervised come from
     o = [circ(14 + 24*k, 14, 'ga' if k in (1, 6) else 'node', 8) for k in range(10)] + [T(4, 40, 'a few labelled (blue), many not', 's', 'start')]

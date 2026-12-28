@@ -59,10 +59,10 @@ describe('read marks', () => {
 })
 
 describe('the data', () => {
-  it('has nine chapters in the order of the course, 50 minutes', () => {
+  it('has nine chapters in the order of the course, 57 minutes', () => {
     expect(chapters.map((c) => c.id)).toEqual(['intro', 'vis', 'prep', 'reduct', 'assoc', 'rfm', 'clust', 'som', 'superv'])
     expect(chapters.map((c) => c.id)).toEqual([...new Set(bank.topics.map((t) => t.part))])
-    expect(chapters.reduce((n, c) => n + c.minutes, 0)).toBe(50)
+    expect(chapters.reduce((n, c) => n + c.minutes, 0)).toBe(57)
   })
   it('has tab ids of its own in each chapter', () => {
     for (const c of chapters) expect(new Set(tabsOf(c).map((t) => t.id)).size).toBe(tabsOf(c).length)
