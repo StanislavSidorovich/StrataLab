@@ -76,17 +76,24 @@ export function codeTasksOfTopic(sections: readonly PracticeSection[], topic: st
   return out
 }
 
-/** The topic's code example for its study card: the first of the Code tab with that `topic`, null when there is none. */
-export function exampleOfTopic(sections: readonly PracticeSection[], topic: string): PracticeExampleCell | null {
-  for (const s of sections) {
-    const hit = examplesOf(s).find((e) => e.topic === topic)
-    if (hit) return hit
-  }
-  return null
+/** Topics whose card leads with a later example than the first in file order (a shorter one added afterwards). */
+const LEAD_EXAMPLE: Record<string, string> = { 'kmeans-01': 'dm-code-kmeans-01-exn1' }
+
+/**
+ * The code examples of the topic's study card: the first of the Code tab with that `topic`; for a topic in `LEAD_EXAMPLE`
+ * that one, then the first in file order (shown folded). Empty when there is none.
+ */
+export function examplesOfTopic(sections: readonly PracticeSection[], topic: string): PracticeExampleCell[] {
+  const all = sections.flatMap((s) => examplesOf(s).filter((e) => e.topic === topic))
+  const lead = all.find((e) => e.id === LEAD_EXAMPLE[topic])
+  return lead ? [lead, ...all.filter((e) => e !== lead).slice(0, 1)] : all.slice(0, 1)
 }
 
+/** The first of them, null when there is none. */
+export const exampleOfTopic = (sections: readonly PracticeSection[], topic: string): PracticeExampleCell | null => examplesOfTopic(sections, topic)[0] ?? null
+
 /** A piece of Code-tab theory on the study card: a chapter note or an example. */
-export type CardTheory = { kind: 'note'; key: string; block: PracticeNote } | { kind: 'example'; key: string; block: PracticeExampleCell }
+export type CardTheory = { kind: 'note'; key: string; block: PracticeNote } | { kind: 'example'; key: string; block: PracticeExampleCell; folded?: boolean }
 
 /** What the chapter shows above this task (its notes and examples, as on the Code tab); empty for an id that is not a task. */
 export function theoryOfTask(sections: readonly PracticeSection[], taskId: string): CardTheory[] {

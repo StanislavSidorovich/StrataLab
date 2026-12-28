@@ -31,5 +31,18 @@
   "dm-code-som-ex4": "som-02",
   "dm-code-eval-ex3": "eval-03",
   "dm-code-vis-ex8": "vis-02", "dm-code-vis-09": "vis-02", "dm-code-vis-10": "vis-02", "dm-code-vis-ex9": "vis-06", "dm-code-vis-11": "vis-06", "dm-code-vis-12": "vis-06", "dm-code-vis-ex10": "vis-07", "dm-code-vis-13": "vis-07", "dm-code-vis-14": "vis-07", "dm-code-vis-ex11": "vis-09", "dm-code-vis-15": "vis-09", "dm-code-vis-16": "vis-09", "dm-code-vis-ex12": "vis-10", "dm-code-vis-17": "vis-10", "dm-code-vis-ex13": "vis-12", "dm-code-vis-18": "vis-12", "dm-code-vis-ex14": "vis-13", "dm-code-vis-19": "vis-13",
-  "dm-code-prep-ex9": "prep-01", "dm-code-prep-16": "prep-01", "dm-code-prep-ex10": "prep-02", "dm-code-prep-17": "prep-02", "dm-code-prep-ex11": "prep-04", "dm-code-prep-18": "prep-04", "dm-code-prep-19": "prep-04", "dm-code-prep-ex12": "prep-06", "dm-code-prep-20": "prep-06", "dm-code-prep-21": "prep-06", "dm-code-prep-ex13": "prep-09", "dm-code-prep-22": "prep-09", "dm-code-prep-23": "prep-09", "dm-code-prep-ex14": "prep-10", "dm-code-prep-24": "prep-10", "dm-code-prep-ex15": "prep-12", "dm-code-prep-25": "prep-12", "dm-code-prep-26": "prep-12", "dm-code-prep-ex16": "prep-13", "dm-code-prep-27": "prep-13"
+  "dm-code-prep-ex9": "prep-01", "dm-code-prep-16": "prep-01", "dm-code-prep-ex10": "prep-02", "dm-code-prep-17": "prep-02", "dm-code-prep-ex11": "prep-04", "dm-code-prep-18": "prep-04", "dm-code-prep-19": "prep-04", "dm-code-prep-ex12": "prep-06", "dm-code-prep-20": "prep-06", "dm-code-prep-21": "prep-06", "dm-code-prep-ex13": "prep-09", "dm-code-prep-22": "prep-09", "dm-code-prep-23": "prep-09", "dm-code-prep-ex14": "prep-10", "dm-code-prep-24": "prep-10", "dm-code-prep-ex15": "prep-12", "dm-code-prep-25": "prep-12", "dm-code-prep-26": "prep-12", "dm-code-prep-ex16": "prep-13", "dm-code-prep-27": "prep-13",
+  "dm-code-assoc-01-exn1": "assoc-01", "dm-code-assoc-01-n1": "assoc-01", "dm-code-assoc-01-n2": "assoc-01",
+  "dm-code-assoc-02-exn1": "assoc-02", "dm-code-assoc-02-n1": "assoc-02", "dm-code-assoc-02-n2": "assoc-02",
+  "dm-code-assoc-03-exn1": "assoc-03", "dm-code-assoc-03-n1": "assoc-03", "dm-code-assoc-03-n2": "assoc-03",
+  "dm-code-assoc-04-exn1": "assoc-04", "dm-code-assoc-04-n1": "assoc-04", "dm-code-assoc-04-n2": "assoc-04",
+  "dm-code-assoc-05-exn1": "assoc-05", "dm-code-assoc-05-n1": "assoc-05", "dm-code-assoc-05-n2": "assoc-05",
+  "dm-code-assoc-06-exn1": "assoc-06", "dm-code-assoc-06-n1": "assoc-06", "dm-code-assoc-06-n2": "assoc-06",
+  "dm-code-assoc-07-exn1": "assoc-07", "dm-code-assoc-07-n1": "assoc-07", "dm-code-assoc-07-n2": "assoc-07",
+  "dm-code-rfm-01-exn1": "rfm-01", "dm-code-rfm-01-n1": "rfm-01", "dm-code-rfm-01-n2": "rfm-01",
+  "dm-code-rfm-02-exn1": "rfm-02", "dm-code-rfm-02-n1": "rfm-02", "dm-code-rfm-02-n2": "rfm-02",
+  "dm-code-rfm-03-exn1": "rfm-03", "dm-code-rfm-03-n1": "rfm-03", "dm-code-rfm-03-n2": "rfm-03",
+  "dm-code-clust-04-exn1": "clust-04", "dm-code-clust-04-n1": "clust-04", "dm-code-clust-04-n2": "clust-04",
+  "dm-code-kmeans-01-exn1": "kmeans-01", "dm-code-kmeans-01-n1": "kmeans-01",
+  "dm-code-eval-02-exn1": "eval-02", "dm-code-eval-02-n1": "eval-02", "dm-code-eval-02-n2": "eval-02"
 }

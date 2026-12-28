@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import bank from '../src/data/examBanks/dm.bank.json'
 import { readCodeBook } from '../src/core/dmCode'
-import { codeTasksOfTopic, exampleOfTopic, firstCodeTopic, planTopic, projectStageOfTopic, theoryOfTask, topicOfCodeTask, yourTurnTask } from '../src/core/dmTopicSteps'
+import { codeTasksOfTopic, exampleOfTopic, examplesOfTopic, firstCodeTopic, planTopic, projectStageOfTopic, theoryOfTask, topicOfCodeTask, yourTurnTask } from '../src/core/dmTopicSteps'
 import { PROJECT_STAGES } from '../src/core/dmProject'
 import { readTheoryOnly, writeTheoryOnly, THEORY_ONLY_KEY } from '../src/core/dmTheoryOnly'
 
@@ -142,6 +142,7 @@ describe('the card\'s code example and "Your turn"', () => {
     expect(exampleOfTopic(book.sections, 'vis-01')!.id).toBe('dm-code-vis-ex1')
     expect(exampleOfTopic(book.sections, 'prep-08')!.id).toBe('dm-code-prep-ex5')
     expect(exampleOfTopic(book.sections, 'intro-01')).toBeNull()
+    expect(examplesOfTopic(book.sections, 'kmeans-01').map((e) => e.id)).toEqual(['dm-code-kmeans-01-exn1', 'dm-code-kmeans-ex1'])
   })
   it('an example without a task of its topic is still found', () => {
     const only = [{ id: 'code-vis', n: 2, title: 'V', blocks: [{ kind: 'example' as const, id: 'e1', topic: 'vis-09', title: 'E', code: '1' }] }]

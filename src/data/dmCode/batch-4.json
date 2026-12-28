@@ -1,0 +1,633 @@
+[
+ {
+  "chapter": "assoc",
+  "title": "Association rules",
+  "blocks": [
+   {
+    "kind": "example",
+    "id": "dm-code-assoc-01-exn1",
+    "topic": "assoc-01",
+    "title": "Turn item counts into a binary basket table",
+    "code": "qty = pd.DataFrame({'Bread': [2, 10, 0, 1, 3], 'Milk': [1, 0, 2, 1, 0], 'Diapers': [0, 1, 1, 0, 1], 'Beer': [0, 1, 0, 0, 2]}, index=[1, 2, 3, 4, 5])  # 5 baskets with item counts\nbaskets = (qty > 0).astype(int)                           # step 1: turn counts (2 or 10 loaves) into 0/1 presence\nbaskets.index.name = 'TID'                                # step 2: label rows as transaction IDs 1 to 5\nbaskets                                                   # binary matrix: TID 1={Bread,Milk}, TID 2={Bread,Diapers,Beer}",
+    "sees": "A 5-row table of 0s and 1s. TID 1 holds Bread and Milk, TID 2 holds Bread, Diapers and Beer, and both 2 loaves and 10 loaves become 1."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-01-n1",
+    "topic": "assoc-01",
+    "title": "Count baskets instead of item quantities",
+    "level": "basic",
+    "question": "In market basket analysis, each cell in a transaction matrix is 1 if the item is in the basket and 0 if not, ignoring how many units were bought. `orders` holds unit counts for 6 cafe orders. Fix the code so it counts how many baskets contain each item, returning a Series in column order `['Coffee', 'Cake', 'Tea']`.",
+    "ordered": true,
+    "start": "orders = pd.DataFrame({'Coffee': [3, 0, 1, 2, 0, 1], 'Cake': [1, 2, 0, 1, 0, 0], 'Tea': [0, 5, 0, 0, 1, 0]})\norders.sum()",
+    "hints": [
+     "Summing raw counts adds up quantities like 5 teas in one order instead of counting orders.",
+     "Convert `orders` to 0/1 presence with `(orders > 0).astype(int)` before calling `.sum()`.",
+     "orders = pd.DataFrame({'Coffee': [3, 0, 1, 2, 0, 1], 'Cake': [1, 2, 0, 1, 0, 0], 'Tea': [0, 5, 0, 0, 1, 0]})\n(orders > 0).astype(int).sum()"
+    ],
+    "solution": "orders = pd.DataFrame({'Coffee': [3, 0, 1, 2, 0, 1], 'Cake': [1, 2, 0, 1, 0, 0], 'Tea': [0, 5, 0, 0, 1, 0]})\n(orders > 0).astype(int).sum()",
+    "why": "Raw sums make `Tea` look larger than `Cake` (6 vs 4) because one order bought 5 teas. In binary baskets, `Coffee` appears in 4 orders, `Cake` in 3, and `Tea` in 2."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-01-n2",
+    "topic": "assoc-01",
+    "title": "Spot a valid association rule setup",
+    "level": "core",
+    "question": "Standard association rule mining builds rules `X -> Y` from binary transaction baskets, where `X` (antecedent) and `Y` (consequent) are itemsets. Which candidate rule obeys this formalism?",
+    "ordered": false,
+    "choice": [
+     {
+      "text": "{Coffee, Cake} -> {Juice}",
+      "right": true,
+      "why": "Both sides are non-empty sets of binary items, and they share no item (they are disjoint)."
+     },
+     {
+      "text": "{Coffee, Cake} -> {Cake, Juice}",
+      "right": false,
+      "why": "`Cake` appears on both sides, which breaks the rule that `X` and `Y` must share no items."
+     },
+     {
+      "text": "{Coffee: 3} -> {Cake: 2}",
+      "right": false,
+      "why": "Standard association rules use binary 0/1 presence only and ignore item quantities."
+     },
+     {
+      "text": "{Spend = 42.50} -> {Coffee}",
+      "right": false,
+      "why": "Continuous numbers like exact spend must be binned into discrete categories before market basket mining."
+     }
+    ],
+    "hints": [
+     "Check three requirements: binary presence, no shared items between left and right, and discrete items.",
+     "Drop any option that repeats an item across both sides, keeps unit counts, or uses an unbinned continuous number.",
+     "{Coffee, Cake} -> {Juice}"
+    ],
+    "solution": "",
+    "why": "A valid market basket rule links two disjoint sets of binary items. Quantities are dropped to 0/1, and continuous columns must be binned first."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-assoc-02-exn1",
+    "topic": "assoc-02",
+    "title": "Support on the card numbers",
+    "code": "n = 1000                                                  # total number of baskets\nfrq_diapers_beer = 50                                     # baskets holding both Diapers and Beer\nsupport = frq_diapers_beer / n                            # formula: frq(X, Y) / n\nsupport                                                   # 0.05 (5% of all baskets)",
+    "sees": "`0.05` (5%): five out of every hundred baskets hold both Diapers and Beer. Swapping the order to Beer -> Diapers gives the exact same support."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-02-n1",
+    "topic": "assoc-02",
+    "title": "Fix the denominator of Support",
+    "level": "basic",
+    "question": "Support of `Pasta -> Sauce` is the share of all baskets that hold both `Pasta` and `Sauce`. The starter code divides by the wrong count. Fix it so it returns the Support as a float rounded to 2 decimal places.",
+    "ordered": false,
+    "start": "baskets = pd.DataFrame({'Pasta': [1, 1, 1, 1, 0, 0, 0, 0], 'Sauce': [1, 1, 0, 0, 1, 0, 0, 0], 'Cheese': [1, 0, 1, 0, 1, 1, 0, 0]})\nboth = ((baskets['Pasta'] == 1) & (baskets['Sauce'] == 1)).sum()\nround(float(both / baskets['Pasta'].sum()), 2)",
+    "hints": [
+     "Check what the denominator of Support is supposed to be.",
+     "Support divides the co-occurrence count by all baskets (`len(baskets)`), not by the count of `Pasta`.",
+     "baskets = pd.DataFrame({'Pasta': [1, 1, 1, 1, 0, 0, 0, 0], 'Sauce': [1, 1, 0, 0, 1, 0, 0, 0], 'Cheese': [1, 0, 1, 0, 1, 1, 0, 0]})\nboth = ((baskets['Pasta'] == 1) & (baskets['Sauce'] == 1)).sum()\nround(float(both / len(baskets)), 2)"
+    ],
+    "solution": "baskets = pd.DataFrame({'Pasta': [1, 1, 1, 1, 0, 0, 0, 0], 'Sauce': [1, 1, 0, 0, 1, 0, 0, 0], 'Cheese': [1, 0, 1, 0, 1, 1, 0, 0]})\nboth = ((baskets['Pasta'] == 1) & (baskets['Sauce'] == 1)).sum()\nround(float(both / len(baskets)), 2)",
+    "why": "2 out of 8 total baskets hold both `Pasta` and `Sauce`, so Support is `2 / 8 = 0.25`. Dividing by the 4 `Pasta` baskets gives `0.5`, which only looks inside `Pasta` baskets instead of the whole dataset."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-02-n2",
+    "topic": "assoc-02",
+    "title": "Compute Support for a pair and a triple",
+    "level": "core",
+    "question": "Using `baskets` below (10 binary baskets), compute the Support of `Apple -> Oats` and the Support of `{Apple, Banana} -> Oats`. Return a Series indexed by `['apple_oats', 'all_three']` in that exact order, rounded to 2 decimal places.",
+    "ordered": true,
+    "start": "baskets = pd.DataFrame({'Apple': [1, 1, 1, 1, 1, 0, 0, 0, 0, 0], 'Banana': [1, 1, 0, 0, 0, 1, 1, 0, 0, 0], 'Oats': [1, 1, 1, 0, 0, 1, 0, 1, 0, 0]})\n# write your code below",
+    "hints": [
+     "Count rows where all items in each rule equal 1, then divide by `len(baskets)`.",
+     "Combine column checks with `&`, take `.sum() / len(baskets)`, and wrap both values in `pd.Series(...).round(2)`.",
+     "baskets = pd.DataFrame({'Apple': [1, 1, 1, 1, 1, 0, 0, 0, 0, 0], 'Banana': [1, 1, 0, 0, 0, 1, 1, 0, 0, 0], 'Oats': [1, 1, 1, 0, 0, 1, 0, 1, 0, 0]})\nn = len(baskets)\ns_ao = ((baskets['Apple'] == 1) & (baskets['Oats'] == 1)).sum() / n\ns_all = ((baskets['Apple'] == 1) & (baskets['Banana'] == 1) & (baskets['Oats'] == 1)).sum() / n\npd.Series({'apple_oats': s_ao, 'all_three': s_all}).round(2)"
+    ],
+    "solution": "baskets = pd.DataFrame({'Apple': [1, 1, 1, 1, 1, 0, 0, 0, 0, 0], 'Banana': [1, 1, 0, 0, 0, 1, 1, 0, 0, 0], 'Oats': [1, 1, 1, 0, 0, 1, 0, 1, 0, 0]})\nn = len(baskets)\ns_ao = ((baskets['Apple'] == 1) & (baskets['Oats'] == 1)).sum() / n\ns_all = ((baskets['Apple'] == 1) & (baskets['Banana'] == 1) & (baskets['Oats'] == 1)).sum() / n\npd.Series({'apple_oats': s_ao, 'all_three': s_all}).round(2)",
+    "why": "3 of 10 baskets contain Apple and Oats (`0.3`), and 2 of 10 contain all three items (`0.2`). Adding another item to a set can never raise its Support."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-assoc-03-exn1",
+    "topic": "assoc-03",
+    "title": "Confidence depends on direction",
+    "code": "diapers, beer, both = 200, 100, 50                        # counts out of n = 1000 baskets\nconf_d_to_b = both / diapers                              # step 1: Confidence(Diapers -> Beer) = 50 / 200\nconf_b_to_d = both / beer                                 # step 2: Confidence(Beer -> Diapers) = 50 / 100\npd.Series({'Diapers->Beer': conf_d_to_b, 'Beer->Diapers': conf_b_to_d})",
+    "sees": "`Diapers->Beer` is `0.25` (25%) while `Beer->Diapers` is `0.50` (50%): the same 50 baskets give two different numbers because Confidence divides by the left-hand side only."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-03-n1",
+    "topic": "assoc-03",
+    "title": "Fix the direction of Confidence",
+    "level": "basic",
+    "question": "Confidence of `Tea -> Biscuits` is the share of `Tea` baskets that also hold `Biscuits`: `frq(Tea, Biscuits) / frq(Tea)`. The starter code divides by the wrong item. Fix it so it returns `Confidence(Tea -> Biscuits)` as a float rounded to 2 decimal places (returning `0.0` if the denominator is 0).",
+    "ordered": false,
+    "start": "baskets = pd.DataFrame({'Tea': [1, 1, 1, 1, 1, 0, 0, 0], 'Biscuits': [1, 1, 1, 0, 0, 1, 0, 0]})\nboth = ((baskets['Tea'] == 1) & (baskets['Biscuits'] == 1)).sum()\ndenom = baskets['Biscuits'].sum()\nround(float(both / denom), 2) if denom > 0 else 0.0",
+    "hints": [
+     "In `X -> Y`, Confidence divides by the count of `X` (the left side).",
+     "Change `denom` from `baskets['Biscuits'].sum()` to `baskets['Tea'].sum()`.",
+     "baskets = pd.DataFrame({'Tea': [1, 1, 1, 1, 1, 0, 0, 0], 'Biscuits': [1, 1, 1, 0, 0, 1, 0, 0]})\nboth = ((baskets['Tea'] == 1) & (baskets['Biscuits'] == 1)).sum()\ndenom = baskets['Tea'].sum()\nround(float(both / denom), 2) if denom > 0 else 0.0"
+    ],
+    "solution": "baskets = pd.DataFrame({'Tea': [1, 1, 1, 1, 1, 0, 0, 0], 'Biscuits': [1, 1, 1, 0, 0, 1, 0, 0]})\nboth = ((baskets['Tea'] == 1) & (baskets['Biscuits'] == 1)).sum()\ndenom = baskets['Tea'].sum()\nround(float(both / denom), 2) if denom > 0 else 0.0",
+    "why": "3 of the 5 `Tea` baskets also hold `Biscuits`, so `Confidence(Tea -> Biscuits) = 3 / 5 = 0.6`. Dividing by the 4 `Biscuits` baskets computes the reverse rule (`0.75`)."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-03-n2",
+    "topic": "assoc-03",
+    "title": "Compare both directions for a bakery promo",
+    "level": "core",
+    "question": "A bakery wants to know whether to promote Croissants to Espresso buyers (`Espresso -> Croissant`) or Espresso to Croissant buyers (`Croissant -> Espresso`). Using `baskets` below (10 rows), return a Series indexed by `['esp_to_cro', 'cro_to_esp']` in that exact order with both Confidence values rounded to 2 decimal places (guarding against zero denominators with `0.0`).",
+    "ordered": true,
+    "start": "baskets = pd.DataFrame({'Espresso': [1, 1, 1, 1, 1, 1, 0, 0, 0, 0], 'Croissant': [1, 1, 1, 0, 0, 0, 1, 0, 0, 0]})\n# write your code below",
+    "hints": [
+     "Count baskets with both items once, then divide by the count of `Espresso` and by the count of `Croissant`.",
+     "Check each denominator is `> 0` before dividing, then build `pd.Series({'esp_to_cro': ..., 'cro_to_esp': ...}).round(2)`.",
+     "baskets = pd.DataFrame({'Espresso': [1, 1, 1, 1, 1, 1, 0, 0, 0, 0], 'Croissant': [1, 1, 1, 0, 0, 0, 1, 0, 0, 0]})\nboth = ((baskets['Espresso'] == 1) & (baskets['Croissant'] == 1)).sum()\nesp, cro = baskets['Espresso'].sum(), baskets['Croissant'].sum()\npd.Series({'esp_to_cro': both / esp if esp > 0 else 0.0, 'cro_to_esp': both / cro if cro > 0 else 0.0}).round(2)"
+    ],
+    "solution": "baskets = pd.DataFrame({'Espresso': [1, 1, 1, 1, 1, 1, 0, 0, 0, 0], 'Croissant': [1, 1, 1, 0, 0, 0, 1, 0, 0, 0]})\nboth = ((baskets['Espresso'] == 1) & (baskets['Croissant'] == 1)).sum()\nesp, cro = baskets['Espresso'].sum(), baskets['Croissant'].sum()\npd.Series({'esp_to_cro': both / esp if esp > 0 else 0.0, 'cro_to_esp': both / cro if cro > 0 else 0.0}).round(2)",
+    "why": "Half of Espresso buyers take a Croissant (`3 / 6 = 0.5`), while three-quarters of Croissant buyers take an Espresso (`3 / 4 = 0.75`). Confidence is not symmetric."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-assoc-04-exn1",
+    "topic": "assoc-04",
+    "title": "Expected Confidence and Lift on the card numbers",
+    "code": "n, milk, bread, both = 1000, 400, 800, 300                # counts from the card example\nconf = both / milk                                        # step 1: Confidence(Milk -> Bread) = 0.75\nexp_conf = bread / n                                      # step 2: Expected Confidence(Bread) = 0.80\nlift = conf / exp_conf                                    # step 3: Lift = 0.75 / 0.80 = 0.9375\npd.Series({'conf': conf, 'exp_conf': exp_conf, 'lift': lift}).round(4)",
+    "sees": "Confidence looks strong (`0.75`), yet Bread is already in `0.80` of all baskets. Lift is `0.9375` (under 1), showing a negative association: buying Milk lowers the chance of buying Bread."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-04-n1",
+    "topic": "assoc-04",
+    "title": "Fix an inverted Lift calculation",
+    "level": "basic",
+    "question": "Lift compares rule Confidence against Expected Confidence (the overall share of `Y`): `Lift(X -> Y) = Confidence(X -> Y) / Expected Confidence(Y)`. The starter code flips the fraction for `Chips -> Salsa`. Fix it to return Lift as a float rounded to 2 decimal places (returning `0.0` if `exp_conf` is 0).",
+    "ordered": false,
+    "start": "baskets = pd.DataFrame({'Chips': [1, 1, 1, 1, 1, 0, 0, 0, 0, 0], 'Salsa': [1, 1, 1, 0, 0, 1, 0, 0, 0, 0]})\nboth = ((baskets['Chips'] == 1) & (baskets['Salsa'] == 1)).sum()\nchips = baskets['Chips'].sum()\nconf = both / chips if chips > 0 else 0.0\nexp_conf = baskets['Salsa'].sum() / len(baskets)\nround(float(exp_conf / conf), 2) if conf > 0 else 0.0",
+    "hints": [
+     "Lift puts the rule Confidence on top and the baseline Expected Confidence on the bottom.",
+     "Change the last line to divide `conf` by `exp_conf` when `exp_conf > 0`.",
+     "baskets = pd.DataFrame({'Chips': [1, 1, 1, 1, 1, 0, 0, 0, 0, 0], 'Salsa': [1, 1, 1, 0, 0, 1, 0, 0, 0, 0]})\nboth = ((baskets['Chips'] == 1) & (baskets['Salsa'] == 1)).sum()\nchips = baskets['Chips'].sum()\nconf = both / chips if chips > 0 else 0.0\nexp_conf = baskets['Salsa'].sum() / len(baskets)\nround(float(conf / exp_conf), 2) if exp_conf > 0 else 0.0"
+    ],
+    "solution": "baskets = pd.DataFrame({'Chips': [1, 1, 1, 1, 1, 0, 0, 0, 0, 0], 'Salsa': [1, 1, 1, 0, 0, 1, 0, 0, 0, 0]})\nboth = ((baskets['Chips'] == 1) & (baskets['Salsa'] == 1)).sum()\nchips = baskets['Chips'].sum()\nconf = both / chips if chips > 0 else 0.0\nexp_conf = baskets['Salsa'].sum() / len(baskets)\nround(float(conf / exp_conf), 2) if exp_conf > 0 else 0.0",
+    "why": "Salsa appears in 40% of all baskets (`0.4`), and in 60% of Chips baskets (`0.6`), so Lift is `0.6 / 0.4 = 1.5` (positive link). Flipping the ratio gave `0.67`, making a positive link look negative."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-04-n2",
+    "topic": "assoc-04",
+    "title": "Check whether high Confidence hides Lift below 1",
+    "level": "core",
+    "question": "Using `baskets` below (10 rows), compute Confidence, Expected Confidence, and Lift for `Nuts -> Water`. Return a Series indexed by `['conf', 'exp_conf', 'lift']` in that exact order, rounded to 2 decimal places (guarding against zero denominators with `0.0`).",
+    "ordered": true,
+    "start": "baskets = pd.DataFrame({'Nuts': [1, 1, 1, 1, 1, 0, 0, 0, 0, 0], 'Water': [1, 1, 1, 0, 0, 1, 1, 1, 1, 1]})\n# write your code below",
+    "hints": [
+     "Compute `conf = frq(Nuts, Water) / frq(Nuts)`, `exp_conf = frq(Water) / n`, and `lift = conf / exp_conf`.",
+     "Check `nuts > 0` and `exp_conf > 0` before dividing, then pack all three into `pd.Series(...).round(2)`.",
+     "baskets = pd.DataFrame({'Nuts': [1, 1, 1, 1, 1, 0, 0, 0, 0, 0], 'Water': [1, 1, 1, 0, 0, 1, 1, 1, 1, 1]})\nboth = ((baskets['Nuts'] == 1) & (baskets['Water'] == 1)).sum()\nnuts = baskets['Nuts'].sum()\nconf = both / nuts if nuts > 0 else 0.0\nexp_conf = baskets['Water'].sum() / len(baskets)\nlift = conf / exp_conf if exp_conf > 0 else 0.0\npd.Series({'conf': conf, 'exp_conf': exp_conf, 'lift': lift}).round(2)"
+    ],
+    "solution": "baskets = pd.DataFrame({'Nuts': [1, 1, 1, 1, 1, 0, 0, 0, 0, 0], 'Water': [1, 1, 1, 0, 0, 1, 1, 1, 1, 1]})\nboth = ((baskets['Nuts'] == 1) & (baskets['Water'] == 1)).sum()\nnuts = baskets['Nuts'].sum()\nconf = both / nuts if nuts > 0 else 0.0\nexp_conf = baskets['Water'].sum() / len(baskets)\nlift = conf / exp_conf if exp_conf > 0 else 0.0\npd.Series({'conf': conf, 'exp_conf': exp_conf, 'lift': lift}).round(2)",
+    "why": "Water is bought in 80% of all baskets (`exp_conf = 0.8`), but in only 60% of Nuts baskets (`conf = 0.6`). Lift is `0.75` (under 1), proving that high Confidence alone can mislead when `Y` is very common."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-assoc-05-exn1",
+    "topic": "assoc-05",
+    "title": "Check minsup and minconf on the card rule",
+    "code": "n, frq_milk, frq_both = 5, 3, 3                           # counts for Milk and {Milk, Chicken}\nminsup, minconf = 0.40, 0.75                              # minimum support and minimum confidence\nsup = frq_both / n                                        # step 1: Support = 3 / 5 = 0.60 (>= 0.40)\nconf = frq_both / frq_milk                                # step 2: Confidence = 3 / 3 = 1.00 (>= 0.75)\npd.Series({'support': sup, 'confidence': conf, 'valid': (sup >= minsup) and (conf >= minconf)})",
+    "sees": "`support` is `0.6` (passes `0.40`) and `confidence` is `1.0` (passes `0.75`), so `valid` is `True`. A rule is valid only when both thresholds pass."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-05-n1",
+    "topic": "assoc-05",
+    "title": "Fix the rule filter to require both thresholds",
+    "level": "basic",
+    "question": "A rule is valid only if `support >= minsup` AND `confidence >= minconf`. With `minsup = 0.30` and `minconf = 0.75`, the starter code keeps rules that pass just one check. Fix `keep` and return the list of valid rule names in their table order.",
+    "ordered": true,
+    "start": "rules = pd.DataFrame({'rule': ['A->B', 'A->C', 'B->C', 'C->D'], 'support': [0.50, 0.20, 0.40, 0.30], 'confidence': [0.80, 0.90, 0.60, 0.75]})\nkeep = (rules['support'] >= 0.30) | (rules['confidence'] >= 0.75)\nrules.loc[keep, 'rule'].tolist()",
+    "hints": [
+     "Look at the operator joining the two threshold checks in `keep`.",
+     "Replace `|` (or) with `&` (and) so both conditions must hold.",
+     "rules = pd.DataFrame({'rule': ['A->B', 'A->C', 'B->C', 'C->D'], 'support': [0.50, 0.20, 0.40, 0.30], 'confidence': [0.80, 0.90, 0.60, 0.75]})\nkeep = (rules['support'] >= 0.30) & (rules['confidence'] >= 0.75)\nrules.loc[keep, 'rule'].tolist()"
+    ],
+    "solution": "rules = pd.DataFrame({'rule': ['A->B', 'A->C', 'B->C', 'C->D'], 'support': [0.50, 0.20, 0.40, 0.30], 'confidence': [0.80, 0.90, 0.60, 0.75]})\nkeep = (rules['support'] >= 0.30) & (rules['confidence'] >= 0.75)\nrules.loc[keep, 'rule'].tolist()",
+    "why": "Only `A->B` and `C->D` meet both thresholds (including equality on `C->D`). `A->C` fails `minsup` and `B->C` fails `minconf`."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-05-n2",
+    "topic": "assoc-05",
+    "title": "Test one rule from raw baskets against minsup and minconf",
+    "level": "core",
+    "question": "Using `baskets` below (5 rows), check the rule `Soap -> Towel` against `minsup = 0.40` and `minconf = 0.70`. Return a Series indexed by `['support', 'confidence', 'valid']` in that exact order, with `support` and `confidence` rounded to 2 decimal places (guarding against zero `Soap` count with `0.0`), and `valid` equal to `1` if both thresholds are met and `0` otherwise.",
+    "ordered": true,
+    "start": "baskets = pd.DataFrame({'Soap': [1, 1, 1, 1, 0], 'Towel': [1, 1, 1, 0, 1], 'Brush': [1, 0, 0, 1, 0]})\n# write your code below",
+    "hints": [
+     "Compute `support` over all 5 baskets and `confidence` over `Soap` baskets first.",
+     "Convert the combined check `(sup >= 0.40) and (conf >= 0.70)` to `1` or `0` with `int(...)`.",
+     "baskets = pd.DataFrame({'Soap': [1, 1, 1, 1, 0], 'Towel': [1, 1, 1, 0, 1], 'Brush': [1, 0, 0, 1, 0]})\nboth = ((baskets['Soap'] == 1) & (baskets['Towel'] == 1)).sum()\nsoap = baskets['Soap'].sum()\nsup = both / len(baskets)\nconf = both / soap if soap > 0 else 0.0\npd.Series({'support': round(float(sup), 2), 'confidence': round(float(conf), 2), 'valid': int((sup >= 0.40) and (conf >= 0.70))})"
+    ],
+    "solution": "baskets = pd.DataFrame({'Soap': [1, 1, 1, 1, 0], 'Towel': [1, 1, 1, 0, 1], 'Brush': [1, 0, 0, 1, 0]})\nboth = ((baskets['Soap'] == 1) & (baskets['Towel'] == 1)).sum()\nsoap = baskets['Soap'].sum()\nsup = both / len(baskets)\nconf = both / soap if soap > 0 else 0.0\npd.Series({'support': round(float(sup), 2), 'confidence': round(float(conf), 2), 'valid': int((sup >= 0.40) and (conf >= 0.70))})",
+    "why": "`Soap` and `Towel` appear together in 3 of 5 baskets (`support = 0.60 >= 0.40`) and in 3 of 4 `Soap` baskets (`confidence = 0.75 >= 0.70`), so `valid` is `1`."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-assoc-06-exn1",
+    "topic": "assoc-06",
+    "title": "Downward closure on 5 baskets",
+    "code": "baskets = pd.DataFrame({'Beer': [1, 1, 1, 0, 0], 'Diapers': [1, 0, 0, 1, 1], 'Milk': [1, 1, 0, 1, 0]})  # 5 baskets, minsup = 0.40\nsup_beer = (baskets['Beer'] == 1).mean()                  # subset {Beer}: 3/5 = 0.60 (still frequent)\nsup_bd = ((baskets['Beer'] == 1) & (baskets['Diapers'] == 1)).mean()  # {Beer, Diapers}: 1/5 = 0.20 (infrequent)\nsup_bdm = ((baskets['Beer'] == 1) & (baskets['Diapers'] == 1) & (baskets['Milk'] == 1)).mean()  # superset: <= 0.20\npd.Series({'Beer': sup_beer, 'Beer,Diapers': sup_bd, 'Beer,Diapers,Milk': sup_bdm})",
+    "sees": "`Beer,Diapers` has support `0.2` (under `0.4`), so its superset `Beer,Diapers,Milk` cannot exceed `0.2` and can be skipped without scanning. The smaller subset `Beer` is still frequent at `0.6`."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-06-n1",
+    "topic": "assoc-06",
+    "title": "Skip this itemset or count its support?",
+    "level": "basic",
+    "question": "With `minsup = 0.40`, you already know `{Tea, Honey}` is infrequent (support `0.15`), while `{Tea}`, `{Honey}`, `{Lemon}`, `{Tea, Lemon}`, and `{Honey, Lemon}` are all frequent. Next comes the triple `{Tea, Honey, Lemon}`. Should you skip it or scan the baskets to count its support?",
+    "ordered": false,
+    "choice": [
+     {
+      "text": "Skip it: its subset {Tea, Honey} is infrequent, so the triple must also be infrequent",
+      "right": true,
+      "why": "By downward closure (the Apriori property), every superset of an infrequent itemset has support at most `0.15` and cannot reach `0.40`."
+     },
+     {
+      "text": "Count its support: adding Lemon could raise the support above 0.40",
+      "right": false,
+      "why": "Adding an extra required item can only keep or shrink the matching baskets, never grow them."
+     },
+     {
+      "text": "Count its support: two of its three pairs are frequent, so it might still pass",
+      "right": false,
+      "why": "Every subset must be frequent; a single infrequent subset (`{Tea, Honey}`) already rules out the triple."
+     },
+     {
+      "text": "Skip it and also remove {Tea} and {Honey} because their pair failed",
+      "right": false,
+      "why": "Downward closure does not work in reverse: an infrequent pair says nothing against its smaller subsets `{Tea}` and `{Honey}`."
+     }
+    ],
+    "hints": [
+     "Check whether `{Tea, Honey, Lemon}` contains any known infrequent subset.",
+     "Every basket holding `{Tea, Honey, Lemon}` must also hold `{Tea, Honey}`.",
+     "Skip it: its subset {Tea, Honey} is infrequent, so the triple must also be infrequent"
+    ],
+    "solution": "",
+    "why": "One infrequent subset (`{Tea, Honey}`) guarantees that `{Tea, Honey, Lemon}` is infrequent, saving a full pass over the baskets."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-06-n2",
+    "topic": "assoc-06",
+    "title": "Count candidates that survive Apriori pruning",
+    "level": "core",
+    "question": "You already know `bad_pair = {'Tea', 'Honey'}` is infrequent. Using the Apriori property, drop every candidate in `candidates` that contains `bad_pair` as a subset, and return the integer count of surviving candidates that still need a basket scan.",
+    "ordered": false,
+    "start": "bad_pair = {'Tea', 'Honey'}\ncandidates = [{'Tea', 'Honey', 'Lemon'}, {'Tea', 'Lemon', 'Mint'}, {'Tea', 'Honey', 'Mint'}, {'Honey', 'Lemon', 'Mint'}]\n# write your code below",
+    "hints": [
+     "A candidate is pruned only if it contains BOTH items in `bad_pair` (a superset of `bad_pair`).",
+     "Use `not bad_pair.issubset(c)` inside `sum(...)` over `candidates`.",
+     "bad_pair = {'Tea', 'Honey'}\ncandidates = [{'Tea', 'Honey', 'Lemon'}, {'Tea', 'Lemon', 'Mint'}, {'Tea', 'Honey', 'Mint'}, {'Honey', 'Lemon', 'Mint'}]\nsum(not bad_pair.issubset(c) for c in candidates)"
+    ],
+    "solution": "bad_pair = {'Tea', 'Honey'}\ncandidates = [{'Tea', 'Honey', 'Lemon'}, {'Tea', 'Lemon', 'Mint'}, {'Tea', 'Honey', 'Mint'}, {'Honey', 'Lemon', 'Mint'}]\nsum(not bad_pair.issubset(c) for c in candidates)",
+    "why": "Two candidates hold both `Tea` and `Honey` and are skipped immediately. The other 2 (`{'Tea', 'Lemon', 'Mint'}` and `{'Honey', 'Lemon', 'Mint'}`) hold only one of those items, so they must still be scanned."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-assoc-07-exn1",
+    "topic": "assoc-07",
+    "title": "Apriori join and prune from L2 to C3",
+    "code": "L2 = [('A', 'B'), ('A', 'C'), ('A', 'D'), ('B', 'C'), ('B', 'D')]  # frequent 2-itemsets from the card\nL2_set = set(L2)                                                   # set for fast subset checks\njoined = [a + (b[1],) for i, a in enumerate(L2) for b in L2[i + 1:] if a[0] == b[0]]  # step 1: join same 1st item\nC3 = [c for c in joined if (c[0], c[1]) in L2_set and (c[0], c[2]) in L2_set and (c[1], c[2]) in L2_set]  # step 2: prune\njoined, C3                                                         # step 3: 4 joined -> 2 surviving candidates",
+    "sees": "Joining pairs with the same first item creates 4 triples (`ABC`, `ABD`, `ACD`, `BCD`). Pruning drops `ACD` and `BCD` because `('C', 'D')` is not in `L2`, leaving `C3 = [('A', 'B', 'C'), ('A', 'B', 'D')]`."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-07-n1",
+    "topic": "assoc-07",
+    "title": "Fix the missing subset check in Apriori pruning",
+    "level": "basic",
+    "question": "Before scanning baskets, Apriori prunes any candidate triple `c = (x, y, z)` unless all three of its 2-subsets `(x, y)`, `(x, z)`, and `(y, z)` are in `L2_set`. The starter code forgets one subset check and keeps an invalid candidate. Fix it and return the pruned list `C3` in join order.",
+    "ordered": true,
+    "start": "L2 = [('P', 'Q'), ('P', 'R'), ('P', 'S'), ('Q', 'R'), ('R', 'S')]\nL2_set = set(L2)\njoined = [a + (b[1],) for i, a in enumerate(L2) for b in L2[i + 1:] if a[0] == b[0]]\n[c for c in joined if (c[0], c[1]) in L2_set and (c[0], c[2]) in L2_set]",
+    "hints": [
+     "Each triple `(c[0], c[1], c[2])` has three pairs; the starter code only checks two of them.",
+     "Add `and (c[1], c[2]) in L2_set` to the list comprehension.",
+     "L2 = [('P', 'Q'), ('P', 'R'), ('P', 'S'), ('Q', 'R'), ('R', 'S')]\nL2_set = set(L2)\njoined = [a + (b[1],) for i, a in enumerate(L2) for b in L2[i + 1:] if a[0] == b[0]]\n[c for c in joined if (c[0], c[1]) in L2_set and (c[0], c[2]) in L2_set and (c[1], c[2]) in L2_set]"
+    ],
+    "solution": "L2 = [('P', 'Q'), ('P', 'R'), ('P', 'S'), ('Q', 'R'), ('R', 'S')]\nL2_set = set(L2)\njoined = [a + (b[1],) for i, a in enumerate(L2) for b in L2[i + 1:] if a[0] == b[0]]\n[c for c in joined if (c[0], c[1]) in L2_set and (c[0], c[2]) in L2_set and (c[1], c[2]) in L2_set]",
+    "why": "Joining makes `PQR`, `PQS`, and `PRS`. Checking the third pair `(c[1], c[2])` spots that `('Q', 'S')` is not in `L2`, pruning `('P', 'Q', 'S')` before any basket scan."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-07-n2",
+    "topic": "assoc-07",
+    "title": "Scan baskets to turn C3 into L3",
+    "level": "core",
+    "question": "In the scan step of Apriori, you count Support for each candidate in `C3` and keep those with `Support >= minsup`. Using `baskets` (5 rows) and `C3` below with `minsup = 0.40`, return the list `L3` of frequent triples in the same order as `C3`.",
+    "ordered": true,
+    "start": "baskets = pd.DataFrame({'P': [1, 1, 1, 0, 1], 'Q': [1, 1, 0, 0, 0], 'R': [1, 1, 1, 1, 0], 'S': [0, 1, 0, 1, 1]})\nC3 = [('P', 'Q', 'R'), ('P', 'R', 'S')]\n# write your code below",
+    "hints": [
+     "For a candidate tuple `c`, select its columns with `baskets[list(c)]` and find rows where all entries equal 1.",
+     "Take `(baskets[list(c)] == 1).all(axis=1).mean() >= 0.40` inside a list comprehension over `C3`.",
+     "baskets = pd.DataFrame({'P': [1, 1, 1, 0, 1], 'Q': [1, 1, 0, 0, 0], 'R': [1, 1, 1, 1, 0], 'S': [0, 1, 0, 1, 1]})\nC3 = [('P', 'Q', 'R'), ('P', 'R', 'S')]\n[c for c in C3 if (baskets[list(c)] == 1).all(axis=1).mean() >= 0.40]"
+    ],
+    "solution": "baskets = pd.DataFrame({'P': [1, 1, 1, 0, 1], 'Q': [1, 1, 0, 0, 0], 'R': [1, 1, 1, 1, 0], 'S': [0, 1, 0, 1, 1]})\nC3 = [('P', 'Q', 'R'), ('P', 'R', 'S')]\n[c for c in C3 if (baskets[list(c)] == 1).all(axis=1).mean() >= 0.40]",
+    "why": "`('P', 'Q', 'R')` appears in 2 of 5 baskets (`0.40 >= 0.40`) and enters `L3`, while `('P', 'R', 'S')` appears in only 1 basket (`0.20 < 0.40`) and is dropped."
+   }
+  ]
+ },
+ {
+  "chapter": "rfm",
+  "title": "RFM analysis",
+  "blocks": [
+   {
+    "kind": "example",
+    "id": "dm-code-rfm-01-exn1",
+    "topic": "rfm-01",
+    "title": "Average Monetary and Cluster Leverage on the card numbers",
+    "code": "monetary, frequency = 600, 4                              # one customer's total spend and order count\navg_monetary = monetary / frequency                       # step 1: Avg_Monetary = 600 / 4 = 150.0\npct_customers, pct_revenue = 0.10, 0.40                   # one cluster's share of buyers and revenue\nleverage = pct_revenue / pct_customers                    # step 2: Cluster Leverage = 40% / 10% = 4.0\npd.Series({'avg_monetary': avg_monetary, 'leverage': leverage})",
+    "sees": "`avg_monetary` is `150.0` per purchase, separating ticket size from order count. `leverage` is `4.0`, meaning this cluster brings 4 times its headcount share of revenue."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-rfm-01-n1",
+    "topic": "rfm-01",
+    "title": "Fix Recency in an RFM summary table",
+    "level": "basic",
+    "question": "Recency is the number of days since a customer's MOST RECENT purchase relative to a fixed analysis date (`ref_date = 2026-06-30`). The starter code computes days since the FIRST purchase by mistake. Fix it and return the RFM DataFrame indexed by `cid` (`['C1', 'C2', 'C3']`) with columns `['Recency', 'Frequency', 'Monetary']`.",
+    "ordered": true,
+    "start": "orders = pd.DataFrame({'cid': ['C1', 'C1', 'C2', 'C2', 'C2', 'C3'], 'date': pd.to_datetime(['2026-06-10', '2026-06-25', '2026-06-05', '2026-06-15', '2026-06-20', '2026-06-01']), 'amount': [100, 200, 50, 150, 100, 80]})\nref_date = pd.Timestamp('2026-06-30')\norders.groupby('cid').agg(Recency=('date', lambda s: (ref_date - s.min()).days), Frequency=('amount', 'count'), Monetary=('amount', 'sum'))",
+    "hints": [
+     "Look at how the latest purchase date is picked inside `Recency`.",
+     "Replace `s.min()` with `s.max()` so you subtract each customer's most recent order date from `ref_date`.",
+     "orders = pd.DataFrame({'cid': ['C1', 'C1', 'C2', 'C2', 'C2', 'C3'], 'date': pd.to_datetime(['2026-06-10', '2026-06-25', '2026-06-05', '2026-06-15', '2026-06-20', '2026-06-01']), 'amount': [100, 200, 50, 150, 100, 80]})\nref_date = pd.Timestamp('2026-06-30')\norders.groupby('cid').agg(Recency=('date', lambda s: (ref_date - s.max()).days), Frequency=('amount', 'count'), Monetary=('amount', 'sum'))"
+    ],
+    "solution": "orders = pd.DataFrame({'cid': ['C1', 'C1', 'C2', 'C2', 'C2', 'C3'], 'date': pd.to_datetime(['2026-06-10', '2026-06-25', '2026-06-05', '2026-06-15', '2026-06-20', '2026-06-01']), 'amount': [100, 200, 50, 150, 100, 80]})\nref_date = pd.Timestamp('2026-06-30')\norders.groupby('cid').agg(Recency=('date', lambda s: (ref_date - s.max()).days), Frequency=('amount', 'count'), Monetary=('amount', 'sum'))",
+    "why": "Using `s.max()` measures days since the last order (`C1`: 5 days, `C2`: 10 days, `C3`: 29 days). Using `s.min()` measured customer age instead of Recency."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-rfm-01-n2",
+    "topic": "rfm-01",
+    "title": "Compute Cluster Leverage for three customer groups",
+    "level": "core",
+    "question": "Cluster Leverage is `(% of total revenue) / (% of total customers)`. Using `clusters` below, return a Series of Leverage values indexed by `['VIP', 'Regular', 'Low']` in that exact order, rounded to 2 decimal places (guarding against zero customer share with `0.0`).",
+    "ordered": true,
+    "start": "clusters = pd.DataFrame({'customers': [20, 50, 30], 'revenue': [5000, 3500, 1500]}, index=['VIP', 'Regular', 'Low'])\n# write your code below",
+    "hints": [
+     "First compute each group's share of total customers and share of total revenue.",
+     "Divide `pct_rev` by `pct_cust.replace(0, np.nan)`, fill any missing values with `0.0`, and round to 2 decimals.",
+     "clusters = pd.DataFrame({'customers': [20, 50, 30], 'revenue': [5000, 3500, 1500]}, index=['VIP', 'Regular', 'Low'])\npct_cust = clusters['customers'] / clusters['customers'].sum()\npct_rev = clusters['revenue'] / clusters['revenue'].sum()\npct_rev.div(pct_cust.replace(0, np.nan)).fillna(0.0).round(2)"
+    ],
+    "solution": "clusters = pd.DataFrame({'customers': [20, 50, 30], 'revenue': [5000, 3500, 1500]}, index=['VIP', 'Regular', 'Low'])\npct_cust = clusters['customers'] / clusters['customers'].sum()\npct_rev = clusters['revenue'] / clusters['revenue'].sum()\npct_rev.div(pct_cust.replace(0, np.nan)).fillna(0.0).round(2)",
+    "why": "`VIP` holds 20% of buyers but 50% of revenue (`Leverage = 2.5`), well above 1. `Regular` (`0.7`) and `Low` (`0.5`) generate less than their headcount share."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-rfm-02-exn1",
+    "topic": "rfm-02",
+    "title": "Quintile Recency scores and RFM average on the card data",
+    "code": "recency = pd.Series({'A': 3, 'E': 7, 'C': 12, 'D': 25, 'B': 40})  # days since last purchase\nr_score = pd.qcut(recency, q=5, labels=[5, 4, 3, 2, 1]).astype(int)  # step 1: fewest days = 5, most days = 1\nc_rfm_avg = (int(r_score['C']) + 4 + 5) / 3               # step 2: C has R=3, F=4, M=5 -> (3 + 4 + 5) / 3\nr_score, round(c_rfm_avg, 2)                              # R scores and C's composite RFM average (4.0)",
+    "sees": "`A` (3 days) gets score 5, `E` gets 4, `C` gets 3, `D` gets 2, and `B` (40 days) gets 1. Customer `C`'s average RFM score is `4.0`."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-rfm-02-n1",
+    "topic": "rfm-02",
+    "title": "Fix reversed Recency quintile labels",
+    "level": "basic",
+    "question": "In RFM scoring, `5` is always best and `1` is always worst. For Recency (days since last purchase), fewer days is better, so the smallest days must get `5`. The starter code gives `5` to the oldest lapsed customer (`50` days). Fix it and return the integer Series in index order `['U1', 'U2', 'U3', 'U4', 'U5']`.",
+    "ordered": true,
+    "start": "recency = pd.Series({'U1': 15, 'U2': 2, 'U3': 50, 'U4': 9, 'U5': 28})\npd.qcut(recency, q=5, labels=[1, 2, 3, 4, 5]).astype(int)",
+    "hints": [
+     "`pd.qcut` assigns the first label to the smallest values and the last label to the largest values.",
+     "Reverse the `labels` list to `[5, 4, 3, 2, 1]` so `2` days gets `5` and `50` days gets `1`.",
+     "recency = pd.Series({'U1': 15, 'U2': 2, 'U3': 50, 'U4': 9, 'U5': 28})\npd.qcut(recency, q=5, labels=[5, 4, 3, 2, 1]).astype(int)"
+    ],
+    "solution": "recency = pd.Series({'U1': 15, 'U2': 2, 'U3': 50, 'U4': 9, 'U5': 28})\npd.qcut(recency, q=5, labels=[5, 4, 3, 2, 1]).astype(int)",
+    "why": "Reversing the labels gives `U2` (2 days) score `5` and `U3` (50 days) score `1`. Unlike Frequency and Monetary, lower raw Recency is better."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-rfm-02-n2",
+    "topic": "rfm-02",
+    "title": "Score R, F, M quintiles and compute RFM average",
+    "level": "core",
+    "question": "Score each column of `rfm` below into 5 quintiles (`1` to `5`, where `5` is best: lowest `Recency`, highest `Frequency`, highest `Monetary`), then compute `RFM_Avg = (R + F + M) / 3`. Return a Series indexed by `['U1', 'U2', 'U3', 'U4', 'U5']` in that exact order, rounded to 2 decimal places.",
+    "ordered": true,
+    "start": "rfm = pd.DataFrame({'Recency': [4, 20, 11, 45, 30], 'Frequency': [12, 3, 8, 1, 5], 'Monetary': [500, 900, 350, 80, 200]}, index=['U1', 'U2', 'U3', 'U4', 'U5'])\n# write your code below",
+    "hints": [
+     "Use `pd.qcut(..., q=5, labels=[5, 4, 3, 2, 1]).astype(int)` for `Recency`, and `labels=[1, 2, 3, 4, 5]` for `Frequency` and `Monetary`.",
+     "Add the three integer score Series together, divide by `3`, and call `.round(2)`.",
+     "rfm = pd.DataFrame({'Recency': [4, 20, 11, 45, 30], 'Frequency': [12, 3, 8, 1, 5], 'Monetary': [500, 900, 350, 80, 200]}, index=['U1', 'U2', 'U3', 'U4', 'U5'])\nr = pd.qcut(rfm['Recency'], q=5, labels=[5, 4, 3, 2, 1]).astype(int)\nf = pd.qcut(rfm['Frequency'], q=5, labels=[1, 2, 3, 4, 5]).astype(int)\nm = pd.qcut(rfm['Monetary'], q=5, labels=[1, 2, 3, 4, 5]).astype(int)\n((r + f + m) / 3).round(2)"
+    ],
+    "solution": "rfm = pd.DataFrame({'Recency': [4, 20, 11, 45, 30], 'Frequency': [12, 3, 8, 1, 5], 'Monetary': [500, 900, 350, 80, 200]}, index=['U1', 'U2', 'U3', 'U4', 'U5'])\nr = pd.qcut(rfm['Recency'], q=5, labels=[5, 4, 3, 2, 1]).astype(int)\nf = pd.qcut(rfm['Frequency'], q=5, labels=[1, 2, 3, 4, 5]).astype(int)\nm = pd.qcut(rfm['Monetary'], q=5, labels=[1, 2, 3, 4, 5]).astype(int)\n((r + f + m) / 3).round(2)",
+    "why": "`U1` scores `(5, 5, 4)` for `4.67`, `U2` scores `(3, 2, 5)` for `3.33`, `U3` scores `(4, 4, 3)` for `3.67`, `U4` scores `(1, 1, 1)` for `1.0`, and `U5` scores `(2, 3, 2)` for `2.33`."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-rfm-03-exn1",
+    "topic": "rfm-03",
+    "title": "Retention, churn, and net change on the card table",
+    "code": "start_a, stay_a, a_to_b, churn_a = 100, 80, 10, 10        # Cluster A starts with 100 customers\nb_to_a, new_a, churn_b = 20, 15, 10                       # moves into A, new acquisitions, and B churn\nret_a, churn_rate_a = stay_a / start_a, churn_a / start_a # step 1: retention 0.80, churn 0.10\nnet_a = (b_to_a + new_a) - (a_to_b + churn_a)             # step 2: entrances - exits = +15\npd.Series({'ret_a': ret_a, 'churn_a': churn_rate_a, 'net_a': net_a, 'net_total': new_a - (churn_a + churn_b)})",
+    "sees": "Cluster A keeps `0.80` (80%), loses `0.10` (10%) to churn, and grows by `+15` customers (to 115). Across both clusters, total customers drop by `-5` because total churn (20) beats new acquisitions (15)."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-rfm-03-n1",
+    "topic": "rfm-03",
+    "title": "Which action fits this RFM customer?",
+    "level": "basic",
+    "question": "A customer has Recency score `R = 2` (has not bought for a long time) and Frequency score `F = 5` (used to buy very often). On the 10-cluster RFM grid, which segment and retention action fit this customer?",
+    "ordered": false,
+    "choice": [
+     {
+      "text": "Can't lose them: reach out directly to learn what went wrong and win them back",
+      "right": true,
+      "why": "`R = 1-2` with `F = 5` is the `Can't lose them` segment: former heavy buyers who stopped returning and merit direct win-back outreach."
+     },
+     {
+      "text": "Hibernating: send one last low-cost discount and stop spending if they stay quiet",
+      "right": false,
+      "why": "`Hibernating` is `R = 1-2` with low frequency (`F = 1-2`). This customer has `F = 5`, so they were a frequent buyer worth winning back."
+     },
+     {
+      "text": "Champions: reward them with a loyalty card and early access to new items",
+      "right": false,
+      "why": "`Champions` are recent frequent buyers (`R = 5, F = 4-5`). Here `R = 2` means the customer has lapsed."
+     },
+     {
+      "text": "New Customers: send a welcome guide and onboarding tips",
+      "right": false,
+      "why": "`New Customers` are `R = 5, F = 1` (bought once very recently), the opposite of `R = 2, F = 5`."
+     }
+    ],
+    "hints": [
+     "Read the two scores together: `R = 2` means lapsed, while `F = 5` means top purchase frequency.",
+     "A lapsed customer with `F = 5` is not `Hibernating`; find the top-left cell of the (R, F) grid.",
+     "Can't lose them: reach out directly to learn what went wrong and win them back"
+    ],
+    "solution": "",
+    "why": "Pairing `R` and `F` separates a lapsed occasional buyer (`Hibernating`, low priority) from a lapsed frequent buyer (`Can't lose them`, high priority win-back)."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-rfm-03-n2",
+    "topic": "rfm-03",
+    "title": "Compute retention and churn from a transition table",
+    "level": "core",
+    "question": "Each row of `trans` shows where last quarter's customers ended up (diagonal entries are stayers; `Churn` is lost customers). For the `Loyal` segment, compute `retention = stayers / row_total` and `churn = Churn / row_total`. Return a Series indexed by `['retention', 'churn']` in that exact order, rounded to 2 decimal places (guarding against zero `row_total` with `0.0`).",
+    "ordered": true,
+    "start": "trans = pd.DataFrame({'Loyal': [36, 5], 'At_risk': [8, 20], 'Churn': [6, 15]}, index=['Loyal', 'At_risk'])\n# write your code below",
+    "hints": [
+     "Sum the `'Loyal'` row with `trans.loc['Loyal'].sum()` to get `row_total`.",
+     "Divide `trans.loc['Loyal', 'Loyal']` and `trans.loc['Loyal', 'Churn']` by `row_total` (checking `row_total > 0`), then round to 2 decimals.",
+     "trans = pd.DataFrame({'Loyal': [36, 5], 'At_risk': [8, 20], 'Churn': [6, 15]}, index=['Loyal', 'At_risk'])\nrow_total = trans.loc['Loyal'].sum()\nret = trans.loc['Loyal', 'Loyal'] / row_total if row_total > 0 else 0.0\nchurn = trans.loc['Loyal', 'Churn'] / row_total if row_total > 0 else 0.0\npd.Series({'retention': ret, 'churn': churn}).round(2)"
+    ],
+    "solution": "trans = pd.DataFrame({'Loyal': [36, 5], 'At_risk': [8, 20], 'Churn': [6, 15]}, index=['Loyal', 'At_risk'])\nrow_total = trans.loc['Loyal'].sum()\nret = trans.loc['Loyal', 'Loyal'] / row_total if row_total > 0 else 0.0\nchurn = trans.loc['Loyal', 'Churn'] / row_total if row_total > 0 else 0.0\npd.Series({'retention': ret, 'churn': churn}).round(2)",
+    "why": "Out of `50` starting `Loyal` customers, `36` stayed (`retention = 0.72`), `6` churned (`churn = 0.12`), and the remaining `8` (`0.16`) migrated to `At_risk`."
+   }
+  ]
+ },
+ {
+  "chapter": "clust",
+  "title": "Clustering",
+  "blocks": [
+   {
+    "kind": "example",
+    "id": "dm-code-clust-04-exn1",
+    "topic": "clust-04",
+    "title": "Euclidean and Manhattan distance on the card points",
+    "code": "p, q = np.array([1, 2]), np.array([4, 6])                 # points P and Q from the card\neuclid = np.sqrt(np.sum((q - p) ** 2))                    # step 1: Euclidean = sqrt((4-1)^2 + (6-2)^2) = 5\nmanhattan = np.sum(np.abs(q - p))                         # step 2: Manhattan = |4-1| + |6-2| = 7\npd.Series({'euclidean': float(euclid), 'manhattan': float(manhattan)})",
+    "sees": "`euclidean` is `5.0` (straight-line distance) and `manhattan` is `7.0` (walking along the axes), so Manhattan is never shorter than Euclidean."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-clust-04-n1",
+    "topic": "clust-04",
+    "title": "Fix the Euclidean distance formula",
+    "level": "basic",
+    "question": "Euclidean distance between `p` and `q` is `sqrt(sum((q - p)^2))`. The starter code forgets one step and returns the squared distance instead. Fix it to return the Euclidean distance as a float rounded to 2 decimal places.",
+    "ordered": false,
+    "start": "p, q = np.array([2, 1]), np.array([7, 13])\nround(float(np.sum((q - p) ** 2)), 2)",
+    "hints": [
+     "Compare the starter code with the formula `sqrt(sum((q - p)^2))`.",
+     "Wrap `np.sum((q - p) ** 2)` inside `np.sqrt(...)`.",
+     "p, q = np.array([2, 1]), np.array([7, 13])\nround(float(np.sqrt(np.sum((q - p) ** 2))), 2)"
+    ],
+    "solution": "p, q = np.array([2, 1]), np.array([7, 13])\nround(float(np.sqrt(np.sum((q - p) ** 2))), 2)",
+    "why": "The coordinate gaps are `5` and `12`. Their squared sum is `25 + 144 = 169`, and taking the square root gives the Euclidean distance `13.0`."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-clust-04-n2",
+    "topic": "clust-04",
+    "title": "Compute Weighted Euclidean and Manhattan distance",
+    "level": "core",
+    "question": "Weighted Euclidean distance is `sqrt(sum(w * (q - p)^2))` and Manhattan distance is `sum(|q - p|)`. Using `p`, `q`, and feature weights `w` below, return a Series indexed by `['weighted_euclid', 'manhattan']` in that exact order, rounded to 2 decimal places.",
+    "ordered": true,
+    "start": "p, q, w = np.array([1, 2]), np.array([9, 5]), np.array([1, 4])\n# write your code below",
+    "hints": [
+     "Multiply `(q - p) ** 2` by `w` before summing and taking `np.sqrt(...)`.",
+     "Compute Manhattan with `np.sum(np.abs(q - p))` and put both floats into `pd.Series(...).round(2)`.",
+     "p, q, w = np.array([1, 2]), np.array([9, 5]), np.array([1, 4])\nweighted = np.sqrt(np.sum(w * (q - p) ** 2))\nmanhattan = np.sum(np.abs(q - p))\npd.Series({'weighted_euclid': float(weighted), 'manhattan': float(manhattan)}).round(2)"
+    ],
+    "solution": "p, q, w = np.array([1, 2]), np.array([9, 5]), np.array([1, 4])\nweighted = np.sqrt(np.sum(w * (q - p) ** 2))\nmanhattan = np.sum(np.abs(q - p))\npd.Series({'weighted_euclid': float(weighted), 'manhattan': float(manhattan)}).round(2)",
+    "why": "The gaps are `8` and `3`. Weighted Euclidean gives `sqrt(1 * 64 + 4 * 9) = sqrt(100) = 10.0`, while unweighted Manhattan gives `8 + 3 = 11.0`."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-kmeans-01-exn1",
+    "topic": "kmeans-01",
+    "title": "K-Means on the four points of the card",
+    "code": "from sklearn.cluster import KMeans                        # k-means from scikit-learn\nX = np.array([[0, 0], [0, 2], [4, 0], [4, 2]])            # points A, B, C, D from the card\ninit = np.array([[0, 0], [4, 0]])                         # starting centres m1=(0,0) and m2=(4,0)\nkm = KMeans(n_clusters=2, init=init, n_init=1, random_state=0).fit(X)  # steps 1-2: assign and move centres\n{'labels': km.labels_.tolist(), 'centres': km.cluster_centers_.tolist(), 'sse': round(float(km.inertia_), 2)}  # steps 1-3",
+    "sees": "`labels` is `[0, 0, 1, 1]` (A and B in cluster 0, C and D in cluster 1), `centres` moves to `[[0.0, 1.0], [4.0, 1.0]]`, and `sse` (`km.inertia_`, the sum of squared distances to the centres) is `4.0`."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-kmeans-01-n1",
+    "topic": "kmeans-01",
+    "title": "Fix the starting centres on the four card points",
+    "level": "basic",
+    "question": "Run K-Means with `k = 2` on the four points `A=(0,0)`, `B=(0,2)`, `C=(4,0)`, `D=(4,2)` starting from the card centres `(0, 0)` and `(4, 0)`. The starter code places the second centre at `(0, 2)` by mistake, trapping K-Means in a worse split (`SSE = 16`). Fix `init` and return the SSE (`km.inertia_`) as a float rounded to 2 decimal places.",
+    "ordered": false,
+    "start": "from sklearn.cluster import KMeans\nX = np.array([[0, 0], [0, 2], [4, 0], [4, 2]])\nkm = KMeans(n_clusters=2, init=np.array([[0, 0], [0, 2]]), n_init=1, random_state=0).fit(X)\nround(float(km.inertia_), 2)",
+    "hints": [
+     "Check the two starting centres passed to `init`.",
+     "Replace `[0, 2]` with `[4, 0]` so `init` matches `[[0, 0], [4, 0]]`.",
+     "from sklearn.cluster import KMeans\nX = np.array([[0, 0], [0, 2], [4, 0], [4, 2]])\nkm = KMeans(n_clusters=2, init=np.array([[0, 0], [4, 0]]), n_init=1, random_state=0).fit(X)\nround(float(km.inertia_), 2)"
+    ],
+    "solution": "from sklearn.cluster import KMeans\nX = np.array([[0, 0], [0, 2], [4, 0], [4, 2]])\nkm = KMeans(n_clusters=2, init=np.array([[0, 0], [4, 0]]), n_init=1, random_state=0).fit(X)\nround(float(km.inertia_), 2)",
+    "why": "Starting at `(0, 0)` and `(4, 0)` groups `{A, B}` and `{C, D}` around centres `(0, 1)` and `(4, 1)` with `SSE = 4.0`. Starting at `(0, 0)` and `(0, 2)` gets stuck on horizontal pairs `{A, C}` and `{B, D}` with `SSE = 16.0`."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-eval-02-exn1",
+    "topic": "eval-02",
+    "title": "SSE and step drops on the card numbers",
+    "code": "ks = [1, 2, 3, 4]                                         # candidate cluster counts k\nsse = pd.Series([120, 40, 35, 32], index=ks)              # SSE from the card (always falls as k grows)\ndrop = -sse.diff()                                        # step-by-step SSE drop: 80 at k=2, then 5 and 3\npd.DataFrame({'sse': sse, 'drop': drop})                  # elbow is at k = 2 where the steep drop ends",
+    "sees": "SSE drops sharply by `80` from `k = 1` to `k = 2`, then only by `5` and `3`. The elbow is at `k = 2`, even though `k = 4` has the smallest raw SSE."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-eval-02-n1",
+    "topic": "eval-02",
+    "title": "Fix the SSE loop across k = 1 to 4",
+    "level": "basic",
+    "question": "To build an Elbow table on the four points `A=(0,0)`, `B=(0,2)`, `C=(4,0)`, `D=(4,2)`, you fit K-Means for each `k` in `[1, 2, 3, 4]` and record `inertia_` (SSE). The starter code leaves `n_clusters=2` fixed inside the loop. Fix it and return a Series indexed by `[1, 2, 3, 4]` with the SSE rounded to 1 decimal place.",
+    "ordered": true,
+    "start": "from sklearn.cluster import KMeans\nX = np.array([[0, 0], [0, 2], [4, 0], [4, 2]])\nks = [1, 2, 3, 4]\npd.Series([KMeans(n_clusters=2, n_init=10, random_state=0).fit(X).inertia_ for k in ks], index=ks).round(1)",
+    "hints": [
+     "Look at the `n_clusters` argument inside the list comprehension.",
+     "Replace `n_clusters=2` with `n_clusters=k` so each step fits a different `k`.",
+     "from sklearn.cluster import KMeans\nX = np.array([[0, 0], [0, 2], [4, 0], [4, 2]])\nks = [1, 2, 3, 4]\npd.Series([KMeans(n_clusters=k, n_init=10, random_state=0).fit(X).inertia_ for k in ks], index=ks).round(1)"
+    ],
+    "solution": "from sklearn.cluster import KMeans\nX = np.array([[0, 0], [0, 2], [4, 0], [4, 2]])\nks = [1, 2, 3, 4]\npd.Series([KMeans(n_clusters=k, n_init=10, random_state=0).fit(X).inertia_ for k in ks], index=ks).round(1)",
+    "why": "SSE falls strictly with `k`: `20.0` at `k = 1`, `4.0` at `k = 2`, `2.0` at `k = 3`, and `0.0` at `k = 4`. The sharp drop (`16.0`) ends at `k = 2`."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-eval-02-n2",
+    "topic": "eval-02",
+    "title": "Pick k from an Elbow SSE series",
+    "level": "core",
+    "question": "You run K-Means on 6 data points for `k = 1` through `6` and get SSE values `[180, 95, 18, 11, 5, 0]`. Which `k` should you pick with the Elbow method, and why?",
+    "ordered": false,
+    "choice": [
+     {
+      "text": "k = 3, because the steep drops (85 and 77) end there and later drops are small",
+      "right": true,
+      "why": "SSE drops by `85` then `77` up to `k = 3`, and only by `7`, `6`, and `5` after that, marking a clear elbow at `k = 3`."
+     },
+     {
+      "text": "k = 6, because it reaches the lowest possible SSE of 0",
+      "right": false,
+      "why": "Putting every point in its own cluster always gives `SSE = 0`, which memorizes the data instead of finding groups."
+     },
+     {
+      "text": "k = 1, because it has the highest SSE and keeps all points in one cluster",
+      "right": false,
+      "why": "High SSE means poor within-cluster cohesion; `k = 1` does not separate the data into clusters at all."
+     },
+     {
+      "text": "k = 2, because you always stop right after the very first SSE drop",
+      "right": false,
+      "why": "Moving from `k = 2` to `k = 3` still cuts SSE by `77`, so the curve has not flattened yet at `k = 2`."
+     }
+    ],
+    "hints": [
+     "Compute the SSE drop at each step: `85`, `77`, `7`, `6`, `5`.",
+     "Look for the `k` where the large drops stop, and never pick `k = n` just because `SSE = 0`.",
+     "k = 3, because the steep drops (85 and 77) end there and later drops are small"
+    ],
+    "solution": "",
+    "why": "Because SSE always falls toward 0 as `k` approaches `n`, the Elbow method looks for the `k` where extra clusters stop giving a large drop in SSE."
+   }
+  ]
+ }
+]
