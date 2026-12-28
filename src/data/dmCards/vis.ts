@@ -110,7 +110,7 @@ export const CARDS: DmCard[] = [
     example: [
       "Grades follow a Normal distribution with mean μ = 15 and std σ = 1: Z = (18 - 15) / 1 = 3, so 18 = μ + 3σ and only ~0.15% (< 1%) score above 18.",
       "IQR on sorted [2, 4, 6, 8, 10, 12, 30]: median = 8; lower-half median Q1 = 4, upper-half median Q3 = 12, so IQR = 12 - 4 = 8.",
-      "Fences: lower = 4 - 1.5 × 8 = -8, upper = 12 + 1.5 × 8 = 24. Since 30 > 24, 30 is an outlier (linear-interpolation software gives Q1 = 5, Q3 = 11, fences [-4, 20]; 30 is still an outlier).",
+      "Fences: lower = 4 - 1.5 × 8 = -8, upper = 12 + 1.5 × 8 = 24. Since 30 > 24, 30 is an outlier (linear-interpolation software gives Q1 = 5, Q3 = 11, IQR = 6, fences [-4, 20]; 30 is still an outlier).",
     ],
     trap: "Claiming zero values can exceed μ + 3σ in a Normal curve (~0.15% lie above +3σ), or using Z-scores when big outliers already inflate μ and σ.",
     remember: ["Use IQR for skewed or contaminated data; use 3-Sigma only when approximately normal."],

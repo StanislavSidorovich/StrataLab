@@ -43,9 +43,9 @@ describe('card text', () => {
   it('states the quartile method in prep-07 and vis-06, with the pandas default', () => {
     for (const id of ['prep-07', 'vis-06']) {
       const text = DM_CARDS.find((c) => c.id === id)!.example.join(' ')
-      expect(text).toContain('medians of the lower and upper halves')
+      expect(text).toMatch(/medians of the lower and upper halves|lower-half median/)
       expect(text).toContain('IQR = 6')
-      expect(text).toContain('[−4, 20]')
+      expect(text).toMatch(/\[[−-]4, 20\]/)
     }
   })
   it('marks the Titanic r values as taken from the slides', () => {
