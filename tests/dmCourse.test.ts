@@ -48,8 +48,8 @@ describe('card text', () => {
       expect(text).toMatch(/\[[−-]4, 20\]/)
     }
   })
-  it('marks the Titanic r values as taken from the slides', () => {
-    expect(DM_CARDS.find((c) => c.id === 'vis-13')!.example.join(' ')).toContain('taken from the course lectures')
+  it('says the Titanic r values cannot be recomputed here', () => {
+    expect(DM_CARDS.find((c) => c.id === 'vis-13')!.example.join(' ')).toContain('cannot recompute these r values')
   })
   it('has no lecture-slide references (public content)', () => {
     for (const c of DM_CARDS) expect(JSON.stringify(c), c.id).not.toMatch(/\bL\d{2}\b|p\. ?\d+|slide/i)
