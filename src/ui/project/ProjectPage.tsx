@@ -666,10 +666,13 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   )
 }
 
+// the code card is about 550-900 px high: on a taller window it would never fill half of the page
+const FULL_HD_PAGE = 900
+
 /** "Focus on step 5" (under "Aa"): while the code is what the screen is about, the page around it is a shade darker. A wide
  *  window only: a phone has no margins. */
 function useFocusOnCode(grid: React.RefObject<HTMLElement | null>) {
-  const on = useStageLook((s) => s.focus)
+  const on = useStageLook((s) => s.shade)
   useEffect(() => {
     const page = grid.current?.closest<HTMLElement>('.tp-root')
     if (!page || !on) return
@@ -679,7 +682,7 @@ function useFocusOnCode(grid: React.RefObject<HTMLElement | null>) {
       let part = 0
       if (card && wide()) {
         const [c, p] = [card.getBoundingClientRect(), page.getBoundingClientRect()]
-        part = Math.max(0, Math.min(c.bottom, p.bottom) - Math.max(c.top, p.top)) / p.height
+        part = Math.max(0, Math.min(c.bottom, p.bottom) - Math.max(c.top, p.top)) / Math.min(p.height, FULL_HD_PAGE)
       }
       was = focusOnCode(was, part)
       page.toggleAttribute('data-focus5', was)
@@ -687,7 +690,11 @@ function useFocusOnCode(grid: React.RefObject<HTMLElement | null>) {
     look()
     page.addEventListener('scroll', look, { passive: true })
     window.addEventListener('resize', look)
+    // a fold, another level or the words of a Check move the code without a scroll
+    const grown = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(look)
+    if (grid.current) grown?.observe(grid.current)
     return () => {
+      grown?.disconnect()
       page.removeEventListener('scroll', look)
       window.removeEventListener('resize', look)
       page.removeAttribute('data-focus5')
@@ -720,10 +727,14 @@ function Quiz({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   const patch = useProject((s) => s.patch)
   const quiz = lesson.quiz
   if (!quiz?.length) return null
+  const answered = quiz.filter((_, i) => (kept?.[i] ?? -1) >= 0).length
   return (
     <section className="mk-card" data-testid="project-quiz" data-stage={4}>
-      <h3 className="mk-h3">Quick questions</h3>
-      <Questions name={step.id} quiz={quiz} picked={kept} onPick={(q) => patch(step.id, { quiz: q })} />
+      {/* folded: with the theory and the questions both open the stage is two screens high */}
+      <details className="tp-quizfold">
+        <summary><h3 className="mk-h3">Quick questions</h3> <span className="mk-muted">{quiz.length}, {answered ? `${answered} answered` : 'open to answer'}</span></summary>
+        <Questions name={step.id} quiz={quiz} picked={kept} onPick={(q) => patch(step.id, { quiz: q })} />
+      </details>
     </section>
   )
 }
@@ -775,7 +786,8 @@ function Tables({ step, shown, wide, rows }: { step: ProjectStep; /** the rows a
       </details>
     </>
   )
-  if (!rows) return <>{list}{wide && <TableLinks names={step.tables} />}{more}</>
+  // without rows of the day the diagram of links stands beside the descriptions, where the window has room
+  if (!rows) return <>{wide ? <div className="tp-placelinks">{list}<TableLinks names={step.tables} /></div> : list}{more}</>
   // one box whatever the width: the list of tables stays where it is, and the columns are only a matter of CSS
   return (
     <div className="tp-place2box">
@@ -971,10 +983,14 @@ function Guess({ step, lesson, day }: { step: ProjectStep; lesson: StepLesson; d
   const refs = timelineRefs(g.rows)
   const view = useView(step)
   const timed = !!day && refs.length > 0
+  // folded under the cases, which fill the screen; a guess already made is shown with its step
+  const [openAtStart] = useState(!!answered)
   return (
     <section className="mk-card" data-testid="project-guess" data-stage={3} data-rows={(timed ? view === 'table' : commandOf(g.statement)) ? '' : undefined} data-strips={timed && view === 'timeline' ? '' : undefined}
       onPointerEnter={() => useDataPanel.getState().look(timelineRefs(g.rows))} onFocus={() => useDataPanel.getState().look(timelineRefs(g.rows))}>
-      <div className="tp-guess-head"><h3 className="mk-h3">Guess first</h3>{timed && <ViewSwitch step={step} />}</div>
+      <details className="tp-quizfold" open={openAtStart || undefined}>
+      <summary><h3 className="mk-h3">Guess first</h3> <span className="mk-muted">{answered ? `${right} of ${g.rows.length} right` : 'predict what one command does, then see the rows'}</span></summary>
+      {timed && <div className="tp-guess-head"><ViewSwitch step={step} /></div>}
       <div className="tp-guessbox">
         <div className="tp-guesscols">
           <div className="tp-guess-ask">
@@ -1006,6 +1022,7 @@ function Guess({ step, lesson, day }: { step: ProjectStep; lesson: StepLesson; d
           </div>
         </div>
       </div>
+      </details>
     </section>
   )
 }

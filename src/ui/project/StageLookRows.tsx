@@ -3,7 +3,7 @@ import { STAGE_COLORS, STAGE_STRENGTHS } from '../../core/stageLook'
 import { useStageLook } from './stageLookStore'
 
 export function StageLookRows() {
-  const { color, strength, focus, set } = useStageLook()
+  const { color, strength, shade, set } = useStageLook()
   const group = { border: '1px solid var(--line)' }
   return (
     <div data-testid="stage-look">
@@ -23,7 +23,7 @@ export function StageLookRows() {
         ))}
       </div>
       <label className="mt-2 flex items-center gap-2">
-        <input type="checkbox" checked={focus} onChange={(e) => set({ focus: e.target.checked })} data-testid="focus-step5" /> Focus on step 5
+        <input type="checkbox" checked={shade} onChange={(e) => set({ shade: e.target.checked })} data-testid="focus-step5" /> Focus on step 5
       </label>
     </div>
   )

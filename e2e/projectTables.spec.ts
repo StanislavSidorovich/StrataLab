@@ -51,6 +51,7 @@ for (const [width, height, scheme] of [[1920, 950, 'light'], [375, 800, 'dark']]
     await open(page, project())
     const place = page.locator('.tp-place')
     const guess = page.getByTestId('project-guess')
+    await guess.locator('.tp-quizfold > summary').click()
     // a phone reads the rows at the first press
     if (width < 768) await page.getByTestId('timeline-show').first().click()
     await expect(place.getByTestId('day-table').locator('tbody tr')).toHaveCount(21)
@@ -72,6 +73,7 @@ for (const [width, height, scheme] of [[1920, 950, 'light'], [375, 800, 'dark']]
     await page.reload()
     await page.getByTestId('project-steps').getByRole('link').first().click()
     await expect(guess.getByTestId('view-timeline')).toHaveAttribute('aria-pressed', 'true')
+    await guess.locator('.tp-quizfold > summary').click() // not answered, so folded again after the reload
     await guess.getByTestId('view-table').click()
 
     await page.locator('[data-testid^="data-"]:visible').first().click()
