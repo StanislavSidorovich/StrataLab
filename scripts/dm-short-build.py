@@ -51,8 +51,14 @@ def dl(items, cls=''):
 
 
 # ---------- one chapter: the same tabs in every one (four ideas, one per figure, mix-ups, a task, the rest)
-def page(cid, title, minutes, ideas, figures, mix, question, answer, also, links):
-    ideas_html = '<ol class="ideas">' + ''.join(f'<li>{i}</li>' for i in ideas[0]) + '</ol>'
+# An idea is a text, or (text, figure mark) to stand the figure beside it. `mix_intro`: a line (and a scheme) above the
+# mix-ups table. `reminder`: what to remember, beside the task. A chapter without them looks as before.
+def page(cid, title, minutes, ideas, figures, mix, question, answer, also, links, mix_intro=None, reminder=None):
+    if any(isinstance(i, tuple) for i in ideas[0]):
+        items = [i if isinstance(i, tuple) else (i, '') for i in ideas[0]]
+        ideas_html = '<ol class="ideas ideas-fig">' + ''.join(f'<li><div class="th-idea"><div>{t}</div>{f}</div></li>' for t, f in items) + '</ol>'
+    else:
+        ideas_html = '<ol class="ideas">' + ''.join(f'<li>{i}</li>' for i in ideas[0]) + '</ol>'
     CHAPTERS[cid] = {
         'id': cid, 'title': title, 'minutes': minutes,
         'ideas': split(ideas_html, ideas[1]) if ideas[1] else ideas_html,
@@ -62,6 +68,44 @@ def page(cid, title, minutes, ideas, figures, mix, question, answer, also, links
         'also': [{'term': t, 'text': d} for t, d in also],
         'links': [{'topic': t, 'name': n} for t, n in links],
     }
+    if mix_intro: CHAPTERS[cid]['mixIntro'] = mix_intro
+    if reminder: CHAPTERS[cid]['reminder'] = reminder
+
+
+def parts(lead, items):
+    """A task or an answer in several parts: the question on its own line, then a), b), c) each on its own."""
+    return (f'<p>{lead}</p>' if lead else '') + '<ol class="th-parts">' + ''.join(f'<li>{i}</li>' for i in items) + '</ol>'
+
+
+def phases(items):
+    """A strip of the steps of a process: (name, note, pair) where pair is '', 'a' or 'b' (the two that are compared)."""
+    lis = []
+    for i, (n, t, p) in enumerate(items):
+        cls = f' class="pair-{p}"' if p else ''
+        lis.append(f'<li{cls}><b>{i + 1}. {n}</b><span>{t}</span></li>')
+    return '<ol class="th-strip">' + ''.join(lis) + '</ol>'
+
+
+def skew(x0, y0, w, h, right=True):
+    """A skewed curve (lognormal) on a baseline, and where its mode, median and mean stand."""
+    s, top = .8, 3.6
+    pdf = lambda x: math.exp(-math.log(x)**2/(2*s*s))/x if x > 0 else 0
+    mode, median, mean = math.exp(-s*s), 1.0, math.exp(s*s/2)
+    assert mode < median < mean
+    px = lambda x: x0 + (x if right else top - x)*w/top
+    peak = pdf(mode)
+    py = lambda x: y0 - pdf(x)/peak*h
+    pts = ' '.join(f'{px(k*top/90):.1f},{py(k*top/90):.1f}' for k in range(91))
+    o = [line(x0, y0, x0 + w, y0, 'axis'), f'<polyline points="{pts}" class="curve"/>']
+    at = {'mode': mode, 'median': median, 'mean': mean}
+    o += [line(px(v), y0, px(v), py(v), {'mode': 'm-mode', 'median': 'm-median', 'mean': 'm-mean'}[k]) for k, v in at.items()]
+    return o, {k: px(v) for k, v in at.items()}
+
+
+def node(x, y, w, h, *rows):
+    """A box with one or two centred lines."""
+    ys = [y + h/2 + 5] if len(rows) == 1 else [y + h/2 - 3, y + h/2 + 13]
+    return rect(x, y, w, h, 'node') + ''.join(T(x + w/2, yy, r, 't b' if k == 0 else 't') for k, (r, yy) in enumerate(zip(rows, ys)))
 
 
 # ====================================================================== Clustering
@@ -535,20 +579,55 @@ def intro():
              ('5. Evaluation', '<b>Evaluate results</b> against the business goal; review the process (quality check); decide the next steps.'),
              ('6. Deployment', 'Plan deployment; plan monitoring and maintenance; final report; review the project.')]
 
-    page('intro', 'Introduction and CRISP-DM', 5,
-         (["<b>Data mining finds patterns in large data to help decisions.</b> It uses the methods of machine learning (ML), where the computer learns from data instead of following written rules.",
-           "<b>Traditional programming and ML swap places.</b> Traditional: you give a program and data, you get output. ML: you give data and the answers (when they exist), you get a program that then works on new data.",
-           "<b>Learning differs by what you are given.</b> <i>Unsupervised</i>: no target, find structure (this course, Data Mining I). <i>Supervised</i>: known target (Data Mining II). <i>Reinforcement</i>: actions get rewards, learn a <i>policy</i> (which action in which state).",
-           "<b>CRISP-DM is the main project method.</b> Cross-Industry Standard Process for Data Mining, 1996, six phases, not owned by a company, neutral to industry and tool."], ''),
+    # one small figure beside each of the four ideas
+    o = [node(4, 6, 112, 46, 'Large data', 'sales receipts'), node(144, 6, 112, 46, 'Pattern', 'bread → butter'),
+         node(284, 6, 112, 46, 'Decision', 'shelve together'), arrow(116, 29, 144, 29), arrow(256, 29, 284, 29)]
+    i1 = svg('intro-idea-mining', 60, 'Data mining: from large data (sales receipts) to a pattern (bread buyers take butter) to a decision (shelve them together)', ''.join(o))
+    o = []
+    for y, name, a, b, out in ((4, 'Traditional', 'Program', 'Data', 'Output'), (60, 'ML', 'Data', 'Answers', 'Program')):
+        o += [T(4, y + 28, name, 't b', 'start'), node(88, y + 2, 74, 40, a), T(172, y + 28, '+', 't b'), node(182, y + 2, 74, 40, b),
+              arrow(258, y + 22, 318, y + 22), T(286, y + 15, 'gives', 't'), rect(320, y + 2, 76, 40, 'whole' if out == 'Program' else 'node'), T(358, y + 27, out, 't b')]
+    i2 = svg('intro-idea-swap', 106, 'Traditional programming: program and data give output. Machine learning: data and answers give a program', ''.join(o))
+    o = []
+    dots = ((-34, 0), (-22, 18), (-40, 24), (18, 6), (34, 20), (30, -4))
+    o += [circ(68 + x, 24 + y, 'u', 4.5) for x, y in dots]
+    o += [f'<ellipse cx="36" cy="38" rx="22" ry="22" class="set"/>', f'<ellipse cx="95" cy="31" rx="22" ry="23" class="set"/>']
+    o += [circ(188 + x, 24 + y, 'ga', 4.5) if x < 0 else sq(188 + x, 24 + y, 'gb', 4) for x, y in dots]
+    o.append(line(184, 8, 184, 56, 'cut'))
+    # the loop: the agent acts on the world (right), the world gives a reward back (left)
+    o += [node(292, 2, 60, 22, 'agent'), node(292, 46, 60, 22, 'world'),
+          '<path d="M352 13Q376 13 376 35Q376 57 360 57" class="edge"/>', head(352, 57, math.pi), '<path d="M292 57Q268 57 268 35Q268 13 284 13" class="edge"/>', head(292, 13, 0),
+          T(372, 40, 'act', 't', 'end'), T(272, 40, 'reward', 't', 'start')]
+    for x, a, b in ((68, 'Unsupervised', 'no answers: groups'), (190, 'Supervised', 'answers known'), (322, 'Reinforcement', 'learns from rewards')):
+        o.append(T(x, 84, a, 't b') + T(x, 100, b, 't'))
+    i3 = svg('intro-idea-learning', 106, 'Unsupervised: points without answers, groups are found. Supervised: points with known answers are split. Reinforcement: an agent acts and gets rewards', ''.join(o))
+    o = []
+    short = (('Business', 'Understanding'), ('Data', 'Understanding'), ('Data', 'Preparation'), ('Modelling',), ('Evaluation',), ('Deployment',))
+    spots = ((4, 4), (140, 4), (276, 4), (276, 62), (140, 62), (4, 62))
+    for k, ((x, y), rows) in enumerate(zip(spots, short)):
+        o.append(node(x, y, 120, 42, f'{k + 1}. {rows[0]}', *rows[1:]))
+    o += [arrow(124, 25, 140, 25), arrow(260, 25, 276, 25), arrow(336, 46, 336, 62), arrow(276, 83, 260, 83), arrow(140, 83, 124, 83)]
+    i4 = svg('intro-idea-phases', 108, 'The six phases of CRISP-DM in order: Business Understanding, Data Understanding, Data Preparation, Modelling, Evaluation, Deployment', ''.join(o))
+
+    strip = phases([('Business Understanding', 'sets the business goal', ''), ('Data Understanding', 'look for problems', 'a'),
+                    ('Data Preparation', 'fix them', 'a'), ('Modelling', 'technically good?', 'b'),
+                    ('Evaluation', 'meets the goal set in phase 1?', 'b'), ('Deployment', 'puts it to use', '')])
+
+    page('intro', 'Introduction and CRISP-DM', 6,
+         ([("<b>Data mining finds patterns in large data to help decisions.</b> It uses the methods of machine learning (ML), where the computer learns from data instead of following written rules.", i1),
+           ("<b>Traditional programming and ML swap places.</b> Traditional: you give a program and data, you get output. ML: you give data and the answers (when they exist), you get a program that then works on new data.", i2),
+           ("<b>Learning differs by what you are given.</b> <i>Unsupervised</i>: no target (the answer you want to predict), find structure (this course, Data Mining I). <i>Supervised</i>: known target (Data Mining II). <i>Reinforcement</i>: actions get rewards, learn a <i>policy</i> (which action in which state).", i3),
+           ("<b>CRISP-DM is the main project method.</b> Cross-Industry Standard Process for Data Mining, 1996, six phases, not owned by a company, neutral to industry and tool.", i4)], ''),
          [('crisp', 'CRISP-DM', 'CRISP-DM: the circle', cyc),
           ('phases', 'Phases', 'What happens in each phase', dl(tasks, 'th-cols'))],
          [('Verify data quality', 'Phase 2: you <b>look</b> for problems (missing values, completeness).', 'Clean data', 'Phase 3: you <b>fix</b> them.'),
           ('Assess model', 'Phase 4: is the model technically good?', 'Evaluate results', 'Phase 5: does it meet the business goal?'),
-          ('CRISP-DM', '6 phases, starts with the business problem, not proprietary.',
+          ('CRISP-DM', '6 phases, starts with the business problem, no company owns it.',
            'SEMMA', 'Sample, Explore, Modify, Model, Assess: 5 steps used by SAS (a software company), stress on statistics.'),
-          ('Description', 'Show patterns and trends (with exploratory analysis).', 'Clustering', 'Put similar records into groups; no target.')],
-         'Which phase and task is each? <b>(a)</b> A report says 7% of the birth dates are empty. <b>(b)</b> A date column is rewritten from text to the form the tool accepts. <b>(c)</b> A model is right on 92% of test cases, but the manager asks if it will cut the cost of lost customers.',
-         '(a) <b>Data Understanding</b>, verify data quality.<br>\n(b) <b>Data Preparation</b>, format data: the meaning does not change.<br>\n(c) <b>Evaluation</b>, evaluate results against the business goal.',
+          ('Description', 'Show patterns and trends (with a first look through statistics and charts).', 'Clustering', 'Put similar records into groups; no target.')],
+         parts('Which phase and task is each?', ['A report says 7% of the birth dates are empty.', 'A date column is rewritten from text to the form the tool accepts.',
+                                                'A model is right on 92% of test cases, but the manager asks if it will cut the cost of lost customers.']),
+         parts('', ['<b>Data Understanding</b>, verify data quality.', '<b>Data Preparation</b>, format data: the meaning does not change.', '<b>Evaluation</b>, evaluate results against the business goal.']),
          [('Data Science', 'The meeting of computer science, mathematics and statistics, and business knowledge.'),
           ('From wide to narrow', 'Data Science, Data Analysis, Data Analytics, Data Mining: each sits inside the one before.'),
           ('Big data', 'Volumes too large for traditional applications.'),
@@ -557,7 +636,8 @@ def intro():
           ('EDA (Exploratory Data Analysis)', 'Collect and clean, one variable, several variables, reduce or explore features, form hypotheses.'),
           ('Metrics', 'Which measure to use depends on the type of problem and on the data.')],
          [('intro-01', 'DM, ML, AI, BI'), ('intro-02', 'Programming vs ML'), ('intro-04', 'Types of learning'), ('intro-05', 'Common tasks'), ('intro-07', 'CRISP-DM'),
-          ('intro-11', 'CRISP-DM tasks and arrows'), ('intro-08', 'SEMMA'), ('intro-09', 'KDD'), ('intro-10', 'EDA')])
+          ('intro-11', 'CRISP-DM tasks and arrows'), ('intro-08', 'SEMMA'), ('intro-09', 'KDD'), ('intro-10', 'EDA')],
+         mix_intro='<p>Pairs that are easy to confuse, and what tells them apart. Two pairs are neighbouring phases, marked in the strip.</p>' + strip)
 
 
 # ====================================================================== Data understanding and visualisation
@@ -595,35 +675,84 @@ def vis():
                             ('Orange point: outside the limits, so an outlier.', 's')], step=20)]
     plot = svg('vis-boxplot', 308, 'Boxplot of 4, 6, 7, 8, 9, 10, 11, 13, 24: Q1 7, median 9, Q3 11, limits 1 and 17, so 24 is an outlier', ''.join(o))
 
-    scales = [('4. Ratio', 'adds a true zero: ratios work', 'salary, years of experience'),
-              ('3. Interval', 'adds equal steps: differences work', 'a score with no true zero'),
-              ('2. Ordinal', 'adds an order', 'satisfaction, education level'),
-              ('1. Nominal', 'names only: same or different', 'gender, employment status')]
+    scales = [('N', 'Nominal', 'names only', 'eye colour', 'count, mode (most frequent)'),
+              ('O', 'Ordinal', 'names with an order', 'shirt size S, M, L', 'also sort, median (middle value)'),
+              ('I', 'Interval', 'equal steps, no true zero', 'temperature in °C', 'also subtract, mean (average)'),
+              ('R', 'Ratio', 'equal steps and a true zero (0 = none)', 'salary', 'also say "twice as much"')]
+    noir = ('<p>A <b>measurement scale</b> says what the values of a column mean, so it decides which operations and statistics are allowed.</p>\n'
+            '<ol class="th-noir">' + ''.join(f'<li><span class="l">{l}</span><div><b>{n}</b>: {what}. <span class="eg">Example: {eg}.</span><br>You may: {may}.</div></li>'
+                                             for l, n, what, eg, may in scales) + '</ol>\n'
+            '<p class="note">NOIR: each scale allows everything above it, plus something new.</p>')
+
+    # one small figure beside each of the four ideas
+    o = [rect(8, 22, 270, 66, 'box', 4)] + [line(8, y, 278, y, 'axis') for y in (44, 66)] + [line(x, 22, x, 88, 'axis') for x in (98, 188)]
+    o.append(rect(8, 44, 270, 22, 'whole', 2))
+    for y, row, cls in ((38, ('name', 'city', 'age'), 't b'), (60, ('Ana', 'Porto', '31'), 't'), (82, ('Rui', 'Lisbon', '45'), 't')):
+        o += [T(x, y, v, cls) for x, v in zip((53, 143, 233), row)]
+    o += [T(8, 14, 'a column = one feature', 't b', 'start'), arrow(160, 10, 216, 24), T(290, 52, 'a row =', 't b', 'start'), T(290, 68, 'one object', 't b', 'start')]
+    o += [T(x, 104, v, 't') for x, v in zip((53, 143, 233), ('nominal', 'nominal', 'ratio'))] + [T(290, 104, '← scale', 't', 'start')]
+    i1 = svg('vis-idea-table', 110, 'A small table: a row is one object, a column is one feature; name and city are nominal, age is ratio', ''.join(o))
+    o, at = skew(10, 78, 300, 66)
+    for k, dy, anchor, dx in (('mode', 92, 'end', 4), ('median', 106, 'middle', 0), ('mean', 92, 'start', -4)):
+        o.append(T(at[k] + dx, dy, k, 't b', anchor))
+    o += [T(392, 30, 'shape: a long', 't', 'end'), T(392, 46, 'tail to the right', 't', 'end'), line(150, 62, 300, 62, 'move'), head(302, 62, 0), head(148, 62, math.pi), T(226, 56, 'spread', 't')]
+    i2 = svg('vis-idea-shape', 112, 'A curve with a long right tail: the mode at the peak, the median to its right, the mean further right', ''.join(o))
+    o = [rect(8, 4, 190, 88, 'box', 4)] + [line(8, y, 198, y, 'axis') for y in (26, 48, 70)]
+    for y, v, why in ((20, 'age', ''), (42, '−3', 'impossible value'), (64, '?', 'missing entry'), (86, '999999', 'code for "unknown"')):
+        o.append(T(22, y, v, 't b', 'start'))
+        if why: o += [arrow(206, y - 5, 90, y - 5), T(214, y, why, 't', 'start')]
+    i3 = svg('vis-idea-quality', 96, 'A column of ages with three problems: minus 3 is impossible, a question mark is a missing entry, 999999 is a code for unknown', ''.join(o))
     o = []
-    for i, (n, what, ex) in enumerate(scales):
-        x, y = 8 + (3 - i)*24, 4 + i*66
-        o.append(rect(x, y, 312, 60, 'node') + lines_at(x + 10, y + 18, [(n, 'b'), (what, 't'), ('e.g. ' + ex, 's')], step=17))
-    o.append(T(8, 286, 'Read from the bottom: each step keeps all below it.', 's', 'start'))
-    noir = svg('vis-noir', 296, 'NOIR scales as four steps: nominal, ordinal, interval, ratio', ''.join(o))
+    for k, hs in enumerate(((8, 20, 30, 14), (30, 18, 10, 6), (6, 10, 18, 30), (14, 30, 16, 8), (20, 22, 19, 24), (30, 8, 6, 22))):
+        x0, y0 = 8 + (k % 3)*58, 36 + (k//3)*38
+        o += [rect(x0 + i*11, y0 - h, 9, h, 'proto', 1) for i, h in enumerate(hs)]
+    o += [rect(240 + i*34, 74 - h, 24, h, 'count' if i == 2 else 'gone', 2) for i, h in enumerate((24, 30, 62, 20))]
+    o += [T(320, 10, 'one message', 't'), line(208, 4, 208, 100, 'axis'), T(94, 92, 'Exploratory: discover', 't b'), T(308, 92, 'Explanatory: tell', 't b')]
+    i4 = svg('vis-idea-purpose', 100, 'Exploratory: many quick charts to discover. Explanatory: one clean chart with one bar highlighted to tell a message', ''.join(o))
+
+    # the two skewed curves of the mix-ups
+    curves = []
+    for right, name in ((True, 'right'), (False, 'left')):
+        o, at = skew(8, 62, 244, 54, right)
+        d = 1 if right else -1
+        o += [T(at['mode'] - d*3, 76, 'mode', 't', 'end' if right else 'start'), T(at['median'], 90, 'median', 't'),
+              T(at['mean'] + d*3, 76, 'mean', 't', 'start' if right else 'end')]
+        curves.append(svg(f'vis-skew-{name}', 96, f'A curve with a long tail to the {name}, with its mode, median and mean marked', ''.join(o), w=260))
+
+    # the reminder beside the task: the rule, and an example with numbers of its own
+    r1, r3, ex = 6, 10, (15, 18)
+    r_iqr = r3 - r1
+    r_lo, r_hi = r1 - 1.5*r_iqr, r3 + 1.5*r_iqr
+    assert (r_iqr, r_lo, r_hi) == (4, 0, 16) and ex[0] <= r_hi < ex[1]
+    gx = lambda x: 24 + x*19
+    o = [line(gx(r_lo), 52, gx(r1), 52, 'tree'), line(gx(r3), 52, gx(ex[0]), 52, 'tree'), rect(gx(r1), 34, gx(r3) - gx(r1), 36, 'node', 3),
+         line(gx(8), 34, gx(8), 70, 'strike'), line(gx(r_lo), 24, gx(r_lo), 80, 'cut'), line(gx(r_hi), 24, gx(r_hi), 80, 'cut'),
+         circ(gx(ex[0]), 52, 'ga', 6), circ(gx(ex[1]), 52, 'gb', 6),
+         T(gx(r1), 26, f'Q1 = {r1}', 't b'), T(gx(r3), 26, f'Q3 = {r3}', 't b'), T(8, 96, f'lower limit {r_lo:g}', 't', 'start'),
+         T(gx(r_hi), 96, f'upper limit {r_hi:g}', 't'), T(gx(ex[0]) - 4, 40, f'{ex[0]} inside', 't', 'end'), T(398, 76, f'{ex[1]} outlier', 't b', 'end')]
+    remind_fig = svg('vis-remind', 104, f'Example: Q1 {r1}, Q3 {r3}, limits {r_lo:g} and {r_hi:g}; {ex[0]} is inside, {ex[1]} is an outlier', ''.join(o))
+    reminder = ('<h3>Reminder: the IQR rule</h3>'
+                '<p>IQR = Q3 − Q1<br>Lower limit = Q1 − 1.5 × IQR<br>Upper limit = Q3 + 1.5 × IQR<br>Outside the limits = outlier.</p>'
+                f'<p><b>Example:</b> Q1 = {r1}, Q3 = {r3}, so IQR = {r_iqr}.<br>Lower = {r1} − 1.5 × {r_iqr} = {r_lo:g}. Upper = {r3} + 1.5 × {r_iqr} = {r_hi:g}.</p>' + remind_fig)
 
     q_lo, q_hi = 20 - 1.5*(32 - 20), 32 + 1.5*(32 - 20)
     assert (q_lo, q_hi) == (2, 50)
 
-    page('vis', 'Data understanding and visualisation', 6,
-         (["<b>First learn what each column is.</b> A row is an object, a column a feature. The scale of a feature (NOIR, below) decides what you may calculate with it.",
-           "<b>Describe the centre, the spread and the shape.</b> Mean, median (middle value) and mode (most frequent); standard deviation; skewness and kurtosis. The mean is pulled by outliers, the median much less.",
-           "<b>Check quality and outliers before modelling.</b> Impossible values, wrong codes, missing entries, values far from the rest: otherwise garbage in, garbage out.",
-           "<b>A chart has a purpose.</b> Exploratory: to discover, many quick charts for analysts. Explanatory: to communicate, a few clean charts for decision-makers."], ''),
+    page('vis', 'Data understanding and visualisation', 7,
+         ([("<b>First learn what each column is.</b> A row is an object (one customer), a column a feature (their age). The scale of a feature (tab NOIR) decides what you may calculate with it.", i1),
+           ("<b>Describe the centre, the spread and the shape.</b> Centre: mean, median (middle value), mode (most frequent). Spread: standard deviation. Shape: skewness (which side has the long tail) and kurtosis (how heavy the tails are). Outliers pull the mean, the median much less.", i2),
+           ("<b>Check quality and outliers before modelling.</b> Impossible values, wrong codes, missing entries, values far from the rest: otherwise garbage in, garbage out.", i3),
+           ("<b>A chart has a purpose.</b> Exploratory: to discover, many quick charts for analysts. Explanatory: to communicate, a few clean charts for decision-makers.", i4)], ''),
          [('boxplot', 'Boxplot', 'Boxplot and the 1.5 × IQR rule', split('<div><p><b>IQR</b> = interquartile range. Q1 and Q3 are the values below which 25% and 75% of the data lie. Here they are computed by linear interpolation (the slides do not fix a method); with nine values they are the 3rd and 7th.</p>\n' +
            f'\n<p class="note">The other rule: <b>z-score</b> = (value − mean) / standard deviation, outlier if more than 3 away. Here mean = {mean:.1f}, standard deviation (dividing by n − 1) = {sd:.1f}, so 24 has z = {z:.1f}: the z-rule misses it, because 24 itself stretches both.</p></div>', plot)),
           ('noir', 'NOIR', 'NOIR: the four measurement scales', noir)],
-         [('Interval', 'Equal steps, no true zero: 20 °C is not twice as warm as 10 °C.', 'Ratio', 'True zero: 2000 € is twice 1000 €.'),
-          ('Right skew', 'Positive skewness: long tail to the right; usually mode &lt; median &lt; mean.', 'Left skew', 'Negative: long tail to the left; usually mean &lt; median &lt; mode.'),
-          ('Pearson', 'Correlation r from −1 to 1 for a <b>straight-line</b> link between continuous variables.',
+         [('Interval', 'Equal steps, but 0 is just a point on the scale: 20 °C is not twice as warm as 10 °C.', 'Ratio', '0 means none at all (a <b>true zero</b>): 2000 € is twice 1000 €.'),
+          ('Right skew', 'Positive skewness: long tail to the right; usually mode &lt; median &lt; mean.' + curves[0], 'Left skew', 'Negative: long tail to the left; usually mean &lt; median &lt; mode.' + curves[1]),
+          ('Pearson', 'Correlation r (how closely two columns move together, from −1 to 1) for a <b>straight-line</b> link between continuous variables.',
            'Spearman', 'The same idea on <b>ranks</b> (positions when sorted); also for ordinal data.'),
-          ('Relevance', 'A predictor strongly correlated with the target is likely useful.', 'Redundancy', 'Two predictors strongly correlated with each other (above about 0.8) say the same: keep one.')],
-         'New numbers: <b>Q1 = 20</b> and <b>Q3 = 32</b>. Which of the values <b>1, 49, 52</b> are outliers by the IQR rule?',
-         'IQR = 12, so the limits are 20 − 18 = <b>2</b> and 32 + 18 = <b>50</b>.<br>\nOutliers: <b>1 and 52</b>. 49 is inside.',
+          ('Relevance', 'A predictor (a column used to predict) strongly correlated with the target (the column to predict) is likely useful.', 'Redundancy', 'Two predictors strongly correlated with each other (above about 0.8) say the same: keep one.')],
+         parts('New numbers: <b>Q1 = 20</b> and <b>Q3 = 32</b>. By the IQR rule, which of these values are outliers?', ['1', '49', '52']),
+         '<p>IQR = 12, so the limits are 20 − 18 = <b>2</b> and 32 + 18 = <b>50</b>.</p>' + parts('', ['1: <b>outlier</b> (below 2).', '49: inside.', '52: <b>outlier</b> (above 50).']),
          [('Normal distribution', 'About 68%, 95% and 99.7% of values lie within 1, 2 and 3 standard deviations of the mean.'),
           ('Kurtosis', 'Weight of the tails. Normal = 3; above 3 heavy tails, below 3 light.'),
           ('Normality tests', 'Shapiro-Wilk, Jarque-Bera (skewness and kurtosis), Kolmogorov-Smirnov (any reference distribution); rarely used in practice.'),
@@ -633,7 +762,8 @@ def vis():
           ('Model results', 'With a target: quality against a simple baseline, segments, cases, business effect. Without: cluster label, distance to the centre, anomaly score.')],
          [('vis-02', 'NOIR scales'), ('vis-03', 'Data quality'), ('vis-04', 'Mean, median, mode'), ('vis-05', 'Spread and shape'), ('vis-06', 'IQR and z-score'),
           ('vis-08', 'Relevance and redundancy'), ('vis-09', 'Pearson'), ('vis-10', 'Spearman'), ('vis-11', 'Chart types'), ('vis-12', 'Lie Factor'),
-          ('vis-14', 'Explore or explain'), ('vis-15', 'Showing model results'), ('vis-07', 'Normality tests'), ('vis-01', 'Data formats'), ('vis-13', 'EDA example')])
+          ('vis-14', 'Explore or explain'), ('vis-15', 'Showing model results'), ('vis-07', 'Normality tests'), ('vis-01', 'Data formats'), ('vis-13', 'EDA example')],
+         mix_intro='<p>Pairs that are easy to confuse, and what tells them apart.</p>', reminder=reminder)
 
 
 # ====================================================================== Preprocessing

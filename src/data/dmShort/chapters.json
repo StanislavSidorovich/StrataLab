@@ -2,8 +2,8 @@
  {
   "id": "intro",
   "title": "Introduction and CRISP-DM",
-  "minutes": 5,
-  "ideas": "<ol class=\"ideas\"><li><b>Data mining finds patterns in large data to help decisions.</b> It uses the methods of machine learning (ML), where the computer learns from data instead of following written rules.</li><li><b>Traditional programming and ML swap places.</b> Traditional: you give a program and data, you get output. ML: you give data and the answers (when they exist), you get a program that then works on new data.</li><li><b>Learning differs by what you are given.</b> <i>Unsupervised</i>: no target, find structure (this course, Data Mining I). <i>Supervised</i>: known target (Data Mining II). <i>Reinforcement</i>: actions get rewards, learn a <i>policy</i> (which action in which state).</li><li><b>CRISP-DM is the main project method.</b> Cross-Industry Standard Process for Data Mining, 1996, six phases, not owned by a company, neutral to industry and tool.</li></ol>",
+  "minutes": 6,
+  "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>Data mining finds patterns in large data to help decisions.</b> It uses the methods of machine learning (ML), where the computer learns from data instead of following written rules.</div><!--fig:intro-idea-mining--></div></li><li><div class=\"th-idea\"><div><b>Traditional programming and ML swap places.</b> Traditional: you give a program and data, you get output. ML: you give data and the answers (when they exist), you get a program that then works on new data.</div><!--fig:intro-idea-swap--></div></li><li><div class=\"th-idea\"><div><b>Learning differs by what you are given.</b> <i>Unsupervised</i>: no target (the answer you want to predict), find structure (this course, Data Mining I). <i>Supervised</i>: known target (Data Mining II). <i>Reinforcement</i>: actions get rewards, learn a <i>policy</i> (which action in which state).</div><!--fig:intro-idea-learning--></div></li><li><div class=\"th-idea\"><div><b>CRISP-DM is the main project method.</b> Cross-Industry Standard Process for Data Mining, 1996, six phases, not owned by a company, neutral to industry and tool.</div><!--fig:intro-idea-phases--></div></li></ol>",
   "topics": [
    {
     "id": "crisp",
@@ -33,19 +33,19 @@
    },
    {
     "a": "CRISP-DM",
-    "x": "6 phases, starts with the business problem, not proprietary.",
+    "x": "6 phases, starts with the business problem, no company owns it.",
     "b": "SEMMA",
     "y": "Sample, Explore, Modify, Model, Assess: 5 steps used by SAS (a software company), stress on statistics."
    },
    {
     "a": "Description",
-    "x": "Show patterns and trends (with exploratory analysis).",
+    "x": "Show patterns and trends (with a first look through statistics and charts).",
     "b": "Clustering",
     "y": "Put similar records into groups; no target."
    }
   ],
-  "question": "Which phase and task is each? <b>(a)</b> A report says 7% of the birth dates are empty. <b>(b)</b> A date column is rewritten from text to the form the tool accepts. <b>(c)</b> A model is right on 92% of test cases, but the manager asks if it will cut the cost of lost customers.",
-  "answer": "(a) <b>Data Understanding</b>, verify data quality.<br>\n(b) <b>Data Preparation</b>, format data: the meaning does not change.<br>\n(c) <b>Evaluation</b>, evaluate results against the business goal.",
+  "question": "<p>Which phase and task is each?</p><ol class=\"th-parts\"><li>A report says 7% of the birth dates are empty.</li><li>A date column is rewritten from text to the form the tool accepts.</li><li>A model is right on 92% of test cases, but the manager asks if it will cut the cost of lost customers.</li></ol>",
+  "answer": "<ol class=\"th-parts\"><li><b>Data Understanding</b>, verify data quality.</li><li><b>Data Preparation</b>, format data: the meaning does not change.</li><li><b>Evaluation</b>, evaluate results against the business goal.</li></ol>",
   "also": [
    {
     "term": "Data Science",
@@ -113,13 +113,14 @@
     "topic": "intro-10",
     "name": "EDA"
    }
-  ]
+  ],
+  "mixIntro": "<p>Pairs that are easy to confuse, and what tells them apart. Two pairs are neighbouring phases, marked in the strip.</p><ol class=\"th-strip\"><li><b>1. Business Understanding</b><span>sets the business goal</span></li><li class=\"pair-a\"><b>2. Data Understanding</b><span>look for problems</span></li><li class=\"pair-a\"><b>3. Data Preparation</b><span>fix them</span></li><li class=\"pair-b\"><b>4. Modelling</b><span>technically good?</span></li><li class=\"pair-b\"><b>5. Evaluation</b><span>meets the goal set in phase 1?</span></li><li><b>6. Deployment</b><span>puts it to use</span></li></ol>"
  },
  {
   "id": "vis",
   "title": "Data understanding and visualisation",
-  "minutes": 6,
-  "ideas": "<ol class=\"ideas\"><li><b>First learn what each column is.</b> A row is an object, a column a feature. The scale of a feature (NOIR, below) decides what you may calculate with it.</li><li><b>Describe the centre, the spread and the shape.</b> Mean, median (middle value) and mode (most frequent); standard deviation; skewness and kurtosis. The mean is pulled by outliers, the median much less.</li><li><b>Check quality and outliers before modelling.</b> Impossible values, wrong codes, missing entries, values far from the rest: otherwise garbage in, garbage out.</li><li><b>A chart has a purpose.</b> Exploratory: to discover, many quick charts for analysts. Explanatory: to communicate, a few clean charts for decision-makers.</li></ol>",
+  "minutes": 7,
+  "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>First learn what each column is.</b> A row is an object (one customer), a column a feature (their age). The scale of a feature (tab NOIR) decides what you may calculate with it.</div><!--fig:vis-idea-table--></div></li><li><div class=\"th-idea\"><div><b>Describe the centre, the spread and the shape.</b> Centre: mean, median (middle value), mode (most frequent). Spread: standard deviation. Shape: skewness (which side has the long tail) and kurtosis (how heavy the tails are). Outliers pull the mean, the median much less.</div><!--fig:vis-idea-shape--></div></li><li><div class=\"th-idea\"><div><b>Check quality and outliers before modelling.</b> Impossible values, wrong codes, missing entries, values far from the rest: otherwise garbage in, garbage out.</div><!--fig:vis-idea-quality--></div></li><li><div class=\"th-idea\"><div><b>A chart has a purpose.</b> Exploratory: to discover, many quick charts for analysts. Explanatory: to communicate, a few clean charts for decision-makers.</div><!--fig:vis-idea-purpose--></div></li></ol>",
   "topics": [
    {
     "id": "boxplot",
@@ -131,37 +132,37 @@
     "id": "noir",
     "label": "NOIR",
     "title": "NOIR: the four measurement scales",
-    "html": "<!--fig:vis-noir-->"
+    "html": "<p>A <b>measurement scale</b> says what the values of a column mean, so it decides which operations and statistics are allowed.</p>\n<ol class=\"th-noir\"><li><span class=\"l\">N</span><div><b>Nominal</b>: names only. <span class=\"eg\">Example: eye colour.</span><br>You may: count, mode (most frequent).</div></li><li><span class=\"l\">O</span><div><b>Ordinal</b>: names with an order. <span class=\"eg\">Example: shirt size S, M, L.</span><br>You may: also sort, median (middle value).</div></li><li><span class=\"l\">I</span><div><b>Interval</b>: equal steps, no true zero. <span class=\"eg\">Example: temperature in °C.</span><br>You may: also subtract, mean (average).</div></li><li><span class=\"l\">R</span><div><b>Ratio</b>: equal steps and a true zero (0 = none). <span class=\"eg\">Example: salary.</span><br>You may: also say \"twice as much\".</div></li></ol>\n<p class=\"note\">NOIR: each scale allows everything above it, plus something new.</p>"
    }
   ],
   "mix": [
    {
     "a": "Interval",
-    "x": "Equal steps, no true zero: 20 °C is not twice as warm as 10 °C.",
+    "x": "Equal steps, but 0 is just a point on the scale: 20 °C is not twice as warm as 10 °C.",
     "b": "Ratio",
-    "y": "True zero: 2000 € is twice 1000 €."
+    "y": "0 means none at all (a <b>true zero</b>): 2000 € is twice 1000 €."
    },
    {
     "a": "Right skew",
-    "x": "Positive skewness: long tail to the right; usually mode &lt; median &lt; mean.",
+    "x": "Positive skewness: long tail to the right; usually mode &lt; median &lt; mean.<!--fig:vis-skew-right-->",
     "b": "Left skew",
-    "y": "Negative: long tail to the left; usually mean &lt; median &lt; mode."
+    "y": "Negative: long tail to the left; usually mean &lt; median &lt; mode.<!--fig:vis-skew-left-->"
    },
    {
     "a": "Pearson",
-    "x": "Correlation r from −1 to 1 for a <b>straight-line</b> link between continuous variables.",
+    "x": "Correlation r (how closely two columns move together, from −1 to 1) for a <b>straight-line</b> link between continuous variables.",
     "b": "Spearman",
     "y": "The same idea on <b>ranks</b> (positions when sorted); also for ordinal data."
    },
    {
     "a": "Relevance",
-    "x": "A predictor strongly correlated with the target is likely useful.",
+    "x": "A predictor (a column used to predict) strongly correlated with the target (the column to predict) is likely useful.",
     "b": "Redundancy",
     "y": "Two predictors strongly correlated with each other (above about 0.8) say the same: keep one."
    }
   ],
-  "question": "New numbers: <b>Q1 = 20</b> and <b>Q3 = 32</b>. Which of the values <b>1, 49, 52</b> are outliers by the IQR rule?",
-  "answer": "IQR = 12, so the limits are 20 − 18 = <b>2</b> and 32 + 18 = <b>50</b>.<br>\nOutliers: <b>1 and 52</b>. 49 is inside.",
+  "question": "<p>New numbers: <b>Q1 = 20</b> and <b>Q3 = 32</b>. By the IQR rule, which of these values are outliers?</p><ol class=\"th-parts\"><li>1</li><li>49</li><li>52</li></ol>",
+  "answer": "<p>IQR = 12, so the limits are 20 − 18 = <b>2</b> and 32 + 18 = <b>50</b>.</p><ol class=\"th-parts\"><li>1: <b>outlier</b> (below 2).</li><li>49: inside.</li><li>52: <b>outlier</b> (above 50).</li></ol>",
   "also": [
    {
     "term": "Normal distribution",
@@ -253,7 +254,9 @@
     "topic": "vis-13",
     "name": "EDA example"
    }
-  ]
+  ],
+  "mixIntro": "<p>Pairs that are easy to confuse, and what tells them apart.</p>",
+  "reminder": "<h3>Reminder: the IQR rule</h3><p>IQR = Q3 − Q1<br>Lower limit = Q1 − 1.5 × IQR<br>Upper limit = Q3 + 1.5 × IQR<br>Outside the limits = outlier.</p><p><b>Example:</b> Q1 = 6, Q3 = 10, so IQR = 4.<br>Lower = 6 − 1.5 × 4 = 0. Upper = 10 + 1.5 × 4 = 16.</p><!--fig:vis-remind-->"
  },
  {
   "id": "prep",

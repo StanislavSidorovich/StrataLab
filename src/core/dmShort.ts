@@ -18,6 +18,10 @@ export interface ShortChapter {
   ideas: string
   topics: ShortTopic[]
   mix: { a: string; x: string; b: string; y: string }[]
+  /** above the mix-ups table: what the table is, and a scheme if it needs one */
+  mixIntro?: string
+  /** beside the task: what to remember to solve it, with an example of its own */
+  reminder?: string
   question: string
   answer: string
   also: { term: string; text: string }[]

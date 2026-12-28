@@ -23,9 +23,13 @@ const goTo = (chapter: number, tab: number) => {
 }
 
 const Html = ({ html, className }: { html: string; className?: string }) => <div className={className} dangerouslySetInnerHTML={{ __html: withFigures(html) }} />
+/** a task or an answer is a line of text, or blocks of its own (a lead and its parts) */
+const Text = ({ html }: { html: string }) => <Html html={html.startsWith('<') ? html : `<p>${html}</p>`} />
 
 function Mix({ c }: { c: ShortChapter }) {
   return (
+    <>
+    {c.mixIntro && <Html html={c.mixIntro} className="th-mixintro" />}
     <table className="th-mix">
       <thead>
         <tr><th>Pair</th><th>First</th><th>Second</th></tr>
@@ -34,26 +38,30 @@ function Mix({ c }: { c: ShortChapter }) {
         {c.mix.map((m) => (
           <tr key={`${m.a}/${m.b}`}>
             <th scope="row">{m.a} / {m.b}</th>
-            <td data-h={m.a} dangerouslySetInnerHTML={{ __html: m.x }} />
-            <td data-h={m.b} dangerouslySetInnerHTML={{ __html: m.y }} />
+            <td data-h={m.a} dangerouslySetInnerHTML={{ __html: withFigures(m.x) }} />
+            <td data-h={m.b} dangerouslySetInnerHTML={{ __html: withFigures(m.y) }} />
           </tr>
         ))}
       </tbody>
     </table>
+    </>
   )
 }
 
 function Try({ c }: { c: ShortChapter }) {
   const [open, setOpen] = useState(false)
   return (
+    <div className="th-tryrow">
     <div className="th-try">
-      <p dangerouslySetInnerHTML={{ __html: c.question }} />
+      <Text html={c.question} />
       <button type="button" className="mk-btn primary" aria-expanded={open} aria-controls="th-answer" onClick={(e) => e.detail <= 1 && setOpen(!open)} data-testid="theory-show">
         {open ? 'Hide the answer' : 'Show the answer'}
       </button>
       <div className="th-answer" id="th-answer" hidden={!open} data-testid="theory-answer">
-        <p dangerouslySetInnerHTML={{ __html: c.answer }} />
+        <Text html={c.answer} />
       </div>
+    </div>
+    {c.reminder && <aside className="th-remind" data-testid="theory-reminder" aria-label="Reminder"><Html html={c.reminder} /></aside>}
     </div>
   )
 }
@@ -117,8 +125,9 @@ function Printed({ c }: { c: ShortChapter }) {
       <Mix c={c} />
       <section>
         <h2>Try it</h2>
-        <p dangerouslySetInnerHTML={{ __html: c.question }} />
-        <p dangerouslySetInnerHTML={{ __html: c.answer }} />
+        <Text html={c.question} />
+        {c.reminder && <Html html={c.reminder} className="th-remind" />}
+        <Text html={c.answer} />
       </section>
       <h2>Also in this chapter, one line each</h2>
       <Also c={c} />

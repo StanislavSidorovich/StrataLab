@@ -49,7 +49,35 @@
 .th-mix th, .th-mix td { text-align: left; vertical-align: top; padding: 8px; border-top: 1px solid var(--line); }
 .th-mix thead th { border-top: 0; color: var(--muted); }
 .th-mix tbody th { width: 22%; }
-.th-try { max-width: 80ch; }
+.th-tryrow { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; }
+.th-try { flex: 1 1 24rem; min-width: 0; max-width: 80ch; }
+.th-remind { flex: 0 1 420px; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.th-remind h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+.th-remind .th-fig { --panel: var(--panel-2); }
+.th-text ol.th-parts { list-style: lower-alpha; padding-left: 24px; margin: 0 0 8px; }
+.th-parts li { margin-bottom: 2px; }
+/* an idea with its figure: beside it on a wide screen, under it on a narrow one */
+.th-text ol.ideas-fig { max-width: none; }
+.th-text ol.ideas-fig li { margin-bottom: 8px; }
+.th-idea { display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: flex-start; }
+.th-idea > div { flex: 1 1 22rem; min-width: 0; max-width: 80ch; }
+.th-idea > .th-fig { flex: 0 1 400px; margin: 0; }
+/* above the mix-ups: the line, and a strip of the steps with the compared pairs marked */
+.th-text ol.th-strip { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 0 0 8px; padding: 0; }
+.th-strip li { border: 1.5px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 14px; line-height: 1.3; }
+.th-strip b, .th-strip span { display: block; }
+.th-strip span { color: var(--muted); }
+.th-strip .pair-a { border: 2.5px solid #2a78d6; }
+.th-strip .pair-b { border: 2.5px dashed #c95418; }
+.th-mix td .th-fig { max-width: 260px; margin: 4px 0 0; }
+/* the four measurement scales, each a step further than the one above */
+.th-text ol.th-noir { list-style: none; margin: 0 0 8px; padding: 0; max-width: 900px; }
+.th-noir li { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; padding: 6px 12px; border: 1.5px solid var(--line); border-radius: 8px; }
+.th-noir li:nth-child(2) { margin-left: 32px; }
+.th-noir li:nth-child(3) { margin-left: 64px; }
+.th-noir li:nth-child(4) { margin-left: 96px; }
+.th-noir .l { font-size: 28px; font-weight: 700; color: var(--accent); width: 1.1em; text-align: center; }
+.th-noir .eg { color: var(--muted); }
 .th-answer { margin-top: 12px; padding: 10px 14px 2px; background: var(--accent-soft); border-radius: 8px; }
 .th-more .th-also { columns: 3 17rem; margin-bottom: 4px; }
 .th-text .th-also > div { break-inside: avoid; }
@@ -61,6 +89,8 @@
 @media (max-width: 640px) {
   .th-panel { padding: 10px; }
   .th-split > * { flex-basis: 100%; }
+  .th-idea > *, .th-idea > .th-fig, .th-tryrow > * { flex-basis: 100%; }
+  .th-noir li:nth-child(n) { margin-left: 0; }
   .th-mix, .th-mix tbody, .th-mix tr, .th-mix th, .th-mix td { display: block; width: auto; }
   .th-mix thead { display: none; }
   .th-mix tbody th { width: auto; padding: 12px 0 2px; }
@@ -73,10 +103,16 @@
 @media print {
   html:has(.th-print), body:has(.th-print) { height: auto !important; overflow: visible !important; background: #fff !important; }
   body:has(.th-print) > :not(.th-print) { display: none !important; }
-  .th-print { display: block; --text: #111; --muted: #444; --line: #bbb; --panel: #fff; --panel-2: #f2f2f2; --accent-soft: #fff; background: #fff; color: #111; font-size: 11pt; }
+  .th-print { display: block; --text: #111; --muted: #444; --line: #bbb; --panel: #fff; --panel-2: #f2f2f2; --accent: #15803d; --accent-soft: #fff; background: #fff; color: #111; font-size: 11pt; }
   .th-print h1 { font-size: 18pt; font-weight: 700; margin: 0; }
   .th-print h2 { font-size: 13pt; font-weight: 700; margin: 14px 0 6px; break-after: avoid; }
   .th-print .th-fig { --a: #2a78d6; --b: #c95418; --c: #7a4fd0; --d: #0f8a7e; --e: #b7357a; --f: #8a6d00; max-width: 340px; break-inside: avoid; }
   .th-print .th-grid { grid-template-columns: 1fr 1fr; }
   .th-print tr { break-inside: avoid; }
+  .th-print ol.th-strip { grid-template-columns: repeat(3, 1fr); }
+  .th-print .th-idea { flex-wrap: nowrap; break-inside: avoid; }
+  .th-print .th-idea > div { flex: 1 1 0; }
+  .th-print .th-idea > .th-fig { flex: 0 0 300px; }
+  .th-print .th-noir li, .th-print .th-remind { break-inside: avoid; }
+  .th-print .th-remind { max-width: 440px; }
 }

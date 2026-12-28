@@ -11,7 +11,7 @@ const DIR = 'src/data/dmShort/figures'
 const figure = (name: string) => readFileSync(`${DIR}/${name}.svg`, 'utf8')
 const banks = readdirSync('src/data/examBanks').filter((f) => /^dm(-[^.]*)?\.bank\.json$/.test(f)).sort()
 const bank = mergeBanks(banks.map((f) => JSON.parse(readFileSync(`src/data/examBanks/${f}`, 'utf8')) as ExamBank)).bank
-const textOf = (c: ShortChapter) => c.ideas + c.topics.map((t) => t.html).join('')
+const textOf = (c: ShortChapter) => c.ideas + c.topics.map((t) => t.html).join('') + c.mix.map((m) => m.x + m.y).join('') + (c.mixIntro ?? '') + (c.reminder ?? '')
 const marks = (s: string) => [...s.matchAll(/<!--fig:([\w-]+)-->/g)].map((m) => m[1])
 
 describe('the address', () => {
@@ -59,10 +59,10 @@ describe('read marks', () => {
 })
 
 describe('the data', () => {
-  it('has nine chapters in the order of the course, 48 minutes', () => {
+  it('has nine chapters in the order of the course, 50 minutes', () => {
     expect(chapters.map((c) => c.id)).toEqual(['intro', 'vis', 'prep', 'reduct', 'assoc', 'rfm', 'clust', 'som', 'superv'])
     expect(chapters.map((c) => c.id)).toEqual([...new Set(bank.topics.map((t) => t.part))])
-    expect(chapters.reduce((n, c) => n + c.minutes, 0)).toBe(48)
+    expect(chapters.reduce((n, c) => n + c.minutes, 0)).toBe(50)
   })
   it('has tab ids of its own in each chapter', () => {
     for (const c of chapters) expect(new Set(tabsOf(c).map((t) => t.id)).size).toBe(tabsOf(c).length)
