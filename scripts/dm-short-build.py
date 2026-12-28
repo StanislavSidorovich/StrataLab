@@ -686,7 +686,7 @@ def som():
     assert math.dist((1, 1), (4, 5)) == 5
     fx, fy = lambda x: 30 + x*30, lambda y: 62 - y*9
     o = [line(fx(1), fy(1), fx(4), fy(5), 'tree'), circ(fx(1), fy(1), 'ga', 8), circ(fx(4), fy(5), 'case', 8), T(fx(1) + 14, fy(1) + 5, 'prototype', 's', 'start'),
-         T(fx(4) + 14, fy(5) + 5, 'case', 's', 'start'), T(fx(2.5) + 14, fy(3) + 14, '5 apart', 'b', 'start')]
+         T(fx(4) + 14, fy(5) + 5, 'case', 's', 'start'), T(fx(2.5) - 8, fy(3) - 6, '5 apart', 'b', 'end')]
     data_d = pic('som-data-distance', 70, 'A case and a prototype five apart in the data', ''.join(o))
 
     # the reminder beside the task: the rule, the names, an example on a number line

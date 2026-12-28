@@ -119,6 +119,7 @@
   .th-print h2 { font-size: 13pt; font-weight: 700; margin: 14px 0 6px; break-after: avoid; }
   .th-print .th-fig { --a: #2a78d6; --b: #c95418; --c: #7a4fd0; --d: #0f8a7e; --e: #b7357a; --f: #8a6d00; max-width: 340px; break-inside: avoid; }
   .th-print .th-grid { grid-template-columns: 1fr 1fr; }
+  .th-print .th-three { grid-template-columns: repeat(3, 1fr); }
   .th-print tr { break-inside: avoid; }
   .th-print ol.th-strip { grid-template-columns: repeat(3, 1fr); }
   .th-print .th-idea { flex-wrap: nowrap; break-inside: avoid; }
