@@ -298,9 +298,9 @@
    },
    {
     "a": "Equal width",
-    "x": "Bins (groups of neighbouring numbers) cover equal ranges.<!--fig:prep-bins-width-pic-->",
+    "x": "Bins (groups of numbers) cover equal ranges.<!--fig:prep-bins-width-pic-->",
     "b": "Equal frequency",
-    "y": "Bins hold equal numbers of rows. (K-means can also set bins.)<!--fig:prep-bins-freq-pic-->"
+    "y": "Bins hold equal numbers of rows. K-means can also set bins.<!--fig:prep-bins-freq-pic-->"
    }
   ],
   "question": "<p>A price column has minimum <b>50</b> and maximum <b>200</b>.</p><ol class=\"th-parts\"><li>Scale the price <b>80</b> to [0, 1].</li><li>Scale the same price to [1, 5].</li><li>In a survey, high earners leave the income field empty. MCAR, MAR or MNAR?</li></ol>",
@@ -403,8 +403,8 @@
  {
   "id": "reduct",
   "title": "Data reduction",
-  "minutes": 4,
-  "ideas": "<ol class=\"ideas\"><li><b>Reduction removes what adds no information:</b> rows (records) and columns (variables).</li><li><b>Remove a row only when it is surely a duplicate.</b> Duplicates count one case twice and overweight its values.</li><li><b>Remove variables that repeat each other or say nothing:</b> highly correlated, unary (a single value), or missing almost everywhere.</li><li><b>Fewer variables are better.</b> They are easier to interpret (the principle of <i>parsimony</i>), and in supervised problems they reduce overfitting (learning the noise of the training data).</li></ol>",
+  "minutes": 5,
+  "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>Reduction removes what adds no information:</b> rows (records) and columns (variables).</div><!--fig:reduct-idea-both-mini--></div></li><li><div class=\"th-idea\"><div><b>Remove a row only when it is surely a duplicate.</b> Duplicates count one case twice and overweight its values.</div><!--fig:reduct-idea-duplicate-mini--></div></li><li><div class=\"th-idea\"><div><b>Remove variables that repeat each other or say nothing:</b> highly correlated, unary (a single value), or missing almost everywhere.</div><!--fig:reduct-idea-useless-mini--></div></li><li><div class=\"th-idea\"><div><b>Fewer variables are better.</b> They are easier to interpret (the principle of <i>parsimony</i>), and in supervised problems they reduce overfitting (learning the noise of the training data).</div><!--fig:reduct-idea-overfit-mini--></div></li></ol>",
   "topics": [
    {
     "id": "remove",
@@ -428,19 +428,19 @@
    },
    {
     "a": "Unary",
-    "x": "One value everywhere: remove.",
+    "x": "One value in every row: remove.<!--fig:reduct-unary-pic-->",
     "b": "Nearly unary",
-    "y": "Almost one value: check it against the target first."
+    "y": "Almost one value: first check it against the target (the column to predict).<!--fig:reduct-nearly-pic-->"
    },
    {
     "a": "90% or more missing",
     "x": "The usual reason to remove a variable.",
     "b": "Missing with a pattern",
-    "y": "Who skips may tell something: keep it as a 0/1 flag."
+    "y": "Who skips may tell something: keep it as a flag, a yes/no column."
    }
   ],
-  "question": "A table has 500 rows. Price_EUR and Price_USD always move together (r = 1), Store is \"Lisbon\" in every row, and Coupon is empty in 465 rows. What do you do with each?",
-  "answer": "Keep <b>one</b> of the two prices.<br>\nRemove <b>Store</b> (unary).<br>\nCoupon is 465 / 500 = <b>93%</b> empty: remove it, unless using a coupon may matter; then keep a flag \"used a coupon\".",
+  "question": "<p>A table has 500 rows. What do you do in each case?</p><ol class=\"th-parts\"><li>Price_EUR and Price_USD always move together (correlation r = 1).</li><li>Store is \"Lisbon\" in every row.</li><li>Coupon is empty in 465 rows.</li><li>Two rows have the same customer ID and the same values.</li></ol>",
+  "answer": "<ol class=\"th-parts\"><li>Keep <b>one</b> of the two prices.</li><li>Remove <b>Store</b> (unary).</li><li>465 / 500 = <b>93%</b> empty: remove it, unless using a coupon may matter; then keep a flag \"used a coupon\".</li><li>Remove the copy: keep one row per customer.</li></ol>",
   "also": [
    {
     "term": "PCA (Principal Component Analysis)",
@@ -460,7 +460,9 @@
     "topic": "prep-14",
     "name": "Data reduction"
    }
-  ]
+  ],
+  "mixIntro": "<p>Pairs that are easy to confuse, and what tells them apart.</p>",
+  "reminder": "<h3>Reminder: when to drop</h3><p>A row: only a copy with the same ID and values.<br>A column with one value.<br>One of two columns with correlation |r| above about 0.8.<br>90% or more empty, unless the gap means something (then a flag).</p><p><b>Example:</b> a column empty in 190 of 200 rows is 95% empty: drop. Two columns with r = 0.86: keep one.</p>"
  },
  {
   "id": "assoc",

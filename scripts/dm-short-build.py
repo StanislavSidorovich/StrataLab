@@ -857,8 +857,8 @@ def prep():
                             ('MAR', ('age', 'another column'), 'the young skip it'),
                             ('MNAR', ('income', 'itself'), 'high earners skip it')):
         body = (T(4, 16, f'{name}: it depends on', 'h', 'start') + box_text(4, 24, 112, 48, *cause, cls='whole') + arrow(116, 48, 148, 48)
-                + box_text(148, 24, 108, 48, 'gap in', 'income') + T(4, 92, f'e.g. {eg}', 's', 'start'))
-        schemes.append(pic(f'prep-gap-{name.lower()}', 100, f'{name}: the gap in income depends on {cause[0]}, {cause[1]}. Example: {eg}', body))
+                + box_text(148, 24, 108, 48, 'gap in', 'income') + T(4, 88, f'e.g. {eg}', 's', 'start'))
+        schemes.append(pic(f'prep-gap-{name.lower()}', 92, f'{name}: the gap in income depends on {cause[0]}, {cause[1]}. Example: {eg}', body))
 
     # bins: the same values cut two ways
     vals = [1, 2, 3, 4, 10, 21]
@@ -889,7 +889,7 @@ def prep():
            'MAR / MNAR', '<b>MAR</b>, Missing At Random: <i>other columns</i> predict the gap. <b>MNAR</b>, Not At Random: <i>the hidden value itself</i> causes it.'),
           ('Min-max', 'Fixed range, usually 0 to 1. Very sensitive to outliers.', 'Z-score', 'Mean 0, standard deviation 1. No fixed range.'),
           ('k − 1 flags', 'A flag is a 0/1 column. One per category except one, the reference (for regression).', 'k flags', 'One per category: clustering usually keeps all of them.'),
-          ('Equal width', 'Bins (groups of neighbouring numbers) cover equal ranges.' + eq_w, 'Equal frequency', 'Bins hold equal numbers of rows. (K-means can also set bins.)' + eq_f)],
+          ('Equal width', 'Bins (groups of numbers) cover equal ranges.' + eq_w, 'Equal frequency', 'Bins hold equal numbers of rows. K-means can also set bins.' + eq_f)],
          parts('A price column has minimum <b>50</b> and maximum <b>200</b>.', [
              'Scale the price <b>80</b> to [0, 1].', 'Scale the same price to [1, 5].', 'In a survey, high earners leave the income field empty. MCAR, MAR or MNAR?']),
          parts('', ['(80 − 50) / (200 − 50) = <b>0.2</b>.', 'new min + 0.2 × (new max − new min) = 1 + 0.2 × 4 = <b>1.8</b>.', '<b>MNAR</b>: the hidden value itself causes the gap.']),
@@ -942,26 +942,74 @@ def reduct():
                   svg('reduct-decisions', 215, 'What to do with each of the four numbered problems', whole, y=205))
 
     assert round(465/500*100) == 93
+    ex_empty, ex_rows = 190, 200
+    assert ex_empty/ex_rows == .95
 
-    page('reduct', 'Data reduction', 4,
-         (["<b>Reduction removes what adds no information:</b> rows (records) and columns (variables).",
-           "<b>Remove a row only when it is surely a duplicate.</b> Duplicates count one case twice and overweight its values.",
-           "<b>Remove variables that repeat each other or say nothing:</b> highly correlated, unary (a single value), or missing almost everywhere.",
-           "<b>Fewer variables are better.</b> They are easier to interpret (the principle of <i>parsimony</i>), and in supervised problems they reduce overfitting (learning the noise of the training data)."], ''),
+    # one small figure beside each of the four ideas
+    o = []
+    for r in range(4):
+        for c in range(4):
+            o.append(rect(4 + c*36, 4 + r*22, 36, 22, 'box', 0))
+    o += [rect(4, 48, 144, 22, 'whole', 0), rect(112, 4, 36, 88, 'gone', 0), line(8, 59, 144, 59, 'strike'), line(130, 8, 130, 88, 'strike'),
+          T(160, 63, 'a row (record)', '', 'start'), T(160, 20, 'a column (variable)', '', 'start'), arrow(156, 15, 148, 15)]
+    i1 = mini('reduct-idea-both', 98, 'A table with one row and one column struck out: reduction removes records and variables', ''.join(o))
+    vals, dup = [10, 10, 40], [10, 10, 40, 40]
+    assert (sum(vals)/3, sum(dup)/4) == (20, 25)
+    o = []
+    for k, (title, v, mean) in enumerate((('10, 10, 40: mean 20', vals, 20), ('40 counted twice: mean 25', dup, 25))):
+        y = 4 + 52*k
+        o += [T(4, y + 14, title, 'b', 'start'), line(8, y + 34, 312, y + 34, 'axis')]
+        seen = {}
+        for x in v:
+            seen[x] = seen.get(x, 0) + 1
+            o.append(circ(20 + x*6.5, y + 34 - (seen[x] - 1)*10, 'ga' if x != 40 or seen[x] == 1 else 'gb', 6))
+        mx = 20 + mean*6.5
+        o.append(line(mx, y + 24, mx, y + 44, 'cut'))
+    o.append(T(4, 114, 'Dashed line: the mean.', 's', 'start'))
+    i2 = mini('reduct-idea-duplicate', 120, 'A duplicate counts a case twice: the mean of 10, 10, 40 is 20, with 40 twice it is 25', ''.join(o))
+    o = [circ(14 + 9*k, 34 - 4*k, 'ga', 3.5) for k in range(7)] + [T(96, 24, 'two columns move together', 'b', 'start')]
+    o += [T(14 + 24*k, 62, 'PT', '') for k in range(3)] + [T(96, 62, 'unary: one value', 'b', 'start')]
+    o += [rect(4 + 24*k, 80, 20, 18, 'gone' if k < 2 else 'node', 3) for k in range(3)] + [T(96, 94, 'almost all empty', 'b', 'start')]
+    i3 = mini('reduct-idea-useless', 102, 'Three columns to remove: one that repeats another, one with a single value, one that is almost all empty', ''.join(o))
+    pts = [(20, 70), (60, 54), (100, 62), (140, 38), (180, 46), (220, 24), (260, 32), (300, 12)]
+    o = [f'<polyline points="{" ".join(f"{x},{y}" for x, y in pts)}" class="cut" style="fill:none"/>', line(20, 68, 300, 16, 'tree')]
+    o += [circ(x, y, 'ga', 5) for x, y in pts]
+    o += [line(8, 90, 36, 90, 'tree'), T(42, 95, 'simple', '', 'start'), line(140, 90, 168, 90, 'cut'), T(174, 95, 'overfits', '', 'start')]
+    i4 = mini('reduct-idea-overfit', 100, 'A straight line follows the trend of the points; a zigzag through every point learns the noise, which is overfitting', ''.join(o))
+
+    # one value everywhere against almost one value
+    strips = []
+    for name, odd, words in (('unary', None, 'all the same'), ('nearly', 7, 'one differs')):
+        o = [rect(4 + 25*k, 2, 22, 18, 'count' if k == odd else 'node', 3) for k in range(10)] + [T(4, 36, words, 's', 'start')]
+        strips.append(pic(f'reduct-{name}', 42, f'Ten values of one column, {words}', ''.join(o)))
+
+    page('reduct', 'Data reduction', 5,
+         ([("<b>Reduction removes what adds no information:</b> rows (records) and columns (variables).", i1),
+           ("<b>Remove a row only when it is surely a duplicate.</b> Duplicates count one case twice and overweight its values.", i2),
+           ("<b>Remove variables that repeat each other or say nothing:</b> highly correlated, unary (a single value), or missing almost everywhere.", i3),
+           ("<b>Fewer variables are better.</b> They are easier to interpret (the principle of <i>parsimony</i>), and in supervised problems they reduce overfitting (learning the noise of the training data).", i4)], ''),
          [('remove', 'What to remove', 'What to remove', table),
           ('many', 'Many variables', 'Why many variables hurt', dl([
               ('Multicollinearity', 'Several variables are correlated: the solution becomes unstable and the repeated idea gets too much weight.'),
               ('Curse of dimensionality', 'With more features the data become sparse (spread thin). For clustering, distances grow alike, so the "nearest" neighbour means less.')]))],
          [('Same ID', 'An ID is unique, so a second row with the same ID and values is a copy: remove.',
            'Same values, no ID', 'Gender, children, status alike: probably two people. Do not remove.'),
-          ('Unary', 'One value everywhere: remove.', 'Nearly unary', 'Almost one value: check it against the target first.'),
-          ('90% or more missing', 'The usual reason to remove a variable.', 'Missing with a pattern', 'Who skips may tell something: keep it as a 0/1 flag.')],
-         'A table has 500 rows. Price_EUR and Price_USD always move together (r = 1), Store is "Lisbon" in every row, and Coupon is empty in 465 rows. What do you do with each?',
-         'Keep <b>one</b> of the two prices.<br>\nRemove <b>Store</b> (unary).<br>\nCoupon is 465 / 500 = <b>93%</b> empty: remove it, unless using a coupon may matter; then keep a flag "used a coupon".',
+          ('Unary', 'One value in every row: remove.' + strips[0], 'Nearly unary', 'Almost one value: first check it against the target (the column to predict).' + strips[1]),
+          ('90% or more missing', 'The usual reason to remove a variable.', 'Missing with a pattern', 'Who skips may tell something: keep it as a flag, a yes/no column.')],
+         parts('A table has 500 rows. What do you do in each case?', [
+             'Price_EUR and Price_USD always move together (correlation r = 1).', 'Store is "Lisbon" in every row.',
+             'Coupon is empty in 465 rows.', 'Two rows have the same customer ID and the same values.']),
+         parts('', ['Keep <b>one</b> of the two prices.', 'Remove <b>Store</b> (unary).',
+                    '465 / 500 = <b>93%</b> empty: remove it, unless using a coupon may matter; then keep a flag "used a coupon".',
+                    'Remove the copy: keep one row per customer.']),
          [('PCA (Principal Component Analysis)', 'New axes that keep most of the variance; marked out of scope on the slides.'),
           ('Which of a correlated pair', 'Keep the one less correlated with the other predictors, or the one other selection methods rank higher.'),
           ('In Python', 'drop_duplicates() for rows, VarianceThreshold for near-constant columns.')],
-         [('prep-14', 'Data reduction')])
+         [('prep-14', 'Data reduction')],
+         mix_intro='<p>Pairs that are easy to confuse, and what tells them apart.</p>',
+         reminder=card('when to drop', ['A row: only a copy with the same ID and values.', 'A column with one value.',
+                       'One of two columns with correlation |r| above about 0.8.', '90% or more empty, unless the gap means something (then a flag).'],
+                       f'a column empty in {ex_empty} of {ex_rows} rows is {ex_empty/ex_rows:.0%} empty: drop. Two columns with r = 0.86: keep one.'))
 
 
 # ====================================================================== Choosing an algorithm / learning with labels
