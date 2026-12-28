@@ -23,25 +23,25 @@ describe('the shipped banks', () => {
   })
 })
 
-describe('sequential scale (U-matrix, magma: bright = high)', () => {
+describe('sequential scale (U-matrix, magma_r: dark = high)', () => {
   it('accepts the right pairing however it is phrased', () => {
-    expect(errs(q(U, { figure: { src: U, alt: 'Three darker low-distance regions separated by bright high-distance ridges.', caption: 'bright yellow = prototypes far from their neighbours, a ridge; dark = close, a valley' } }))).toEqual([])
-    expect(errs(q(U, { stem: 'What does a bright, high-value cell mean?' }))).toEqual([])
+    expect(errs(q(U, { figure: { src: U, alt: 'Three lighter low-distance regions separated by dark high-distance ridges.', caption: 'dark purple = prototypes far from their neighbours, a ridge; light yellow = close, a group' } }))).toEqual([])
+    expect(errs(q(U, { stem: 'What does a dark, high-value cell mean?' }))).toEqual([])
   })
-  it('refuses the opposite pairing: the bug of the magma_r U-matrix, and its mirror', () => {
-    expect(errs(q(U, { figure: { src: U, alt: 'x', caption: 'bright = close, a valley; dark = far, a ridge' } }))).toHaveLength(2)
-    expect(errs(q(U, { stem: 'On the dark ridges between clusters?' }))[0]).toMatch(/q: stem reads "dark … ridges".*means low \(bright = high, dark = low\)/)
-    expect(errs(q(U, { why: 'Inside the bright valleys.' }))[0]).toMatch(/why reads "bright … valleys"/)
+  it('refuses the opposite pairing: a picture drawn one way and described the other', () => {
+    expect(errs(q(U, { figure: { src: U, alt: 'x', caption: 'dark = close, a valley; bright = far, a ridge' } }))).toHaveLength(2)
+    expect(errs(q(U, { stem: 'On the bright ridges between clusters?' }))[0]).toMatch(/q: stem reads "bright … ridges".*means low \(dark = high, bright = low\)/)
+    expect(errs(q(U, { why: 'Inside the dark valleys.' }))[0]).toMatch(/why reads "dark … valleys"/)
   })
   it('reads the right option and every why, not a wrong option text', () => {
-    const wrongText = { options: [{ text: 'Right', why: 'Yes.', right: true }, { text: 'The dark ridges', why: 'Ridges are bright.' }] }
+    const wrongText = { options: [{ text: 'Right', why: 'Yes.', right: true }, { text: 'The bright ridges', why: 'Ridges are dark.' }] }
     expect(errs(q(U, wrongText))).toEqual([])
-    const wrongWhy = { options: [{ text: 'Right', why: 'Yes.', right: true }, { text: 'x', why: 'Those are dark ridges.' }] }
+    const wrongWhy = { options: [{ text: 'Right', why: 'Yes.', right: true }, { text: 'x', why: 'Those are bright ridges.' }] }
     expect(errs(q(U, wrongWhy))[0]).toMatch(/option 2 why/)
-    expect(errs(q(U, { options: [{ text: 'A dark ridge', why: 'y', right: true }] }))[0]).toMatch(/option 1 text/)
+    expect(errs(q(U, { options: [{ text: 'A bright ridge', why: 'y', right: true }] }))[0]).toMatch(/option 1 text/)
   })
   it('skips the stem of a false true/false question, reads a true one', () => {
-    const tf = (answer: boolean) => ({ id: 'q', kind: 'tf', answer, stem: 'A bright cell is a valley.', why: 'w', figure: { src: U, alt: 'a' } })
+    const tf = (answer: boolean) => ({ id: 'q', kind: 'tf', answer, stem: 'A dark cell is a valley.', why: 'w', figure: { src: U, alt: 'a' } })
     expect(errs(tf(false))).toEqual([])
     expect(errs(tf(true))).toHaveLength(1)
   })

@@ -674,7 +674,7 @@
    {
     "kind": "note",
     "topic": "Two other ways to look",
-    "text": "A SOM (self-organising map) lays a grid of nodes over the data and pulls them towards the customers until nearby nodes stand for similar customers; it draws a map rather than a number of groups. The U-matrix colours each node by its distance to its neighbours: dark valleys are groups, bright ridges are borders. DBSCAN has no `k`: a customer with at least `min_samples` neighbours within distance `eps` is a core point, groups grow from core points, and customers that belong nowhere are noise (label -1). It finds odd shapes and outliers, but only if the data has empty gaps between groups. Choose `eps` from the distances to the neighbours (the example shows how): too small and almost everybody is noise, too large and everybody is one group."
+    "text": "A SOM (self-organising map) lays a grid of nodes over the data and pulls them towards the customers until nearby nodes stand for similar customers; it draws a map rather than a number of groups. The U-matrix colours each node by its distance to its neighbours: in this colour map light areas are groups and dark ridges are borders. DBSCAN has no `k`: a customer with at least `min_samples` neighbours within distance `eps` is a core point, groups grow from core points, and customers that belong nowhere are noise (label -1). It finds odd shapes and outliers, but only if the data has empty gaps between groups. Choose `eps` from the distances to the neighbours (the example shows how): too small and almost everybody is noise, too large and everybody is one group."
    },
    {
     "kind": "example",
@@ -689,20 +689,20 @@
      "Start the grid along the two main directions of the data.",
      "1000 training steps: enough for 440 customers, quick in the browser.",
      "The U-matrix: distance of every node to its neighbours.",
-     "Draw it: dark = nodes close together (a group), bright = a border.",
+     "Draw it: light = nodes close together (a group), dark = a border.",
      "Quantization error: average distance from a customer to their best node. Smaller is a better fit."
     ],
-    "sees": "A bone-coloured map to read (dark valleys, bright ridges) and a small table: quantization error 0.127 and the map shape (10, 10)."
+    "sees": "A bone-coloured map to read (light areas, dark ridges) and a small table: quantization error 0.127 and the map shape (10, 10)."
    },
    {
     "kind": "task",
     "id": "dm-proj-alt-01",
     "title": "What is a ridge in the U-matrix?",
     "level": "basic",
-    "question": "On the U-matrix of a SOM, what does a bright ridge between dark valleys show?",
+    "question": "On the U-matrix of a SOM, what does a dark ridge between light areas show?",
     "ordered": false,
     "hints": [
-     "Bright means large distance.",
+     "Dark means large distance.",
      "Large distance between neighbours means a boundary.",
      "A border between groups: nodes there are far from their neighbours."
     ],
@@ -715,7 +715,7 @@
      },
      {
       "right": false,
-      "why": "Group centres are the dark valleys.",
+      "why": "Group centres are the light areas.",
       "text": "The centre of a group."
      },
      {

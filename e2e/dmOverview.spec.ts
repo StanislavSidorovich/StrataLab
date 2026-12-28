@@ -92,8 +92,8 @@ test('every chapter fits about one screen at 1366, light and dark, no sideways s
         if (w === 1366 && scheme === 'light') {
           const height = await overview(page).evaluate((el) => el.getBoundingClientRect().height)
           console.log(`overview ${p}: ${Math.round(height)} px of a 768 px window`)
-          // about one screen: the Introduction also holds the map of the course, clustering has 20 topics
-          expect(height, p).toBeLessThanOrEqual(p === 'intro' ? 1000 : p === 'clust' ? 850 : 800)
+          // about one screen: the Introduction also holds the map of the course, clustering has 30 topics after the 2026/27 slides, in three columns
+          expect(height, p).toBeLessThanOrEqual(p === 'intro' ? 1000 : p === 'clust' ? 1050 : 800)
         }
       }
     }

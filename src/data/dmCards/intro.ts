@@ -75,13 +75,38 @@ export const CARDS: DmCard[] = [
   },
   {
     id: "intro-04",
-    title: "Types of Learning (Supervised, Unsupervised, Reinforcement)",
+    title: "Types of Learning (By Labels Needed & Reinforcement Learning)",
     level: "Basic",
-    oneLine: "Separates Supervised (labeled targets), Unsupervised (unlabeled structure), and Reinforcement (reward-driven agent) learning.",
-    formula: ["Supervised = Classification/Regression (DM II); Unsupervised = Clustering/Association/DimRed (DM I); Reinforcement = sequential rewards."],
-    example: ["Predicting house prices from labeled sales is Supervised; segmenting shoppers with no labels is Unsupervised; training a game AI via win/loss rewards is Reinforcement."],
-    trap: "Treating unsupervised clustering as supervised classification.",
-    remember: ["Data Mining I focuses primarily on Unsupervised Learning."],
+    oneLine: "Groups machine learning into four types by the labels they need (unsupervised, self-supervised, semi-supervised, supervised), plus reward-driven reinforcement learning.",
+    formula: [
+      "By labels needed: Unsupervised (none) | Self-supervised (from data itself) | Semi-supervised (few + many unlabeled) | Supervised (every training case).",
+      "Reinforcement Learning: agent learns a policy (states -> actions) to maximize expected cumulative reward.",
+    ],
+    example: [
+      "Segmenting shoppers with no labels is Unsupervised; hiding words in raw text to pre-train a language encoder is Self-supervised; labeling 10 medical scans and spreading labels to 1,000 unlabeled scans is Semi-supervised; predicting default from fully labeled loans is Supervised; teaching a robot to navigate via reward scores is Reinforcement Learning.",
+    ],
+    trap: "Confusing self-supervised learning (Stage 1 uses zero human labels, creating pretext targets from the data itself) with semi-supervised learning (uses a small set of human labels alongside many unlabeled cases).",
+    remember: [
+      "Semi-supervised methods only beat a small labeled classifier when the true classes follow dense data clusters.",
+      "Reinforcement learning optimizes cumulative reward through a policy rather than fitting static input-output labels.",
+    ],
+    plain: [
+      "How much human labeling you have decides which kind of learning fits the problem:",
+      { rows: [[
+      "Unsupervised",
+      "no labels; discovers groups and maps (K-Means, DBSCAN, SOM); watch out: no ground truth to check against",
+    ], [
+      "Self-supervised",
+      "labels made from the data itself (pretext task, no human labels); learns reusable features (masked words, DeepCluster); watch out: pretext task must teach useful features",
+    ], [
+      "Semi-supervised",
+      "a few human labels plus many unlabeled cases; learns a classifier (label propagation, self-training); watch out: helps only if classes follow the clusters",
+    ], [
+      "Supervised",
+      "labels on every training case; predicts a known class or number (trees, regression); watch out: labels are costly and reflect the labeler's view",
+    ]] },
+      "Separately, Reinforcement Learning trains an agent through actions in an environment: it receives rewards or penalties and learns a policy (mapping from states to actions) that maximizes expected cumulative reward.",
+    ],
   },
   {
     id: "intro-05",
@@ -112,13 +137,22 @@ export const CARDS: DmCard[] = [
     oneLine: "After CRISP-DM, SEMMA, and KDD, compare when teams pick each and why CRISP-DM leads industry polls.",
     plain: [
       "Match the process to the job, and iterate instead of following a rigid waterfall (one-way steps with no going back).",
-      { rows: [
-        ["CRISP-DM", "full business-to-deployment project"],
-        ["SEMMA", "statistical modeling only"],
-        ["KDD", "technical database pipeline"],
-        ["Scrum / Kanban", "agile task boards from software"],
-        ["TDSP", "Team Data Science Process (Microsoft)"],
-      ] },
+      { rows: [[
+      "CRISP-DM",
+      "full business-to-deployment project",
+    ], [
+      "SEMMA",
+      "5-stage cycle emphasizing statistical analysis (uses both statistical and ML models)",
+    ], [
+      "KDD",
+      "technical database pipeline",
+    ], [
+      "Scrum / Kanban",
+      "agile task boards from software",
+    ], [
+      "TDSP",
+      "Team Data Science Process (Microsoft)",
+    ]] },
     ],
     formula: [
       "2020 industry poll: CRISP-DM 49%, Scrum 18%, Kanban 12%, My Own 12%, TDSP 4%, Other 3%, None 2%, SEMMA 1% (sums to 101% by rounding; KDD not listed).",
@@ -146,5 +180,32 @@ export const CARDS: DmCard[] = [
     example: ["Extracting a customer table (Selection), imputing nulls (Preprocessing), scaling features (Transformation), running K-Means (Data Mining), and profiling clusters (Interpretation)."],
     trap: "Using \"KDD\" and \"Data Mining\" as synonyms: Data Mining is only Step 4 inside KDD.",
     remember: ["KDD focuses on the technical data pipeline rather than business deployment governance."],
+  },
+  {
+    id: "intro-11",
+    title: "CRISP-DM Tasks Inside Six Phases and Phase Arrows",
+    level: "Core",
+    oneLine: "CRISP-DM (Cross-Industry Standard Process for Data Mining) organizes a project's tasks into six phases linked by exact two-way and backward arrows.",
+    plain: [
+      "Launching a bike-share demand model is not a one-way conveyor belt: finding broken sensor logs sends you back to clarify business goals, and testing a model often sends you back to reshape features.",
+      "Created in 1996, CRISP-DM is non-proprietary, industry neutral, tool neutral, and balances business and technical work around DATA at the center inside a continuous outer loop.",
+      { rows: [["1. Business Understanding", "Determine Business Objectives; Assess Situation (the two taught in this course; the full standard adds data mining goals and a project plan)"], ["2. Data Understanding", "Collect Initial Data; Describe Data; Explore Data; Verify Data Quality"], ["3. Data Preparation", "Select Data; Clean Data; Construct Data; Integrate Data; Format Data (syntax only, same meaning)"], ["4. Modelling", "Select Modelling Technique; Generate Test Design; Build Model; Assess Model (technical)"], ["5. Evaluation", "Evaluate Results (business goals); Review Process (quality assurance); Determine Next Steps"], ["6. Deployment", "Plan Deployment; Plan Monitoring and Maintenance; Produce Final Report; Review Project"]] },
+    ],
+    formula: [
+      "Two-way inner arrows: Business Understanding <-> Data Understanding,   Data Preparation <-> Modelling.",
+      "Forward arrows: Data Understanding -> Data Preparation, Modelling -> Evaluation, Evaluation -> Deployment.",
+      "Backward arrow: Evaluation -> Business Understanding (plus continuous outer cycle around DATA).",
+    ],
+    example: [
+      "A bike-share team builds a station-shortage model:",
+      "1. In Data Understanding, Verify Data Quality flags 12% missing rain records; in Data Preparation, Clean Data imputes them and Format Data reorders columns for the tool without altering values.",
+      "2. In Modelling, Generate Test Design sets a train/test split and Assess Model checks technical error; a poor score triggers the arrow back to Data Preparation.",
+      "3. In Evaluation, Review Process checks if any step was missed and Evaluate Results checks the business target; failing it follows the backward arrow to Business Understanding.",
+    ],
+    trap: "Placing Verify Data Quality in Data Preparation (it belongs to Data Understanding), confusing Format Data (syntactic change only) with Construct Data (new derived features), or drawing two-way arrows between every pair of phases.",
+    remember: [
+      "Assess Model (Phase 4) is technical; Evaluate Results (Phase 5) tests business goals and Review Process checks quality assurance.",
+      "Only two phase pairs have bidirectional inner arrows: Business <-> Data Understanding and Data Preparation <-> Modelling.",
+    ],
   },
 ]

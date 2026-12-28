@@ -116,3 +116,15 @@ describe('slideRefs', () => {
     }
   })
 })
+
+describe('questions marked `mock: false`', () => {
+  const out = dm.questions.filter((x) => x.mock === false).map((x) => x.id)
+  it('stay in their topic but never come into a paper, preset or exam', () => {
+    expect(out.length).toBeGreaterThan(0)
+    for (let seed = 1; seed <= 30; seed++) {
+      for (const preset of ['quick', 'standard', 'exam'] as const) expect(drawPreset(dm, preset, null, seed).filter((id) => out.includes(id))).toEqual([])
+      for (const e of dm.exams.filter((x) => !x.fixed)) expect(drawPaper(dm, e, seed).items.filter((i) => out.includes(i.id))).toEqual([])
+    }
+    for (const e of dm.exams) expect(drawPaper(dm, e, 1).short, e.id).toBe(0)
+  })
+})

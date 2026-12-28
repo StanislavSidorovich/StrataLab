@@ -18,7 +18,7 @@
     },
     {
       "id": "intro-04",
-      "title": "Types of Learning (Supervised, Unsupervised, Reinforcement)",
+      "title": "Types of Learning (By Labels Needed, and Reinforcement)",
       "part": "intro",
       "weight": 0
     },
@@ -414,7 +414,7 @@
     },
     {
       "id": "eval-04",
-      "title": "Model Selection for GMM: BIC, AIC & BIC Elbow Method",
+      "title": "Model Selection for GMM: Bayesian Information Criterion (BIC)",
       "part": "clust",
       "weight": 0
     },
@@ -444,7 +444,7 @@
     },
     {
       "id": "som-05",
-      "title": "SOM Evaluation Metrics ($q_e, t_e$, Entropy, Percentage of Dead Neurons)",
+      "title": "SOM Evaluation Metrics (QE, TE, and Empty Units)",
       "part": "som",
       "weight": 0.0167
     },
@@ -456,7 +456,7 @@
     },
     {
       "id": "som-07",
-      "title": "SOM Implementations & Variants (Standard SOM, GeoSOM, HSOM, K-Means SOM)",
+      "title": "SOM Variants (GeoSOM, GHSOM, Two-Level SOM, Supervised SOM)",
       "part": "som",
       "weight": 0
     },
@@ -512,7 +512,8 @@
       ],
       "why": "k controls how local the vote is: the smaller k, the more jagged and flexible the boundary.",
       "source": "own",
-      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)"
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)",
+      "mock": false
     },
     {
       "id": "dm-fig-sup-03-02",
@@ -546,7 +547,8 @@
       ],
       "why": "Very large k smooths the boundary until it is too simple for the data: the model underfits.",
       "source": "own",
-      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)"
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)",
+      "mock": false
     },
     {
       "id": "dm-fig-sup-03-03",
@@ -580,7 +582,8 @@
       ],
       "why": "A perfect training score at k = 1 is not evidence of a good model; compare with held-out data.",
       "source": "own",
-      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)"
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)",
+      "mock": false
     },
     {
       "id": "dm-fig-sup-03-04",
@@ -614,7 +617,8 @@
       ],
       "why": "Choose k on held-out data, between too jagged (small k) and too smooth (large k).",
       "source": "own",
-      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)"
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 28-30 (k-NN, choosing k)",
+      "mock": false
     },
     {
       "id": "dm-fig-sup-01-01",
@@ -630,7 +634,8 @@
       "answer": true,
       "why": "With k = 1 every training point finds itself as its nearest neighbour, so training accuracy is trivially 100%. Only test accuracy shows how well the model generalises.",
       "source": "own",
-      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 21-25 (overfitting, train vs test)"
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 21-25 (overfitting, train vs test)",
+      "mock": false
     },
     {
       "id": "dm-fig-som-06-01",
@@ -641,29 +646,29 @@
       "stem": "A SOM was trained on data with an unknown number of groups. How many clusters does the U-matrix suggest?",
       "figure": {
         "src": "figures/dm/som-umatrix-hits.svg",
-        "alt": "Left, a U-matrix of a 10 by 10 map: three dark, almost black low-distance regions (top left, right side, bottom) separated by a branching band of bright pink to pale yellow high-distance ridges. Right, the hits map of the same grid: large dots where many records land, grey x marks on nodes that got no records, mostly along the ridges.",
-        "caption": "Left: U-matrix (bright, pink to pale yellow = prototypes far from their neighbours, a ridge; dark, almost black = close, a valley). Right: hits map (dot size = number of records; x = no hits)."
+        "alt": "Left, a U-matrix of a 10 by 10 map: three light, pale yellow low-distance regions (top left, right side, bottom) separated by a branching band of dark purple to almost black high-distance ridges. Right, the hits map of the same grid: large dots where many records land, grey x marks on nodes that got no records, mostly along the ridges.",
+        "caption": "Left: U-matrix (dark, purple to almost black = prototypes far from their neighbours, a ridge; light, pale yellow = close, a group). Right: hits map (dot size = number of records; x = no hits)."
       },
       "options": [
         {
           "text": "2",
-          "why": "Two would need one ridge splitting the map in two; here the bright ridges branch and enclose three dark valleys."
+          "why": "Two would need a single line splitting the map; here the dark ridges branch and leave three separate areas."
         },
         {
           "text": "3",
           "right": true,
-          "why": "Three dark low-distance regions are separated by bright ridges, so the map suggests three clusters."
+          "why": "Three light low-distance regions are separated by dark ridges, so the map suggests three clusters."
         },
         {
           "text": "4",
-          "why": "There are not four separate dark regions; counting nodes or corners does not give the number of clusters."
+          "why": "There are not four separate light regions; counting nodes or corners does not give the number of clusters."
         },
         {
           "text": "10",
           "why": "Ten is the side length of the grid, not the number of clusters."
         }
       ],
-      "why": "In a U-matrix, valleys (similar neighbouring prototypes) are clusters and ridges are the boundaries between them.",
+      "why": "In a U-matrix, light areas (similar neighbouring prototypes) are clusters and dark ridges are the boundaries between them.",
       "source": "own",
       "sourceRef": "SOM.pdf, pp. 20-29 (U-matrix, component planes, hit maps)"
     },
@@ -673,11 +678,11 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "In the U-matrix on the left, what does a bright, high-value cell mean?",
+      "stem": "In the U-matrix on the left, what does a dark, high-value cell mean?",
       "figure": {
         "src": "figures/dm/som-umatrix-hits.svg",
-        "alt": "Left, a U-matrix of a 10 by 10 map: three dark, almost black low-distance regions (top left, right side, bottom) separated by a branching band of bright pink to pale yellow high-distance ridges. Right, the hits map of the same grid: large dots where many records land, grey x marks on nodes that got no records, mostly along the ridges.",
-        "caption": "Left: U-matrix (bright, pink to pale yellow = prototypes far from their neighbours, a ridge; dark, almost black = close, a valley). Right: hits map (dot size = number of records; x = no hits)."
+        "alt": "Left, a U-matrix of a 10 by 10 map: three light, pale yellow low-distance regions (top left, right side, bottom) separated by a branching band of dark purple to almost black high-distance ridges. Right, the hits map of the same grid: large dots where many records land, grey x marks on nodes that got no records, mostly along the ridges.",
+        "caption": "Left: U-matrix (dark, purple to almost black = prototypes far from their neighbours, a ridge; light, pale yellow = close, a group). Right: hits map (dot size = number of records; x = no hits)."
       },
       "options": [
         {
@@ -695,7 +700,7 @@
         },
         {
           "text": "The quantization error of the whole map is high",
-          "why": "The quantization error is one number for the map; a bright cell is a local property."
+          "why": "The quantization error is one number for the map; a dark cell is a local property."
         }
       ],
       "why": "U-matrix value = average distance between a node and its neighbours.",
@@ -711,18 +716,18 @@
       "stem": "In the hits map, several nodes have no hits (grey x). Compared with the U-matrix, where do they mostly lie?",
       "figure": {
         "src": "figures/dm/som-umatrix-hits.svg",
-        "alt": "Left, a U-matrix of a 10 by 10 map: three dark, almost black low-distance regions (top left, right side, bottom) separated by a branching band of bright pink to pale yellow high-distance ridges. Right, the hits map of the same grid: large dots where many records land, grey x marks on nodes that got no records, mostly along the ridges.",
-        "caption": "Left: U-matrix (bright, pink to pale yellow = prototypes far from their neighbours, a ridge; dark, almost black = close, a valley). Right: hits map (dot size = number of records; x = no hits)."
+        "alt": "Left, a U-matrix of a 10 by 10 map: three light, pale yellow low-distance regions (top left, right side, bottom) separated by a branching band of dark purple to almost black high-distance ridges. Right, the hits map of the same grid: large dots where many records land, grey x marks on nodes that got no records, mostly along the ridges.",
+        "caption": "Left: U-matrix (dark, purple to almost black = prototypes far from their neighbours, a ridge; light, pale yellow = close, a group). Right: hits map (dot size = number of records; x = no hits)."
       },
       "options": [
         {
-          "text": "On the bright ridges between clusters, where the map stretches across empty space",
+          "text": "On the dark ridges between clusters, where the map stretches across empty space",
           "right": true,
           "why": "Right: the prototypes there interpolate between clusters, so no record is closest to them."
         },
         {
-          "text": "Inside the dark valleys, because every cluster has too many nodes",
-          "why": "Nodes inside valleys carry the records of the cluster, so they have hits; the empty ones sit between valleys."
+          "text": "Inside the light areas, because every cluster has too many nodes",
+          "why": "Nodes inside light areas carry the records of the cluster, so they have hits; the empty ones sit between those areas."
         },
         {
           "text": "At random, because empty nodes carry no information",
@@ -746,8 +751,8 @@
       "stem": "In the component planes, x1 is high where x2 is low, and the other way round. What does this tell you about the data?",
       "figure": {
         "src": "figures/dm/som-planes.svg",
-        "alt": "Three component planes of one trained map, for variables x1, x2 and x3. The x1 plane is high (yellow) along the top and low (dark) along the bottom; the x2 plane shows the same pattern reversed; the x3 plane is high along the right-hand side, strongest at the top right, and unrelated to the other two.",
-        "caption": "Each panel colours the map by one variable: yellow = high value in that node, dark = low."
+        "alt": "Three component planes of one trained map, for variables x1, x2 and x3. The x1 plane is high (dark) along the top and low (yellow) along the bottom; the x2 plane shows the same pattern reversed; the x3 plane is high along the right-hand side, strongest at the top right, and unrelated to the other two.",
+        "caption": "Each panel colours the map by one variable: dark = high value in that node, yellow = low."
       },
       "options": [
         {
@@ -781,8 +786,8 @@
       "stem": "Each panel colours the same map by the value of one input variable in every node.",
       "figure": {
         "src": "figures/dm/som-planes.svg",
-        "alt": "Three component planes of one trained map, for variables x1, x2 and x3. The x1 plane is high (yellow) along the top and low (dark) along the bottom; the x2 plane shows the same pattern reversed; the x3 plane is high along the right-hand side, strongest at the top right, and unrelated to the other two.",
-        "caption": "Each panel colours the map by one variable: yellow = high value in that node, dark = low."
+        "alt": "Three component planes of one trained map, for variables x1, x2 and x3. The x1 plane is high (dark) along the top and low (yellow) along the bottom; the x2 plane shows the same pattern reversed; the x3 plane is high along the right-hand side, strongest at the top right, and unrelated to the other two.",
+        "caption": "Each panel colours the map by one variable: dark = high value in that node, yellow = low."
       },
       "answer": true,
       "why": "A component plane shows one variable of the prototype vectors across the grid, so there is one plane per variable and the layout is the same in each.",

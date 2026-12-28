@@ -16,6 +16,9 @@ function deckOf(file: string): Deck | null {
   // Data Mining: "08_ClusteringI_MGIDMI2526.pdf", "02_Data_Visualization.pptx"
   m = /^0?(\d+)_(.+?)(?:_MGIDMI\d+(?:_Moodle)?)?\.(?:pdf|pptx)$/i.exec(f)
   if (m) return { name: `Deck ${m[1]} (${m[2].replace(/_/g, ' ').replace(/([a-z])([A-Z]+)$/, '$1 $2')})`, order: Number(m[1]) }
+  // the decks of the second year: "DMI_Density_and_Soft_Clustering_2627.pdf"
+  m = /^DMI_(.+?)_2627\.pdf$/i.exec(f)
+  if (m) return { name: `Deck "${m[1].replace(/_/g, ' ')}"`, order: 101 }
   if (/^(SOM|DBSCAN and Supervised Learning)\.pdf$/i.test(f)) return { name: `Deck "${f.replace(/\.pdf$/i, '')}"`, order: 100 }
   return null
 }

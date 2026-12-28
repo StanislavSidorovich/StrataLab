@@ -85,7 +85,7 @@ export function DmOverview({ bank, chapters, part, progress }: { bank: ExamBank;
       )}
       <section>
         <h2 className="why-label">Inside</h2>
-        <ol className="dc-ov-inside">
+        <ol className={part.topics.length > 20 ? 'dc-ov-inside dc-ov-long' : 'dc-ov-inside'}>
           {part.topics.map((t, i) => (
             <li key={t.topic.id}>
               <span className="dc-ov-n">

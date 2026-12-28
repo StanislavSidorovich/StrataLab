@@ -5,7 +5,7 @@ export interface DmCard {
   title: string
   level: 'Basic' | 'Core' | 'Exam+'
   oneLine: string
-  /** the idea in plain words, before the formula: sentences and small two-column tables, in reading order; a table row of one cell is a group heading */
+  /** the idea in plain words, before the formula: sentences and small tables of two or three columns, in reading order; a table row of one cell is a group heading */
   plain?: (string | { rows: string[][] })[]
   /** a picture of the card's own idea, drawn by scripts/dm-figures.py (`card-*`); `see` says what to notice in it */
   figure?: { src: string; caption: string; see: string }

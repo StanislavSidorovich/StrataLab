@@ -1,12 +1,12 @@
 {
   "_note": "The hub updates this after each run of the two checks. tests/answerKeyChecks.test.ts fails when a count here differs from the bank, so a bank that grew needs a new run first.",
   "dm": {
-    "date": "2026-12-20",
-    "labVersion": "0.161.1",
+    "date": "2026-12-28",
+    "labVersion": "0.194.0",
     "result": "ALL CHECKS PASSED",
-    "text": 429,
+    "text": 517,
     "figure": 33,
-    "calc": 99
+    "calc": 138
   },
   "dbms": {
     "date": "2026-12-20",

@@ -525,7 +525,7 @@
         "topic": "som-06",
         "title": "Train a 10x10 MiniSom and plot the U-Matrix",
         "code": "import matplotlib.pyplot as plt\nfrom sklearn.preprocessing import MinMaxScaler                       # scaler import\nfrom minisom import MiniSom                                          # bundled pure-Python SOM\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 features\nclean = customers.drop_duplicates().copy()                            # deduplicate\nclean[features] = clean[features].fillna(clean[features].median())   # median-impute\nX_arr = MinMaxScaler().fit_transform(np.log1p(clean[features])).astype(np.float64) # float64 NumPy array\nsom = MiniSom(10, 10, X_arr.shape[1], sigma=1.5, learning_rate=0.5, random_seed=42) # 10x10 grid\nsom.pca_weights_init(X_arr)                                          # deterministic PCA init\nsom.train_batch(X_arr, num_iteration=1000)                           # fast batch training\nfig, ax = plt.subplots(figsize=(5, 4))                               # create figure\nim = ax.pcolor(som.distance_map().T, cmap='bone_r')                  # plot U-Matrix\nfig.colorbar(im, ax=ax)                                              # add distance scale bar",
-        "sees": "A 10x10 U-Matrix trained in about a second (`QE = 0.1273`, `TE = 0.1182`), showing dark low-distance valleys separated by lighter boundary ridges."
+        "sees": "A 10x10 U-Matrix trained in about a second (`QE = 0.1273`, `TE = 0.1182`), showing light low-distance areas separated by darker boundary ridges."
       },
       {
         "kind": "example",
@@ -565,7 +565,7 @@
         "topic": "som-06",
         "title": "Interpret U-Matrix ridges and valleys",
         "level": "basic",
-        "question": "On a SOM U-Matrix (`som.distance_map()`), what do high-distance ridges separating low-distance valleys indicate?",
+        "question": "On a SOM U-Matrix (`som.distance_map()`), what do high-distance ridges separating low-distance areas indicate?",
         "ordered": false,
         "choice": [
           {
@@ -576,7 +576,7 @@
           {
             "text": "The densest cluster centers where many similar customers land",
             "right": false,
-            "why": "Dense, homogeneous regions have *small* inter-neuron distances (valleys), not high-distance ridges."
+            "why": "Dense, homogeneous regions have *small* inter-neuron distances (light areas in this colour map), not high-distance ridges."
           },
           {
             "text": "Neurons that failed to initialize because of missing values",
@@ -595,7 +595,7 @@
           "Cluster boundaries where neighboring neurons have very different weight vectors."
         ],
         "solution": "",
-        "why": "Reading the U-Matrix is a core SOM skill: dark/low-distance valleys represent cohesive clusters, while bright/high-distance ridges reveal natural borders between groups."
+        "why": "Reading the U-Matrix is a core SOM skill: light/low-distance areas represent cohesive clusters, while dark/high-distance ridges reveal natural borders between groups."
       },
       {
         "kind": "task",

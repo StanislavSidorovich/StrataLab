@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BANKS = ROOT / 'src' / 'data' / 'examBanks'
 OUT = ROOT / 'notebooks' / 'dm-bank-check.ipynb'
 REPO = 'StanislavSidorovich/StrataLab'
-SCRIPT_FILES = ['dm-calc-check.py'] + [f'dm-calc-extra/batch-{i}.py' for i in range(1, 6)] + ['dm-figures.py', 'dm-figures-colours.json']
+SCRIPT_FILES = ['dm-calc-check.py'] + [f'dm-calc-extra/batch-{i}.py' for i in range(1, 7)] + ['dm-figures.py', 'dm-figures-colours.json']
 
 
 def read(p: Path) -> str:
@@ -129,13 +129,13 @@ record('every multiple-choice question has exactly one right option, every true/
 md("""
 ## B. Recompute every calculation question
 
-A calculation question is marked `calc: true` in the bank: its key comes from numbers in its own text (a distance, a support, a z-score, a SOM update...). Six scripts redo each calculation from those numbers with plain Python and compare with the key; they also recompute the wrong options where their *why* explains how they were produced. The scripts are the exact files from the repository (`scripts/dm-calc-check.py` and `scripts/dm-calc-extra/batch-1..5.py`); each cell below only saves one of them. You do not need to read them to run the notebook, but you can.
+A calculation question is marked `calc: true` in the bank: its key comes from numbers in its own text (a distance, a support, a z-score, a SOM update...). Seven scripts redo each calculation from those numbers with plain Python and compare with the key; they also recompute the wrong options where their *why* explains how they were produced. The scripts are the exact files from the repository (`scripts/dm-calc-check.py` and `scripts/dm-calc-extra/batch-1..6.py`); each cell below only saves one of them. You do not need to read them to run the notebook, but you can.
 
 Some questions are deliberately *false statements* (for example "the first merge is Hub1 + Hub2"); for those the script checks that the statement really is false, and the table shows `OK` when the key is right.
 
 ### The scripts (open to read, no need to)
 """)
-for rel in SCRIPT_FILES[:6]:
+for rel in SCRIPT_FILES[:7]:
     script_cell(rel)
 
 md("""
@@ -150,7 +150,7 @@ code('''
 import pandas as pd
 from IPython.display import display
 
-SCRIPTS = ['dm-calc-check.py'] + [f'dm-calc-extra/batch-{i}.py' for i in range(1, 6)]
+SCRIPTS = ['dm-calc-check.py'] + [f'dm-calc-extra/batch-{i}.py' for i in range(1, 7)]
 env = dict(os.environ, PYTHONIOENCODING='utf-8')
 lines = []   # (script, question id, what, computed, ok)
 problems = []
@@ -326,8 +326,8 @@ print(f'{sum(len(stated_texts(q)) for q in with_figure)} texts of {len(with_figu
 for e in clashes: print('  ', e)
 
 fake = lambda text: {'id': 'control', 'kind': 'mcq', 'stem': text, 'figure': {'src': 'figures/dm/som-umatrix-hits.svg'}, 'options': []}
-caught = colour_clashes(fake('The dark ridges separate the clusters.')) and colour_clashes(fake('A bright valley means the nodes are close.'))
-passed = not colour_clashes(fake('The bright ridges separate the clusters.'))
+caught = colour_clashes(fake('The bright ridges separate the clusters.')) and colour_clashes(fake('A dark valley means the nodes are close.'))
+passed = not colour_clashes(fake('The dark ridges separate the clusters.'))
 print('control: wrong sentences caught' if caught and passed else 'control FAILED: the colour checker misses a deliberate error')
 record('colour scales agree with the words about them', all(r['agrees'] for r in table) and not clashes and caught and passed,
        f'{len(table)} colour-scale figures, {len(clashes)} clashes')
