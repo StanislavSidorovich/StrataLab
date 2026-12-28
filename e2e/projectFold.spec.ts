@@ -24,6 +24,7 @@ for (const [width, scheme] of [[1500, 'light'], [375, 'dark']] as const)
     for (const n of [1, 2, 3, 4]) await expect(line(page, n)).toHaveAttribute('aria-expanded', 'true')
 
     // the ticks of Guess first survive a fold
+    await page.getByTestId('project-guess').locator('.tp-quizfold > summary').click()
     await page.getByTestId('project-guess').getByRole('checkbox').first().check()
     await line(page, 3).press('Enter')
     await expect(line(page, 3)).toHaveAttribute('aria-expanded', 'false')

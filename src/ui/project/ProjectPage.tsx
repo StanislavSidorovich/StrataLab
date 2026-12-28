@@ -666,6 +666,9 @@ function Step({ step, lesson }: { step: ProjectStep; lesson: StepLesson }) {
   )
 }
 
+// the code card is about 550-900 px high: on a taller window it would never fill half of the page
+const FULL_HD_PAGE = 900
+
 /** "Focus on step 5" (under "Aa"): while the code is what the screen is about, the page around it is a shade darker. A wide
  *  window only: a phone has no margins. */
 function useFocusOnCode(grid: React.RefObject<HTMLElement | null>) {
@@ -679,7 +682,7 @@ function useFocusOnCode(grid: React.RefObject<HTMLElement | null>) {
       let part = 0
       if (card && wide()) {
         const [c, p] = [card.getBoundingClientRect(), page.getBoundingClientRect()]
-        part = Math.max(0, Math.min(c.bottom, p.bottom) - Math.max(c.top, p.top)) / p.height
+        part = Math.max(0, Math.min(c.bottom, p.bottom) - Math.max(c.top, p.top)) / Math.min(p.height, FULL_HD_PAGE)
       }
       was = focusOnCode(was, part)
       page.toggleAttribute('data-focus5', was)
@@ -980,10 +983,14 @@ function Guess({ step, lesson, day }: { step: ProjectStep; lesson: StepLesson; d
   const refs = timelineRefs(g.rows)
   const view = useView(step)
   const timed = !!day && refs.length > 0
+  // folded under the cases, which fill the screen; a guess already made is shown with its step
+  const [openAtStart] = useState(!!answered)
   return (
     <section className="mk-card" data-testid="project-guess" data-stage={3} data-rows={(timed ? view === 'table' : commandOf(g.statement)) ? '' : undefined} data-strips={timed && view === 'timeline' ? '' : undefined}
       onPointerEnter={() => useDataPanel.getState().look(timelineRefs(g.rows))} onFocus={() => useDataPanel.getState().look(timelineRefs(g.rows))}>
-      <div className="tp-guess-head"><h3 className="mk-h3">Guess first</h3>{timed && <ViewSwitch step={step} />}</div>
+      <details className="tp-quizfold" open={openAtStart || undefined}>
+      <summary><h3 className="mk-h3">Guess first</h3> <span className="mk-muted">{answered ? `${right} of ${g.rows.length} right` : 'predict what one command does, then see the rows'}</span></summary>
+      {timed && <div className="tp-guess-head"><ViewSwitch step={step} /></div>}
       <div className="tp-guessbox">
         <div className="tp-guesscols">
           <div className="tp-guess-ask">
@@ -1015,6 +1022,7 @@ function Guess({ step, lesson, day }: { step: ProjectStep; lesson: StepLesson; d
           </div>
         </div>
       </div>
+      </details>
     </section>
   )
 }

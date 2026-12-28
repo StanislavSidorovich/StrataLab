@@ -138,6 +138,7 @@ test('example, Guess first, hints and the solution, marked in the file', async (
   await expect(page.getByTestId('example-run')).toHaveCount(0)
   await expect(page.getByTestId('project-story')).toHaveCount(0)
   const guess = page.getByTestId('project-guess')
+  await guess.locator('.tp-quizfold > summary').click()
   await guess.getByRole('checkbox').first().check()
   await page.getByTestId('guess-answer').click()
   await expect(guess).toContainText('3 of 4 right')
@@ -183,6 +184,7 @@ test('all eight steps: the typical mistake fails, the solution passes, progress 
   for (const [i, step] of RULES.entries()) {
     const lesson = KAYAK_LESSONS[step.id]!
     await expect(root).toHaveAttribute('data-step', step.id)
+    await page.getByTestId('project-guess').locator('.tp-quizfold > summary').click()
     const boxes = page.getByTestId('project-guess').getByRole('checkbox')
     for (const [j, r] of lesson.guess.rows.entries()) if (r.yes) await boxes.nth(j).check()
     await page.getByTestId('guess-answer').click()
@@ -378,7 +380,7 @@ for (const theme of ['light', 'dark'] as const)
     await shot('375-cases')
     await page.getByTestId('project-check').evaluate((e) => e.scrollIntoView({ block: 'center' }))
     await shot('375-editor')
-    await page.getByTestId('project-guess').evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await page.getByTestId('project-guess').evaluate((e) => { e.querySelector('details')!.open = true; e.scrollIntoView({ block: 'center' }) })
     await shot('375-guess')
   })
 

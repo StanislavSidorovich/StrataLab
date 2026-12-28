@@ -602,7 +602,7 @@
 .tp-sit th:last-child { width: 9.5rem; }
 /* a wide window: the results wrap less, and on a 1920 screen Run stands beside the name, so a row is one line high where it can be */
 @container (min-width: 64rem) {
-  .tp-sit th:last-child { width: 13rem; }
+  .tp-sit th:last-child { width: 12.5rem; }
 }
 @container (min-width: 80rem) {
   .tp-sit th:last-child { width: 14rem; }
@@ -929,7 +929,12 @@
 
 /* a folded stage is found by Ctrl+F where the browser can open it (hidden="until-found"); on paper everything is open */
 .tp-fold-body[hidden='until-found'] { display: grid; padding-block: 0; }
-@media print { .tp-fold-body[hidden] { display: grid !important; content-visibility: visible; } }
+@media print {
+  .tp-fold-body[hidden] { display: grid !important; content-visibility: visible; }
+  .tp-quizfold::details-content { content-visibility: visible; }
+  /* the shade is for the screen */
+  :is(.tp-root, .dark .tp-root)[data-focus5] { background-color: var(--bg); }
+}
 
 /* "Saved in this browser · 14:32", "Save a copy", "Earlier versions": one quiet line between the code and the result */
 .tp-saved { font-size: 12.5px; color: var(--muted); }

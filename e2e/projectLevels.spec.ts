@@ -684,6 +684,7 @@ test('Guess first and the questions stand in two columns, in one on a narrow scr
   expect(await side(quiz, '.tp-quiz > div:nth-child(2)')).toBe(false)
   await page.setViewportSize({ width: 1366, height: 900 })
   await step(page, /A broken bike stays/)
+  await page.getByTestId('project-guess').locator('.tp-quizfold > summary').click()
   expect(await side('.tp-guess-ask', '.tp-guesscols > .tp-guess')).toBe(true)
   // the keyboard goes from the statement to the answers, then to the button
   await page.locator('.tp-guess-ask summary').focus()
