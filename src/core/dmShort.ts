@@ -1,0 +1,87 @@
+// "Theory in short" of the Data Mining course (`#course=dm&theory=<chapter>&tab=<tab>`): nine chapters, a row of tabs in each.
+// Texts and figures: src/data/dmShort/ (written by scripts/dm-short-build.py); screen: src/ui/DmTheory.tsx.
+// Pure TypeScript; tests/dmShort.test.ts.
+
+export interface ShortTopic {
+  id: string
+  label: string
+  title: string
+  /** our own HTML; `<!--fig:name-->` stands for src/data/dmShort/figures/name.svg */
+  html: string
+}
+
+export interface ShortChapter {
+  /** the course's chapter (bank part) id */
+  id: string
+  title: string
+  minutes: number
+  ideas: string
+  topics: ShortTopic[]
+  mix: { a: string; x: string; b: string; y: string }[]
+  question: string
+  answer: string
+  also: { term: string; text: string }[]
+  /** bank topic ids */
+  links: { topic: string; name: string }[]
+}
+
+export interface ShortTab {
+  id: string
+  label: string
+}
+
+export const tabsOf = (c: ShortChapter): ShortTab[] => [
+  { id: 'ideas', label: 'Four ideas' },
+  ...c.topics.map((t) => ({ id: t.id, label: t.label })),
+  { id: 'mix', label: 'Mix-ups' },
+  { id: 'try', label: 'Try it' },
+  { id: 'more', label: 'Also & more' },
+]
+
+export interface ShortPlace {
+  chapter: number
+  tab: number
+  /** what the address asked for and the section does not have; the start is shown then */
+  unknown?: { what: 'chapter' | 'tab'; value: string }
+}
+
+/** `theory`: a chapter id, or `1` for the start. An unknown chapter opens the first one, an unknown tab the chapter's first. */
+export function placeOf(chapters: ShortChapter[], theory: string, tab?: string): ShortPlace {
+  const chapter = theory === '1' ? 0 : chapters.findIndex((c) => c.id === theory)
+  if (chapter < 0) return { chapter: 0, tab: 0, unknown: { what: 'chapter', value: theory } }
+  if (!tab) return { chapter, tab: 0 }
+  const at = tabsOf(chapters[chapter]).findIndex((t) => t.id === tab)
+  return at < 0 ? { chapter, tab: 0, unknown: { what: 'tab', value: tab } } : { chapter, tab: at }
+}
+
+/** The place `step` (1 or -1) away: the next tab, or the neighbouring chapter's first / last one; null past either end. */
+export function stepFrom(chapters: ShortChapter[], at: { chapter: number; tab: number }, step: 1 | -1): { chapter: number; tab: number } | null {
+  const tab = at.tab + step
+  if (tab >= 0 && tab < tabsOf(chapters[at.chapter]).length) return { chapter: at.chapter, tab }
+  const chapter = at.chapter + step
+  if (chapter < 0 || chapter >= chapters.length) return null
+  return { chapter, tab: step === 1 ? 0 : tabsOf(chapters[chapter]).length - 1 }
+}
+
+export const SHORT_KEY = 'stratalab.dm-short.v1'
+
+/** chapter id -> the tabs that have been on screen. Anything unreadable is nothing read. */
+export type ShortSeen = Record<string, string[]>
+
+export function parseSeen(raw: string | null | undefined): ShortSeen {
+  try {
+    const v: unknown = JSON.parse(raw ?? '')
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
+    return Object.fromEntries(Object.entries(v).filter(([, t]) => Array.isArray(t)).map(([k, t]) => [k, (t as unknown[]).filter((x): x is string => typeof x === 'string')]))
+  } catch {
+    return {}
+  }
+}
+
+/** The same object when the tab was seen already. */
+export function markSeen(seen: ShortSeen, chapter: string, tab: string): ShortSeen {
+  return seen[chapter]?.includes(tab) ? seen : { ...seen, [chapter]: [...(seen[chapter] ?? []), tab] }
+}
+
+/** A chapter is read when every one of its tabs has been on screen. */
+export const isRead = (seen: ShortSeen, c: ShortChapter): boolean => tabsOf(c).every((t) => seen[c.id]?.includes(t.id))

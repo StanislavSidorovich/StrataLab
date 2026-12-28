@@ -37,6 +37,9 @@ export interface CourseRoute {
   /** "Exam sprint" (`&sprint=1`, src/core/dmSprint.ts); `print`: its sheet for that many minutes (`&print=45`) */
   sprint?: boolean
   print?: number
+  /** "Theory in short" (`&theory=<chapter id>`, `1` = the start, `&tab=<tab id>`, src/core/dmShort.ts) */
+  theory?: string
+  tab?: string
 }
 
 export const COURSE_PAGES = ['dm']
@@ -55,6 +58,13 @@ export function courseFromHash(hash: string): CourseRoute | null {
   const topic = p.get('topic') ?? ''
   const q = /^[1-9][0-9]{0,2}$/.test(p.get('q') ?? '') ? Number(p.get('q')) : null
   const okTopic = /^[a-z0-9-]{1,40}$/i.test(topic) ? topic : null
+  const theory = p.get('theory')
+  if (theory !== null) {
+    // a value that cannot be an id stays a theory address: the section says that there is no such chapter or tab
+    const word = (v: string) => (/^[a-z0-9-]{1,20}$/.test(v) ? v : 'unknown')
+    const tab = p.get('tab')
+    return { course, topic: null, q: null, gen: null, seed: null, theory: word(theory), ...(tab ? { tab: word(tab) } : {}) }
+  }
   if (p.get('sprint') === '1') {
     const pr = /^(30|45|60)$/.test(p.get('print') ?? '') ? Number(p.get('print')) : null
     return { course, topic: null, q: null, gen: null, seed: null, sprint: true, ...(pr ? { print: pr } : {}) }
@@ -90,9 +100,14 @@ export function courseFromHash(hash: string): CourseRoute | null {
   return { course, topic: okTopic, q: okTopic ? q : null, gen: null, seed: null }
 }
 
-export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null; code?: string | null; t?: number | null; project?: string | null; projectHome?: boolean; from?: string | null; chapter?: string | null; sprint?: boolean; print?: number | null }): string {
+export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null; code?: string | null; t?: number | null; project?: string | null; projectHome?: boolean; from?: string | null; chapter?: string | null; sprint?: boolean; print?: number | null; theory?: string | null; tab?: string | null }): string {
   const p = new URLSearchParams()
   p.set('course', r.course)
+  if (r.theory) {
+    p.set('theory', r.theory)
+    if (r.tab) p.set('tab', r.tab)
+    return '#' + p.toString()
+  }
   if (r.sprint) {
     p.set('sprint', '1')
     if (r.print) p.set('print', String(r.print))

@@ -1,0 +1,1028 @@
+[
+ {
+  "id": "intro",
+  "title": "Introduction and CRISP-DM",
+  "minutes": 5,
+  "ideas": "<ol class=\"ideas\"><li><b>Data mining finds patterns in large data to help decisions.</b> It uses the methods of machine learning (ML), where the computer learns from data instead of following written rules.</li><li><b>Traditional programming and ML swap places.</b> Traditional: you give a program and data, you get output. ML: you give data and the answers (when they exist), you get a program that then works on new data.</li><li><b>Learning differs by what you are given.</b> <i>Unsupervised</i>: no target, find structure (this course, Data Mining I). <i>Supervised</i>: known target (Data Mining II). <i>Reinforcement</i>: actions get rewards, learn a <i>policy</i> (which action in which state).</li><li><b>CRISP-DM is the main project method.</b> Cross-Industry Standard Process for Data Mining, 1996, six phases, not owned by a company, neutral to industry and tool.</li></ol>",
+  "topics": [
+   {
+    "id": "crisp",
+    "label": "CRISP-DM",
+    "title": "CRISP-DM: the circle",
+    "html": "<div class=\"th-split\"><!--fig:intro-cycle--><!--fig:intro-cycle-legend--></div>"
+   },
+   {
+    "id": "phases",
+    "label": "Phases",
+    "title": "What happens in each phase",
+    "html": "<dl class=\"th-cols\"><div><dt>1. Business Understanding</dt><dd>Determine business objectives; assess the situation (resources, limits, assumptions).</dd></div><div><dt>2. Data Understanding</dt><dd>Collect initial data; describe it; explore it; <b>verify data quality</b>.</dd></div><div><dt>3. Data Preparation</dt><dd>Select; <b>clean</b>; construct (new attributes); integrate (join tables); format (syntax only, same meaning).</dd></div><div><dt>4. Modelling</dt><dd>Select the technique; design the test (for example a train and a test set); build; <b>assess the model</b> (technically).</dd></div><div><dt>5. Evaluation</dt><dd><b>Evaluate results</b> against the business goal; review the process (quality check); decide the next steps.</dd></div><div><dt>6. Deployment</dt><dd>Plan deployment; plan monitoring and maintenance; final report; review the project.</dd></div></dl>"
+   }
+  ],
+  "mix": [
+   {
+    "a": "Verify data quality",
+    "x": "Phase 2: you <b>look</b> for problems (missing values, completeness).",
+    "b": "Clean data",
+    "y": "Phase 3: you <b>fix</b> them."
+   },
+   {
+    "a": "Assess model",
+    "x": "Phase 4: is the model technically good?",
+    "b": "Evaluate results",
+    "y": "Phase 5: does it meet the business goal?"
+   },
+   {
+    "a": "CRISP-DM",
+    "x": "6 phases, starts with the business problem, not proprietary.",
+    "b": "SEMMA",
+    "y": "Sample, Explore, Modify, Model, Assess: 5 steps used by SAS (a software company), stress on statistics."
+   },
+   {
+    "a": "Description",
+    "x": "Show patterns and trends (with exploratory analysis).",
+    "b": "Clustering",
+    "y": "Put similar records into groups; no target."
+   }
+  ],
+  "question": "Which phase and task is each? <b>(a)</b> A report says 7% of the birth dates are empty. <b>(b)</b> A date column is rewritten from text to the form the tool accepts. <b>(c)</b> A model is right on 92% of test cases, but the manager asks if it will cut the cost of lost customers.",
+  "answer": "(a) <b>Data Understanding</b>, verify data quality.<br>\n(b) <b>Data Preparation</b>, format data: the meaning does not change.<br>\n(c) <b>Evaluation</b>, evaluate results against the business goal.",
+  "also": [
+   {
+    "term": "Data Science",
+    "text": "The meeting of computer science, mathematics and statistics, and business knowledge."
+   },
+   {
+    "term": "From wide to narrow",
+    "text": "Data Science, Data Analysis, Data Analytics, Data Mining: each sits inside the one before."
+   },
+   {
+    "term": "Big data",
+    "text": "Volumes too large for traditional applications."
+   },
+   {
+    "term": "Common tasks",
+    "text": "Description, clustering, association, regression, classification."
+   },
+   {
+    "term": "KDD (Knowledge Discovery in Databases)",
+    "text": "Selection, preprocessing, transformation, data mining, interpretation and evaluation; you may go back."
+   },
+   {
+    "term": "EDA (Exploratory Data Analysis)",
+    "text": "Collect and clean, one variable, several variables, reduce or explore features, form hypotheses."
+   },
+   {
+    "term": "Metrics",
+    "text": "Which measure to use depends on the type of problem and on the data."
+   }
+  ],
+  "links": [
+   {
+    "topic": "intro-01",
+    "name": "DM, ML, AI, BI"
+   },
+   {
+    "topic": "intro-02",
+    "name": "Programming vs ML"
+   },
+   {
+    "topic": "intro-04",
+    "name": "Types of learning"
+   },
+   {
+    "topic": "intro-05",
+    "name": "Common tasks"
+   },
+   {
+    "topic": "intro-07",
+    "name": "CRISP-DM"
+   },
+   {
+    "topic": "intro-11",
+    "name": "CRISP-DM tasks and arrows"
+   },
+   {
+    "topic": "intro-08",
+    "name": "SEMMA"
+   },
+   {
+    "topic": "intro-09",
+    "name": "KDD"
+   },
+   {
+    "topic": "intro-10",
+    "name": "EDA"
+   }
+  ]
+ },
+ {
+  "id": "vis",
+  "title": "Data understanding and visualisation",
+  "minutes": 6,
+  "ideas": "<ol class=\"ideas\"><li><b>First learn what each column is.</b> A row is an object, a column a feature. The scale of a feature (NOIR, below) decides what you may calculate with it.</li><li><b>Describe the centre, the spread and the shape.</b> Mean, median (middle value) and mode (most frequent); standard deviation; skewness and kurtosis. The mean is pulled by outliers, the median much less.</li><li><b>Check quality and outliers before modelling.</b> Impossible values, wrong codes, missing entries, values far from the rest: otherwise garbage in, garbage out.</li><li><b>A chart has a purpose.</b> Exploratory: to discover, many quick charts for analysts. Explanatory: to communicate, a few clean charts for decision-makers.</li></ol>",
+  "topics": [
+   {
+    "id": "boxplot",
+    "label": "Boxplot",
+    "title": "Boxplot and the 1.5 × IQR rule",
+    "html": "<div class=\"th-split\"><div><p><b>IQR</b> = interquartile range. Q1 and Q3 are the values below which 25% and 75% of the data lie. Here they are computed by linear interpolation (the slides do not fix a method); with nine values they are the 3rd and 7th.</p>\n\n<p class=\"note\">The other rule: <b>z-score</b> = (value − mean) / standard deviation, outlier if more than 3 away. Here mean = 10.2, standard deviation (dividing by n − 1) = 5.8, so 24 has z = 2.4: the z-rule misses it, because 24 itself stretches both.</p></div><!--fig:vis-boxplot--></div>"
+   },
+   {
+    "id": "noir",
+    "label": "NOIR",
+    "title": "NOIR: the four measurement scales",
+    "html": "<!--fig:vis-noir-->"
+   }
+  ],
+  "mix": [
+   {
+    "a": "Interval",
+    "x": "Equal steps, no true zero: 20 °C is not twice as warm as 10 °C.",
+    "b": "Ratio",
+    "y": "True zero: 2000 € is twice 1000 €."
+   },
+   {
+    "a": "Right skew",
+    "x": "Positive skewness: long tail to the right; usually mode &lt; median &lt; mean.",
+    "b": "Left skew",
+    "y": "Negative: long tail to the left; usually mean &lt; median &lt; mode."
+   },
+   {
+    "a": "Pearson",
+    "x": "Correlation r from −1 to 1 for a <b>straight-line</b> link between continuous variables.",
+    "b": "Spearman",
+    "y": "The same idea on <b>ranks</b> (positions when sorted); also for ordinal data."
+   },
+   {
+    "a": "Relevance",
+    "x": "A predictor strongly correlated with the target is likely useful.",
+    "b": "Redundancy",
+    "y": "Two predictors strongly correlated with each other (above about 0.8) say the same: keep one."
+   }
+  ],
+  "question": "New numbers: <b>Q1 = 20</b> and <b>Q3 = 32</b>. Which of the values <b>1, 49, 52</b> are outliers by the IQR rule?",
+  "answer": "IQR = 12, so the limits are 20 − 18 = <b>2</b> and 32 + 18 = <b>50</b>.<br>\nOutliers: <b>1 and 52</b>. 49 is inside.",
+  "also": [
+   {
+    "term": "Normal distribution",
+    "text": "About 68%, 95% and 99.7% of values lie within 1, 2 and 3 standard deviations of the mean."
+   },
+   {
+    "term": "Kurtosis",
+    "text": "Weight of the tails. Normal = 3; above 3 heavy tails, below 3 light."
+   },
+   {
+    "term": "Normality tests",
+    "text": "Shapiro-Wilk, Jarque-Bera (skewness and kurtosis), Kolmogorov-Smirnov (any reference distribution); rarely used in practice."
+   },
+   {
+    "term": "Which chart",
+    "text": "Histogram: shape of one numeric variable. Boxplot: compare groups. Scatter plot: two numeric. Line: change over time. Bar chart: categories."
+   },
+   {
+    "term": "Five principles",
+    "text": "Clarity, colour with intent, consistency, use perception well (position and length beat area and colour), accuracy."
+   },
+   {
+    "term": "Lie Factor (Tufte)",
+    "text": "Size of the effect in the chart / size of the effect in the data. 1 is honest; a cut axis pushes it above 1."
+   },
+   {
+    "term": "Model results",
+    "text": "With a target: quality against a simple baseline, segments, cases, business effect. Without: cluster label, distance to the centre, anomaly score."
+   }
+  ],
+  "links": [
+   {
+    "topic": "vis-02",
+    "name": "NOIR scales"
+   },
+   {
+    "topic": "vis-03",
+    "name": "Data quality"
+   },
+   {
+    "topic": "vis-04",
+    "name": "Mean, median, mode"
+   },
+   {
+    "topic": "vis-05",
+    "name": "Spread and shape"
+   },
+   {
+    "topic": "vis-06",
+    "name": "IQR and z-score"
+   },
+   {
+    "topic": "vis-08",
+    "name": "Relevance and redundancy"
+   },
+   {
+    "topic": "vis-09",
+    "name": "Pearson"
+   },
+   {
+    "topic": "vis-10",
+    "name": "Spearman"
+   },
+   {
+    "topic": "vis-11",
+    "name": "Chart types"
+   },
+   {
+    "topic": "vis-12",
+    "name": "Lie Factor"
+   },
+   {
+    "topic": "vis-14",
+    "name": "Explore or explain"
+   },
+   {
+    "topic": "vis-15",
+    "name": "Showing model results"
+   },
+   {
+    "topic": "vis-07",
+    "name": "Normality tests"
+   },
+   {
+    "topic": "vis-01",
+    "name": "Data formats"
+   },
+   {
+    "topic": "vis-13",
+    "name": "EDA example"
+   }
+  ]
+ },
+ {
+  "id": "prep",
+  "title": "Data preprocessing",
+  "minutes": 6,
+  "ideas": "<ol class=\"ideas\"><li><b>Preprocessing turns raw data into what an algorithm can use.</b> Garbage in, garbage out; it is the largest share of the work (about 60% on the slides' older chart, 39-45% in newer surveys).</li><li><b>Cleaning covers three problems:</b> missing values, wrong or inconsistent values, and outliers. Find them first, then decide; dropping rows is not automatically right.</li><li><b>Scale before you measure distances.</b> Otherwise the variable with the biggest numbers decides.</li><li><b>Then reshape:</b> transform skewed values, build new features, encode categories, group values. (Removing rows and columns: see Data reduction.)</li></ol>",
+  "topics": [
+   {
+    "id": "scaling",
+    "label": "Scaling",
+    "title": "Scaling, and what an outlier does",
+    "html": "<p>Linear scaling changes the units, <b>not the shape</b>: a skewed variable stays skewed. SD = standard deviation, here dividing by n − 1; Q1 = 20 and Q3 = 40 by linear interpolation.</p>\n<div class=\"th-grid th-two\"><!--fig:prep-scale-raw--><!--fig:prep-scale-minmax--><!--fig:prep-scale-minmax-clean--><!--fig:prep-scale-zscore--><!--fig:prep-scale-robust--><!--fig:prep-scale-legend--></div>"
+   },
+   {
+    "id": "missing",
+    "label": "Missing values",
+    "title": "Missing values: what you can do",
+    "html": "<dl class=\"th-cols\"><div><dt>Delete the rows</dt><dd>Simple, but biased if the gaps are not random, and you lose the other columns.</dd></div><div><dt>Fill with a constant</dt><dd>0 or \"Missing\". A 0 then looks like a real zero.</dd></div><div><dt>Fill with mean, median or mode</dt><dd>Mean or median for numbers, mode (most frequent) for categories. Can create nonsense: \"Divorced\" at age 12.</dd></div><div><dt>Fill with a random value</dt><dd>Drawn from the column's own values: keeps the variability.</dd></div><div><dt>Predict it</dt><dd>A model, for example KNN (K-Nearest Neighbours): copy or average from the k most similar rows. Scale first.</dd></div></dl>"
+   }
+  ],
+  "mix": [
+   {
+    "a": "MAR",
+    "x": "Missing At Random: other columns predict the gap (men skip a question more often).",
+    "b": "MNAR",
+    "y": "Missing Not At Random: the hidden value itself causes the gap (high incomes not told). <b>MCAR</b>, completely at random: nothing predicts it."
+   },
+   {
+    "a": "Min-max",
+    "x": "Fixed range, usually 0 to 1. Very sensitive to outliers.",
+    "b": "Z-score",
+    "y": "Mean 0, standard deviation 1. No fixed range."
+   },
+   {
+    "a": "k − 1 flags",
+    "x": "One 0/1 column per category except one, the reference.",
+    "b": "k flags",
+    "y": "One per category: clustering usually keeps all."
+   },
+   {
+    "a": "Equal width",
+    "x": "Bins (groups of numbers) cover equal ranges.",
+    "b": "Equal frequency",
+    "y": "Bins hold equal numbers of rows (n / k). K-means can also set bins."
+   }
+  ],
+  "question": "New numbers: a price column has minimum <b>50</b> and maximum <b>200</b>. Scale the price <b>80</b> to [0, 1], then to [1, 5].",
+  "answer": "[0, 1]: (80 − 50) / (200 − 50) = <b>0.2</b>.<br>\n[1, 5]: new min + 0.2 × (new max − new min) = 1 + 0.2 × 4 = <b>1.8</b>.",
+  "also": [
+   {
+    "term": "Disguised missing",
+    "text": "0, −1, 99999 or \"N/A\" hide gaps. Add a flag column (1 = was missing) before filling."
+   },
+   {
+    "term": "Incoherencies",
+    "text": "Check that values fit together and use one label: USA and US."
+   },
+   {
+    "term": "Outliers",
+    "text": "Not always errors. Remove only a few (about 3% at most), clip to percentiles such as 1st and 99th, give a new value, or transform."
+   },
+   {
+    "term": "Multivariate outliers",
+    "text": "Normal in each column, odd together (widowed at 12): Mahalanobis distance, LOF (Local Outlier Factor), DBSCAN noise, Isolation Forest."
+   },
+   {
+    "term": "Power transforms",
+    "text": "Right skew: logarithm. Left skew: cube."
+   },
+   {
+    "term": "Ordinal encoding",
+    "text": "Ordered labels become 1, 2, 3: assumes equal distances between levels."
+   },
+   {
+    "term": "Feature engineering",
+    "text": "A new column from others, for example money per purchase."
+   },
+   {
+    "term": "Reclassification",
+    "text": "Merge many categories into a few."
+   }
+  ],
+  "links": [
+   {
+    "topic": "prep-02",
+    "name": "Why preprocess"
+   },
+   {
+    "topic": "prep-03",
+    "name": "Auditing data"
+   },
+   {
+    "topic": "prep-04",
+    "name": "MCAR, MAR, MNAR"
+   },
+   {
+    "topic": "prep-05",
+    "name": "Imputation"
+   },
+   {
+    "topic": "prep-06",
+    "name": "Incoherencies"
+   },
+   {
+    "topic": "prep-07",
+    "name": "Outliers"
+   },
+   {
+    "topic": "prep-15",
+    "name": "Multivariate outliers"
+   },
+   {
+    "topic": "prep-08",
+    "name": "Scaling"
+   },
+   {
+    "topic": "prep-09",
+    "name": "Power transforms"
+   },
+   {
+    "topic": "prep-10",
+    "name": "Feature engineering"
+   },
+   {
+    "topic": "prep-11",
+    "name": "Encoding"
+   },
+   {
+    "topic": "prep-12",
+    "name": "Binning"
+   },
+   {
+    "topic": "prep-13",
+    "name": "Reclassification"
+   },
+   {
+    "topic": "prep-01",
+    "name": "Data types"
+   }
+  ]
+ },
+ {
+  "id": "reduct",
+  "title": "Data reduction",
+  "minutes": 4,
+  "ideas": "<ol class=\"ideas\"><li><b>Reduction removes what adds no information:</b> rows (records) and columns (variables).</li><li><b>Remove a row only when it is surely a duplicate.</b> Duplicates count one case twice and overweight its values.</li><li><b>Remove variables that repeat each other or say nothing:</b> highly correlated, unary (a single value), or missing almost everywhere.</li><li><b>Fewer variables are better.</b> They are easier to interpret (the principle of <i>parsimony</i>), and in supervised problems they reduce overfitting (learning the noise of the training data).</li></ol>",
+  "topics": [
+   {
+    "id": "remove",
+    "label": "What to remove",
+    "title": "What to remove",
+    "html": "<div class=\"th-split\"><!--fig:reduct-table--><!--fig:reduct-decisions--></div>"
+   },
+   {
+    "id": "many",
+    "label": "Many variables",
+    "title": "Why many variables hurt",
+    "html": "<dl class=\"\"><div><dt>Multicollinearity</dt><dd>Several variables are correlated: the solution becomes unstable and the repeated idea gets too much weight.</dd></div><div><dt>Curse of dimensionality</dt><dd>With more features the data become sparse (spread thin). For clustering, distances grow alike, so the \"nearest\" neighbour means less.</dd></div></dl>"
+   }
+  ],
+  "mix": [
+   {
+    "a": "Same ID",
+    "x": "An ID is unique, so a second row with the same ID and values is a copy: remove.",
+    "b": "Same values, no ID",
+    "y": "Gender, children, status alike: probably two people. Do not remove."
+   },
+   {
+    "a": "Unary",
+    "x": "One value everywhere: remove.",
+    "b": "Nearly unary",
+    "y": "Almost one value: check it against the target first."
+   },
+   {
+    "a": "90% or more missing",
+    "x": "The usual reason to remove a variable.",
+    "b": "Missing with a pattern",
+    "y": "Who skips may tell something: keep it as a 0/1 flag."
+   }
+  ],
+  "question": "A table has 500 rows. Price_EUR and Price_USD always move together (r = 1), Store is \"Lisbon\" in every row, and Coupon is empty in 465 rows. What do you do with each?",
+  "answer": "Keep <b>one</b> of the two prices.<br>\nRemove <b>Store</b> (unary).<br>\nCoupon is 465 / 500 = <b>93%</b> empty: remove it, unless using a coupon may matter; then keep a flag \"used a coupon\".",
+  "also": [
+   {
+    "term": "PCA (Principal Component Analysis)",
+    "text": "New axes that keep most of the variance; marked out of scope on the slides."
+   },
+   {
+    "term": "Which of a correlated pair",
+    "text": "Keep the one less correlated with the other predictors, or the one other selection methods rank higher."
+   },
+   {
+    "term": "In Python",
+    "text": "drop_duplicates() for rows, VarianceThreshold for near-constant columns."
+   }
+  ],
+  "links": [
+   {
+    "topic": "prep-14",
+    "name": "Data reduction"
+   }
+  ]
+ },
+ {
+  "id": "assoc",
+  "title": "Association rules",
+  "minutes": 5,
+  "ideas": "<ol class=\"ideas\"><li><b>A rule X → Y says: baskets with X tend to have Y too.</b> Only yes or no counts (the item is there or not). Quantity and price are ignored.</li><li><b>One number is not enough.</b> Support: how often X and Y come together. Confidence: how often Y comes when X is there. Lift: is that more than Y gets anyway?</li><li><b>Mining has two steps.</b> First find the <i>frequent</i> itemsets (groups of items with support of at least <i>minsup</i>, the minimum you set). Then keep the rules with confidence of at least <i>minconf</i>. Every correct algorithm finds the same rules.</li><li><b>Apriori skips hopeless groups.</b> If a group of items is not frequent, no larger group that contains it is frequent, so it is never counted.</li></ol>",
+  "topics": [
+   {
+    "id": "measures",
+    "label": "Lift",
+    "title": "Support, confidence, lift",
+    "html": "<p>One shop, 100 baskets, one rule: <b>bread → butter</b>.</p>\n<div class=\"th-grid th-three\"><!--fig:assoc-frame--><!--fig:assoc-lift--><p class=\"note\">Lift above 1: together more often than by chance. Equal to 1: independent. Below 1: less often than by chance.</p></div><div class=\"th-grid th-three\"><!--fig:assoc-support--><!--fig:assoc-confidence--><!--fig:assoc-expected--></div>"
+   },
+   {
+    "id": "apriori",
+    "label": "Apriori",
+    "title": "Apriori: join, then prune",
+    "html": "<div class=\"th-split\"><p>Apriori works level by level: frequent single items, then pairs, then triples. <b>L2</b> is the list of frequent pairs, <b>C3</b> the list of candidate triples. Letters are items.</p><!--fig:assoc-apriori--></div>"
+   }
+  ],
+  "mix": [
+   {
+    "a": "Support",
+    "x": "Divides by <b>all</b> baskets. The same for X → Y and Y → X.",
+    "b": "Confidence",
+    "y": "Divides by the baskets with <b>X</b> (the left side). X → Y and Y → X usually differ."
+   },
+   {
+    "a": "Confidence",
+    "x": "Can be high only because Y is in almost every basket.",
+    "b": "Lift",
+    "y": "Corrects for that: confidence / support of Y."
+   },
+   {
+    "a": "Candidate",
+    "x": "Survived pruning. It may still fail: it has to be counted.",
+    "b": "Frequent itemset",
+    "y": "Counted, and its support reaches minsup."
+   },
+   {
+    "a": "Trivial rule",
+    "x": "Obvious link (paint → brush): strong numbers, nothing new.",
+    "b": "Unexplained rule",
+    "y": "No clear reason for the link: check before you act. A <b>useful</b> rule is the third type: new and something you can act on."
+   }
+  ],
+  "question": "New numbers: <b>200</b> baskets, coffee in <b>80</b>, sugar in <b>100</b>, both in <b>30</b>. For coffee → sugar find support, confidence and lift. What does the lift mean?",
+  "answer": "Support = 30 / 200 = <b>15%</b>.<br>\nConfidence = 30 / 80 = <b>37.5%</b>.<br>\nExpected confidence = 100 / 200 = 50%, so lift = 37.5% / 50% = <b>0.75</b>.<br>\nBelow 1: with coffee in the basket, sugar is <b>less</b> likely than usual.",
+  "also": [
+   {
+    "term": "Itemset, k-itemset",
+    "text": "A group of items; a k-itemset has k items."
+   },
+   {
+    "term": "A credible rule",
+    "text": "Good confidence, high support and lift above 1. High confidence with low support needs caution."
+   },
+   {
+    "term": "Why Apriori is fast",
+    "text": "At most k passes over the data, where k is the size of the largest itemset."
+   },
+   {
+    "term": "What the method cannot use",
+    "text": "It assumes categories; there is no good algorithm here for numbers."
+   },
+   {
+    "term": "Not only shops",
+    "text": "A set of text documents works too: each document is a \"bag\" of words."
+   },
+   {
+    "term": "Origin",
+    "text": "Proposed by Agrawal and colleagues in 1993, first for market basket analysis."
+   }
+  ],
+  "links": [
+   {
+    "topic": "assoc-01",
+    "name": "Rules and market baskets"
+   },
+   {
+    "topic": "assoc-02",
+    "name": "Support"
+   },
+   {
+    "topic": "assoc-03",
+    "name": "Confidence"
+   },
+   {
+    "topic": "assoc-04",
+    "name": "Expected confidence and lift"
+   },
+   {
+    "topic": "assoc-05",
+    "name": "minsup and minconf"
+   },
+   {
+    "topic": "assoc-06",
+    "name": "The Apriori property"
+   },
+   {
+    "topic": "assoc-07",
+    "name": "Join and prune"
+   },
+   {
+    "topic": "assoc-08",
+    "name": "Rule types and credibility"
+   }
+  ]
+ },
+ {
+  "id": "rfm",
+  "title": "RFM",
+  "minutes": 5,
+  "ideas": "<ol class=\"ideas\"><li><b>RFM groups customers you already have by what they did.</b> <b>R</b>ecency: days since the last purchase. <b>F</b>requency: number of purchases. <b>M</b>onetary: total money spent.</li><li><b>Each gets a score from 1 to 5.</b> Sort the customers and cut them into five equal groups (20% each). 5 is always the best group.</li><li><b>R and F give one of ten segments, and each segment gets its own action.</b> Read R first (is the customer still here?), then F (how loyal?).</li><li><b>It only looks back.</b> It says little about new customers, you must choose which time period to analyse, and F and M tend to move together (one fix: use average money per purchase).</li></ol>",
+  "topics": [
+   {
+    "id": "scores",
+    "label": "Scores",
+    "title": "From raw data to scores",
+    "html": "<!--fig:rfm-scoring-->"
+   },
+   {
+    "id": "segments",
+    "label": "Segments",
+    "title": "The ten segments",
+    "html": "<div class=\"th-split\"><!--fig:rfm-grid--><p class=\"note\">All 25 pairs of R and F belong to exactly one segment. M is not on this grid.</p></div>"
+   },
+   {
+    "id": "actions",
+    "label": "Actions",
+    "title": "What to do with each",
+    "html": "<dl class=\"th-cols\"><div><dt>Champions</dt><dd>Reward them (loyalty cards, exclusive rewards); early buyers of new products.</dd></div><div><dt>Loyal Customers</dt><dd>Loyalty programs, up-selling and cross-selling, ask for reviews.</dd></div><div><dt>Potential Loyalists</dt><dd>Offer membership, suggest products, get them to buy more often.</dd></div><div><dt>New Customers</dt><dd>Help them start, introduce the company and its products.</dd></div><div><dt>Promising</dt><dd>Make the brand known: free trials, product samples.</dd></div><div><dt>Need Attention</dt><dd>Personal messages, recommendations from their history, limited offers.</dd></div><div><dt>About to sleep</dt><dd>Reconnect with discounts and deals.</dd></div><div><dt>At risk</dt><dd>Personal e-mails to bring them back.</dd></div><div><dt>Can't lose them</dt><dd>Find out what went wrong: surveys, talk to them, win them back.</dd></div><div><dt>Hibernating</dt><dd>One last promotion.</dd></div></dl>"
+   }
+  ],
+  "mix": [
+   {
+    "a": "Recency in days",
+    "x": "Small is good: bought a few days ago.",
+    "b": "Recency score",
+    "y": "Large is good: 5 = bought very recently."
+   },
+   {
+    "a": "Can't lose them",
+    "x": "R 1-2 and <b>F 5</b>: talk to them in person.",
+    "b": "At risk",
+    "y": "R 1-2 and <b>F 3-4</b>: send personal messages."
+   },
+   {
+    "a": "New Customers",
+    "x": "<b>R 5</b>, F 1: help them start.",
+    "b": "Promising",
+    "y": "<b>R 4</b>, F 1: show your products, give samples."
+   },
+   {
+    "a": "Champions",
+    "x": "<b>R 5</b>, F 4-5.",
+    "b": "Loyal Customers",
+    "y": "<b>R 3-4</b>, F 4-5."
+   }
+  ],
+  "question": "New customers, days since the last purchase: Rui <b>40</b>, Mia <b>3</b>, Zoe <b>21</b>, Tom <b>9</b>, Ida <b>55</b>. Zoe has F = 3 and M = 5. What are Zoe's R score, segment, action and average RFM score?",
+  "answer": "Sorted by days: Mia 5, Tom 4, <b>Zoe 3</b>, Rui 2, Ida 1.<br>\nR 3 and F 3 → <b>Need Attention</b>: personal recommendations and limited offers.<br>\nAverage score = (3 + 3 + 5) / 3 = <b>3.7</b>.",
+  "also": [
+   {
+    "term": "The RFM score",
+    "text": "The three scores written together, or their average. Higher = more valuable to the business."
+   },
+   {
+    "term": "Monetary tiers",
+    "text": "Platinum, Gold, Silver, Bronze: the more they spend with you, the more you invest in them."
+   },
+   {
+    "term": "What each score tells",
+    "text": "Recency: engagement; a low score warns of churn (leaving). Frequency: loyalty. Monetary: the value of the customer."
+   },
+   {
+    "term": "Questions it answers",
+    "text": "Who is most valuable, whom to target, who may leave or has left, whom to keep, who may buy a new product."
+   },
+   {
+    "term": "Why it matters",
+    "text": "Customers are not worth the same, so the money for winning and keeping them should follow their value."
+   }
+  ],
+  "links": [
+   {
+    "topic": "rfm-01",
+    "name": "RFM basics and assumptions"
+   },
+   {
+    "topic": "rfm-02",
+    "name": "Scoring and the RFM score"
+   },
+   {
+    "topic": "rfm-03",
+    "name": "The segments on the grid"
+   },
+   {
+    "topic": "rfm-04",
+    "name": "Monetary tiers"
+   }
+  ]
+ },
+ {
+  "id": "clust",
+  "title": "Clustering",
+  "minutes": 6,
+  "ideas": "<div class=\"th-split\"><ol class=\"ideas\"><li><b>Clustering groups similar cases without labels.</b> Nobody says what the right group is (this is <i>unsupervised</i> learning). Classification learns from known labels.</li><li><b>The distance decides what \"similar\" means.</b> Euclidean is the straight line, Manhattan adds the steps along each axis. Scale the variables first, or the one with the largest numbers wins.</li><li><b>\"Cluster\" has more than one definition.</b> k-means needs the number of clusters k in advance, a tree lets you cut it later, DBSCAN needs no k and can leave points out as noise.</li><li><b>A good score is not the truth.</b> Algorithms find groups even in random data. Check that they are stable (they come back on a new sample) and that you can describe and use them.</li></ol><!--fig:clust-ways--></div>",
+  "topics": [
+   {
+    "id": "kmeans",
+    "label": "k-means",
+    "title": "k-means, step by step",
+    "html": "<p>Choose k and the starting <i>centroids</i> (the centre of a group, the mean of its points). Then repeat <b>assign</b> and <b>move</b> until nothing changes. Here k = 2: circles are group A, squares group B, a star in the group's colour under the line marks its centre.</p>\n<div class=\"th-grid th-two\"><!--fig:clust-kmeans-1--><!--fig:clust-kmeans-2--><!--fig:clust-kmeans-3--><!--fig:clust-kmeans-4--></div>\n<p class=\"note\">It aims at a small <b>SSE</b> (Sum of Squared Errors: the squared distances from the points to their own centroid). Another start can give another result, outliers pull the centres, and it expects round groups.</p>"
+   },
+   {
+    "id": "dbscan",
+    "label": "DBSCAN",
+    "title": "DBSCAN: core, border, noise",
+    "html": "<p><b>DBSCAN</b> (Density-Based Spatial Clustering of Applications with Noise) counts the points within a radius <b>eps</b> of each point. <b>minPts</b> is the count that makes a place dense.</p>\n<div class=\"th-split\"><!--fig:clust-dbscan--><div><ul>\n<li><b>Core:</b> at least minPts points within eps (P has 5).</li>\n<li><b>Border:</b> fewer, but inside the circle of a core point (B has 3, P is within eps).</li>\n<li><b>Noise:</b> neither. N is next to B, but B is not core.</li>\n</ul>\n<p>Core points within eps of each other form one cluster; border points join it.</p></div></div>"
+   }
+  ],
+  "mix": [
+   {
+    "a": "Elbow",
+    "x": "Plot SSE against k and take the bend. SSE always falls as k grows, so the smallest is not the best.",
+    "b": "Silhouette",
+    "y": "s = (b − a) / max(a, b): a = mean distance to own cluster, b = to the nearest other one. From −1 to 1, higher is better."
+   },
+   {
+    "a": "k-means",
+    "x": "Needs k first. Fast, points can change group. New cases go to the nearest centroid.",
+    "b": "Hierarchical",
+    "y": "Builds a tree (dendrogram), cut it at any height. A merge is never undone, slow on big data, no place for new cases."
+   },
+   {
+    "a": "Single linkage",
+    "x": "Distance between clusters = the two <b>nearest</b> points.",
+    "b": "Complete linkage",
+    "y": "The two <b>farthest</b> points. (Average: all pairs. <b>Ward</b>: smallest growth of variance inside clusters.)"
+   },
+   {
+    "a": "k-means",
+    "x": "Every point gets a cluster. Round clusters.",
+    "b": "DBSCAN",
+    "y": "Any shape, noise is allowed, no k. One eps cannot fit very different densities."
+   }
+  ],
+  "question": "New numbers: points <b>2, 5, 10, 12</b>. Starting centres <b>2</b> and <b>5</b>. Work it out on paper first: where do the centres end?",
+  "answer": "Groups {2} and {5, 10, 12} → centres <b>2</b> and <b>9</b>.<br>\nPoint 5 is now nearer to 2 (distance 3, not 4): groups {2, 5} and {10, 12} → centres <b>3.5</b> and <b>11</b>.<br>\nNothing changes after that: the answer is <b>3.5 and 11</b>.",
+  "also": [
+   {
+    "term": "k-means++",
+    "text": "Spreads the starting centres: a point far from the chosen ones is more likely to be next."
+   },
+   {
+    "term": "K-medoids, k-mode",
+    "text": "The centre is a real point (less sensitive to outliers); modes replace means for categories."
+   },
+   {
+    "term": "Choosing eps",
+    "text": "Start with minPts = 2 × number of variables. Sort each point's distance to its (minPts − 1)-th nearest other point; take eps at the bend."
+   },
+   {
+    "term": "HDBSCAN (Hierarchical DBSCAN)",
+    "text": "No eps: keeps the clusters that stay stable over many density levels."
+   },
+   {
+    "term": "Fuzzy c-means, Gaussian mixture",
+    "text": "Soft clusters: each point gets a degree or a probability for every cluster. For a mixture, the lowest BIC (Bayesian Information Criterion) picks the number."
+   },
+   {
+    "term": "Spectral clustering",
+    "text": "Links near neighbours and cuts the weak links; finds rings and other connected shapes."
+   },
+   {
+    "term": "Other scores",
+    "text": "Calinski-Harabasz: higher is better. Davies-Bouldin: lower is better. DBCV (Density-Based Clustering Validation): for any shape. ARI (Adjusted Rand Index): compares with known labels."
+   }
+  ],
+  "links": [
+   {
+    "topic": "kmeans-01",
+    "name": "K-means and SSE"
+   },
+   {
+    "topic": "kmeans-03",
+    "name": "Choosing k and k-means++"
+   },
+   {
+    "topic": "hier-01",
+    "name": "Hierarchical clustering and the dendrogram"
+   },
+   {
+    "topic": "hier-02",
+    "name": "Linkage criteria and Ward"
+   },
+   {
+    "topic": "dbscan-01",
+    "name": "DBSCAN: core, border, noise"
+   },
+   {
+    "topic": "dbscan-02",
+    "name": "DBSCAN: eps and minPts"
+   },
+   {
+    "topic": "eval-03",
+    "name": "Silhouette score"
+   },
+   {
+    "topic": "clust-04",
+    "name": "Distances"
+   },
+   {
+    "topic": "kmeans-02",
+    "name": "K-medoids and k-mode"
+   },
+   {
+    "topic": "clust-08",
+    "name": "Fuzzy c-means"
+   },
+   {
+    "topic": "clust-09",
+    "name": "Gaussian mixtures"
+   },
+   {
+    "topic": "eval-04",
+    "name": "BIC"
+   },
+   {
+    "topic": "spect-01",
+    "name": "Spectral clustering"
+   },
+   {
+    "topic": "hdbscan-01",
+    "name": "HDBSCAN"
+   },
+   {
+    "topic": "dbscan-03",
+    "name": "The k-distance plot"
+   },
+   {
+    "topic": "eval-05",
+    "name": "Calinski-Harabasz"
+   },
+   {
+    "topic": "eval-06",
+    "name": "Davies-Bouldin"
+   },
+   {
+    "topic": "eval-07",
+    "name": "DBCV"
+   },
+   {
+    "topic": "eval-08",
+    "name": "Adjusted Rand Index"
+   }
+  ]
+ },
+ {
+  "id": "som",
+  "title": "Self-Organizing Maps",
+  "minutes": 6,
+  "ideas": "<ol class=\"ideas\"><li><b>A SOM (Self-Organizing Map) is a grid of units.</b> Each unit has a fixed place on the grid and a <i>prototype</i>, a point in the data that it stands for. Neighbours on the grid end up with similar prototypes, so you get groups <i>and</i> a map of how they relate.</li><li><b>It learns in three moves, one case at a time.</b> Competition: the closest prototype wins (the <b>BMU</b>, Best Matching Unit). Cooperation: its grid neighbours share the win. Adaptation: they all move towards the case.</li><li><b>Both the step and the reach shrink.</b> The learning rate α sets how far prototypes move, the radius σ how many neighbours move. First the map untangles (<i>ordering</i>), then it fine-tunes (<i>convergence</i>). There is no target.</li><li><b>You read the trained map.</b> Check how well it fits, then look at its pictures. For segments, cluster the prototypes afterwards (for example with k-means).</li></ol>",
+  "topics": [
+   {
+    "id": "training",
+    "label": "Training",
+    "title": "One training step",
+    "html": "<p>New prototype = old + α × h × (case − old). <b>h</b> is 1 for the winner and smaller the farther a unit is <i>on the grid</i>. Here α = 0.5 and h = 1, 0.61, 0.14 (a Gaussian neighbourhood with σ = 1).</p>\n<div class=\"th-grid th-two\"><!--fig:som-before--><!--fig:som-after--></div><!--fig:som-legend-->"
+   },
+   {
+    "id": "umatrix",
+    "label": "U-matrix",
+    "title": "The U-matrix",
+    "html": "<div class=\"th-split\"><!--fig:som-umatrix--><p class=\"note\">Always check the legend: this course draws dark = far apart, other programs may do the opposite.</p></div>"
+   }
+  ],
+  "mix": [
+   {
+    "a": "Grid distance",
+    "x": "Between places on the map. It decides h: who else moves.",
+    "b": "Data distance",
+    "y": "Between a case and a prototype. It decides who wins."
+   },
+   {
+    "a": "QE",
+    "x": "Quantisation Error: mean distance from a case to its BMU. How close the fit is. A bigger map lowers it.",
+    "b": "TE",
+    "y": "Topographic Error: share of cases whose best and second-best units are not neighbours. How folded the map is."
+   },
+   {
+    "a": "U-matrix",
+    "x": "How far each unit is from its neighbours, all variables together. Shows borders.",
+    "b": "Component plane",
+    "y": "The value of <b>one</b> variable across the map. Darker = higher."
+   },
+   {
+    "a": "Online training",
+    "x": "One case at a time, with a learning rate.",
+    "b": "Batch training",
+    "y": "All cases each round, weighted means. No learning rate; the order of cases does not matter."
+   }
+  ],
+  "question": "New numbers. The winner has prototype <b>10</b>, its neighbour <b>16</b>, the case is <b>4</b>. α = <b>0.4</b>, h = 1 for the winner and <b>0.5</b> for the neighbour. Where do both prototypes move?",
+  "answer": "Winner: 10 + 0.4 × 1 × (4 − 10) = 10 − 2.4 = <b>7.6</b>.<br>\nNeighbour: 16 + 0.4 × 0.5 × (4 − 16) = 16 − 2.4 = <b>13.6</b>.<br>\nThe neighbour was twice as far from the case, so it travels as far as the winner here, but only 20% of its own way (the winner 40%).",
+  "also": [
+   {
+    "term": "Map size",
+    "text": "Start with about 5 × √n units (n = number of cases)."
+   },
+   {
+    "term": "Lattice and shape",
+    "text": "Rectangular (4 neighbours) or hexagonal (6, preferred); flat sheet, cylinder or toroid (a doughnut, no border)."
+   },
+   {
+    "term": "Initialisation",
+    "text": "Random, or linear along the main directions of the data: ordered from the start and repeatable."
+   },
+   {
+    "term": "Preparing variables",
+    "text": "Scale them first (z-scores); log skewed counts; many correlated columns count several times. With a missing value, the BMU is found on the rest."
+   },
+   {
+    "term": "Hit map",
+    "text": "How many cases each unit holds. Empty units usually sit between groups."
+   },
+   {
+    "term": "Overlays and trajectories",
+    "text": "Paint a variable not used in training; follow one case or group over time."
+   },
+   {
+    "term": "New cases",
+    "text": "Any new case gets a BMU."
+   },
+   {
+    "term": "Two effects",
+    "text": "Sparse areas get more units than their share of data; units at the edge are pulled to the centre."
+   },
+   {
+    "term": "Variants",
+    "text": "k-means SOM (cluster the prototypes), GeoSOM (geography), growing hierarchical SOM, supervised SOM (with a target)."
+   }
+  ],
+  "links": [
+   {
+    "topic": "som-01",
+    "name": "What a SOM is"
+   },
+   {
+    "topic": "som-02",
+    "name": "Training and its two phases"
+   },
+   {
+    "topic": "som-03",
+    "name": "Lattice and initialisation"
+   },
+   {
+    "topic": "som-04",
+    "name": "Learning rate and neighbourhood"
+   },
+   {
+    "topic": "som-05",
+    "name": "QE, TE and empty units"
+   },
+   {
+    "topic": "som-06",
+    "name": "U-matrix and other views"
+   },
+   {
+    "topic": "som-07",
+    "name": "SOM variants"
+   }
+  ]
+ },
+ {
+  "id": "superv",
+  "title": "Choosing an algorithm",
+  "minutes": 5,
+  "ideas": "<ol class=\"ideas\"><li><b>Labels decide the kind of problem.</b> With a known target you predict it (<i>supervised</i>: classification for a category, regression for a number). Without one you look for groups or patterns (<i>unsupervised</i>).</li><li><b>Choose a clustering method by what \"cluster\" must mean for your problem:</b> near a centre, a branch of a tree, a dense region, a distribution.</li><li><b>Some methods can place new cases, some cannot.</b> <i>Inductive</i> ones give a model for new data; <i>transductive</i> ones only describe the data they saw.</li><li><b>Cluster labels can teach a classifier.</b> Its accuracy says how well it copies the clusters, not whether the clusters are right.</li></ol>",
+  "topics": [
+   {
+    "id": "method",
+    "label": "Which method",
+    "title": "Which clustering algorithm?",
+    "html": "<p>One reasonable route through the course's comparison of algorithms; real problems can need more than one.</p><div class=\"th-grid th-two\"><div class=\"\"><!--fig:superv-tree-1--><!--fig:superv-tree-legend--></div><!--fig:superv-tree-2--></div>"
+   },
+   {
+    "id": "newcase",
+    "label": "New case",
+    "title": "A new case after DBSCAN",
+    "html": "<dl class=\"\"><div><dt>Core point rule</dt><dd>If the new case lies within eps (the DBSCAN radius) of a <b>core</b> point, it joins that cluster (the nearest core decides). Otherwise it is noise.</dd></div><div><dt>Train a classifier</dt><dd>Use the cluster labels as the target, for example a small decision tree; its yes/no questions also describe the clusters. Test it on cases kept aside.</dd></div></dl>"
+   }
+  ],
+  "mix": [
+   {
+    "a": "Inductive",
+    "x": "Works on new cases: k-means (nearest centroid), SOM (best matching unit), Gaussian mixture.",
+    "b": "Transductive",
+    "y": "Only the given data: DBSCAN, HDBSCAN, hierarchical, spectral."
+   },
+   {
+    "a": "Semi-supervised",
+    "x": "A few human labels plus many unlabelled cases.",
+    "b": "Self-supervised",
+    "y": "No human labels: the data make their own, such as guessing a hidden word."
+   },
+   {
+    "a": "Clustering",
+    "x": "Groups without known answers.",
+    "b": "Classification",
+    "y": "Learns known classes, then predicts them."
+   }
+  ],
+  "question": "DBSCAN with <b>eps = 2</b>. A new customer is <b>1.4</b> away from a border point of cluster A and <b>2.3</b> away from the nearest core point of any cluster. Which cluster?",
+  "answer": "None: it is <b>noise</b>. No core point is within eps (2.3 &gt; 2), and a border point does not pass on its cluster.",
+  "also": [
+   {
+    "term": "Label propagation",
+    "text": "Labels spread along a graph of similar cases: each takes the average of its neighbours; the known labels are reset each round."
+   },
+   {
+    "term": "Self-training",
+    "text": "A model adds its most confident predictions as new labels; early mistakes reinforce themselves (confirmation bias)."
+   },
+   {
+    "term": "When unlabelled data help",
+    "text": "When cases in the same cluster tend to share a class."
+   },
+   {
+    "term": "SOM + clustering",
+    "text": "Cluster the prototypes of a map; a new case goes to its BMU (Best Matching Unit), then to that segment."
+   },
+   {
+    "term": "kNN (k-Nearest Neighbours)",
+    "text": "The answer comes from the k most similar cases; scale the variables first."
+   }
+  ],
+  "links": [
+   {
+    "topic": "eval-10",
+    "name": "Choosing measures and algorithms"
+   },
+   {
+    "topic": "sup-01",
+    "name": "Supervised or not"
+   },
+   {
+    "topic": "sup-02",
+    "name": "Cluster, then predict"
+   },
+   {
+    "topic": "sup-04",
+    "name": "Placing new points"
+   },
+   {
+    "topic": "sup-05",
+    "name": "Semi-supervised learning"
+   },
+   {
+    "topic": "sup-06",
+    "name": "Self-supervised learning"
+   },
+   {
+    "topic": "sup-03",
+    "name": "k-nearest neighbours"
+   }
+  ]
+ }
+]

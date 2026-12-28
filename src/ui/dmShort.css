@@ -1,0 +1,81 @@
+/* "Theory in short" (src/ui/DmTheory.tsx). Each tab is meant to fit a 1536x864 window without scrolling: pictures stand
+   beside their words and in grids, and the text keeps its size. */
+.dc-root .mk-wrap.th-wrap { max-width: 1320px; padding: 6px 12px 8px; }
+.th-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.th-head .mk-h1 { margin: 0; }
+.dc-root .th-printbtn { margin-left: auto; align-self: center; min-height: 0; padding: 3px 10px; font-size: 13px; }
+.th-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; margin: 6px 0; }
+.th-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.dc-root .th-tabs button { font: inherit; font-size: 14px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; }
+.dc-root .th-tabs button[aria-selected='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.th-panel { padding: 8px 14px 10px; }
+.th-nav { display: flex; gap: 6px; margin-left: auto; }
+.dc-root .th-nav button { min-height: 0; padding: 4px 10px; font-size: 14px; }
+.th-nav button:disabled { opacity: 0.45; cursor: default; }
+.th-rail-back, .th-rail-row { text-decoration: none; }
+.dc-root a.th-rail-back, .dc-root a.th-rail-row { color: var(--text); }
+.dc-root a.th-rail-row:hover, .dc-root a.th-rail-back:hover { background: var(--panel-2); }
+.dc-root a.th-rail-row[aria-current] { background: var(--accent-soft); font-weight: 600; }
+.th-rail-head { padding: 8px 8px 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+
+/* the texts: on the screen and on paper */
+.th-text { font-size: 16px; line-height: 1.45; }
+.th-text p { margin: 0 0 8px; }
+.th-text .th-h { font-size: 18px; font-weight: 700; margin: 0 0 8px; }
+.th-text ul { list-style: disc; padding-left: 20px; margin: 0 0 8px; }
+.th-text ol.ideas { list-style: decimal; padding-left: 22px; margin: 0; max-width: 90ch; }
+.th-text ol.ideas li { margin-bottom: 10px; }
+.th-text dl { margin: 0; }
+.th-text dt { font-weight: 600; margin-top: 8px; }
+.th-text dd { margin: 0; }
+.th-text .note { color: var(--muted); font-size: 15px; }
+.th-text .th-cols { columns: 2 22rem; column-gap: 32px; }
+.th-text .th-cols > div { break-inside: avoid; }
+.th-text .th-cols > div:first-child dt { margin-top: 0; }
+/* a picture of 400 units keeps its own width or more */
+.th-split { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; }
+.th-split > * { flex: 1 1 24rem; min-width: 0; margin: 0; }
+.th-split > figure { flex: 0 1 480px; }
+.th-grid { display: grid; gap: 6px 20px; margin: 2px 0 6px; }
+.th-two { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); }
+.th-three { grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); align-items: start; }
+/* how wide each picture may grow, so that its tab is not taller than the window */
+.th-text [data-figure^='clust-kmeans'] { max-width: 410px; }
+.th-text [data-figure='rfm-grid'] { max-width: 420px; }
+.th-text [data-figure^='prep-scale'] { max-width: 430px; }
+.th-text [data-figure^='som-'] { max-width: 420px; }
+.th-text [data-figure='intro-cycle'], .th-text [data-figure^='superv-tree'] { max-width: 420px; }
+.th-mix { width: 100%; border-collapse: collapse; }
+.th-mix th, .th-mix td { text-align: left; vertical-align: top; padding: 8px; border-top: 1px solid var(--line); }
+.th-mix thead th { border-top: 0; color: var(--muted); }
+.th-mix tbody th { width: 22%; }
+.th-try { max-width: 80ch; }
+.th-answer { margin-top: 12px; padding: 10px 14px 2px; background: var(--accent-soft); border-radius: 8px; }
+.th-more .th-also { columns: 3 17rem; margin-bottom: 10px; }
+.th-text ul.th-links { list-style: none; padding: 0; columns: 4 11rem; }
+.th-links li { margin-bottom: 2px; break-inside: avoid; }
+.dc-root .th-links a { color: var(--accent); }
+.th-done { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+
+@media (max-width: 640px) {
+  .th-panel { padding: 10px; }
+  .th-split > * { flex-basis: 100%; }
+  .th-mix, .th-mix tbody, .th-mix tr, .th-mix th, .th-mix td { display: block; width: auto; }
+  .th-mix thead { display: none; }
+  .th-mix tbody th { width: auto; padding: 12px 0 2px; }
+  .th-mix td { border: 0; padding: 2px 0; }
+  .th-mix td::before { content: attr(data-h) ': '; font-weight: 600; }
+}
+
+/* paper: the whole chapter in light colours, whatever the theme */
+.th-print { display: none; }
+@media print {
+  html:has(.th-print), body:has(.th-print) { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body:has(.th-print) > :not(.th-print) { display: none !important; }
+  .th-print { display: block; --text: #111; --muted: #444; --line: #bbb; --panel: #fff; --panel-2: #f2f2f2; --accent-soft: #fff; background: #fff; color: #111; font-size: 11pt; }
+  .th-print h1 { font-size: 18pt; font-weight: 700; margin: 0; }
+  .th-print h2 { font-size: 13pt; font-weight: 700; margin: 14px 0 6px; break-after: avoid; }
+  .th-print .th-fig { --a: #2a78d6; --b: #c95418; --c: #7a4fd0; --d: #0f8a7e; --e: #b7357a; --f: #8a6d00; max-width: 340px; break-inside: avoid; }
+  .th-print .th-grid { grid-template-columns: 1fr 1fr; }
+  .th-print tr { break-inside: avoid; }
+}

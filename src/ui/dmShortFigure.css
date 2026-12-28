@@ -1,0 +1,47 @@
+/* The figures of "Theory in short" (src/ui/DmShortFigure.tsx). Every drawing is 400 units wide: don't let one get narrower
+   than 400px on a wide screen, or its text shrinks. */
+.th-fig { --a: #2a78d6; --b: #c95418; --c: #7a4fd0; --d: #0f8a7e; --e: #b7357a; --f: #8a6d00; margin: 0 auto; width: 100%; max-width: 480px; }
+.dark .th-fig { --a: #5a9df0; --b: #f08a4b; --c: #b094f5; --d: #3cc7b7; --e: #ef78b4; --f: #d9b53c; }
+.th-fig svg { display: block; width: 100%; height: auto; font-family: inherit; }
+.th-fig svg text { fill: var(--text); font-size: 15px; }
+.th-fig svg text.h { font-weight: 600; font-size: 16px; }
+.th-fig svg text.h3 { font-weight: 600; font-size: 13.5px; }
+.th-fig svg text.n { paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
+.th-fig svg text.s { fill: var(--muted); font-size: 14.5px; }
+.th-fig svg text.t { font-size: 13px; }
+.th-fig svg text.b { font-weight: 600; }
+.th-fig svg text.ta { fill: var(--a); font-weight: 700; font-size: 14px; }
+.th-fig svg text.tb { fill: var(--b); font-weight: 700; font-size: 14px; }
+.th-fig .axis { stroke: var(--line); stroke-width: 1.5; }
+.th-fig .sep { stroke: var(--line); stroke-dasharray: 2 5; }
+.th-fig .ga { fill: var(--a); }
+.th-fig .gb { fill: var(--b); }
+/* a centre of a group: a star in the group's colour */
+.th-fig .cena { fill: var(--a); stroke: var(--text); stroke-width: 1.5; }
+.th-fig .cenb { fill: var(--b); stroke: var(--text); stroke-width: 1.5; }
+.th-fig .halo { fill: none; stroke: var(--text); stroke-width: 1.8; }
+.th-fig .move { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.th-fig .head { fill: var(--text); }
+.th-fig .r-core { fill: var(--a); fill-opacity: 0.1; stroke: var(--a); stroke-width: 2; }
+.th-fig .r-border { fill: none; stroke: var(--b); stroke-width: 2; stroke-dasharray: 8 4; }
+.th-fig .r-noise { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 2 4; }
+.th-fig .radius { stroke: var(--a); stroke-width: 1.5; }
+.th-fig .p-core { fill: var(--a); }
+.th-fig .p-border { fill: var(--panel); stroke: var(--b); stroke-width: 3.5; }
+.th-fig .p-noise { stroke: var(--text); stroke-width: 3; fill: none; }
+.th-fig .tree { fill: none; stroke: var(--text); stroke-width: 2; }
+.th-fig .cut { stroke: var(--b); stroke-width: 2; stroke-dasharray: 6 4; }
+.th-fig .box { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.th-fig .whole { fill: var(--a); fill-opacity: 0.17; stroke: var(--a); stroke-width: 2.5; stroke-dasharray: 7 4; }
+.th-fig .set { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.th-fig .count { fill: var(--b); fill-opacity: 0.62; }
+.th-fig .edge { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.th-fig .node { fill: var(--panel); stroke: var(--text); stroke-width: 1.5; }
+.th-fig .gone { fill: var(--panel-2); stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.th-fig .strike { stroke: var(--b); stroke-width: 2.5; }
+.th-fig .seg { stroke-width: 2; fill-opacity: 0.17; }
+.th-fig .u { fill: var(--text); }
+.th-fig .case { fill: var(--b); stroke: var(--text); stroke-width: 1.5; }
+.th-fig .proto { fill: var(--a); }
+.th-fig .was { fill: var(--panel); stroke: var(--a); stroke-width: 2; stroke-dasharray: 3 3; }
+.th-fig .link { stroke: var(--muted); stroke-width: 1.8; fill: none; }

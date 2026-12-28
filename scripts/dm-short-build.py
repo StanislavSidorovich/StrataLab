@@ -1,0 +1,817 @@
+"""Writes "Theory in short" of the Data Mining course: src/data/dmShort/chapters.json (texts) and figures/*.svg.
+
+    python scripts/dm-short-build.py
+
+The texts and numbers were checked against the course slides; every number on a picture is computed here and asserted.
+The figures are styled by src/ui/dmShortFigure.css and shown by src/ui/DmShortFigure.tsx. Don't edit the output by hand."""
+import json, math, pathlib
+
+OUT = pathlib.Path(__file__).resolve().parent.parent / 'src' / 'data' / 'dmShort'
+CHAPTERS = {}
+
+
+# ---------- SVG helpers
+def T(x, y, s, cls='', anchor='middle'):
+    return f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}" class="{cls}">{s}</text>'
+def circ(x, y, cls, r=8):
+    return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" class="{cls}"/>'
+def sq(x, y, cls, h=7.5):
+    return f'<rect x="{x-h:.1f}" y="{y-h:.1f}" width="{2*h}" height="{2*h}" class="{cls}"/>'
+def rect(x, y, w, h, cls, rx=6, extra=''):
+    return f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{rx}" class="{cls}" {extra}/>'
+def line(x1, y1, x2, y2, cls):
+    return f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" class="{cls}"/>'
+def arrow(x1, y1, x2, y2, gap=0):
+    a = math.atan2(y2 - y1, x2 - x1)
+    ex, ey = x2 - gap * math.cos(a), y2 - gap * math.sin(a)
+    p = lambda d, w: f'{ex - d*math.cos(a) - w*math.sin(a):.1f} {ey - d*math.sin(a) + w*math.cos(a):.1f}'
+    return line(x1, y1, ex - 6*math.cos(a), ey - 6*math.sin(a), 'move') + f'<path d="M{ex:.1f} {ey:.1f}L{p(8,4.5)}L{p(8,-4.5)}z" class="head"/>'
+def star(x, y, cls, R=12, r=5.2):
+    pts = ' '.join(f'{x + (r if i % 2 else R)*math.cos(math.pi*(i/5 - .5)):.1f},{y + (r if i % 2 else R)*math.sin(math.pi*(i/5 - .5)):.1f}' for i in range(10))
+    return f'<polygon points="{pts}" class="{cls}"/>'
+
+
+def svg(name, h, label, body, y=0, x=0, w=400):
+    """A figure file; `y` crops a panel out of a taller drawing. Returns the mark the page puts the file in place of."""
+    (OUT / 'figures' / f'{name}.svg').write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x} {y} {w} {h}" role="img" aria-label="{label}">{body}</svg>\n', encoding='utf-8', newline='\n')
+    return f'<!--fig:{name}-->'
+
+
+def box(cls, *parts):
+    return f'<div class="{cls}">' + ''.join(parts) + '</div>'
+
+
+def split(*parts):
+    return box('th-split', *parts)
+
+
+def dl(items, cls=''):
+    return f'<dl class="{cls}">' + ''.join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in items) + '</dl>'
+
+
+# ---------- one chapter: the same tabs in every one (four ideas, one per figure, mix-ups, a task, the rest)
+def page(cid, title, minutes, ideas, figures, mix, question, answer, also, links):
+    ideas_html = '<ol class="ideas">' + ''.join(f'<li>{i}</li>' for i in ideas[0]) + '</ol>'
+    CHAPTERS[cid] = {
+        'id': cid, 'title': title, 'minutes': minutes,
+        'ideas': split(ideas_html, ideas[1]) if ideas[1] else ideas_html,
+        'topics': [{'id': i, 'label': label, 'title': t, 'html': h} for i, label, t, h in figures],
+        'mix': [{'a': a, 'x': x, 'b': b, 'y': y} for a, x, b, y in mix],
+        'question': question, 'answer': answer,
+        'also': [{'term': t, 'text': d} for t, d in also],
+        'links': [{'topic': t, 'name': n} for t, n in links],
+    }
+
+
+# ====================================================================== Clustering
+def clustering():
+    X, start = [1, 3, 8, 10], [1, 3]
+    def step(c):
+        g = [min((0, 1), key=lambda i: abs(x - c[i])) for x in X]
+        return g, [sum(x for x, gi in zip(X, g) if gi == i) / g.count(i) for i in (0, 1)]
+    g1, c1 = step(start); g2, c2 = step(c1); g3, c3 = step(c2)
+    assert (g1, c1, g2, c2) == ([0, 1, 1, 1], [1, 7], [0, 0, 1, 1], [2, 9]) and (g3, c3) == (g2, c2)
+    fx = lambda v: 30 + (v - 1) * 37.8
+    H = 170
+
+    def frame(k, title, subs, groups, cents, moved=None, hi=None):
+        y0 = k * H
+        o = [T(8, y0 + 16, title, 'h', 'start')] + [T(8, y0 + 35 + 18*i, s, 's', 'start') for i, s in enumerate(subs)]
+        ly = y0 + 96
+        o.append(line(14, ly, 386, ly, 'axis'))
+        o += [line(fx(v), ly - 3, fx(v), ly + 3, 'axis') for v in range(1, 11)]
+        for x, g in zip(X, groups):
+            if x == hi: o.append(circ(fx(x), ly, 'halo', 12))
+            o.append(circ(fx(x), ly, 'ga') if g == 0 else sq(fx(x), ly, 'gb'))
+            o.append(T(fx(x), ly - (17 if x == hi else 15), x, 'n'))
+        for i, c in enumerate(cents):
+            x, ab = fx(c), 'ab'[i]
+            if moved and moved[i] != c:
+                o.append(arrow(fx(moved[i]), ly + 24, x, ly + 24, 13))
+            o.append(star(x, ly + 24, 'cen' + ab))
+            o.append(T(x, ly + 52, f'centre {"AB"[i]}', 't' + ab) + T(x, ly + 67, f'= {c:g}', 't' + ab))
+        return ''.join(o)
+
+    frames = [
+        frame(0, '1. Assign', ['A centre = the mean of the points in its group.', 'To start, guess two: 1 and 3. Join the nearest.'], g1, start),
+        frame(1, '2. Move', ['Centre B goes to the mean of its group:', '(3 + 8 + 10) / 3 = 7.'], g1, c1, moved=start),
+        frame(2, '3. Assign again: 3 changes group', ['From 3: distance 2 to centre A (1),', 'distance 4 to centre B (7).'], g2, c1, hi=3),
+        frame(3, '4. Move again, then stop', ['Means are 2 and 9.', 'The next assign changes nothing.'], g2, c2, moved=c1)]
+    cents = [start, c1, c1, c2]
+    kmsvg = box('th-grid th-two', *[svg(f'clust-kmeans-{k + 1}', H, f'k-means step {k + 1} on the points 1, 3, 8 and 10: centre A = {cents[k][0]:g}, centre B = {cents[k][1]:g}', f, y=k*H) for k, f in enumerate(frames)])
+
+    # DBSCAN
+    EPS, MINPTS = 1.0, 4
+    P = {'a': (1.62, 1.55), 'b': (1.90, 1.10), 'c': (1.92, 1.97), 'P': (2.45, 1.55), 'B': (3.30, 1.72), 'N': (4.15, 1.62)}
+    nb = {k: [m for m in P if math.dist(P[k], P[m]) <= EPS] for k in P}
+    core = [k for k in P if len(nb[k]) >= MINPTS]
+    kind = {k: 'core' if k in core else ('border' if any(m in core for m in nb[k]) else 'noise') for k in P}
+    assert all(abs(math.dist(P[i], P[j]) - EPS) >= 0.1 for i in P for j in P if i < j)
+    assert [kind[k] for k in 'abcPBN'] == ['core']*4 + ['border', 'noise']
+    assert [len(nb[k]) for k in 'PBN'] == [5, 3, 2]
+    S = 88
+    px = lambda x: (x - 1.25)*S + 24
+    py = lambda y: (2.72 - y)*S + 22
+    o = [circ(px(P[k][0]), py(P[k][1]), cls, EPS*S) for k, cls in (('P', 'r-core'), ('B', 'r-border'), ('N', 'r-noise'))]
+    x, y, ang = px(P['P'][0]), py(P['P'][1]), math.radians(100)
+    ex, ey = x + EPS*S*math.cos(ang), y - EPS*S*math.sin(ang)
+    o.append(line(x, y, ex, ey, 'radius') + T(ex + 4, ey - 6, 'eps', 'n', 'start'))
+    def cross(x, y, h=7):
+        return f'<path d="M{x-h:.1f} {y-h:.1f}l{2*h} {2*h}M{x+h:.1f} {y-h:.1f}l{-2*h} {2*h}" class="p-noise"/>'
+    for k in P:
+        x, y = px(P[k][0]), py(P[k][1])
+        o.append(circ(x, y, 'p-core') if kind[k] == 'core' else circ(x, y, 'p-border') if kind[k] == 'border' else cross(x, y))
+    off = {'a': (-16, 5), 'b': (0, 25), 'c': (0, -14), 'P': (2, 28), 'B': (2, 28), 'N': (6, 28)}
+    for k, (dx, dy) in off.items():
+        o.append(T(px(P[k][0]) + dx, py(P[k][1]) + dy, f'{k}: {len(nb[k])}' if k in 'PBN' else len(nb[k]), 'n'))
+    ly = int(py(P['B'][1]) + EPS*S + 8) + 16
+    assert px(P['N'][0]) + EPS*S < 399
+    o.append(circ(22, ly, 'p-core', 7) + T(34, ly + 5, 'core point', 's', 'start') + circ(148, ly, 'p-border', 7) + T(160, ly + 5, 'border point', 's', 'start')
+             + cross(288, ly, 6) + T(302, ly + 5, 'noise point', 's', 'start'))
+    o.append(T(14, ly + 30, 'Big circles = radius eps around P, B and N.', 's', 'start'))
+    o.append(T(14, ly + 50, 'Number = points inside eps, itself included. minPts = 4', 's', 'start'))
+    dbsvg = svg('clust-dbscan', ly + 60, 'DBSCAN: P is a core point with 5 points within eps, B is a border point with 3, N is noise with 2', ''.join(o))
+
+    # three definitions of a cluster
+    o = []
+    for x, t, s in ((66, 'Around a centre', 'k-means'), (200, 'Branch of a tree', 'hierarchical'), (334, 'Dense region', 'DBSCAN')):
+        o.append(T(x, 92, t, 'h3') + T(x, 110, s, 's'))
+    o += [circ(66 + dx, dy, 'ga', 5) for dx, dy in ((-32, 26), (-15, 48), (-36, 52), (-13, 22))]
+    o += [sq(66 + dx, dy, 'gb', 4.5) for dx, dy in ((15, 30), (43, 48), (16, 50), (42, 24))]
+    for x, cls in ((43, 'a'), (95, 'b')):
+        o.append(star(x, 38, 'cen' + cls, 10, 4.3) + T(x, 70, 'centre', 't t' + cls))
+    o.append('<path d="M160 70V50H176V70M168 50V30H196M224 70V42H240V70M232 42V30H196M196 30V12" class="tree"/>' + line(150, 38, 250, 38, 'cut') + T(262, 42, 'cut', 't'))
+    o += [circ(334 - 42*math.cos(math.radians(k*18)), 62 - 48*math.sin(math.radians(k*18)), 'ga', 4.5) for k in range(11)]
+    o += [sq(314 + k*10, 56 + (0 if k in (0, 4) else 6), 'gb', 4) for k in range(5)]
+    o.append(cross(334, 27, 4.5) + T(334, 45, 'noise', 't'))
+    ways = svg('clust-ways', 116, 'Three ways to define a cluster', ''.join(o))
+
+    page('clust', 'Clustering', 6,
+         (["<b>Clustering groups similar cases without labels.</b> Nobody says what the right group is (this is <i>unsupervised</i> learning). Classification learns from known labels.",
+           "<b>The distance decides what \"similar\" means.</b> Euclidean is the straight line, Manhattan adds the steps along each axis. Scale the variables first, or the one with the largest numbers wins.",
+           "<b>\"Cluster\" has more than one definition.</b> k-means needs the number of clusters k in advance, a tree lets you cut it later, DBSCAN needs no k and can leave points out as noise.",
+           "<b>A good score is not the truth.</b> Algorithms find groups even in random data. Check that they are stable (they come back on a new sample) and that you can describe and use them."], ways),
+         [('kmeans', 'k-means', 'k-means, step by step',
+           '<p>Choose k and the starting <i>centroids</i> (the centre of a group, the mean of its points). Then repeat <b>assign</b> and <b>move</b> until nothing changes. '
+           'Here k = 2: circles are group A, squares group B, a star in the group\'s colour under the line marks its centre.</p>\n' + kmsvg +
+           '\n<p class="note">It aims at a small <b>SSE</b> (Sum of Squared Errors: the squared distances from the points to their own centroid). Another start can give another result, outliers pull the centres, and it expects round groups.</p>'),
+          ('dbscan', 'DBSCAN', 'DBSCAN: core, border, noise',
+           '<p><b>DBSCAN</b> (Density-Based Spatial Clustering of Applications with Noise) counts the points within a radius <b>eps</b> of each point. <b>minPts</b> is the count that makes a place dense.</p>\n' + split(dbsvg,
+           '<div><ul>\n<li><b>Core:</b> at least minPts points within eps (P has 5).</li>\n<li><b>Border:</b> fewer, but inside the circle of a core point (B has 3, P is within eps).</li>\n<li><b>Noise:</b> neither. N is next to B, but B is not core.</li>\n</ul>\n<p>Core points within eps of each other form one cluster; border points join it.</p></div>'))],
+         [('Elbow', 'Plot SSE against k and take the bend. SSE always falls as k grows, so the smallest is not the best.',
+           'Silhouette', 's = (b − a) / max(a, b): a = mean distance to own cluster, b = to the nearest other one. From −1 to 1, higher is better.'),
+          ('k-means', 'Needs k first. Fast, points can change group. New cases go to the nearest centroid.',
+           'Hierarchical', 'Builds a tree (dendrogram), cut it at any height. A merge is never undone, slow on big data, no place for new cases.'),
+          ('Single linkage', 'Distance between clusters = the two <b>nearest</b> points.',
+           'Complete linkage', 'The two <b>farthest</b> points. (Average: all pairs. <b>Ward</b>: smallest growth of variance inside clusters.)'),
+          ('k-means', 'Every point gets a cluster. Round clusters.', 'DBSCAN', 'Any shape, noise is allowed, no k. One eps cannot fit very different densities.')],
+         'New numbers: points <b>2, 5, 10, 12</b>. Starting centres <b>2</b> and <b>5</b>. Work it out on paper first: where do the centres end?',
+         'Groups {2} and {5, 10, 12} → centres <b>2</b> and <b>9</b>.<br>\nPoint 5 is now nearer to 2 (distance 3, not 4): groups {2, 5} and {10, 12} → centres <b>3.5</b> and <b>11</b>.<br>\nNothing changes after that: the answer is <b>3.5 and 11</b>.',
+         [('k-means++', 'Spreads the starting centres: a point far from the chosen ones is more likely to be next.'),
+          ('K-medoids, k-mode', 'The centre is a real point (less sensitive to outliers); modes replace means for categories.'),
+          ('Choosing eps', "Start with minPts = 2 × number of variables. Sort each point's distance to its (minPts − 1)-th nearest other point; take eps at the bend."),
+          ('HDBSCAN (Hierarchical DBSCAN)', 'No eps: keeps the clusters that stay stable over many density levels.'),
+          ('Fuzzy c-means, Gaussian mixture', 'Soft clusters: each point gets a degree or a probability for every cluster. For a mixture, the lowest BIC (Bayesian Information Criterion) picks the number.'),
+          ('Spectral clustering', 'Links near neighbours and cuts the weak links; finds rings and other connected shapes.'),
+          ('Other scores', 'Calinski-Harabasz: higher is better. Davies-Bouldin: lower is better. DBCV (Density-Based Clustering Validation): for any shape. ARI (Adjusted Rand Index): compares with known labels.')],
+         [('kmeans-01', 'K-means and SSE'), ('kmeans-03', 'Choosing k and k-means++'), ('hier-01', 'Hierarchical clustering and the dendrogram'), ('hier-02', 'Linkage criteria and Ward'),
+          ('dbscan-01', 'DBSCAN: core, border, noise'), ('dbscan-02', 'DBSCAN: eps and minPts'), ('eval-03', 'Silhouette score'), ('clust-04', 'Distances'),
+          ('kmeans-02', 'K-medoids and k-mode'), ('clust-08', 'Fuzzy c-means'), ('clust-09', 'Gaussian mixtures'), ('eval-04', 'BIC'),
+          ('spect-01', 'Spectral clustering'), ('hdbscan-01', 'HDBSCAN'), ('dbscan-03', 'The k-distance plot'),
+          ('eval-05', 'Calinski-Harabasz'), ('eval-06', 'Davies-Bouldin'), ('eval-07', 'DBCV'), ('eval-08', 'Adjusted Rand Index')])
+
+
+# ====================================================================== Association rules
+def association():
+    N, nx, ny, both = 100, 40, 50, 30
+    sup, conf, exp = both/N, both/nx, ny/N
+    lift = conf/exp
+    assert (sup, conf, exp, lift) == (.3, .75, .5, 1.5)
+
+    R = 44
+    def venn(y0, mode):
+        """mode: which part is counted (orange) and out of what (blue, dashed)."""
+        cx, cy, dx = 90, y0 + 62, 52
+        a, b = (cx, cy), (cx + dx, cy)
+        o = [rect(14, y0 + 8, 212, 108, 'whole' if mode in ('sup', 'exp') else 'box')]
+        if mode == 'conf': o.append(circ(*a, 'whole', R))
+        h = math.sqrt(R*R - (dx/2)**2)
+        lens = f'M{cx+dx/2} {cy-h:.1f}A{R} {R} 0 0 1 {cx+dx/2} {cy+h:.1f}A{R} {R} 0 0 1 {cx+dx/2} {cy-h:.1f}Z'
+        if mode in ('sup', 'conf'): o.append(f'<path d="{lens}" class="count"/>')
+        if mode == 'exp': o.append(circ(*b, 'count', R))
+        o += [circ(*a, 'set', R), circ(*b, 'set', R)]
+        o += [T(cx - 22, cy + 5, nx - both, 'n'), T(cx + dx/2, cy + 5, both, 'n'), T(cx + dx + 22, cy + 5, ny - both, 'n'),
+              T(206, y0 + 108, N - nx - ny + both, 'n'), T(20, y0 + 24, 'bread', 't b', 'start'), T(178, y0 + 24, 'butter', 't b', 'start')]
+        return ''.join(o)
+    def side(y0, lines):
+        return ''.join(T(236, y0 + 24 + 19*i, s, c, 'start') for i, (s, c) in enumerate(lines))
+
+    H, y = 140, 64
+    head = (T(8, 16, 'All 100 baskets (the big frame)', 'h', 'start')
+            + T(8, 36, 'bread: 40, butter: 50, both: 30', 's', 'start')
+            + sq(16, 52, 'count', 6) + T(28, 57, 'orange = what is counted', 't', 'start')
+            + sq(212, 52, 'whole', 6) + T(224, 57, 'blue dashed = out of', 't', 'start'))
+    venns = [venn(y, 'sup') + side(y, [('Support', 'h'), ('both / all', 't'), ('30 / 100', 't'), ('= 30%', 'b')]),
+             venn(y + H, 'conf') + side(y + H, [('Confidence', 'h'), ('both / bread', 't'), ('30 / 40', 't'), ('= 75%', 'b')]),
+             venn(y + 2*H, 'exp') + side(y + 2*H, [('Expected', 'h'), ('confidence', 'h'), ('butter / all', 't'), ('50 / 100 = 50%', 'b')])]
+    z = y + 3*H
+    lift_svg = (T(8, z + 16, 'Lift = confidence / expected confidence', 'h', 'start')
+                + T(8, z + 40, '75% / 50% = 1.5: with bread in the basket,', '', 'start')
+                + T(8, z + 60, 'butter is 1.5 times as likely as usual.', '', 'start'))
+    measures = (box('th-grid th-three', svg('assoc-frame', 64, 'All 100 baskets: bread 40, butter 50, both 30', head),
+                    svg('assoc-lift', 72, 'Lift = 75% / 50% = 1.5', lift_svg, y=z),
+                    '<p class="note">Lift above 1: together more often than by chance. Equal to 1: independent. Below 1: less often than by chance.</p>')
+                + box('th-grid th-three', *[svg(f'assoc-{n}', 130, label, v, y=y + i*H, x=8, w=360) for i, (n, label, v) in enumerate(zip(
+                    ('support', 'confidence', 'expected'), ('Support: 30 of 100 baskets = 30%', 'Confidence: 30 of 40 bread baskets = 75%', 'Expected confidence: 50 of 100 baskets = 50%'), venns))]))
+
+    # Apriori: join and prune
+    L2 = ['AC', 'AD', 'CD', 'CE']
+    joined = [p + q[-1] for i, p in enumerate(L2) for q in L2[i+1:] if p[:-1] == q[:-1]]
+    missing = {c: [c[:i] + c[i+1:] for i in range(3) if c[:i] + c[i+1:] not in L2] for c in joined}
+    assert joined == ['ACD', 'CDE'] and missing == {'ACD': [], 'CDE': ['DE']}
+    o = [T(8, 16, 'L2: the frequent pairs (found by counting)', 'h', 'start')]
+    xs = [52, 150, 250, 348]
+    for x, s in zip(xs, L2):
+        o.append(rect(x - 30, 30, 60, 32, 'node') + T(x, 52, s))
+    for i, j, x in ((0, 1, 101), (2, 3, 299)):
+        o += [arrow(xs[i], 62, x - 12, 130, 2), arrow(xs[j], 62, x + 12, 130, 2)]
+    o.append(T(200, 90, 'join pairs with', 's') + T(200, 108, 'the same first letter', 's'))
+    o.append(rect(61, 132, 80, 34, 'node') + T(101, 155, 'ACD', 'b') + rect(259, 132, 80, 34, 'gone') + T(299, 155, 'CDE') + line(268, 149, 330, 149, 'strike'))
+    o.append(T(101, 188, 'keep: AC, AD, CD', 't') + T(101, 205, 'are all in L2', 't') + T(299, 188, 'prune: DE is', 't') + T(299, 205, 'not in L2', 't'))
+    o.append(T(8, 236, 'C3 = the candidates left: {ACD}.', '', 'start') + T(8, 256, 'Only now scan the data and count ACD.', '', 'start'))
+    apriori = svg('assoc-apriori', 266, 'From the frequent pairs AC, AD, CD, CE: join gives ACD and CDE, CDE is pruned because DE is not frequent', ''.join(o))
+
+    # Try it
+    n2, coffee, sugar, cs = 200, 80, 100, 30
+    q_sup, q_conf, q_exp = cs/n2, cs/coffee, sugar/n2
+    q_lift = q_conf/q_exp
+    assert (q_sup, q_conf, q_exp, q_lift, cs/sugar) == (.15, .375, .5, .75, .3)
+
+    page('assoc', 'Association rules', 5,
+         (["<b>A rule X → Y says: baskets with X tend to have Y too.</b> Only yes or no counts (the item is there or not). Quantity and price are ignored.",
+           "<b>One number is not enough.</b> Support: how often X and Y come together. Confidence: how often Y comes when X is there. Lift: is that more than Y gets anyway?",
+           "<b>Mining has two steps.</b> First find the <i>frequent</i> itemsets (groups of items with support of at least <i>minsup</i>, the minimum you set). Then keep the rules with confidence of at least <i>minconf</i>. Every correct algorithm finds the same rules.",
+           "<b>Apriori skips hopeless groups.</b> If a group of items is not frequent, no larger group that contains it is frequent, so it is never counted."], ''),
+         [('measures', 'Lift', 'Support, confidence, lift', '<p>One shop, 100 baskets, one rule: <b>bread → butter</b>.</p>\n' + measures),
+          ('apriori', 'Apriori', 'Apriori: join, then prune',
+           split('<p>Apriori works level by level: frequent single items, then pairs, then triples. <b>L2</b> is the list of frequent pairs, <b>C3</b> the list of candidate triples. Letters are items.</p>', apriori))],
+         [('Support', 'Divides by <b>all</b> baskets. The same for X → Y and Y → X.',
+           'Confidence', 'Divides by the baskets with <b>X</b> (the left side). X → Y and Y → X usually differ.'),
+          ('Confidence', 'Can be high only because Y is in almost every basket.',
+           'Lift', 'Corrects for that: confidence / support of Y.'),
+          ('Candidate', 'Survived pruning. It may still fail: it has to be counted.',
+           'Frequent itemset', 'Counted, and its support reaches minsup.'),
+          ('Trivial rule', 'Obvious link (paint → brush): strong numbers, nothing new.',
+           'Unexplained rule', 'No clear reason for the link: check before you act. A <b>useful</b> rule is the third type: new and something you can act on.')],
+         f'New numbers: <b>{n2}</b> baskets, coffee in <b>{coffee}</b>, sugar in <b>{sugar}</b>, both in <b>{cs}</b>. For coffee → sugar find support, confidence and lift. What does the lift mean?',
+         'Support = 30 / 200 = <b>15%</b>.<br>\nConfidence = 30 / 80 = <b>37.5%</b>.<br>\nExpected confidence = 100 / 200 = 50%, so lift = 37.5% / 50% = <b>0.75</b>.<br>\nBelow 1: with coffee in the basket, sugar is <b>less</b> likely than usual.',
+         [('Itemset, k-itemset', 'A group of items; a k-itemset has k items.'),
+          ('A credible rule', 'Good confidence, high support and lift above 1. High confidence with low support needs caution.'),
+          ('Why Apriori is fast', 'At most k passes over the data, where k is the size of the largest itemset.'),
+          ('What the method cannot use', 'It assumes categories; there is no good algorithm here for numbers.'),
+          ('Not only shops', 'A set of text documents works too: each document is a "bag" of words.'),
+          ('Origin', 'Proposed by Agrawal and colleagues in 1993, first for market basket analysis.')],
+         [('assoc-01', 'Rules and market baskets'), ('assoc-02', 'Support'), ('assoc-03', 'Confidence'), ('assoc-04', 'Expected confidence and lift'),
+          ('assoc-05', 'minsup and minconf'), ('assoc-06', 'The Apriori property'), ('assoc-07', 'Join and prune'), ('assoc-08', 'Rule types and credibility')])
+
+
+# ====================================================================== RFM
+# name, R from-to, F from-to, colour, label lines (slide 54 of the lecture)
+SEGMENTS = [
+    ("Can't lose them", (1, 2), (5, 5), 'e', ["Can't lose them"]),
+    ('At risk', (1, 2), (3, 4), 'b', ['At risk']),
+    ('Hibernating', (1, 2), (1, 2), 'muted', ['Hibernating']),
+    ('About to sleep', (3, 3), (1, 2), 'f', ['About', 'to sleep']),
+    ('Need Attention', (3, 3), (3, 3), 'f', ['Need', 'Attention']),
+    ('Loyal Customers', (3, 4), (4, 5), 'c', ['Loyal', 'Customers']),
+    ('Champions', (5, 5), (4, 5), 'd', ['Champions']),
+    ('Potential Loyalists', (4, 5), (2, 3), 'a', ['Potential', 'Loyalists']),
+    ('Promising', (4, 4), (1, 1), 'd', ['Promising']),
+    ('New Customers', (5, 5), (1, 1), 'a', ['New', 'Customers']),
+]
+
+def segment(r, f):
+    hit = [s[0] for s in SEGMENTS if s[1][0] <= r <= s[1][1] and s[2][0] <= f <= s[2][1]]
+    assert len(hit) == 1, (r, f, hit)
+    return hit[0]
+
+def quintile(values, ascending):
+    """One customer per 20% group: the best of five gets 5."""
+    order = sorted(values, key=values.get, reverse=not ascending)
+    return {k: 5 - i for i, k in enumerate(order)}
+
+def rfm():
+    for r in range(1, 6):
+        for f in range(1, 6): segment(r, f)  # every cell in exactly one segment
+    W, Hh, X0, Y0 = 74, 66, 28, 48
+    o = [T(8, 16, 'Where each pair of scores lands', 'h', 'start')]
+    for name, (r0, r1), (f0, f1), col, lines in SEGMENTS:
+        x, y = X0 + (r0 - 1)*W, Y0 + (5 - f1)*Hh
+        w, h = (r1 - r0 + 1)*W, (f1 - f0 + 1)*Hh
+        o.append(rect(x + 1.5, y + 1.5, w - 3, h - 3, 'seg', 6, f'style="fill:var(--{col});stroke:var(--{col})"'))
+        span = lambda a, b: f'{a}' if a == b else f'{a}-{b}'
+        labels = [(s, 't b') for s in lines] + [(f'R {span(r0, r1)}', 't'), (f'F {span(f0, f1)}', 't')]
+        if w > W or len(labels) * 13.5 > h - 4:
+            labels = [(s, 't b') for s in lines] + [(f'R {span(r0, r1)} · F {span(f0, f1)}' if w > W else f'R{span(r0, r1)} F{span(f0, f1)}', 't')]
+        top = y + h/2 - (len(labels) - 1)*7 + 4.5
+        o += [T(x + w/2, top + 14*i, s, c) for i, (s, c) in enumerate(labels)]
+    for v in range(1, 6):
+        o.append(T(X0 + (v - .5)*W, Y0 + 5*Hh + 17, v, 'b') + T(X0 - 14, Y0 + (5.5 - v)*Hh + 5, v, 'b'))
+    y = Y0 + 5*Hh
+    o.append(T(X0 - 14, Y0 - 6, 'F', 'h'))
+    o.append(T(X0 + 2.5*W, y + 37, 'R = Recency score: 1 long ago, 5 just bought →', 's'))
+    o.append(T(8, y + 60, 'F = Frequency score (upwards): 1 rarely, 5 very often.', 's', 'start'))
+    grid = svg('rfm-grid', y + 70, 'Ten customer segments on a grid of recency score and frequency score', ''.join(o))
+
+    days = {'Ana': 2, 'Ben': 8, 'Cleo': 15, 'Dan': 30, 'Eva': 70}
+    buys = {'Ana': 3, 'Ben': 20, 'Cleo': 1, 'Dan': 11, 'Eva': 7}
+    rs, fs = quintile(days, True), quintile(buys, False)
+    assert rs == {'Ana': 5, 'Ben': 4, 'Cleo': 3, 'Dan': 2, 'Eva': 1}
+    assert fs == {'Ben': 5, 'Dan': 4, 'Eva': 3, 'Ana': 2, 'Cleo': 1}
+    def strip(y0, title, sub, values, scores, unit):
+        o = [T(8, y0 + 16, title, 'h', 'start'), T(8, y0 + 35, sub, 's', 'start')]
+        for i, k in enumerate(sorted(scores, key=scores.get, reverse=True)):
+            x = 4 + i*79.5
+            o.append(rect(x, y0 + 46, 74, 62, 'node') + T(x + 37, y0 + 63, k, 't b') + T(x + 37, y0 + 80, f'{values[k]} {unit if values[k] != 1 else unit[:-1]}', 't')
+                     + T(x + 37, y0 + 100, f'score {scores[k]}', 't b'))
+        return ''.join(o)
+    body = strip(0, 'R: days since the last purchase', 'Sorted: fewest days first. Fewer days = higher score.', days, rs, 'days') + \
+        line(0, 118, 400, 118, 'sep') + strip(122, 'F: number of purchases', 'Sorted: most purchases first. More = higher score.', buys, fs, 'buys')
+    body += T(8, 252, f'Ben: R {rs["Ben"]} and F {fs["Ben"]} → {segment(rs["Ben"], fs["Ben"])}.', '', 'start')
+    scoring = svg('rfm-scoring', 262, 'Five customers scored 5 to 1 by recency and by frequency', body)
+
+    actions = [('Champions', 'Reward them (loyalty cards, exclusive rewards); early buyers of new products.'),
+               ('Loyal Customers', 'Loyalty programs, up-selling and cross-selling, ask for reviews.'),
+               ('Potential Loyalists', 'Offer membership, suggest products, get them to buy more often.'),
+               ('New Customers', 'Help them start, introduce the company and its products.'),
+               ('Promising', 'Make the brand known: free trials, product samples.'),
+               ('Need Attention', 'Personal messages, recommendations from their history, limited offers.'),
+               ('About to sleep', 'Reconnect with discounts and deals.'),
+               ('At risk', 'Personal e-mails to bring them back.'),
+               ("Can't lose them", 'Find out what went wrong: surveys, talk to them, win them back.'),
+               ('Hibernating', 'One last promotion.')]
+    assert [a for a, _ in actions] != [] and {a for a, _ in actions} == {s[0] for s in SEGMENTS}
+    act_html = dl(actions, 'th-cols')
+
+    q_days = {'Rui': 40, 'Mia': 3, 'Zoe': 21, 'Tom': 9, 'Ida': 55}
+    q = quintile(q_days, True)
+    assert q['Zoe'] == 3 and segment(q['Zoe'], 3) == 'Need Attention' and round((3 + 3 + 5)/3, 1) == 3.7
+
+    page('rfm', 'RFM', 5,
+         (["<b>RFM groups customers you already have by what they did.</b> <b>R</b>ecency: days since the last purchase. <b>F</b>requency: number of purchases. <b>M</b>onetary: total money spent.",
+           "<b>Each gets a score from 1 to 5.</b> Sort the customers and cut them into five equal groups (20% each). 5 is always the best group.",
+           "<b>R and F give one of ten segments, and each segment gets its own action.</b> Read R first (is the customer still here?), then F (how loyal?).",
+           "<b>It only looks back.</b> It says little about new customers, you must choose which time period to analyse, and F and M tend to move together (one fix: use average money per purchase)."], ''),
+         [('scores', 'Scores', 'From raw data to scores', scoring),
+          ('segments', 'Segments', 'The ten segments', split(grid, '<p class="note">All 25 pairs of R and F belong to exactly one segment. M is not on this grid.</p>')),
+          ('actions', 'Actions', 'What to do with each', act_html)],
+         [('Recency in days', 'Small is good: bought a few days ago.', 'Recency score', 'Large is good: 5 = bought very recently.'),
+          ("Can't lose them", 'R 1-2 and <b>F 5</b>: talk to them in person.', 'At risk', 'R 1-2 and <b>F 3-4</b>: send personal messages.'),
+          ('New Customers', '<b>R 5</b>, F 1: help them start.', 'Promising', '<b>R 4</b>, F 1: show your products, give samples.'),
+          ('Champions', '<b>R 5</b>, F 4-5.', 'Loyal Customers', '<b>R 3-4</b>, F 4-5.')],
+         'New customers, days since the last purchase: Rui <b>40</b>, Mia <b>3</b>, Zoe <b>21</b>, Tom <b>9</b>, Ida <b>55</b>. Zoe has F = 3 and M = 5. What are Zoe\'s R score, segment, action and average RFM score?',
+         'Sorted by days: Mia 5, Tom 4, <b>Zoe 3</b>, Rui 2, Ida 1.<br>\nR 3 and F 3 → <b>Need Attention</b>: personal recommendations and limited offers.<br>\nAverage score = (3 + 3 + 5) / 3 = <b>3.7</b>.',
+         [('The RFM score', 'The three scores written together, or their average. Higher = more valuable to the business.'),
+          ('Monetary tiers', 'Platinum, Gold, Silver, Bronze: the more they spend with you, the more you invest in them.'),
+          ('What each score tells', 'Recency: engagement; a low score warns of churn (leaving). Frequency: loyalty. Monetary: the value of the customer.'),
+          ('Questions it answers', 'Who is most valuable, whom to target, who may leave or has left, whom to keep, who may buy a new product.'),
+          ('Why it matters', 'Customers are not worth the same, so the money for winning and keeping them should follow their value.')],
+         [('rfm-01', 'RFM basics and assumptions'), ('rfm-02', 'Scoring and the RFM score'), ('rfm-03', 'The segments on the grid'), ('rfm-04', 'Monetary tiers')])
+
+
+# ====================================================================== SOM
+def som():
+    alpha, sigma = .5, 1.0
+    x = (8.0, 6.0)
+    W = {1: (5.0, 4.0), 2: (3.0, 2.0), 3: (1.0, 4.0)}
+    d = {j: math.dist(x, w) for j, w in W.items()}
+    bmu = min(d, key=d.get)
+    assert bmu == 1
+    h = {j: math.exp(-(j - bmu)**2 / (2*sigma**2)) for j in W}
+    share = {j: alpha*h[j] for j in W}
+    after = {j: tuple(W[j][k] + share[j]*(x[k] - W[j][k]) for k in (0, 1)) for j in W}
+    pct = {j: round(share[j]*100) for j in W}
+    assert pct == {1: 50, 2: 30, 3: 7}
+
+    def panel(y0, moved):
+        px = lambda p: (p[0]*45 + 14, y0 + 250 - p[1]*33)
+        P = {j: px(after[j] if moved else W[j]) for j in W}
+        o = [line(*P[1], *P[2], 'link'), line(*P[2], *P[3], 'link')]
+        if moved:
+            for j in W:
+                o.append(circ(*px(W[j]), 'was', 12))
+                o.append(arrow(*px(W[j]), *P[j], 0 if j == 3 else 12))
+        else:
+            o.append(line(*P[1], *px(x), 'move'))
+        for j in W:
+            o.append(circ(*P[j], 'proto', 12 if j != 3 or not moved else 9))
+            o.append(f'<text x="{P[j][0]:.1f}" y="{P[j][1]+5:.1f}" text-anchor="middle" class="b" style="fill:var(--panel)">{j}</text>')
+        cx, cy = px(x)
+        o.append(f'<path d="M{cx} {cy-13}L{cx+13} {cy}L{cx} {cy+13}L{cx-13} {cy}Z" class="case"/>' + T(cx, cy - 20, 'case x', 'n b'))
+        return ''.join(o), P
+
+    before, P = panel(20, False)
+    o = [T(8, 16, 'Before: a case x arrives', 'h', 'start'), T(8, 36, 'Unit 1 is closest, so it is the winner (BMU).', 's', 'start'), before,
+         T(P[1][0] + 18, P[1][1] + 14, 'BMU', 'n b', 'start')]
+    y = 262
+    o.append(line(0, y - 6, 400, y - 6, 'sep') + T(8, y + 14, 'After one step: all move towards x', 'h', 'start')
+             + T(8, y + 34, 'The winner most, its grid neighbours less.', 's', 'start'))
+    aft, Q = panel(y + 30, True)
+    o.append(aft)
+    o.append(T(Q[1][0] + 6, Q[1][1] - 19, f'BMU: {pct[1]}% of the way', 'n t b', 'end'))
+    o.append(T(Q[2][0] + 18, Q[2][1] + 14, f'neighbour: {pct[2]}%', 'n t b', 'start'))
+    o.append(T(8, Q[3][1] - 34, f'2 grid steps: {pct[3]}%', 'n t b', 'start'))
+    ly = y + 30 + 250
+    o.append(circ(18, ly, 'proto', 8) + T(32, ly + 5, 'prototype of a unit (numbered)', 's', 'start') + circ(268, ly, 'was', 8) + T(282, ly + 5, 'where it was', 's', 'start'))
+    o.append(line(8, ly + 22, 30, ly + 22, 'link') + T(36, ly + 27, 'grid link: 1 - 2 - 3 are neighbours on the map', 's', 'start'))
+    o.append(f'<path d="M18 {ly+36}l9 9l-9 9l-9 -9z" class="case"/>' + T(32, ly + 50, 'the case (one row of data)', 's', 'start'))
+    whole = ''.join(o)
+    step = box('th-grid th-two',
+               svg('som-before', 252, 'Before the step: unit 1 is closest to case x, so it is the winner', whole),
+               svg('som-after', 282, f'After one step: the winner moves {pct[1]}% of the way, its grid neighbour {pct[2]}%, the unit two steps away {pct[3]}%', whole, y=256),
+               ) + svg('som-legend', 74, 'Legend: prototype, where it was, grid link, the case', whole, y=ly - 12)
+
+    # U-matrix on a chain of five units
+    w = [1, 2, 3, 8, 9]
+    U = [sum(abs(w[i] - w[j]) for j in (i-1, i+1) if 0 <= j < 5) / sum(1 for j in (i-1, i+1) if 0 <= j < 5) for i in range(5)]
+    assert U == [1, 1, 3, 3, 1]
+    o = [T(8, 16, 'Five units in a row: their prototypes', 'h', 'start')]
+    for i, v in enumerate(w):
+        cx = 44 + i*78
+        o.append(rect(cx - 30, 28, 60, 34, 'node') + T(cx, 51, v))
+        if i: o.append(line(cx - 48, 45, cx - 30, 45, 'link'))
+    o.append(T(8, 92, 'U-matrix: mean distance to the grid neighbours', 'h', 'start'))
+    for i, u in enumerate(U):
+        cx = 44 + i*78
+        o.append(rect(cx - 30, 104, 60, 34, 'edge'))
+        o.append(rect(cx - 30, 104, 60, 34, 'u', 6, f'style="fill-opacity:{0.1 if u == 1 else 0.8}"'))
+        o.append(f'<text x="{cx}" y="127" text-anchor="middle" class="b" style="fill:var(--{"text" if u == 1 else "panel"})">U = {u:g}</text>')
+    o.append(T(83, 160, 'inside a group', 't') + T(83, 176, '(light, close)', 't') + T(239, 160, 'border', 't b') + T(239, 176, '(dark, far)', 't') + T(356, 160, 'inside', 't'))
+    o.append(T(8, 204, 'Example for unit 3: (1 + 5) / 2 = 3.', 's', 'start'))
+    um = svg('som-umatrix', 214, 'U-matrix of five units: the two units next to the large gap between 3 and 8 are dark', ''.join(o))
+
+    q_b, q_n, q_x, q_a, q_h = 10, 16, 4, .4, .5
+    r_b, r_n = q_b + q_a*1*(q_x - q_b), q_n + q_a*q_h*(q_x - q_n)
+    assert abs(q_x - q_b) < abs(q_x - q_n) and (round(r_b, 2), round(r_n, 2)) == (7.6, 13.6)
+
+    page('som', 'Self-Organizing Maps', 6,
+         (["<b>A SOM (Self-Organizing Map) is a grid of units.</b> Each unit has a fixed place on the grid and a <i>prototype</i>, a point in the data that it stands for. Neighbours on the grid end up with similar prototypes, so you get groups <i>and</i> a map of how they relate.",
+           "<b>It learns in three moves, one case at a time.</b> Competition: the closest prototype wins (the <b>BMU</b>, Best Matching Unit). Cooperation: its grid neighbours share the win. Adaptation: they all move towards the case.",
+           "<b>Both the step and the reach shrink.</b> The learning rate α sets how far prototypes move, the radius σ how many neighbours move. First the map untangles (<i>ordering</i>), then it fine-tunes (<i>convergence</i>). There is no target.",
+           "<b>You read the trained map.</b> Check how well it fits, then look at its pictures. For segments, cluster the prototypes afterwards (for example with k-means)."], ''),
+         [('training', 'Training', 'One training step',
+           '<p>New prototype = old + α × h × (case − old). <b>h</b> is 1 for the winner and smaller the farther a unit is <i>on the grid</i>. Here α = 0.5 and h = 1, 0.61, 0.14 (a Gaussian neighbourhood with σ = 1).</p>\n' + step),
+          ('umatrix', 'U-matrix', 'The U-matrix', split(um, '<p class="note">Always check the legend: this course draws dark = far apart, other programs may do the opposite.</p>'))],
+         [('Grid distance', 'Between places on the map. It decides h: who else moves.', 'Data distance', 'Between a case and a prototype. It decides who wins.'),
+          ('QE', 'Quantisation Error: mean distance from a case to its BMU. How close the fit is. A bigger map lowers it.',
+           'TE', 'Topographic Error: share of cases whose best and second-best units are not neighbours. How folded the map is.'),
+          ('U-matrix', 'How far each unit is from its neighbours, all variables together. Shows borders.',
+           'Component plane', 'The value of <b>one</b> variable across the map. Darker = higher.'),
+          ('Online training', 'One case at a time, with a learning rate.', 'Batch training', 'All cases each round, weighted means. No learning rate; the order of cases does not matter.')],
+         f'New numbers. The winner has prototype <b>{q_b}</b>, its neighbour <b>{q_n}</b>, the case is <b>{q_x}</b>. α = <b>{q_a}</b>, h = 1 for the winner and <b>{q_h}</b> for the neighbour. Where do both prototypes move?',
+         f'Winner: 10 + 0.4 × 1 × (4 − 10) = 10 − 2.4 = <b>{r_b:g}</b>.<br>\nNeighbour: 16 + 0.4 × 0.5 × (4 − 16) = 16 − 2.4 = <b>{r_n:g}</b>.<br>\nThe neighbour was twice as far from the case, so it travels as far as the winner here, but only 20% of its own way (the winner 40%).',
+         [('Map size', 'Start with about 5 × √n units (n = number of cases).'),
+          ('Lattice and shape', 'Rectangular (4 neighbours) or hexagonal (6, preferred); flat sheet, cylinder or toroid (a doughnut, no border).'),
+          ('Initialisation', 'Random, or linear along the main directions of the data: ordered from the start and repeatable.'),
+          ('Preparing variables', 'Scale them first (z-scores); log skewed counts; many correlated columns count several times. With a missing value, the BMU is found on the rest.'),
+          ('Hit map', 'How many cases each unit holds. Empty units usually sit between groups.'),
+          ('Overlays and trajectories', 'Paint a variable not used in training; follow one case or group over time.'),
+          ('New cases', 'Any new case gets a BMU.'),
+          ('Two effects', 'Sparse areas get more units than their share of data; units at the edge are pulled to the centre.'),
+          ('Variants', 'k-means SOM (cluster the prototypes), GeoSOM (geography), growing hierarchical SOM, supervised SOM (with a target).')],
+         [('som-01', 'What a SOM is'), ('som-02', 'Training and its two phases'), ('som-03', 'Lattice and initialisation'), ('som-04', 'Learning rate and neighbourhood'),
+          ('som-05', 'QE, TE and empty units'), ('som-06', 'U-matrix and other views'), ('som-07', 'SOM variants')])
+
+
+# ====================================================================== helpers for the pages below
+def head(x, y, ang):
+    p = lambda d, w: f'{x - d*math.cos(ang) - w*math.sin(ang):.1f} {y - d*math.sin(ang) + w*math.cos(ang):.1f}'
+    return f'<path d="M{x:.1f} {y:.1f}L{p(9,5)}L{p(9,-5)}z" class="head"/>'
+
+def solid(x1, y1, x2, y2):
+    a = math.atan2(y2 - y1, x2 - x1)
+    return line(x1, y1, x2 - 6*math.cos(a), y2 - 6*math.sin(a), 'tree') + head(x2, y2, a)
+
+def lines_at(x, y, rows, anchor='start', step=19):
+    return ''.join(T(x, y + step*i, s, c, anchor) for i, (s, c) in enumerate(rows))
+
+# ====================================================================== Introduction and CRISP-DM
+def intro():
+    W, H = 104, 42
+    pos = {'B': (130, 82, 'Business', 'Understanding'), 'U': (270, 82, 'Data', 'Understanding'), 'P': (318, 174, 'Data', 'Preparation'),
+           'M': (300, 272, 'Modelling', ''), 'E': (200, 346, 'Evaluation', ''), 'D': (78, 208, 'Deployment', '')}
+    cx, cy, R = 200, 210, 196
+    o = [f'<circle cx="{cx}" cy="{cy}" r="{R}" class="gone" style="fill:none"/>']
+    for deg in (-90, 0, 90, 180):  # clockwise marks on the outer circle
+        a = math.radians(deg)
+        o.append(head(cx + R*math.cos(a), cy + R*math.sin(a), a + math.pi/2))
+    o += [solid(182, 75, 218, 75), solid(218, 90, 182, 90),          # B <-> U
+          solid(296, 103, 313, 153),                                   # U -> P
+          solid(306, 195, 306, 251), solid(324, 251, 324, 195),        # P <-> M
+          solid(282, 293, 244, 327),                                   # M -> E
+          solid(148, 344, 88, 229),                                    # E -> D
+          '<path d="M206 325Q272 215 168 108" class="tree"/>', head(163, 103, math.atan2(-107, -104))]  # E -> B
+    for i, (k, (x, y, a, b)) in enumerate(pos.items()):
+        o.append(rect(x - W/2, y - H/2, W, H, 'node'))
+        o.append(T(x, y - 3, a, 't b') + T(x, y + 13, b, 't b') if b else T(x, y + 5, a, 't b'))
+        o.append(T(x + {'P': 32, 'M': -32}.get(k, 0), y - H/2 - 5, i + 1, 'n t b'))
+    o.append(T(164, 214, 'DATA', 'h'))
+    o.append(line(10, 424, 40, 424, 'tree') + head(44, 424, 0) + T(52, 429, 'one arrow: go on to this phase', 's', 'start'))
+    o.append(solid(10, 440, 48, 440) + solid(48, 449, 10, 449) + T(56, 449, 'two arrows side by side: go back and forth', 's', 'start'))
+    o.append(f'<line x1="10" y1="465" x2="44" y2="465" class="gone"/>' + T(52, 470, 'big dashed circle: the whole work repeats', 's', 'start'))
+    o.append(T(10, 492, 'Numbers 1-6: the usual order. DATA sits in the middle.', 's', 'start'))
+    whole = ''.join(o)
+    cyc = split(svg('intro-cycle', 414, 'CRISP-DM: six phases in a circle. Two-way arrows between Business Understanding and Data Understanding, and between Data Preparation and Modelling; Evaluation points back to Business Understanding and on to Deployment', whole),
+                svg('intro-cycle-legend', 88, 'Legend: one arrow goes on, two go back and forth, the dashed circle repeats the whole work', whole, y=414))
+
+    tasks = [('1. Business Understanding', 'Determine business objectives; assess the situation (resources, limits, assumptions).'),
+             ('2. Data Understanding', 'Collect initial data; describe it; explore it; <b>verify data quality</b>.'),
+             ('3. Data Preparation', 'Select; <b>clean</b>; construct (new attributes); integrate (join tables); format (syntax only, same meaning).'),
+             ('4. Modelling', 'Select the technique; design the test (for example a train and a test set); build; <b>assess the model</b> (technically).'),
+             ('5. Evaluation', '<b>Evaluate results</b> against the business goal; review the process (quality check); decide the next steps.'),
+             ('6. Deployment', 'Plan deployment; plan monitoring and maintenance; final report; review the project.')]
+
+    page('intro', 'Introduction and CRISP-DM', 5,
+         (["<b>Data mining finds patterns in large data to help decisions.</b> It uses the methods of machine learning (ML), where the computer learns from data instead of following written rules.",
+           "<b>Traditional programming and ML swap places.</b> Traditional: you give a program and data, you get output. ML: you give data and the answers (when they exist), you get a program that then works on new data.",
+           "<b>Learning differs by what you are given.</b> <i>Unsupervised</i>: no target, find structure (this course, Data Mining I). <i>Supervised</i>: known target (Data Mining II). <i>Reinforcement</i>: actions get rewards, learn a <i>policy</i> (which action in which state).",
+           "<b>CRISP-DM is the main project method.</b> Cross-Industry Standard Process for Data Mining, 1996, six phases, not owned by a company, neutral to industry and tool."], ''),
+         [('crisp', 'CRISP-DM', 'CRISP-DM: the circle', cyc),
+          ('phases', 'Phases', 'What happens in each phase', dl(tasks, 'th-cols'))],
+         [('Verify data quality', 'Phase 2: you <b>look</b> for problems (missing values, completeness).', 'Clean data', 'Phase 3: you <b>fix</b> them.'),
+          ('Assess model', 'Phase 4: is the model technically good?', 'Evaluate results', 'Phase 5: does it meet the business goal?'),
+          ('CRISP-DM', '6 phases, starts with the business problem, not proprietary.',
+           'SEMMA', 'Sample, Explore, Modify, Model, Assess: 5 steps used by SAS (a software company), stress on statistics.'),
+          ('Description', 'Show patterns and trends (with exploratory analysis).', 'Clustering', 'Put similar records into groups; no target.')],
+         'Which phase and task is each? <b>(a)</b> A report says 7% of the birth dates are empty. <b>(b)</b> A date column is rewritten from text to the form the tool accepts. <b>(c)</b> A model is right on 92% of test cases, but the manager asks if it will cut the cost of lost customers.',
+         '(a) <b>Data Understanding</b>, verify data quality.<br>\n(b) <b>Data Preparation</b>, format data: the meaning does not change.<br>\n(c) <b>Evaluation</b>, evaluate results against the business goal.',
+         [('Data Science', 'The meeting of computer science, mathematics and statistics, and business knowledge.'),
+          ('From wide to narrow', 'Data Science, Data Analysis, Data Analytics, Data Mining: each sits inside the one before.'),
+          ('Big data', 'Volumes too large for traditional applications.'),
+          ('Common tasks', 'Description, clustering, association, regression, classification.'),
+          ('KDD (Knowledge Discovery in Databases)', 'Selection, preprocessing, transformation, data mining, interpretation and evaluation; you may go back.'),
+          ('EDA (Exploratory Data Analysis)', 'Collect and clean, one variable, several variables, reduce or explore features, form hypotheses.'),
+          ('Metrics', 'Which measure to use depends on the type of problem and on the data.')],
+         [('intro-01', 'DM, ML, AI, BI'), ('intro-02', 'Programming vs ML'), ('intro-04', 'Types of learning'), ('intro-05', 'Common tasks'), ('intro-07', 'CRISP-DM'),
+          ('intro-11', 'CRISP-DM tasks and arrows'), ('intro-08', 'SEMMA'), ('intro-09', 'KDD'), ('intro-10', 'EDA')])
+
+
+# ====================================================================== Data understanding and visualisation
+def vis():
+    v = [4, 6, 7, 8, 9, 10, 11, 13, 24]
+    q = lambda p: sorted(v)[int(p*(len(v) - 1))]
+    assert all((p*(len(v) - 1)).is_integer() for p in (.25, .5, .75))
+    q1, med, q3 = q(.25), q(.5), q(.75)
+    iqr = q3 - q1
+    lo, hi = q1 - 1.5*iqr, q3 + 1.5*iqr
+    mean = sum(v)/len(v)
+    sd = math.sqrt(sum((x - mean)**2 for x in v)/(len(v) - 1))
+    z = (24 - mean)/sd
+    inside = [x for x in v if lo <= x <= hi]
+    out = [x for x in v if x not in inside]
+    assert (q1, med, q3, iqr, lo, hi, out, min(inside), max(inside)) == (7, 9, 11, 4, 1, 17, [24], 4, 13)
+    assert (round(mean, 1), round(sd, 1), round(z, 1)) == (10.2, 5.8, 2.4)
+
+    fx = lambda x: 16 + x*14.4
+    o = [T(8, 16, 'Nine values, sorted', 'h', 'start')]
+    for x in v:
+        o.append(circ(fx(x), 46, 'gb' if x in out else 'ga', 6) + T(fx(x), 36 if x % 2 == 0 else 68, x, 't'))
+    y = 130
+    o += [line(fx(min(inside)), y, fx(q1), y, 'tree'), line(fx(q3), y, fx(max(inside)), y, 'tree'),
+          line(fx(min(inside)), y - 11, fx(min(inside)), y + 11, 'tree'), line(fx(max(inside)), y - 11, fx(max(inside)), y + 11, 'tree'),
+          rect(fx(q1), y - 24, fx(q3) - fx(q1), 48, 'node', 3), line(fx(med), y - 24, fx(med), y + 24, 'strike'),
+          circ(fx(24), y, 'gb', 6), T(fx(24), y - 14, 'outlier', 't b'),
+          line(fx(lo), 90, fx(lo), 174, 'cut'), line(fx(hi), 90, fx(hi), 174, 'cut')]
+    o += [T(fx(q1) - 4, y - 31, f'Q1 = {q1}', 't b', 'end'), T(fx(q3) + 4, y - 31, f'Q3 = {q3}', 't b', 'start'), T(fx(med), y + 40, f'median = {med}', 't b'),
+          T(fx(lo), 190, f'lower limit {lo:g}', 't', 'start'), T(fx(hi), 190, f'upper limit {hi:g}', 't')]
+    o += [lines_at(8, 218, [('Box: the middle half, from Q1 to Q3. IQR = Q3 − Q1 = 4.', 's'),
+                            ('Line in the box: the median.', 's'),
+                            ('Whiskers: reach the last values inside the limits (4, 13).', 's'),
+                            ('Dashed lines: limits = Q1 − 1.5 × IQR, Q3 + 1.5 × IQR.', 's'),
+                            ('Orange point: outside the limits, so an outlier.', 's')], step=20)]
+    plot = svg('vis-boxplot', 308, 'Boxplot of 4, 6, 7, 8, 9, 10, 11, 13, 24: Q1 7, median 9, Q3 11, limits 1 and 17, so 24 is an outlier', ''.join(o))
+
+    scales = [('4. Ratio', 'adds a true zero: ratios work', 'salary, years of experience'),
+              ('3. Interval', 'adds equal steps: differences work', 'a score with no true zero'),
+              ('2. Ordinal', 'adds an order', 'satisfaction, education level'),
+              ('1. Nominal', 'names only: same or different', 'gender, employment status')]
+    o = []
+    for i, (n, what, ex) in enumerate(scales):
+        x, y = 8 + (3 - i)*24, 4 + i*66
+        o.append(rect(x, y, 312, 60, 'node') + lines_at(x + 10, y + 18, [(n, 'b'), (what, 't'), ('e.g. ' + ex, 's')], step=17))
+    o.append(T(8, 286, 'Read from the bottom: each step keeps all below it.', 's', 'start'))
+    noir = svg('vis-noir', 296, 'NOIR scales as four steps: nominal, ordinal, interval, ratio', ''.join(o))
+
+    q_lo, q_hi = 20 - 1.5*(32 - 20), 32 + 1.5*(32 - 20)
+    assert (q_lo, q_hi) == (2, 50)
+
+    page('vis', 'Data understanding and visualisation', 6,
+         (["<b>First learn what each column is.</b> A row is an object, a column a feature. The scale of a feature (NOIR, below) decides what you may calculate with it.",
+           "<b>Describe the centre, the spread and the shape.</b> Mean, median (middle value) and mode (most frequent); standard deviation; skewness and kurtosis. The mean is pulled by outliers, the median much less.",
+           "<b>Check quality and outliers before modelling.</b> Impossible values, wrong codes, missing entries, values far from the rest: otherwise garbage in, garbage out.",
+           "<b>A chart has a purpose.</b> Exploratory: to discover, many quick charts for analysts. Explanatory: to communicate, a few clean charts for decision-makers."], ''),
+         [('boxplot', 'Boxplot', 'Boxplot and the 1.5 × IQR rule', split('<div><p><b>IQR</b> = interquartile range. Q1 and Q3 are the values below which 25% and 75% of the data lie. Here they are computed by linear interpolation (the slides do not fix a method); with nine values they are the 3rd and 7th.</p>\n' +
+           f'\n<p class="note">The other rule: <b>z-score</b> = (value − mean) / standard deviation, outlier if more than 3 away. Here mean = {mean:.1f}, standard deviation (dividing by n − 1) = {sd:.1f}, so 24 has z = {z:.1f}: the z-rule misses it, because 24 itself stretches both.</p></div>', plot)),
+          ('noir', 'NOIR', 'NOIR: the four measurement scales', noir)],
+         [('Interval', 'Equal steps, no true zero: 20 °C is not twice as warm as 10 °C.', 'Ratio', 'True zero: 2000 € is twice 1000 €.'),
+          ('Right skew', 'Positive skewness: long tail to the right; usually mode &lt; median &lt; mean.', 'Left skew', 'Negative: long tail to the left; usually mean &lt; median &lt; mode.'),
+          ('Pearson', 'Correlation r from −1 to 1 for a <b>straight-line</b> link between continuous variables.',
+           'Spearman', 'The same idea on <b>ranks</b> (positions when sorted); also for ordinal data.'),
+          ('Relevance', 'A predictor strongly correlated with the target is likely useful.', 'Redundancy', 'Two predictors strongly correlated with each other (above about 0.8) say the same: keep one.')],
+         'New numbers: <b>Q1 = 20</b> and <b>Q3 = 32</b>. Which of the values <b>1, 49, 52</b> are outliers by the IQR rule?',
+         'IQR = 12, so the limits are 20 − 18 = <b>2</b> and 32 + 18 = <b>50</b>.<br>\nOutliers: <b>1 and 52</b>. 49 is inside.',
+         [('Normal distribution', 'About 68%, 95% and 99.7% of values lie within 1, 2 and 3 standard deviations of the mean.'),
+          ('Kurtosis', 'Weight of the tails. Normal = 3; above 3 heavy tails, below 3 light.'),
+          ('Normality tests', 'Shapiro-Wilk, Jarque-Bera (skewness and kurtosis), Kolmogorov-Smirnov (any reference distribution); rarely used in practice.'),
+          ('Which chart', 'Histogram: shape of one numeric variable. Boxplot: compare groups. Scatter plot: two numeric. Line: change over time. Bar chart: categories.'),
+          ('Five principles', 'Clarity, colour with intent, consistency, use perception well (position and length beat area and colour), accuracy.'),
+          ('Lie Factor (Tufte)', 'Size of the effect in the chart / size of the effect in the data. 1 is honest; a cut axis pushes it above 1.'),
+          ('Model results', 'With a target: quality against a simple baseline, segments, cases, business effect. Without: cluster label, distance to the centre, anomaly score.')],
+         [('vis-02', 'NOIR scales'), ('vis-03', 'Data quality'), ('vis-04', 'Mean, median, mode'), ('vis-05', 'Spread and shape'), ('vis-06', 'IQR and z-score'),
+          ('vis-08', 'Relevance and redundancy'), ('vis-09', 'Pearson'), ('vis-10', 'Spearman'), ('vis-11', 'Chart types'), ('vis-12', 'Lie Factor'),
+          ('vis-14', 'Explore or explain'), ('vis-15', 'Showing model results'), ('vis-07', 'Normality tests'), ('vis-01', 'Data formats'), ('vis-13', 'EDA example')])
+
+
+# ====================================================================== Preprocessing
+def prep():
+    v = [10, 20, 30, 40, 100]
+    mm = [(x - 10)/90 for x in v]
+    mean = sum(v)/5
+    sd = math.sqrt(sum((x - mean)**2 for x in v)/4)
+    zs = [(x - mean)/sd for x in v]
+    q1, med, q3 = v[1], v[2], v[3]
+    rb = [(x - med)/(q3 - q1) for x in v]
+    mm4 = [(x - 10)/30 for x in v[:4]]
+    assert [round(a, 2) for a in mm] == [0, .11, .22, .33, 1]
+    assert (mean, round(sd, 1)) == (40, 35.4) and [round(a, 2) for a in zs] == [-.85, -.57, -.28, 0, 1.7]
+    assert rb == [-1, -.5, 0, .5, 3.5] and [round(a, 2) for a in mm4] == [0, .33, .67, 1]
+
+    num = lambda a: f'{a:.2f}'.replace('-', '−')
+    def row(y, title, sub, vals, lo, hi, fmt):
+        fx = lambda a: 28 + (a - lo)/(hi - lo)*344
+        o = [T(8, y + 16, title, 'h', 'start'), T(8, y + 35, sub, 's', 'start'), line(14, y + 68, 386, y + 68, 'axis')]
+        for i, a in enumerate(vals):
+            o.append(sq(fx(a), y + 68, 'gb', 7) if i == 4 else circ(fx(a), y + 68, 'ga', 7))
+            o.append(T(fx(a), y + (56 if i % 2 == 0 else 90), fmt(a), 'n t'))
+        return ''.join(o)
+    body = (row(0, 'The raw values', '10, 20, 30, 40 and one outlier, 100', v, 10, 100, str)
+            + row(104, 'Min-max, with the outlier', '(x − min) / (max − min): four squeezed into 0-0.33', mm, 0, 1, num)
+            + row(208, 'Min-max, without the outlier', 'the same four values use the whole 0-1', mm4, 0, 1, num)
+            + row(312, 'Z-score, with the outlier', '(x − mean) / SD: mean 40, SD 35.4', zs, -1, 2, num)
+            + row(416, 'Robust scaler, with the outlier', '(x − median) / (Q3 − Q1) = (x − 30) / 20', rb, -1, 3.5, num)
+            + circ(22, 534, 'ga', 7) + T(36, 539, 'ordinary value', 's', 'start') + sq(172, 534, 'gb', 7) + T(186, 539, 'the outlier (100)', 's', 'start')
+            + T(8, 564, 'Each line has its own axis: compare the gaps.', 's', 'start'))
+    scale = box('th-grid th-two', *[svg(f'prep-scale-{n}', 104, label, body, y=104*i) for i, (n, label) in enumerate((
+                    ('raw', 'The raw values 10, 20, 30, 40 and 100'), ('minmax', 'Min-max with the outlier: four values squeezed into 0 to 0.33'),
+                    ('minmax-clean', 'Min-max without the outlier'), ('zscore', 'Z-score with the outlier'), ('robust', 'Robust scaler with the outlier')))],
+                svg('prep-scale-legend', 56, 'Legend: ordinary value, the outlier; each line has its own axis', body, y=520))
+
+    a, b, x = 50, 200, 80
+    m = (x - a)/(b - a)
+    assert (m, 1 + m*4) == (.2, 1.8)
+
+    page('prep', 'Data preprocessing', 6,
+         (["<b>Preprocessing turns raw data into what an algorithm can use.</b> Garbage in, garbage out; it is the largest share of the work (about 60% on the slides' older chart, 39-45% in newer surveys).",
+           "<b>Cleaning covers three problems:</b> missing values, wrong or inconsistent values, and outliers. Find them first, then decide; dropping rows is not automatically right.",
+           "<b>Scale before you measure distances.</b> Otherwise the variable with the biggest numbers decides.",
+           "<b>Then reshape:</b> transform skewed values, build new features, encode categories, group values. (Removing rows and columns: see Data reduction.)"], ''),
+         [('scaling', 'Scaling', 'Scaling, and what an outlier does', '<p>Linear scaling changes the units, <b>not the shape</b>: a skewed variable stays skewed. SD = standard deviation, here dividing by n − 1; Q1 = 20 and Q3 = 40 by linear interpolation.</p>\n' + scale),
+          ('missing', 'Missing values', 'Missing values: what you can do', dl([
+              ('Delete the rows', 'Simple, but biased if the gaps are not random, and you lose the other columns.'),
+              ('Fill with a constant', '0 or "Missing". A 0 then looks like a real zero.'),
+              ('Fill with mean, median or mode', 'Mean or median for numbers, mode (most frequent) for categories. Can create nonsense: "Divorced" at age 12.'),
+              ('Fill with a random value', 'Drawn from the column\'s own values: keeps the variability.'),
+              ('Predict it', 'A model, for example KNN (K-Nearest Neighbours): copy or average from the k most similar rows. Scale first.')], 'th-cols'))],
+         [('MAR', 'Missing At Random: other columns predict the gap (men skip a question more often).',
+           'MNAR', 'Missing Not At Random: the hidden value itself causes the gap (high incomes not told). <b>MCAR</b>, completely at random: nothing predicts it.'),
+          ('Min-max', 'Fixed range, usually 0 to 1. Very sensitive to outliers.', 'Z-score', 'Mean 0, standard deviation 1. No fixed range.'),
+          ('k − 1 flags', 'One 0/1 column per category except one, the reference.', 'k flags', 'One per category: clustering usually keeps all.'),
+          ('Equal width', 'Bins (groups of numbers) cover equal ranges.', 'Equal frequency', 'Bins hold equal numbers of rows (n / k). K-means can also set bins.')],
+         'New numbers: a price column has minimum <b>50</b> and maximum <b>200</b>. Scale the price <b>80</b> to [0, 1], then to [1, 5].',
+         '[0, 1]: (80 − 50) / (200 − 50) = <b>0.2</b>.<br>\n[1, 5]: new min + 0.2 × (new max − new min) = 1 + 0.2 × 4 = <b>1.8</b>.',
+         [('Disguised missing', '0, −1, 99999 or "N/A" hide gaps. Add a flag column (1 = was missing) before filling.'),
+          ('Incoherencies', 'Check that values fit together and use one label: USA and US.'),
+          ('Outliers', 'Not always errors. Remove only a few (about 3% at most), clip to percentiles such as 1st and 99th, give a new value, or transform.'),
+          ('Multivariate outliers', 'Normal in each column, odd together (widowed at 12): Mahalanobis distance, LOF (Local Outlier Factor), DBSCAN noise, Isolation Forest.'),
+          ('Power transforms', 'Right skew: logarithm. Left skew: cube.'),
+          ('Ordinal encoding', 'Ordered labels become 1, 2, 3: assumes equal distances between levels.'),
+          ('Feature engineering', 'A new column from others, for example money per purchase.'),
+          ('Reclassification', 'Merge many categories into a few.')],
+         [('prep-02', 'Why preprocess'), ('prep-03', 'Auditing data'), ('prep-04', 'MCAR, MAR, MNAR'), ('prep-05', 'Imputation'), ('prep-06', 'Incoherencies'),
+          ('prep-07', 'Outliers'), ('prep-15', 'Multivariate outliers'), ('prep-08', 'Scaling'), ('prep-09', 'Power transforms'), ('prep-10', 'Feature engineering'),
+          ('prep-11', 'Encoding'), ('prep-12', 'Binning'), ('prep-13', 'Reclassification'), ('prep-01', 'Data types')])
+
+
+# ====================================================================== Data reduction
+def reduct():
+    cols = [('ID', 8, 56), ('Age', 64, 46), ('Year_Birth', 110, 94), ('Country', 204, 76), ('Donation', 280, 112)]
+    rows = [('1001', '23', '1997', 'PT', ''), ('1002', '28', '1992', 'PT', ''), ('1003', '37', '1983', 'PT', '75'), ('1001', '23', '1997', 'PT', '')]
+    assert rows[0] == rows[3] and len({r[3] for r in rows}) == 1
+    o = [T(8, 16, 'A small customer table', 'h', 'start')]
+    marks = {2: 2, 3: 3, 4: 4}
+    for i, (name, x, w) in enumerate(cols):
+        if i in marks:
+            o.append(rect(x + 2, 28, w - 4, 144, 'gone'))
+        o.append(T(x + w/2, 46, name, 't b'))
+        for j, r in enumerate(rows):
+            o.append(T(x + w/2, 74 + 28*j, r[i] or '(empty)', 't' if r[i] else 's t'))
+    o.append(line(8, 55, 392, 55, 'axis') + line(12, 153, 388, 153, 'strike'))
+    def badge(x, y, n):
+        return circ(x, y, 'node', 11) + T(x, y + 5, n, 't b')
+    o.append(badge(cols[0][1] + cols[0][2]/2, 188, 1))
+    for i, n in marks.items():
+        o.append(badge(cols[i][1] + cols[i][2]/2, 188, n))
+    items = [(1, 'Same ID, same values: remove the copy.', '(struck through above)'),
+             (2, 'Year_Birth repeats Age: keep one of the two.', 'Correlated variables are redundant.'),
+             (3, 'Country is always PT: one value, no information.', 'A "unary" variable: remove.'),
+             (4, 'Donation: almost always empty in the full table.', 'Replace it with a 0/1 flag "donated".')]
+    for k, (n, a, b) in enumerate(items):
+        y = 224 + 46*k
+        o.append(badge(20, y, n) + T(40, y + 5, a, 't b', 'start') + T(40, y + 23, b, 's', 'start'))
+    o.append(T(8, 410, 'Dashed area = a column that needs a decision.', 's', 'start'))
+    whole = ''.join(o)
+    table = split(svg('reduct-table', 205, 'A table with a duplicate row, two redundant age columns, a country with one value and a mostly empty donation column', whole),
+                  svg('reduct-decisions', 215, 'What to do with each of the four numbered problems', whole, y=205))
+
+    assert round(465/500*100) == 93
+
+    page('reduct', 'Data reduction', 4,
+         (["<b>Reduction removes what adds no information:</b> rows (records) and columns (variables).",
+           "<b>Remove a row only when it is surely a duplicate.</b> Duplicates count one case twice and overweight its values.",
+           "<b>Remove variables that repeat each other or say nothing:</b> highly correlated, unary (a single value), or missing almost everywhere.",
+           "<b>Fewer variables are better.</b> They are easier to interpret (the principle of <i>parsimony</i>), and in supervised problems they reduce overfitting (learning the noise of the training data)."], ''),
+         [('remove', 'What to remove', 'What to remove', table),
+          ('many', 'Many variables', 'Why many variables hurt', dl([
+              ('Multicollinearity', 'Several variables are correlated: the solution becomes unstable and the repeated idea gets too much weight.'),
+              ('Curse of dimensionality', 'With more features the data become sparse (spread thin). For clustering, distances grow alike, so the "nearest" neighbour means less.')]))],
+         [('Same ID', 'An ID is unique, so a second row with the same ID and values is a copy: remove.',
+           'Same values, no ID', 'Gender, children, status alike: probably two people. Do not remove.'),
+          ('Unary', 'One value everywhere: remove.', 'Nearly unary', 'Almost one value: check it against the target first.'),
+          ('90% or more missing', 'The usual reason to remove a variable.', 'Missing with a pattern', 'Who skips may tell something: keep it as a 0/1 flag.')],
+         'A table has 500 rows. Price_EUR and Price_USD always move together (r = 1), Store is "Lisbon" in every row, and Coupon is empty in 465 rows. What do you do with each?',
+         'Keep <b>one</b> of the two prices.<br>\nRemove <b>Store</b> (unary).<br>\nCoupon is 465 / 500 = <b>93%</b> empty: remove it, unless using a coupon may matter; then keep a flag "used a coupon".',
+         [('PCA (Principal Component Analysis)', 'New axes that keep most of the variance; marked out of scope on the slides.'),
+          ('Which of a correlated pair', 'Keep the one less correlated with the other predictors, or the one other selection methods rank higher.'),
+          ('In Python', 'drop_duplicates() for rows, VarianceThreshold for near-constant columns.')],
+         [('prep-14', 'Data reduction')])
+
+
+# ====================================================================== Choosing an algorithm / learning with labels
+def superv():
+    qs = [(['Should a case belong', 'partly to several groups?'], ['Fuzzy c-means', 'needs K and m'], ['or Gaussian mixture', 'K chosen by BIC']),
+          (['Should odd cases stay', 'out as noise?'], ['DBSCAN', 'one density'], ['or HDBSCAN', 'mixed densities']),
+          (['Odd but connected shapes,', 'such as rings?'], ['Spectral', 'needs K and a'], ['neighbour graph', '']),
+          (['Do you know the number', 'of clusters K?'], ['k-means', 'round groups;'], ['fast', ''])]
+    o = [T(8, 16, 'Start here (no labels, you want groups)', 'h', 'start')]
+    for i, (q, a, b) in enumerate(qs):
+        y = 30 + i*108
+        o.append(rect(8, y + 10, 196, 52, 'node') + T(106, y + 32, q[0], 't b') + T(106, y + 50, q[1], 't b'))
+        o.append(solid(204, y + 36, 250, y + 36) + T(226, y + 28, 'yes', 't b'))
+        o.append(rect(252, y, 142, 84, 'node', 6, 'style="stroke-width:3"'))
+        o.append(lines_at(323, y + 18, [(a[0], 't b'), (a[1], 't'), (b[0], 't b' if b[0].startswith('or ') else 't'), (b[1], 't')], 'middle', 18))
+        o.append(solid(106, y + 62, 106, y + 118) + T(116, y + 94, 'no', 't b', 'start'))
+    y = 30 + 4*108
+    o.append(rect(8, y + 10, 270, 52, 'node', 6, 'style="stroke-width:3"') + T(143, y + 32, 'Hierarchical (Ward)', 't b') + T(143, y + 50, 'cut the tree at a K or a height', 't'))
+    o.append(rect(12, y + 74, 24, 16, 'node') + T(44, y + 87, 'thin frame: a question', 's', 'start')
+             + rect(202, y + 74, 24, 16, 'node', 6, 'style="stroke-width:3"') + T(234, y + 87, 'thick: an answer', 's', 'start'))
+    o.append(T(8, y + 112, 'K = number of clusters; m = how soft the memberships are.', 's', 'start'))
+    o.append(T(8, y + 132, 'BIC = Bayesian Information Criterion, lower is better.', 's', 'start'))
+    whole = ''.join(o)
+    tree = box('th-grid th-two',
+               box('', svg('superv-tree-1', 259, 'Choosing a clustering algorithm: soft memberships lead to fuzzy c-means or a Gaussian mixture, noise to DBSCAN or HDBSCAN', whole),
+                   svg('superv-tree-legend', 76, 'Legend and abbreviations', whole, y=y + 68)),
+               svg('superv-tree-2', y + 68 - 246, 'Then: odd connected shapes lead to spectral clustering, a known number of clusters to k-means, otherwise hierarchical Ward', whole, y=246))
+
+    page('superv', 'Choosing an algorithm', 5,
+         (["<b>Labels decide the kind of problem.</b> With a known target you predict it (<i>supervised</i>: classification for a category, regression for a number). Without one you look for groups or patterns (<i>unsupervised</i>).",
+           "<b>Choose a clustering method by what \"cluster\" must mean for your problem:</b> near a centre, a branch of a tree, a dense region, a distribution.",
+           "<b>Some methods can place new cases, some cannot.</b> <i>Inductive</i> ones give a model for new data; <i>transductive</i> ones only describe the data they saw.",
+           "<b>Cluster labels can teach a classifier.</b> Its accuracy says how well it copies the clusters, not whether the clusters are right."], ''),
+         [('method', 'Which method', 'Which clustering algorithm?', '<p>One reasonable route through the course\'s comparison of algorithms; real problems can need more than one.</p>' + tree),
+          ('newcase', 'New case', 'A new case after DBSCAN', dl([
+              ('Core point rule', 'If the new case lies within eps (the DBSCAN radius) of a <b>core</b> point, it joins that cluster (the nearest core decides). Otherwise it is noise.'),
+              ('Train a classifier', 'Use the cluster labels as the target, for example a small decision tree; its yes/no questions also describe the clusters. Test it on cases kept aside.')]))],
+         [('Inductive', 'Works on new cases: k-means (nearest centroid), SOM (best matching unit), Gaussian mixture.',
+           'Transductive', 'Only the given data: DBSCAN, HDBSCAN, hierarchical, spectral.'),
+          ('Semi-supervised', 'A few human labels plus many unlabelled cases.', 'Self-supervised', 'No human labels: the data make their own, such as guessing a hidden word.'),
+          ('Clustering', 'Groups without known answers.', 'Classification', 'Learns known classes, then predicts them.')],
+         'DBSCAN with <b>eps = 2</b>. A new customer is <b>1.4</b> away from a border point of cluster A and <b>2.3</b> away from the nearest core point of any cluster. Which cluster?',
+         'None: it is <b>noise</b>. No core point is within eps (2.3 &gt; 2), and a border point does not pass on its cluster.',
+         [('Label propagation', 'Labels spread along a graph of similar cases: each takes the average of its neighbours; the known labels are reset each round.'),
+          ('Self-training', 'A model adds its most confident predictions as new labels; early mistakes reinforce themselves (confirmation bias).'),
+          ('When unlabelled data help', 'When cases in the same cluster tend to share a class.'),
+          ('SOM + clustering', 'Cluster the prototypes of a map; a new case goes to its BMU (Best Matching Unit), then to that segment.'),
+          ('kNN (k-Nearest Neighbours)', 'The answer comes from the k most similar cases; scale the variables first.')],
+         [('eval-10', 'Choosing measures and algorithms'), ('sup-01', 'Supervised or not'), ('sup-02', 'Cluster, then predict'), ('sup-04', 'Placing new points'),
+          ('sup-05', 'Semi-supervised learning'), ('sup-06', 'Self-supervised learning'), ('sup-03', 'k-nearest neighbours')])
+
+
+if __name__ == '__main__':
+    (OUT / 'figures').mkdir(parents=True, exist_ok=True)
+    for old in (OUT / 'figures').glob('*.svg'):
+        old.unlink()
+    for build in (intro, vis, prep, reduct, association, rfm, clustering, som, superv):
+        build()
+    (OUT / 'chapters.json').write_text(json.dumps(list(CHAPTERS.values()), ensure_ascii=False, indent=1) + '\n', encoding='utf-8', newline='\n')
+    print(f'{len(CHAPTERS)} chapters, {sum(c["minutes"] for c in CHAPTERS.values())} minutes, {len(list((OUT / "figures").glob("*.svg")))} figures')

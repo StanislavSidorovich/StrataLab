@@ -5,7 +5,7 @@
 // (src/core/dmProgress.ts). Rules for the parts: src/core/dmCourse.ts.
 // As on the DBMS exam page the chapters and topics are a list on the left (src/ui/DmNav.tsx, a select on a phone); a topic's
 // calculations are tasks in its right column; chapter, topic and several-chapter tests are `&test=…` (src/ui/DmTest.tsx).
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ArrowLeft, ArrowRight, Check, Target, X } from 'lucide-react'
 import { continueTarget, solvedIn } from '../core/practiceSteps'
 import { writeLastPractice } from '../core/practiceLast'
@@ -47,6 +47,8 @@ import { DmSprint } from './DmSprint'
 import { MISTAKES_HASH, mistakeIds } from '../core/dmMistakes'
 
 type CoursePart = CourseChapter
+// its texts and figures come only when the address asks for them
+const DmTheory = lazy(() => import('./DmTheory'))
 const NO_SECTIONS: DmCodeBook['sections'] = []
 const LEVEL_NOTE: Record<DmCard['level'], string> = { 'Exam+': 'Most exam points', Core: 'Core idea', Basic: 'Background' }
 
@@ -700,7 +702,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
   // (not a calculation inside a topic's tab: that keeps its topic lit), else the chapters
   const genPage = !!route.gen && !(route.topic && route.gen !== 'all' && (bank === undefined || cur))
   const railMode: RailMode = test ? 'study' : route.project || route.projectHome ? 'project' : genPage ? 'calc' : 'study'
-  const overview = bank !== undefined && bank !== null && !cur && !test && !chapterPage && !route.gen && !route.code && !route.project && !route.projectHome && !route.sprint
+  const overview = bank !== undefined && bank !== null && !cur && !test && !chapterPage && !route.gen && !route.code && !route.project && !route.projectHome && !route.sprint && !route.theory
   useEffect(() => {
     if (!overview || route.mistakes) return
     writeLastPractice('dm', null)
@@ -738,10 +740,15 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
         <button type="button" className="mk-btn" onClick={() => openVerifyKeys('dm')} data-testid="verify-open" title="Check the answer key yourself, outside Lab">Verify the answer key</button>
         {overview && bank && <DmCoverageButton bank={bank} parts={parts} code={codeBook?.sections ?? null} project={projectBook?.sections ?? null} />}
         {cur && !test && <button type="button" className="mk-btn" aria-pressed={theoryOnly} onClick={() => setTheoryOnly(!theoryOnly)} data-testid="theory-only" title="Hide the tasks column on every topic: read before a class, or on a phone">Theory only</button>}
-        {(cur || test || route.chapter || route.gen || route.code || route.project || route.projectHome || route.sprint) && <a className="mk-link" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>}
+        {(cur || test || route.chapter || route.gen || route.code || route.project || route.projectHome || route.sprint || route.theory) && <a className="mk-link" href={courseHash({ course: 'dm' })} data-testid="course-all-topics">All topics</a>}
         <button type="button" className="mk-btn mk-close" onClick={closeCourse} aria-label="Close the course page" title="Close"><X size={16} /></button>
       </header>
       <div className="dc-body">
+      {route.theory ? (
+        <Suspense fallback={<p className="mk-wrap mk-muted">Loading the theory…</p>}>
+          <DmTheory route={route} />
+        </Suspense>
+      ) : (<>
       {bank === undefined && <PracticeNav reserved={0} fallback={232}>{null}</PracticeNav>}
       {bank && <DmRail bank={bank} chapters={parts} progress={progress} chapter={chapterPage?.id ?? null} topic={test || projectStage ? null : (cur?.topic.id ?? null)} test={test} project={projectStage?.id ?? null} projectHome={projectHome} projectStages={projectStages} mode={railMode} gen={genPage ? route.gen : null} />}
       <div className="dc-main" ref={main}>
@@ -814,6 +821,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
               </a>
             )}
             <div className="mk-row dc-actionsrow">
+              <a className="mk-btn" href={courseHash({ course: 'dm', theory: '1' })} data-testid="list-theory"><span className="leading-tight">Theory in short<small className="block font-normal" style={{ fontSize: 11 }}>Nine chapters, about 48 minutes: read before you test yourself</small></span></a>
               <a className="mk-btn primary" href={mockHash({ course: 'dm' })} data-testid="list-mock"><span className="leading-tight">Mock exam<small className="block font-normal" style={{ fontSize: 11 }}>10, 20 or 30 questions</small></span></a>
               <a className="mk-btn" href={courseHash({ course: 'dm', sprint: true })} data-testid="list-sprint"><span className="leading-tight">Exam sprint<small className="block font-normal" style={{ fontSize: 11 }}>Review in 30, 45 or 60 minutes</small></span></a>
               <a className="mk-btn dc-mistakes" href={MISTAKES_HASH} data-testid="list-mistakes" data-empty={!mistakes || undefined}><span className="leading-tight">My mistakes ({mistakes})<small className="block font-normal" style={{ fontSize: 11 }}>{mistakes ? 'Wrong and not put right yet' : 'Questions you get wrong are collected here'}</small></span></a>
@@ -830,6 +838,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
         )}
       </div>
       </div>
+      </>)}
       </div>
     </div>
   )
