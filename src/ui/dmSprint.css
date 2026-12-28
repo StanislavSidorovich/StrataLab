@@ -5,7 +5,7 @@
 .sp-length .mk-btn { flex-direction: column; justify-content: center; gap: 2px; width: 100%; padding: 14px; }
 .sp-length b { font-size: 18px; }
 .sp-status { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.sp-bar { margin: 4px 0 12px; }
+.sp-root .sp-bar { width: 100%; max-width: none; margin: 4px 0 12px; }
 .sp-card { overflow-wrap: anywhere; }
 .sp-check { font-size: 20px; line-height: 1.35; font-weight: 600; margin: 4px 0; }
 .sp-answer { font-size: 17px; margin: 12px 0; padding: 10px 12px; background: var(--accent-soft); border-radius: 8px; }
@@ -22,8 +22,9 @@
 
 /* the print view: one light sheet over everything, whatever the theme */
 .sp-print { position: fixed; inset: 0; z-index: 100; overflow-y: auto; background: #fff; color: #111; padding: 16px max(16px, calc(50% - 380px)) 48px; font-size: 14px; line-height: 1.45; }
-.sp-print h1 { font-size: 20px; margin: 8px 0 16px; }
-.sp-print h2 { font-size: 15px; margin: 0 0 4px; }
+.sp-print h1 { font-size: 20px; font-weight: 700; margin: 8px 0 16px; }
+.sp-print h2 { font-size: 15px; font-weight: 700; margin: 0 0 4px; }
+.sp-detail .mk-h2 { font-weight: 700; }
 .sp-print section { margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid #ccc; break-inside: avoid; }
 .sp-print p { margin: 4px 0; }
 .sp-print .dc-table-plain th, .sp-print .dc-table-plain td { border-color: #bbb; }

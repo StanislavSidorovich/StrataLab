@@ -13,7 +13,8 @@ import { sprintSaved, updateSprint, useSprint } from './dmSprintStore'
 import './dmSprint.css'
 
 const FACTS = parseSprint(data).facts
-const cardHref = (f: SprintFact) => courseHash({ course: 'dm', topic: CARD_TOPIC[f.topic] ?? f.topic })
+// a fact may name a card this build does not have yet: it then has no link
+const cardHref = (f: SprintFact) => (CARD_TOPIC[f.topic] ? courseHash({ course: 'dm', topic: CARD_TOPIC[f.topic] }) : null)
 const SPRINT_HASH = courseHash({ course: 'dm', sprint: true })
 
 function Body({ f }: { f: SprintFact }) {
@@ -164,7 +165,7 @@ export function DmSprint({ print }: { print?: number }) {
                   <div className="sp-detail">
                     <h2 className="mk-h2">{current.title}</h2>
                     <Body f={current} />
-                    <a className="mk-link" href={cardHref(current)} data-testid="sprint-fullcard">Full study card</a>
+                    {cardHref(current) && <a className="mk-link" href={cardHref(current)!} data-testid="sprint-fullcard">Full study card</a>}
                   </div>
                   <div className="sp-actions">
                     <button type="button" className="mk-btn primary" onClick={(e) => e.detail <= 1 && mark(true)} data-testid="sprint-knew">I knew it <kbd>1</kbd></button>
@@ -184,7 +185,7 @@ export function DmSprint({ print }: { print?: number }) {
                 <>
                   <p>Needed a repeat:</p>
                   <ul data-testid="sprint-repeated">
-                    {facts.filter((f) => summary.repeated.includes(f.id)).map((f) => <li key={f.id}><a href={cardHref(f)}>{f.title}</a></li>)}
+                    {facts.filter((f) => summary.repeated.includes(f.id)).map((f) => <li key={f.id}>{cardHref(f) ? <a href={cardHref(f)!}>{f.title}</a> : f.title}</li>)}
                   </ul>
                 </>
               )}

@@ -44,6 +44,7 @@ test('the whole way, a reload in the middle and the end', async ({ page }) => {
   await expect(card(page)).toHaveAttribute('data-fact', FACTS[0].id)
   await expect(page.getByTestId('sprint-answer')).toHaveCount(0)
   await shot(page, '2-question-1920')
+  await expect(page.getByTestId('sprint-time')).not.toContainText('0:00', { timeout: 5000 }) // the time runs, and stops nothing
   await page.keyboard.press('1') // no mark before the answer is open
   await expect(card(page)).toHaveAttribute('data-fact', FACTS[0].id)
   await page.locator('body').click({ position: { x: 1800, y: 900 } })
