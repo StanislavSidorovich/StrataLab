@@ -291,25 +291,66 @@ def association():
     q_sup, q_conf, q_exp = cs/n2, cs/coffee, sugar/n2
     q_lift = q_conf/q_exp
     assert (q_sup, q_conf, q_exp, q_lift, cs/sugar) == (.15, .375, .5, .75, .3)
+    r_n, r_x, r_y, r_b = 50, 20, 10, 8
+    assert (r_b/r_n, r_b/r_x, r_y/r_n, (r_b/r_x)/(r_y/r_n)) == (.16, .4, .2, 2)
 
-    page('assoc', 'Association rules', 5,
-         (["<b>A rule X → Y says: baskets with X tend to have Y too.</b> Only yes or no counts (the item is there or not). Quantity and price are ignored.",
-           "<b>One number is not enough.</b> Support: how often X and Y come together. Confidence: how often Y comes when X is there. Lift: is that more than Y gets anyway?",
-           "<b>Mining has two steps.</b> First find the <i>frequent</i> itemsets (groups of items with support of at least <i>minsup</i>, the minimum you set). Then keep the rules with confidence of at least <i>minconf</i>. Every correct algorithm finds the same rules.",
-           "<b>Apriori skips hopeless groups.</b> If a group of items is not frequent, no larger group that contains it is frequent, so it is never counted."], ''),
+    # one small figure beside each of the four ideas
+    head_row = ('basket', 'bread', 'butter', 'milk')
+    o = [T(x, 14, v, 'b') for x, v in zip((36, 122, 200, 276), head_row)] + [line(4, 20, 316, 20, 'axis')]
+    for k, row in enumerate(((1, 1, 0), (1, 0, 1), (0, 1, 0))):
+        y = 38 + 18*k
+        o += [T(36, y, k + 1)] + [T(x, y, v, 'b' if v else 't') for x, v in zip((122, 200, 276), row)]
+    o.append(T(4, 92, '1 = in the basket, 0 = not', 's', 'start'))
+    i1 = mini('assoc-idea-yesno', 96, 'Three baskets and three items, each written as 1 for in the basket and 0 for not', ''.join(o))
+    # ten baskets on other numbers than the tab: tea 5, lemon 4, both 3
+    tea, lemon = set(range(5)), {2, 3, 4, 7}
+    assert (len(tea), len(lemon), len(tea & lemon)) == (5, 4, 3) and round((3/5)/(4/10), 2) == 1.5
+    o = []
+    for row, (name, have) in enumerate((('tea', tea), ('lemon', lemon))):
+        y = 12 + 22*row
+        o.append(T(4, y + 5, name, '', 'start'))
+        o += [circ(72 + 26*k, y, 'gb' if k in tea & lemon else 'ga', 8) if k in have else circ(72 + 26*k, y, 'node', 8) for k in range(10)]
+    o += [T(4, 62, '10 baskets: support 3/10 = 30%', '', 'start'), T(4, 80, 'confidence 3/5 = 60% (of tea)', '', 'start'),
+          T(4, 98, 'lift 60% / 40% = 1.5 (lemon: 40%)', 'b', 'start')]
+    i2 = mini('assoc-idea-three', 104, 'Ten baskets: tea in five, lemon in four, both in three. Support 30%, confidence of tea to lemon 60%, lift 1.5', ''.join(o))
+    o = (box_text(2, 4, 90, 46, 'All', 'itemsets') + arrow(92, 27, 110, 27) + box_text(110, 4, 100, 46, 'Frequent', '\u2265 minsup') + arrow(210, 27, 228, 27)
+         + box_text(228, 4, 90, 46, 'Rules', '\u2265 minconf'))
+    i3 = mini('assoc-idea-steps', 54, 'First keep the itemsets with support of at least minsup, then the rules with confidence of at least minconf', o)
+    o = [box_text(x, 2, 60, 24, v) for x, v in ((20, 'A'), (130, 'B'), (240, 'C'))]
+    o += [line(50, 26, 75, 42, 'link'), line(160, 26, 80, 42, 'link'), rect(25, 42, 100, 24, 'node'), T(75, 59, 'A, B: rare', 'b'), T(136, 59, 'below minsup', 's', 'start'),
+          line(75, 66, 160, 80, 'link'), rect(100, 80, 120, 24, 'gone'), T(160, 97, 'A, B, C'), line(108, 92, 212, 92, 'strike'), T(232, 97, 'not counted', '', 'start')]
+    i4 = mini('assoc-idea-skip', 108, 'The pair A, B is rare, so the triple A, B, C is rare too and is not counted', ''.join(o))
+
+    # why a high confidence can mean nothing
+    o = []
+    for k, (name, share) in enumerate((('confidence', 80), ('butter in all', 90))):
+        y = 4 + 24*k
+        o += [T(4, y + 13, name, '', 'start'), rect(104, y, share*1.2, 16, 'case' if k else 'proto', 2), T(108 + share*1.2, y + 13, f'{share}%', 'b', 'start')]
+    assert round(80/90, 2) == .89
+    o.append(T(4, 66, 'lift = 80 / 90 = 0.89: nothing gained', 's', 'start'))
+    liftpic = pic('assoc-high-conf', 72, 'Confidence 80% while butter is in 90% of all baskets: lift 0.89', ''.join(o))
+
+    page('assoc', 'Association rules', 6,
+         ([("<b>A rule X → Y says: baskets with X tend to have Y too.</b> Only yes or no counts (the item is there or not). Quantity and price are ignored.", i1),
+           ("<b>One number is not enough.</b> Support: how often X and Y come together. Confidence: how often Y comes when X is there. Lift: is that more than Y gets anyway?", i2),
+           ("<b>Mining has two steps.</b> First find the <i>frequent</i> itemsets (groups of items with support of at least <i>minsup</i>, the minimum you set). Then keep the rules with confidence of at least <i>minconf</i> (the minimum confidence). Every correct algorithm finds the same rules.", i3),
+           ("<b>Apriori skips hopeless groups.</b> If a group of items is not frequent, no larger group that contains it is frequent, so it is never counted.", i4)], ''),
          [('measures', 'Lift', 'Support, confidence, lift', '<p>One shop, 100 baskets, one rule: <b>bread → butter</b>.</p>\n' + measures),
           ('apriori', 'Apriori', 'Apriori: join, then prune',
-           split('<p>Apriori works level by level: frequent single items, then pairs, then triples. <b>L2</b> is the list of frequent pairs, <b>C3</b> the list of candidate triples. Letters are items.</p>', apriori))],
+           split('<div><p>Apriori works level by level: frequent single items, then pairs, then triples. Letters are items.</p>'
+                 '<p>A <b>candidate</b> is a group that may be frequent and still has to be counted. To <b>prune</b> is to drop a candidate without counting it. <b>L2</b> is the list of frequent pairs, <b>C3</b> of candidate triples.</p></div>', apriori))],
          [('Support', 'Divides by <b>all</b> baskets. The same for X → Y and Y → X.',
            'Confidence', 'Divides by the baskets with <b>X</b> (the left side). X → Y and Y → X usually differ.'),
-          ('Confidence', 'Can be high only because Y is in almost every basket.',
-           'Lift', 'Corrects for that: confidence / support of Y.'),
+          ('Confidence', 'Can be high only because Y is in almost every basket.' + liftpic,
+           'Lift', 'Corrects for that: confidence / support of Y (the share of all baskets with Y).'),
           ('Candidate', 'Survived pruning. It may still fail: it has to be counted.',
            'Frequent itemset', 'Counted, and its support reaches minsup.'),
           ('Trivial rule', 'Obvious link (paint → brush): strong numbers, nothing new.',
            'Unexplained rule', 'No clear reason for the link: check before you act. A <b>useful</b> rule is the third type: new and something you can act on.')],
-         f'New numbers: <b>{n2}</b> baskets, coffee in <b>{coffee}</b>, sugar in <b>{sugar}</b>, both in <b>{cs}</b>. For coffee → sugar find support, confidence and lift. What does the lift mean?',
-         'Support = 30 / 200 = <b>15%</b>.<br>\nConfidence = 30 / 80 = <b>37.5%</b>.<br>\nExpected confidence = 100 / 200 = 50%, so lift = 37.5% / 50% = <b>0.75</b>.<br>\nBelow 1: with coffee in the basket, sugar is <b>less</b> likely than usual.',
+         f'<p>A shop looks at the rule <b>coffee → sugar</b>.</p>' + data_table(('Baskets', 'Number'), (('all', n2), ('with coffee', coffee), ('with sugar', sugar), ('with both', cs)))
+         + parts('', ['Find the support of the rule.', 'Find its confidence.', 'Find its lift. What does it mean?']),
+         parts('', ['30 / 200 = <b>15%</b>.', '30 / 80 = <b>37.5%</b>.',
+                    'Sugar is in 100 / 200 = 50%, so lift = 37.5% / 50% = <b>0.75</b>. Below 1: with coffee in the basket, sugar is <b>less</b> likely than usual.']),
          [('Itemset, k-itemset', 'A group of items; a k-itemset has k items.'),
           ('A credible rule', 'Good confidence, high support and lift above 1. High confidence with low support needs caution.'),
           ('Why Apriori is fast', 'At most k passes over the data, where k is the size of the largest itemset.'),
@@ -317,7 +358,11 @@ def association():
           ('Not only shops', 'A set of text documents works too: each document is a "bag" of words.'),
           ('Origin', 'Proposed by Agrawal and colleagues in 1993, first for market basket analysis.')],
          [('assoc-01', 'Rules and market baskets'), ('assoc-02', 'Support'), ('assoc-03', 'Confidence'), ('assoc-04', 'Expected confidence and lift'),
-          ('assoc-05', 'minsup and minconf'), ('assoc-06', 'The Apriori property'), ('assoc-07', 'Join and prune'), ('assoc-08', 'Rule types and credibility')])
+          ('assoc-05', 'minsup and minconf'), ('assoc-06', 'The Apriori property'), ('assoc-07', 'Join and prune'), ('assoc-08', 'Rule types and credibility')],
+         mix_intro='<p>Pairs that are easy to confuse, and what tells them apart.</p>',
+         reminder=card('the three measures of X → Y', ['Support = baskets with X and Y / all baskets', 'Confidence = baskets with X and Y / baskets with X',
+                       'Lift = confidence / (baskets with Y / all baskets)'],
+                       f'{r_n} baskets: tea {r_x}, honey {r_y}, both {r_b}. Support {r_b/r_n:.0%}, confidence {r_b/r_x:.0%}, honey in {r_y/r_n:.0%}, so lift {(r_b/r_x)/(r_y/r_n):g}.'))
 
 
 # ====================================================================== RFM
@@ -562,6 +607,12 @@ def box_text(x, y, w, h, *rows, cls='node'):
     """A box with centred lines of normal size."""
     top = y + h/2 - (len(rows) - 1)*9 + 5
     return rect(x, y, w, h, cls) + ''.join(T(x + w/2, top + 18*i, r, 'b' if i == 0 else '') for i, r in enumerate(rows))
+
+
+def data_table(head, rows):
+    """A small table of the data of a task."""
+    tr = lambda cells, tag: '<tr>' + ''.join(f'<{tag}>{c}</{tag}>' for c in cells) + '</tr>'
+    return '<table class="th-data"><thead>' + tr(head, 'th') + '</thead><tbody>' + ''.join(tr(r, 'td') for r in rows) + '</tbody></table>'
 
 
 # ====================================================================== Introduction and CRISP-DM

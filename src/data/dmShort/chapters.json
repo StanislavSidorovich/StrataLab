@@ -467,8 +467,8 @@
  {
   "id": "assoc",
   "title": "Association rules",
-  "minutes": 5,
-  "ideas": "<ol class=\"ideas\"><li><b>A rule X → Y says: baskets with X tend to have Y too.</b> Only yes or no counts (the item is there or not). Quantity and price are ignored.</li><li><b>One number is not enough.</b> Support: how often X and Y come together. Confidence: how often Y comes when X is there. Lift: is that more than Y gets anyway?</li><li><b>Mining has two steps.</b> First find the <i>frequent</i> itemsets (groups of items with support of at least <i>minsup</i>, the minimum you set). Then keep the rules with confidence of at least <i>minconf</i>. Every correct algorithm finds the same rules.</li><li><b>Apriori skips hopeless groups.</b> If a group of items is not frequent, no larger group that contains it is frequent, so it is never counted.</li></ol>",
+  "minutes": 6,
+  "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>A rule X → Y says: baskets with X tend to have Y too.</b> Only yes or no counts (the item is there or not). Quantity and price are ignored.</div><!--fig:assoc-idea-yesno-mini--></div></li><li><div class=\"th-idea\"><div><b>One number is not enough.</b> Support: how often X and Y come together. Confidence: how often Y comes when X is there. Lift: is that more than Y gets anyway?</div><!--fig:assoc-idea-three-mini--></div></li><li><div class=\"th-idea\"><div><b>Mining has two steps.</b> First find the <i>frequent</i> itemsets (groups of items with support of at least <i>minsup</i>, the minimum you set). Then keep the rules with confidence of at least <i>minconf</i> (the minimum confidence). Every correct algorithm finds the same rules.</div><!--fig:assoc-idea-steps-mini--></div></li><li><div class=\"th-idea\"><div><b>Apriori skips hopeless groups.</b> If a group of items is not frequent, no larger group that contains it is frequent, so it is never counted.</div><!--fig:assoc-idea-skip-mini--></div></li></ol>",
   "topics": [
    {
     "id": "measures",
@@ -480,7 +480,7 @@
     "id": "apriori",
     "label": "Apriori",
     "title": "Apriori: join, then prune",
-    "html": "<div class=\"th-split\"><p>Apriori works level by level: frequent single items, then pairs, then triples. <b>L2</b> is the list of frequent pairs, <b>C3</b> the list of candidate triples. Letters are items.</p><!--fig:assoc-apriori--></div>"
+    "html": "<div class=\"th-split\"><div><p>Apriori works level by level: frequent single items, then pairs, then triples. Letters are items.</p><p>A <b>candidate</b> is a group that may be frequent and still has to be counted. To <b>prune</b> is to drop a candidate without counting it. <b>L2</b> is the list of frequent pairs, <b>C3</b> of candidate triples.</p></div><!--fig:assoc-apriori--></div>"
    }
   ],
   "mix": [
@@ -492,9 +492,9 @@
    },
    {
     "a": "Confidence",
-    "x": "Can be high only because Y is in almost every basket.",
+    "x": "Can be high only because Y is in almost every basket.<!--fig:assoc-high-conf-pic-->",
     "b": "Lift",
-    "y": "Corrects for that: confidence / support of Y."
+    "y": "Corrects for that: confidence / support of Y (the share of all baskets with Y)."
    },
    {
     "a": "Candidate",
@@ -509,8 +509,8 @@
     "y": "No clear reason for the link: check before you act. A <b>useful</b> rule is the third type: new and something you can act on."
    }
   ],
-  "question": "New numbers: <b>200</b> baskets, coffee in <b>80</b>, sugar in <b>100</b>, both in <b>30</b>. For coffee → sugar find support, confidence and lift. What does the lift mean?",
-  "answer": "Support = 30 / 200 = <b>15%</b>.<br>\nConfidence = 30 / 80 = <b>37.5%</b>.<br>\nExpected confidence = 100 / 200 = 50%, so lift = 37.5% / 50% = <b>0.75</b>.<br>\nBelow 1: with coffee in the basket, sugar is <b>less</b> likely than usual.",
+  "question": "<p>A shop looks at the rule <b>coffee → sugar</b>.</p><table class=\"th-data\"><thead><tr><th>Baskets</th><th>Number</th></tr></thead><tbody><tr><td>all</td><td>200</td></tr><tr><td>with coffee</td><td>80</td></tr><tr><td>with sugar</td><td>100</td></tr><tr><td>with both</td><td>30</td></tr></tbody></table><ol class=\"th-parts\"><li>Find the support of the rule.</li><li>Find its confidence.</li><li>Find its lift. What does it mean?</li></ol>",
+  "answer": "<ol class=\"th-parts\"><li>30 / 200 = <b>15%</b>.</li><li>30 / 80 = <b>37.5%</b>.</li><li>Sugar is in 100 / 200 = 50%, so lift = 37.5% / 50% = <b>0.75</b>. Below 1: with coffee in the basket, sugar is <b>less</b> likely than usual.</li></ol>",
   "also": [
    {
     "term": "Itemset, k-itemset",
@@ -570,7 +570,9 @@
     "topic": "assoc-08",
     "name": "Rule types and credibility"
    }
-  ]
+  ],
+  "mixIntro": "<p>Pairs that are easy to confuse, and what tells them apart.</p>",
+  "reminder": "<h3>Reminder: the three measures of X → Y</h3><p>Support = baskets with X and Y / all baskets<br>Confidence = baskets with X and Y / baskets with X<br>Lift = confidence / (baskets with Y / all baskets)</p><p><b>Example:</b> 50 baskets: tea 20, honey 10, both 8. Support 16%, confidence 40%, honey in 20%, so lift 2.</p>"
  },
  {
   "id": "rfm",

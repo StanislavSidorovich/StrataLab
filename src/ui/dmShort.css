@@ -81,6 +81,11 @@
 .th-noir li:nth-child(4) { margin-left: 96px; }
 .th-noir .l { font-size: 28px; font-weight: 700; color: var(--accent); width: 1.1em; text-align: center; }
 .th-noir .eg { color: var(--muted); }
+/* the data of a task */
+.th-data { border-collapse: collapse; margin: 0 0 8px; }
+.th-data th, .th-data td { border: 1px solid var(--line); padding: 2px 14px; text-align: left; }
+.th-data td + td { text-align: right; }
+.th-data th { font-weight: 600; background: var(--panel-2); }
 .th-answer { margin-top: 12px; padding: 10px 14px 2px; background: var(--accent-soft); border-radius: 8px; }
 .th-more .th-also { columns: 3 17rem; margin-bottom: 4px; }
 .th-text .th-also > div { break-inside: avoid; }
