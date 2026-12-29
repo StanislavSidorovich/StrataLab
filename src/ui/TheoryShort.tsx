@@ -239,7 +239,7 @@ export function TheoryShort({ book }: { book: TheoryBook }) {
           {CHAPTERS.map((x, i) => (
             <li key={x.id}>
               <a className="dc-rail-row th-rail-row" href={hashOf(i, 0)} aria-current={i === place.chapter ? 'true' : undefined} data-testid="theory-chapter" data-chapter={x.id}>
-                <span className="dc-rail-n">{i + 1}</span>
+                <span className="dc-rail-n">{x.num ?? i + 1}</span>
                 <span className="dc-rail-t">{x.title}</span>
                 <span className="dc-rail-c">{isRead(seen, x) ? <Check size={14} aria-label="read" /> : `${x.minutes} min`}</span>
               </a>
@@ -251,7 +251,7 @@ export function TheoryShort({ book }: { book: TheoryBook }) {
         <div className="dc-select">
           <select className="field w-full" aria-label="Chapter" value={c.id} onChange={(e) => goTo(CHAPTERS.findIndex((x) => x.id === e.target.value), 0)} data-testid="theory-select">
             {CHAPTERS.map((x, i) => (
-              <option key={x.id} value={x.id}>{i + 1}. {x.title} · {x.minutes} min{isRead(seen, x) ? ' ✓' : ''}</option>
+              <option key={x.id} value={x.id}>{x.num ?? i + 1}. {x.title} · {x.minutes} min{isRead(seen, x) ? ' ✓' : ''}</option>
             ))}
           </select>
         </div>
@@ -263,7 +263,7 @@ export function TheoryShort({ book }: { book: TheoryBook }) {
           )}
           <div className="th-head">
             <h1 className="mk-h1">{c.title} in short</h1>
-            <span className="mk-muted">Chapter {place.chapter + 1} of {CHAPTERS.length} · {c.minutes} minutes</span>
+            <span className="mk-muted">{c.num ? `Chapter ${c.num}` : `Chapter ${place.chapter + 1} of ${CHAPTERS.length}`} · {c.minutes} minutes</span>
             <button type="button" className="mk-btn th-printbtn" onClick={() => window.print()} data-testid="theory-do-print"><Printer size={14} aria-hidden="true" /> Print chapter</button>
           </div>
           {book.intro && <p className="th-intro" data-testid="theory-intro">{book.intro}</p>}

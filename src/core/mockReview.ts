@@ -1,5 +1,6 @@
 // "What to review" on the result page of a mock exam: the topics the wrong, skipped and blank answers belong to, most points
 // lost first, and where in Lab to practise each. Pure: the page passes what scorePaper gave.
+import { bpmTheoryPlace } from './bpmExam'
 import { courseHash } from './courseLink'
 import type { ItemResult } from './examBank'
 
@@ -109,7 +110,12 @@ const DBMS_TOPICS: Record<string, Where> = {
 }
 
 /** The practice-page links that train a topic of a mock exam: the section first, then two or three tasks. Empty for a topic with no mapping, and for a Data Mining topic only the course page's link. */
-export function reviewLinks(course: string, topicId: string): ReviewLink[] {
+export function reviewLinks(course: string, topicId: string, part?: string): ReviewLink[] {
+  // BPM: the chapter of "Theory in short" that treats the topic
+  if (course === 'bpm') {
+    const at = bpmTheoryPlace(topicId, part)
+    return at ? [{ label: `Theory in short: chapter ${at[0].slice(2)}`, href: courseHash({ course: 'bpm', theory: at[0], tab: at[1] }) }] : []
+  }
   // Data Mining: the topic's page of the course (`#course=dm&topic=`), which holds its study card; a topic with no questions has the card too.
   if (course === 'dm') return /^[a-z0-9-]{1,40}$/i.test(topicId) ? [{ label: 'Study card and questions on this topic', href: courseHash({ course: 'dm', topic: topicId }) }] : []
   if (course !== 'dbms') return []

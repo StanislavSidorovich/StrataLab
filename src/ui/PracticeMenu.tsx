@@ -7,7 +7,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { BookOpen, ChevronDown, FolderKanban, GraduationCap } from 'lucide-react'
 import { Menu, type MenuItem } from './Menu'
 import { practiceContinue } from './PracticeBook'
-import { openCoursePage } from './courseOpen'
+import { openBpmTheory, openCoursePage } from './courseOpen'
 import { openTriggerProject } from './project/projectOpen'
 import { openVerifyKeys } from './VerifyKeys'
 import { openSheet, resetSheet, restoreLibraryTables } from './starterSheets'
@@ -18,8 +18,8 @@ import { SECTION_TASKS as SQL_TASKS } from '../data/sqlPractice'
 import { SECTION_TASKS as PY_TASKS } from '../data/pyPractice'
 import { SHEETS } from '../data/starterSheets'
 
-/** `#mock=dbms` / `#mock=dm`: timed mock exams over the page; the practice page underneath is closed, as for the other full pages. */
-const openMockExam = (course: 'dbms' | 'dm') => {
+/** `#mock=dbms` / `#mock=dm` / `#mock=bpm`: timed mock exams over the page; the practice page underneath is closed, as for the other full pages. */
+const openMockExam = (course: 'dbms' | 'dm' | 'bpm') => {
   useLab.setState({ practiceBook: null, pipeline: null, build: null })
   location.hash = `#mock=${course}`
 }
@@ -52,6 +52,10 @@ function groups(ready: boolean) {
     ['Data Mining: theory and practice', () => openCoursePage('dm'), { keys: '79 topics' }],
     ['Mock exam: Data Mining (beta)', () => openMockExam('dm')],
     'separator',
+    { heading: 'Business Process Management' },
+    ['BPM: Theory in short', () => openBpmTheory(), { keys: '8 chapters' }],
+    ['Mock exam: BPM (beta)', () => openMockExam('bpm')],
+    'separator',
     ['Verify the answer keys (DBMS, DM)', () => openVerifyKeys()],
   ]
   const projects: MenuItem[] = [
@@ -65,7 +69,7 @@ function groups(ready: boolean) {
 
 const TITLES: Record<Name, string> = {
   practice: 'Practice: by skill (SQL, Python, Power BI)',
-  courses: 'Courses: by university exam (DBMS, Data Mining)',
+  courses: 'Courses: by university exam (DBMS, Data Mining, BPM)',
   projects: 'Projects: build and read a whole data flow',
 }
 

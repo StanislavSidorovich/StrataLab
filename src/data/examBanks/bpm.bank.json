@@ -1,0 +1,4024 @@
+{
+  "format": "quaera-exam-bank",
+  "version": 1,
+  "course": "bpm",
+  "title": "BPM (unofficial student questions)",
+  "topics": [
+    {
+      "id": "bpm-foundations",
+      "title": "BPM scope and AI in processes",
+      "part": "ch1",
+      "lesson": 1
+    },
+    {
+      "id": "bpm-process-parts-and-types",
+      "title": "Process parts, outcomes, and types",
+      "part": "ch1",
+      "lesson": 1
+    },
+    {
+      "id": "bpm-lifecycle-and-roles",
+      "title": "BPM lifecycle and stakeholders",
+      "part": "ch1",
+      "lesson": 1
+    },
+    {
+      "id": "bpm-identification-phases",
+      "title": "Designation and evaluation phases",
+      "part": "ch2",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-value-chain-groups",
+      "title": "Porter value chain and process groups",
+      "part": "ch2",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-process-architecture",
+      "title": "Process architecture and case-function matrix",
+      "part": "ch2",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-splitting-guidelines",
+      "title": "Eight splitting guidelines",
+      "part": "ch2",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-bpmn-basics",
+      "title": "BPMN elements, tokens, and labels",
+      "part": "ch3",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-gateways-xor-and-or",
+      "title": "XOR, AND, and OR gateways",
+      "part": "ch3",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-loops-and-rework",
+      "title": "Rework and repetition loops",
+      "part": "ch3",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-data-artifacts",
+      "title": "Data objects, stores, and annotations",
+      "part": "ch3",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-pools-lanes-messages",
+      "title": "Pools, lanes, and message flows",
+      "part": "ch3",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-decomposition",
+      "title": "Sub-processes and decomposition",
+      "part": "ch3",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-events-and-exceptions",
+      "title": "Events, event-based gateways, and exceptions",
+      "part": "ch3",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-discovery-setting",
+      "title": "Discovery stages and analyst-expert roles",
+      "part": "ch4",
+      "lesson": 4
+    },
+    {
+      "id": "bpm-discovery-methods",
+      "title": "Discovery methods comparison",
+      "part": "ch4",
+      "lesson": 4
+    },
+    {
+      "id": "bpm-modeling-method",
+      "title": "Five-step modeling method",
+      "part": "ch4",
+      "lesson": 4
+    },
+    {
+      "id": "bpm-quality-and-7pmg",
+      "title": "Model quality and 7PMG guidelines",
+      "part": "ch4",
+      "lesson": 4
+    },
+    {
+      "id": "bpm-value-added-analysis",
+      "title": "Value-added analysis (VA, BVA, NVA)",
+      "part": "ch5",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-waste-analysis",
+      "title": "Seven types of process waste",
+      "part": "ch5",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-issue-register",
+      "title": "Issue register, Pareto, and PICK charts",
+      "part": "ch5",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-root-cause-analysis",
+      "title": "Root-cause analysis: 6Ms and 5 Whys",
+      "part": "ch5",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-performance-measures",
+      "title": "Performance measures and KPIs",
+      "part": "ch6",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-flow-analysis",
+      "title": "Flow analysis and cycle time efficiency",
+      "part": "ch6",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-littles-law",
+      "title": "Little's Law and arrival rates",
+      "part": "ch6",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-queuing-analysis",
+      "title": "Queuing theory: M/M/1 and M/M/c",
+      "part": "ch6",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-simulation",
+      "title": "Process simulation and limitations",
+      "part": "ch6",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-redesign-foundations",
+      "title": "Process redesign and Devil's Quadrangle",
+      "part": "ch7",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-reengineering",
+      "title": "Business process reengineering principles",
+      "part": "ch7",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-task-flow-heuristics",
+      "title": "Task-level and flow-level heuristics",
+      "part": "ch7",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-process-heuristics",
+      "title": "Process-level heuristics and prioritization",
+      "part": "ch7",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-pm-event-logs",
+      "title": "Event logs, traces, and variants",
+      "part": "ch8",
+      "lesson": 8
+    },
+    {
+      "id": "bpm-pm-techniques",
+      "title": "Discovery, conformance, and enhancement",
+      "part": "ch8",
+      "lesson": 8
+    },
+    {
+      "id": "bpm-pm-algorithms-value",
+      "title": "Petri nets, alpha-algorithm, and value",
+      "part": "ch8",
+      "lesson": 8
+    }
+  ],
+  "questions": [
+    {
+      "id": "bpm-01-001",
+      "topic": "bpm-foundations",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "According to the MIT 2025 GenAI Divide report shown in class, why do most companies fail to see measurable value from generative AI?",
+      "options": [
+        {
+          "text": "AI is poorly integrated into real business processes.",
+          "right": true,
+          "why": "Correct: the report stresses weak integration with real workflows rather than model quality."
+        },
+        {
+          "text": "Current language models still produce too many grammar mistakes.",
+          "why": "Wrong: the slides explicitly say the main problem is not model quality."
+        },
+        {
+          "text": "Government regulations block companies from buying AI licenses.",
+          "why": "Wrong: the slides explicitly rule out regulation as the main barrier."
+        },
+        {
+          "text": "Cloud servers are too slow to handle daily employee prompts.",
+          "why": "Wrong: infrastructure is explicitly ruled out as the core problem on the slide."
+        }
+      ],
+      "why": "Tests why process knowledge matters before adopting AI tools.",
+      "source": "own",
+      "sourceRef": "Chapter 1, p. 5-6",
+      "lesson": 1
+    },
+    {
+      "id": "bpm-01-002",
+      "topic": "bpm-foundations",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What is the main focus of Business Process Management (BPM)?",
+      "options": [
+        {
+          "text": "Speeding up individual software screens for single employees.",
+          "why": "Wrong: optimizing isolated tasks ignores end-to-end customer value."
+        },
+        {
+          "text": "Replacing human staff with fully automated machines in factories.",
+          "why": "Wrong: BPM covers both automated and non-automated work, not only factory automation."
+        },
+        {
+          "text": "Managing end-to-end workflows to deliver consistent outcomes.",
+          "right": true,
+          "why": "Correct: BPM oversees complete end-to-end workflows across the organization."
+        },
+        {
+          "text": "Increasing the budget and size of each functional department.",
+          "why": "Wrong: department-focused growth reinforces silos instead of process performance."
+        }
+      ],
+      "why": "Tests the core definition of BPM as end-to-end workflow management.",
+      "source": "own",
+      "sourceRef": "Chapter 1, p. 8, 16",
+      "lesson": 1
+    },
+    {
+      "id": "bpm-01-003",
+      "topic": "bpm-foundations",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A bike repair shop has a messy intake form where clerks forget to record frame sizes. The owner buys expensive software to run the exact same form faster. What happens?",
+      "options": [
+        {
+          "text": "Errors vanish because computers enforce accurate customer data.",
+          "why": "Wrong: automating a bad form does not fix missing fields or bad design."
+        },
+        {
+          "text": "The software magnifies the existing inefficiency instead of fixing it.",
+          "right": true,
+          "why": "Correct: applying automation to an inefficient process amplifies the problems."
+        },
+        {
+          "text": "Staff redesign the intake rules automatically without training.",
+          "why": "Wrong: software alone does not trigger process redesign or skill change."
+        },
+        {
+          "text": "Wait times and costs remain unchanged despite the new software.",
+          "why": "Wrong: poor data causes faster rework and higher waste, not neutral impact."
+        }
+      ],
+      "why": "Tests the rule that automation magnifies either efficiency or inefficiency.",
+      "source": "own",
+      "sourceRef": "Chapter 1, p. 17",
+      "lesson": 1
+    },
+    {
+      "id": "bpm-01-004",
+      "topic": "bpm-foundations",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A library wants a radical drop in book-lending delays by questioning old rules like keeping five separate approval desks. Which approach fits, and what caused similar 1990s projects to fail?",
+      "options": [
+        {
+          "text": "CPI, which failed because firms relied too much on small fixes.",
+          "why": "Wrong: CPI does not question fundamental rules and is not the 1990s failure cited."
+        },
+        {
+          "text": "CPI, which failed because managers refused to involve outside software vendors.",
+          "why": "Wrong: CPI keeps existing structure intact; this scenario questions core rules."
+        },
+        {
+          "text": "Functional optimization, which failed because libraries lacked customer surveys.",
+          "why": "Wrong: functional optimization keeps department walls instead of redesigning the process."
+        },
+        {
+          "text": "BPR, which failed from concept misuse, over-radicalism, and immature support.",
+          "right": true,
+          "why": "Correct: questioning core assumptions is BPR, and those three reasons explain its 1990s decline."
+        }
+      ],
+      "why": "Distinguishes BPR from CPI and recalls the three 1990s BPR failure reasons.",
+      "source": "own",
+      "sourceRef": "Chapter 1, p. 24, 33",
+      "lesson": 1
+    },
+    {
+      "id": "bpm-01-005",
+      "topic": "bpm-process-parts-and-types",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In a gym membership process, which item is an event rather than an activity or task?",
+      "options": [
+        {
+          "text": "Verify the new member's bank card details.",
+          "why": "Wrong: verifying details requires intervention and takes time, so it is an activity or task."
+        },
+        {
+          "text": "Membership fee deadline expired.",
+          "right": true,
+          "why": "Correct: an expired deadline happens instantaneously with no work or duration."
+        },
+        {
+          "text": "Prepare the welcome kit for the new member.",
+          "why": "Wrong: preparing a kit involves manual steps and takes time."
+        },
+        {
+          "text": "Send the locker key code by text message.",
+          "why": "Wrong: sending a message is an action performed by an actor, not a passive event."
+        }
+      ],
+      "why": "Tests the difference between instantaneous events and time-consuming activities.",
+      "source": "own",
+      "sourceRef": "Chapter 1, p. 9",
+      "lesson": 1
+    },
+    {
+      "id": "bpm-01-006",
+      "topic": "bpm-process-parts-and-types",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A city bakery starts a process when a chef submits a request for 50 kg of flour from a supplier, and ends when the bakery pays for the delivered flour. Which process type is this?",
+      "options": [
+        {
+          "text": "Order-to-cash process for external retail shoppers.",
+          "why": "Wrong: order-to-cash starts when a customer places an order to buy from the bakery."
+        },
+        {
+          "text": "Quote-to-order process between sales and a wedding client.",
+          "why": "Wrong: quote-to-order starts with a request for quote and ends with a purchase order."
+        },
+        {
+          "text": "Application-to-approval process for a staff bonus request.",
+          "why": "Wrong: application-to-approval ends when a benefit or privilege is accepted or denied."
+        },
+        {
+          "text": "Procure-to-pay process for acquiring business supplies.",
+          "right": true,
+          "why": "Correct: an employee requests needed goods and the process ends with delivery and payment."
+        }
+      ],
+      "why": "Tests classification of the five standard business process types.",
+      "source": "own",
+      "sourceRef": "Chapter 1, p. 12",
+      "lesson": 1
+    },
+    {
+      "id": "bpm-01-007",
+      "topic": "bpm-process-parts-and-types",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A hotel guest reports a noisy air conditioner, and maintenance fixes it the same afternoon. Which process type does this describe?",
+      "options": [
+        {
+          "text": "Quote-to-order, because the hotel provides a repair price estimate first.",
+          "why": "Wrong: there is no RFQ or purchase order for a room comfort complaint."
+        },
+        {
+          "text": "Order-to-cash, because the guest booked a room online last month.",
+          "why": "Wrong: the trigger here is a problem reported during consumption, not a new order."
+        },
+        {
+          "text": "Issue-to-resolution, because a problem is reported and then fixed.",
+          "right": true,
+          "why": "Correct: issue-to-resolution starts when someone reports a problem and ends when it is resolved."
+        },
+        {
+          "text": "Procure-to-pay, because maintenance keeps spare parts inside the basement.",
+          "why": "Wrong: internal stock handling is not the trigger for fixing a guest's reported fault."
+        }
+      ],
+      "why": "Applies process archetype definitions to a service complaint scenario.",
+      "source": "own",
+      "sourceRef": "Chapter 1, p. 12",
+      "lesson": 1
+    },
+    {
+      "id": "bpm-01-008",
+      "topic": "bpm-process-parts-and-types",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A vet clinic treats a dog after a walk-in emergency, then bills the owner. Which statement about customers and outcomes is correct?",
+      "options": [
+        {
+          "text": "A process can have several customers and both positive and negative outcomes.",
+          "right": true,
+          "why": "Correct: customers can be internal or external, multiple can exist, and outcomes may deliver or reduce value."
+        },
+        {
+          "text": "Only the paying external owner counts as a customer, never an internal staff unit.",
+          "why": "Wrong: the course explicitly notes customers can be internal or external to the organization."
+        },
+        {
+          "text": "A valid business process ends only in positive outcomes that always add value.",
+          "why": "Wrong: processes can also end in negative, avoidable outcomes that reduce value."
+        },
+        {
+          "text": "A pet who cannot pay cannot trigger any decision point inside the clinic workflow.",
+          "why": "Wrong: decision points depend on process rules such as medical urgency, not only payment."
+        }
+      ],
+      "why": "Tests nuances around internal/external customers and positive/negative outcomes.",
+      "source": "own",
+      "sourceRef": "Chapter 1, p. 9-10, 14",
+      "lesson": 1
+    },
+    {
+      "id": "bpm-01-009",
+      "topic": "bpm-lifecycle-and-roles",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which phase of the BPM lifecycle produces one or more as-is process models showing how work currently runs?",
+      "options": [
+        {
+          "text": "Process identification and architecture prioritization.",
+          "why": "Wrong: identification produces a process architecture and prioritized list, not detailed as-is models."
+        },
+        {
+          "text": "Process implementation and user acceptance testing.",
+          "why": "Wrong: implementation puts the redesigned to-be process into daily operation."
+        },
+        {
+          "text": "Process discovery based on gathered evidence and input.",
+          "right": true,
+          "why": "Correct: the main output of process discovery is the as-is process model."
+        },
+        {
+          "text": "Process monitoring and continuous control reporting.",
+          "why": "Wrong: monitoring tracks live performance after implementation."
+        }
+      ],
+      "why": "Tests knowledge of the six BPM lifecycle phases and their outputs.",
+      "source": "own",
+      "sourceRef": "Chapter 1, p. 34, 39",
+      "lesson": 1
+    },
+    {
+      "id": "bpm-01-010",
+      "topic": "bpm-lifecycle-and-roles",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A bike shop finishes redesigning its online rental workflow. What two complementary substages belong to the Process Implementation phase?",
+      "options": [
+        {
+          "text": "Organizational change management and automation.",
+          "right": true,
+          "why": "Correct: implementation updates how people work (OCM) and configures IT systems (automation)."
+        },
+        {
+          "text": "Root-cause analysis and discrete-event simulation.",
+          "why": "Wrong: both techniques belong to the Process Analysis phase, not implementation."
+        },
+        {
+          "text": "Value chain mapping and process prioritization.",
+          "why": "Wrong: those tasks belong to Process Identification."
+        },
+        {
+          "text": "Event log extraction and conformance dashboard setup.",
+          "why": "Wrong: monitoring and conformance tracking belong to Process Monitoring and Controlling."
+        }
+      ],
+      "why": "Tests the two complementary parts of Process Implementation.",
+      "source": "own",
+      "sourceRef": "Chapter 1, p. 47",
+      "lesson": 1
+    },
+    {
+      "id": "bpm-01-011",
+      "topic": "bpm-lifecycle-and-roles",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A music school wants to assign one BPM role to define KPIs, set objectives, and monitor its lesson-scheduling workflow so ongoing operations stay efficient and effective. Which stakeholder role fits?",
+      "options": [
+        {
+          "text": "Process participants, such as the reception clerks entering bookings.",
+          "why": "Wrong: process participants execute daily activities rather than setting KPIs or controlling overall operation."
+        },
+        {
+          "text": "System engineers, who translate requirements into booking software.",
+          "why": "Wrong: system engineers capture system requirements and design IT support during redesign and implementation."
+        },
+        {
+          "text": "Process analysts, who model and analyze workflows during projects.",
+          "why": "Wrong: process analysts conduct identification, discovery, analysis, and redesign rather than ongoing operational control."
+        },
+        {
+          "text": "The process owner, who plans, monitors, and controls the process.",
+          "right": true,
+          "why": "Correct: the process owner plans, organizes, monitors, controls, and defines performance measures and objectives for the process."
+        }
+      ],
+      "why": "Distinguishes BPM lifecycle stakeholders and accountability.",
+      "source": "own",
+      "sourceRef": "Chapter 1, p. 52",
+      "lesson": 1
+    },
+    {
+      "id": "bpm-01-012",
+      "topic": "bpm-lifecycle-and-roles",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A dry cleaner redesigned its drop-off process last year and stopped tracking it once the new app went live. Why is treating BPM as a linear one-time project a mistake?",
+      "options": [
+        {
+          "text": "Discovery must always restart before staff are allowed to use the app.",
+          "why": "Wrong: staff can run the to-be process; discovery restarts when monitoring shows new gaps."
+        },
+        {
+          "text": "Processes degrade over time without monitoring and control, making the lifecycle circular.",
+          "right": true,
+          "why": "Correct: without continuous monitoring and adjustment, implemented processes drift and degrade."
+        },
+        {
+          "text": "Process automation legally expires every twelve months without an audit.",
+          "why": "Wrong: there is no legal expiry rule in BPM theory; degradation is operational."
+        },
+        {
+          "text": "Qualitative analysis cannot be performed until two years of app logs exist.",
+          "why": "Wrong: qualitative analysis uses interviews, observation, and documents as well as logs."
+        }
+      ],
+      "why": "Explains why the BPM lifecycle is circular rather than linear.",
+      "source": "own",
+      "sourceRef": "Chapter 1, p. 49",
+      "lesson": 1
+    },
+    {
+      "id": "bpm-02-001",
+      "topic": "bpm-identification-phases",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Why do organizations run an evaluation phase after the designation phase during process identification?",
+      "options": [
+        {
+          "text": "To draw detailed BPMN diagrams for every single office task right away.",
+          "why": "Wrong: modeling every task in detail is costly and comes later in discovery."
+        },
+        {
+          "text": "To replace the organization chart with a flat team structure permanently.",
+          "why": "Wrong: evaluation prioritizes processes; it does not abolish org charts."
+        },
+        {
+          "text": "To calculate exact M/M/c waiting times for each customer queue.",
+          "why": "Wrong: queuing calculations happen during quantitative analysis, after discovery."
+        },
+        {
+          "text": "To prioritize which key processes deserve limited BPM resources first.",
+          "right": true,
+          "why": "Correct: BPM is not free, so evaluation selects the most critical processes to manage first."
+        }
+      ],
+      "why": "Tests the purpose of the evaluation phase in process identification.",
+      "source": "own",
+      "sourceRef": "Chapter 2, p. 5-6",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-02-002",
+      "topic": "bpm-identification-phases",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A chain of gyms has three troubled processes. Process A is vital to revenue, broken daily, and easy to change. Which three criteria are used to rank them in evaluation?",
+      "options": [
+        {
+          "text": "Cost, cycle time, and total number of staff.",
+          "why": "Wrong: those are operational KPIs, not the three process portfolio evaluation criteria."
+        },
+        {
+          "text": "Importance, dysfunction (health), and feasibility.",
+          "right": true,
+          "why": "Correct: evaluation prioritizes using strategic importance, current health/dysfunction, and feasibility."
+        },
+        {
+          "text": "Discovery, verification, and software automation.",
+          "why": "Wrong: those are lifecycle or quality steps, not prioritization criteria."
+        },
+        {
+          "text": "Product types, sales channels, and main customer segments.",
+          "why": "Wrong: those are case-type dimensions used to build a case/function matrix."
+        }
+      ],
+      "why": "Tests the three standard evaluation criteria for selecting BPM projects.",
+      "source": "own",
+      "sourceRef": "Chapter 2, p. 5, 20-21",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-02-003",
+      "topic": "bpm-identification-phases",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A bookstore owner follows Davenport's advice to define both broad and narrow processes when scoping BPM work. How should each scope be used?",
+      "options": [
+        {
+          "text": "Broad processes for major renovation; narrow processes for ongoing monitoring and fine-tuning.",
+          "right": true,
+          "why": "Correct: Davenport recommends broad scope where radical renovation is needed and narrow scope for continuous fine-tuning."
+        },
+        {
+          "text": "Narrow processes for full redesign; broad processes only for simple legal checklists.",
+          "why": "Wrong: this reverses Davenport's recommendation and risks missing cross-functional root causes."
+        },
+        {
+          "text": "Broad processes strictly for HR support; narrow processes strictly for core customer sales.",
+          "why": "Wrong: scope depends on renovation vs fine-tuning goals, not support vs core labels."
+        },
+        {
+          "text": "Both scopes should stay isolated so teams never map links between them.",
+          "why": "Wrong: the slides warn that links between broad and narrow processes must be mapped to avoid confusion."
+        }
+      ],
+      "why": "Tests Davenport's combined approach to broad versus narrow process scope.",
+      "source": "own",
+      "sourceRef": "Chapter 2, p. 15-16",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-02-004",
+      "topic": "bpm-value-chain-groups",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In Porter's value chain process landscape, what distinguishes core processes from support and management processes?",
+      "options": [
+        {
+          "text": "Core processes require no IT systems and run only on paper.",
+          "why": "Wrong: core processes often rely heavily on IT systems."
+        },
+        {
+          "text": "Core processes provide office furniture and payroll for other departments.",
+          "why": "Wrong: providing resources to other processes describes support processes."
+        },
+        {
+          "text": "Core processes create direct value linked to external customers.",
+          "right": true,
+          "why": "Correct: core processes deliver products or services directly to external customers."
+        },
+        {
+          "text": "Core processes set long-term corporate strategy and investor targets.",
+          "why": "Wrong: setting direction, rules, and practices describes management processes."
+        }
+      ],
+      "why": "Tests definitions of Core, Support, and Management process groups.",
+      "source": "own",
+      "sourceRef": "Chapter 2, p. 9, 13",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-02-005",
+      "topic": "bpm-value-chain-groups",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A driving school lists four processes: (1) deliver driving lessons, (2) maintain IT booking servers, (3) define annual pricing strategy, (4) schedule driving exams. Which group holds (2) and (3)?",
+      "options": [
+        {
+          "text": "(2) Core and (3) Support.",
+          "why": "Wrong: maintaining IT servers does not directly serve external learners, and strategy is management."
+        },
+        {
+          "text": "(2) Support and (3) Management.",
+          "right": true,
+          "why": "Correct: IT supplies resources (support), and annual pricing strategy sets direction (management)."
+        },
+        {
+          "text": "(2) Management and (3) Core.",
+          "why": "Wrong: this swaps internal technical support with strategic management."
+        },
+        {
+          "text": "(2) Support process and (3) Core process.",
+          "why": "Wrong: strategy does not directly deliver a service to an external student."
+        }
+      ],
+      "why": "Classifies realistic organization processes into Porter's three groups.",
+      "source": "own",
+      "sourceRef": "Chapter 2, p. 10-13",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-02-006",
+      "topic": "bpm-value-chain-groups",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A coffee roaster links its main processes in sequence: buy green beans, roast batches, fulfill cafe orders, handle after-sales service. Which relation approach is this?",
+      "options": [
+        {
+          "text": "Horizontal relation linking upstream and downstream value chain processes.",
+          "right": true,
+          "why": "Correct: ordering processes from input to customer delivery is the horizontal value chain approach."
+        },
+        {
+          "text": "Vertical relation decomposing one activity into sub-processes.",
+          "why": "Wrong: vertical relations connect main processes to more detailed sub-processes."
+        },
+        {
+          "text": "Specialization relation splitting products across different software tools.",
+          "why": "Wrong: specialization relates general and specific products or services in a matrix."
+        },
+        {
+          "text": "Random relation listing processes in alphabetical order for reference.",
+          "why": "Wrong: value chain relations follow execution order, not alphabetical order."
+        }
+      ],
+      "why": "Distinguishes horizontal, vertical, and specialization relations.",
+      "source": "own",
+      "sourceRef": "Chapter 2, p. 17-18",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-02-007",
+      "topic": "bpm-value-chain-groups",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A city library hires a manager to review its core processes. Roughly how many high-level processes should appear in a complete initial process landscape for a typical organization?",
+      "options": [
+        {
+          "text": "Exactly three processes, one for each value chain layer.",
+          "why": "Wrong: three is the number of groups, not the number of distinct processes inside them."
+        },
+        {
+          "text": "About two hundred processes, covering every individual clerk task.",
+          "why": "Wrong: listing every task creates unmanageable clutter at Level 1."
+        },
+        {
+          "text": "From a dozen to a couple of dozens of processes.",
+          "right": true,
+          "why": "Correct: the slides state a rule of thumb of roughly 12 to 24 processes for most firms."
+        },
+        {
+          "text": "At least one process per employee hired by the organization.",
+          "why": "Wrong: employee headcount does not define the number of business processes."
+        }
+      ],
+      "why": "Checks the practical rule of thumb for process landscape granularity.",
+      "source": "own",
+      "sourceRef": "Chapter 2, p. 15",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-02-008",
+      "topic": "bpm-process-architecture",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In a three-level process architecture, what does Level 3 contain?",
+      "options": [
+        {
+          "text": "A single-page landscape showing only core, support, and management boxes.",
+          "why": "Wrong: that high-level overview is Level 1 (process landscape)."
+        },
+        {
+          "text": "Abstract process models linking main blocks without full element details.",
+          "why": "Wrong: abstract process models belong to Level 2."
+        },
+        {
+          "text": "A list of annual financial targets for every regional branch office.",
+          "why": "Wrong: financial targets are KPIs, not a level of process model detail."
+        },
+        {
+          "text": "Detailed process models mapped with every element, such as BPMN 2.0.",
+          "right": true,
+          "why": "Correct: Level 3 holds detailed mapped models specifying every operational element."
+        }
+      ],
+      "why": "Tests the three levels of detail in a process architecture.",
+      "source": "own",
+      "sourceRef": "Chapter 2, p. 24",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-02-009",
+      "topic": "bpm-process-architecture",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A flower shop builds a Dijkman case/function matrix. Which items belong as columns (case types) rather than rows (business functions)?",
+      "options": [
+        {
+          "text": "Arrange bouquets, pack boxes, and send invoices.",
+          "why": "Wrong: those are actions the shop performs, so they are business functions (rows)."
+        },
+        {
+          "text": "Walk-in sales, online subscriptions, and wedding events.",
+          "right": true,
+          "why": "Correct: case types classify products, services, channels, or customer types."
+        },
+        {
+          "text": "Purchasing team, delivery drivers, and store accountants.",
+          "why": "Wrong: departments or roles map to business functions or lanes, not case types."
+        },
+        {
+          "text": "Receive payment, inspect roses, and log complaints.",
+          "why": "Wrong: these describe what the shop does, making them business functions (rows)."
+        }
+      ],
+      "why": "Prevents confusing case types (columns) with business functions (rows).",
+      "source": "own",
+      "sourceRef": "Chapter 2, p. 25-26, 28, 32",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-02-010",
+      "topic": "bpm-process-architecture",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A print shop adapts the APQC framework to list its business functions. How deep should functional decomposition go at the process architecture stage?",
+      "options": [
+        {
+          "text": "Down to organizational units with managers and different roles per department.",
+          "right": true,
+          "why": "Correct: the two rules of thumb stop at units with managers and distinct roles per department."
+        },
+        {
+          "text": "Down to every single keystroke each clerk performs during a shift.",
+          "why": "Wrong: the slides explicitly advise a shallower decomposition than task level."
+        },
+        {
+          "text": "Stop at one single top-level row called Print Shop Operations.",
+          "why": "Wrong: one row hides all organizational units and roles needed for the matrix."
+        },
+        {
+          "text": "Use APQC exactly as printed without ever adapting any function name.",
+          "why": "Wrong: reference models are only a starting point and must be adapted to the firm."
+        }
+      ],
+      "why": "Applies the two rules of thumb for functional decomposition depth.",
+      "source": "own",
+      "sourceRef": "Chapter 2, p. 29, 31",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-02-011",
+      "topic": "bpm-splitting-guidelines",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In the eight splitting guidelines, what is the starting point before applying any guideline to a case/function matrix?",
+      "options": [
+        {
+          "text": "Treat every single X mark in the matrix as its own separate process.",
+          "why": "Wrong: that is the overly fragmented extreme; the method starts from the opposite end."
+        },
+        {
+          "text": "Delete all empty rows and merge all customer segments into one column.",
+          "why": "Wrong: you keep the full matrix structure before deciding where to split."
+        },
+        {
+          "text": "Consider the whole matrix to form one single large process.",
+          "right": true,
+          "why": "Correct: you start with one whole-matrix process and split it using Guidelines 1 to 8."
+        },
+        {
+          "text": "Group cells strictly by the alphabetical order of function names.",
+          "why": "Wrong: grouping relies on the eight splitting guidelines, not alphabetical order."
+        }
+      ],
+      "why": "Checks the top-down splitting procedure for case/function matrices.",
+      "source": "own",
+      "sourceRef": "Chapter 2, p. 33",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-02-012",
+      "topic": "bpm-splitting-guidelines",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A bike shop inspects returned rental bikes one by one at the desk, then groups all inspected bikes into a batch for a shared diagnostic upload. Which splitting guideline separates the single-bike step from the batch step?",
+      "options": [
+        {
+          "text": "Guideline 5: logical separation across physical space.",
+          "why": "Wrong: space applies when different locations execute the process differently."
+        },
+        {
+          "text": "Guideline 2: change in flow object multiplicity.",
+          "right": true,
+          "why": "Correct: shifting from one bike at a time to a batch of bikes changes flow object multiplicity."
+        },
+        {
+          "text": "Guideline 7: following a published reference model.",
+          "why": "Wrong: reference models give external best-practice splits, not batching shifts."
+        },
+        {
+          "text": "Guideline 3: change in the transactional state.",
+          "why": "Wrong: both steps stay in the same execution state rather than transitioning to negotiation or acceptance."
+        }
+      ],
+      "why": "Applies Guideline 2 (multiplicity / batch processing) to a new case.",
+      "source": "own",
+      "sourceRef": "Chapter 2, p. 37, 49",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-02-013",
+      "topic": "bpm-splitting-guidelines",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A tailor shop tracks a fabric order as it moves from customer request, through price agreement, to sewing, and finally to fitting and payment. Which four states does Guideline 3 describe?",
+      "options": [
+        {
+          "text": "Design, build, test, and retire.",
+          "why": "Wrong: those are software lifecycle stages, not action-workflow transactional states."
+        },
+        {
+          "text": "Plan, do, check, and act.",
+          "why": "Wrong: PDCA is a quality cycle, not the transactional states in Guideline 3."
+        },
+        {
+          "text": "Initiation, negotiation, execution, and acceptance.",
+          "right": true,
+          "why": "Correct: Guideline 3 cites those four action-workflow transactional states."
+        },
+        {
+          "text": "Input, processing, output, and feedback.",
+          "why": "Wrong: those are generic systems terms, not Guideline 3's transactional states."
+        }
+      ],
+      "why": "Tests recall of action-workflow transactional states in Guideline 3.",
+      "source": "own",
+      "sourceRef": "Chapter 2, p. 39",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-02-014",
+      "topic": "bpm-splitting-guidelines",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "table": {
+        "caption": "Gym case/function matrix",
+        "columns": [
+          "Function",
+          "Day Pass",
+          "Annual VIP"
+        ],
+        "rows": [
+          [
+            "Register member",
+            "X",
+            "X"
+          ],
+          [
+            "Run health check",
+            "",
+            "X"
+          ],
+          [
+            "Assign personal trainer",
+            "",
+            "X"
+          ],
+          [
+            "Review contract annually",
+            "",
+            "X"
+          ],
+          [
+            "Collect fee",
+            "X",
+            "X"
+          ]
+        ]
+      },
+      "stem": "Look at the gym matrix below. Which guideline most directly justifies splitting Day Pass and Annual VIP into separate horizontal processes?",
+      "options": [
+        {
+          "text": "Guideline 8: one case type covers many more functions than another.",
+          "right": true,
+          "why": "Correct: Annual VIP has 5 crosses while Day Pass has only 2, strongly signaling a horizontal split."
+        },
+        {
+          "text": "Guideline 1: each column uses a completely different building.",
+          "why": "Wrong: Guideline 1 is about flow objects, not buildings or counts of functions."
+        },
+        {
+          "text": "Guideline 4: both case types run once every twelve months.",
+          "why": "Wrong: Day Pass happens per visit and does not explain the difference in covered functions."
+        },
+        {
+          "text": "Guideline 2: members always enter the gym in groups of ten.",
+          "why": "Wrong: there is no batch multiplicity change shown in the matrix."
+        }
+      ],
+      "why": "Applies Guideline 8 directly by reading a case/function matrix.",
+      "source": "own",
+      "sourceRef": "Chapter 2, p. 47, 49",
+      "lesson": 2
+    },
+    {
+      "id": "bpm-03-001",
+      "topic": "bpm-bpmn-basics",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which set of labels follows BPMN naming conventions for an activity, an event, and a process model?",
+      "options": [
+        {
+          "text": "Activity: 'Member card issued', Event: 'Issue card', Process: 'Card Issuing'.",
+          "why": "Wrong: activity and event formats are swapped, and process name is capitalized."
+        },
+        {
+          "text": "Activity: 'Card issuing', Event: 'Card issued', Process: 'ISSUE CARD'.",
+          "why": "Wrong: activities use imperative verb + noun, not nominalized gerunds."
+        },
+        {
+          "text": "Activity: 'Issue card', Event: 'Card issued', Process: 'card issuing'.",
+          "right": true,
+          "why": "Correct: imperative verb + noun (activity), noun + past participle (event), lowercase nominalized name (process)."
+        },
+        {
+          "text": "Activity: 'issue card', Event: 'card issuing', Process: 'Card issued'.",
+          "why": "Wrong: activity and event should start capitalized, and event needs a past participle."
+        }
+      ],
+      "why": "Tests BPMN 2.0 labeling rules for activities, events, and processes.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 5, 8",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-002",
+      "topic": "bpm-bpmn-basics",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In BPMN modeling language layers, what does 'syntax' govern?",
+      "options": [
+        {
+          "text": "Rules on how elements may connect, such as start events having only outgoing flows.",
+          "right": true,
+          "why": "Correct: syntax defines the structural rules for combining modeling elements."
+        },
+        {
+          "text": "The set of graphical icons like rounded boxes and thin circles.",
+          "why": "Wrong: graphical symbols belong to notation, not syntax."
+        },
+        {
+          "text": "The exact real-world meaning attached to an XOR gateway.",
+          "why": "Wrong: meaning belongs to semantics, not syntax."
+        },
+        {
+          "text": "The full vocabulary list of nouns used inside task labels.",
+          "why": "Wrong: vocabulary lists available modeling elements, not grammar rules."
+        }
+      ],
+      "why": "Distinguishes vocabulary, syntax, semantics, and notation in BPMN.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 45",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-003",
+      "topic": "bpm-bpmn-basics",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A token model shows two colored dots belonging to the SAME process instance sitting on two different parallel branches at once. What does that represent?",
+      "options": [
+        {
+          "text": "A syntax error, since one instance can hold at most one token.",
+          "why": "Wrong: an AND-split multiplies tokens so one instance can have several tokens simultaneously."
+        },
+        {
+          "text": "Two separate customer orders sharing the same sequence flow.",
+          "why": "Wrong: different instances use different colors, while same-colored tokens belong to one instance."
+        },
+        {
+          "text": "A deadlock where both parallel tasks remain stuck waiting.",
+          "why": "Wrong: tokens sitting on active parallel branches represent concurrent execution, not deadlock."
+        },
+        {
+          "text": "The combined current state of that single executing process instance.",
+          "right": true,
+          "why": "Correct: all tokens of the same color together define the current state of that instance."
+        }
+      ],
+      "why": "Tests token semantics for concurrent execution of one instance.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 7, 21",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-004",
+      "topic": "bpm-gateways-xor-and-or",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "After checking a library book for damage, a clerk chooses exactly one outcome: shelve the book, repair the cover, or discard it. Which gateway must follow 'Check book'?",
+      "options": [
+        {
+          "text": "AND-split, because all three outcomes might run together.",
+          "why": "Wrong: an AND-split sends tokens down every outgoing branch unconditionally."
+        },
+        {
+          "text": "XOR-split, because the three conditions are mutually exclusive.",
+          "right": true,
+          "why": "Correct: XOR-split routes one token to exactly one branch whose condition is true."
+        },
+        {
+          "text": "OR-join, because the clerk needs to merge future decisions.",
+          "why": "Wrong: a join merges incoming flows rather than splitting one flow into choices."
+        },
+        {
+          "text": "AND-join, because three parallel branches must synchronize here.",
+          "why": "Wrong: there are no parallel branches arriving; this is a single decision point."
+        }
+      ],
+      "why": "Checks basic selection of an XOR-split gateway.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 12-14",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-005",
+      "topic": "bpm-gateways-xor-and-or",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "code": "Start -> [Pack order] -> <XOR-split>\n  -- 'express' --> [Book courier] --+\n  -- 'local'   --> [Call cyclist] --+--> <AND-join> -> [Send receipt] -> End\n  -- /default  --> [Post parcel]  --+",
+      "stem": "What happens to a single express order token in the bike-part packing model below?",
+      "options": [
+        {
+          "text": "It finishes normally after sending a receipt to the buyer.",
+          "why": "Wrong: only one branch sends a token to the AND-join, so it waits forever."
+        },
+        {
+          "text": "It skips [Send receipt] and jumps straight to the End event.",
+          "why": "Wrong: tokens cannot bypass a join gateway."
+        },
+        {
+          "text": "It deadlocks at the AND-join waiting for missing tokens.",
+          "right": true,
+          "why": "Correct: matching an XOR-split with an AND-join causes a deadlock because only one branch runs."
+        },
+        {
+          "text": "It triggers all three shipping tasks at the same time.",
+          "why": "Wrong: the split is XOR, so only one outgoing branch receives a token."
+        }
+      ],
+      "why": "Tests behavioral mismatch deadlock between XOR-split and AND-join.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 12, 21; Chapter 4, p. 28-29",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-006",
+      "topic": "bpm-gateways-xor-and-or",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "code": "Start -> [Log ticket] -> <AND-split>\n  --> [Test battery] --+\n  --> [Test screen]  --+--> <XOR-join> -> [Call owner] -> End",
+      "stem": "In the phone repair model below, both parallel tests run for one phone. What problem does the XOR-join cause?",
+      "options": [
+        {
+          "text": "[Call owner] executes twice for the same repair ticket.",
+          "right": true,
+          "why": "Correct: an XOR-join does not synchronize; each arriving token passes through and runs [Call owner] twice."
+        },
+        {
+          "text": "The process deadlocks permanently right after [Log ticket].",
+          "why": "Wrong: an XOR-join never waits for all incoming branches, so no deadlock occurs here."
+        },
+        {
+          "text": "[Test screen] is skipped whenever [Test battery] finishes first.",
+          "why": "Wrong: both branches run concurrently after the AND-split."
+        },
+        {
+          "text": "The End event rejects both tokens and restarts [Log ticket].",
+          "why": "Wrong: an untyped end event simply destroys each token that reaches it."
+        }
+      ],
+      "why": "Identifies lack-of-synchronization error when AND-split meets XOR-join.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 21; Chapter 4, p. 29-30",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-007",
+      "topic": "bpm-gateways-xor-and-or",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "code": "Start -> [Check order] -> <OR-split>\n  -- 'has cake'    --> [Bake cake]    --+\n  -- 'has coffee'  --> [Roast coffee] --+--> < ? > -> [Pack box] -> End\n  -- 'has cookies' --> [Pack cookies] --+",
+      "stem": "A customer order always includes one, two, or all three bakery items. Which join gateway must replace < ? > before [Pack box]?",
+      "options": [
+        {
+          "text": "XOR-join, because the three branches merge into one single task.",
+          "why": "Wrong: if two items are ordered, [Pack box] runs twice without synchronization."
+        },
+        {
+          "text": "OR-join, because it waits only for the branches that were actually activated.",
+          "right": true,
+          "why": "Correct: an OR-join synchronizes exactly the tokens produced by the matching OR-split."
+        },
+        {
+          "text": "AND-join, because every order should trigger full synchronization.",
+          "why": "Wrong: if only cake is ordered, the AND-join deadlocks waiting for coffee and cookies."
+        },
+        {
+          "text": "Event-based gateway, because packing waits for a supplier phone call.",
+          "why": "Wrong: there is no race between external events here."
+        }
+      ],
+      "why": "Tests when an OR-join is strictly required to synchronize an OR-split.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 33, 35-37",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-008",
+      "topic": "bpm-loops-and-rework",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which gateway pair correctly models a rework loop where a task may repeat until it passes review?",
+      "options": [
+        {
+          "text": "AND-join at the loop entry and XOR-split at the loop exit.",
+          "why": "Wrong: an AND-join at the entry deadlocks on the very first run waiting for the loopback token."
+        },
+        {
+          "text": "XOR-join at the loop entry and AND-split at the loop exit.",
+          "why": "Wrong: an AND-split would both repeat the task and leave the loop simultaneously."
+        },
+        {
+          "text": "XOR-join at the loop entry and XOR-split at the loop exit.",
+          "right": true,
+          "why": "Correct: XOR-join accepts either the first arrival or rework token; XOR-split chooses repeat or continue."
+        },
+        {
+          "text": "OR-join at the loop entry and OR-split at the loop exit.",
+          "why": "Wrong: the course warns against unnecessary OR gateways; loops are strictly exclusive."
+        }
+      ],
+      "why": "Tests standard BPMN rework loop pattern using XOR gateways.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 41-42",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-009",
+      "topic": "bpm-loops-and-rework",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "code": "Start -> [Receive essay] -> <AND-join> -> [Edit draft] -> <XOR-split>\n  -- 'needs fixes' --> (back to <AND-join>)\n  -- 'approved'    --> [Publish essay] -> End",
+      "stem": "In the editing loop below, why does the process stop moving before [Edit draft] ever starts?",
+      "options": [
+        {
+          "text": "The AND-join waits for a loopback token not yet created.",
+          "right": true,
+          "why": "Correct: an AND-join requires both incoming arcs to deliver tokens, causing an instant deadlock."
+        },
+        {
+          "text": "The XOR-split is missing an unlabeled default flow slash mark.",
+          "why": "Wrong: a default flow is optional; the conditions already cover both outcomes."
+        },
+        {
+          "text": "The End event lacks a darkened message envelope icon.",
+          "why": "Wrong: an untyped end event is valid and does not stop earlier tasks."
+        },
+        {
+          "text": "Tasks inside a loop need to start with a past participle label.",
+          "why": "Wrong: tasks still use verb + noun labels, and naming never causes a token deadlock."
+        }
+      ],
+      "why": "Diagnoses the classic rework-loop deadlock caused by an AND-join.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 42",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-010",
+      "topic": "bpm-loops-and-rework",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "When are you allowed to omit explicit gateway diamonds in BPMN without changing process behavior?",
+      "options": [
+        {
+          "text": "You may omit an XOR-split whenever the next two activities are short.",
+          "why": "Wrong: omitting an XOR-split leaves multiple outgoing arrows from a task, which means AND-split, not XOR."
+        },
+        {
+          "text": "You may omit an AND-join before an activity whenever parallel tasks finish fast.",
+          "why": "Wrong: multiple incoming arrows to an activity act as an XOR-join, NOT an AND-join."
+        },
+        {
+          "text": "You may omit an AND-split after an activity or event, and an XOR-join before an activity or event.",
+          "right": true,
+          "why": "Correct: implicit outgoing arcs mean AND-split, and implicit incoming arcs mean XOR-join."
+        },
+        {
+          "text": "You may omit any gateway whenever all branches belong to the same lane.",
+          "why": "Wrong: lanes show who performs work; they never replace gateway routing rules."
+        }
+      ],
+      "why": "Tests the two valid implicit-gateway shortcuts in BPMN.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 26-27",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-011",
+      "topic": "bpm-data-artifacts",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "How does a BPMN data store differ from a regular data object?",
+      "options": [
+        {
+          "text": "A data store uses a solid arrow, while a data object uses a dashed circle.",
+          "why": "Wrong: both connect to activities using dotted data associations."
+        },
+        {
+          "text": "A data store persists across cases, while a data object fits one case.",
+          "right": true,
+          "why": "Correct: data stores like databases stay live across instances and processes."
+        },
+        {
+          "text": "A data store can only be read, never updated by an activity.",
+          "why": "Wrong: activities can both read from and write to data stores."
+        },
+        {
+          "text": "A data store holds equipment, while a data object holds employee names.",
+          "why": "Wrong: data stores represent persistent information collections, not tangible tools."
+        }
+      ],
+      "why": "Distinguishes persistent data stores from case-level data objects.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 48-50",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-012",
+      "topic": "bpm-data-artifacts",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A token arrives at [Issue receipt], which requires an input data object 'Payment Proof [verified]'. That data object has NOT been created yet. What happens?",
+      "options": [
+        {
+          "text": "The activity runs anyway because data objects do not affect execution.",
+          "why": "Wrong: text annotations do not affect execution, but required input data objects do."
+        },
+        {
+          "text": "The activity deletes the token and aborts the whole process right away.",
+          "why": "Wrong: missing input data pauses the activity rather than throwing a terminate event."
+        },
+        {
+          "text": "The activity creates a blank data object automatically and proceeds.",
+          "why": "Wrong: input data must be produced earlier or provided as process input."
+        },
+        {
+          "text": "The activity cannot execute until all required input data objects are available.",
+          "right": true,
+          "why": "Correct: input data objects must be available before the task starts, even if the token is ready."
+        }
+      ],
+      "why": "Tests how input data objects affect token execution in BPMN.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 49, 53",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-013",
+      "topic": "bpm-data-artifacts",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "An analyst adds a text annotation linked by a dotted line to [Wrap parcel] saying 'Include gift ribbon on weekends'. How does this affect token flow, and when should artifacts be added?",
+      "options": [
+        {
+          "text": "It has no effect on token flow; add data artifacts only when needed for the modeling purpose.",
+          "right": true,
+          "why": "Correct: annotations carry no execution semantics, and data objects should be used selectively to control complexity."
+        },
+        {
+          "text": "It pauses tokens until Saturday; every BPMN diagram must include all data objects.",
+          "why": "Wrong: annotations never pause tokens, and data objects are optional unless the purpose needs them."
+        },
+        {
+          "text": "It splits the token into two branches; artifacts replace XOR gateways for simple notes.",
+          "why": "Wrong: text annotations cannot route or split tokens."
+        },
+        {
+          "text": "It forces the task into a separate pool; omit artifacts only in Level 3 models.",
+          "why": "Wrong: artifacts never create pools, and Level 1 models omit detailed artifacts."
+        }
+      ],
+      "why": "Checks annotation semantics and pragmatic use of data artifacts.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 51, 53",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-014",
+      "topic": "bpm-pools-lanes-messages",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In a collaboration diagram with two separate pools ('Bike Shop' and 'Courier'), which connector is valid between an activity in Bike Shop and an activity in Courier?",
+      "options": [
+        {
+          "text": "A solid sequence flow arrow crossing both pool borders.",
+          "why": "Wrong: sequence flows can never cross pool boundaries."
+        },
+        {
+          "text": "A dotted open arrow used for data associations.",
+          "why": "Wrong: data associations connect activities to data objects or data stores, not pools."
+        },
+        {
+          "text": "A dashed message flow with empty circle and arrow.",
+          "right": true,
+          "why": "Correct: pools communicate only via message flows."
+        },
+        {
+          "text": "A thick double solid line naming the shared database.",
+          "why": "Wrong: that is not a valid BPMN pool connector."
+        }
+      ],
+      "why": "Tests the strict rule separating sequence flows from message flows.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 65-66",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-015",
+      "topic": "bpm-pools-lanes-messages",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A model of a dry cleaner keeps the 'Customer' pool empty (black box) and shows full internal lanes inside 'Dry Cleaner' (white box). Where must message flows touch the 'Customer' pool?",
+      "options": [
+        {
+          "text": "They must enter the Customer pool and attach to hidden phantom boxes.",
+          "why": "Wrong: black-box pools expose no internal activities or events."
+        },
+        {
+          "text": "They must stop at or start from the boundary of the black-box pool.",
+          "right": true,
+          "why": "Correct: message flows connect to the outer border of a black-box pool."
+        },
+        {
+          "text": "They cannot touch a black-box pool at all; use text annotations instead.",
+          "why": "Wrong: black-box pools specifically interact via message flows on their boundary."
+        },
+        {
+          "text": "They become solid sequence flows whenever the other pool is empty.",
+          "why": "Wrong: sequence flows never cross pools, white-box or black-box."
+        }
+      ],
+      "why": "Tests black-box versus white-box pool message flow rules.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 68-69",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-016",
+      "topic": "bpm-pools-lanes-messages",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Inside a single pool for a pet clinic with lanes 'Receptionist', 'Vet', and 'Billing Clerk', where should an XOR-split gateway be placed right after [Examine dog] (done by Vet)?",
+      "options": [
+        {
+          "text": "Inside the Receptionist lane, because the receptionist greets the owner first.",
+          "why": "Wrong: the decision depends on the preceding activity, not the first lane."
+        },
+        {
+          "text": "On the border outside the pool so every lane can see it equally.",
+          "why": "Wrong: gateways sit inside the pool, and (X)OR-splits belong to the deciding lane."
+        },
+        {
+          "text": "Inside the Billing Clerk lane, because payment follows the examination.",
+          "why": "Wrong: placing it in a downstream lane obscures who makes the decision."
+        },
+        {
+          "text": "Inside the Vet lane, the same lane as the preceding activity.",
+          "right": true,
+          "why": "Correct: (X)OR-splits must be placed in the same lane as the preceding activity."
+        }
+      ],
+      "why": "Checks lane placement rule for decision gateways versus joins/AND-splits.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 62",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-017",
+      "topic": "bpm-pools-lanes-messages",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A 'Make Payment' task in a hotel pool has both an incoming message flow ('Invoice') and an outgoing message flow ('Receipt'). When does it start, and when is 'Receipt' sent?",
+      "options": [
+        {
+          "text": "It starts when either the token OR the invoice arrives, sending the receipt first.",
+          "why": "Wrong: a receive activity requires BOTH the control-flow token and the incoming message."
+        },
+        {
+          "text": "It starts only when both the token AND the invoice are available; 'Receipt' is sent upon completion.",
+          "right": true,
+          "why": "Correct: a combined receive/send activity waits for token and message, then completes and sends its message."
+        },
+        {
+          "text": "It sends the receipt as soon as the token enters, ignoring the incoming invoice.",
+          "why": "Wrong: outgoing messages are sent only when the activity finishes."
+        },
+        {
+          "text": "It is illegal in BPMN; one activity can never have two message flows.",
+          "why": "Wrong: slides explicitly state an activity can act as both receive and send."
+        }
+      ],
+      "why": "Tests send/receive activity execution semantics with message flows.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 70",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-018",
+      "topic": "bpm-decomposition",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In BPMN, what does a small square containing a plus sign (+) at the bottom center of an activity box indicate?",
+      "options": [
+        {
+          "text": "A parallel AND gateway merged inside the task.",
+          "why": "Wrong: AND gateways are diamonds, not plus boxes inside activities."
+        },
+        {
+          "text": "A collapsed sub-process whose internal steps are hidden.",
+          "right": true,
+          "why": "Correct: the plus marker signals a collapsed sub-process that can be expanded."
+        },
+        {
+          "text": "A task that repeats automatically until a timer stops it.",
+          "why": "Wrong: timer events use a clock icon, not a plus sign."
+        },
+        {
+          "text": "An optional task that can be skipped without any condition.",
+          "why": "Wrong: optional paths are modeled with gateways, not a plus marker."
+        }
+      ],
+      "why": "Tests notation for collapsed sub-processes.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 77",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-019",
+      "topic": "bpm-decomposition",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A bike-rental BPMN diagram has 22 tasks, 10 gateways, and 6 events on one page (38 flow objects total). What should the analyst do?",
+      "options": [
+        {
+          "text": "Remove all end events and merge tasks into one box called 'Rent bike'.",
+          "why": "Wrong: deleting end events breaks syntax, and one box hides all real logic."
+        },
+        {
+          "text": "Shrink the font size so all 38 objects fit neatly on a single slide.",
+          "why": "Wrong: smaller fonts do not reduce structural complexity or behavioral errors."
+        },
+        {
+          "text": "Keep it unchanged, because only models with over 100 objects need splitting.",
+          "why": "Wrong: the course sets a threshold of 30 flow objects."
+        },
+        {
+          "text": "Group related steps into sub-processes so each diagram has at most 30 flow objects.",
+          "right": true,
+          "why": "Correct: models exceeding 30 flow objects should be decomposed into sub-processes."
+        }
+      ],
+      "why": "Applies the 30-flow-object decomposition rule.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 79, 83",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-020",
+      "topic": "bpm-decomposition",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In value-chain-based hierarchical decomposition, which statement describes a Level 1 model?",
+      "options": [
+        {
+          "text": "A simple linear chain of phases with no gateways.",
+          "right": true,
+          "why": "Correct: Level 1 shows macro phases as a linear chain of sub-processes without gateways."
+        },
+        {
+          "text": "A full diagram with error boundary events and database cylinders.",
+          "why": "Wrong: exceptions and data objects are added incrementally at Level 2+."
+        },
+        {
+          "text": "A detailed view showing every nested role lane and message flow.",
+          "why": "Wrong: handoffs, lanes, and pools appear at Level 2+."
+        },
+        {
+          "text": "An event log table exported directly from an ERP system.",
+          "why": "Wrong: event logs belong to process mining, not Level 1 BPMN."
+        }
+      ],
+      "why": "Distinguishes Level 1 value chain from Level 2+ expanded models.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 80",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-021",
+      "topic": "bpm-events-and-exceptions",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In BPMN event notation, what is the visual difference between a catching event and a throwing event?",
+      "options": [
+        {
+          "text": "Catching events use squares; throwing events use diamonds.",
+          "why": "Wrong: all events are circles; squares are activities and diamonds are gateways."
+        },
+        {
+          "text": "Catching events have unfilled markers; throwing events have dark filled markers.",
+          "right": true,
+          "why": "Correct: unfilled icons catch triggers from outside; filled icons throw triggers out."
+        },
+        {
+          "text": "Catching events have thick borders; throwing ones have thin.",
+          "why": "Wrong: border thickness distinguishes start (thin), intermediate (double), and end (thick)."
+        },
+        {
+          "text": "Catching events are drawn red; throwing ones are drawn green.",
+          "why": "Wrong: BPMN semantics do not depend on color coding."
+        }
+      ],
+      "why": "Checks catching vs throwing event marker convention.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 91, 96",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-022",
+      "topic": "bpm-events-and-exceptions",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "code": "Seller pool:\n  [Send quote] -> <Event-based GW>\n    --> (Catch: 'Order received') -> [Ship item] -> End\n    --> (Catch: '7 days passed')  -> [Close quote] -> End",
+      "stem": "In the flower shop quote model below, why is an event-based gateway used instead of a data-driven XOR-split?",
+      "options": [
+        {
+          "text": "Because the shop wants to ship the item and close the quote together.",
+          "why": "Wrong: event-based gateway is still exclusive; only the first event wins."
+        },
+        {
+          "text": "Because internal stock data already tells the shop which path to take.",
+          "why": "Wrong: data-driven XOR-split checks internal data immediately."
+        },
+        {
+          "text": "Because the choice waits on a race between external events outside the shop's control.",
+          "right": true,
+          "why": "Correct: event-based XOR-splits delay the decision until the first competing event occurs."
+        },
+        {
+          "text": "Because timer events cannot directly follow a regular BPMN activity.",
+          "why": "Wrong: intermediate timer events can follow activities; the issue here is the race with a message."
+        }
+      ],
+      "why": "Applies event-based gateway semantics to racing events.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 97-100",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-023",
+      "topic": "bpm-events-and-exceptions",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "code": "Parent: Start -> [Pack order] -> [Sub-process: Charge Card] -> [Ship] -> End\nInside [Charge Card]: Start -> [Verify PIN] -> <XOR>\n  -- 'valid'   --> [Debit card] -> End\n  -- 'invalid' --> (End Terminate Event)",
+      "stem": "A customer enters the wrong PIN, firing the End Terminate Event inside [Charge Card]. Which tokens are destroyed?",
+      "options": [
+        {
+          "text": "Every token in both the sub-process and the entire parent process stops immediately.",
+          "why": "Wrong: terminate propagates only downwards, never up into the parent process."
+        },
+        {
+          "text": "Only tokens inside [Charge Card]; the parent process is NOT aborted by it.",
+          "right": true,
+          "why": "Correct: the slides state a terminate event inside a sub-process only aborts that sub-process, propagating downwards."
+        },
+        {
+          "text": "Zero tokens are destroyed; terminate acts like an ordinary pause timer.",
+          "why": "Wrong: terminate immediately destroys tokens at its own level and below."
+        },
+        {
+          "text": "Only the token on [Verify PIN]; any sibling parallel tasks inside [Charge Card] finish first.",
+          "why": "Wrong: terminate kills all active tokens inside its entire sub-process scope."
+        }
+      ],
+      "why": "Tests the subtle downward-only scope of an End Terminate Event.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 102",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-03-024",
+      "topic": "bpm-events-and-exceptions",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "code": "Activity: [Inspect laptop] (takes up to 2 days)\n  - Solid double-border timer '2 days' attached -> [Escalate ticket]\n  - Dashed double-border message 'Address update' attached -> [Save address]",
+      "stem": "While [Inspect laptop] is running, the customer sends an address update on day 1. What happens to the inspection?",
+      "options": [
+        {
+          "text": "The inspection stops at once and jumps straight to [Escalate ticket].",
+          "why": "Wrong: escalation only fires if the solid interrupting 2-day timer expires first."
+        },
+        {
+          "text": "The inspection is canceled and restarts after [Save address] finishes.",
+          "why": "Wrong: only a solid boundary border interrupts the attached activity."
+        },
+        {
+          "text": "The address update is ignored until the 2-day timer ends.",
+          "why": "Wrong: a non-interrupting event starts its handler right away alongside the activity."
+        },
+        {
+          "text": "The inspection continues while [Save address] runs separately.",
+          "right": true,
+          "why": "Correct: a dashed double border marks a non-interrupting boundary event."
+        }
+      ],
+      "why": "Contrasts interrupting (solid) vs non-interrupting (dashed) boundary events.",
+      "source": "own",
+      "sourceRef": "Chapter 3, p. 114-116, 118",
+      "lesson": 3
+    },
+    {
+      "id": "bpm-04-001",
+      "topic": "bpm-discovery-setting",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What is the correct order of the four stages of process discovery?",
+      "options": [
+        {
+          "text": "Information gathering, modeling, defining the setting, quality assurance.",
+          "why": "Wrong: you must assemble the team (setting) before gathering information."
+        },
+        {
+          "text": "Defining the setting, information gathering, modeling & approach, assuring model quality.",
+          "right": true,
+          "why": "Correct: those are the four discovery phases in exact sequence."
+        },
+        {
+          "text": "Modeling & approach, quality assurance, defining the setting, information gathering.",
+          "why": "Wrong: you cannot model or check quality before assembling people and gathering facts."
+        },
+        {
+          "text": "Assuring model quality, defining the setting, information gathering, modeling & approach.",
+          "why": "Wrong: quality assurance happens last, after the model is created."
+        }
+      ],
+      "why": "Tests the four stages of process discovery.",
+      "source": "own",
+      "sourceRef": "Chapter 4, p. 6",
+      "lesson": 4
+    },
+    {
+      "id": "bpm-04-002",
+      "topic": "bpm-discovery-setting",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "How do the typical skills of a process analyst compare to a domain expert?",
+      "options": [
+        {
+          "text": "Analyst has strong modeling skills and limited process knowledge; expert has the opposite.",
+          "right": true,
+          "why": "Correct: analysts bring modeling expertise while domain experts hold deep process knowledge."
+        },
+        {
+          "text": "Analyst holds deep process knowledge; domain expert holds strong BPMN syntax skills.",
+          "why": "Wrong: this swaps the two complementary roles."
+        },
+        {
+          "text": "Both roles normally possess strong modeling and full end-to-end process knowledge.",
+          "why": "Wrong: the slides note one person rarely holds both strengths."
+        },
+        {
+          "text": "Domain experts only test software; analysts execute the daily process work.",
+          "why": "Wrong: domain experts execute/know the daily process; analysts model and analyze it."
+        }
+      ],
+      "why": "Checks complementary strengths of process analysts and domain experts.",
+      "source": "own",
+      "sourceRef": "Chapter 4, p. 7",
+      "lesson": 4
+    },
+    {
+      "id": "bpm-04-003",
+      "topic": "bpm-discovery-setting",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "During discovery at a bakery chain, a manager keeps saying: 'Last Tuesday Mrs. Silva asked for gluten-free bread, so we called three vans.' Which discovery challenge is this, and how is it solved?",
+      "options": [
+        {
+          "text": "Fragmented knowledge; solved by asking one single person to describe work.",
+          "why": "Wrong: relying on one person makes fragmentation worse, not better."
+        },
+        {
+          "text": "Lack of modeling familiarity; solved by forcing the manager to draw BPMN by hand.",
+          "why": "Wrong: the manager is telling a single story, not struggling with symbols."
+        },
+        {
+          "text": "Thinking in cases; solved by abstracting from the instance level to the process level.",
+          "right": true,
+          "why": "Correct: experts recall specific cases, so the analyst must abstract general process rules."
+        },
+        {
+          "text": "Rigid hierarchy; solved by removing all managers from future workshops.",
+          "why": "Wrong: this quote illustrates case-level thinking, not hierarchical fear."
+        }
+      ],
+      "why": "Applies the three process discovery challenges and their solutions.",
+      "source": "own",
+      "sourceRef": "Chapter 4, p. 9",
+      "lesson": 4
+    },
+    {
+      "id": "bpm-04-004",
+      "topic": "bpm-discovery-methods",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which family of discovery methods generally gives the highest objectivity?",
+      "options": [
+        {
+          "text": "Unstructured interviews with senior department managers.",
+          "why": "Wrong: interviews give rich insight but suffer from subjectivity and memory bias."
+        },
+        {
+          "text": "Large brainstorming workshops held over five half-days.",
+          "why": "Wrong: workshops resolve conflicts quickly but are less objective than evidence."
+        },
+        {
+          "text": "Group polls asking clerks to rate their own favorite steps.",
+          "why": "Wrong: self-ratings are subjective opinions, not objective evidence."
+        },
+        {
+          "text": "Evidence-based discovery (documents, observation, logs).",
+          "right": true,
+          "why": "Correct: evidence-based techniques typically provide the highest objectivity."
+        }
+      ],
+      "why": "Compares discovery methods on objectivity versus richness.",
+      "source": "own",
+      "sourceRef": "Chapter 4, p. 10, 18-19",
+      "lesson": 4
+    },
+    {
+      "id": "bpm-04-005",
+      "topic": "bpm-discovery-methods",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "An analyst walks into a laundry shop pretending to be a customer with three stained coats to experience the service firsthand. What limitation applies to this method?",
+      "options": [
+        {
+          "text": "Active observation hides the big picture and back-office activities remain a black box.",
+          "right": true,
+          "why": "Correct: playing a customer role lacks end-to-end visibility and cannot see internal back-office steps."
+        },
+        {
+          "text": "Active observation always uses outdated policies from five years earlier.",
+          "why": "Wrong: outdated material is a drawback of document analysis, not observation."
+        },
+        {
+          "text": "Active observation requires clean ERP timestamps from thousands of past orders.",
+          "why": "Wrong: event log data quality issues belong to automated process discovery."
+        },
+        {
+          "text": "Active observation needs five half-day sessions with every stakeholder present.",
+          "why": "Wrong: scheduling all stakeholders simultaneously is a workshop constraint."
+        }
+      ],
+      "why": "Tests limitations of active observation versus other discovery methods.",
+      "source": "own",
+      "sourceRef": "Chapter 4, p. 13, 19",
+      "lesson": 4
+    },
+    {
+      "id": "bpm-04-006",
+      "topic": "bpm-discovery-methods",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A very strict, hierarchical hospital wants to discover why discharge takes too long. Junior nurses rarely contradict senior doctors in public. Which discovery choice handles this risk best?",
+      "options": [
+        {
+          "text": "Run one huge open workshop right away with no facilitation rules.",
+          "why": "Wrong: rigid hierarchies constrain junior staff from speaking openly in workshops."
+        },
+        {
+          "text": "Use document analysis so nurses do not share how work truly runs.",
+          "why": "Wrong: documents often show the ideal scenario and miss outdated workarounds."
+        },
+        {
+          "text": "Use evidence with facilitation or individual interviews.",
+          "right": true,
+          "why": "Correct: in rigid hierarchies, analysts must ensure equality and avoid constrained feedback in groups."
+        },
+        {
+          "text": "Ask only the chief surgeon to describe nursing and billing work.",
+          "why": "Wrong: knowledge is fragmented across roles; one senior view misses operational reality."
+        }
+      ],
+      "why": "Connects organizational culture to choice and running of discovery methods.",
+      "source": "own",
+      "sourceRef": "Chapter 4, p. 15-17",
+      "lesson": 4
+    },
+    {
+      "id": "bpm-04-007",
+      "topic": "bpm-modeling-method",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In the 5-step process modeling method, what comes right after Step 1 (identify process boundaries)?",
+      "options": [
+        {
+          "text": "Add data objects, data stores, and boundary error events.",
+          "why": "Wrong: additional elements like artifacts and exceptions are Step 5 (last)."
+        },
+        {
+          "text": "Identify the process's main activities and events ('What').",
+          "right": true,
+          "why": "Correct: Step 2 identifies main activities and events before resources and control flow."
+        },
+        {
+          "text": "Specify XOR conditions, parallel splits, and rework loops.",
+          "why": "Wrong: control flow ('When & Why') is Step 4."
+        },
+        {
+          "text": "Verify behavioral deadlocks using a simulation engine.",
+          "why": "Wrong: verification happens during quality assurance after modeling."
+        }
+      ],
+      "why": "Tests sequence of the 5-step process modeling method.",
+      "source": "own",
+      "sourceRef": "Chapter 4, p. 20, 22",
+      "lesson": 4
+    },
+    {
+      "id": "bpm-04-008",
+      "topic": "bpm-modeling-method",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "An analyst has listed the start/end events and main activities for a car rental process. Now they ask 'Who is responsible for each task?' Which step is this, and what BPMN element does it create?",
+      "options": [
+        {
+          "text": "Step 4 (control flow), which creates XOR and AND gateways.",
+          "why": "Wrong: control flow answers 'When & Why', not 'Who'."
+        },
+        {
+          "text": "Step 5 (additional elements), which creates text annotations.",
+          "why": "Wrong: Step 5 adds data artifacts and exception handlers."
+        },
+        {
+          "text": "Step 3 (resources and handovers), which defines pools and lanes.",
+          "right": true,
+          "why": "Correct: identifying 'Who' builds pools, lanes, and handover points."
+        },
+        {
+          "text": "Step 1 (boundaries), which defines input and output events.",
+          "why": "Wrong: boundaries define start/end triggers and perspective before tasks are assigned."
+        }
+      ],
+      "why": "Maps the 5-step modeling method questions to BPMN elements.",
+      "source": "own",
+      "sourceRef": "Chapter 4, p. 20, 23",
+      "lesson": 4
+    },
+    {
+      "id": "bpm-04-009",
+      "topic": "bpm-modeling-method",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "Why does the 5-step modeling method leave data objects, data stores, and exception handlers until Step 5?",
+      "options": [
+        {
+          "text": "Because they are purpose-driven and clutter early drafts.",
+          "right": true,
+          "why": "Correct: Step 5 elements are optional extensions chosen only when the purpose requires them."
+        },
+        {
+          "text": "Because BPMN 2.0 forbids data objects inside pools or lanes.",
+          "why": "Wrong: data objects are fully valid inside pools and lanes."
+        },
+        {
+          "text": "Because Step 5 items automatically fix deadlocks from Step 4.",
+          "why": "Wrong: data objects and annotations do not repair control-flow deadlocks."
+        },
+        {
+          "text": "Because only software engineers may draw boundary timer events.",
+          "why": "Wrong: analysts model exceptions whenever relevant to the process goal."
+        }
+      ],
+      "why": "Tests the purpose-driven reason for adding artifacts and exceptions last.",
+      "source": "own",
+      "sourceRef": "Chapter 4, p. 25",
+      "lesson": 4
+    },
+    {
+      "id": "bpm-04-010",
+      "topic": "bpm-quality-and-7pmg",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What does 'validation' check in process model quality assurance?",
+      "options": [
+        {
+          "text": "Whether the model obeys BPMN syntax rules with zero deadlocks.",
+          "why": "Wrong: checking formal structure and behavior without the real world is verification."
+        },
+        {
+          "text": "Whether the layout uses neat fonts and clean spacing for readers.",
+          "why": "Wrong: readability and maintainability belong to pragmatic quality (certification)."
+        },
+        {
+          "text": "Whether the model accurately reflects the real process.",
+          "right": true,
+          "why": "Correct: validation checks semantic quality by comparing the model with reality."
+        },
+        {
+          "text": "Whether the file exports cleanly to a chosen PDF viewer tool.",
+          "why": "Wrong: software export checks are technical tool checks, not semantic validation."
+        }
+      ],
+      "why": "Distinguishes verification, validation, and certification.",
+      "source": "own",
+      "sourceRef": "Chapter 4, p. 26-27, 31-32",
+      "lesson": 4
+    },
+    {
+      "id": "bpm-04-011",
+      "topic": "bpm-quality-and-7pmg",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A BPMN model of a library loan process has no deadlocks, every task uses valid symbols, and clerks confirm every step matches real life. However, lines cross everywhere and labels are cramped. Which quality type is weak?",
+      "options": [
+        {
+          "text": "Syntactic quality (structural correctness).",
+          "why": "Wrong: all elements and connections already obey BPMN syntax."
+        },
+        {
+          "text": "Behavioral quality (sound and deadlock-free flow).",
+          "why": "Wrong: the model already has no deadlocks."
+        },
+        {
+          "text": "Semantic quality (validity against reality).",
+          "why": "Wrong: clerks confirmed it faithfully matches real operations."
+        },
+        {
+          "text": "Pragmatic quality (clarity and maintainability).",
+          "right": true,
+          "why": "Correct: pragmatic quality/certification concerns reader-friendly, maintainable models."
+        }
+      ],
+      "why": "Tests pragmatic quality separately from syntactic and semantic quality.",
+      "source": "own",
+      "sourceRef": "Chapter 4, p. 26, 32",
+      "lesson": 4
+    },
+    {
+      "id": "bpm-04-012",
+      "topic": "bpm-quality-and-7pmg",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "code": "Start 1 -> [A] -> <OR-split> -> [B] / [C] -> <OR-join> -> End 1\nStart 2 -> [Data check] ------------------------------> End 2\n(Total elements on diagram: 36)",
+      "stem": "Which of the following is NOT one of the Seven Process Modeling Guidelines (7PMG) violated by the diagram below?",
+      "options": [
+        {
+          "text": "Use one start and one end event per model.",
+          "why": "Wrong: the diagram has two start events and two end events, so it DOES violate G3."
+        },
+        {
+          "text": "Add at least two data stores per lane (fake rule).",
+          "right": true,
+          "why": "Correct: 7PMG has no rule requiring data stores per lane."
+        },
+        {
+          "text": "Avoid using inclusive OR-gateways in models.",
+          "why": "Wrong: the diagram uses an OR-split and OR-join, so it DOES violate G5."
+        },
+        {
+          "text": "Decompose a model with more than 30 elements (G7).",
+          "why": "Wrong: the diagram has 36 elements, so it DOES violate G7."
+        }
+      ],
+      "why": "Tests exact recall of the Seven Process Modeling Guidelines (7PMG).",
+      "source": "own",
+      "sourceRef": "Chapter 4, p. 33",
+      "lesson": 4,
+      "mock": false
+    },
+    {
+      "id": "bpm-05-001",
+      "topic": "bpm-value-added-analysis",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What is the key test to decide whether a step is Value-Adding (VA)?",
+      "options": [
+        {
+          "text": "Would the customer agree to pay for this step or miss its value if removed?",
+          "right": true,
+          "why": "Correct: VA steps directly create value or satisfaction that the customer demands."
+        },
+        {
+          "text": "Is this step legally required by a government tax regulator?",
+          "why": "Wrong: regulatory compliance steps are Business Value-Adding (BVA), not VA."
+        },
+        {
+          "text": "Does this step prevent internal fraud or financial loss for the firm?",
+          "why": "Wrong: risk-reducing checks protect the business and are classified as BVA."
+        },
+        {
+          "text": "Does this step move a paper folder between two office desks?",
+          "why": "Wrong: forwarding documents is Non-Value-Adding (NVA) waste."
+        }
+      ],
+      "why": "Tests the decision criteria for Value-Adding (VA) steps.",
+      "source": "own",
+      "sourceRef": "Chapter 5, p. 10-12",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-05-002",
+      "topic": "bpm-value-added-analysis",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In value-added analysis, how are checks and verifications (such as checking a supplier's tax number before paying) usually classified?",
+      "options": [
+        {
+          "text": "VA, because customers happily pay for extra verification.",
+          "why": "Wrong: customers rarely want to pay for internal compliance checks."
+        },
+        {
+          "text": "NVA, because they are waste and should be deleted at once.",
+          "why": "Wrong: deleting checks blindly can expose the firm to fraud or legal penalties."
+        },
+        {
+          "text": "BVA, because they protect revenue, risk, or compliance.",
+          "right": true,
+          "why": "Correct: slides explicitly state we usually assume checks and verifications are BVA."
+        },
+        {
+          "text": "External waste, because they depend on outside databases.",
+          "why": "Wrong: external waste is not one of the three VA/BVA/NVA classes."
+        }
+      ],
+      "why": "Checks the rule of thumb for classifying internal checks as BVA.",
+      "source": "own",
+      "sourceRef": "Chapter 5, p. 11",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-05-003",
+      "topic": "bpm-value-added-analysis",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In a bike shop repair process, classify these three steps: (1) tune the gears, (2) email a file to the back-room mechanic, (3) log the serial number for warranty rules.",
+      "options": [
+        {
+          "text": "(1) VA, (2) BVA, (3) NVA.",
+          "why": "Wrong: sending a file internally is NVA handoff waste; warranty logging protects business/rules (BVA)."
+        },
+        {
+          "text": "(1) BVA, (2) NVA, (3) VA.",
+          "why": "Wrong: tuning gears directly creates value for the cyclist (VA)."
+        },
+        {
+          "text": "(1) VA, (2) NVA, (3) VA.",
+          "why": "Wrong: logging warranty serial numbers is for business risk/compliance, not direct customer delight."
+        },
+        {
+          "text": "(1) VA, (2) NVA, (3) BVA.",
+          "right": true,
+          "why": "Correct: gear tuning is VA, internal forwarding is NVA, warranty logging is BVA."
+        }
+      ],
+      "why": "Applies VA, BVA, and NVA classification to concrete task steps.",
+      "source": "own",
+      "sourceRef": "Chapter 5, p. 10-12, 14",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-05-004",
+      "topic": "bpm-value-added-analysis",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "After classifying steps in a gym onboarding process, the analyst wants to cut all BVA steps right away alongside NVA steps. What advice do the slides give?",
+      "options": [
+        {
+          "text": "Eliminate NVA steps via automation, but minimize BVA steps cautiously after linking them to goals and legal rules.",
+          "right": true,
+          "why": "Correct: BVA steps protect revenue or law, so removing them carelessly creates business risk."
+        },
+        {
+          "text": "Delete all BVA steps first because they cost more than NVA handoffs.",
+          "why": "Wrong: deleting required BVA controls can cause fines, losses, or compliance breaches."
+        },
+        {
+          "text": "Keep all NVA steps and automate only the VA customer-facing steps.",
+          "why": "Wrong: NVA steps are pure waste and should be targeted for elimination."
+        },
+        {
+          "text": "Relabel every BVA step as VA so efficiency looks higher on charts.",
+          "why": "Wrong: changing labels hides real improvement opportunities without cutting work."
+        }
+      ],
+      "why": "Tests the difference in action strategy between NVA and BVA steps.",
+      "source": "own",
+      "sourceRef": "Chapter 5, p. 15",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-05-005",
+      "topic": "bpm-waste-analysis",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which group of wastes in the 'Move - Hold - Over-do' framework contains inventory and waiting?",
+      "options": [
+        {
+          "text": "Move, because cases travel through queues slowly.",
+          "why": "Wrong: Move covers transportation and motion."
+        },
+        {
+          "text": "Over-do, because waiting creates extra work later.",
+          "why": "Wrong: Over-do covers defects, over-processing, and over-production."
+        },
+        {
+          "text": "Hold, because items or resources sit idle.",
+          "right": true,
+          "why": "Correct: Hold includes inventory (WIP) and waiting."
+        },
+        {
+          "text": "Control, because managers hold files for review.",
+          "why": "Wrong: Control is not one of the three waste groups."
+        }
+      ],
+      "why": "Tests the three-category waste framework (Move, Hold, Over-do).",
+      "source": "own",
+      "sourceRef": "Chapter 5, p. 16-17, 21",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-05-006",
+      "topic": "bpm-waste-analysis",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A clerk at a town library walks across three floors every afternoon to collect signed book-order forms from different managers. Which waste type is this?",
+      "options": [
+        {
+          "text": "Motion, because staff move physically inside the process.",
+          "right": true,
+          "why": "Correct: internal physical movement of staff collecting signatures is motion waste."
+        },
+        {
+          "text": "Over-production, because the library buys books nobody borrows.",
+          "why": "Wrong: over-production means creating unused process outcomes, not walking between floors."
+        },
+        {
+          "text": "Inventory, because unread books fill up the back storage room.",
+          "why": "Wrong: inventory is accumulated WIP or stock, not worker movement."
+        },
+        {
+          "text": "Defect, because a signature on one form was illegible.",
+          "why": "Wrong: defects involve correcting errors or rework loops."
+        }
+      ],
+      "why": "Distinguishes motion (resource movement) from transportation and other wastes.",
+      "source": "own",
+      "sourceRef": "Chapter 5, p. 20",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-05-007",
+      "topic": "bpm-waste-analysis",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "How does a BPMN diagram with pools and lanes help spot transportation waste?",
+      "options": [
+        {
+          "text": "Every rounded rectangle automatically marks one transport error.",
+          "why": "Wrong: activities can be VA work without transport waste."
+        },
+        {
+          "text": "Every diamond gateway measures how many kilometers trucks travel.",
+          "why": "Wrong: gateways capture routing decisions, not physical distance."
+        },
+        {
+          "text": "Flows crossing lanes (handoffs) and message flows across pools signal potential transportation waste.",
+          "right": true,
+          "why": "Correct: sending documents or items across lanes or pools is a classic marker of transportation waste."
+        },
+        {
+          "text": "Empty spaces inside a lane measure exact WIP inventory counts.",
+          "why": "Wrong: whitespace in a diagram has no quantitative meaning."
+        }
+      ],
+      "why": "Connects BPMN pools/lanes directly to transportation waste identification.",
+      "source": "own",
+      "sourceRef": "Chapter 5, p. 18",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-05-008",
+      "topic": "bpm-waste-analysis",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A catering firm sends 200 custom event quotes per month, yet 120 never turn into an order. Meanwhile, on one ordered cake, chefs spend an extra hour sculpting hidden icing under a box lid. Which wastes are these?",
+      "options": [
+        {
+          "text": "Unused quotes are defects; hidden icing work is also defect waste.",
+          "why": "Wrong: neither case involves fixing a broken item or repeating a failed task."
+        },
+        {
+          "text": "Unused quotes are over-production; hidden icing is over-processing.",
+          "right": true,
+          "why": "Correct: over-production runs unneeded whole instances; over-processing adds unneeded work inside an instance."
+        },
+        {
+          "text": "Unused quotes are over-processing; hidden icing is over-production.",
+          "why": "Wrong: this swaps whole-instance waste with within-case perfectionism."
+        },
+        {
+          "text": "Unused quotes are inventory waste; hidden icing is waiting waste.",
+          "why": "Wrong: inventory is open WIP and waiting is idle delay."
+        }
+      ],
+      "why": "Separates the easily confused pair: over-production vs over-processing.",
+      "source": "own",
+      "sourceRef": "Chapter 5, p. 24, 26-27",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-05-009",
+      "topic": "bpm-issue-register",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What is the main purpose of an issue register in qualitative process analysis?",
+      "options": [
+        {
+          "text": "To record exact employee salaries for monthly payroll accounting.",
+          "why": "Wrong: payroll records are HR data, not issue analysis."
+        },
+        {
+          "text": "To draw detailed BPMN swimlanes showing pools and message flows.",
+          "why": "Wrong: swimlanes belong to process models, not issue registers."
+        },
+        {
+          "text": "To track, organize, and prioritize issues and impacts.",
+          "right": true,
+          "why": "Correct: an issue register tracks issues, assumptions, and qualitative/quantitative impacts."
+        },
+        {
+          "text": "To run stochastic Monte Carlo simulations with random distributions.",
+          "why": "Wrong: simulation belongs to quantitative analysis in Chapter 6."
+        }
+      ],
+      "why": "Tests the purpose and structure of an issue register.",
+      "source": "own",
+      "sourceRef": "Chapter 5, p. 31-32",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-05-010",
+      "topic": "bpm-issue-register",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A bike shop's issue register lists: 'Mechanic misread the size code' alongside 'Bike arrived 3 days late to customer'. What mistake is common when compiling an issue register?",
+      "options": [
+        {
+          "text": "Mixing causal/contributing factors with issues that directly impact business performance.",
+          "right": true,
+          "why": "Correct: slides warn analysts often mix root factors (misread code) with performance-impacting issues (late bike)."
+        },
+        {
+          "text": "Using plain words instead of mathematical formulas in the description column.",
+          "why": "Wrong: plain descriptions are helpful; formulas belong in quantitative impact calculations."
+        },
+        {
+          "text": "Including qualitative impacts like stress alongside quantitative euro losses.",
+          "why": "Wrong: slides explicitly include both qualitative and quantitative impact columns."
+        },
+        {
+          "text": "Collecting issues during process discovery instead of waiting for implementation.",
+          "why": "Wrong: discovery and waste analysis are explicitly listed sources of issues."
+        }
+      ],
+      "why": "Tests the distinction between issues and contributing factors.",
+      "source": "own",
+      "sourceRef": "Chapter 5, p. 33",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-05-011",
+      "topic": "bpm-issue-register",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "check": "12000 * 0.10 * 15 / 60 / 8 / 250",
+      "stem": "A bakery handles 12,000 cake orders per year. 10% have a wrong label, and fixing each takes 15 minutes. Assume 8 working hours/day and 250 working days/year. How many FTEs does this waste? (Round to 2 decimals.)",
+      "options": [
+        {
+          "text": "0.10 FTE",
+          "why": "Wrong: divides by 365 calendar days instead of 250 working days."
+        },
+        {
+          "text": "1.50 FTE",
+          "why": "Wrong: forgot to multiply by the 10% error rate."
+        },
+        {
+          "text": "0.15 FTE",
+          "right": true,
+          "why": "Correct: 12,000 * 0.10 * 15 = 18,000 min = 300 h = 37.5 days = 0.15 FTE."
+        },
+        {
+          "text": "0.30 FTE",
+          "why": "Wrong: doubled the rework time (30 min) or halved hours per day (4 h)."
+        }
+      ],
+      "why": "Computes quantitative FTE impact in an issue register.",
+      "source": "own",
+      "sourceRef": "Chapter 1, p. 44",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-05-012",
+      "topic": "bpm-issue-register",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "check": "4000 * 0.08 * 5 * 20 * 0.05",
+      "stem": "A bike rental fleet has 4,000 rentals per year. Each rental averages 5 days at EUR 20/day (one invoice per rental). 8% of invoices are paid late with a 5% penalty on the invoice total. What is the annual penalty cost?",
+      "options": [
+        {
+          "text": "EUR 1,600",
+          "right": true,
+          "why": "Correct: 4,000 * 0.08 * (5 * EUR 20) * 0.05 = 320 * 100 * 0.05 = EUR 1,600."
+        },
+        {
+          "text": "EUR 320",
+          "why": "Wrong: forgot to multiply by the average 5 rental days."
+        },
+        {
+          "text": "EUR 20,000",
+          "why": "Wrong: forgot to multiply by the 8% late invoice rate."
+        },
+        {
+          "text": "EUR 32,000",
+          "why": "Wrong: computed the value of late invoices without applying the 5% penalty."
+        }
+      ],
+      "why": "Computes annual financial penalty impact in an issue register.",
+      "source": "own",
+      "sourceRef": "Chapter 5, p. 34",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-05-013",
+      "topic": "bpm-root-cause-analysis",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In the 6M cause-effect (fishbone) framework, which category captures causes arising from inaccurate reports or miscalculations?",
+      "options": [
+        {
+          "text": "Machine, because calculations run on office computers.",
+          "why": "Wrong: Machine refers to technology faults or tool limits."
+        },
+        {
+          "text": "Method, because formulas sit inside standard manuals.",
+          "why": "Wrong: Method refers to how the process is designed, understood, or performed."
+        },
+        {
+          "text": "Milieu, because outside markets shift forecast values.",
+          "why": "Wrong: Milieu covers external factors outside the process scope."
+        },
+        {
+          "text": "Measurement, because it covers faulty metrics.",
+          "right": true,
+          "why": "Correct: Measurement captures flawed metrics, inaccurate tracking, and miscalculations."
+        }
+      ],
+      "why": "Tests definitions of the 6M fishbone categories.",
+      "source": "own",
+      "sourceRef": "Chapter 5, p. 40",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-05-014",
+      "topic": "bpm-root-cause-analysis",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A gym team runs a Why-Why diagram on 'Members cancel after month one'. After three 'Why?' levels they uncover an obvious root cause, but a manager forces two more levels of guesswork. What do the slides say about the 5 Whys rule?",
+      "options": [
+        {
+          "text": "Every tree MUST reach exactly five levels or the analysis is invalid.",
+          "why": "Wrong: the slides warn NOT to treat five whys as gospel."
+        },
+        {
+          "text": "It is a guideline, NOT gospel; stop once stakeholders reach an actionable root cause.",
+          "right": true,
+          "why": "Correct: 5 Whys guides brainstorming depth rather than enforcing an exact rigid count."
+        },
+        {
+          "text": "Why-Why diagrams work only for manufacturing defects, never service gyms.",
+          "why": "Wrong: Why-Why trees apply to any business process issue."
+        },
+        {
+          "text": "Analysts should ask 'Who?' five times instead to assign personal blame.",
+          "why": "Wrong: root-cause analysis seeks underlying causal factors, not personal blame."
+        }
+      ],
+      "why": "Checks proper application of the 5 Whys principle without dogma.",
+      "source": "own",
+      "sourceRef": "Chapter 5, p. 42",
+      "lesson": 5
+    },
+    {
+      "id": "bpm-06-001",
+      "topic": "bpm-performance-measures",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which sequence correctly defines a process performance measure according to Chapter 6?",
+      "options": [
+        {
+          "text": "Buy monitoring software -> hire analysts -> pick random monthly averages.",
+          "why": "Wrong: tools never replace clear business objectives."
+        },
+        {
+          "text": "Copy all APQC metrics -> delete any metric below 50% -> reward speed only.",
+          "why": "Wrong: reference models must be adapted, not copied blindly."
+        },
+        {
+          "text": "Run a simulation -> draw an AS-IS model -> guess the customer complaint rate.",
+          "why": "Wrong: KPIs are defined systematically from objectives before simulation."
+        },
+        {
+          "text": "Formulate objective -> pick variable and aggregation method -> set target.",
+          "right": true,
+          "why": "Correct: those are the exact three steps shown for defining performance measures."
+        }
+      ],
+      "why": "Tests the three-step method for formulating KPIs.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 18",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-002",
+      "topic": "bpm-performance-measures",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": true,
+      "check": "28 / 40 * 100",
+      "stem": "A library clerk is scheduled 40 hours per week for processing book returns. In a typical week, she spends 28 hours actively working on returns. What is her resource utilization? (Round to nearest whole percent.)",
+      "options": [
+        {
+          "text": "30%",
+          "why": "Wrong: 30% is the idle percentage (1 - 0.70), not utilization."
+        },
+        {
+          "text": "70%",
+          "right": true,
+          "why": "Correct: 28 / 40 * 100 = 70% utilization (idle 30% of allocated time)."
+        },
+        {
+          "text": "41%",
+          "why": "Wrong: divided 28 by (40 + 28) instead of available time."
+        },
+        {
+          "text": "143%",
+          "why": "Wrong: inverted the ratio (40 / 28) instead of work / available."
+        }
+      ],
+      "why": "Calculates basic resource utilization from spent and available time.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 13",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-003",
+      "topic": "bpm-flow-analysis",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "What are the two fundamental limitations of flow analysis that queuing theory and simulation address?",
+      "options": [
+        {
+          "text": "It needs structured models and ignores contention queues.",
+          "right": true,
+          "why": "Correct: flow analysis cannot handle unstructured models or resource-contention queuing delays."
+        },
+        {
+          "text": "It fits factories only and cannot multiply branch probabilities.",
+          "why": "Wrong: flow analysis handles XOR probabilities and applies to services too."
+        },
+        {
+          "text": "It needs thousands of random runs and ignores task durations.",
+          "why": "Wrong: needing thousands of random runs describes simulation, not flow analysis."
+        },
+        {
+          "text": "It handles M/M/c queues only and cannot estimate average cost.",
+          "why": "Wrong: flow analysis can estimate average cost, and it does NOT model M/M/c queues."
+        }
+      ],
+      "why": "Tests why flow analysis alone cannot capture real congestion delays.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 34-37",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-004",
+      "topic": "bpm-flow-analysis",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": true,
+      "check": "3 + 7 + 4 + 2",
+      "stem": "Gym sign-up has four tasks in sequence: check ID (3 min), create profile (7 min), take photo (4 min), hand over card (2 min). What is the total cycle time in minutes?",
+      "options": [
+        {
+          "text": "4 min",
+          "why": "Wrong: averaged the four task times instead of summing them."
+        },
+        {
+          "text": "7 min",
+          "why": "Wrong: took the maximum as if the tasks ran in parallel."
+        },
+        {
+          "text": "16 min",
+          "right": true,
+          "why": "Correct: for a sequence, CT = 3 + 7 + 4 + 2 = 16 min."
+        },
+        {
+          "text": "14 min",
+          "why": "Wrong: forgot one of the 2-minute sequential tasks."
+        }
+      ],
+      "why": "Applies the sequence rule of flow analysis.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 22, 27",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-005",
+      "topic": "bpm-flow-analysis",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": true,
+      "check": "0.6 * 20 + 0.3 * 40 + 0.1 * 120",
+      "stem": "After an XOR-split at a bike repair shop, 60% of bikes get a minor tune-up (20 min), 30% need brake repair (40 min), and 10% need a full rebuild (120 min). What is the expected cycle time in minutes?",
+      "options": [
+        {
+          "text": "36 min",
+          "right": true,
+          "why": "Correct: 0.6*20 + 0.3*40 + 0.1*120 = 12 + 12 + 12 = 36 min."
+        },
+        {
+          "text": "60 min",
+          "why": "Wrong: took an unweighted average (20 + 40 + 120) / 3."
+        },
+        {
+          "text": "120 min",
+          "why": "Wrong: applied the parallel max rule instead of the XOR weighted average."
+        },
+        {
+          "text": "180 min",
+          "why": "Wrong: summed all three branches as if they ran in sequence."
+        }
+      ],
+      "why": "Applies the XOR weighted-average rule of flow analysis.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 23, 27",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-006",
+      "topic": "bpm-flow-analysis",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "check": "4 + 9 + 3",
+      "stem": "Hotel check-in scans an ID (4 min), then runs three tasks in parallel via an AND-split: print keycard (2 min), check room status (9 min), pre-authorize card (5 min). After the AND-join, staff give directions (3 min). Total cycle time?",
+      "options": [
+        {
+          "text": "9 min",
+          "why": "Wrong: took only the slowest parallel task and forgot the sequential tasks."
+        },
+        {
+          "text": "12.3 min",
+          "why": "Wrong: averaged the three parallel branches instead of taking the max."
+        },
+        {
+          "text": "16 min",
+          "right": true,
+          "why": "Correct: CT = 4 + max(2, 9, 5) + 3 = 4 + 9 + 3 = 16 min."
+        },
+        {
+          "text": "23 min",
+          "why": "Wrong: summed all parallel tasks as if they were sequential."
+        }
+      ],
+      "why": "Combines sequence and parallel max rules in flow analysis.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 24, 27",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-007",
+      "topic": "bpm-flow-analysis",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "check": "20 / (1 - 0.2)",
+      "stem": "A tailor inspects each suit alteration in 20 minutes. 20% of suits fail inspection and must loop back to be inspected again (possibly more than once). What is the expected cycle time of this rework loop in minutes?",
+      "options": [
+        {
+          "text": "16 min",
+          "why": "Wrong: multiplied by (1 - r) = 0.80 instead of dividing."
+        },
+        {
+          "text": "24 min",
+          "why": "Wrong: multiplied by (1 + r) = 1.20 instead of using T / (1 - r)."
+        },
+        {
+          "text": "100 min",
+          "why": "Wrong: divided by r (0.20) instead of (1 - r) (0.80)."
+        },
+        {
+          "text": "25 min",
+          "right": true,
+          "why": "Correct: CT = T / (1 - r) = 20 / (1 - 0.20) = 20 / 0.80 = 25 min."
+        }
+      ],
+      "why": "Applies the rework-loop formula CT = T / (1 - r).",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 25, 27",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-008",
+      "topic": "bpm-flow-analysis",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "check": "(0.5 / (1 - 0.2) + 1.5 + (0.5 * 0.5 + 0.5 * 1.5)) / (4 / (1 - 0.2) + 8 + (0.5 * 2 + 0.5 * 6)) * 100",
+      "stem": "Photo print order (8 h workday): log loop (r=20%, CT=4 h, PT=0.5 h); then parallel A (CT=1 day, PT=1.5 h) and B (CT=0.5 day, PT=0.5 h); then XOR 50% (CT=2 h, PT=0.5 h) or 50% (CT=6 h, PT=1.5 h). CTE? (1 decimal %.)",
+      "options": [
+        {
+          "text": "9.5%",
+          "why": "Wrong: converted 1 day to 24 hours instead of an 8-hour workday."
+        },
+        {
+          "text": "17.3%",
+          "why": "Wrong: summed the parallel branches instead of taking max."
+        },
+        {
+          "text": "18.8%",
+          "why": "Wrong: forgot to apply the 20% rework loop to the logging task."
+        },
+        {
+          "text": "18.4%",
+          "right": true,
+          "why": "Correct: PT = 0.625 + 1.5 + 1 = 3.125 h; CT = 5 + 8 + 4 = 17 h; CTE = 3.125 / 17 = 18.4%."
+        }
+      ],
+      "why": "Combines all four flow-analysis rules, unit conversion, and CTE.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 27-30",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-009",
+      "topic": "bpm-flow-analysis",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "check": "5 + 12 / (1 - 0.25) + 0.4 * 10 + 0.6 * 5",
+      "stem": "A dry cleaner runs intake (EUR 5 once), then stain removal (EUR 12 per try, 25% rework loop), then an XOR choosing either express press (40%, EUR 10) or standard press (60%, EUR 5). What is the expected cost per order in EUR?",
+      "options": [
+        {
+          "text": "EUR 24",
+          "why": "Wrong: ignored the 25% rework loop on stain removal (5 + 12 + 7)."
+        },
+        {
+          "text": "EUR 28",
+          "right": true,
+          "why": "Correct: 5 + 12/(1-0.25) + 0.4*10 + 0.6*5 = 5 + 16 + 7 = EUR 28."
+        },
+        {
+          "text": "EUR 27",
+          "why": "Wrong: used 12 * 1.25 = 15 instead of 12 / 0.75 = 16 for rework."
+        },
+        {
+          "text": "EUR 36",
+          "why": "Wrong: summed both XOR branches (10 + 5) instead of weighting them."
+        }
+      ],
+      "why": "Extends flow-analysis rules from time to expected instance cost.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 34",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-010",
+      "topic": "bpm-littles-law",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": true,
+      "check": "60 * (6 / 60)",
+      "stem": "A coffee roaster bar receives 60 orders per hour on average. Each order spends an average of 6 minutes from order to pickup. Using Little's Law, what is the average Work-In-Process (WIP)?",
+      "options": [
+        {
+          "text": "0.1 orders",
+          "why": "Wrong: converted 6 min to 0.1 h and forgot to multiply by 60 orders/h."
+        },
+        {
+          "text": "10 orders",
+          "why": "Wrong: divided 60 / 6 instead of converting units and multiplying."
+        },
+        {
+          "text": "6 orders",
+          "right": true,
+          "why": "Correct: CT = 6 / 60 = 0.1 h, so WIP = 60 * 0.1 = 6 orders."
+        },
+        {
+          "text": "360 orders",
+          "why": "Wrong: forgot to convert 6 minutes into hours before multiplying by 60/h."
+        }
+      ],
+      "why": "Applies Little's Law (WIP = lambda * CT) with unit alignment.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 32",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-011",
+      "topic": "bpm-littles-law",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "check": "10 / (120 / 4) * 60",
+      "stem": "A bike repair desk receives 120 bikes in total across two peak windows: 10:00-12:00 and 16:00-18:00 (4 peak hours total). On average, 10 bikes are in progress at any moment. What is the average cycle time in minutes?",
+      "options": [
+        {
+          "text": "3 min",
+          "why": "Wrong: computed arrival rate divided by WIP (30 / 10) instead of WIP / rate."
+        },
+        {
+          "text": "12 min",
+          "why": "Wrong: divided 120 by 10 instead of computing hourly rate first."
+        },
+        {
+          "text": "40 min",
+          "why": "Wrong: used an 8-hour day instead of the 4 peak hours."
+        },
+        {
+          "text": "20 min",
+          "right": true,
+          "why": "Correct: lambda = 120/4 = 30/h; CT = 10/30 = 1/3 h = 20 min."
+        }
+      ],
+      "why": "Solves Little's Law for CT using peak-window arrival rates.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 32-33",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-012",
+      "topic": "bpm-littles-law",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "check": "18 / 1.5",
+      "stem": "A laundromat holds an average of 18 laundry loads in progress (WIP) at any time. Each load takes an average of 1.5 hours from drop-off to pickup. What is the average arrival rate in loads per hour?",
+      "options": [
+        {
+          "text": "12 loads/hour",
+          "right": true,
+          "why": "Correct: lambda = WIP / CT = 18 / 1.5 = 12 loads per hour."
+        },
+        {
+          "text": "27 loads/hour",
+          "why": "Wrong: multiplied WIP by CT instead of dividing WIP by CT."
+        },
+        {
+          "text": "0.2 loads/hour",
+          "why": "Wrong: mixed hours and minutes by dividing 18 by 90."
+        },
+        {
+          "text": "18 loads/hour",
+          "why": "Wrong: confused average WIP directly with the hourly arrival rate."
+        }
+      ],
+      "why": "Rearranges Little's Law to solve for arrival rate lambda.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 32",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-013",
+      "topic": "bpm-littles-law",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "check": "10 / 30 * 60",
+      "stem": "A car wash holds at most 12 cars in its bay. Peak arrivals are rising from 24 to 30 cars per hour. To keep average WIP at 10 cars without building a bigger bay, what must average cycle time become (in minutes)?",
+      "options": [
+        {
+          "text": "24 min",
+          "why": "Wrong: used the physical max of 12 cars instead of the target average WIP of 10."
+        },
+        {
+          "text": "25 min",
+          "why": "Wrong: calculated the old cycle time (10 / 24 * 60) before demand rises."
+        },
+        {
+          "text": "20 min",
+          "right": true,
+          "why": "Correct: CT = WIP / lambda = 10 / 30 h = 20 min (down from 25 min)."
+        },
+        {
+          "text": "30 min",
+          "why": "Wrong: confused the arrival rate of 30 cars/hour with minutes."
+        }
+      ],
+      "why": "Uses Little's Law to set a cycle-time target under capped capacity.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 32-33",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-014",
+      "topic": "bpm-queuing-analysis",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "check": "(1 - 2.718281828**(-0.5 * 2)) * 100",
+      "stem": "A vet clinic receives emergency calls as a Poisson process at a mean rate of 0.5 calls per minute. Given e^(-1) = 0.3679, what is the probability the next call arrives in less than 2 minutes? (1 decimal %.)",
+      "options": [
+        {
+          "text": "36.8%",
+          "why": "Wrong: returned e^(-1) (probability of waiting at least 2 min) instead of 1 - e^(-1)."
+        },
+        {
+          "text": "63.2%",
+          "right": true,
+          "why": "Correct: P(arrival < 2) = 1 - e^(-0.5*2) = 1 - 0.3679 = 63.2%."
+        },
+        {
+          "text": "50.0%",
+          "why": "Wrong: confused the rate lambda = 0.5 with a 50% probability."
+        },
+        {
+          "text": "86.5%",
+          "why": "Wrong: computed 1 - e^(-2) without multiplying t by lambda = 0.5."
+        }
+      ],
+      "why": "Applies the Poisson negative-exponential inter-arrival probability formula.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 42",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-015",
+      "topic": "bpm-queuing-analysis",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "check": "(6 / 10)**2 / (1 - 6 / 10)",
+      "stem": "A print shop has 1 color printer (M/M/1, FIFO). Jobs arrive at 6 per hour and the printer finishes 10 jobs per hour on average. What is the average number of jobs waiting in the queue (Lq)?",
+      "options": [
+        {
+          "text": "0.9 jobs",
+          "right": true,
+          "why": "Correct: rho = 6/10 = 0.6; Lq = 0.6^2 / (1 - 0.6) = 0.36 / 0.4 = 0.9."
+        },
+        {
+          "text": "1.5 jobs",
+          "why": "Wrong: computed L = rho / (1 - rho) = 1.5 (system total including the printing job)."
+        },
+        {
+          "text": "0.6 jobs",
+          "why": "Wrong: gave the occupation rate rho instead of queue length Lq."
+        },
+        {
+          "text": "0.36 jobs",
+          "why": "Wrong: squared rho without dividing by (1 - rho)."
+        }
+      ],
+      "why": "Distinguishes Lq from L and rho in an M/M/1 queue.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 49-50",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-016",
+      "topic": "bpm-queuing-analysis",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "check": "((9 / 12)**2 / (1 - 9 / 12)) * 12",
+      "stem": "A repair desk has 1 technician (M/M/1, FIFO). Laptops arrive every 12 minutes on average (exponential), and each repair takes 9 minutes on average (exponential). What is the average waiting time in queue (Wq) in minutes?",
+      "options": [
+        {
+          "text": "3 min",
+          "why": "Wrong: subtracted 12 - 9 as if arrivals and repairs were deterministic."
+        },
+        {
+          "text": "9 min",
+          "why": "Wrong: gave the mean repair time (1/mu) instead of waiting time."
+        },
+        {
+          "text": "36 min",
+          "why": "Wrong: gave W = 1/(mu - lambda) = 36 min (total time in system, not queue only)."
+        },
+        {
+          "text": "27 min",
+          "right": true,
+          "why": "Correct: rho = 9/12 = 0.75; Lq = 0.75^2 / 0.25 = 2.25; Wq = 2.25 * 12 = 27 min."
+        }
+      ],
+      "why": "Converts mean inter-arrival and service times into M/M/1 Wq.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 45, 50",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-017",
+      "topic": "bpm-queuing-analysis",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "check": "(1 / (10 - 9) - 1 / (10 - 8)) * 60",
+      "stem": "One helpdesk agent (M/M/1, FIFO) resolves 10 tickets/hour. Arrivals jump from 8 to 9 tickets/hour (utilization 80% to 90%). By how many minutes does average time in the system (W) increase?",
+      "options": [
+        {
+          "text": "3.75 min",
+          "why": "Wrong: assumed a linear 12.5% rise on 30 min instead of M/M/1 non-linearity."
+        },
+        {
+          "text": "6 min",
+          "why": "Wrong: reported the average service time (1/10 h = 6 min)."
+        },
+        {
+          "text": "30 min",
+          "right": true,
+          "why": "Correct: W jumps from 1/(10-8)=30 min to 1/(10-9)=60 min, an increase of 30 min."
+        },
+        {
+          "text": "60 min",
+          "why": "Wrong: gave the new total W instead of the increase."
+        }
+      ],
+      "why": "Demonstrates steep non-linear waiting growth above 80%-90% utilization.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 14, 41, 50",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-018",
+      "topic": "bpm-queuing-analysis",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": true,
+      "check": "((3 / 3)**2 * (3 / (2 * 3)) / (2 * (1 - 3 / (2 * 3))**2)) * (1 / (1 + 3 / 3 + ((3 / 3)**2 / 2) * (1 / (1 - 3 / (2 * 3))))) / 3 * 60",
+      "stem": "A flower shop has 2 florists (exact M/M/2, FIFO). Orders arrive at 3/hour; each florist finishes 3 orders/hour on average. Using exact M/M/c formulas (P0 then Lq then Wq), what is Wq in minutes? (1 decimal.)",
+      "options": [
+        {
+          "text": "10.0 min",
+          "why": "Wrong: approximated as an M/M/1 queue with combined rate 6/h (gives 10.0 min, overstating wait)."
+        },
+        {
+          "text": "6.7 min",
+          "right": true,
+          "why": "Correct: a=1, rho=0.5, P0=1/3, Lq=1/3, Wq=(1/3)/3 h = 6.7 min."
+        },
+        {
+          "text": "20.0 min",
+          "why": "Wrong: gave the single-order service time (1/3 h = 20 min)."
+        },
+        {
+          "text": "26.7 min",
+          "why": "Wrong: gave W = Wq + 1/mu (6.7 + 20 = 26.7 min) instead of queue wait Wq."
+        }
+      ],
+      "why": "Tests exact M/M/c math and catches the M/M/1 approximation error.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 51-52",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-019",
+      "topic": "bpm-simulation",
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "check": "5 * 60 / 150",
+      "stem": "A bakery simulates a 5-hour morning shift with a max arrival count of 150 customers (Poisson). What mean inter-arrival time (in minutes) should be entered into the simulator?",
+      "options": [
+        {
+          "text": "30 min",
+          "why": "Wrong: entered the hourly arrival rate lambda (30/h) as minutes between arrivals."
+        },
+        {
+          "text": "0.5 min",
+          "why": "Wrong: computed arrivals per minute (150 / 300) instead of 1 / lambda."
+        },
+        {
+          "text": "5 min",
+          "why": "Wrong: entered the total shift length in hours as minutes."
+        },
+        {
+          "text": "2 min",
+          "right": true,
+          "why": "Correct: lambda = 150/5 = 30/h, so mean inter-arrival time = 1/30 h = 2 min."
+        }
+      ],
+      "why": "Converts max arrival count and duration to mean inter-arrival time.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 45, 73, 83; Chapter 6 simulation, p. 5",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-020",
+      "topic": "bpm-simulation",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which probability distribution best fits a complex task requiring human judgment and analysis, such as assessing a tricky insurance claim?",
+      "options": [
+        {
+          "text": "Exponential distribution, because most cases finish near the mean while some take much longer.",
+          "right": true,
+          "why": "Correct: exponential suits complex tasks with analysis/decisions and occasional long tails."
+        },
+        {
+          "text": "Fixed distribution, because human decisions always take the exact same second.",
+          "why": "Wrong: Fixed fits automated software tasks with almost no variation."
+        },
+        {
+          "text": "Normal truncated distribution, because complex decisions are always symmetric.",
+          "why": "Wrong: Normal truncated fits simple repetitive tasks with symmetric spread."
+        },
+        {
+          "text": "Zero-duration distribution, because complex analysis counts as an event.",
+          "why": "Wrong: events have zero duration; analysis is a time-consuming activity."
+        }
+      ],
+      "why": "Tests selection of Fixed, Normal truncated, and Exponential distributions.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 65, 68; Chapter 6 simulation, p. 6",
+      "lesson": 6,
+      "mock": false
+    },
+    {
+      "id": "bpm-06-021",
+      "topic": "bpm-simulation",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In discrete-event process simulation, which BPMN element maps to a resource pool (with size, hourly cost, and calendar)?",
+      "options": [
+        {
+          "text": "BPMN pools only, never lanes.",
+          "why": "Wrong: slides explicitly emphasize resource pools map to BPMN lanes, NOT pools."
+        },
+        {
+          "text": "Data stores connected to the start event.",
+          "why": "Wrong: data stores hold persistent information, not working staff."
+        },
+        {
+          "text": "BPMN lanes (NOT BPMN pools).",
+          "right": true,
+          "why": "Correct: each role lane defines a resource pool with count, cost, and availability."
+        },
+        {
+          "text": "Message flows crossing between separate organizations.",
+          "why": "Wrong: message flows model communication, not staff resources."
+        }
+      ],
+      "why": "Prevents the common mistake of confusing simulation resource pools with BPMN pools.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 74-76",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-06-022",
+      "topic": "bpm-simulation",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A simulation analyst runs a single simulation once and reports the exact cycle time to management without checking AS-IS observations. Which two simulation limitations were ignored?",
+      "options": [
+        {
+          "text": "Fixed-only arrival limits and inability to compute average cost.",
+          "why": "Wrong: simulation handles random arrivals and calculates cost, time, and utilization."
+        },
+        {
+          "text": "Stochasticity across runs and data quality validation.",
+          "right": true,
+          "why": "Correct: random runs vary, so multiple runs plus AS-IS cross-checking are mandatory."
+        },
+        {
+          "text": "Banned shift calendars and blocked multi-scenario BPMN models.",
+          "why": "Wrong: simulation specifically supports calendars and what-if scenario comparison."
+        },
+        {
+          "text": "Doubled staff fatigue rules and mandatory Fixed task times.",
+          "why": "Wrong: simulators assume no fatigue, and task distributions should reflect real data."
+        }
+      ],
+      "why": "Tests the three simulation limitation pillars: stochasticity, data quality, and assumptions.",
+      "source": "own",
+      "sourceRef": "Chapter 6, p. 84-87",
+      "lesson": 6
+    },
+    {
+      "id": "bpm-07-001",
+      "topic": "bpm-redesign-foundations",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What are the four dimensions of the Devil's Quadrangle in process redesign?",
+      "options": [
+        {
+          "text": "Price, product, place, and promotion.",
+          "why": "Wrong: those are the marketing 4Ps, not BPM redesign dimensions."
+        },
+        {
+          "text": "Time, cost, quality, and flexibility.",
+          "right": true,
+          "why": "Correct: redesign trade-offs balance Time, Cost, Quality, and Flexibility."
+        },
+        {
+          "text": "Discovery, analysis, automation, and mining.",
+          "why": "Wrong: those are BPM lifecycle or analytics stages."
+        },
+        {
+          "text": "People, machines, materials, and milieu.",
+          "why": "Wrong: those come from the 6M fishbone diagram."
+        }
+      ],
+      "why": "Tests core knowledge of the Devil's Quadrangle.",
+      "source": "own",
+      "sourceRef": "Chapter 7, p. 10-12",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-07-002",
+      "topic": "bpm-redesign-foundations",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "How does an AS-IS model differ from a TO-BE model in process redesign?",
+      "options": [
+        {
+          "text": "AS-IS is a descriptive model of reality; TO-BE is a prescriptive model of the future process.",
+          "right": true,
+          "why": "Correct: AS-IS describes how work runs today; TO-BE prescribes how it should run."
+        },
+        {
+          "text": "AS-IS is drawn only in text; TO-BE is drawn only as a Petri net.",
+          "why": "Wrong: both are typically drawn in BPMN 2.0."
+        },
+        {
+          "text": "AS-IS lists desired KPI targets; TO-BE logs past staff complaints.",
+          "why": "Wrong: AS-IS captures current reality, and TO-BE designs future changes."
+        },
+        {
+          "text": "AS-IS is optional in redesign; TO-BE keeps existing roles fixed.",
+          "why": "Wrong: the Initiate stage explicitly builds an AS-IS understanding, and redesign can change roles."
+        }
+      ],
+      "why": "Distinguishes descriptive AS-IS models from prescriptive TO-BE models.",
+      "source": "own",
+      "sourceRef": "Chapter 7, p. 8; Chapter 7 practical, p. 2, 5",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-07-003",
+      "topic": "bpm-redesign-foundations",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "How does exploitative (transactional) redesign differ from explorative (transformational) redesign?",
+      "options": [
+        {
+          "text": "Exploitative replaces all IT and rules; explorative makes tiny fixes.",
+          "why": "Wrong: this reverses the two approaches."
+        },
+        {
+          "text": "Exploitative copies reference models; explorative skips IT systems.",
+          "why": "Wrong: reference models are listed as a third option (C), and BPR heavily uses IT."
+        },
+        {
+          "text": "Exploitative refines design; explorative questions assumptions.",
+          "right": true,
+          "why": "Correct: heuristic redesign is transactional/exploitative, whereas BPR is transformational/explorative."
+        },
+        {
+          "text": "Exploitative fits factories only; explorative fits public schools only.",
+          "why": "Wrong: both apply across industries, though services offer more degrees of freedom."
+        }
+      ],
+      "why": "Compares transactional heuristic redesign with transformational BPR.",
+      "source": "own",
+      "sourceRef": "Chapter 7, p. 9, 13",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-07-004",
+      "topic": "bpm-reengineering",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In Hammer's (1990) classic article, what does 'Don't automate, obliterate' advise managers to do?",
+      "options": [
+        {
+          "text": "Turn off all company computers and return to paper forms.",
+          "why": "Wrong: Hammer urges using modern IT to enable radical new workflows."
+        },
+        {
+          "text": "Speed up old legacy forms as is using faster modern databases.",
+          "why": "Wrong: Hammer calls that 'paving the cow paths'."
+        },
+        {
+          "text": "Cut staff by 5% every year without changing any step order.",
+          "why": "Wrong: small cautious cuts cannot deliver dramatic breakthroughs."
+        },
+        {
+          "text": "Drop outdated rules and redesign processes around modern IT.",
+          "right": true,
+          "why": "Correct: reengineering breaks away from obsolete assumptions to achieve quantum leaps."
+        }
+      ],
+      "why": "Tests the central message of Hammer (1990).",
+      "source": "own",
+      "sourceRef": "Hammer (1990), p. 2, 4",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-07-005",
+      "topic": "bpm-reengineering",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A home-repair company stops passing customer orders across five departments and appoints one case manager to handle each job from call to finish using a shared system. Which Hammer principle is this?",
+      "options": [
+        {
+          "text": "Organize around outcomes, not tasks.",
+          "right": true,
+          "why": "Correct: assigning one person end-to-end responsibility around the outcome removes handoffs."
+        },
+        {
+          "text": "Treat geographically dispersed resources as centralized.",
+          "why": "Wrong: that principle pools dispersed units via networks to gain scale."
+        },
+        {
+          "text": "Link parallel activities instead of integrating their results.",
+          "why": "Wrong: this scenario compresses a sequential chain, not parallel teams."
+        },
+        {
+          "text": "Capture information once and at the source.",
+          "why": "Wrong: shared data helps, but creating an end-to-end case manager is specifically 'organize around outcomes'."
+        }
+      ],
+      "why": "Applies Hammer's first reengineering principle to an original service case.",
+      "source": "own",
+      "sourceRef": "Hammer (1990), p. 5",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-07-006",
+      "topic": "bpm-reengineering",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Three regional clinics used to buy gloves independently, missing bulk discounts. Now each clinic places its own orders via one shared vendor database negotiated centrally. Which Hammer principle is this?",
+      "options": [
+        {
+          "text": "Have people who use the output stop ordering their own supplies.",
+          "why": "Wrong: the clinics still place their own orders."
+        },
+        {
+          "text": "Subsume information processing into customer billing.",
+          "why": "Wrong: purchasing coordination is not customer billing."
+        },
+        {
+          "text": "Treat dispersed resources as if they were centralized.",
+          "right": true,
+          "why": "Correct: shared databases deliver economies of scale while keeping local responsiveness."
+        },
+        {
+          "text": "Build separate paper approval desks inside every regional office.",
+          "why": "Wrong: adding approval desks creates bureaucracy, the opposite of reengineering."
+        }
+      ],
+      "why": "Applies Hammer's centralization-via-IT principle.",
+      "source": "own",
+      "sourceRef": "Hammer (1990), p. 7",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-07-007",
+      "topic": "bpm-reengineering",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "Two engineering teams design a bike frame and a battery pack in parallel, meeting only on launch day where parts fail to fit. Which Hammer principle prevents this costly rework?",
+      "options": [
+        {
+          "text": "Put all decision points inside the executive boardroom only.",
+          "why": "Wrong: Hammer pushes decisions down to where the work is done."
+        },
+        {
+          "text": "Link parallel activities continuously instead of integrating their results at the end.",
+          "right": true,
+          "why": "Correct: ongoing coordination via networks/shared data avoids late integration failures."
+        },
+        {
+          "text": "Force the battery team to wait completely until the frame is shipped.",
+          "why": "Wrong: removing parallelism slows cycle time unnecessarily."
+        },
+        {
+          "text": "Let the finance department enter both designs twice into separate ledgers.",
+          "why": "Wrong: duplicate entry violates capturing information once at the source."
+        }
+      ],
+      "why": "Tests Hammer's parallel-coordination principle.",
+      "source": "own",
+      "sourceRef": "Hammer (1990), p. 7",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-07-008",
+      "topic": "bpm-task-flow-heuristics",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In the 9 redesign heuristics, which set belongs strictly to the Task level?",
+      "options": [
+        {
+          "text": "Re-sequencing and parallelism enhancement.",
+          "why": "Wrong: those two are Flow-level heuristics."
+        },
+        {
+          "text": "Resource optimization, communication optimization, and automation.",
+          "why": "Wrong: those belong to the Process level."
+        },
+        {
+          "text": "Elimination, composition/decomposition, and triage.",
+          "right": true,
+          "why": "Correct: heuristics 1, 2, and 3 operate at the task level."
+        },
+        {
+          "text": "Process specialization, standardization, and batching.",
+          "why": "Wrong: those are Process-level heuristics."
+        }
+      ],
+      "why": "Checks classification of the 9 redesign heuristics across task, flow, and process levels.",
+      "source": "own",
+      "sourceRef": "Chapter 7, p. 16-17",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-07-009",
+      "topic": "bpm-task-flow-heuristics",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A gym skips manual manager approvals for small towel purchases under EUR 50 and uses monthly spot checks instead. According to the summary table, which Devil's Quadrangle trade-off does Task Elimination typically create?",
+      "options": [
+        {
+          "text": "Improves time, but can worsen quality (risk of missed errors).",
+          "right": true,
+          "why": "Correct: skipping checks speeds up the process, at the risk of lower quality unless balanced by statistical controls."
+        },
+        {
+          "text": "Worsens time, but always guarantees perfect zero-defect quality.",
+          "why": "Wrong: removing a task reduces time rather than lengthening it."
+        },
+        {
+          "text": "Improves flexibility, with guaranteed cost doubling.",
+          "why": "Wrong: the summary table shows no effect on flexibility and ambiguous cost impact."
+        },
+        {
+          "text": "No effect on time, while permanently removing all automation.",
+          "why": "Wrong: task elimination specifically aims to improve time."
+        }
+      ],
+      "why": "Checks the Devil's Quadrangle trade-off for Task Elimination (Heuristic 1).",
+      "source": "own",
+      "sourceRef": "Chapter 7, p. 18-19, 43",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-07-010",
+      "topic": "bpm-task-flow-heuristics",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A bike repair shop merges two separate checks ('Check warranty' and 'Check part stock') into one combined task handled by the same clerk. Which heuristic is this?",
+      "options": [
+        {
+          "text": "Parallelism enhancement (flow-level).",
+          "why": "Wrong: parallelism keeps two separate tasks running side by side."
+        },
+        {
+          "text": "Task composition (task-level).",
+          "right": true,
+          "why": "Correct: merging two tasks eliminates transportation and context switching."
+        },
+        {
+          "text": "Triage specialization (task-level).",
+          "why": "Wrong: triage specialization splits one general task into alternative variants."
+        },
+        {
+          "text": "Process standardization (process-level).",
+          "why": "Wrong: standardization merges two entire processes, not two adjacent tasks."
+        }
+      ],
+      "why": "Distinguishes Task Composition from parallelism and triage.",
+      "source": "own",
+      "sourceRef": "Chapter 7, p. 20-21",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-07-011",
+      "topic": "bpm-task-flow-heuristics",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A scholarship review runs a slow background check (rejects 2% of applicants) before a fast eligibility check (rejects 75%). Moving the fast high-rejection check first applies which heuristic, and what happens to time and cost?",
+      "options": [
+        {
+          "text": "Task decomposition; both time and cost worsen.",
+          "why": "Wrong: no task is split; order is changed to avoid wasted checks."
+        },
+        {
+          "text": "Parallelism enhancement; cost always rises while flexibility improves.",
+          "why": "Wrong: both checks do not run together; the cheap knock-out runs first."
+        },
+        {
+          "text": "Communication optimization; quality drops while time stays unchanged.",
+          "why": "Wrong: this changes task order inside the flow, not external messaging."
+        },
+        {
+          "text": "Re-sequencing (knock-out first); both time and cost improve.",
+          "right": true,
+          "why": "Correct: putting fast knock-out checks first is re-sequencing, which is marked 'Improves' for both Time and Cost (along with resource optimization)."
+        }
+      ],
+      "why": "Applies Re-sequencing (Heuristic 4) knock-out rule and its trade-offs.",
+      "source": "own",
+      "sourceRef": "Chapter 7, p. 27-28, 43",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-07-012",
+      "topic": "bpm-process-heuristics",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In Heuristic 7 (resource optimization), what is the difference between chaining and batching multiple instances of the same task?",
+      "options": [
+        {
+          "text": "Chaining handles instances sequentially to cut setups; batching groups them together.",
+          "right": true,
+          "why": "Correct: slides note chaining is sequential and batching is parallel grouping."
+        },
+        {
+          "text": "Chaining outsources work to external firms; batching fires unused staff.",
+          "why": "Wrong: both are internal scheduling ways to reduce setup time."
+        },
+        {
+          "text": "Chaining applies only to IT servers; batching applies only to paper mail.",
+          "why": "Wrong: both work for human and system resources."
+        },
+        {
+          "text": "Chaining adds extra approval layers; batching removes all quality rules.",
+          "why": "Wrong: neither adds approvals or removes quality rules."
+        }
+      ],
+      "why": "Checks Resource Optimization (Heuristic 7) setup-reduction tactics.",
+      "source": "own",
+      "sourceRef": "Chapter 7, p. 35-36",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-07-013",
+      "topic": "bpm-process-heuristics",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A passport office stops starting applications with missing photos and instead requires a complete form plus checklist upfront before work begins. Which concept inside Heuristic 8 (communication optimization) is this?",
+      "options": [
+        {
+          "text": "Back-loaded process using synchronous phone calls for every minor typo.",
+          "why": "Wrong: back-loaded gathers information downstream at the end."
+        },
+        {
+          "text": "Complete-kit concept in a front-loaded process.",
+          "right": true,
+          "why": "Correct: work should not start until all necessary pieces are available upfront."
+        },
+        {
+          "text": "Process specialization splitting summer and winter queues.",
+          "why": "Wrong: splitting by season is Heuristic 6, not complete-kit intake."
+        },
+        {
+          "text": "Task elimination removing the passport photo requirement entirely.",
+          "why": "Wrong: the photo is still required, just collected upfront."
+        }
+      ],
+      "why": "Applies the front-loaded complete-kit principle (Heuristic 8).",
+      "source": "own",
+      "sourceRef": "Chapter 7, p. 38-39",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-07-014",
+      "topic": "bpm-process-heuristics",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A redesign team puts four ideas on a PICK chart. Where does an idea go if it has HIGH payoff (big impact) but is HARD to implement (such as full end-to-end automation)?",
+      "options": [
+        {
+          "text": "Implement (easy to implement, big payoff).",
+          "why": "Wrong: Implement holds quick wins that are both easy and high payoff."
+        },
+        {
+          "text": "Possible (easy to implement, small payoff).",
+          "why": "Wrong: Possible covers low-effort minor improvements."
+        },
+        {
+          "text": "Challenge (hard to implement, big payoff).",
+          "right": true,
+          "why": "Correct: high-impact ideas that are difficult to execute sit in the Challenge quadrant."
+        },
+        {
+          "text": "Kill (hard to implement, small payoff).",
+          "why": "Wrong: Kill is reserved for hard ideas with little payoff."
+        }
+      ],
+      "why": "Tests reading of the four redesign PICK chart quadrants.",
+      "source": "own",
+      "sourceRef": "Chapter 7, p. 55",
+      "lesson": 7
+    },
+    {
+      "id": "bpm-08-001",
+      "topic": "bpm-pm-event-logs",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which three columns are the minimum required in an event log for process mining?",
+      "options": [
+        {
+          "text": "Employee name, department budget, and customer address.",
+          "why": "Wrong: those are optional attributes, not the minimum required columns."
+        },
+        {
+          "text": "Case ID, activity name, and timestamp.",
+          "right": true,
+          "why": "Correct: those three fields form the digital footprint needed for process mining."
+        },
+        {
+          "text": "Supplier code, invoice amount, and error label.",
+          "why": "Wrong: those are domain attributes, useless without case ID and timestamp."
+        },
+        {
+          "text": "Task duration, hourly wage, and BPMN gateway type.",
+          "why": "Wrong: event logs record events with case ID, activity, and timestamp."
+        }
+      ],
+      "why": "Tests the minimum required event log schema.",
+      "source": "own",
+      "sourceRef": "Chapter 8, p. 8, 12",
+      "lesson": 8
+    },
+    {
+      "id": "bpm-08-002",
+      "topic": "bpm-pm-event-logs",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "table": {
+        "caption": "Book-order event log summary (100 total cases)",
+        "columns": [
+          "Variant",
+          "Sequence of activities",
+          "Cases"
+        ],
+        "rows": [
+          [
+            "V1",
+            "Order -> Pay -> Pick -> Ship",
+            "68"
+          ],
+          [
+            "V2",
+            "Order -> Cancel",
+            "20"
+          ],
+          [
+            "V3",
+            "Order -> Pay -> Refund",
+            "12"
+          ]
+        ]
+      },
+      "stem": "In the event log summary below, what is Variant V1 called in process mining?",
+      "options": [
+        {
+          "text": "The footprint matrix.",
+          "why": "Wrong: a footprint matrix stores pairwise ordering relations for the alpha-algorithm."
+        },
+        {
+          "text": "The marking state.",
+          "why": "Wrong: a marking describes token positions inside a Petri net."
+        },
+        {
+          "text": "The happy path.",
+          "right": true,
+          "why": "Correct: the happy path is the most common variant (highest case count)."
+        },
+        {
+          "text": "The conformance error.",
+          "why": "Wrong: V1 is the most frequent flow, not necessarily a deviation."
+        }
+      ],
+      "why": "Tests the definitions of trace, variant, and happy path.",
+      "source": "own",
+      "sourceRef": "Chapter 8, p. 11, 33",
+      "lesson": 8
+    },
+    {
+      "id": "bpm-08-003",
+      "topic": "bpm-pm-event-logs",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A bike shop mixes repair orders and payroll events inside one log without timestamps. Which core event log assumptions are broken?",
+      "options": [
+        {
+          "text": "Logs should cover one company and use hourly time units only.",
+          "why": "Wrong: timestamps can use any exact date/time precision."
+        },
+        {
+          "text": "One log covers one process, with ordered case events.",
+          "right": true,
+          "why": "Correct: slides list single process, single case per event, activity link, and ordering as core assumptions."
+        },
+        {
+          "text": "Logs should omit optional attributes like resource or cost.",
+          "why": "Wrong: optional process attributes are explicitly allowed and useful."
+        },
+        {
+          "text": "Every single case needs at least 30 distinct activities.",
+          "why": "Wrong: there is no minimum of 30 activities per case."
+        }
+      ],
+      "why": "Checks the four assumptions required for valid event logs.",
+      "source": "own",
+      "sourceRef": "Chapter 8, p. 16",
+      "lesson": 8
+    },
+    {
+      "id": "bpm-08-004",
+      "topic": "bpm-pm-techniques",
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which type of process mining takes an event log and creates a process model WITHOUT using any prior model?",
+      "options": [
+        {
+          "text": "Conformance checking.",
+          "why": "Wrong: conformance compares an existing model with an event log."
+        },
+        {
+          "text": "Model enhancement (repair).",
+          "why": "Wrong: enhancement modifies or extends an existing a-priori model."
+        },
+        {
+          "text": "Simulation validation.",
+          "why": "Wrong: simulation tests future scenarios on an existing model."
+        },
+        {
+          "text": "Process discovery.",
+          "right": true,
+          "why": "Correct: discovery turns an event log directly into a model with no prior model."
+        }
+      ],
+      "why": "Distinguishes discovery, conformance, and enhancement.",
+      "source": "own",
+      "sourceRef": "Chapter 8, p. 19-22",
+      "lesson": 8
+    },
+    {
+      "id": "bpm-08-005",
+      "topic": "bpm-pm-techniques",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "An auditor compares a bank's official loan-approval model with last year's event log to spot staff who skipped mandatory credit checks. Which process mining technique is this?",
+      "options": [
+        {
+          "text": "Discovery, to invent a brand-new loan product from scratch.",
+          "why": "Wrong: discovery starts without an existing reference model."
+        },
+        {
+          "text": "Conformance checking, to detect, locate, and measure deviations from the model.",
+          "right": true,
+          "why": "Correct: conformance compares model vs log to find skipped steps or potential fraud."
+        },
+        {
+          "text": "Alpha-algorithm visualization, to erase rare variants from the log.",
+          "why": "Wrong: deleting rare variants would hide the very fraud deviations sought."
+        },
+        {
+          "text": "Enhancement extension, to hide bottlenecks from management.",
+          "why": "Wrong: extension adds perspectives (e.g., time/cost), not fraud detection by itself."
+        }
+      ],
+      "why": "Applies conformance checking to compliance and fraud detection.",
+      "source": "own",
+      "sourceRef": "Chapter 8, p. 20, 22",
+      "lesson": 8
+    },
+    {
+      "id": "bpm-08-006",
+      "topic": "bpm-pm-techniques",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A model shows 'Check stock' strictly before 'Send quote', yet the event log proves both orders happen freely. Updating the model to reflect reality is which subtype of enhancement?",
+      "options": [
+        {
+          "text": "Extension, because it adds a brand-new cost dimension.",
+          "why": "Wrong: extension adds a new perspective rather than fixing an inaccurate control-flow rule."
+        },
+        {
+          "text": "Conformance, because it keeps the old model unchanged.",
+          "why": "Wrong: conformance only diagnoses deviations; it does not modify the model."
+        },
+        {
+          "text": "Discovery, because it deletes the old model beforehand.",
+          "why": "Wrong: enhancement explicitly improves an existing a-priori model."
+        },
+        {
+          "text": "Repair, because it updates the model to fit reality.",
+          "right": true,
+          "why": "Correct: slides define repair as correcting a model (e.g., sequential to parallel) to fit reality."
+        }
+      ],
+      "why": "Distinguishes enhancement repair from enhancement extension.",
+      "source": "own",
+      "sourceRef": "Chapter 8, p. 21",
+      "lesson": 8
+    },
+    {
+      "id": "bpm-08-007",
+      "topic": "bpm-pm-algorithms-value",
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In process mining using the alpha-algorithm, what does the algorithm build first from the event log to capture causal patterns before drawing a Petri net?",
+      "options": [
+        {
+          "text": "A PICK chart ranking high-impact software upgrades.",
+          "why": "Wrong: PICK charts prioritize redesign ideas, not event log ordering."
+        },
+        {
+          "text": "A fishbone diagram grouped into the 6M categories.",
+          "why": "Wrong: 6M diagrams belong to qualitative root-cause analysis."
+        },
+        {
+          "text": "A footprint matrix recording log-based ordering relations between activities.",
+          "right": true,
+          "why": "Correct: the alpha-algorithm builds a footprint matrix before outputting a marked Petri net."
+        },
+        {
+          "text": "A Value-Added table tagging traces as VA, BVA, or NVA.",
+          "why": "Wrong: VA/BVA/NVA classification is qualitative analysis, not the alpha-algorithm."
+        }
+      ],
+      "why": "Checks how the alpha-algorithm turns event logs into Petri nets.",
+      "source": "own",
+      "sourceRef": "Chapter 8, p. 23-28",
+      "lesson": 8
+    },
+    {
+      "id": "bpm-08-008",
+      "topic": "bpm-pm-algorithms-value",
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A CFO fears buying process mining software means replacing the company's ERP and CRM systems. Why is that fear mistaken according to Chapter 8?",
+      "options": [
+        {
+          "text": "It runs atop existing IT systems without replacing them.",
+          "right": true,
+          "why": "Correct: slides emphasize process mining reads logs from existing ERP/CRM systems without replacing them."
+        },
+        {
+          "text": "It runs on paper surveys without connecting to any IT data.",
+          "why": "Wrong: it depends on digital event logs extracted from IT systems."
+        },
+        {
+          "text": "It replaces HR spreadsheets and ignores ERP order tables.",
+          "why": "Wrong: ERP, CRM, and BPM logs are its primary data sources."
+        },
+        {
+          "text": "It rewrites every process as a Petri net inside SAP itself.",
+          "why": "Wrong: Petri nets are a modeling/discovery output, not a replacement ERP engine."
+        }
+      ],
+      "why": "Tests the practical adoption advantage of process mining over rip-and-replace projects.",
+      "source": "own",
+      "sourceRef": "Chapter 8, p. 9, 39",
+      "lesson": 8
+    }
+  ],
+  "exams": []
+}

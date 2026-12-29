@@ -22,9 +22,11 @@ import {
   type ExamBank,
   type Paper,
 } from '../core/examBank'
+import { withBpmExams } from '../core/bpmExam'
 import { reviewLinks, reviewTopics, type ReviewTopic } from '../core/mockReview'
 import { attemptKey, bestsKey, clock, parseAttempt, parseBests, remainingMs, unansweredNumbers, withBest, type Attempt, type Best } from '../core/mockAttempt'
 import { mockHash, type MockRoute } from '../core/mockLink'
+import { courseHash } from '../core/courseLink'
 import { CLASS_REVIEW, classSectionOf, isClassExam, partTitleOf, sectionOfExam, sectionPageHash, sectionReviewLinks, withSectionTests } from '../core/sectionTest'
 import { classHash } from '../core/classLesson'
 import { classOrigin } from './classOrigin'
@@ -47,6 +49,7 @@ const session = safeStore(() => sessionStorage)
 const COURSES: { id: string; name: string }[] = [
   { id: 'dbms', name: 'DBMS' },
   { id: 'dm', name: 'Data Mining' },
+  { id: 'bpm', name: 'BPM' },
 ]
 const PART_NAMES: Record<string, string> = {
   full: 'Full exams',
@@ -186,6 +189,7 @@ export default function MockExam({ route, embed }: { route: MockRoute; embed?: M
     // Lab's own bank of the course: its files merged, loaded only when this page is open ("coming soon" when there is none)
     pub = await (await import('../data/examBanks')).loadPublicBank(course)
     if (pub && course === 'dbms') pub = withExamFormat(withSectionTests(pub)) // the end-of-section tests are exams of the bank (src/core/sectionTest.ts); the exam format's topics and timer (src/core/dbmsExamFormat.ts)
+    if (pub && course === 'bpm') pub = withBpmExams(pub) // its exam format is one constant (src/core/bpmExam.ts)
     let priv: PrivateBank[] = []
     let privNote: string | null = null
     try {
@@ -503,6 +507,7 @@ function ListView(p: {
       {!banks.length && (
         <div className="mk-card" data-testid="mock-soon">
           <h2>Coming soon</h2>
+          {p.course === 'bpm' && <p><a className="mk-link" href={courseHash({ course: 'bpm', theory: '1' })} data-testid="mock-theory">Theory in short</a> is ready to read.</p>}
           <p>There is no question bank for this course yet. If you have a file of this format, open it below: it stays private, in this browser.</p>
         </div>
       )}
@@ -842,6 +847,7 @@ function ResultView(p: {
                 </p>
               )}
               {p.course === 'dm' && <p><a href={reviewLinks('dm', q.topic)[0]?.href} data-testid="mock-study">Study this topic</a></p>}
+              {p.course === 'bpm' && r.state !== 'right' && reviewLinks('bpm', q.topic, topicOf.get(q.topic)?.part).map((l) => <p key={l.href}><a href={l.href} data-testid="mock-study">{l.label}</a></p>)}
               {q.tryIn && <p><a href={q.tryIn} target="_blank" rel="noreferrer">Try it in the app</a></p>}
             </li>
           )
@@ -862,7 +868,7 @@ function Review({ course, topics, topicOf, sectionId = null, stepTitle, refsOf }
   return (
     <ul className="mk-review-list" data-testid="mock-review">
       {topics.map((t) => {
-        const links = sectionId ? sectionReviewLinks(sectionId, t.topic, partTitleOf, stepTitle ?? (() => undefined)) : reviewLinks(course, t.topic)
+        const links = sectionId ? sectionReviewLinks(sectionId, t.topic, partTitleOf, stepTitle ?? (() => undefined)) : reviewLinks(course, t.topic, topicOf.get(t.topic)?.part)
         return (
           <li key={t.topic} className="mk-card" data-topic={t.topic}>
             <div className="mk-rv-head">

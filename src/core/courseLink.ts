@@ -1,5 +1,6 @@
 // The address of a course study page: `#course=dm`, and on a topic `&topic=<topic id>` (`#course=dm&topic=kmeans-01`), and `&q=<n>` for the n-th question of that topic.
-// The topic id is a bank topic id of that course (src/data/examBanks/<course>.bank.json). Only `dm` has a page so far.
+// The topic id is a bank topic id of that course (src/data/examBanks/<course>.bank.json). `dm` has the full study page;
+// `bpm` has "Theory in short" only (`#course=bpm&theory=<chapter>&tab=<tab>`, `#course=bpm` = its start).
 export interface CourseRoute {
   course: string
   /** null: the list of parts */
@@ -43,6 +44,8 @@ export interface CourseRoute {
 }
 
 export const COURSE_PAGES = ['dm']
+/** Courses whose only page is "Theory in short" (BPM, src/ui/BpmTheory.tsx). */
+export const THEORY_COURSES = ['bpm']
 
 export function courseFromHash(hash: string): CourseRoute | null {
   const p = new URLSearchParams(hash.replace(/^#/, ''))
@@ -54,6 +57,12 @@ export function courseFromHash(hash: string): CourseRoute | null {
     return { course, topic: null, q: null, gen: null, seed: null, projectHome: true, ...(/^[a-z]{1,20}$/.test(st) ? { project: st, t: at } : st ? { project: 'unknown', t: null } : {}) }
   }
   const course = p.get('course')?.toLowerCase() ?? ''
+  if (THEORY_COURSES.includes(course)) {
+    // every address of the course is its theory; a value that cannot be an id stays an address: the section says so
+    const word = (v: string) => (/^[a-z0-9-]{1,20}$/.test(v) ? v : 'unknown')
+    const tab = p.get('tab')
+    return { course, topic: null, q: null, gen: null, seed: null, theory: word(p.get('theory') ?? '1'), ...(tab ? { tab: word(tab) } : {}) }
+  }
   if (!COURSE_PAGES.includes(course)) return null
   const topic = p.get('topic') ?? ''
   const q = /^[1-9][0-9]{0,2}$/.test(p.get('q') ?? '') ? Number(p.get('q')) : null

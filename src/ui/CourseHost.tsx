@@ -8,6 +8,7 @@ import './dmCourse.css'
 
 const DmCourse = lazy(() => import('./DmCourse'))
 const DmClass = lazy(() => import('./DmClass'))
+const BpmTheory = lazy(() => import('./BpmTheory'))
 
 export function CourseHost() {
   const [hash, setHash] = useState(location.hash)
@@ -18,10 +19,10 @@ export function CourseHost() {
   }, [])
   const route = courseFromHash(hash)
   if (!route) return null
-  const classRoute = dmClassFromHash(hash)
+  const classRoute = route.course === 'dm' ? dmClassFromHash(hash) : null
   return (
     <Suspense fallback={<div className="mk-root" data-testid="course-loading"><p className="mk-wrap">Loading the course…</p></div>}>
-      {classRoute ? <DmClass route={classRoute} /> : <DmCourse route={route} />}
+      {route.course === 'bpm' ? <BpmTheory route={route} /> : classRoute ? <DmClass route={classRoute} /> : <DmCourse route={route} />}
     </Suspense>
   )
 }

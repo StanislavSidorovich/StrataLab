@@ -2,6 +2,7 @@
 // exam of the page (a list of question ids), so the attempt, the best score, "Retry wrong only" and "What to review" are the
 // same as for the exams of the bank. Its exam id carries the preset and the chosen units (`preset-quick~prep.som`), and the
 // seed picks the questions, so a link gives the same paper. Pure.
+import { BPM_CHAPTER_NAMES } from './bpmExam'
 import { parseOpenCount } from './dbmsExamFormat'
 import { inMock, hashString, mulberry32, type BankExam, type BankQuestion, type ExamBank } from './examBank'
 
@@ -59,7 +60,7 @@ export interface Unit {
 // what a preset paper may hold: a pick-one question the exam could ask
 const isPick = (q: BankQuestion) => q.kind === 'mcq' && !!q.options?.length && inMock(q)
 
-/** What a question's topic filter is: the lesson (DBMS) or the chapter (Data Mining). */
+/** What a question's topic filter is: the lesson (DBMS) or the chapter (Data Mining, BPM). */
 function unitOfTopic(course: string, t: ExamBank['topics'][number] | undefined, q?: BankQuestion): string {
   if (course === 'dbms') return String(q?.lesson ?? t?.lesson ?? '')
   return t?.part ?? ''
@@ -73,7 +74,7 @@ export function presetUnits(bank: ExamBank): Unit[] {
   const unit = (id: string) => {
     let u = units.get(id)
     if (!u) {
-      const label = course === 'dbms' ? `Lecture ${id}${DBMS_LESSON_NAMES[id] ? `: ${DBMS_LESSON_NAMES[id]}` : ''}` : (DM_PART_NAMES[id] ?? id)
+      const label = course === 'dbms' ? `Lecture ${id}${DBMS_LESSON_NAMES[id] ? `: ${DBMS_LESSON_NAMES[id]}` : ''}` : (course === 'bpm' ? (BPM_CHAPTER_NAMES[id] ?? id) : (DM_PART_NAMES[id] ?? id))
       units.set(id, (u = { id, label, count: 0, easy: 0 }))
     }
     return u

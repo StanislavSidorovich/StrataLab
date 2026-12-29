@@ -1,0 +1,58 @@
+/* Looks of the BPM "Theory in short" (src/ui/BpmTheory.tsx) on top of the shared ones (dmShort.css, dmShortFigure.css).
+   The figures (scripts/bpm-short-figures.py) have classes of their own, scoped to .bpm-fig so that the printed sheet has them too. */
+.bpm-fig { --va: #cdeed6; --bva: #fbeab0; --nva: #f9d3cc; --core: #d5e8fb; --bar: #5a9df0; --curve: #c2410c; }
+.dark .bpm-fig { --va: #1f4a2e; --bva: #4d4014; --nva: #5a2a22; --core: #1e3a5c; --bar: #3f7fd0; --curve: #fb923c; }
+.th-print .bpm-fig { --va: #cdeed6; --bva: #fbeab0; --nva: #f9d3cc; --core: #d5e8fb; --bar: #5a9df0; --curve: #c2410c; }
+.bpm-fig svg text { fill: var(--text); font-size: 15px; }
+.bpm-fig svg text.t { font-size: 13px; }
+.bpm-fig svg text.s { fill: var(--muted); font-size: 12.5px; }
+.bpm-fig svg text.b { font-weight: 700; }
+.bpm-fig svg text.halo { paint-order: stroke; stroke: var(--panel); stroke-width: 5px; }
+.bpm-fig .node { fill: var(--panel); stroke: var(--text); stroke-width: 1.5; }
+.bpm-fig .core { fill: var(--core); stroke: var(--text); stroke-width: 1.2; }
+.bpm-fig .va { fill: var(--va); stroke: var(--text); stroke-width: 1.2; }
+.bpm-fig .bva { fill: var(--bva); stroke: var(--text); stroke-width: 1.2; }
+.bpm-fig .nva { fill: var(--nva); stroke: var(--text); stroke-width: 1.2; }
+.bpm-fig .bar { fill: var(--bar); }
+.bpm-fig .cell { fill: var(--core); stroke: var(--text); stroke-width: 1; }
+.bpm-fig .flow { fill: none; stroke: var(--text); stroke-width: 1.6; }
+.bpm-fig .head, .bpm-fig .solid { fill: var(--text); stroke: var(--text); stroke-width: 1; }
+.bpm-fig .msg { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.bpm-fig .assoc { fill: none; stroke: var(--text); stroke-width: 2; stroke-dasharray: 2 4; }
+.bpm-fig .open { fill: var(--panel); stroke: var(--text); stroke-width: 1.4; }
+.bpm-fig .edge { fill: none; stroke: var(--text); stroke-width: 1.4; }
+.bpm-fig .cut { fill: none; stroke: var(--panel); stroke-width: 1.4; stroke-dasharray: none; }
+.bpm-fig .ev { fill: var(--panel); stroke: var(--text); stroke-width: 1.5; }
+.bpm-fig .evend { fill: var(--panel); stroke: var(--text); stroke-width: 4; }
+.bpm-fig .evdash { fill: var(--panel); stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.bpm-fig .ring { fill: none; stroke: var(--text); stroke-width: 1.3; }
+.bpm-fig .bold { fill: none; stroke: var(--text); stroke-width: 3; }
+.bpm-fig .boldc { fill: none; stroke: var(--text); stroke-width: 2.6; }
+.bpm-fig .pool { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.bpm-fig .dashbox { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-dasharray: 6 4; }
+.bpm-fig .sep { stroke: var(--line); stroke-width: 1; stroke-dasharray: none; }
+.bpm-fig .axis { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.bpm-fig .curve { fill: none; stroke: var(--curve); stroke-width: 2.5; }
+
+/* the small block fragments are 200 units wide: at most 300px, so their text is the size of the rest */
+.th-fig.bpm-fig[data-figure^='gw-'], .th-fig.bpm-fig[data-figure^='trap-'], .th-fig.bpm-fig[data-figure^='block-'] { max-width: 280px; margin: 0; }
+.bpm-theory .th-text .th-scroll { overflow-x: auto; max-width: 100%; }
+.bpm-theory .th-text ol.th-steps, .th-print .th-text ol.th-steps { list-style: decimal; padding-left: 22px; margin: 0 0 8px; max-width: 80ch; }
+.bpm-theory .th-text ol.th-steps li { margin-bottom: 4px; }
+.bpm-theory .th-data td + td, .th-print .bpm-fig ~ .th-data td + td { text-align: left; }
+.th-text .th-formula { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 14.5px; background: var(--panel-2); border-radius: 6px; padding: 5px 10px; overflow-wrap: anywhere; }
+@media screen and (min-width: 641px) {
+  .bpm-theory .th-fig { max-width: 420px; }
+  .bpm-theory .th-idea { flex-wrap: nowrap; gap: 4px 20px; }
+  .bpm-theory .th-idea > div { flex: 1 1 0; }
+  .bpm-theory .th-idea > .th-fig { flex: 0 1 330px; max-width: 330px; }
+  .bpm-theory .th-split > * { flex: 1 1 18rem; }
+  .bpm-theory .th-split > figure { flex: 0 1 420px; }
+  .bpm-theory .th-grid .th-fig { max-width: 420px; }
+  .bpm-theory .th-grid .th-fig[data-figure^='block-'] { max-width: 320px; }
+  .bpm-theory .th-remind { flex-basis: 300px; }
+  .bpm-theory .th-try { flex-basis: 22rem; }
+}
+@media print {
+  .th-print .bpm-fig { max-width: 340px; break-inside: avoid; }
+}

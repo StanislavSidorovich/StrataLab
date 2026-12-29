@@ -14,6 +14,8 @@ export interface ShortChapter {
   /** the course's chapter (bank part) id */
   id: string
   title: string
+  /** the chapter's number in the list when it is not its place (BPM: "3a", "3b") */
+  num?: string
   minutes: number
   ideas: string
   topics: ShortTopic[]
