@@ -1,0 +1,4 @@
+/* the way into "Theory in short" at the top of the exam page's All topics */
+.ps-theory { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 2px solid var(--accent); border-radius: 10px; background: var(--accent-soft); color: var(--text); text-decoration: none; max-width: 46rem; }
+.ps-theory > svg { color: var(--accent); }
+.ps-theory:hover { filter: brightness(0.97); }

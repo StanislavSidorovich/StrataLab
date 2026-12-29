@@ -4,6 +4,7 @@
 .th-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
 .th-head .mk-h1 { margin: 0; }
 .dc-root .th-printbtn { margin-left: auto; align-self: center; min-height: 0; padding: 3px 10px; font-size: 13px; }
+.th-intro { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 .th-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; margin: 6px 0; }
 .th-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .dc-root .th-tabs button { font: inherit; font-size: 14px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; }
@@ -51,6 +52,7 @@
 .th-mix tbody th { width: 22%; }
 .th-tryrow { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; }
 .th-try { flex: 1 1 24rem; min-width: 0; max-width: 80ch; }
+.th-try-next { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
 .th-remind { flex: 0 1 420px; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
 .th-remind h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
 .th-remind .th-fig { --panel: var(--panel-2); }

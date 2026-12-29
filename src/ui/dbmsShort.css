@@ -1,0 +1,29 @@
+/* Looks of the DBMS "Theory in short" (src/ui/DbmsTheory.tsx) on top of the shared ones (dmShort.css, dmShortFigure.css). */
+.dbms-theory .th-fig .ring { fill: var(--panel); stroke: var(--text); stroke-width: 1.5; }
+.dbms-theory .th-fig .th-head-cell, .th-print .th-fig .th-head-cell { fill: var(--panel-2); stroke: none; }
+.th-fig .grid-line { stroke: var(--muted); stroke-width: 1; }
+.th-fig .mark-a { fill: var(--a); fill-opacity: 0.18; stroke: var(--a); stroke-width: 1.5; }
+.th-fig .mark-b { fill: var(--b); fill-opacity: 0.18; stroke: var(--b); stroke-width: 1.5; stroke-dasharray: 6 3; }
+.th-fig .mark-gone { fill: var(--muted); fill-opacity: 0.25; stroke: none; }
+.th-print .th-fig .ring { fill: #fff; stroke: #111; stroke-width: 1.5; }
+
+/* code: long lines scroll inside their box, never the page */
+.th-text pre.th-code { margin: 0 0 8px; padding: 8px 10px; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); font: 13.5px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; max-width: 100%; }
+.th-text code { font: 0.92em ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+.th-text pre.th-code code { font: inherit; overflow-wrap: normal; white-space: pre; }
+.th-text .th-scroll { overflow-x: auto; max-width: 100%; }
+.th-text .th-data td + td { text-align: left; }
+.th-text ol.th-steps { list-style: decimal; padding-left: 22px; margin: 0 0 8px; max-width: 80ch; }
+.th-text ol.th-steps li { margin-bottom: 4px; }
+.th-remind pre.th-code { font-size: 12.5px; background: var(--panel); }
+.th-figs { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; }
+.th-figs > .th-fig { flex: 1 1 360px; max-width: 460px; margin: 0; }
+@media screen and (max-width: 640px) {
+  .th-figs > .th-fig { flex-basis: 100%; }
+  .th-text pre.th-code { font-size: 12px; }
+}
+@media print {
+  .th-print pre.th-code { white-space: pre-wrap; overflow: visible; font-size: 9.5pt; }
+  .th-print pre.th-code code { white-space: pre-wrap; }
+  .th-print .th-figs > .th-fig { flex: 0 1 320px; }
+}
