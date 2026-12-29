@@ -18,6 +18,23 @@
 .th-remind pre.th-code { font-size: 12.5px; background: var(--panel); }
 .th-figs { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; }
 .th-figs > .th-fig { flex: 1 1 360px; max-width: 460px; margin: 0; }
+/* a long SQL line wraps, so nothing hides behind a scroll bar */
+.dbms-theory .th-text pre.th-code code { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The app enlarges itself on a wide screen, so the column is about 760px: drawings stand at their own size beside their words */
+@media screen and (min-width: 641px) {
+  .dbms-theory .th-fig { max-width: 400px; }
+  .dbms-theory .th-idea { gap: 4px 20px; flex-wrap: nowrap; }
+  .dbms-theory .th-idea > div { flex: 1 1 0; }
+  .dbms-theory .th-idea > .th-fig { flex: 0 1 330px; max-width: 330px; }
+  .dbms-theory .th-split { gap: 12px 20px; }
+  .dbms-theory .th-split > * { flex: 1 1 18rem; }
+  .dbms-theory .th-split > figure { flex: 0 1 380px; }
+  .dbms-theory .th-figs { gap: 12px 20px; }
+  .dbms-theory .th-figs > .th-fig { flex: 0 1 350px; max-width: 350px; }
+  .dbms-theory .th-fig[data-figure='select-joins'], .dbms-theory .th-fig[data-figure='change-actions'] { max-width: 380px; }
+  .dbms-theory .th-remind { flex-basis: 300px; }
+  .dbms-theory .th-try { flex-basis: 22rem; }
+}
 @media screen and (max-width: 640px) {
   .th-figs > .th-fig { flex-basis: 100%; }
   .th-text pre.th-code { font-size: 12px; }

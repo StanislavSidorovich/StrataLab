@@ -504,15 +504,18 @@ END;`),
         split(
           code(`
 CREATE OR ALTER PROCEDURE dbo.usp_count_long
-    @member_id INT, @min INT = 40, @cnt INT OUTPUT
+    @member_id INT, @min INT = 40,
+    @cnt INT OUTPUT
 AS
     SELECT @cnt = COUNT(*) FROM Visits
-    WHERE member_id = @member_id AND minutes >= @min;
+    WHERE member_id = @member_id
+      AND minutes >= @min;
 GO
 DECLARE @n INT;
-EXEC dbo.usp_count_long 1, DEFAULT, @n OUTPUT;`),
+EXEC dbo.usp_count_long 1,
+     DEFAULT, @n OUTPUT;`),
           steps([
-            'The first two lines: two inputs (<code>@min</code> has a default) and one output.',
+            'Before <code>AS</code>: two inputs (<code>@min</code> has a default) and one output.',
             'After <code>AS</code>: the body puts the count into <code>@cnt</code>.',
             '<code>GO</code> ends the batch (a block sent at once).',
             '<code>EXEC</code>: <code>DEFAULT</code> takes 40; <code>OUTPUT</code> copies the result into <code>@n</code>.',

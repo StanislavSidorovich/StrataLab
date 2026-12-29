@@ -121,25 +121,25 @@ fig('er-dependent', 130, 'InvoiceLine depends on Invoice: a triangle points to t
   text(140, 80, '1,1', 'ta') + text(214, 80, '0,n', 'tb', 'end') +
   text(8, 108, 'Triangle: the line is identified through its invoice.', 's') +
   text(8, 126, 'Line 1 of invoice 7 and line 1 of invoice 8 differ.', 's'))
-fig('er-assoc', 176, 'A many-to-many relationship with its own attribute becomes a third entity, Booking, that depends on both Member and GroupClass',
-  entity(8, 40, 108, 'Member', [['member_no', '<pi>']]) +
-  entity(284, 40, 108, 'GroupClass', [['class_code', '<pi>']]) +
-  entity(148, 40, 104, 'Booking', ['booked_on']) +
-  line(116, 66, 148, 66) + line(252, 66, 284, 66) +
-  end(116, 66, 1, 0, 1, 1) + end(284, 66, -1, 0, 1, 1) +
-  text(8, 114, '1,1', 'ta') + text(392, 114, '1,1', 'ta', 'end') +
-  text(146, 114, '0,n', 'tb') + text(254, 114, '0,n', 'tb', 'end') +
-  mid(200, 20, 'The booking date belongs to the pair', 's') +
-  mid(200, 144, 'Booking has no identifier of its own:', 's') +
-  mid(200, 162, 'a member books one class at most once.', 's'))
-fig('er-inherit', 190, 'RegularMember and StudentMember inherit from Member; the cross in the half circle means nobody is both',
+fig('er-assoc', 216, 'A many-to-many relationship with its own attribute becomes a third entity, Booking, that depends on both Member and GroupClass',
+  entity(4, 34, 122, 'Member', [['member_no', '<pi>']]) +
+  entity(274, 34, 122, 'GroupClass', [['class_code', '<pi>']]) +
+  entity(153, 106, 94, 'Booking', ['booked_on']) +
+  path('M65 86V132H153') + path('M335 86V132H247') +
+  end(65, 86, 0, 1, 1, 1) + end(153, 132, -1, 0, 0, 'n', true) +
+  end(335, 86, 0, 1, 1, 1) + end(247, 132, 1, 0, 0, 'n', true) +
+  text(78, 106, '1,1', 'ta') + text(116, 154, '0,n', 'tb') + text(322, 106, '1,1', 'ta', 'end') + text(284, 154, '0,n', 'tb', 'end') +
+  mid(200, 18, 'The booking date belongs to the pair', 's') +
+  mid(200, 188, 'Booking has no identifier of its own:', 's') +
+  mid(200, 208, 'a member books one class at most once.', 's'))
+fig('er-inherit', 204, 'RegularMember and StudentMember inherit from Member; the cross in the half circle means nobody is both',
   entity(130, 4, 140, 'Member', [['member_no', '<pi>'], 'name']) +
   line(200, 76, 200, 88) + halfCircle(200, 106, true) +
   line(182, 106, 90, 106) + line(90, 106, 90, 126) + line(218, 106, 310, 106) + line(310, 106, 310, 126) +
   path('M200 76l-6 10h12z', 'head') +
   entity(20, 126, 140, 'RegularMember', ['monthly_fee']) +
   entity(240, 126, 140, 'StudentMember', ['school_name']) +
-  mid(200, 186, 'cross = never both', 's'))
+  mid(200, 200, 'cross = never both', 's'))
 
 // ---- 2. physical model
 fig('pdm-rel', 182, 'The same relationship as tables: GroupClasses has the column staff_id, a foreign key to Trainers',
@@ -160,12 +160,12 @@ fig('pdm-dependent', 122, 'A dependent entity gets a composite primary key: the 
   entity(212, 18, 184, 'OrderLines', [['order_id', 'PK, FK'], ['line_no', 'PK']]) +
   arrow(212, 58, 132, 58) +
   mid(200, 112, 'two columns make one primary key (composite)', 's'))
-fig('pdm-inherit', 190, 'Inheritance as tables: each child table uses the parent key as its own primary key and as a foreign key',
+fig('pdm-inherit', 214, 'Inheritance as tables: each child table uses the parent key as its own primary key and as a foreign key',
   entity(120, 4, 160, 'Member', [['member_no', 'PK'], 'name']) +
   entity(4, 112, 190, 'RegularMember', [['member_no', 'PK, FK'], 'monthly_fee']) +
   entity(206, 112, 190, 'StudentMember', [['member_no', 'PK, FK'], 'school_name']) +
   arrow(70, 112, 135, 76) + arrow(330, 112, 265, 76) +
-  mid(200, 186, 'one parent row, at most one child row per table', 's'))
+  mid(200, 208, 'one parent row, at most one child row per table', 's'))
 fig('pdm-anomaly', 182, 'One table repeats the publisher address on two book rows; changing only one row leaves two different addresses',
   text(8, 16, 'One table: the address is repeated', 'h3') +
   grid(8, 24, [100, 100, 150], ['book', 'publisher', 'address'], [['Data Smart', 'Wiley', 'Chichester'], ['Lifecycle', 'Wiley', 'Weinheim']], (r, c) => (c === 2 ? 'mark-b' : '')) +
@@ -259,7 +259,7 @@ fig('program-while', 176, 'A WHILE loop tests the condition, runs the body and r
   rect(120, 4, 160, 34) + mid(200, 26, 'condition TRUE?', 't b') +
   arrow(200, 38, 200, 62) + text(208, 54, 'yes', 's') +
   rect(120, 62, 160, 34) + mid(200, 84, 'body', 't b') +
-  path('M120 79H60V21H114', 'edge') + path('M120 21l-9 -5v10z', 'head') + text(8, 56, 'CONTINUE', 't b') + text(8, 72, 'or END', 's') +
+  path('M120 79H92V21H114', 'edge') + path('M120 21l-9 -5v10z', 'head') + text(4, 50, 'CONTINUE', 't b') + text(4, 68, 'or END', 's') +
   path('M280 21h60v108', 'edge') + path('M340 137l-5 -9h10z', 'head') + text(348, 56, 'no', 's') +
   arrow(200, 96, 200, 137) + text(208, 120, 'BREAK', 't b') +
   rect(120, 138, 260, 34) + mid(250, 160, 'the statement after the loop', 't b'))
