@@ -233,8 +233,14 @@ export default function MockExam({ route, embed }: { route: MockRoute; embed?: M
   const exam = useMemo(() => (bank && attempt ? examOf(bank, attempt.examId, attempt.seed, attempt.open) : null), [bank, attempt?.examId, attempt?.seed, attempt?.open]) // eslint-disable-line react-hooks/exhaustive-deps
   const paper: Paper | null = useMemo(() => {
     if (!attempt || !bank || !exam) return null
-    return attempt.picks ? paperOf(bank, exam.id, attempt.seed, attempt.picks) : drawPaper(bank, exam, attempt.seed)
+    const kept = attempt.picks ?? attempt.drawn
+    return kept ? paperOf(bank, exam.id, attempt.seed, kept) : drawPaper(bank, exam, attempt.seed)
   }, [attempt?.examId, attempt?.seed, attempt?.picks, attempt?.bank, bank, exam]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the drawn questions are kept with the attempt, so a later change of the bank does not swap them under its answers
+  useEffect(() => {
+    if (!attempt || attempt.picks || attempt.drawn || !paper?.items.length) return
+    save((a) => ({ ...a, drawn: paper.items.map((i) => ({ id: i.id, points: i.points })) }))
+  }, [paper, attempt?.drawn, attempt?.startedAt]) // eslint-disable-line react-hooks/exhaustive-deps
   const qOf = useMemo(() => new Map((bank?.questions ?? []).map((q) => [q.id, q] as const)), [bank])
   const submitted = attempt?.submittedAt != null
   const result = useMemo(() => (submitted && bank && paper && attempt ? scorePaper(bank, paper, attempt.answers, attempt.ticks, exam?.penalty ?? 0) : null), [submitted, bank, paper, attempt?.answers, attempt?.ticks, exam?.penalty]) // eslint-disable-line react-hooks/exhaustive-deps

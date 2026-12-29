@@ -8,475 +8,475 @@
       "id": "intro-01",
       "title": "Data Mining, ML, Data Science, AI & BI Boundaries",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0054
     },
     {
       "id": "intro-02",
       "title": "Traditional Programming vs. Machine Learning Paradigm",
       "part": "intro",
-      "weight": 0.0083
+      "weight": 0.0046
     },
     {
       "id": "intro-04",
       "title": "Types of Learning (By Labels Needed, and Reinforcement)",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0011
     },
     {
       "id": "intro-05",
       "title": "Common Data Mining & ML Tasks",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0076
     },
     {
       "id": "intro-03",
       "title": "ML Algorithm Families & Evaluation Metrics Overview",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "intro-07",
       "title": "CRISP-DM (Cross-Industry Standard Process for Data Mining)",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "intro-08",
       "title": "SEMMA (Sample, Explore, Modify, Model, Assess)",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0022
     },
     {
       "id": "intro-09",
       "title": "KDD (Knowledge Discovery in Databases)",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0011
     },
     {
       "id": "intro-06",
       "title": "Data Mining Methodologies Landscape & Polls",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "intro-10",
       "title": "EDA (Exploratory Data Analysis)",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0011
     },
     {
       "id": "vis-01",
       "title": "Data Formats, Objects, Features & Unstructured Representations",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0054
     },
     {
       "id": "vis-02",
       "title": "Data Types & NOIR Measurement Scales",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0065
     },
     {
       "id": "vis-03",
       "title": "Data Understanding & Data Quality Auditing",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0043
     },
     {
       "id": "vis-04",
       "title": "Measures of Centrality (Mean, Median, Mode)",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0043
     },
     {
       "id": "vis-05",
       "title": "Measures of Dispersion & Distribution Shape (Std, Skewness, Kurtosis)",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0065
     },
     {
       "id": "vis-06",
       "title": "Univariate Outlier Detection (IQR & Z-Score Rules)",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0011
     },
     {
       "id": "vis-07",
       "title": "Statistical Normality & Distribution Tests",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0011
     },
     {
       "id": "vis-09",
       "title": "Pearson Correlation Coefficient (r)",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "vis-10",
       "title": "Spearman Rank Correlation Coefficient ($\\rho$)",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "vis-08",
       "title": "Correlation Analysis: Relevance, Redundancy & Thresholds",
       "part": "vis",
-      "weight": 0.0417
+      "weight": 0.0186
     },
     {
       "id": "vis-11",
       "title": "Visualization Taxonomy & Core Chart Types",
       "part": "vis",
-      "weight": 0.0333
+      "weight": 0.0238
     },
     {
       "id": "vis-12",
       "title": "Tufte's Lie Factor (Graphical Integrity)",
       "part": "vis",
-      "weight": 0.0167
+      "weight": 0.0103
     },
     {
       "id": "vis-13",
       "title": "Practical EDA Workflow (Titanic Case Study)",
       "part": "vis",
-      "weight": 0
+      "weight": 0.012
     },
     {
       "id": "prep-01",
       "title": "Data Structures, Objects, Attributes & Data Types",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "prep-02",
       "title": "Data Preprocessing Purpose & GIGO",
       "part": "prep",
-      "weight": 0.0167
+      "weight": 0.0092
     },
     {
       "id": "prep-03",
       "title": "Data Cleaning: Initial Anomaly Auditing",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0038
     },
     {
       "id": "prep-04",
       "title": "Missing Data Mechanisms (MCAR, MAR, MNAR)",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0011
     },
     {
       "id": "prep-05",
       "title": "Missing Value Handling & Imputation Strategies",
       "part": "prep",
-      "weight": 0.0333
+      "weight": 0.0221
     },
     {
       "id": "prep-06",
       "title": "Misclassifications & Incoherencies",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0022
     },
     {
       "id": "prep-07",
       "title": "Outliers: Impact, Detection & Treatment",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0136
     },
     {
       "id": "prep-08",
       "title": "Data Scaling (Min-Max, Z-Score, Robust Scaler)",
       "part": "prep",
-      "weight": 0.05
+      "weight": 0.0297
     },
     {
       "id": "prep-09",
       "title": "Power Transformations & Ladder of Powers",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0043
     },
     {
       "id": "prep-10",
       "title": "Feature Engineering",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0022
     },
     {
       "id": "prep-11",
       "title": "Data Encoding (Flag/Dummy Variables & Ordinal Encoding)",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "prep-12",
       "title": "Binning / Discretization",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0022
     },
     {
       "id": "prep-13",
       "title": "Reclassification of Categorical Variables",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0022
     },
     {
       "id": "prep-14",
       "title": "Data Reduction (Duplicates, Redundancy, Missingness, Unary, Dimensionality)",
       "part": "reduct",
-      "weight": 0.0917
+      "weight": 0.0439
     },
     {
       "id": "assoc-01",
       "title": "Association Rules Formalism & Market Basket Setup",
       "part": "assoc",
-      "weight": 0
+      "weight": 0.012
     },
     {
       "id": "assoc-02",
       "title": "Support",
       "part": "assoc",
-      "weight": 0.0083
+      "weight": 0.0051
     },
     {
       "id": "assoc-03",
       "title": "Confidence",
       "part": "assoc",
-      "weight": 0.0333
+      "weight": 0.0156
     },
     {
       "id": "assoc-04",
       "title": "Expected Confidence & Lift",
       "part": "assoc",
-      "weight": 0.0083
+      "weight": 0.0067
     },
     {
       "id": "assoc-05",
       "title": "Association Rule Problem Decomposition (minsup and minconf)",
       "part": "assoc",
-      "weight": 0
+      "weight": 0.0065
     },
     {
       "id": "assoc-06",
       "title": "The Apriori Property (Downward Closure)",
       "part": "assoc",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "assoc-07",
       "title": "The Apriori Algorithm (Level-Wise Mining, Join & Pruning)",
       "part": "assoc",
-      "weight": 0
+      "weight": 0.0054
     },
     {
       "id": "assoc-08",
       "title": "Rule Types & Credibility Assessment",
       "part": "assoc",
-      "weight": 0
+      "weight": 0.0022
     },
     {
       "id": "rfm-01",
       "title": "RFM Analysis Foundations, Metrics & Assumptions",
       "part": "rfm",
-      "weight": 0.05
+      "weight": 0.0286
     },
     {
       "id": "rfm-02",
       "title": "RFM Quintile Scoring & Composite RFM Score",
       "part": "rfm",
-      "weight": 0.0167
+      "weight": 0.0146
     },
     {
       "id": "rfm-03",
       "title": "RFM 10-Cluster Behavioral Segmentation & Retention Actions",
       "part": "rfm",
-      "weight": 0.0833
+      "weight": 0.0442
     },
     {
       "id": "rfm-04",
       "title": "Monetary Score Tiering",
       "part": "rfm",
-      "weight": 0
+      "weight": 0.0011
     },
     {
       "id": "clust-01",
       "title": "Unsupervised Learning vs. Supervised Learning",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "clust-02",
       "title": "Cluster Analysis & Intra-/Inter-Cluster Objective",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0043
     },
     {
       "id": "clust-03",
       "title": "Four Main Stages of Cluster Analysis & Variable Definition (Stage 1)",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "clust-04",
       "title": "Observation Distance / Dissimilarity Metrics",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0043
     },
     {
       "id": "clust-05",
       "title": "Pearson Correlation as Feature Similarity",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0027
     },
     {
       "id": "clust-06",
       "title": "Spearman Correlation as Feature Similarity",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0027
     },
     {
       "id": "clust-07",
       "title": "Clustering Algorithm Taxonomy (Stage 3) & Profiling / Quality Criteria (Stage 4)",
       "part": "clust",
-      "weight": 0.0083
+      "weight": 0.0078
     },
     {
       "id": "hier-01",
       "title": "Hierarchical Clustering (Agglomerative vs. Divisive) & Dendrogram Cutting",
       "part": "clust",
-      "weight": 0.025
+      "weight": 0.0192
     },
     {
       "id": "hier-02",
       "title": "Linkage Criteria & Ward's Method (Minimum Variance / ESS)",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0065
     },
     {
       "id": "kmeans-01",
       "title": "K-Means Algorithm & SSE Objective",
       "part": "clust",
-      "weight": 0.0833
+      "weight": 0.0524
     },
     {
       "id": "kmeans-02",
       "title": "K-Means Variants: K-Medoids & K-Mode",
       "part": "clust",
-      "weight": 0.0083
+      "weight": 0.0057
     },
     {
       "id": "kmeans-03",
       "title": "Choosing $K$ (Elbow Method & Dendrogram) and K-Means++ Initialization",
       "part": "clust",
-      "weight": 0.0194
+      "weight": 0.0141
     },
     {
       "id": "dbscan-01",
       "title": "Density-Based Clustering & DBSCAN Algorithm (Core, Boundary, Noise Points)",
       "part": "clust",
-      "weight": 0.025
+      "weight": 0.0225
     },
     {
       "id": "dbscan-02",
       "title": "DBSCAN Hyperparameters ($\\varepsilon$ and $\\text{minPts}$)",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0043
     },
     {
       "id": "eval-01",
       "title": "Cluster Evaluation Framework (Internal vs. External Validity)",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0011
     },
     {
       "id": "eval-02",
       "title": "Sum of Squared Errors (SSE) as Internal Evaluation",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0049
     },
     {
       "id": "eval-03",
       "title": "Silhouette Score",
       "part": "clust",
-      "weight": 0.0167
+      "weight": 0.0135
     },
     {
       "id": "clust-08",
       "title": "Fuzzy Clustering & Fuzzy C-Means (Soft K-Means)",
       "part": "clust",
-      "weight": 0
+      "weight": 0.012
     },
     {
       "id": "clust-09",
       "title": "Distribution-Based Clustering & Gaussian Mixture Models (GMM / EM)",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0109
     },
     {
       "id": "eval-04",
       "title": "Model Selection for GMM: Bayesian Information Criterion (BIC)",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0022
     },
     {
       "id": "som-01",
       "title": "Self-Organizing Maps (SOM): Concept, Architecture & Biological Inspiration",
       "part": "som",
-      "weight": 0.0167
+      "weight": 0.0135
     },
     {
       "id": "som-02",
       "title": "SOM Training Algorithm, Two-Phase Training & Magnification/Border Effects",
       "part": "som",
-      "weight": 0.05
+      "weight": 0.0319
     },
     {
       "id": "som-03",
       "title": "SOM Lattice Parameters & Initialization (Size, Topology, Shape)",
       "part": "som",
-      "weight": 0.0167
+      "weight": 0.0097
     },
     {
       "id": "som-04",
       "title": "SOM Learning Rate Decay & Neighborhood Kernel Functions",
       "part": "som",
-      "weight": 0.0111
+      "weight": 0.0068
     },
     {
       "id": "som-05",
       "title": "SOM Evaluation Metrics (QE, TE, and Empty Units)",
       "part": "som",
-      "weight": 0.0167
+      "weight": 0.0146
     },
     {
       "id": "som-06",
       "title": "SOM Visualizations (U-Matrix, Component Planes, Hit Maps, Linked Maps)",
       "part": "som",
-      "weight": 0.0667
+      "weight": 0.0497
     },
     {
       "id": "som-07",
       "title": "SOM Variants (GeoSOM, GHSOM, Two-Level SOM, Supervised SOM)",
       "part": "som",
-      "weight": 0
+      "weight": 0.0065
     },
     {
       "id": "sup-01",
       "title": "Supervised vs. Unsupervised Learning & Classification vs. Regression",
       "part": "superv",
-      "weight": 0.0611
+      "weight": 0.0267
     },
     {
       "id": "sup-02",
       "title": "Supervised after Unsupervised (Cluster-then-Predict)",
       "part": "superv",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "sup-03",
       "title": "K-Nearest Neighbors (KNN) & KNN Imputation",
       "part": "superv",
-      "weight": 0.0833
+      "weight": 0.0355
     }
   ],
   "questions": [

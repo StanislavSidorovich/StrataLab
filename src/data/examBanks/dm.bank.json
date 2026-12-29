@@ -8,613 +8,614 @@
       "id": "intro-01",
       "title": "Data Mining, ML, Data Science, AI & BI Boundaries",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0054
     },
     {
       "id": "intro-02",
       "title": "Traditional Programming vs. Machine Learning Paradigm",
       "part": "intro",
-      "weight": 0.0083
+      "weight": 0.0046
     },
     {
       "id": "intro-04",
       "title": "Types of Learning (By Labels Needed, and Reinforcement)",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0011
     },
     {
       "id": "intro-05",
       "title": "Common Data Mining & ML Tasks",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0076
     },
     {
       "id": "intro-03",
       "title": "ML Algorithm Families & Evaluation Metrics Overview",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "intro-07",
       "title": "CRISP-DM (Cross-Industry Standard Process for Data Mining)",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "intro-08",
       "title": "SEMMA (Sample, Explore, Modify, Model, Assess)",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0022
     },
     {
       "id": "intro-09",
       "title": "KDD (Knowledge Discovery in Databases)",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0011
     },
     {
       "id": "intro-06",
       "title": "Data Mining Methodologies Landscape & Polls",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "intro-10",
       "title": "EDA (Exploratory Data Analysis)",
       "part": "intro",
-      "weight": 0
+      "weight": 0.0011
     },
     {
       "id": "intro-11",
       "title": "CRISP-DM Tasks Inside Six Phases and Phase Arrows",
       "part": "intro",
-      "weight": 0.0083
+      "weight": 0.0154
     },
     {
       "id": "vis-01",
       "title": "Data Formats, Objects, Features & Unstructured Representations",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0054
     },
     {
       "id": "vis-02",
       "title": "Data Types & NOIR Measurement Scales",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0065
     },
     {
       "id": "vis-03",
       "title": "Data Understanding & Data Quality Auditing",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0043
     },
     {
       "id": "vis-04",
       "title": "Measures of Centrality (Mean, Median, Mode)",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0043
     },
     {
       "id": "vis-05",
       "title": "Measures of Dispersion & Distribution Shape (Std, Skewness, Kurtosis)",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0065
     },
     {
       "id": "vis-06",
       "title": "Univariate Outlier Detection (IQR & Z-Score Rules)",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0011
     },
     {
       "id": "vis-07",
       "title": "Statistical Normality & Distribution Tests",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0011
     },
     {
       "id": "vis-09",
       "title": "Pearson Correlation Coefficient (r)",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "vis-10",
       "title": "Spearman Rank Correlation Coefficient ($\\rho$)",
       "part": "vis",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "vis-08",
       "title": "Correlation Analysis: Relevance, Redundancy & Thresholds",
       "part": "vis",
-      "weight": 0.0417
+      "weight": 0.0186
     },
     {
       "id": "vis-11",
       "title": "Visualization Taxonomy & Core Chart Types",
       "part": "vis",
-      "weight": 0.0333
+      "weight": 0.0238
     },
     {
       "id": "vis-12",
       "title": "Tufte's Lie Factor (Graphical Integrity)",
       "part": "vis",
-      "weight": 0.0167
+      "weight": 0.0103
     },
     {
       "id": "vis-13",
       "title": "Practical EDA Workflow (Titanic Case Study)",
       "part": "vis",
-      "weight": 0
+      "weight": 0.012
     },
     {
       "id": "vis-14",
       "title": "Exploratory vs. Explanatory Charts and Five Principles",
       "part": "vis",
-      "weight": 0.0083
+      "weight": 0.0111
     },
     {
       "id": "vis-15",
       "title": "Showing the Results of a Model (Supervised and Unsupervised)",
       "part": "vis",
-      "weight": 0.0083
+      "weight": 0.0089
     },
     {
       "id": "prep-01",
       "title": "Data Structures, Objects, Attributes & Data Types",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "prep-02",
       "title": "Data Preprocessing Purpose & GIGO",
       "part": "prep",
-      "weight": 0.0167
+      "weight": 0.0092
     },
     {
       "id": "prep-03",
       "title": "Data Cleaning: Initial Anomaly Auditing",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0038
     },
     {
       "id": "prep-04",
       "title": "Missing Data Mechanisms (MCAR, MAR, MNAR)",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0011
     },
     {
       "id": "prep-05",
       "title": "Missing Value Handling & Imputation Strategies",
       "part": "prep",
-      "weight": 0.0333
+      "weight": 0.0221
     },
     {
       "id": "prep-06",
       "title": "Misclassifications & Incoherencies",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0022
     },
     {
       "id": "prep-07",
       "title": "Outliers: Impact, Detection & Treatment",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0136
     },
     {
       "id": "prep-08",
       "title": "Data Scaling (Min-Max, Z-Score, Robust Scaler)",
       "part": "prep",
-      "weight": 0.05
+      "weight": 0.0297
     },
     {
       "id": "prep-09",
       "title": "Power Transformations & Ladder of Powers",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0043
     },
     {
       "id": "prep-10",
       "title": "Feature Engineering",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0022
     },
     {
       "id": "prep-11",
       "title": "Data Encoding (Flag/Dummy Variables & Ordinal Encoding)",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "prep-12",
       "title": "Binning / Discretization",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0022
     },
     {
       "id": "prep-13",
       "title": "Reclassification of Categorical Variables",
       "part": "prep",
-      "weight": 0
+      "weight": 0.0022
     },
     {
       "id": "prep-14",
       "title": "Data Reduction (Duplicates, Redundancy, Missingness, Unary, Dimensionality)",
       "part": "reduct",
-      "weight": 0.0917
+      "weight": 0.0439
     },
     {
       "id": "prep-15",
       "title": "Multivariate Outliers and Disguised Missing Values",
       "part": "prep",
-      "weight": 0.0083
+      "weight": 0.0046
     },
     {
       "id": "assoc-01",
       "title": "Association Rules Formalism & Market Basket Setup",
       "part": "assoc",
-      "weight": 0
+      "weight": 0.012
     },
     {
       "id": "assoc-02",
       "title": "Support",
       "part": "assoc",
-      "weight": 0.0083
+      "weight": 0.0051
     },
     {
       "id": "assoc-03",
       "title": "Confidence",
       "part": "assoc",
-      "weight": 0.0333
+      "weight": 0.0156
     },
     {
       "id": "assoc-04",
       "title": "Expected Confidence & Lift",
       "part": "assoc",
-      "weight": 0.0083
+      "weight": 0.0067
     },
     {
       "id": "assoc-05",
       "title": "Association Rule Problem Decomposition (minsup and minconf)",
       "part": "assoc",
-      "weight": 0
+      "weight": 0.0065
     },
     {
       "id": "assoc-06",
       "title": "The Apriori Property (Downward Closure)",
       "part": "assoc",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "assoc-07",
       "title": "The Apriori Algorithm (Level-Wise Mining, Join & Pruning)",
       "part": "assoc",
-      "weight": 0
+      "weight": 0.0054
     },
     {
       "id": "assoc-08",
       "title": "Rule Types & Credibility Assessment",
       "part": "assoc",
-      "weight": 0
+      "weight": 0.0022
     },
     {
       "id": "assoc-09",
       "title": "Reading an Association Rule Before Acting on It",
       "part": "assoc",
-      "weight": 0.0083
+      "weight": 0.0046
     },
     {
       "id": "rfm-01",
       "title": "RFM Analysis Foundations, Metrics & Assumptions",
       "part": "rfm",
-      "weight": 0.05
+      "weight": 0.0286
     },
     {
       "id": "rfm-02",
       "title": "RFM Quintile Scoring & Composite RFM Score",
       "part": "rfm",
-      "weight": 0.0167
+      "weight": 0.0146
     },
     {
       "id": "rfm-03",
       "title": "RFM 10-Cluster Behavioral Segmentation & Retention Actions",
       "part": "rfm",
-      "weight": 0.0833
+      "weight": 0.0442
     },
     {
       "id": "rfm-04",
       "title": "Monetary Score Tiering",
       "part": "rfm",
-      "weight": 0
+      "weight": 0.0011
     },
     {
       "id": "rfm-05",
       "title": "The Ten RFM Segments and Recommended Actions",
       "part": "rfm",
-      "weight": 0.0083
+      "weight": 0.0095
     },
     {
       "id": "clust-01",
       "title": "Unsupervised Learning vs. Supervised Learning",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "clust-02",
       "title": "Cluster Analysis & Intra-/Inter-Cluster Objective",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0043
     },
     {
       "id": "clust-03",
       "title": "Four Main Stages of Cluster Analysis & Variable Definition (Stage 1)",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "clust-04",
       "title": "Observation Distance / Dissimilarity Metrics",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0043
     },
     {
       "id": "clust-05",
       "title": "Pearson Correlation as Feature Similarity",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0027
     },
     {
       "id": "clust-06",
       "title": "Spearman Correlation as Feature Similarity",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0027
     },
     {
       "id": "clust-07",
       "title": "Clustering Algorithm Taxonomy (Stage 3) & Profiling / Quality Criteria (Stage 4)",
       "part": "clust",
-      "weight": 0.0083
+      "weight": 0.0078
     },
     {
       "id": "hier-01",
       "title": "Hierarchical Clustering (Agglomerative vs. Divisive) & Dendrogram Cutting",
       "part": "clust",
-      "weight": 0.025
+      "weight": 0.0192
     },
     {
       "id": "hier-02",
       "title": "Linkage Criteria & Ward's Method (Minimum Variance / ESS)",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0065
     },
     {
       "id": "clust-10",
       "title": "K-Means vs. Hierarchical Clustering and Growing k",
       "part": "clust",
-      "weight": 0.0083
+      "weight": 0.0046
     },
     {
       "id": "kmeans-01",
       "title": "K-Means Algorithm & SSE Objective",
       "part": "clust",
-      "weight": 0.0833
+      "weight": 0.0524
     },
     {
       "id": "kmeans-02",
       "title": "K-Means Variants: K-Medoids & K-Mode",
       "part": "clust",
-      "weight": 0.0083
+      "weight": 0.0057
     },
     {
       "id": "kmeans-03",
       "title": "Choosing $K$ (Elbow Method & Dendrogram) and K-Means++ Initialization",
       "part": "clust",
-      "weight": 0.0194
+      "weight": 0.0141
     },
     {
       "id": "dbscan-01",
       "title": "Density-Based Clustering & DBSCAN Algorithm (Core, Boundary, Noise Points)",
       "part": "clust",
-      "weight": 0.025
+      "weight": 0.0225
     },
     {
       "id": "dbscan-02",
       "title": "DBSCAN Hyperparameters ($\\varepsilon$ and $\\text{minPts}$)",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0043
     },
     {
       "id": "dbscan-03",
       "title": "Choosing Epsilon with the k-Distance Plot",
       "part": "clust",
-      "weight": 0.0083
+      "weight": 0.0057
     },
     {
       "id": "hdbscan-01",
       "title": "HDBSCAN: Core Distance, Mutual Reachability, Tree and Stable Clusters",
       "part": "clust",
-      "weight": 0.0083
+      "weight": 0.0144
     },
     {
       "id": "eval-01",
       "title": "Cluster Evaluation Framework (Internal vs. External Validity)",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0011
     },
     {
       "id": "eval-02",
       "title": "Sum of Squared Errors (SSE) as Internal Evaluation",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0049
     },
     {
       "id": "eval-03",
       "title": "Silhouette Score",
       "part": "clust",
-      "weight": 0.0167
+      "weight": 0.0135
     },
     {
       "id": "clust-08",
       "title": "Fuzzy Clustering & Fuzzy C-Means (Soft K-Means)",
       "part": "clust",
-      "weight": 0
+      "weight": 0.012
     },
     {
       "id": "clust-09",
       "title": "Distribution-Based Clustering & Gaussian Mixture Models (GMM / EM)",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0109
     },
     {
       "id": "eval-04",
       "title": "Model Selection for GMM: Bayesian Information Criterion (BIC)",
       "part": "clust",
-      "weight": 0
+      "weight": 0.0022
     },
     {
       "id": "eval-05",
       "title": "Calinski-Harabasz Index (CH)",
       "part": "clust",
-      "weight": 0.0083
+      "weight": 0.0067
     },
     {
       "id": "eval-06",
       "title": "Davies-Bouldin Index (DB)",
       "part": "clust",
-      "weight": 0.0083
+      "weight": 0.0067
     },
     {
       "id": "eval-07",
       "title": "Density-Based Clustering Validation (DBCV)",
       "part": "clust",
-      "weight": 0.0083
+      "weight": 0.0078,
+      "maxPerPaper": 1
     },
     {
       "id": "eval-08",
       "title": "Adjusted Rand Index (ARI)",
       "part": "clust",
-      "weight": 0.0083
+      "weight": 0.0078
     },
     {
       "id": "eval-09",
       "title": "Clustering Stability by Resampling",
       "part": "clust",
-      "weight": 0.0083
+      "weight": 0.0057
     },
     {
       "id": "eval-10",
       "title": "Choosing Cluster Measures and Algorithms",
       "part": "clust",
-      "weight": 0.0083
+      "weight": 0.01
     },
     {
       "id": "spect-01",
       "title": "Spectral Clustering: Idea and Neighbour Graph",
       "part": "clust",
-      "weight": 0.0083
+      "weight": 0.0067
     },
     {
       "id": "spect-02",
       "title": "Spectral Clustering: Four Steps and Graph Laplacian",
       "part": "clust",
-      "weight": 0.0083
+      "weight": 0.0111
     },
     {
       "id": "som-01",
       "title": "Self-Organizing Maps (SOM): Concept, Architecture & Biological Inspiration",
       "part": "som",
-      "weight": 0.0167
+      "weight": 0.0135
     },
     {
       "id": "som-02",
       "title": "SOM Training Algorithm, Two-Phase Training & Magnification/Border Effects",
       "part": "som",
-      "weight": 0.05
+      "weight": 0.0319
     },
     {
       "id": "som-03",
       "title": "SOM Lattice Parameters & Initialization (Size, Topology, Shape)",
       "part": "som",
-      "weight": 0.0167
+      "weight": 0.0097
     },
     {
       "id": "som-04",
       "title": "SOM Learning Rate Decay & Neighborhood Kernel Functions",
       "part": "som",
-      "weight": 0.0111
+      "weight": 0.0068
     },
     {
       "id": "som-05",
       "title": "SOM Evaluation Metrics (QE, TE, and Empty Units)",
       "part": "som",
-      "weight": 0.0167
+      "weight": 0.0146
     },
     {
       "id": "som-06",
       "title": "SOM Visualizations (U-Matrix, Component Planes, Hit Maps, Linked Maps)",
       "part": "som",
-      "weight": 0.0667
+      "weight": 0.0497
     },
     {
       "id": "som-07",
       "title": "SOM Variants (GeoSOM, GHSOM, Two-Level SOM, Supervised SOM)",
       "part": "som",
-      "weight": 0
+      "weight": 0.0065
     },
     {
       "id": "som-08",
       "title": "Preparing Features for a SOM",
       "part": "som",
-      "weight": 0.0083
+      "weight": 0.0067
     },
     {
       "id": "som-09",
       "title": "SOM Map Size and Starting Point",
       "part": "som",
-      "weight": 0.0083
+      "weight": 0.0062
     },
     {
       "id": "som-10",
       "title": "The Batch SOM Algorithm",
       "part": "som",
-      "weight": 0.0083
+      "weight": 0.0057
     },
     {
       "id": "sup-01",
       "title": "Supervised vs. Unsupervised Learning & Classification vs. Regression",
       "part": "superv",
-      "weight": 0.0611
+      "weight": 0.0267
     },
     {
       "id": "sup-02",
       "title": "Supervised after Unsupervised (Cluster-then-Predict)",
       "part": "superv",
-      "weight": 0
+      "weight": 0.0033
     },
     {
       "id": "sup-03",
       "title": "K-Nearest Neighbors (KNN) & KNN Imputation",
       "part": "superv",
-      "weight": 0.0833
+      "weight": 0.0355
     },
     {
       "id": "sup-04",
       "title": "Placing New Points: Inductive vs. Transductive, DBSCAN Core Rule and Small Trees",
       "part": "superv",
-      "weight": 0.0083
+      "weight": 0.0067
     },
     {
       "id": "sup-05",
       "title": "Semi-Supervised Learning: Label Propagation, Self-Training and Confirmation Bias",
       "part": "superv",
-      "weight": 0.0083
+      "weight": 0.0089
     },
     {
       "id": "sup-06",
       "title": "Self-Supervised Learning and the Four Ways to Learn",
       "part": "superv",
-      "weight": 0.0083
+      "weight": 0.0067
     }
   ],
   "questions": [
@@ -1658,7 +1659,8 @@
       ],
       "why": "In DBSCAN (including scikit-learn's implementation), clusters receive non-negative integer IDs (0, 1, 2, ...) while -1 denotes noise/outlier observations.",
       "source": "own",
-      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 7–8, 10; practical 6/DBSCAN/DBSCAN.ipynb"
+      "sourceRef": "DBSCAN and Supervised Learning.pdf, pp. 7–8, 10; practical 6/DBSCAN/DBSCAN.ipynb",
+      "mock": false
     },
     {
       "id": "dm-dbscan-01-003",
@@ -3089,7 +3091,8 @@
       ],
       "why": "SMOTE addresses class imbalance by interpolating synthetic minority instances between nearest minority neighbors, which risks creating noisy points along overlapping class boundaries.",
       "source": "own",
-      "sourceRef": "exam 2024.pdf, Q10 (question on p. 3, answer key on p. 6 = B); _digest/03-exam-format.md; SMOTE itself is not on the slides"
+      "sourceRef": "exam 2024.pdf, Q10 (question on p. 3, answer key on p. 6 = B); _digest/03-exam-format.md; SMOTE itself is not on the slides",
+      "mock": false
     },
     {
       "id": "dm-prep-02-003",
@@ -3101,7 +3104,8 @@
       "answer": false,
       "why": "Deleting majority-class records is random undersampling. SMOTE is an oversampling technique that generates synthetic minority-class instances by interpolating between existing minority observations and their nearest minority neighbors.",
       "source": "own",
-      "sourceRef": "exam 2024.pdf, Q10 (question on p. 3, answer key on p. 6 = B); _digest/03-exam-format.md; SMOTE itself is not on the slides"
+      "sourceRef": "exam 2024.pdf, Q10 (question on p. 3, answer key on p. 6 = B); _digest/03-exam-format.md; SMOTE itself is not on the slides",
+      "mock": false
     },
     {
       "id": "dm-prep-03-001",
@@ -3248,7 +3252,8 @@
       ],
       "why": "Filter to `Plan = Premium` (`Order_ID` 202, 205, 206) and average the 3 non-missing `Spend` values: `(110 + 130 + 150) / 3 = 390 / 3 = 130`.",
       "source": "own",
-      "sourceRef": "04_Data Preprocessing_MGIDMI2526.pdf, pp. 16–20; _digest/03-exam-format.md §4.5 (PREP-05)"
+      "sourceRef": "04_Data Preprocessing_MGIDMI2526.pdf, pp. 16–20; _digest/03-exam-format.md §4.5 (PREP-05)",
+      "mock": false
     },
     {
       "id": "dm-prep-05-002",
@@ -4726,7 +4731,8 @@
       ],
       "why": "Step 1: Compute Cluster C's share of the customer base: 120 / 1000 = 0.12 (12%). Step 2: Compute Cluster C's share of total revenue: 42000 / 100000 = 0.42 (42%). Step 3: Divide revenue share by customer share: Leverage = 0.42 / 0.12 = 3.50.",
       "source": "own",
-      "sourceRef": "1a Fase DM.pdf (2021) Q5 and DM exam correction.pdf (Leverage = value share / customer share; chart 8.36 / 1.96 / 0.52 / 0.48 checks out); _digest/03-exam-format.md"
+      "sourceRef": "1a Fase DM.pdf (2021) Q5 and DM exam correction.pdf (Leverage = value share / customer share; chart 8.36 / 1.96 / 0.52 / 0.48 checks out); _digest/03-exam-format.md",
+      "mock": false
     },
     {
       "id": "dm-rfm-01-002",
@@ -4756,7 +4762,8 @@
       ],
       "why": "Step 1: Identify cost per contact = EUR 1.50 and net margin per response = EUR 25.00. Step 2: Compute BER = 1.50 / 25.00 = 0.06 (6%), meaning at least 6% of contacted customers must buy for campaign benefit to equal cost.",
       "source": "own",
-      "sourceRef": "Training for DM exam 1 1 1.pdf, Q2 (BER: response rate at which the benefit of sending to an RFM group equals the cost; BER = cost per contact / margin per response)"
+      "sourceRef": "Training for DM exam 1 1 1.pdf, Q2 (BER: response rate at which the benefit of sending to an RFM group equals the cost; BER = cost per contact / margin per response)",
+      "mock": false
     },
     {
       "id": "dm-rfm-01-003",
@@ -4821,7 +4828,8 @@
       ],
       "why": "Leverage equals (% of total value) / (% of customers) and captures value concentration per customer rather than aggregate cluster size. Even though C2 contributes the highest share of total bank revenue (42%), C4 has the highest Leverage (3.60), meaning C4 contains the most valuable customers on average.",
       "source": "own",
-      "sourceRef": "1a Fase DM.pdf (2021) Q5 and DM exam correction.pdf (Leverage = value share / customer share; chart 8.36 / 1.96 / 0.52 / 0.48 checks out); _digest/03-exam-format.md"
+      "sourceRef": "1a Fase DM.pdf (2021) Q5 and DM exam correction.pdf (Leverage = value share / customer share; chart 8.36 / 1.96 / 0.52 / 0.48 checks out); _digest/03-exam-format.md",
+      "mock": false
     },
     {
       "id": "dm-rfm-01-004",
@@ -4863,7 +4871,8 @@
       "answer": true,
       "why": "Leverage is defined as (% of total value) / (% of customer base). A Leverage strictly below 1.00 occurs if and only if the cluster's share of total value is smaller than its share of total customers, indicating below-average value per customer.",
       "source": "own",
-      "sourceRef": "1a Fase DM.pdf (2021) Q5 and DM exam correction.pdf (Leverage = value share / customer share; chart 8.36 / 1.96 / 0.52 / 0.48 checks out); _digest/03-exam-format.md"
+      "sourceRef": "1a Fase DM.pdf (2021) Q5 and DM exam correction.pdf (Leverage = value share / customer share; chart 8.36 / 1.96 / 0.52 / 0.48 checks out); _digest/03-exam-format.md",
+      "mock": false
     },
     {
       "id": "dm-rfm-01-006",
@@ -5060,7 +5069,8 @@
       ],
       "why": "Independent quintile binning across 3 metrics yields 5^3 = 125 cells (versus 4^3 = 64 for quartiles). Running distinct campaigns for 125 micro-cells is unmanageable and leaves many sparse cells, so practitioners consolidate them via composite RFM averages or behavioral grids.",
       "source": "own",
-      "sourceRef": "01-theory.md RFM-02; 06_AssociationRules and RFM_MGIDMI2526.pdf, pp. 40–46"
+      "sourceRef": "01-theory.md RFM-02; 06_AssociationRules and RFM_MGIDMI2526.pdf, pp. 40–46",
+      "mock": false
     },
     {
       "id": "dm-rfm-02-004",
@@ -5155,7 +5165,8 @@
       ],
       "why": "Step 1: Read the High row total in Period 1 = 2,000. Step 2: Retention = diagonal cell (High -> High) / P1 High total = 1600 / 2000 = 80.0%. Step 3: Full churn = (High -> Churn (.)) / P1 High total = 100 / 2000 = 5.0%.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §3–4; 01-theory.md RFM-03"
+      "sourceRef": "_digest/03-exam-format.md §3–4; 01-theory.md RFM-03",
+      "mock": false
     },
     {
       "id": "dm-rfm-03-002",
@@ -5238,7 +5249,8 @@
       ],
       "why": "Step 1: Overall net customer change = New (.) row total minus Churn (.) column total = 650 - 540 = +110 customers. Step 2: For Enterprise, entrances = 50 + 40 + 150 = 240 and exits = 90 + 30 + 190 = 310, so net change = 240 - 310 = -70 (equivalently P2 Total 1330 - P1 Total 1400 = -70).",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §3–4; 01-theory.md RFM-03"
+      "sourceRef": "_digest/03-exam-format.md §3–4; 01-theory.md RFM-03",
+      "mock": false
     },
     {
       "id": "dm-rfm-03-003",
@@ -5328,7 +5340,8 @@
       ],
       "why": "In cell-based segmentation analysis, off-diagonal cells leaving the highest tier (both full churn to `.` and downgrades into lower quartiles) represent proven high-value customers whose engagement is slipping—making them top priorities for targeted retention and recovery.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §3–4; 01-theory.md RFM-03"
+      "sourceRef": "_digest/03-exam-format.md §3–4; 01-theory.md RFM-03",
+      "mock": false
     },
     {
       "id": "dm-rfm-03-006",
@@ -5393,7 +5406,8 @@
       "answer": true,
       "why": "Step 1: Top retention = 800 / 1000 = 80%. Step 2: Top entrances = 40 + 30 + 80 = 150, while Top exits = 50 + 20 + 130 = 200. Step 3: Net change = 150 - 200 = -50 (equivalently P2 Total 950 - P1 Total 1000 = -50), confirming both claims.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §3–4; 01-theory.md RFM-03"
+      "sourceRef": "_digest/03-exam-format.md §3–4; 01-theory.md RFM-03",
+      "mock": false
     },
     {
       "id": "dm-rfm-03-007",
@@ -5464,7 +5478,8 @@
       ],
       "why": "Tests reading a cell-based migration contingency table end-to-end: distinguishing net base growth from top-tier erosion, calculating retention/churn rates, and linking priority cells to CRM actions.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §3–4; 01-theory.md RFM-03"
+      "sourceRef": "_digest/03-exam-format.md §3–4; 01-theory.md RFM-03",
+      "mock": false
     },
     {
       "id": "dm-rfm-03-008",
@@ -5570,7 +5585,8 @@
       ],
       "why": "Step 1: Sum the majority-class counts C_i across all leaves: 62 + 54 + 51 + 38 = 205. Step 2: Sum all records: n = 75 + 65 + 60 + 50 = 250. Step 3: Compute error rate = 1 - sum(C_i)/n = 1 - 205/250 = 45/250 = 0.18 (18%).",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §4 #7; DM Exam 2.pdf, Q10"
+      "sourceRef": "_digest/03-exam-format.md §4 #7; DM Exam 2.pdf, Q10",
+      "mock": false
     },
     {
       "id": "dm-sup-01-002",
@@ -6668,7 +6684,8 @@
       ],
       "why": "When inspecting a 3D surface plot of E(Target) against two inputs, the predictor along which the expected target changes substantially is relevant and should be preferred over a flat, uninformative input.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §3 (3D surface plot pattern); 02_Data_Visualization.pptx, slide 34"
+      "sourceRef": "_digest/03-exam-format.md §3 (3D surface plot pattern); 02_Data_Visualization.pptx, slide 34",
+      "mock": false
     },
     {
       "id": "dm-vis-08-003",
@@ -6698,7 +6715,8 @@
       ],
       "why": "A flat profile along one input axis in an E(Target) 3D surface plot demonstrates that the expected target is insensitive to that predictor, indicating low relevance for feature selection.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §3 (3D surface plot pattern); 02_Data_Visualization.pptx, slide 34"
+      "sourceRef": "_digest/03-exam-format.md §3 (3D surface plot pattern); 02_Data_Visualization.pptx, slide 34",
+      "mock": false
     },
     {
       "id": "dm-vis-08-004",
@@ -6842,7 +6860,8 @@
       ],
       "why": "Every polyline in a parallel coordinates plot corresponds to a single observation point in Cartesian feature space rather than a line segment, so P = (low, high) lies upper-left and Q = (high, low) lies lower-right.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §3 (Parallel Coordinates pattern); 02_Data_Visualization.pptx, slides 42-49"
+      "sourceRef": "_digest/03-exam-format.md §3 (Parallel Coordinates pattern); 02_Data_Visualization.pptx, slides 42-49",
+      "mock": false
     },
     {
       "id": "dm-vis-11-003",
@@ -6872,7 +6891,8 @@
       ],
       "why": "Between adjacent axes in parallel coordinates, roughly parallel non-crossing polylines signify positive association, whereas heavy X-shaped crossings indicate inverse (negative) association.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §3 (Parallel Coordinates pattern); 02_Data_Visualization.pptx, slides 42-49"
+      "sourceRef": "_digest/03-exam-format.md §3 (Parallel Coordinates pattern); 02_Data_Visualization.pptx, slides 42-49",
+      "mock": false
     },
     {
       "id": "dm-vis-11-004",
@@ -6974,7 +6994,8 @@
       "answer": true,
       "why": "True. Step 1: Graphic effect = (31 - 20) / 20 = 11 / 20 = 0.55. Step 2: Data effect = (62500 - 40000) / 40000 = 22500 / 40000 = 0.5625. Step 3: Lie Factor = 0.55 / 0.5625 ≈ 0.978, which falls inside Tufte's acceptable interval [0.95, 1.05].",
       "source": "own",
-      "sourceRef": "02_Data_Visualization.pptx, slides 50-52; _digest/03-exam-format.md §4"
+      "sourceRef": "02_Data_Visualization.pptx, slides 50-52; _digest/03-exam-format.md §4",
+      "mock": false
     },
     {
       "id": "dm-vis-12-004",
@@ -6986,7 +7007,8 @@
       "answer": false,
       "why": "False. Step 1: Graphic effect = (52 - 40) / 40 = 12 / 40 = 0.30. Step 2: Data effect = (250 - 200) / 200 = 50 / 200 = 0.25. Step 3: Lie Factor = 0.30 / 0.25 = 1.20, which exceeds the upper bound 1.05 and exaggerates the growth.",
       "source": "own",
-      "sourceRef": "02_Data_Visualization.pptx, slides 50-52; _digest/03-exam-format.md §4"
+      "sourceRef": "02_Data_Visualization.pptx, slides 50-52; _digest/03-exam-format.md §4",
+      "mock": false
     },
     {
       "id": "dm-vis-13-001",
@@ -7604,7 +7626,8 @@
       ],
       "why": "Tests the bias-variance trade-off and why low training error does not guarantee good generalization on unseen data.",
       "source": "own",
-      "sourceRef": "04_Data Preprocessing_MGIDMI2526.pdf, p. 57 (overfitting in supervised problems); Exam 2018.pdf Q21 and Training for DM exam 1 1 1.pdf Q58 (overfitting occurs when a model...)"
+      "sourceRef": "04_Data Preprocessing_MGIDMI2526.pdf, p. 57 (overfitting in supervised problems); Exam 2018.pdf Q21 and Training for DM exam 1 1 1.pdf Q58 (overfitting occurs when a model...)",
+      "mock": false
     },
     {
       "id": "dm-intro-03-003",
@@ -9269,7 +9292,8 @@
       ],
       "why": "Step 1: True Positives (TP) = 15, False Negatives (FN) = 5, False Positives (FP) = 25. Step 2: True Negatives (TN) = 480 - 25 = 455. Step 3: Correct predictions = TP + TN = 15 + 455 = 470. Step 4: Overall Accuracy = 470 / 500 = 0.94 = 94.0%. Notice that 94.0% is lower than the trivial all-legitimate baseline (480 / 500 = 96.0%), illustrating why raw Accuracy misleads on imbalanced data.",
       "source": "own",
-      "sourceRef": "card intro-03"
+      "sourceRef": "card intro-03",
+      "mock": false
     },
     {
       "id": "dm-intro-04-002",
@@ -16850,17 +16874,35 @@
       "draw": [
         {
           "kind": "mcq",
-          "count": 23,
+          "count": 1,
           "points": 0.666667,
           "byWeight": true,
-          "figure": false
+          "figure": false,
+          "rotate": true,
+          "topics": [
+            "hdbscan-01",
+            "spect-01",
+            "spect-02",
+            "eval-05",
+            "eval-06",
+            "eval-08"
+          ]
+        },
+        {
+          "kind": "mcq",
+          "count": 22,
+          "points": 0.666667,
+          "byWeight": true,
+          "figure": false,
+          "rotate": true
         },
         {
           "kind": "mcq",
           "count": 7,
           "points": 0.666667,
           "byWeight": true,
-          "figure": true
+          "figure": true,
+          "rotate": true
         }
       ],
       "mix": true,
@@ -16885,17 +16927,38 @@
           "figure": false,
           "levels": [
             "basic"
-          ]
+          ],
+          "rotate": true
         },
         {
           "kind": "mcq",
-          "count": 10,
+          "count": 1,
           "points": 0.666667,
           "byWeight": true,
           "figure": false,
           "levels": [
             "core"
+          ],
+          "rotate": true,
+          "topics": [
+            "hdbscan-01",
+            "spect-01",
+            "spect-02",
+            "eval-05",
+            "eval-06",
+            "eval-08"
           ]
+        },
+        {
+          "kind": "mcq",
+          "count": 9,
+          "points": 0.666667,
+          "byWeight": true,
+          "figure": false,
+          "levels": [
+            "core"
+          ],
+          "rotate": true
         },
         {
           "kind": "mcq",
@@ -16905,7 +16968,8 @@
           "figure": false,
           "levels": [
             "exam"
-          ]
+          ],
+          "rotate": true
         },
         {
           "kind": "mcq",
@@ -16915,7 +16979,8 @@
           "figure": true,
           "levels": [
             "basic"
-          ]
+          ],
+          "rotate": true
         },
         {
           "kind": "mcq",
@@ -16925,7 +16990,8 @@
           "figure": true,
           "levels": [
             "core"
-          ]
+          ],
+          "rotate": true
         },
         {
           "kind": "mcq",
@@ -16935,7 +17001,8 @@
           "figure": true,
           "levels": [
             "exam"
-          ]
+          ],
+          "rotate": true
         }
       ],
       "mix": true,
@@ -16954,21 +17021,39 @@
       "draw": [
         {
           "kind": "mcq",
-          "count": 15,
+          "count": 1,
           "points": 5,
-          "byWeight": true
+          "byWeight": true,
+          "rotate": true,
+          "topics": [
+            "hdbscan-01",
+            "spect-01",
+            "spect-02",
+            "eval-05",
+            "eval-06",
+            "eval-08"
+          ]
+        },
+        {
+          "kind": "mcq",
+          "count": 14,
+          "points": 5,
+          "byWeight": true,
+          "rotate": true
         },
         {
           "kind": "tf",
           "count": 6,
           "points": 2.5,
-          "byWeight": true
+          "byWeight": true,
+          "rotate": true
         },
         {
           "kind": "essay",
           "count": 1,
           "points": 10,
-          "byWeight": true
+          "byWeight": true,
+          "rotate": true
         }
       ],
       "penalty": 0.25,
