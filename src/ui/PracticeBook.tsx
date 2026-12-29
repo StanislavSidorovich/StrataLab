@@ -2,7 +2,7 @@
 // to run, a task to solve, and so on. It lies over the workbench and shares its engines. Only the
 // editors on screen exist; the rest show their text, so a page of 70 cells stays light.
 import { nextIndent, opensBlock } from '../core/indent'
-import { Fragment, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react'
+import { useSyncExternalStore, Fragment, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react'
 import { openSqlServerCheck } from './sqlserverOpen'
 import { EditorView, basicSetup } from 'codemirror'
 import { Decoration, keymap, placeholder, ViewPlugin, type DecorationSet } from '@codemirror/view'
@@ -79,6 +79,9 @@ import { readProgress as readDmProgress } from './dmProgressStore'
 import { openCoursePage } from './courseOpen'
 import { PRACTICE_NAMES, readLastPractice, writeLastPractice, type PracticeKindName } from '../core/practiceLast'
 import { openVerifyKeys } from './VerifyKeys'
+import { dbmsShortFromHash, dbmsShortHash } from '../core/dbmsShort'
+import { DBMS_SHORT_CHAPTERS, DBMS_SHORT_MINUTES } from '../data/dbmsShort/meta'
+import './dbmsShortEntry.css'
 import { TsqlSupportPanel, UnsupportedLink } from './TsqlSupport'
 
 const LINE = 20
@@ -1896,6 +1899,10 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
   )
 }
 
+const openTheory = () => {
+  location.hash = dbmsShortHash()
+}
+
 /** The DBMS mock exam, over the practice page. */
 function openMockExam() {
   useLab.setState({ practiceBook: null, pipeline: null, build: null })
@@ -1915,9 +1922,22 @@ interface View extends PracticeView {
   done?: boolean
 }
 
+// "Theory in short" of the exam page: a page of its own, loaded when the address asks for it
+const DbmsTheory = lazy(() => import('./DbmsTheory'))
+
+const useHash = () =>
+  useSyncExternalStore(
+    (l) => {
+      window.addEventListener('hashchange', l)
+      return () => window.removeEventListener('hashchange', l)
+    },
+    () => location.hash,
+  )
+
 export function PracticeBookPage() {
   const kind = useLab((s) => s.practiceBook)
   const inClass = useLab((s) => s.examClass)
+  const short = dbmsShortFromHash(useHash())
   // the Practice menu's Continue row: the book, and below (in Page) the section
   useEffect(() => {
     if (kind === 'powerbi') writeLastPractice('powerbi', null)
@@ -1926,6 +1946,12 @@ export function PracticeBookPage() {
   if (kind === 'powerbi') return <PowerBiPracticePage />
   // class mode: the lesson's tasks only (lab.quaera.app/class)
   if (kind === 'exam' && inClass) return <ClassPage base={EXAM_ENGINE} />
+  if (kind === 'exam' && short)
+    return (
+      <Suspense fallback={<div className="mk-root" data-testid="theory-loading"><p className="mk-wrap">Loading the theory…</p></div>}>
+        <DbmsTheory route={short} />
+      </Suspense>
+    )
   return (
     <BookContext.Provider value={ENGINES[kind]}>
       <IndexContext.Provider value={ENGINES[kind].index}>
@@ -2144,7 +2170,7 @@ function Page() {
   // Back, Forward, or a second link opened in the same tab.
   useEffect(() => {
     const follow = () => {
-      if (practiceFromHash(location.hash)?.kind !== book.kind) return
+      if (practiceFromHash(location.hash)?.kind !== book.kind || dbmsShortFromHash(location.hash)) return
       const asked = practiceView(location.hash, SECTION_TASKS, book.whole)
       const m = asked.step ? 'step' : modeNow.current
       const next = resolve({ ...asked, moved: true }, m)
@@ -2298,6 +2324,14 @@ function Page() {
       {/* 320: the Tables panel (md:w-80), when it is open beside the text */}
       {/* one by one has two columns of its own: the list starts narrower */}
       <PracticeNav reserved={tablesOpen && tablesBlock && !stepping ? 320 : 0} fallback={stepping ? 200 : undefined}>
+        {book.kind === 'exam' && (
+          <button type="button" className="btn w-full justify-start text-left shrink-0 mb-1" data-testid="rail-theory" onClick={openTheory}>
+            <BookOpen size={14} className="shrink-0" />
+            <span className="leading-tight">
+              Theory in short<small className="block font-normal" style={{ fontSize: 11 }}>{DBMS_SHORT_CHAPTERS} chapters, {DBMS_SHORT_MINUTES} min</small>
+            </span>
+          </button>
+        )}
         {book.kind === 'exam' && (
           // a way to the mock exam without going back to the Practice menu; on top, so it is never under the list
           <button
@@ -2520,8 +2554,9 @@ function Page() {
         {book.kind === 'exam' && !stepping && !testing && <CourseScriptStrip />}
         {(book.kind === 'sql' || book.kind === 'exam') && !stepping && !testing && <SqlSwitch current={book.kind} />}
         <div className="md:hidden px-4 pt-3">
-          <select className="field w-full" aria-label="Go to section" value={testing ? `test:${testing.section}` : (topic ?? '')} onChange={(e) => (e.target.value === 'mock' ? openMockExam() : pickTopic(e.target.value))}>
+          <select className="field w-full" aria-label="Go to section" value={testing ? `test:${testing.section}` : (topic ?? '')} onChange={(e) => (e.target.value === 'mock' ? openMockExam() : e.target.value === 'theory' ? openTheory() : pickTopic(e.target.value))}>
             <option value="">All topics</option>
+            {book.kind === 'exam' && <option value="theory">Theory in short: {DBMS_SHORT_MINUTES} min</option>}
             {book.kind === 'exam' && <option value="mock">Mock exam: 10, 20 or 30 questions</option>}
             {railGroups.map((g) =>
               g.parent ? (
@@ -2559,6 +2594,16 @@ function Page() {
           </div>
         )}
         <div className={stepping ? 'ps-fill max-w-7xl mx-auto px-3 py-2' : 'max-w-5xl mx-auto px-4 py-4 space-y-8'} style={testing ? { display: 'none' } : undefined}>
+          {!topic && book.kind === 'exam' && (
+            <a className="ps-theory" href={dbmsShortHash()} data-testid="top-theory">
+              <BookOpen size={22} className="shrink-0" aria-hidden="true" />
+              <span className="flex-1 min-w-0">
+                <b className="block">Theory in short: the whole course in about {DBMS_SHORT_MINUTES} minutes</b>
+                <span className="block" style={{ fontSize: 13 }}>{DBMS_SHORT_CHAPTERS} chapters with diagrams and tasks. Read this first, then look at the exam format.</span>
+              </span>
+              <ArrowRight size={18} className="shrink-0" aria-hidden="true" />
+            </a>
+          )}
           {!topic && continueGo && (
             <button type="button" className="btn btn-primary ps-continue" onClick={() => go({ topic: continueGo.sectionId, task: continueGo.taskId })} data-testid="continue-big">
               <span>{continueGo.label}</span> <ArrowRight size={18} className="shrink-0" />

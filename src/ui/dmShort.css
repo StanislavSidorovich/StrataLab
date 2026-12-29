@@ -4,6 +4,7 @@
 .th-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
 .th-head .mk-h1 { margin: 0; }
 .dc-root .th-printbtn { margin-left: auto; align-self: center; min-height: 0; padding: 3px 10px; font-size: 13px; }
+.th-intro { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 .th-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; margin: 6px 0; }
 .th-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .dc-root .th-tabs button { font: inherit; font-size: 14px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; }
@@ -51,6 +52,7 @@
 .th-mix tbody th { width: 22%; }
 .th-tryrow { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; }
 .th-try { flex: 1 1 24rem; min-width: 0; max-width: 80ch; }
+.th-try-next { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
 .th-remind { flex: 0 1 420px; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
 .th-remind h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
 .th-remind .th-fig { --panel: var(--panel-2); }
@@ -91,6 +93,15 @@
 .th-answer { margin-top: 12px; padding: 10px 14px 2px; background: var(--accent-soft); border-radius: 8px; }
 .th-more .th-also { columns: 3 17rem; margin-bottom: 4px; }
 .th-text .th-also > div { break-inside: avoid; }
+/* what needs a table or a calculation of its own, above the one-liners */
+.th-extra { margin-bottom: 14px; }
+.th-text .th-h3 { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
+.th-scores { width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: 15px; }
+.th-scores th, .th-scores td { text-align: left; vertical-align: top; padding: 4px 8px; border-top: 1px solid var(--line); }
+.th-scores thead th { border-top: 0; color: var(--muted); }
+.th-scores tbody th { width: 22%; }
+.th-offslides { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+.th-offslides summary { cursor: pointer; font-weight: 600; }
 .th-text ul.th-links { list-style: none; padding: 0; columns: 5 10rem; margin-bottom: 0; }
 .th-links li { margin-bottom: 2px; break-inside: avoid; }
 .dc-root .th-links a { color: var(--accent); }
@@ -107,6 +118,11 @@
   .th-mix tbody th { width: auto; padding: 12px 0 2px; }
   .th-mix td { border: 0; padding: 2px 0; }
   .th-mix td::before { content: attr(data-h) ': '; font-weight: 600; }
+  .th-scores, .th-scores tbody, .th-scores tr, .th-scores th, .th-scores td { display: block; width: auto; }
+  .th-scores thead { display: none; }
+  .th-scores tbody th { width: auto; padding: 10px 0 2px; }
+  .th-scores td { border: 0; padding: 1px 0; }
+  .th-scores td::before { content: attr(data-h) ': '; font-weight: 600; }
 }
 
 /* paper: the whole chapter in light colours, whatever the theme */
