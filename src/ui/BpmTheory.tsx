@@ -39,7 +39,7 @@ export default function BpmTheory({ route }: { route: CourseRoute }) {
             theory: route.theory ?? '1',
             tab: route.tab,
             hashOf: (theory, tab) => courseHash({ course: 'bpm', theory, tab }),
-            back: { href: MOCK, label: 'Mock exam' },
+            entry: { id: 'bpm-rail', mock: MOCK },
             intro: 'Unofficial student notes, not course material: our own words and examples. Read a chapter, then test yourself in the mock exam.',
             figures: withFigures,
             // "chN" → ten questions of that chapter (src/core/mockPreset.ts)

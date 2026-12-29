@@ -192,24 +192,23 @@ test('the left panel leads there from All topics and from an open topic; on a ph
     await page.setViewportSize(size)
     for (const [name, hash] of [['all', '#course=dm'], ['topic', '#course=dm&topic=eval-10']]) {
       await page.goto(`/${hash}`)
+      await page.reload() // a hash change keeps the panel scrolled where the walk below left it
       await expect(entry).toBeInViewport({ ratio: 1 })
-      await expect(entry).toContainText(`Nine chapters, ${CHAPTERS.reduce((n, c) => n + c.minutes, 0)} min`)
+      await expect(entry).toContainText(`9 chapters, ${CHAPTERS.reduce((n, c) => n + c.minutes, 0)} min`)
       await expect(page.getByTestId('dm-rail-mock')).toBeInViewport({ ratio: 1 })
-      // with the chapters folded the whole list stands above the buttons: nothing is hidden behind them
-      if (name === 'all') {
-        const note = (await page.getByTestId('dm-rail-project-note').boundingBox())!
-        expect(note.y + note.height, `${size.width}: the last line of the list is under the buttons`).toBeLessThanOrEqual((await entry.boundingBox())!.y)
-      }
+      // the two buttons stand above the list of chapters
+      const list = (await page.getByTestId('dm-rail').boundingBox())!
+      const mock = (await page.getByTestId('dm-rail-mock').boundingBox())!
+      expect(mock.y + mock.height, `${size.width}: the buttons are over the list`).toBeLessThanOrEqual(list.y)
       await shot(page, `rail-${size.width}-${name}`)
       await page.evaluate(() => document.documentElement.classList.add('dark'))
       await shot(page, `rail-${size.width}-${name}-dark`)
       await page.evaluate(() => document.documentElement.classList.remove('dark'))
     }
-    // with chapters folded out the list scrolls under the foot, and its last row can still be reached
+    // with chapters folded out the list scrolls, and its last row can still be reached over the foot
     for (const fold of await page.getByTestId('dm-rail-fold').all()) if ((await fold.getAttribute('aria-expanded')) === 'false') await fold.click()
     await page.getByTestId('dm-rail-project').scrollIntoViewIfNeeded()
     await page.getByTestId('dm-rail-project').click({ trial: true })
-    await expect(entry).toBeInViewport({ ratio: 1 })
   }
   await entry.click()
   await at(page, 'intro', 'ideas')

@@ -5,7 +5,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, ArrowRight, Check, Printer } from 'lucide-react'
-import { isRead, placeOf, stepFrom, tabsOf, type ShortChapter, type ShortSeen } from '../core/dmShort'
+import { chapterCount, isRead, placeOf, stepFrom, tabsOf, type ShortChapter, type ShortSeen } from '../core/dmShort'
+import { CourseButtons, type CourseButtonsProps } from './CourseButtons'
 import { PracticeNav } from './PracticeNav'
 import './dmShort.css'
 
@@ -18,8 +19,10 @@ export interface TheoryBook {
   theory: string
   tab?: string
   hashOf: (chapter: string, tab: string) => string
-  /** the way out of the section, at the top of the list */
-  back: { href: string; label: string }
+  /** the course's two buttons at the top of the list (CourseButtons.tsx) */
+  entry: { id: CourseButtonsProps['id']; mock: string }
+  /** the way out of the section, above the chapters, when it is not one of those buttons */
+  back?: { href: string; label: string }
   /** a text with its `<!--fig:name-->` marks replaced by the figures */
   figures: (html: string) => string
   /** a "Read more" link */
@@ -228,14 +231,17 @@ export function TheoryShort({ book }: { book: TheoryBook }) {
   return (
     <Book.Provider value={book}>
       <PracticeNav reserved={0} fallback={232}>
+        <CourseButtons id={book.entry.id} chapters={chapterCount(CHAPTERS)} minutes={book.minutes} onTheoryPage openMock={() => (location.hash = book.entry.mock)} />
         <ul className="dc-rail" data-testid="theory-rail">
-          <li>
-            <a className="dc-rail-row th-rail-back" href={book.back.href} data-testid="theory-rail-back">
-              <span className="dc-rail-n"><ArrowLeft size={13} aria-hidden="true" /></span>
-              <span className="dc-rail-t">{book.back.label}</span>
-            </a>
-          </li>
-          <li className="th-rail-head">Theory in short · {book.minutes} min</li>
+          {book.back && (
+            <li>
+              <a className="dc-rail-row th-rail-back" href={book.back.href} data-testid="theory-rail-back">
+                <span className="dc-rail-n"><ArrowLeft size={13} aria-hidden="true" /></span>
+                <span className="dc-rail-t">{book.back.label}</span>
+              </a>
+            </li>
+          )}
+          <li className="th-rail-head">Chapters</li>
           {CHAPTERS.map((x, i) => (
             <li key={x.id}>
               <a className="dc-rail-row th-rail-row" href={hashOf(i, 0)} aria-current={i === place.chapter ? 'true' : undefined} data-testid="theory-chapter" data-chapter={x.id}>

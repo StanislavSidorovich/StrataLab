@@ -68,20 +68,21 @@ const stem = (page: Page) => page.getByTestId('mock-stem')
 test.describe('section test', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 
-  test('card and list row, test by keyboard, reload keeps the place, review links, best score', async ({ page }) => {
+  test('card and strip, test by keyboard, reload keeps the place, review links, best score', async ({ page }) => {
     const errors = errorsOf(page)
     await page.goto('/#practice=exam&at=procedures-trigger-rules')
-    // the card sits at the end of the last part of the section; the list has a row too
+    // the card sits at the end of the last part of the section; the strip stands above the tasks of every part
     await expect(page.getByTestId('section-test-card')).toBeVisible()
-    await expect(page.getByTestId('rail-test')).toHaveCount(7) // sections 1-6, and 7 (unfolded; 8 is folded)
+    await expect(page.getByTestId('section-strip')).toBeVisible()
+    await expect(page.getByTestId('rail-test')).toHaveCount(0) // no test rows in the left list
     await page.goto('/#practice=exam&at=procedures-vars')
     await expect(page.getByTestId('section-test-card')).toHaveCount(0) // not in the first part
-    await page.locator('[data-testid="rail-test"][data-section="procedures"]').click()
-    // inside the page: its own address, the rail stays and the test row is the current one
+    await page.locator('[data-testid="section-strip"][data-section="procedures"]').getByTestId('section-strip-start').click()
+    // inside the page: its own address, the rail stays and the strip gives way to the test
     await expect(page).toHaveURL(/#practice=exam&at=procedures-[a-z-]+&test=1&seed=1$/)
     await expect(page.getByTestId('inline-test')).toBeVisible()
     await expect(page.getByTestId('mock-attempt')).toBeVisible()
-    await expect(page.locator('[data-testid="rail-test"][data-section="procedures"]')).toHaveAttribute('aria-current', 'true')
+    await expect(page.getByTestId('section-strip')).toBeHidden()
     await expect(page.getByTestId('section-test-bar')).toBeVisible()
     await expect(page.getByTestId('mock-chips').getByRole('button')).toHaveCount(7)
     await expect(page.getByTestId('mock-timer')).toHaveCount(0) // no clock on a section test
@@ -157,15 +158,16 @@ test.describe('section test', () => {
   test('inline: the rail stays, Escape and the browser Back return to the tasks, answers survive a reload, the result links go to the tasks', async ({ page }) => {
     const errors = errorsOf(page)
     await page.goto('/#practice=exam&at=procedures-vars')
-    const row = page.locator('[data-testid="rail-test"][data-section="procedures"]')
+    const row = page.getByTestId('section-strip-start')
+    const rail = page.getByTestId('all-topics')
     await expect(row).toBeVisible()
-    const before = await row.boundingBox()
+    const before = await rail.boundingBox()
     await row.click()
     await expect(page.getByTestId('inline-test')).toBeVisible()
     await expect(page.getByTestId('mock-question')).toBeFocused() // focus on the first question
     expect(await page.getByTestId('mock-chips').getByRole('button').count()).toBe(7)
     // no layout jump of the rail; no Why card, no theory, no tasks on screen
-    const after = await row.boundingBox()
+    const after = await rail.boundingBox()
     expect(after!.x).toBe(before!.x)
     expect(after!.width).toBe(before!.width)
     await expect(page.getByTestId('head-test-tag')).toBeVisible()
@@ -192,6 +194,7 @@ test.describe('section test', () => {
     await expect(page.getByTestId('inline-test')).toHaveCount(0)
     await expect(page).not.toHaveURL(/test=1/)
     // the result: its links go to the section's tasks in the same view
+    await page.goto('/#practice=exam&at=procedures-vars') // All topics has no strip: back to the section
     await row.click()
     await page.getByTestId('mock-submit').click()
     await page.getByTestId('mock-submit-final').click()

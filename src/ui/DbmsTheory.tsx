@@ -35,6 +35,7 @@ export default function DbmsTheory({ route }: { route: DbmsShortRoute }) {
             theory: route.theory,
             tab: route.tab,
             hashOf: dbmsShortHash,
+            entry: { id: 'rail', mock: mockHash({ course: 'dbms' }) },
             back: { href: EXAM, label: 'Exam practice' },
             intro: 'How to prepare: read these eight chapters, then look at the exam format in a mock exam.',
             figures: withFigures,

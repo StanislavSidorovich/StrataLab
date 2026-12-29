@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { courseFromHash, courseHash } from '../src/core/courseLink'
-import { isRead, markSeen, parseSeen, placeOf, stepFrom, tabsOf, type ShortChapter } from '../src/core/dmShort'
+import { chapterCount, isRead, markSeen, parseSeen, placeOf, stepFrom, tabsOf, type ShortChapter } from '../src/core/dmShort'
 import { mergeBanks, type ExamBank } from '../src/core/examBank'
 import { CARD_TOPIC } from '../src/data/dmCards'
 
@@ -85,5 +85,13 @@ describe('the data', () => {
     }
     expect(figure('clust-ways').match(/<polygon[^>]*class="cen[ab]"/g)).toHaveLength(2)
     expect(readdirSync(DIR).some((f) => /<line[^>]*class="cen/.test(figure(f.replace(/\.svg$/, ''))))).toBe(false)
+  })
+})
+
+describe('chapterCount', () => {
+  it('counts a chapter in two parts once, and unnumbered ones one each', () => {
+    expect(chapterCount([{ num: '1' }, { num: '3a' }, { num: '3b' }])).toBe(2)
+    expect(chapterCount([{}, {}])).toBe(2)
+    expect(chapterCount([])).toBe(0)
   })
 })

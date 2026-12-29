@@ -13,7 +13,7 @@ import { MSSQL, sql as sqlLang } from '@codemirror/lang-sql'
 import { python } from '@codemirror/lang-python'
 import { oneDark } from '@codemirror/theme-one-dark'
 import type { Table } from 'apache-arrow'
-import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ClipboardCheck, ChevronDown, ChevronRight, DatabaseBackup, ExternalLink, Eye, ShieldCheck, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, DatabaseBackup, ExternalLink, Eye, ShieldCheck, GraduationCap, Lightbulb, Loader2, Play, RotateCcw, Square, Table2, Target, TriangleAlert, Wrench, X, XCircle } from 'lucide-react'
 import { create } from 'zustand'
 import { PracticeNav } from './PracticeNav'
 import { ClassPage } from './ClassPage'
@@ -23,7 +23,8 @@ import { notesOf } from '../core/annotated'
 import { placeSnippet } from '../core/snippetPlace'
 import { useNotes } from './notesState'
 import { useDeeper } from './deeperState'
-import { SectionTestCard, openSectionTest } from './SectionTestCard'
+import { SectionTestCard, SectionTestStrip, openSectionTest } from './SectionTestCard'
+import { CourseButtons } from './CourseButtons'
 import { classHomeIds, classHomeOrder } from '../core/classHome'
 import { deeperFromHash, hashWithoutTest, inlineTestFromHash, inlineTestHash, lastPartOf, sectionTestExamId, testSectionOf, type InlineTest } from '../core/sectionTest'
 import { deepTheoryOf } from '../data/deepTheory'
@@ -2272,6 +2273,9 @@ function Page() {
   const total = counts.solved + counts.known + counts.left
   const inTopic = SECTION_TASKS.find((s) => s.id === topic)
   const inTopicSection = SECTIONS.find((s) => s.id === topic)
+  // the section whose test is offered above its tasks: a tested section, from any of its parts
+  const owner = inTopicSection?.parent ?? inTopicSection?.id
+  const stripSection = book.kind === 'exam' && owner && testSectionOf(owner) === owner ? owner : null
   // the course ends before the bonus block: no arrow or end card leads into it, the list does
   const around = topic ? topicNeighbours(shown.filter((s) => !s.bonus || s.id === topic).map((s) => s.id), topic) : null
   const prevTopic = SECTIONS.find((s) => s.id === around?.prev)
@@ -2324,28 +2328,7 @@ function Page() {
       {/* 320: the Tables panel (md:w-80), when it is open beside the text */}
       {/* one by one has two columns of its own: the list starts narrower */}
       <PracticeNav reserved={tablesOpen && tablesBlock && !stepping ? 320 : 0} fallback={stepping ? 200 : undefined}>
-        {book.kind === 'exam' && (
-          <button type="button" className="btn w-full justify-start text-left shrink-0 mb-1" data-testid="rail-theory" onClick={openTheory}>
-            <BookOpen size={14} className="shrink-0" />
-            <span className="leading-tight">
-              Theory in short<small className="block font-normal" style={{ fontSize: 11 }}>{DBMS_SHORT_CHAPTERS} chapters, {DBMS_SHORT_MINUTES} min</small>
-            </span>
-          </button>
-        )}
-        {book.kind === 'exam' && (
-          // a way to the mock exam without going back to the Practice menu; on top, so it is never under the list
-          <button
-            type="button"
-            className="btn btn-primary w-full justify-start text-left shrink-0 mb-1"
-            data-testid="rail-mock"
-            onClick={openMockExam}
-          >
-            <GraduationCap size={14} className="shrink-0" />
-            <span className="leading-tight">
-              Mock exam<small className="block font-normal" style={{ fontSize: 11 }}>10, 20 or 30 questions</small>
-            </span>
-          </button>
-        )}
+        {book.kind === 'exam' && <CourseButtons id="rail" chapters={DBMS_SHORT_CHAPTERS} minutes={DBMS_SHORT_MINUTES} openTheory={openTheory} openMock={openMockExam} />}
         <ul className="m-0 p-0 list-none flex-1">
           <li>
             <button
@@ -2398,15 +2381,7 @@ function Page() {
                 </li>
               )
             }
-            // "Test this section": the end-of-section test, a row under the section (or under its parts)
-            const testRow = (sectionId: string) =>
-              book.kind === 'exam' && testSectionOf(sectionId) === sectionId ? (
-                <button type="button" className="w-full text-left flex items-baseline gap-1.5 px-2 py-1.5 rounded-md" style={{ paddingLeft: 22, color: 'var(--accent)', ...(testing?.section === sectionId ? { background: 'var(--accent-soft)', fontWeight: 600 } : {}) }} aria-current={testing?.section === sectionId ? 'true' : undefined} onClick={() => (testing?.section === sectionId ? undefined : openSectionTest(sectionId))} data-testid="rail-test" data-section={sectionId}>
-                  <span className="w-7 shrink-0"><ClipboardCheck size={13} aria-hidden="true" /></span>
-                  <span className="flex-1 min-w-0 break-words">Test this section</span>
-                </button>
-              ) : null
-            if (!g.parent) return <Fragment key={g.items[0].id}>{row(g.items[0], true)}{testRow(g.items[0].id) && <li>{testRow(g.items[0].id)}</li>}</Fragment>
+            if (!g.parent) return row(g.items[0], true)
             // a section cut into parts: its row folds and unfolds them; its count is the parts' together
             const first = g.items[0]
             const sts = g.items.map(statusOf)
@@ -2448,7 +2423,7 @@ function Page() {
                     </span>
                   )}
                 </button>
-                {open && <ul className="m-0 p-0 list-none">{g.items.map((x) => row(x, false))}{testRow(g.parent.id) && <li>{testRow(g.parent.id)}</li>}</ul>}
+                {open && <ul className="m-0 p-0 list-none">{g.items.map((x) => row(x, false))}</ul>}
               </li>
             )
           })}
@@ -2594,6 +2569,7 @@ function Page() {
           </div>
         )}
         <div className={stepping ? 'ps-fill max-w-7xl mx-auto px-3 py-2' : 'max-w-5xl mx-auto px-4 py-4 space-y-8'} style={testing ? { display: 'none' } : undefined}>
+          {stripSection && <SectionTestStrip sectionId={stripSection} />}
           {!topic && book.kind === 'exam' && (
             <a className="ps-theory" href={dbmsShortHash()} data-testid="top-theory">
               <BookOpen size={22} className="shrink-0" aria-hidden="true" />

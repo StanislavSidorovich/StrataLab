@@ -1,0 +1,9 @@
+/* "Test this section" above the tasks of a section (SectionTestCard.tsx). In a narrow window the button goes under the words. */
+.section-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex: none; margin-bottom: 8px; padding: 8px 12px; border: 2px solid var(--accent); border-radius: 10px; background: var(--accent-soft); }
+.section-strip > svg { color: var(--accent); }
+.section-strip-text { flex: 1 1 14rem; min-width: 0; }
+/* A laptop screen is short: one thin line, so the task under it keeps its room (One by one does not scroll the page). */
+@media (min-width: 768px) and (max-height: 880px) {
+  .section-strip { gap: 4px 10px; margin-bottom: 4px; padding: 2px 6px 2px 10px; border-width: 1px; border-radius: 8px; }
+  .section-strip .btn { padding-top: 2px; padding-bottom: 2px; }
+}

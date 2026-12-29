@@ -1,5 +1,5 @@
-// "Test this section" at the end of a section of `#practice=exam` (and in the section list): the end-of-section test and the same
-// questions as a class quiz. The test is an exam of the mock exam page (src/core/sectionTest.ts); this card only opens it.
+// "Test this section" of a section of `#practice=exam`: a strip above its tasks, and a card at the section's end with the same
+// questions as a class quiz. The test is an exam of the mock exam page (src/core/sectionTest.ts); these only open it.
 import { useMemo } from 'react'
 import { ClipboardCheck } from 'lucide-react'
 import { drawPaper } from '../core/examBank'
@@ -11,6 +11,7 @@ import { SECTION_NAMES } from '../core/mockReview'
 import { safeStore } from '../core/voteStorage'
 import { useLab } from './store'
 import { ClassQuizButton } from './SectionTestBar'
+import './sectionStrip.css'
 
 const local = safeStore(() => localStorage)
 
@@ -38,6 +39,23 @@ function bestOfExam(examId: string): string | null {
 }
 
 export const bestOfSectionTest = (sectionId: string) => bestOfExam(sectionTestExamId(sectionId))
+
+/** Above the tasks of an open section (and of its parts): the way into its test before the tasks are done. */
+export function SectionTestStrip({ sectionId }: { sectionId: string }) {
+  const def = SECTION_TESTS[sectionId]
+  // read on every render: the page stays mounted while the test is open over it
+  const best = bestOfSectionTest(sectionId)
+  if (!def) return null
+  return (
+    <div className="section-strip" data-testid="section-strip" data-section={sectionId}>
+      <ClipboardCheck size={18} className="shrink-0" aria-hidden="true" />
+      <span className="section-strip-text">
+        {def.count} short pick-one questions on the whole section, with a score.{best ? ` Best so far: ${best}.` : ''}
+      </span>
+      <button type="button" className="btn btn-primary" onClick={() => openSectionTest(sectionId)} data-testid="section-strip-start">Test this section</button>
+    </div>
+  )
+}
 
 /** At the end of a section; `forClass` (the class page) asks only about the class's parts. */
 export function SectionTestCard({ sectionId, forClass = false }: { sectionId: string; forClass?: boolean }) {

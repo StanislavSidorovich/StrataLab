@@ -97,3 +97,7 @@ export function markSeen(seen: ShortSeen, chapter: string, tab: string): ShortSe
 
 /** A chapter is read when every one of its tabs has been on screen. */
 export const isRead = (seen: ShortSeen, c: ShortChapter): boolean => tabsOf(c).every((t) => seen[c.id]?.includes(t.id))
+
+/** How many chapters the list holds: a chapter in two parts (BPM "3a", "3b") is one. */
+export const chapterCount = (chapters: readonly { num?: string | number }[]): number =>
+  new Set(chapters.map((c, i) => (c.num === undefined ? `#${i}` : String(parseInt(String(c.num), 10))))).size

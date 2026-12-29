@@ -1,7 +1,7 @@
 // The chapters and topics of the Data Mining course on the left of its page, as the sections of the DBMS exam page: a chapter folds
 // its topics out, each with a progress mark, then "Test this chapter". Under 768 px a select takes the list's place.
 import { useEffect, useState, type CSSProperties } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, GraduationCap, ListChecks } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, ListChecks } from 'lucide-react'
 import { useProjectProgress } from './dmProjectStore'
 import { courseHash } from '../core/courseLink'
 import { chapterHasTest } from '../core/dmTest'
@@ -10,7 +10,8 @@ import { mockHash } from '../core/mockLink'
 import { GENERATORS } from '../core/dmGen'
 import type { ExamBank } from '../core/examBank'
 import { PracticeNav } from './PracticeNav'
-import { SHORT_MINUTES } from './dmShortTotal'
+import { SHORT_CHAPTERS, SHORT_MINUTES } from './dmShortTotal'
+import { CourseButtons } from './CourseButtons'
 import type { CourseChapter } from './DmParts'
 
 export interface DmNavProps {
@@ -159,6 +160,7 @@ export function DmRail({ bank, chapters, progress, topic, test, project = null, 
   const lit = { background: 'var(--accent-soft)', fontWeight: 600 }
   return (
     <PracticeNav reserved={0} fallback={232}>
+      <CourseButtons id="dm-rail" chapters={SHORT_CHAPTERS} minutes={SHORT_MINUTES} openTheory={() => go(theoryHash())} openMock={() => go(mockHash({ course: 'dm' }))} />
       <ul className="dc-rail" data-testid="dm-rail" data-mode={mode}>
         {mode === 'project' && <ProjectItems stages={projectStages} project={project} home={projectHome} lit={lit} />}
         {mode === 'calc' && <CalcItems gen={gen} lit={lit} />}
@@ -229,9 +231,7 @@ export function DmRail({ bank, chapters, progress, topic, test, project = null, 
         {mode === 'study' && <OtherSections />}
       </ul>
       <div className="dc-rail-foot">
-        <button type="button" className="btn w-full justify-start" onClick={() => go(theoryHash())} data-testid="dm-rail-theory"><BookOpen size={14} className="shrink-0" /> <span className="leading-tight text-left">Theory in short<small className="block font-normal" style={{ fontSize: 11 }}>Nine chapters, {SHORT_MINUTES} min</small></span></button>
         <button type="button" className="btn w-full justify-start" onClick={() => go(testHash('pick'))} data-testid="dm-rail-mix"><ListChecks size={14} /> Test several chapters</button>
-        <button type="button" className="btn btn-primary w-full justify-start" onClick={() => go(mockHash({ course: 'dm' }))} data-testid="dm-rail-mock"><GraduationCap size={14} className="shrink-0" /> <span className="leading-tight text-left">Mock exam<small className="block font-normal" style={{ fontSize: 11 }}>10, 20 or 30 questions</small></span></button>
       </div>
     </PracticeNav>
   )
@@ -263,6 +263,8 @@ export function DmSelect({ bank, chapters, topic, test, project = null, projectH
         {mode === 'study' && (
           <>
         <option value="">All topics</option>
+        <option value="theory">Theory in short</option>
+        <option value="mock">Mock exam</option>
         {chapters.map((c, ci) => (
           <optgroup key={c.id} label={`${ci + 1}. ${c.name}`}>
             <option value={`chapter:${c.id}`}>{ci + 1}. Overview of the chapter</option>
@@ -278,6 +280,8 @@ export function DmSelect({ bank, chapters, topic, test, project = null, projectH
         )}
         {mode === 'project' && (
           <>
+            <option value="theory">Theory in short</option>
+            <option value="mock">Mock exam</option>
             <option value="switch:topics">← Topics</option>
             <option value="project:">Overview of the project</option>
             {(projectStages ?? []).map((s) => (
@@ -288,15 +292,15 @@ export function DmSelect({ bank, chapters, topic, test, project = null, projectH
         )}
         {mode === 'calc' && (
           <>
+            <option value="theory">Theory in short</option>
+            <option value="mock">Mock exam</option>
             <option value="switch:topics">← Topics</option>
             <option value="gen:all">All calculations</option>
             {GENERATORS.map((g) => <option key={g.id} value={`gen:${g.id}`}>{g.title}</option>)}
             <option value="switch:project">Whole project →</option>
           </>
         )}
-        <option value="theory">Theory in short</option>
         <option value="test:pick">Test several chapters</option>
-        <option value="mock">Mock exam</option>
       </select>
     </div>
   )

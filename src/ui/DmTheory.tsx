@@ -21,6 +21,7 @@ export default function DmTheory({ route }: { route: CourseRoute }) {
         theory: route.theory!,
         tab: route.tab,
         hashOf: (theory, tab) => courseHash({ course: 'dm', theory, tab }),
+        entry: { id: 'dm-rail', mock: mockHash({ course: 'dm' }) },
         back: { href: courseHash({ course: 'dm' }), label: 'All topics' },
         figures: withFigures,
         linkHref: (topic) => courseHash({ course: 'dm', topic }),
