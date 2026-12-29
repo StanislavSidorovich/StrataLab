@@ -2045,8 +2045,8 @@
           "why": "`SET pages = pages + 10` works fine without `CASE`."
         },
         {
-          "text": "Because `CASE` automatically wraps the update in a `TRY/CATCH`",
-          "why": "`CASE` is a conditional expression, not error handling."
+          "text": "Because `CASE` makes the `UPDATE` run faster on a large table",
+          "why": "`CASE` is a conditional expression; the reason for it here is a correct result, not speed."
         }
       ],
       "why": "`CASE` in a single `UPDATE` chooses one branch per row, preventing a second `UPDATE` from re-updating already changed rows.",

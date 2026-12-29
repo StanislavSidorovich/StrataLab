@@ -29,7 +29,7 @@ test('the list folds the parts under sections 7 and 8; each part has its own cou
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('/#practice=exam')
   await expect(parent(page, 'procedures')).toBeVisible()
-  await expect(parent(page, 'procedures')).toContainText('0/30')
+  await expect(parent(page, 'procedures')).toContainText('0/29')
   await expect(parent(page, 'triggers-views')).toContainText('0/18')
   await expect(subs(page)).toHaveCount(0) // folded
   await parent(page, 'procedures').click()
@@ -70,7 +70,7 @@ test('progress is kept per part and added up on the section row', async ({ page 
   })
   await page.goto('/#practice=exam&at=procedures-procs')
   await expect(page.getByTestId('practice-counter')).toHaveText('1 / 7 solved')
-  await expect(parent(page, 'procedures')).toContainText('3/30')
+  await expect(parent(page, 'procedures')).toContainText('3/29')
   await expect(subs(page).nth(0)).toContainText('1/5')
   await expect(subs(page).nth(3)).toContainText('1/8')
   await expect(page.getByTestId('all-topics')).toContainText('3/')

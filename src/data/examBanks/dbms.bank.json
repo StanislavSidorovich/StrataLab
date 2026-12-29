@@ -598,7 +598,7 @@
           "why": "One value from one value: a scalar function."
         }
       ],
-      "why": "A function returns a value and is used inside a query; it changes nothing. A procedure is run with EXEC and may change data, return several values through OUTPUT and use TRY/CATCH.",
+      "why": "A function returns a value and is used inside a query; it changes nothing. A procedure is run with EXEC and may change data and return several values through OUTPUT.",
       "source": "own",
       "sourceRef": "Lab #practice=exam, task ex7-which-one; lesson 12 slides"
     },
@@ -688,7 +688,7 @@
           "why": "ROLLBACK undoes the INSERT, both rows; SQL Server then aborts the batch: \"The transaction ended in the trigger.\""
         }
       ],
-      "why": "Messages shows the RAISERROR (Msg 50000), then Msg 3609 \"The transaction ended in the trigger. The batch has been aborted.\" The next batch, after GO, runs as usual. To refuse only some rows, use INSTEAD OF (task 7.11).",
+      "why": "Messages shows the RAISERROR (Msg 50000), then Msg 3609 \"The transaction ended in the trigger. The batch has been aborted.\" The next batch, after GO, runs as usual. To refuse only some rows, use INSTEAD OF (task 7.4.2).",
       "source": "own",
       "sourceRef": "Lab #practice=exam, task ex7-rollback; lesson 13 slides"
     },

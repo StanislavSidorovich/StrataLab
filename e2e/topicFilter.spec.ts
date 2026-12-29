@@ -17,7 +17,7 @@ const section = (page: Page, id: string) => page.locator(`#section-${id}`)
 const shown = (page: Page) => page.locator('section[data-section]:visible').evaluateAll((els) => els.map((el) => el.getAttribute('data-section')))
 const counter = (page: Page) => page.getByTestId('practice-counter')
 const item = (page: Page, title: string) => page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: title })
-const EVERY = ['library', 'select-null', 'joins', 'subqueries', 'group-by', 'change', 'constraints', 'procedures-vars', 'procedures-procs', 'procedures-trigger-basics', 'procedures-trigger-rules', 'triggers-views-instead', 'triggers-views-summary', 'triggers-views-cursors', 'triggers-views-views']
+const EVERY = ['library', 'select-null', 'joins', 'subqueries', 'group-by', 'change', 'constraints', 'procedures-vars', 'procedures-procs', 'procedures-trigger-basics', 'procedures-trigger-rules', 'triggers-views-instead', 'triggers-views-summary', 'triggers-views-cursors', 'triggers-views-views', 'bonus']
 
 // These walks are of a section as a list; "One by one", the default on this page, is e2e/stepMode.spec.ts.
 test.beforeEach(({ page }) => page.addInitScript(() => {

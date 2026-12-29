@@ -36,7 +36,7 @@ test('a note sits beside its line; Hide notes is remembered; the plain code is w
   const expectNoErrors = watchErrors(page)
   await page.goto('/#practice=exam&section=procedures&t=1')
   await openDeep(page)
-  await expect(page.getByTestId('go-deeper-title')).toContainText('Step 1 of 3')
+  await expect(page.getByTestId('go-deeper-title')).toContainText('Step 1 of 2')
   const code = step(page).getByTestId('annotated-code').first()
   await expect(code).toBeVisible()
   const row = code.locator('.ac-row[data-noted]').first()

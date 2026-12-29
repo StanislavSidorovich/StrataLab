@@ -328,7 +328,7 @@ export function practiceContinue(): { label: string; open: () => void; kind: Pra
   const solved = engine.useProgress.getState().solved
   // a section that is gone (renamed, removed) or the overview: the book as a whole
   if (!section) {
-    const all = engine.tasks.flatMap((s) => s.taskIds)
+    const all = engine.tasks.flatMap((s) => (s.bonus ? [] : s.taskIds))
     return { label: `${name} · ${solvedIn(all, solved)}/${all.length}`, kind, open: () => openPracticeBook(kind) }
   }
   const title = engine.sections.find((s) => s.id === section.id)?.title ?? section.id
@@ -1732,9 +1732,15 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
       />
     ) : null
   const whyShown = !!why && (step ? step.index === 0 : open && (!section.parent || section.sub === 1))
+  const lead = section.lead ? (
+    <p className="m-0 px-3 py-2 rounded-md" style={{ background: 'var(--accent-soft)', fontWeight: 600 }} data-testid="section-lead">
+      {section.lead}
+    </p>
+  ) : null
   return (
     <>
     {step && whyShown && <div className="why-slot-above">{why}</div>}
+    {step && lead && <div className="why-slot-above">{lead}</div>}
     <section ref={grid} id={`section-${section.id}`} data-section={section.id} className={hosted ? 'ps-grid ps-hosted' : step ? 'ps-grid' : 'space-y-4'} data-fold={folded ? 'on' : undefined} style={step ? ({ scrollMarginTop: 64, '--ps-split': split } as CSSProperties) : { scrollMarginTop: 64 }}>
       {step && !hosted && <SplitHandle grid={grid} split={split} onSplit={setSplit} />}
       {folded && (
@@ -1760,7 +1766,7 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
               : undefined
           }
           types={book.kind === 'exam'}
-          onTask={step.to} nav={step} tip={lockInTip(tasks.map((t) => t.id), solvedIds, known)}>
+          onTask={step.to} nav={step} tip={section.bonus ? null : lockInTip(tasks.map((t) => t.id), solvedIds, known)}>
           {head}
           {book.kind === 'exam' && (
             <button type="button" className="btn hd-theory" aria-pressed={theoryHidden} onClick={() => setTheoryHidden(!theoryHidden)} data-testid="hide-theory" title={theoryHidden ? 'Show the theory column' : 'Hide the theory column: the task gets the full width'}>
@@ -1785,12 +1791,12 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
             {solved > 0 ? 'Continue' : 'Start'} <ArrowRight size={14} />
           </button>
         )}
-        {tasks.length > 0 && !known && (
+        {tasks.length > 0 && !known && !section.bonus && (
           <button className="btn btn-ghost" onClick={() => onNext(tasks[tasks.length - 1].id)} title="Jump to this section's hardest task. Solve it to skip the rest.">
             <Target size={14} /> Test me
           </button>
         )}
-        {tasks.length > 0 && (
+        {tasks.length > 0 && !section.bonus && (
           <button
             className="btn btn-ghost"
             aria-pressed={known}
@@ -1805,6 +1811,7 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
         )}
       </div>
       )}
+      {!step && lead}
       {!step && whyShown && why}
       {!step && open && deepNode}
       {open && tasks.length > 0 && section.n >= WARM_FROM && book.warmUp !== false && (
@@ -2076,7 +2083,7 @@ function Page() {
     // On All topics the switch only sets how a section opens: the big Continue button is what goes there.
     if (m === 'step' && topic !== null && !idsOf(topic).length) {
       const solvedNow = useProgress.getState().solved
-      const target = SECTION_TASKS.find((s) => s.taskIds.some((id) => !solvedNow.includes(id))) ?? SECTION_TASKS.find((s) => s.taskIds.length)
+      const target = SECTION_TASKS.find((s) => !s.bonus && s.taskIds.some((id) => !solvedNow.includes(id))) ?? SECTION_TASKS.find((s) => s.taskIds.length)
       if (target) {
         const next = resolve({ topic: target.id, task: null, moved: true }, m)
         history.pushState(null, '', location.pathname + location.search + addressOf(next, m))
@@ -2238,7 +2245,8 @@ function Page() {
   const total = counts.solved + counts.known + counts.left
   const inTopic = SECTION_TASKS.find((s) => s.id === topic)
   const inTopicSection = SECTIONS.find((s) => s.id === topic)
-  const around = topic ? topicNeighbours(shown.map((s) => s.id), topic) : null
+  // the course ends before the bonus block: no arrow or end card leads into it, the list does
+  const around = topic ? topicNeighbours(shown.filter((s) => !s.bonus || s.id === topic).map((s) => s.id), topic) : null
   const prevTopic = SECTIONS.find((s) => s.id === around?.prev)
   const nextTopic = SECTIONS.find((s) => s.id === around?.next)
 
@@ -2426,7 +2434,7 @@ function Page() {
               </span>
               {testing && <span className="rounded-full px-2.5 py-0.5 font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', fontSize: 12.5 }} data-testid="head-test-tag">Test</span>}
               <span style={{ color: 'var(--muted)', fontSize: 12.5 }} data-testid="practice-counter" title={`All topics ${counts.solved} / ${total} solved · ${counts.known} known · ${counts.left} left`}>
-                {inTopic.taskIds.length ? `${practiceCounts([inTopic], progress).solved} / ${inTopic.taskIds.length} solved` : 'no tasks'}
+                {inTopic.taskIds.length ? `${solvedIn(inTopic.taskIds, progress.solved)} / ${inTopic.taskIds.length} solved` : 'no tasks'}
               </span>
             </div>
           ) : (

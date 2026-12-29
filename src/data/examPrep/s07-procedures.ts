@@ -1,4 +1,4 @@
-// Section 7 of the exam prep page: variables, IF and WHILE, procedures, functions, TRY/CATCH and triggers, run by Lab's
+// Section 7 of the exam prep page: variables, IF and WHILE, procedures, functions and triggers, run by Lab's
 // T-SQL interpreter (src/core/tsqlRun.ts). Checked by the tables a task names and/or by Messages (PRINT lines and
 // errors). A trigger task's `then` fires the trigger with the page's own statements, so any correct body passes.
 // Each answer was compared with SQL Server 2025 (scripts/mssql-compare.ps1; ROADMAP has the results).
@@ -99,7 +99,7 @@ END;`,
       note: 'The procedure `loans_of` was saved once: it joins loans to books for one member and says if each book is out or back.',
       output: { kind: 'rows', table: { caption: 'result', columns: ['title', 'loaned_on', 'status'], rows: [['A Short History of Tiles', '2026-01-12', 'back'], ['Winter Birds', '2026-03-31', 'back'], ['Learning SQL by Hand', '2026-06-18', 'out']] } },
     },
-    inside: ['Variables, IF, loops and TRY/CATCH', 'Procedures and functions', 'Trigger basics: inserted and deleted', 'Trigger rules: ROLLBACK and constraints'],
+    inside: ['Variables, IF and loops', 'Procedures and functions', 'Trigger basics: inserted and deleted', 'Trigger rules: ROLLBACK and constraints'],
     trap: 'A trigger runs once per statement, not once per row. `inserted` can hold many rows, so write the trigger for a set of rows, not for one row.',
   },
   blocks: [
@@ -287,41 +287,7 @@ END`,
         { text: 'Keep only the members with 3 loans or more, in a WHERE', why: 'A scalar function can be used in WHERE; a procedure cannot.' },
         { text: "Compute a price with tax from a price", why: 'One value from one value: a scalar function.' },
       ],
-      why: 'A function returns a value and is used inside a query; it changes nothing. A procedure is run with EXEC and may change data, return several values through OUTPUT and use TRY/CATCH.',
-    },
-    {
-      kind: 'note',
-      topic: 'TRY and CATCH',
-      text: 'An error inside `BEGIN TRY … END TRY` jumps to `BEGIN CATCH … END CATCH` instead of reaching Messages; there `ERROR_NUMBER()`, `ERROR_MESSAGE()` and `ERROR_LINE()` say what happened. The statement that failed changed nothing; the ones before it in the TRY stay done unless a transaction is rolled back.',
-      syntax: "BEGIN TRY\n  …\nEND TRY\nBEGIN CATCH\n  PRINT 'Failed: ' + ERROR_MESSAGE();\nEND CATCH",
-    },
-    {
-      kind: 'example',
-      id: 'ex-proc-try',
-      title: 'An error caught',
-      code: 'BEGIN TRY\n  INSERT INTO shelves (shelf_id, label, floor_no) VALUES (1, \'Z9\', 0);\n  PRINT \'Saved\';\nEND TRY\nBEGIN CATCH\n  PRINT CONCAT(\'Failed with error \', ERROR_NUMBER());\nEND CATCH',
-      sees: 'Shelf 1 exists already, so the INSERT jumps to CATCH: error 2627, and `Saved` is never printed.',
-    },
-    {
-      kind: 'task',
-      id: 'ex7-try',
-      title: 'Catch a broken rule',
-      level: 'basic',
-      question:
-        "In a TRY, add a review: member 2, book 1, 6 stars, reviewed '2026-07-01'. In the CATCH, PRINT `Not saved, error ` followed by `ERROR_NUMBER()`. After END CATCH, PRINT `Done`. Checked by Messages and by `reviews` (unchanged).",
-      ordered: false,
-      hints: ['`stars` has `CHECK (stars BETWEEN 1 AND 5)`: the INSERT fails with error 547.', "In the CATCH: `PRINT CONCAT('Not saved, error ', ERROR_NUMBER());`"],
-      solution: `BEGIN TRY
-  INSERT INTO reviews (member_id, book_id, stars, reviewed_on)
-  VALUES (2, 1, 6, '2026-07-01');
-END TRY
-BEGIN CATCH
-  PRINT CONCAT('Not saved, error ', ERROR_NUMBER());
-END CATCH
-PRINT 'Done';`,
-      writes: ['reviews'],
-      prints: true,
-      why: 'Without TRY the INSERT would put Msg 547 in Messages and the script would go on anyway (an error ends only its statement). TRY/CATCH lets the script decide what to do. `ERROR_MESSAGE()` gives the text of the error; in SQL Server it names the constraint, the database and the column, which Lab cannot (DuckDB does not say them), so this task prints the number.',
+      why: 'A function returns a value and is used inside a query; it changes nothing. A procedure is run with EXEC and may change data and return several values through OUTPUT.',
     },
     {
       kind: 'note',
@@ -387,7 +353,7 @@ END`,
   (6, 7, '2026-07-01 11:00', '2026-07-15'),
   (14, 11, '2026-07-02 09:30', '2026-07-16');`,
       writes: ['log', 'loans'],
-      why: 'The trigger runs once for the three rows, and `inserted` holds all three: one INSERT … SELECT writes three log rows. A trigger that read `inserted` into a variable would log one of them (task 7.15 shows it).',
+      why: 'The trigger runs once for the three rows, and `inserted` holds all three: one INSERT … SELECT writes three log rows. A trigger that read `inserted` into a variable would log one of them (task 7.3.4 shows it).',
     },
     {
       kind: 'task',
@@ -636,7 +602,7 @@ END`,
         { text: "Both rows are undone, then 'after the insert' is printed", why: 'After a ROLLBACK in a trigger, the rest of the batch does not run (Msg 3609).' },
         { text: 'Both rows are kept: RAISERROR in a trigger only writes a message', why: 'RAISERROR alone would keep them; here ROLLBACK follows it.' },
       ],
-      why: 'Messages shows the RAISERROR (Msg 50000), then Msg 3609 "The transaction ended in the trigger. The batch has been aborted." The next batch, after GO, runs as usual. To refuse only some rows, use INSTEAD OF (task 7.11).',
+      why: 'Messages shows the RAISERROR (Msg 50000), then Msg 3609 "The transaction ended in the trigger. The batch has been aborted." The next batch, after GO, runs as usual. To refuse only some rows, use INSTEAD OF (task 7.4.2).',
     },
     {
       kind: 'task',

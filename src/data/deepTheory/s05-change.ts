@@ -94,8 +94,8 @@ export const DEEP_CHANGE: DeepSection = {
       hard: true,
       body: [
         'A single statement is already all or nothing: if one row of an UPDATE breaks a rule, no row changes. A transaction extends that to several statements. `BEGIN TRANSACTION` opens it, `COMMIT` makes everything permanent, `ROLLBACK` undoes everything since the BEGIN.',
-        'Inside the transaction you see your own changes, but nobody else does until COMMIT. After ROLLBACK it is as if the statements never ran. Typical use: a transfer that must both take from one account and give to another, or neither.',
-        'Careful with errors: in SQL Server a failed statement does not by itself end the transaction. The transaction stays open unless you handle the error, with `TRY / CATCH` and a ROLLBACK, or switch on `SET XACT_ABORT ON`. Never leave a transaction open: it keeps other users waiting.',
+        'Inside the transaction you see your own changes. After ROLLBACK it is as if the statements never ran. Typical use: a transfer that must both take from one account and give to another, or neither.',
+        'Careful with errors: in SQL Server a failed statement does not by itself end the transaction. The transaction stays open until you end it with `COMMIT` or `ROLLBACK`.',
       ],
       code: 'BEGIN TRANSACTION;\n  UPDATE … ;\n  UPDATE … ;\nCOMMIT;   -- or ROLLBACK;',
       example: {
@@ -106,7 +106,7 @@ export const DEEP_CHANGE: DeepSection = {
         sees: 'One review had fewer than 3 stars. Inside the transaction 14 reviews are left, after ROLLBACK the 15th is back.',
       },
       mistakes: [
-        { text: 'Starting a transaction and forgetting COMMIT or ROLLBACK: the changes are not permanent and the locks stay.', taskIds: ['ex5-transaction'] },
+        { text: 'Starting a transaction and forgetting COMMIT or ROLLBACK: the changes are not permanent.', taskIds: ['ex5-transaction'] },
         { text: 'Thinking a statement that failed rolled the whole transaction back. It only undid itself.', taskIds: ['ex6-all-or-nothing'] },
       ],
     },

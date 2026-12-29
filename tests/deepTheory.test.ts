@@ -2,7 +2,7 @@
 // T-SQL path and must give what it says, every `query` table must give its rows on the fresh library, every task id must exist.
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { openExamDb, type ExamDb } from './helpers/examDb'
-import { DEEP_THEORY, deepStepById, deepTheoryOf } from '../src/data/deepTheory'
+import { DEEP_BONUS, DEEP_THEORY, deepStepById, deepTheoryOf } from '../src/data/deepTheory'
 import type { DeepCell, DeepStep, DeepTable } from '../src/data/deepTheory'
 import { SECTIONS, SECTION_TASKS } from '../src/data/examPrep'
 import { printedLines } from '../src/core/examPrep'
@@ -104,7 +104,8 @@ const rowsOf = (data: { rows: unknown[][] } | null | undefined) => (data?.rows ?
 const results = new Map<string, { rows: DeepCell[][] }>()
 
 describe('the examples run and show what they say', () => {
-  for (const { step } of steps.filter((x) => x.step.example))
+  // the bonus block's examples run too; its shape rules differ (tests/examBonus.test.ts)
+  for (const { step } of [...steps, ...DEEP_BONUS.steps.map((step) => ({ step }))].filter((x) => x.step.example))
     it(`${step.example!.id}`, { timeout: 30_000 }, async () => {
       const e = step.example!
       const r = await db.run(e.sql)

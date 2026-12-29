@@ -129,6 +129,10 @@ export interface SectionTasks {
   taskIds: string[]
   /** a subsection: the id of the section it is a part of (src/data/examPrep/subsections.ts) */
   parent?: string
+  /** the bonus block: left out of the page's counts, of Continue and of the sections done */
+  bonus?: boolean
+  /** "Go deeper" steps that moved into this topic: an old `deeper=` link opens it */
+  stepIds?: string[]
 }
 
 /** What a code book shows: one topic (a section) or, with `topic` null, the whole page; `task` is the one to go to. */
@@ -144,6 +148,9 @@ export function practiceView(hash: string, sections: readonly SectionTasks[], wh
   const task = linkedTaskFromHash(hash)
   const home = task ? sections.find((s) => s.taskIds.includes(task)) : undefined
   if (home) return { topic: home.id, task }
+  const deeper = /(?:^#|&)deeper=([a-z0-9-]+)(?:&|$)/.exec(hash)?.[1]
+  const moved = deeper ? sections.find((s) => s.stepIds?.includes(deeper)) : undefined
+  if (moved) return { topic: moved.id, task: null }
   const step = stepFromHash(hash)
   const section = step && sections.find((s) => s.id === step.s)
   // a number past either end goes to the nearest task
@@ -194,7 +201,7 @@ export function topicNeighbours(ids: readonly string[], topic: string): { prev: 
 /** Where Continue goes: the first task not solved, outside the sections marked as known. */
 export function nextTask(sections: readonly SectionTasks[], p: PracticeProgress): string | null {
   for (const s of sections) {
-    if (p.known.includes(s.id)) continue
+    if (s.bonus || p.known.includes(s.id)) continue
     const id = s.taskIds.find((t) => !p.solved.includes(t))
     if (id) return id
   }
@@ -207,6 +214,7 @@ export function practiceCounts(sections: readonly SectionTasks[], p: PracticePro
   let known = 0
   let left = 0
   for (const s of sections) {
+    if (s.bonus) continue
     for (const t of s.taskIds) {
       if (p.solved.includes(t)) solved++
       else if (p.known.includes(s.id)) known++
@@ -228,7 +236,7 @@ export const solvedClean = (p: PracticeProgress, task: string) => p.solved.inclu
  * with nothing solved is the learner's own word and does not count. Sections with no tasks are left out.
  */
 export function practiceSections(sections: readonly SectionTasks[], p: PracticeProgress): { done: number; total: number; share: number; reached: boolean } {
-  const counted = sections.filter((s) => s.taskIds.length > 0)
+  const counted = sections.filter((s) => !s.bonus && s.taskIds.length > 0)
   const done = counted.filter((s) => s.taskIds.every((t) => solvedClean(p, t)) || (p.known.includes(s.id) && solvedClean(p, s.taskIds[s.taskIds.length - 1]))).length
   const share = counted.length ? done / counted.length : 0
   return { done, total: counted.length, share, reached: counted.length > 0 && share >= PRACTICE_DONE_SHARE }

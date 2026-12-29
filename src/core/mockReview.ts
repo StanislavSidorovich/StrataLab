@@ -60,7 +60,7 @@ const DBMS: Record<string, Where> = {
   'group-by': { section: 'group-by', tasks: [[1, 'Fix the query: members per city'], [5, 'Frequent borrowers'], [7, 'Recent ratings']] },
   change: { section: 'change', tasks: [[1, 'A new member'], [3, 'An id of your own'], [12, 'Members who never borrowed']] },
   constraints: { section: 'constraints', tasks: [[1, 'Which review gets in'], [4, 'Deleting a book'], [7, 'UNIQUE and NULL']] },
-  procedures: { section: 'procedures', tasks: [[3, 'A procedure that lends a book'], [8, 'Log every new loan'], [14, 'How often does it fire?']] },
+  procedures: { section: 'procedures', tasks: [[3, 'A procedure that lends a book'], [7, 'Log every new loan'], [13, 'How often does it fire?']] },
   views: { section: 'triggers-views', tasks: [[7, 'A summary per author, as a view'], [10, 'DELETE on a view of two tables'], [11, 'A trigger that inserts into its own table']] },
 }
 const only = (key: keyof typeof DBMS, ...ns: number[]): Where => ({ section: DBMS[key].section, tasks: DBMS[key].tasks.filter(([n]) => ns.includes(n)) })
@@ -101,7 +101,7 @@ const DBMS_TOPICS: Record<string, Where> = {
   'trg-after-vs-instead-of': DBMS.procedures,
   'trg-inserted-deleted-sets': DBMS.procedures,
   'trg-reject-nest-vs-constraint': DBMS.procedures,
-  'tsql-cursors': { section: 'procedures', tasks: [[13, 'Fine late returns, one loan at a time']] },
+  'tsql-cursors': { section: 'procedures', tasks: [[12, 'Fine late returns, one loan at a time']] },
   'trg-recursive-triggers': { section: 'triggers-views', tasks: [[11, 'A trigger that inserts into its own table'], [14, 'A trigger that fires itself, and stops']] },
   'sql-views-cte': DBMS.views,
   'sql-updatable-views-triggers': DBMS.views,

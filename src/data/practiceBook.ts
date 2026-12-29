@@ -165,11 +165,15 @@ export interface PracticeSection {
   sub?: number
   /** the "Why this topic" card above the first task (src/ui/WhyCard.tsx); a part of a long section carries its section's */
   why?: WhyIntro
+  /** Extra material outside the course: labelled B, last on the page, not counted in the page's progress and never where Continue goes. */
+  bonus?: boolean
+  /** one line under the section's title, in both views */
+  lead?: string
   blocks: PracticeBlock[]
 }
 
 /** The number a section or subsection goes by on the page: "7", or "7.2" for the second part of section 7. */
-export const sectionLabel = (s: Pick<PracticeSection, 'n' | 'sub'>) => (s.sub ? `${s.n}.${s.sub}` : String(s.n))
+export const sectionLabel = (s: Pick<PracticeSection, 'n' | 'sub' | 'bonus'>) => (s.bonus ? 'B' : s.sub ? `${s.n}.${s.sub}` : String(s.n))
 
 export const tasksOf = (s: PracticeSection) => s.blocks.filter((b): b is PracticeTaskCell => b.kind === 'task')
 export const examplesOf = (s: PracticeSection) => s.blocks.filter((b): b is PracticeExampleCell => b.kind === 'example')

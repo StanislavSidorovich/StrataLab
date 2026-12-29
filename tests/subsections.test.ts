@@ -14,7 +14,7 @@ const parts = (id: string) => PAGE_SECTIONS.filter((s) => s.parent === id)
 describe('subsections of the exam page', () => {
   it('only sections 7 and 8 are cut, into the planned parts', () => {
     expect(PAGE_SECTIONS.filter((s) => s.parent).map((s) => sectionLabel(s) + ' ' + s.title)).toEqual([
-      '7.1 Variables, IF, loops and TRY/CATCH',
+      '7.1 Variables, IF and loops',
       '7.2 Procedures and functions',
       '7.3 Trigger basics',
       '7.4 Trigger rules: ROLLBACK and constraints',
@@ -23,7 +23,7 @@ describe('subsections of the exam page', () => {
       '8.3 Cursors',
       '8.4 Views and WITH',
     ])
-    expect(PAGE_SECTIONS.length).toBe(SECTIONS.length - 2 + 8)
+    expect(PAGE_SECTIONS.length).toBe(SECTIONS.length - 2 + 8 + 1) // and the bonus block
   })
 
   it('every task is in exactly one part, in the section it was, and the totals do not change', () => {
@@ -33,8 +33,8 @@ describe('subsections of the exam page', () => {
       const all = mine.flatMap((p) => tasksOf(p).map((t) => t.id))
       expect(all.slice().sort(), s.id).toEqual(own.slice().sort())
     }
-    expect(PAGE_TASKS.reduce((n, s) => n + s.taskIds.length, 0)).toBe(SECTION_TASKS.reduce((n, s) => n + s.taskIds.length, 0))
-    expect(PAGE_TASKS.filter((s) => s.parent === 'procedures').reduce((n, s) => n + s.taskIds.length, 0)).toBe(30)
+    expect(PAGE_TASKS.filter((s) => !s.bonus).reduce((n, s) => n + s.taskIds.length, 0)).toBe(SECTION_TASKS.reduce((n, s) => n + s.taskIds.length, 0))
+    expect(PAGE_TASKS.filter((s) => s.parent === 'procedures').reduce((n, s) => n + s.taskIds.length, 0)).toBe(29)
     expect(PAGE_TASKS.filter((s) => s.parent === 'triggers-views').reduce((n, s) => n + s.taskIds.length, 0)).toBe(18)
   })
 
@@ -76,7 +76,7 @@ describe('subsections of the exam page', () => {
   it('part notes and examples come with the next task; the ids are unique over the page', () => {
     const ids = PAGE_SECTIONS.flatMap((s) => s.blocks.flatMap((b) => ('id' in b ? [b.id] : [])))
     expect(new Set(ids).size).toBe(ids.length)
-    const blocks = PAGE_SECTIONS.reduce((n, s) => n + s.blocks.length, 0)
+    const blocks = PAGE_SECTIONS.filter((s) => !s.bonus).reduce((n, s) => n + s.blocks.length, 0)
     expect(blocks).toBe(SECTIONS.reduce((n, s) => n + s.blocks.length, 0))
     // 7.4 has no note with a Try it: a part may have none
     const noTry = parts('procedures').some((p) => !p.blocks.some((b) => b.kind === 'note' && b.tryIt?.length))

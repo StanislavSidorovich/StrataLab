@@ -19,10 +19,10 @@ export const SUBSECTION_DEFS: Record<string, SubDef[]> = {
   procedures: [
     {
       id: 'procedures-vars',
-      title: 'Variables, IF, loops and TRY/CATCH',
-      taskIds: ['ex7-floors', 'ex7-break', 'ex7-try', 'ex7-cursor', 'ex7-fix-if-null'],
-      stepIds: ['procedures-9-variable-if', 'procedures-10-while', 'procedures-2-try-catch'],
-      minutes: 9,
+      title: 'Variables, IF and loops',
+      taskIds: ['ex7-floors', 'ex7-break', 'ex7-cursor', 'ex7-fix-if-null'],
+      stepIds: ['procedures-9-variable-if', 'procedures-10-while'],
+      minutes: 7,
     },
     {
       id: 'procedures-procs',

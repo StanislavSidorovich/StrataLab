@@ -1,4 +1,4 @@
-// Go deeper, section 7: variables, loops, TRY/CATCH, procedures, functions and triggers from zero (lessons 11 and 12).
+// Go deeper, section 7: variables, loops, procedures, functions and triggers from zero (lessons 11 and 12).
 // The steps go from the smallest code to the longest. Code is shown with a note beside each line (src/core/annotated.ts).
 import { annotate } from '../../core/annotated'
 import type { DeepSection } from './types'
@@ -17,17 +17,6 @@ const WHILE = annotate([
   ["  PRINT CONCAT('Book #', @i);", '`CONCAT` joins text and a number without a `CAST`.'],
   ['  SET @i = @i + 1;', 'Raise the counter by 1. Without this line the loop never ends.'],
   ['END', 'Back to the `WHILE` test.'],
-])
-
-const TRY = annotate([
-  ['BEGIN TRY', 'Start of the protected block.'],
-  ['  DELETE FROM authors WHERE author_id = 1;', 'Author 1 has books, so this fails.'],
-  ["  PRINT 'Deleted';", 'Skipped: after an error the rest of the block does not run.'],
-  ['END TRY', 'End of the protected block.'],
-  ['BEGIN CATCH', 'An error in the block jumps here instead of stopping the batch.'],
-  ["  PRINT 'Caught error ' + CAST(ERROR_NUMBER() AS VARCHAR(10));", '`ERROR_NUMBER()` is the code of the error. 547 means a key or CHECK refused the change.'],
-  ['END CATCH', 'End of the handler.'],
-  ["PRINT 'The batch goes on';", 'Runs as usual after the `CATCH`.'],
 ])
 
 const PROC = annotate([
@@ -83,12 +72,8 @@ const ORDER = annotate([
   ["  PRINT 'trigger fired';", 'If you see this line, the trigger ran.'],
   ['END', null],
   ['GO', null],
-  ['BEGIN TRY', null],
-  ["  INSERT INTO reviews (member_id, book_id, stars, reviewed_on) VALUES (2, 1, 6, '2026-07-01');", 'Six stars break the `CHECK` (1 to 5). The constraint stops the statement first.'],
-  ['END TRY', null],
-  ['BEGIN CATCH', null],
-  ["  PRINT 'Caught error ' + CAST(ERROR_NUMBER() AS VARCHAR(10));", 'Nothing was written, so the trigger never ran.'],
-  ['END CATCH', null],
+  ["INSERT INTO reviews (member_id, book_id, stars, reviewed_on) VALUES (2, 1, 6, '2026-07-01');", 'Six stars break the `CHECK` (1 to 5): Msg 547. The constraint stops the statement first, so the trigger never runs.'],
+  ['GO', 'A new batch, so the second INSERT runs whatever happened to the first.'],
   ["INSERT INTO reviews (member_id, book_id, stars, reviewed_on) VALUES (2, 1, 5, '2026-07-01');", 'Five stars pass the constraint. Now the row is written and the trigger runs.'],
 ])
 
@@ -189,7 +174,7 @@ const ROLLBACK = annotate([
 export const DEEP_PROCEDURES: DeepSection = {
   sectionId: 'procedures',
   hard: true,
-  minutes: 36,
+  minutes: 34,
   steps: [
     {
       id: 'procedures-9-variable-if',
@@ -250,32 +235,6 @@ export const DEEP_PROCEDURES: DeepSection = {
         { text: 'A loop that never changes the thing it tests, or changes it after a `CONTINUE`.', taskIds: ['ex7-break'] },
         { text: 'Joining text and a number with `+` and no `CAST`: `\'Floor \' + @n` is Msg 245. `CONCAT` converts for you.', taskIds: ['ex7-floors'] },
       ],
-    },
-    {
-      id: 'procedures-2-try-catch',
-      title: 'TRY / CATCH: catch an error instead of stopping',
-      body: [
-        'Put the risky statements in `BEGIN TRY … END TRY`. If one of them fails, SQL Server jumps to `BEGIN CATCH … END CATCH`, skipping the rest of the TRY, and the batch carries on after the CATCH.',
-        'Inside CATCH, `ERROR_NUMBER()` and `ERROR_MESSAGE()` tell you what happened. A usual CATCH rolls back an open transaction and reports the error. Lab leaves the constraint names out of `ERROR_MESSAGE()`, so test the number: 547 for CHECK and FOREIGN KEY, 2627 for PRIMARY KEY and UNIQUE.',
-      ],
-      example: {
-        id: 'dt-procedures-try-catch',
-        title: 'A refused DELETE, caught',
-        sql: TRY.code,
-        notes: TRY.notes,
-        expect: { prints: ['Caught error 547', 'The batch goes on'] },
-        sees: 'Author 1 has books, so the DELETE fails with 547. `Deleted` is never printed, and the last PRINT still runs.',
-      },
-      quizzes: [
-        {
-          kind: 'output',
-          ask: 'What does Messages show after this runs?',
-          code: "BEGIN TRY\n  INSERT INTO reviews (member_id, book_id, stars, reviewed_on)\n  VALUES (2, 1, 6, '2026-07-01');\n  PRINT 'Saved';\nEND TRY\nBEGIN CATCH\n  PRINT CONCAT('Err ', ERROR_NUMBER());\nEND CATCH\nPRINT 'Done';",
-          expect: { prints: ['Err 547', 'Done'] },
-          answer: ['Two lines: `Err 547` and `Done`.', 'Six stars break the CHECK (1 to 5), so the insert fails with 547. `Saved` is skipped, the CATCH runs, and the batch goes on after `END CATCH`.'],
-        },
-      ],
-      mistakes: [{ text: 'Expecting the statement after the failing one inside TRY to run. It is skipped.', taskIds: ['ex7-try'] }],
     },
     {
       id: 'procedures-11-procedure',
@@ -466,8 +425,11 @@ export const DEEP_PROCEDURES: DeepSection = {
         title: 'A refused row never reaches the AFTER trigger',
         sql: ORDER.code,
         notes: ORDER.notes,
-        expect: { prints: ['Caught error 547', 'trigger fired'] },
-        sees: 'The first INSERT broke a CHECK: no `trigger fired`. The second passed the check, so the trigger ran.',
+        expect: {
+          prints: ['The INSERT statement conflicted with the CHECK constraint (stars BETWEEN 1 AND 5). The conflict occurred in table "dbo.reviews". The statement has been terminated.', 'trigger fired'],
+          error: 'Msg 547',
+        },
+        sees: 'The first INSERT broke a CHECK: Msg 547 and no `trigger fired`. The second passed the check, so the trigger ran.',
       },
       mistakes: [{ text: 'Expecting an AFTER trigger to see a row the constraints refused. It never runs.', taskIds: [] }],
     },

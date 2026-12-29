@@ -8,6 +8,7 @@ import { DEEP_CHANGE } from './s05-change'
 import { DEEP_CONSTRAINTS } from './s06-constraints'
 import { DEEP_PROCEDURES } from './s07-procedures'
 import { DEEP_TRIGGERS_VIEWS } from './s08-triggers-views'
+import { DEEP_BONUS } from './s09-bonus'
 import { SUBSECTION_DEFS } from '../examPrep/subsectionDefs'
 
 export type { DeepSection, DeepStep, DeepTable, DeepExample, DeepMistake, DeepCell, DeepFlow, DeepQuiz } from './types'
@@ -24,12 +25,14 @@ export const DEEP_PARTS: DeepSection[] = DEEP_THEORY.flatMap((s) =>
   })),
 )
 
+export { DEEP_BONUS }
+
 /** The block of a section or of one of its parts, or undefined (the library section has none). */
-export const deepTheoryOf = (sectionId: string): DeepSection | undefined => DEEP_THEORY.find((s) => s.sectionId === sectionId) ?? DEEP_PARTS.find((s) => s.sectionId === sectionId)
+export const deepTheoryOf = (sectionId: string): DeepSection | undefined => DEEP_THEORY.find((s) => s.sectionId === sectionId) ?? DEEP_PARTS.find((s) => s.sectionId === sectionId) ?? (sectionId === DEEP_BONUS.sectionId ? DEEP_BONUS : undefined)
 
 /** A step by its id, for a task's "see step" link. */
 export const deepStepById = (stepId: string): { section: DeepSection; step: DeepStep } | undefined => {
-  for (const section of DEEP_THEORY) {
+  for (const section of [...DEEP_THEORY, DEEP_BONUS]) {
     const step = section.steps.find((s) => s.id === stepId)
     if (step) return { section, step }
   }

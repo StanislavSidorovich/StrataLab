@@ -209,7 +209,7 @@ END`,
       level: 'exam',
       trap: 'check the row as it was before',
       question:
-        'Once a book is back, nothing about that loan may change. Write `trg_loans_closed` on `loans`, AFTER UPDATE: if any of the updated rows had a `returned_at` before the update, show a message with `RAISERROR` and undo the whole statement.',
+        'Once a book is back, nothing about that loan may change. Write `trg_loans_closed` on `loans`, AFTER UPDATE: if any of the updated rows had a `returned_at` before the update, show a message (`PRINT` will do; the sample uses `RAISERROR`) and undo the whole statement.',
       ordered: false,
       hints: [
         '"Before the update" means `deleted`: `IF EXISTS (SELECT 1 FROM deleted WHERE returned_at IS NOT NULL)`.',

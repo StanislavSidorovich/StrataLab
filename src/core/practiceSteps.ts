@@ -43,8 +43,8 @@ export interface ContinueTarget {
  * section is solved, gone or has no tasks), of the first section that has unsolved tasks. Sections with no tasks are skipped;
  * a solved id that no task has any more is ignored, because only the sections' own task ids are looked at.
  */
-export function continueTarget(sections: readonly { id: string; taskIds: readonly string[] }[], solved: readonly string[], lastAt?: string | null): ContinueTarget | null {
-  const withTasks = sections.filter((s) => s.taskIds.length > 0)
+export function continueTarget(sections: readonly { id: string; taskIds: readonly string[]; bonus?: boolean }[], solved: readonly string[], lastAt?: string | null): ContinueTarget | null {
+  const withTasks = sections.filter((s) => !s.bonus && s.taskIds.length > 0)
   if (!withTasks.length) return null
   const open = (s: { id: string; taskIds: readonly string[] }) => s.taskIds.some((t) => !solved.includes(t))
   const nothingSolved = !withTasks.some((s) => s.taskIds.some((t) => solved.includes(t)))

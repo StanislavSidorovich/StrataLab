@@ -2,7 +2,7 @@
 // { id, kind, code, ordered, ... }. Lab's side runs them in tests/sqlserverCheck.test.ts, SQL Server's in
 // scripts/mssql-full-check.ps1. Reads the data files only.
 import { readFileSync } from 'node:fs'
-import { SECTIONS } from '../../src/data/examPrep'
+import { ALL_SECTIONS } from '../../src/data/examPrep'
 import { tasksOf } from '../../src/data/practiceBook'
 import { DEEP_THEORY } from '../../src/data/deepTheory'
 import { withThen } from '../../src/core/examPrep'
@@ -26,7 +26,7 @@ const hasOrder = (code: string) => /\border\s+by\b/i.test(code)
 
 export function taskCases(): CheckCase[] {
   const out: CheckCase[] = []
-  for (const s of SECTIONS)
+  for (const s of ALL_SECTIONS)
     for (const t of tasksOf(s)) {
       if (t.choice) {
         for (const [i, o] of t.choice.entries()) {

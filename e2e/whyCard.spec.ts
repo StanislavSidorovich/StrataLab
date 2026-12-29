@@ -107,7 +107,7 @@ test('the title line says how long the section takes and how many tasks it has',
   await expect(card(page).getByTestId('why-meta')).toHaveText(/≈ \d+ min · 14 tasks/)
   // a long section is counted whole, not by its part
   await page.goto('/#practice=exam&at=procedures-vars')
-  await expect(card(page).getByTestId('why-meta')).toHaveText(/· 30 tasks/)
+  await expect(card(page).getByTestId('why-meta')).toHaveText(/· 29 tasks/)
 })
 
 test('an Inside item of a cut section jumps to the first task of its part', async ({ page }) => {

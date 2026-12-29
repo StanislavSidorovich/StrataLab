@@ -2,7 +2,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { openExamDb, type ExamDb } from './helpers/examDb'
 import { EXAM_COLUMNS, EXAM_TABLES } from '../src/data/examPrep/schema'
-import { SECTIONS } from '../src/data/examPrep'
+import { ALL_SECTIONS } from '../src/data/examPrep'
 import { examplesOf, tasksOf } from '../src/data/practiceBook'
 import { compareResults } from '../src/core/check'
 import { compareStates, comparePrints, printedLines, withThen } from '../src/core/examPrep'
@@ -89,9 +89,9 @@ const EXAMPLES: Record<string, { rows?: unknown[][]; count?: number; prints?: st
 }
 
 describe('the examples', () => {
-  const examples = SECTIONS.flatMap((s) => examplesOf(s))
+  const examples = ALL_SECTIONS.flatMap((s) => examplesOf(s))
   it('every section from 1 on shows an example before its first task', () => {
-    for (const s of SECTIONS.slice(1)) {
+    for (const s of ALL_SECTIONS.slice(1)) {
       const first = s.blocks.findIndex((b) => b.kind === 'task')
       expect(s.blocks.slice(0, first).some((b) => b.kind === 'example'), s.id).toBe(true)
     }
@@ -113,7 +113,7 @@ describe('the examples', () => {
 
 describe('Fix the query', () => {
   // the SELECT fixes; the trigger and procedure fixes (they write, or print) have their own tests below
-  const fixes = SECTIONS.flatMap((s) => tasksOf(s)).filter((t) => t.start && !t.writes && !t.prints)
+  const fixes = ALL_SECTIONS.flatMap((s) => tasksOf(s)).filter((t) => t.start && !t.writes && !t.prints)
   it('is there for >, DISTINCT, a date with a time, UNION, JOIN keys, LEFT JOIN, COUNT(*), NOT IN, ties, GROUP BY, SUM, HAVING and AVG', () => {
     expect(fixes.map((t) => t.id)).toEqual([
       'ex0-fix-pages',
@@ -149,7 +149,7 @@ describe('Fix the query', () => {
 })
 
 describe('Fix the trigger or procedure', () => {
-  const fixes = SECTIONS.flatMap((s) => tasksOf(s)).filter((t) => t.start && (t.writes || t.prints))
+  const fixes = ALL_SECTIONS.flatMap((s) => tasksOf(s)).filter((t) => t.start && (t.writes || t.prints))
   it('is there for the UPDATE and the INSERT … SELECT, the delete order, = NULL in an IF, the missing check, the one-row trigger, `deleted` on INSERT, the return that is not one, the RAISERROR without ROLLBACK, the missing OUTPUT, the NULL out of SUM and the INSTEAD OF that stores nothing', () => {
     expect(fixes.map((t) => t.id)).toEqual([
       'ex5-fix-return', 'ex5-fix-insert-select', 'ex6-fix-delete-order',
@@ -174,11 +174,11 @@ describe('Fix the trigger or procedure', () => {
     })
 })
 
-const tasks = SECTIONS.flatMap((s) => tasksOf(s).map((t) => ({ s, t })))
+const tasks = ALL_SECTIONS.flatMap((s) => tasksOf(s).map((t) => ({ s, t })))
 
 describe('every task of the page', () => {
   it('has unique ids and one right option per pick-one task', () => {
-    const ids = SECTIONS.flatMap((s) => s.blocks.flatMap((b) => ('id' in b ? [b.id] : [])))
+    const ids = ALL_SECTIONS.flatMap((s) => s.blocks.flatMap((b) => ('id' in b ? [b.id] : [])))
     expect(new Set(ids).size).toBe(ids.length)
     for (const { t } of tasks) {
       if (t.choice) expect(t.choice.filter((o) => o.right).length, t.id).toBe(1)
