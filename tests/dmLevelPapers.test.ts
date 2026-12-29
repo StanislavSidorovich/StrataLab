@@ -43,7 +43,7 @@ describe('Exam level paper', () => {
   it('the harder paper keeps its id and draw', () => {
     const hard = dm.exams.find((e) => e.id === DM_REAL_EXAM)!
     expect(DM_REAL_EXAM).toBe('dm-2026')
-    expect(hard.draw.map((g) => [g.count, g.figure])).toEqual([[23, false], [7, true]])
+    expect(hard.draw.map((g) => [g.count, g.figure])).toEqual([[1, false], [22, false], [7, true]])
     expect(hard.draw.every((g) => !g.levels)).toBe(true)
   })
   it('has a line for each paper and none for others', () => {

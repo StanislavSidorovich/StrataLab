@@ -15,6 +15,8 @@ export interface BankTopic {
   practice?: string
   /** share of the exam's points (Data Mining), used by `byWeight` */
   weight?: number
+  /** the most questions of this topic one paper may hold; left out: no limit */
+  maxPerPaper?: number
 }
 
 export interface BankOption {
@@ -82,6 +84,8 @@ export interface DrawGroup {
   lessons?: number[]
   parts?: string[]
   byWeight?: boolean
+  /** with `byWeight`: the turns left after the rounded-down shares go by the seed, so a small topic comes in some papers instead of never */
+  rotate?: boolean
   /** true: only questions with a figure; false: only those without; left out: both */
   figure?: boolean
   /** only questions of these levels (`["basic","core"]`); left out: every level */
@@ -169,6 +173,7 @@ export function checkBank(raw: unknown, isPublic: boolean, siblings: ExamBank[] 
     topics.add(t.id)
     if (!str(t.title)) err(`${where}: "${t.id}" has no title.`)
     if (t.weight !== undefined && !(typeof t.weight === 'number' && t.weight >= 0 && Number.isFinite(t.weight))) err(`${where}: weight of "${t.id}" must be a number, 0 or more (0 = never drawn by weight).`)
+    if (t.maxPerPaper !== undefined && !(Number.isInteger(t.maxPerPaper) && (t.maxPerPaper as number) > 0)) err(`${where}: maxPerPaper of "${t.id}" must be a whole number, 1 or more.`)
   }
 
   const ids = new Set<string>()
@@ -429,14 +434,31 @@ export interface Paper {
 
 const byId = (bank: ExamBank) => new Map(bank.questions.map((q) => [q.id, q] as const))
 
-/** Quotas of `count` over weighted topics, never above what each has: the rounded-down share, the rest by largest fraction. */
-export function weightedQuotas(count: number, topics: { id: string; weight: number; available: number }[]): Map<string, number> {
+/**
+ * Quotas of `count` over weighted topics, never above what each has: the rounded-down share, the rest by largest fraction.
+ * With `rnd` the rest goes by systematic sampling over the fractions instead: a topic gets one more with the probability of
+ * its fraction, so over many seeds every topic averages its exact share.
+ */
+export function weightedQuotas(count: number, topics: { id: string; weight: number; available: number }[], rnd?: () => number): Map<string, number> {
   const quota = new Map<string, number>(topics.map((t) => [t.id, 0]))
   const sum = topics.reduce((a, t) => a + t.weight, 0)
   if (!sum || !count) return quota
   const raw = topics.map((t) => ({ t, exact: (count * t.weight) / sum }))
   for (const r of raw) quota.set(r.t.id, Math.min(r.t.available, Math.floor(r.exact)))
   let left = count - [...quota.values()].reduce((a, b) => a + b, 0)
+  if (rnd) {
+    let next = rnd()
+    let seen = 0
+    for (const r of shuffled(raw, rnd)) {
+      seen += r.exact - Math.floor(r.exact)
+      if (seen <= next) continue
+      next += 1
+      if (left > 0 && quota.get(r.t.id)! < r.t.available) {
+        quota.set(r.t.id, quota.get(r.t.id)! + 1)
+        left--
+      }
+    }
+  }
   // largest fractions first; a topic that has run out of questions gives its turn to the next one
   const order = [...raw].sort((a, b) => b.exact - Math.floor(b.exact) - (a.exact - Math.floor(a.exact)) || b.t.weight - a.t.weight)
   while (left > 0) {
@@ -483,6 +505,9 @@ export function drawPaper(bank: ExamBank, exam: BankExam, seed: number): Paper {
   const part = new Map(bank.topics.map((t) => [t.id, t.part] as const))
   const used = new Set<string>()
   const items: PaperItem[] = []
+  const cap = new Map(bank.topics.map((t) => [t.id, t.maxPerPaper ?? Infinity] as const))
+  const taken = new Map<string, number>()
+  const room = (topic: string) => (cap.get(topic) ?? Infinity) - (taken.get(topic) ?? 0)
   let short = 0
   for (const g of exam.draw ?? []) {
     const pool = bank.questions.filter(
@@ -490,6 +515,7 @@ export function drawPaper(bank: ExamBank, exam: BankExam, seed: number): Paper {
         inMock(q) &&
         q.kind === g.kind &&
         !used.has(q.id) &&
+        room(q.topic) > 0 &&
         (!g.topics?.length || g.topics.includes(q.topic)) &&
         (!g.lessons?.length || (q.lesson !== undefined && g.lessons.includes(q.lesson))) &&
         (!g.parts?.length || g.parts.includes(part.get(q.topic) ?? '')) &&
@@ -502,7 +528,7 @@ export function drawPaper(bank: ExamBank, exam: BankExam, seed: number): Paper {
       for (const q of pool) groups.set(q.topic, [...(groups.get(q.topic) ?? []), q])
       const weight = new Map(bank.topics.map((t) => [t.id, t.weight] as const))
       const anyWeight = bank.topics.some((t) => typeof t.weight === 'number')
-      const quotas = weightedQuotas(g.count, [...groups].map(([id, list]) => ({ id, weight: anyWeight ? (weight.get(id) ?? 0) : 1, available: list.length })))
+      const quotas = weightedQuotas(g.count, [...groups].map(([id, list]) => ({ id, weight: anyWeight ? (weight.get(id) ?? 0) : 1, available: Math.min(list.length, room(id)) })), g.rotate ? rnd : undefined)
       picked = []
       for (const [id, list] of groups) picked.push(...shuffled(list, rnd).slice(0, quotas.get(id) ?? 0))
       // topics without a weight give way, but the group is still filled when the weighted ones have run out;
@@ -510,13 +536,30 @@ export function drawPaper(bank: ExamBank, exam: BankExam, seed: number): Paper {
       if (picked.length < g.count) {
         const have = new Set(picked.map((q) => q.id))
         const open = (q: BankQuestion) => !have.has(q.id) && !(anyWeight && weight.get(q.topic) === 0)
-        picked.push(...shuffled(pool.filter(open), rnd).slice(0, g.count - picked.length))
+        const more = new Map<string, number>()
+        for (const q of picked) more.set(q.topic, (more.get(q.topic) ?? 0) + 1)
+        for (const q of shuffled(pool.filter(open), rnd)) {
+          if (picked.length >= g.count) break
+          if ((more.get(q.topic) ?? 0) >= room(q.topic)) continue
+          more.set(q.topic, (more.get(q.topic) ?? 0) + 1)
+          picked.push(q)
+        }
       }
       picked = shuffled(picked, rnd)
-    } else picked = shuffled(pool, rnd).slice(0, g.count)
+    } else {
+      const here = new Map<string, number>()
+      picked = []
+      for (const q of shuffled(pool, rnd)) {
+        if (picked.length >= g.count) break
+        if ((here.get(q.topic) ?? 0) >= room(q.topic)) continue
+        here.set(q.topic, (here.get(q.topic) ?? 0) + 1)
+        picked.push(q)
+      }
+    }
     short += g.count - picked.length
     for (const q of picked) {
       used.add(q.id)
+      taken.set(q.topic, (taken.get(q.topic) ?? 0) + 1)
       items.push(item(q, g.points))
     }
   }
