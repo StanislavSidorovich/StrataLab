@@ -24,6 +24,10 @@ export interface ShortChapter {
   reminder?: string
   question: string
   answer: string
+  /** more tasks under the first one */
+  extra?: { question: string; answer: string }[]
+  /** the first tab's name; "Four ideas" when not given */
+  ideasLabel?: string
   also: { term: string; text: string }[]
   /** bank topic ids */
   links: { topic: string; name: string }[]
@@ -35,7 +39,7 @@ export interface ShortTab {
 }
 
 export const tabsOf = (c: ShortChapter): ShortTab[] => [
-  { id: 'ideas', label: 'Four ideas' },
+  { id: 'ideas', label: c.ideasLabel ?? 'Four ideas' },
   ...c.topics.map((t) => ({ id: t.id, label: t.label })),
   { id: 'mix', label: 'Mix-ups' },
   { id: 'try', label: 'Try it' },
