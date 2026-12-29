@@ -83,6 +83,7 @@ function More({ c, last }: { c: ShortChapter; last: boolean }) {
   return (
     <>
       <div className="th-more">
+        {c.extra && <Html html={c.extra} className="th-extra" />}
         <h2 className="th-h">Also in this chapter, one line each</h2>
         <Also c={c} />
         <h2 className="th-h">Read more</h2>
@@ -129,6 +130,7 @@ function Printed({ c }: { c: ShortChapter }) {
         {c.reminder && <Html html={c.reminder} className="th-remind" />}
         <Text html={c.answer} />
       </section>
+      {c.extra && <Html html={c.extra.replace('<details', '<details open')} className="th-extra" />}
       <h2>Also in this chapter, one line each</h2>
       <Also c={c} />
     </div>,

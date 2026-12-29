@@ -91,6 +91,15 @@
 .th-answer { margin-top: 12px; padding: 10px 14px 2px; background: var(--accent-soft); border-radius: 8px; }
 .th-more .th-also { columns: 3 17rem; margin-bottom: 4px; }
 .th-text .th-also > div { break-inside: avoid; }
+/* what needs a table or a calculation of its own, above the one-liners */
+.th-extra { margin-bottom: 14px; }
+.th-text .th-h3 { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
+.th-scores { width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: 15px; }
+.th-scores th, .th-scores td { text-align: left; vertical-align: top; padding: 4px 8px; border-top: 1px solid var(--line); }
+.th-scores thead th { border-top: 0; color: var(--muted); }
+.th-scores tbody th { width: 22%; }
+.th-offslides { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+.th-offslides summary { cursor: pointer; font-weight: 600; }
 .th-text ul.th-links { list-style: none; padding: 0; columns: 5 10rem; margin-bottom: 0; }
 .th-links li { margin-bottom: 2px; break-inside: avoid; }
 .dc-root .th-links a { color: var(--accent); }
@@ -107,6 +116,11 @@
   .th-mix tbody th { width: auto; padding: 12px 0 2px; }
   .th-mix td { border: 0; padding: 2px 0; }
   .th-mix td::before { content: attr(data-h) ': '; font-weight: 600; }
+  .th-scores, .th-scores tbody, .th-scores tr, .th-scores th, .th-scores td { display: block; width: auto; }
+  .th-scores thead { display: none; }
+  .th-scores tbody th { width: auto; padding: 10px 0 2px; }
+  .th-scores td { border: 0; padding: 1px 0; }
+  .th-scores td::before { content: attr(data-h) ': '; font-weight: 600; }
 }
 
 /* paper: the whole chapter in light colours, whatever the theme */

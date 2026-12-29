@@ -119,7 +119,7 @@
  {
   "id": "vis",
   "title": "Data understanding and visualisation",
-  "minutes": 7,
+  "minutes": 8,
   "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>First learn what each column is.</b> A row is an object (one customer), a column a feature (their age). The scale of a feature (tab NOIR) decides what you may calculate with it.</div><!--fig:vis-idea-table--></div></li><li><div class=\"th-idea\"><div><b>Describe the centre, the spread and the shape.</b> Centre: mean, median (middle value), mode (most frequent). Spread: standard deviation. Shape: skewness (which side has the long tail) and kurtosis (how heavy the tails are). Outliers pull the mean, the median much less.</div><!--fig:vis-idea-shape--></div></li><li><div class=\"th-idea\"><div><b>Check quality and outliers before modelling.</b> Impossible values, wrong codes, missing entries, values far from the rest: otherwise garbage in, garbage out.</div><!--fig:vis-idea-quality--></div></li><li><div class=\"th-idea\"><div><b>A chart has a purpose.</b> Exploratory: to discover, many quick charts for analysts. Explanatory: to communicate, a few clean charts for decision-makers.</div><!--fig:vis-idea-purpose--></div></li></ol>",
   "topics": [
    {
@@ -159,6 +159,12 @@
     "x": "A predictor (a column used to predict) strongly correlated with the target (the column to predict) is likely useful.",
     "b": "Redundancy",
     "y": "Two predictors strongly correlated with each other (above about 0.8) say the same: keep one."
+   },
+   {
+    "a": "Honest chart",
+    "x": "<b>Lie Factor</b> = change in the chart / change in the data, each |new − old| / old. Here 20% / 20% = 1.<!--fig:vis-lie-honest-pic-->",
+    "b": "Cut axis",
+    "y": "Bars grow 50%, sales only 20%: 50 / 20 = <b>2.5</b>.<!--fig:vis-lie-cut-pic-->"
    }
   ],
   "question": "<p>New numbers: <b>Q1 = 20</b> and <b>Q3 = 32</b>. By the IQR rule, which of these values are outliers?</p><ol class=\"th-parts\"><li>1</li><li>49</li><li>52</li></ol>",
@@ -181,12 +187,16 @@
     "text": "Histogram: shape of one numeric variable. Boxplot: compare groups. Scatter plot: two numeric. Line: change over time. Bar chart: categories."
    },
    {
+    "term": "Heatmap",
+    "text": "A grid of cells, the colour shows how big each value is: many columns at once."
+   },
+   {
     "term": "Five principles",
     "text": "Clarity, colour with intent, consistency, use perception well (position and length beat area and colour), accuracy."
    },
    {
     "term": "Lie Factor (Tufte)",
-    "text": "Size of the effect in the chart / size of the effect in the data. 1 is honest; a cut axis pushes it above 1."
+    "text": "1 is honest; Tufte accepts 0.95 to 1.05. Above 1 the chart exaggerates the change, below 1 it hides part of it."
    },
    {
     "term": "Model results",
@@ -313,6 +323,10 @@
    {
     "term": "Incoherencies",
     "text": "Check that values fit together and use one label: USA and US."
+   },
+   {
+    "term": "Outdated values",
+    "text": "Data expire: an old age or address looks valid but is no longer true. Store the date of birth and compute the age."
    },
    {
     "term": "Outliers",
@@ -668,19 +682,20 @@
    }
   ],
   "mixIntro": "<div class=\"th-split\"><p>Pairs that are easy to confuse, and what tells them apart. The grid marks where the compared segments sit: R across, F upwards.</p><!--fig:rfm-pairs-pic--></div>",
-  "reminder": "<h3>Reminder: scoring</h3><p>Sort the customers and cut them into five equal groups.<br>R: fewest days = 5. F and M: the most = 5.<br>Average RFM = (R + F + M) / 3.<br>Segment: read R, then F (tab Segments).</p><p><b>Example:</b> days 6, 90, 12, 33, 2. Sorted 2, 6, 12, 33, 90 → R = 5, 4, 3, 2, 1. A customer with R 5, F 1, M 2 is a New Customer, average 2.7.</p>"
+  "reminder": "<h3>Reminder: scoring</h3><p>Sort the customers and cut them into five equal groups.<br>R: fewest days = 5. F and M: the most = 5.<br>Average RFM = (R + F + M) / 3.<br>Segment: read R, then F (tab Segments).</p><p><b>Example:</b> days 6, 90, 12, 33, 2. Sorted 2, 6, 12, 33, 90 → R = 5, 4, 3, 2, 1. A customer with R 5, F 1, M 2 is a New Customer, average 2.7.</p>",
+  "extra": "<details class=\"th-offslides\"><summary>In our question bank, not on this year's slides</summary><dl class=\"\"><div><dt>Migration matrix</dt><dd>Counts customers moving between segments from one period to the next. Retention: kept / start. Churn: lost to the company / start. Net change: joined − lost.</dd></div><div><dt>Leverage in RFM</dt><dd>A segment's share of spending / its share of customers. Above 1: a customer there is worth more than average.</dd></div></dl></details>"
  },
  {
   "id": "clust",
   "title": "Clustering",
-  "minutes": 7,
+  "minutes": 11,
   "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>Clustering groups similar cases without labels.</b> Nobody says what the right group is (this is <i>unsupervised</i> learning). Classification learns from known labels.</div><!--fig:clust-idea-groups-mini--></div></li><li><div class=\"th-idea\"><div><b>The distance decides what \"similar\" means.</b> Euclidean is the straight line, Manhattan adds the steps along each axis. Scale the variables first, or the one with the largest numbers wins.</div><!--fig:clust-idea-distance-mini--></div></li><li><div class=\"th-idea\"><div><b>\"Cluster\" has more than one definition.</b> k-means needs the number of clusters k in advance, a tree lets you cut it later, DBSCAN needs no k and can leave points out as noise.</div><!--fig:clust-ways--></div></li><li><div class=\"th-idea\"><div><b>A good score is not the truth.</b> Algorithms find groups even in random data. Check that they are stable (they come back on a new sample) and that you can describe and use them.</div><!--fig:clust-idea-random-mini--></div></li></ol>",
   "topics": [
    {
     "id": "kmeans",
     "label": "k-means",
     "title": "k-means, step by step",
-    "html": "<p>Choose k and the starting <i>centroids</i> (the centre of a group, the mean of its points). Then repeat <b>assign</b> and <b>move</b> until nothing changes. Here k = 2: circles are group A, squares group B, a star in the group's colour under the line marks its centre.</p>\n<div class=\"th-grid th-two\"><!--fig:clust-kmeans-1--><!--fig:clust-kmeans-2--><!--fig:clust-kmeans-3--><!--fig:clust-kmeans-4--></div>\n<p class=\"note\">It aims at a small <b>SSE</b> (Sum of Squared Errors: the squared distances from the points to their own centroid). Another start can give another result, outliers pull the centres, and it expects round groups.</p>"
+    "html": "<p>Choose k and the starting <i>centroids</i> (the centre of a group, the mean of its points). Then repeat <b>assign</b> and <b>move</b> until nothing changes. Here k = 2: circles are group A, squares group B, a star in the group's colour under the line marks its centre.</p>\n<div class=\"th-grid th-two\"><!--fig:clust-kmeans-1--><!--fig:clust-kmeans-2--><!--fig:clust-kmeans-3--><!--fig:clust-kmeans-4--></div>\n<p class=\"note\">It aims at a small <b>SSE</b> (Sum of Squared Errors: the squared distances from the points to their own centroid). Another start can give another result, outliers pull the centres, and it expects round groups.</p>\n<p class=\"note\">With Euclidean distance every step lowers SSE or keeps it. Where k-means stops depends on the start and need not be the best solution: try several starts.</p>"
    },
    {
     "id": "dbscan",
@@ -713,6 +728,12 @@
     "x": "Every point gets a cluster. Round clusters.",
     "b": "DBSCAN",
     "y": "Any shape, noise is allowed, no k. One eps cannot fit very different densities."
+   },
+   {
+    "a": "Good silhouette plot",
+    "x": "Bars are long: the points sit well in their own cluster.<!--fig:clust-silplot-good-pic-->",
+    "b": "Warning sign",
+    "y": "Short bars, some below 0: one group split, or two real groups close. Check before lowering k.<!--fig:clust-silplot-bad-pic-->"
    }
   ],
   "question": "<p>New numbers.</p><ol class=\"th-parts\"><li>Points <b>2, 5, 10, 12</b>, starting centres <b>2</b> and <b>5</b>. Where do the k-means centres end?</li><li>A point has a = <b>2</b> and b = <b>5</b>. What is its silhouette?</li><li>Clusters {1, 3} and {8, 10} on a line. What is their distance by single and by complete linkage?</li></ol>",
@@ -732,19 +753,15 @@
    },
    {
     "term": "HDBSCAN (Hierarchical DBSCAN)",
-    "text": "No eps: keeps the clusters that stay stable over many density levels."
+    "text": "No eps: keeps the clusters that stay stable over many density levels (calculation above)."
    },
    {
     "term": "Fuzzy c-means, Gaussian mixture",
     "text": "Soft clusters: each point gets a degree or a probability for every cluster. For a mixture, the lowest BIC (Bayesian Information Criterion) picks the number."
    },
    {
-    "term": "Spectral clustering",
-    "text": "Links near neighbours and cuts the weak links; finds rings and other connected shapes."
-   },
-   {
-    "term": "Other scores",
-    "text": "Calinski-Harabasz: higher is better. Davies-Bouldin: lower is better. DBCV (Density-Based Clustering Validation): for any shape. ARI (Adjusted Rand Index): compares with known labels."
+    "term": "Resampling stability",
+    "text": "Cluster redrawn samples (bootstrap) and compare with the full result by ARI; one cluster by Jaccard (shared / all). Slow; a wrong K can be stable."
    }
   ],
   "links": [
@@ -825,8 +842,9 @@
     "name": "Adjusted Rand Index"
    }
   ],
-  "mixIntro": "<p>Pairs that are easy to confuse, and what tells them apart.</p>",
-  "reminder": "<h3>Reminder: three rules</h3><p>k-means: assign to the nearest centre, move each centre to the mean, repeat.<br>s = (b − a) / max(a, b)<br>Single linkage: nearest pair. Complete: farthest pair.</p><p><b>Example:</b> a = 1, b = 4: s = 3 / 4 = 0.75. One k-means round, centres 4 and 6:</p><!--fig:clust-remind-->"
+  "mixIntro": "<p>Pairs that are easy to confuse, and what tells them apart. A <b>silhouette plot</b> draws one bar per point, its silhouette, and the bars of one cluster form a band: thickness = size of the cluster, length = score.</p>",
+  "reminder": "<h3>Reminder: three rules</h3><p>k-means: assign to the nearest centre, move each centre to the mean, repeat.<br>s = (b − a) / max(a, b)<br>Single linkage: nearest pair. Complete: farthest pair.</p><p><b>Example:</b> a = 1, b = 4: s = 3 / 4 = 0.75. One k-means round, centres 4 and 6:</p><!--fig:clust-remind-->",
+  "extra": "<h2 class=\"th-h\">Spectral clustering</h2><ol class=\"th-strip\"><li><b>1. Graph</b><span>link near neighbours, a weight on each link</span></li><li><b>2. Laplacian L = D − W</b><span>W: the link weights; D: their sum for each point</span></li><li><b>3. Eigenvectors</b><span>take those of the K smallest eigenvalues: one new column each</span></li><li><b>4. k-means</b><span>cluster the rows of these new columns</span></li></ol><p>It finds rings and other connected shapes: the Laplacian measures the weight of the links a split cuts. You choose K. The <i>normalised</i> Laplacian balances dense and sparse groups.</p><h2 class=\"th-h\">Cluster scores</h2><table class=\"th-scores\"><thead><tr><th>Score</th><th>What it compares</th><th>Better</th><th>Watch out</th></tr></thead><tbody><tr><th scope=\"row\">Calinski-Harabasz</th><td data-h=\"Compares\">spread between clusters / spread inside them</td><td data-h=\"Better\">higher</td><td data-h=\"Watch out\">favours round clusters; fast, uses only the centres</td></tr><tr><th scope=\"row\">Davies-Bouldin</th><td data-h=\"Compares\">for each cluster its worst neighbour: both spreads / gap between centres</td><td data-h=\"Better\">lower, from 0</td><td data-h=\"Watch out\">fails on rings (same centre)</td></tr><tr><th scope=\"row\">DBCV (Density-Based Clustering Validation)</th><td data-h=\"Compares\">gap between clusters against the widest gap inside one</td><td data-h=\"Better\">higher, −1 to 1</td><td data-h=\"Watch out\">for any shape; noise points lower it</td></tr><tr><th scope=\"row\">ARI (Adjusted Rand Index)</th><td data-h=\"Compares\">pairs of cases grouped alike by the clusters and by known labels</td><td data-h=\"Better\">higher, at most 1; 0 = chance</td><td data-h=\"Watch out\">needs known labels; renaming clusters changes nothing</td></tr></tbody></table><div class=\"th-split\"><div><h3 class=\"th-h3\">ARI, by hand</h3><p>pairs(m) = m(m − 1) / 2. <b>ARI = (index − E) / (max − E)</b>: index = pairs summed over the cells, A and B = over the row and the column totals, E = A × B / pairs(n), max = (A + B) / 2.</p><table class=\"th-data\"><thead><tr><th>6 cases</th><th>cluster 1</th><th>cluster 2</th><th>total</th></tr></thead><tbody><tr><td>label yes</td><td>3</td><td>0</td><td>3</td></tr><tr><td>label no</td><td>1</td><td>2</td><td>3</td></tr><tr><td>total</td><td>4</td><td>2</td><td>6</td></tr></tbody></table><p>index = 3 + 0 + 0 + 1 = 4; A = 3 + 3 = 6; B = 6 + 1 = 7; E = 6 × 7 / 15 = 2.8; max = 6.5.<br>ARI = (4 − 2.8) / (6.5 − 2.8) = <b>0.32</b>.</p></div><div><h3 class=\"th-h3\">HDBSCAN, by hand</h3><p><b>core(x)</b> = distance to the k-th nearest point, x itself counted. <b>Mutual reachability</b> = max(core(x), core(y), d(x, y)). Density <b>λ = 1 / distance</b>.</p><p>Points 1, 2, 4, 9 on a line, k = 3: core(2) = 2, core(4) = 3, d = 2, so they are <b>3</b> apart and join at λ = 1 / 3.</p><p><b>Stability</b> = sum over the points of (λ where it leaves − λ where the cluster is born). Born at 0.1, points leave at 0.2, 0.4, 0.5: 0.1 + 0.3 + 0.4 = <b>0.8</b>. Two child clusters replace the parent only if their stabilities add up to more.</p><p><b>Membership strength</b> = λ where the point leaves / largest λ of its cluster: 0.2 / 0.5 = <b>0.4</b>.</p></div></div>"
  },
  {
   "id": "som",
@@ -878,7 +896,7 @@
   "also": [
    {
     "term": "Map size",
-    "text": "Start with about 5 × √n units (n = number of cases)."
+    "text": "Start with about 5 × √n units (n = number of cases): 400 cases, 100 units. A bigger map: lower QE (so QE cannot pick the size), slower, more empty units; TE may not improve."
    },
    {
     "term": "Lattice and shape",
@@ -895,6 +913,10 @@
    {
     "term": "Hit map",
     "text": "How many cases each unit holds. Empty units usually sit between groups."
+   },
+   {
+    "term": "Linked maps",
+    "text": "Select a region of the grid and see its cases in another chart or on a geographic map."
    },
    {
     "term": "Overlays and trajectories",
@@ -962,7 +984,7 @@
     "id": "newcase",
     "label": "New case",
     "title": "A new case after DBSCAN",
-    "html": "<div class=\"th-split\"><dl class=\"\"><div><dt>Three kinds of point</dt><dd><b>Core:</b> at least minPts points within eps (the DBSCAN radius). <b>Border:</b> fewer, but within eps of a core point. <b>Noise:</b> neither.</dd></div><div><dt>Core point rule</dt><dd>If the new case lies within eps of a <b>core</b> point, it joins that cluster (the nearest core decides). Otherwise it is noise.</dd></div><div><dt>Train a classifier</dt><dd>Use the cluster labels as the target, for example a small decision tree; its yes/no questions also describe the clusters. Test it on cases kept aside.</dd></div></dl><!--fig:superv-newcase--></div>"
+    "html": "<div class=\"th-split\"><dl class=\"\"><div><dt>Three kinds of point</dt><dd><b>Core:</b> at least minPts points within eps (the DBSCAN radius). <b>Border:</b> fewer, but within eps of a core point. <b>Noise:</b> neither.</dd></div><div><dt>Core point rule</dt><dd>If the new case lies within eps of a <b>core</b> point, it joins that cluster (the nearest core decides). Otherwise it is noise.</dd></div><div><dt>Train a classifier</dt><dd>Use the cluster labels as the target, for example a small decision tree; its yes/no questions also describe the clusters. Test it on cases kept aside.</dd></div></dl><!--fig:superv-newcase--></div><div class=\"th-split\"><dl class=\"\"><div><dt>A case down a tree</dt><dd>Start at the top question (the <b>root</b>), follow the matching branch down to a <b>leaf</b> (an end box): its label is the answer.</dd></div></dl><!--fig:superv-path--></div>"
    }
   ],
   "mix": [
