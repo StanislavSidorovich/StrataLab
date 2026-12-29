@@ -40,5 +40,6 @@ test('the last course section does not lead into the bonus, and 375 px keeps the
   const box = (await lead.boundingBox())!
   expect(box.x + box.width).toBeLessThanOrEqual(375)
   await expect(page.getByLabel('Go to section')).toHaveValue('bonus')
+  await expect(page.locator('option[value="bonus"]')).toHaveText('B Bonus: not in the course slides')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })

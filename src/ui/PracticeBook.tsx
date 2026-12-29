@@ -2537,7 +2537,7 @@ function Page() {
                 g.items.map((s) => (
                   <Fragment key={s.id}>
                     <option value={s.id}>
-                      {s.n} {s.title}
+                      {sectionLabel(s)} {s.title}
                     </option>
                     {testOption(s.id, s.n)}
                   </Fragment>
