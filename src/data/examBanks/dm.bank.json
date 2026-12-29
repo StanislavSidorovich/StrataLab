@@ -5506,11 +5506,11 @@
       "level": "core",
       "calc": false,
       "stem": "Compare rule-based RFM segmentation against algorithmic clustering (such as K-Means or Self-Organizing Maps) for CRM customer segmentation, covering interpretability, feature scope, and operational trade-offs.",
-      "modelAnswer": "RFM uses three domain-fixed transaction metrics—Recency, Frequency, and Monetary—grouped by quantile cuts or behavioral grids, making it fast, transparent, and directly tied to campaign action and Break-Even Rate (BER). However, RFM is purely backward-looking, ignores product mix, demographics, and profit margins, relies on arbitrary quantile boundaries, and suffers from Frequency–Monetary collinearity. By contrast, algorithmic clustering such as K-Means or Self-Organizing Maps (SOM) incorporates many diverse behavioral, demographic, and usage features simultaneously, discovering data-driven segments and non-linear topologies (via SOM grids and U-Matrices) without rigid bin edges. Yet clustering requires careful preprocessing (scaling, outlier treatment, feature selection), hyperparameter tuning (choosing K or map size), and post-hoc profiling via Leverage or external variables to become actionable. RFM cannot score prospects without purchase history; clustering can place a new prospect only if its input features (e.g. demographics) are available.",
+      "modelAnswer": "RFM uses three domain-fixed transaction metrics—Recency, Frequency, and Monetary—grouped by quantile cuts or behavioral grids, making it fast, transparent, and directly tied to campaign actions. However, RFM is purely backward-looking, ignores product mix, demographics, and profit margins, relies on arbitrary quantile boundaries, and suffers from Frequency–Monetary collinearity. By contrast, algorithmic clustering such as K-Means or Self-Organizing Maps (SOM) incorporates many diverse behavioral, demographic, and usage features simultaneously, discovering data-driven segments and non-linear topologies (via SOM grids and U-Matrices) without rigid bin edges. Yet clustering requires careful preprocessing (scaling, outlier treatment, feature selection), hyperparameter tuning (choosing K or map size), and post-hoc profiling of each segment to become actionable. RFM cannot score prospects without purchase history; clustering can place a new prospect only if its input features (e.g. demographics) are available.",
       "rubric": [
-        "Describes RFM's strengths: speed, simplicity, transparency, and direct link to CRM actions and BER.",
+        "Describes RFM's strengths: speed, simplicity, transparency, and direct link to CRM actions.",
         "States RFM limitations: limited to 3 historical metrics, arbitrary quantile cuts, F–M collinearity, ignores margins/demographics.",
-        "Contrasts K-Means/SOM: multi-feature discovery, data-driven boundaries/topology, plus preprocessing, hyperparameter tuning, and post-hoc Leverage profiling.",
+        "Contrasts K-Means/SOM: multi-feature discovery, data-driven boundaries/topology, plus preprocessing, hyperparameter tuning, and post-hoc profiling.",
         "Notes that RFM is limited to existing buyers, whereas clustering depends on which features are available for new prospects."
       ],
       "why": "Tests strategic comparison between heuristic RFM binning and unsupervised clustering pipelines in real CRM workflows.",
@@ -6533,7 +6533,7 @@
       "calc": false,
       "stem": "Relative to a Normal distribution (kurtosis = 3), a distribution with kurtosis greater than 3 has heavier tails and more frequent extreme values.",
       "answer": true,
-      "why": "True. Kurtosis measures tail heaviness compared with a Normal distribution (kurtosis = 3). Values above 3 indicate heavier tails and more extreme outliers than a Normal curve. Standard names: kurtosis > 3 is leptokurtic (heavy tails), < 3 is platykurtic; Lecture 2 slide 29 prints the two names the other way round, so rely on the kurtosis > 3 heavy-tail property. Past exams never use the names (they only ask that a Normal distribution has kurtosis 3).",
+      "why": "True. Kurtosis measures tail heaviness compared with a Normal distribution (kurtosis = 3). Values above 3 indicate heavier tails and more extreme outliers than a Normal curve. Names: kurtosis > 3 is leptokurtic (heavy tails), < 3 is platykurtic.",
       "source": "own",
       "sourceRef": "02_Data_Visualization.pptx, slide 29; _digest/01-theory.md VIS-05"
     },
@@ -6860,8 +6860,7 @@
       ],
       "why": "Every polyline in a parallel coordinates plot corresponds to a single observation point in Cartesian feature space rather than a line segment, so P = (low, high) lies upper-left and Q = (high, low) lies lower-right.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §3 (Parallel Coordinates pattern); 02_Data_Visualization.pptx, slides 42-49",
-      "mock": false
+      "sourceRef": "_digest/03-exam-format.md §3 (Parallel Coordinates pattern); 02_Data_Visualization.pptx, slides 42-49"
     },
     {
       "id": "dm-vis-11-003",
@@ -6891,8 +6890,7 @@
       ],
       "why": "Between adjacent axes in parallel coordinates, roughly parallel non-crossing polylines signify positive association, whereas heavy X-shaped crossings indicate inverse (negative) association.",
       "source": "own",
-      "sourceRef": "_digest/03-exam-format.md §3 (Parallel Coordinates pattern); 02_Data_Visualization.pptx, slides 42-49",
-      "mock": false
+      "sourceRef": "_digest/03-exam-format.md §3 (Parallel Coordinates pattern); 02_Data_Visualization.pptx, slides 42-49"
     },
     {
       "id": "dm-vis-11-004",
