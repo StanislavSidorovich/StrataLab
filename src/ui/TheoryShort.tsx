@@ -84,7 +84,7 @@ function Try({ c }: { c: ShortChapter }) {
     <div className="th-tryrow">
       <div className="th-try">
         <Task question={c.question} answer={c.answer} id="th-answer" />
-        {c.extra?.map((t, i) => (
+        {c.extraTasks?.map((t, i) => (
           <div key={i} className="th-try-next">
             <Task question={t.question} answer={t.answer} id={`th-answer-${i + 2}`} />
           </div>
@@ -113,6 +113,7 @@ function More({ c, last }: { c: ShortChapter; last: boolean }) {
   return (
     <>
       <div className="th-more">
+        {c.extra && <Html html={c.extra} className="th-extra" />}
         {c.also.length > 0 && <h2 className="th-h">Also in this chapter, one line each</h2>}
         {c.also.length > 0 && <Also c={c} />}
         <h2 className="th-h">Read more</h2>
@@ -158,13 +159,14 @@ function Printed({ c }: { c: ShortChapter }) {
         <Text html={c.question} />
         {c.reminder && <Html html={c.reminder} className="th-remind" />}
         <Text html={c.answer} />
-        {c.extra?.map((t, i) => (
+        {c.extraTasks?.map((t, i) => (
           <div key={i}>
             <Text html={t.question} />
             <Text html={t.answer} />
           </div>
         ))}
       </section>
+      {c.extra && <Html html={c.extra.replace('<details', '<details open')} className="th-extra" />}
       {c.also.length > 0 && <h2>Also in this chapter, one line each</h2>}
       {c.also.length > 0 && <Also c={c} />}
     </div>,

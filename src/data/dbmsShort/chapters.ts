@@ -29,7 +29,7 @@ const conceptual: ShortChapter = {
     ['<b>An entity is a class of things with the same attributes.</b> One thing of that class is an instance. The <i>primary identifier</i> (<code>&lt;pi&gt;</code>) is what tells instances apart.', 'er-entity'],
     ['<b>A relationship connects entities and has no attributes of its own.</b> Each end says how many: minimum (0 or 1) and maximum (1 or many, written <code>n</code>).', 'er-rel'],
     ['<b>A dependent entity is identified through its parent.</b> A small triangle points to the parent, and the side of the parent is always <code>1,1</code>.', 'er-dependent'],
-    ['<b>Many-to-many with its own attribute becomes a third entity</b> that depends on both. It gets an own identifier only if the same pair can repeat.', 'er-assoc'],
+    ['<b>Many-to-many with its own attribute becomes a third entity</b> that depends on both. It gets its own identifier only if the same pair can repeat.', 'er-assoc'],
     ['<b>Inheritance keeps shared attributes in the parent</b> and special ones in each child. Use it when the children differ in attributes or relationships.', 'er-inherit'],
   ]),
   topics: [
@@ -82,7 +82,7 @@ const conceptual: ShortChapter = {
 </ul>`,
   answer: `<ol class="th-parts">
 <li><b>Entities:</b> Member (<code>member_no &lt;pi&gt;</code>, name, email <code>&lt;ai&gt;</code>), Trainer (<code>staff_no &lt;pi&gt;</code>, name), GroupClass (<code>class_code &lt;pi&gt;</code>, title).</li>
-<li><b>Inheritance:</b> RegularMember (monthly_fee) and StudentMember (school_name) under Member, exclusive (cross).</li>
+<li><b>Inheritance:</b> RegularMember (monthly_fee) and StudentMember (school_name) under Member, exclusive: only one of them (Quaera draws a cross for it).</li>
 <li><b>Leads:</b> one trainer leads <code>0,n</code> classes; one class has <code>1,1</code> trainer.</li>
 <li><b>Booking</b> (booked_on) is a third entity, dependent on Member and on GroupClass. No identifier of its own: a pair appears once.</li>
 <li><b>Ends:</b> a member has <code>0,n</code> bookings, a class has <code>0,n</code> bookings, a booking has <code>1,1</code> member and <code>1,1</code> class.</li>

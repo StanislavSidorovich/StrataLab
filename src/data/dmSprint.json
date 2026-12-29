@@ -264,7 +264,7 @@
           "the smallest growth of variance inside clusters"
         ]
       ],
-      "mixUp": "Single linkage makes long chains. Ward looks at the growth of variance, not at a distance between two chosen points.",
+      "mixUp": "Single and complete linkage look at one pair of points only, average at all pairs. Ward looks at the growth of variance, not at a distance between two points.",
       "check": "Clusters {1, 3} and {7, 12} on a line. Single, complete and average linkage?",
       "answer": "Single 7 - 3 = 4. Complete 12 - 1 = 11. Average (6 + 11 + 4 + 9) / 4 = 7.5."
     },

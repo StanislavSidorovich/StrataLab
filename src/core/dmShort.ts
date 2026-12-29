@@ -25,10 +25,12 @@ export interface ShortChapter {
   question: string
   answer: string
   /** more tasks under the first one */
-  extra?: { question: string; answer: string }[]
+  extraTasks?: { question: string; answer: string }[]
   /** the first tab's name; "Four ideas" when not given */
   ideasLabel?: string
   also: { term: string; text: string }[]
+  /** on the last tab, above the one-liners: what needs a table or a calculation of its own */
+  extra?: string
   /** bank topic ids */
   links: { topic: string; name: string }[]
 }

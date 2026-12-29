@@ -53,7 +53,7 @@ def dl(items, cls=''):
 # ---------- one chapter: the same tabs in every one (four ideas, one per figure, mix-ups, a task, the rest)
 # An idea is a text, or (text, figure mark) to stand the figure beside it. `mix_intro`: a line (and a scheme) above the
 # mix-ups table. `reminder`: what to remember, beside the task. A chapter without them looks as before.
-def page(cid, title, minutes, ideas, figures, mix, question, answer, also, links, mix_intro=None, reminder=None):
+def page(cid, title, minutes, ideas, figures, mix, question, answer, also, links, mix_intro=None, reminder=None, extra=None):
     if any(isinstance(i, tuple) for i in ideas[0]):
         items = [i if isinstance(i, tuple) else (i, '') for i in ideas[0]]
         ideas_html = '<ol class="ideas ideas-fig">' + ''.join(f'<li><div class="th-idea"><div>{t}</div>{f}</div></li>' for t, f in items) + '</ol>'
@@ -70,6 +70,7 @@ def page(cid, title, minutes, ideas, figures, mix, question, answer, also, links
     }
     if mix_intro: CHAPTERS[cid]['mixIntro'] = mix_intro
     if reminder: CHAPTERS[cid]['reminder'] = reminder
+    if extra: CHAPTERS[cid]['extra'] = extra
 
 
 def parts(lead, items):
@@ -129,6 +130,49 @@ def clust_reminder():
 
 
 # ====================================================================== Clustering
+def clust_extra():
+    """Spectral steps, the cluster scores side by side, and one calculation each for ARI and HDBSCAN."""
+    steps = phases([('Graph', 'link near neighbours, a weight on each link', ''),
+                    ('Laplacian L = D \u2212 W', 'W: the link weights; D: their sum for each point', ''),
+                    ('Eigenvectors', 'take those of the K smallest eigenvalues: one new column each', ''),
+                    ('k-means', 'cluster the rows of these new columns', '')])
+    scores = [('Calinski-Harabasz', 'spread between clusters / spread inside them', 'higher', 'favours round clusters; fast, uses only the centres'),
+              ('Davies-Bouldin', 'for each cluster its worst neighbour: both spreads / gap between centres', 'lower, from 0', 'fails on rings (same centre)'),
+              ('DBCV (Density-Based Clustering Validation)', 'gap between clusters against the widest gap inside one', 'higher, \u22121 to 1', 'for any shape; noise points lower it'),
+              ('ARI (Adjusted Rand Index)', 'pairs of cases grouped alike by the clusters and by known labels', 'higher, at most 1; 0 = chance', 'needs known labels; renaming clusters changes nothing')]
+    table = ('<table class="th-scores"><thead><tr><th>Score</th><th>What it compares</th><th>Better</th><th>Watch out</th></tr></thead><tbody>'
+             + ''.join(f'<tr><th scope="row">{n}</th><td data-h="Compares">{w}</td><td data-h="Better">{b}</td><td data-h="Watch out">{x}</td></tr>' for n, w, b, x in scores)
+             + '</tbody></table>')
+    # ARI: 6 cases, known labels in the rows, clusters in the columns
+    cells = ((3, 0), (1, 2))
+    pairs = lambda m: m*(m - 1)//2
+    n = sum(map(sum, cells))
+    index = sum(pairs(c) for r in cells for c in r)
+    a, b = sum(pairs(sum(r)) for r in cells), sum(pairs(sum(c)) for c in zip(*cells))
+    e, top = a*b/pairs(n), (a + b)/2
+    ari = (index - e)/(top - e)
+    assert (n, index, a, b, pairs(n), e, top, round(ari, 2)) == (6, 4, 6, 7, 15, 2.8, 6.5, .32)
+    ari_html = ('<div><h3 class="th-h3">ARI, by hand</h3><p>pairs(m) = m(m \u2212 1) / 2. <b>ARI = (index \u2212 E) / (max \u2212 E)</b>: index = pairs summed over the cells, '
+                'A and B = over the row and the column totals, E = A \u00d7 B / pairs(n), max = (A + B) / 2.</p>'
+                + data_table(('6 cases', 'cluster 1', 'cluster 2', 'total'), [('label yes', 3, 0, 3), ('label no', 1, 2, 3), ('total', 4, 2, 6)])
+                + f'<p>index = 3 + 0 + 0 + 1 = 4; A = 3 + 3 = 6; B = 6 + 1 = 7; E = 6 \u00d7 7 / 15 = 2.8; max = 6.5.<br>ARI = (4 \u2212 2.8) / (6.5 \u2212 2.8) = <b>{ari:.2f}</b>.</p></div>')
+    # HDBSCAN: points on a line, k = 3, the point itself counted
+    xs = (1, 2, 4, 9)
+    core = lambda x: sorted(abs(x - y) for y in xs)[2]
+    mr = max(core(2), core(4), abs(2 - 4))
+    stab = sum(v - .1 for v in (.2, .4, .5))
+    assert (core(2), core(4), mr, round(stab, 1), .2/.5) == (2, 3, 3, .8, .4)
+    hdb = ('<div><h3 class="th-h3">HDBSCAN, by hand</h3><p><b>core(x)</b> = distance to the k-th nearest point, x itself counted. <b>Mutual reachability</b> = max(core(x), core(y), d(x, y)). '
+           'Density <b>\u03bb = 1 / distance</b>.</p>'
+           f'<p>Points 1, 2, 4, 9 on a line, k = 3: core(2) = 2, core(4) = 3, d = 2, so they are <b>{mr}</b> apart and join at \u03bb = 1 / 3.</p>'
+           '<p><b>Stability</b> = sum over the points of (\u03bb where it leaves \u2212 \u03bb where the cluster is born). Born at 0.1, points leave at 0.2, 0.4, 0.5: 0.1 + 0.3 + 0.4 = <b>0.8</b>. '
+           'Two child clusters replace the parent only if their stabilities add up to more.</p>'
+           '<p><b>Membership strength</b> = \u03bb where the point leaves / largest \u03bb of its cluster: 0.2 / 0.5 = <b>0.4</b>.</p></div>')
+    return ('<h2 class="th-h">Spectral clustering</h2>' + steps
+            + '<p>It finds rings and other connected shapes: the Laplacian measures the weight of the links a split cuts. You choose K. The <i>normalised</i> Laplacian balances dense and sparse groups.</p>'
+            + '<h2 class="th-h">Cluster scores</h2>' + table + split(ari_html, hdb))
+
+
 def clustering():
     X, start = [1, 3, 8, 10], [1, 3]
     def step(c):
@@ -254,7 +298,20 @@ def clustering():
         o += [circ(x, 32, 'ga', 6) for x in ca] + [sq(x, 32, 'gb', 5) for x in cb] + [T((x1 + x2)/2, 15, words, 'b')]
         links.append(pic(f'clust-link-{name}', 42, f'Two clusters; {name} linkage measures the {words}', ''.join(o)))
 
-    page('clust', 'Clustering', 7,
+    # two silhouette plots: one bar per point, one band per cluster
+    plots = []
+    good = ((.8, .75, .7, .6), (.82, .72, .66, .55), (.78, .7, .62, .5))
+    bad = ((.8, .75, .7, .6), (.45, .3, .1, -.15), (.4, .25, .05, -.1))
+    for name, bands, label in (('good', good, 'three bands, all long'), ('bad', bad, 'one long band and two short ones with values below zero')):
+        x0 = 76
+        o = [line(x0, 2, x0, 92, 'axis'), T(x0, 106, '0', 't'), line(x0 + 150, 2, x0 + 150, 92, 'sep'), T(x0 + 150, 106, '1', 't'), T(x0 + 75, 106, 'silhouette', 't')]
+        for k, vals in enumerate(bands):
+            y = 4 + 31*k
+            o.append(T(4, y + 15, f'cluster {k + 1}', 't', 'start'))
+            o += [rect(x0 + min(v, 0)*150, y + 6*i, abs(v)*150, 5, ('proto', 'count', 'proto')[k], 0) for i, v in enumerate(vals)]
+        plots.append(pic(f'clust-silplot-{name}', 110, f'Silhouette plot: {label}', ''.join(o)))
+
+    page('clust', 'Clustering', 11,
          ([("<b>Clustering groups similar cases without labels.</b> Nobody says what the right group is (this is <i>unsupervised</i> learning). Classification learns from known labels.", i1),
            ("<b>The distance decides what \"similar\" means.</b> Euclidean is the straight line, Manhattan adds the steps along each axis. Scale the variables first, or the one with the largest numbers wins.", i2),
            ("<b>\"Cluster\" has more than one definition.</b> k-means needs the number of clusters k in advance, a tree lets you cut it later, DBSCAN needs no k and can leave points out as noise.", ways),
@@ -262,7 +319,8 @@ def clustering():
          [('kmeans', 'k-means', 'k-means, step by step',
            '<p>Choose k and the starting <i>centroids</i> (the centre of a group, the mean of its points). Then repeat <b>assign</b> and <b>move</b> until nothing changes. '
            'Here k = 2: circles are group A, squares group B, a star in the group\'s colour under the line marks its centre.</p>\n' + kmsvg +
-           '\n<p class="note">It aims at a small <b>SSE</b> (Sum of Squared Errors: the squared distances from the points to their own centroid). Another start can give another result, outliers pull the centres, and it expects round groups.</p>'),
+           '\n<p class="note">It aims at a small <b>SSE</b> (Sum of Squared Errors: the squared distances from the points to their own centroid). Another start can give another result, outliers pull the centres, and it expects round groups.</p>'
+           '\n<p class="note">With Euclidean distance every step lowers SSE or keeps it. Where k-means stops depends on the start and need not be the best solution: try several starts.</p>'),
           ('dbscan', 'DBSCAN', 'DBSCAN: core, border, noise',
            '<p><b>DBSCAN</b> (Density-Based Spatial Clustering of Applications with Noise) counts the points within a radius <b>eps</b> of each point. <b>minPts</b> is the count that makes a place dense.</p>\n' + split(dbsvg,
            '<div><ul>\n<li><b>Core:</b> at least minPts points within eps (P has 5).</li>\n<li><b>Border:</b> fewer, but inside the circle of a core point (B has 3, P is within eps).</li>\n<li><b>Noise:</b> neither. N is next to B, but B is not core.</li>\n</ul>\n<p>Core points within eps of each other form one cluster; border points join it.</p></div>'))],
@@ -272,7 +330,9 @@ def clustering():
            'Hierarchical', 'Builds a tree (dendrogram), cut at any height. A merge is never undone; no place for new cases.'),
           ('Single linkage', '<i>Linkage</i> = the distance between two clusters. Single: the two <b>nearest</b> points.' + links[0],
            'Complete linkage', 'The two <b>farthest</b> points. (Average: all pairs. <b>Ward</b>: smallest growth of the spread inside clusters.)' + links[1]),
-          ('k-means', 'Every point gets a cluster. Round clusters.', 'DBSCAN', 'Any shape, noise is allowed, no k. One eps cannot fit very different densities.')],
+          ('k-means', 'Every point gets a cluster. Round clusters.', 'DBSCAN', 'Any shape, noise is allowed, no k. One eps cannot fit very different densities.'),
+          ('Good silhouette plot', 'Bars are long: the points sit well in their own cluster.' + plots[0],
+           'Warning sign', 'Short bars, some below 0: one group split, or two real groups close. Check before lowering k.' + plots[1])],
          parts('New numbers.', ['Points <b>2, 5, 10, 12</b>, starting centres <b>2</b> and <b>5</b>. Where do the k-means centres end?',
                                 'A point has a = <b>2</b> and b = <b>5</b>. What is its silhouette?',
                                 'Clusters {1, 3} and {8, 10} on a line. What is their distance by single and by complete linkage?']),
@@ -281,17 +341,16 @@ def clustering():
          [('k-means++', 'Spreads the starting centres: a point far from the chosen ones is more likely to be next.'),
           ('K-medoids, k-mode', 'The centre is a real point (less sensitive to outliers); modes replace means for categories.'),
           ('Choosing eps', "Start with minPts = 2 × number of variables. Sort each point's distance to its (minPts − 1)-th nearest other point; take eps at the bend."),
-          ('HDBSCAN (Hierarchical DBSCAN)', 'No eps: keeps the clusters that stay stable over many density levels.'),
+          ('HDBSCAN (Hierarchical DBSCAN)', 'No eps: keeps the clusters that stay stable over many density levels (calculation above).'),
           ('Fuzzy c-means, Gaussian mixture', 'Soft clusters: each point gets a degree or a probability for every cluster. For a mixture, the lowest BIC (Bayesian Information Criterion) picks the number.'),
-          ('Spectral clustering', 'Links near neighbours and cuts the weak links; finds rings and other connected shapes.'),
-          ('Other scores', 'Calinski-Harabasz: higher is better. Davies-Bouldin: lower is better. DBCV (Density-Based Clustering Validation): for any shape. ARI (Adjusted Rand Index): compares with known labels.')],
+          ('Resampling stability', 'Cluster redrawn samples (bootstrap) and compare with the full result by ARI; one cluster by Jaccard (shared / all). Slow; a wrong K can be stable.')],
          [('kmeans-01', 'K-means and SSE'), ('kmeans-03', 'Choosing k and k-means++'), ('hier-01', 'Hierarchical clustering and the dendrogram'), ('hier-02', 'Linkage criteria and Ward'),
           ('dbscan-01', 'DBSCAN: core, border, noise'), ('dbscan-02', 'DBSCAN: eps and minPts'), ('eval-03', 'Silhouette score'), ('clust-04', 'Distances'),
           ('kmeans-02', 'K-medoids and k-mode'), ('clust-08', 'Fuzzy c-means'), ('clust-09', 'Gaussian mixtures'), ('eval-04', 'BIC'),
           ('spect-01', 'Spectral clustering'), ('hdbscan-01', 'HDBSCAN'), ('dbscan-03', 'The k-distance plot'),
           ('eval-05', 'Calinski-Harabasz'), ('eval-06', 'Davies-Bouldin'), ('eval-07', 'DBCV'), ('eval-08', 'Adjusted Rand Index')],
-         mix_intro='<p>Pairs that are easy to confuse, and what tells them apart.</p>',
-         reminder=clust_reminder())
+         mix_intro='<p>Pairs that are easy to confuse, and what tells them apart. A <b>silhouette plot</b> draws one bar per point, its silhouette, and the bars of one cluster form a band: thickness = size of the cluster, length = score.</p>',
+         reminder=clust_reminder(), extra=clust_extra())
 
 
 # ====================================================================== Association rules
@@ -575,6 +634,9 @@ def rfm():
           ('Questions it answers', 'Who is most valuable, whom to target, who may leave or has left, whom to keep, who may buy a new product.'),
           ('Why it matters', 'Customers are not worth the same, so the money for winning and keeping them should follow their value.')],
          [('rfm-01', 'RFM basics and assumptions'), ('rfm-02', 'Scoring and the RFM score'), ('rfm-03', 'The segments on the grid'), ('rfm-04', 'Monetary tiers')],
+         extra='<details class="th-offslides"><summary>In our question bank, not on this year\'s slides</summary>'
+               + dl([('Migration matrix', 'Counts customers moving between segments from one period to the next. Retention: kept / start. Churn: lost to the company / start. Net change: joined \u2212 lost.'),
+                     ('Leverage in RFM', "A segment's share of spending / its share of customers. Above 1: a customer there is worth more than average.")]) + '</details>',
          mix_intro=split('<p>Pairs that are easy to confuse, and what tells them apart. The grid marks where the compared segments sit: R across, F upwards.</p>', pairs_grid),
          reminder=card('scoring', ['Sort the customers and cut them into five equal groups.', 'R: fewest days = 5. F and M: the most = 5.', 'Average RFM = (R + F + M) / 3.',
                        'Segment: read R, then F (tab Segments).'],
@@ -723,11 +785,12 @@ def som():
              f'The winner has prototype <b>{q_b}</b>. Where does it move?', f'The neighbour has prototype <b>{q_n}</b>. Where does it move?',
              'For 5 of 100 cases the two best units are not neighbours. What is the TE?']),
          parts('', [f'10 + 0.4 \u00d7 1 \u00d7 (4 \u2212 10) = <b>{r_b:g}</b>.', f'16 + 0.4 \u00d7 0.5 \u00d7 (4 \u2212 16) = <b>{r_n:g}</b>.', '5 / 100 = <b>5%</b>.']),
-         [('Map size', 'Start with about 5 × √n units (n = number of cases).'),
+         [('Map size', 'Start with about 5 × √n units (n = number of cases): 400 cases, 100 units. A bigger map: lower QE (so QE cannot pick the size), slower, more empty units; TE may not improve.'),
           ('Lattice and shape', 'Rectangular (4 neighbours) or hexagonal (6, preferred); flat sheet, cylinder or toroid (a doughnut, no border).'),
           ('Initialisation', 'Random, or linear along the main directions of the data: ordered from the start and repeatable.'),
           ('Preparing variables', 'Scale them first (z-scores); log skewed counts; many correlated columns count several times. With a missing value, the BMU is found on the rest.'),
           ('Hit map', 'How many cases each unit holds. Empty units usually sit between groups.'),
+          ('Linked maps', 'Select a region of the grid and see its cases in another chart or on a geographic map.'),
           ('Overlays and trajectories', 'Paint a variable not used in training; follow one case or group over time.'),
           ('New cases', 'Any new case gets a BMU.'),
           ('Two effects', 'Sparse areas get more units than their share of data; units at the edge are pulled to the centre.'),
@@ -955,6 +1018,19 @@ def vis():
               T(at['mean'] + d*3, 76, 'mean', 't', 'start' if right else 'end')]
         curves.append(svg(f'vis-skew-{name}', 96, f'A curve with a long tail to the {name}, with its mode, median and mean marked', ''.join(o), w=260))
 
+    # the Lie Factor: the same two numbers on an axis from 0 and on a cut one
+    v_old, v_new = 100, 120
+    bars = []
+    for name, start, lf in (('honest', 0, 1.0), ('cut', 60, 2.5)):
+        h_old, h_new = ((v - start)*3/60 for v in (v_old, v_new)) if start else (2.0, 2.4)
+        assert round(((h_new - h_old)/h_old)/((v_new - v_old)/v_old), 2) == lf
+        px = 20
+        o = [line(30, 78, 230, 78, 'axis'), T(24, 82, f'{start}', 't', 'end')]
+        for x, h, v in ((62, h_old, v_old), (148, h_new, v_new)):
+            o += [rect(x, 78 - h*px, 46, h*px, 'count' if x > 100 else 'proto', 2), T(x + 23, 73 - h*px, v, 't b'), T(x + 23, 93, f'{h:.1f} cm', 't')]
+        o.append(T(130, 108, f'axis starts at {start}', 't b'))
+        bars.append(pic(f'vis-lie-{name}', 112, f'Two bars for sales 100 and 120 on an axis that starts at {start}: heights {h_old:.1f} and {h_new:.1f} centimetres', ''.join(o)))
+
     # the reminder beside the task: the rule, and an example with numbers of its own
     r1, r3, ex = 6, 10, (15, 18)
     r_iqr = r3 - r1
@@ -974,7 +1050,7 @@ def vis():
     q_lo, q_hi = 20 - 1.5*(32 - 20), 32 + 1.5*(32 - 20)
     assert (q_lo, q_hi) == (2, 50)
 
-    page('vis', 'Data understanding and visualisation', 7,
+    page('vis', 'Data understanding and visualisation', 8,
          ([("<b>First learn what each column is.</b> A row is an object (one customer), a column a feature (their age). The scale of a feature (tab NOIR) decides what you may calculate with it.", i1),
            ("<b>Describe the centre, the spread and the shape.</b> Centre: mean, median (middle value), mode (most frequent). Spread: standard deviation. Shape: skewness (which side has the long tail) and kurtosis (how heavy the tails are). Outliers pull the mean, the median much less.", i2),
            ("<b>Check quality and outliers before modelling.</b> Impossible values, wrong codes, missing entries, values far from the rest: otherwise garbage in, garbage out.", i3),
@@ -986,15 +1062,18 @@ def vis():
           ('Right skew', 'Positive skewness: long tail to the right; usually mode &lt; median &lt; mean.' + curves[0], 'Left skew', 'Negative: long tail to the left; usually mean &lt; median &lt; mode.' + curves[1]),
           ('Pearson', 'Correlation r (how closely two columns move together, from −1 to 1) for a <b>straight-line</b> link between continuous variables.',
            'Spearman', 'The same idea on <b>ranks</b> (positions when sorted); also for ordinal data.'),
-          ('Relevance', 'A predictor (a column used to predict) strongly correlated with the target (the column to predict) is likely useful.', 'Redundancy', 'Two predictors strongly correlated with each other (above about 0.8) say the same: keep one.')],
+          ('Relevance', 'A predictor (a column used to predict) strongly correlated with the target (the column to predict) is likely useful.', 'Redundancy', 'Two predictors strongly correlated with each other (above about 0.8) say the same: keep one.'),
+          ('Honest chart', '<b>Lie Factor</b> = change in the chart / change in the data, each |new \u2212 old| / old. Here 20% / 20% = 1.' + bars[0],
+           'Cut axis', 'Bars grow 50%, sales only 20%: 50 / 20 = <b>2.5</b>.' + bars[1])],
          parts('New numbers: <b>Q1 = 20</b> and <b>Q3 = 32</b>. By the IQR rule, which of these values are outliers?', ['1', '49', '52']),
          '<p>IQR = 12, so the limits are 20 − 18 = <b>2</b> and 32 + 18 = <b>50</b>.</p>' + parts('', ['1: <b>outlier</b> (below 2).', '49: inside.', '52: <b>outlier</b> (above 50).']),
          [('Normal distribution', 'About 68%, 95% and 99.7% of values lie within 1, 2 and 3 standard deviations of the mean.'),
           ('Kurtosis', 'Weight of the tails. Normal = 3; above 3 heavy tails, below 3 light.'),
           ('Normality tests', 'Shapiro-Wilk, Jarque-Bera (skewness and kurtosis), Kolmogorov-Smirnov (any reference distribution); rarely used in practice.'),
           ('Which chart', 'Histogram: shape of one numeric variable. Boxplot: compare groups. Scatter plot: two numeric. Line: change over time. Bar chart: categories.'),
+          ('Heatmap', 'A grid of cells, the colour shows how big each value is: many columns at once.'),
           ('Five principles', 'Clarity, colour with intent, consistency, use perception well (position and length beat area and colour), accuracy.'),
-          ('Lie Factor (Tufte)', 'Size of the effect in the chart / size of the effect in the data. 1 is honest; a cut axis pushes it above 1.'),
+          ('Lie Factor (Tufte)', '1 is honest; Tufte accepts 0.95 to 1.05. Above 1 the chart exaggerates the change, below 1 it hides part of it.'),
           ('Model results', 'With a target: quality against a simple baseline, segments, cases, business effect. Without: cluster label, distance to the centre, anomaly score.')],
          [('vis-02', 'NOIR scales'), ('vis-03', 'Data quality'), ('vis-04', 'Mean, median, mode'), ('vis-05', 'Spread and shape'), ('vis-06', 'IQR and z-score'),
           ('vis-08', 'Relevance and redundancy'), ('vis-09', 'Pearson'), ('vis-10', 'Spearman'), ('vis-11', 'Chart types'), ('vis-12', 'Lie Factor'),
@@ -1110,6 +1189,7 @@ def prep():
          parts('', ['(80 − 50) / (200 − 50) = <b>0.2</b>.', 'new min + 0.2 × (new max − new min) = 1 + 0.2 × 4 = <b>1.8</b>.', '<b>MNAR</b>: the hidden value itself causes the gap.']),
          [('Disguised missing', '0, −1, 99999 or "N/A" hide gaps. Add a flag column (1 = was missing) before filling.'),
           ('Incoherencies', 'Check that values fit together and use one label: USA and US.'),
+          ('Outdated values', 'Data expire: an old age or address looks valid but is no longer true. Store the date of birth and compute the age.'),
           ('Outliers', 'Not always errors. Remove only a few (about 3% at most), clip to percentiles such as 1st and 99th, give a new value, or transform.'),
           ('Multivariate outliers', 'Normal in each column, odd together (widowed at 12): Mahalanobis distance, LOF (Local Outlier Factor), DBSCAN noise, Isolation Forest.'),
           ('Power transforms', 'Right skew: logarithm. Left skew: cube.'),
@@ -1296,6 +1376,13 @@ def superv():
           circ(58, 246, 'case', 7), T(72, 251, 'a new case', 's', 'start')]
     newfig = svg('superv-newcase', 260, 'A core point with a circle of radius eps; new case X inside the circle joins the cluster, new case Y near only a border point is noise', ''.join(o), x=40, w=330)
 
+    # a case walking down a small tree: the path taken is drawn thick
+    o = (node(120, 4, 160, 36, 'spend under 50?') + solid(240, 40, 296, 74) + T(282, 58, 'no', 't b', 'start')
+         + line(160, 40, 104, 74, 'strike') + head(104, 74, math.atan2(34, -56)) + T(118, 58, 'yes', 't b', 'end')
+         + node(20, 76, 170, 46, 'leaf: group A') + node(210, 76, 170, 46, 'leaf: group B')
+         + T(200, 140, 'A customer who spends 30: yes, so group A (thick path).', 's'))
+    treepath = svg('superv-path', 146, 'A tree with one question, spend under 50. A customer who spends 30 follows yes to the leaf group A', o)
+
     # where the labels of semi- and self-supervised come from
     o = [circ(14 + 24*k, 14, 'ga' if k in (1, 6) else 'node', 8) for k in range(10)] + [T(4, 40, 'a few labelled (blue), many not', 's', 'start')]
     semi = pic('superv-semi', 46, 'Ten cases, two with a label and eight without', ''.join(o))
@@ -1314,7 +1401,8 @@ def superv():
           ('newcase', 'New case', 'A new case after DBSCAN', split(dl([
               ('Three kinds of point', '<b>Core:</b> at least minPts points within eps (the DBSCAN radius). <b>Border:</b> fewer, but within eps of a core point. <b>Noise:</b> neither.'),
               ('Core point rule', 'If the new case lies within eps of a <b>core</b> point, it joins that cluster (the nearest core decides). Otherwise it is noise.'),
-              ('Train a classifier', 'Use the cluster labels as the target, for example a small decision tree; its yes/no questions also describe the clusters. Test it on cases kept aside.')]), newfig))],
+              ('Train a classifier', 'Use the cluster labels as the target, for example a small decision tree; its yes/no questions also describe the clusters. Test it on cases kept aside.')]), newfig)
+            + split(dl([('A case down a tree', 'Start at the top question (the <b>root</b>), follow the matching branch down to a <b>leaf</b> (an end box): its label is the answer.')]), treepath))],
          [('Inductive', 'Learns a rule or model, so a customer who arrives next month gets a group at once: k-means (nearest centroid), SOM (best matching unit), Gaussian mixture.',
            'Transductive', 'Only labels the customers it was given: DBSCAN, HDBSCAN, hierarchical, spectral. A new one needs an extra rule, or a new run.'),
           ('Semi-supervised', 'A few human labels plus many unlabelled cases.' + semi, 'Self-supervised', 'No human labels: the data make their own, such as guessing a hidden word.' + self_),
