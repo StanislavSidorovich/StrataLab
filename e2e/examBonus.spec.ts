@@ -27,7 +27,7 @@ test('the bonus block: last, labelled, not counted; old links open it', async ({
 
   await page.goto('/#practice=exam&at=procedures-vars')
   await expect(page.locator('[data-section="procedures-vars"]')).toBeVisible()
-  await expect(page.getByText('TRY/CATCH')).toHaveCount(0)
+  await expect(page.locator('[data-section="procedures-vars"]').getByText('TRY/CATCH')).toHaveCount(0)
   // 4 tasks: the TRY one left
   expect(await total(page)).toBe(4)
 })

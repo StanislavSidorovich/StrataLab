@@ -1740,7 +1740,7 @@ export function SectionView({ section, onNext, chosen, step, tables, onStart, he
   return (
     <>
     {step && whyShown && <div className="why-slot-above">{why}</div>}
-    {step && lead && <div className="why-slot-above">{lead}</div>}
+    {step && lead && <div className="shrink-0 mb-2">{lead}</div>}
     <section ref={grid} id={`section-${section.id}`} data-section={section.id} className={hosted ? 'ps-grid ps-hosted' : step ? 'ps-grid' : 'space-y-4'} data-fold={folded ? 'on' : undefined} style={step ? ({ scrollMarginTop: 64, '--ps-split': split } as CSSProperties) : { scrollMarginTop: 64 }}>
       {step && !hosted && <SplitHandle grid={grid} split={split} onSplit={setSplit} />}
       {folded && (
@@ -2132,7 +2132,8 @@ function Page() {
       const at = part ? deepTheoryOf(part)?.steps.findIndex((x) => x.id === step) ?? -1 : -1
       if (part && at >= 0) {
         useDeeper.getState().request(part, at)
-        history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/&deeper=[^&]*/, ''))
+        // the address says where the step is now: `follow` below reads it next, and a step that moved must not send it back
+        history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/&deeper=[^&]*/, '').replace(/([#&](?:at|section)=)[^&]*/, `$1${part}`))
       }
     }
     act()
