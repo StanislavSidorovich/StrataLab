@@ -5,10 +5,7 @@ import type { BankQuestion, BankTopic, ExamBank } from './examBank'
 import { rightPositions } from './examBank'
 
 /** Questions kept in the file but never drawn into a paper (`mock: false`) until someone rewrites them. */
-export const HELD: Record<string, string> = {
-  'bpm-04-012': 'an option says "(fake rule)" and so gives the answer away',
-  'bpm-06-020': 'the right option says most exponential times fall near the mean; they do not (about 63% are below it)',
-}
+export const HELD: Record<string, string> = {}
 
 export interface SourceTopic {
   id: string

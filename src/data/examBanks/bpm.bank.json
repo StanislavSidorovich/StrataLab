@@ -216,7 +216,7 @@
       "kind": "mcq",
       "level": "basic",
       "calc": false,
-      "stem": "According to the MIT 2025 GenAI Divide report shown in class, why do most companies fail to see measurable value from generative AI?",
+      "stem": "According to the MIT 2025 GenAI Divide report, why do most companies fail to see measurable value from generative AI?",
       "options": [
         {
           "text": "AI is poorly integrated into real business processes.",
@@ -225,15 +225,15 @@
         },
         {
           "text": "Current language models still produce too many grammar mistakes.",
-          "why": "Wrong: the slides explicitly say the main problem is not model quality."
+          "why": "Wrong: the report says the main problem is not model quality."
         },
         {
           "text": "Government regulations block companies from buying AI licenses.",
-          "why": "Wrong: the slides explicitly rule out regulation as the main barrier."
+          "why": "Wrong: the report rules out regulation as the main barrier."
         },
         {
           "text": "Cloud servers are too slow to handle daily employee prompts.",
-          "why": "Wrong: infrastructure is explicitly ruled out as the core problem on the slide."
+          "why": "Wrong: the report rules out infrastructure as the core problem."
         }
       ],
       "why": "Tests why process knowledge matters before adopting AI tools.",
@@ -442,7 +442,7 @@
         },
         {
           "text": "Only the paying external owner counts as a customer, never an internal staff unit.",
-          "why": "Wrong: the course explicitly notes customers can be internal or external to the organization."
+          "why": "Wrong: customers can be internal or external to the organization."
         },
         {
           "text": "A valid business process ends only in positive outcomes that always add value.",
@@ -667,7 +667,7 @@
         },
         {
           "text": "Both scopes should stay isolated so teams never map links between them.",
-          "why": "Wrong: the slides warn that links between broad and narrow processes must be mapped to avoid confusion."
+          "why": "Wrong: links between broad and narrow processes must be mapped to avoid confusion."
         }
       ],
       "why": "Tests Davenport's combined approach to broad versus narrow process scope.",
@@ -787,7 +787,7 @@
         {
           "text": "From a dozen to a couple of dozens of processes.",
           "right": true,
-          "why": "Correct: the slides state a rule of thumb of roughly 12 to 24 processes for most firms."
+          "why": "Correct: a rule of thumb is roughly 12 to 24 processes for most firms."
         },
         {
           "text": "At least one process per employee hired by the organization.",
@@ -876,7 +876,7 @@
         },
         {
           "text": "Down to every single keystroke each clerk performs during a shift.",
-          "why": "Wrong: the slides explicitly advise a shallower decomposition than task level."
+          "why": "Wrong: at this stage the decomposition stays shallower than task level."
         },
         {
           "text": "Stop at one single top-level row called Print Shop Operations.",
@@ -1294,7 +1294,7 @@
         },
         {
           "text": "OR-join at the loop entry and OR-split at the loop exit.",
-          "why": "Wrong: the course warns against unnecessary OR gateways; loops are strictly exclusive."
+          "why": "Wrong: OR gateways should be avoided where they are not needed; loops are strictly exclusive."
         }
       ],
       "why": "Tests standard BPMN rework loop pattern using XOR gateways.",
@@ -1574,7 +1574,7 @@
         },
         {
           "text": "It is illegal in BPMN; one activity can never have two message flows.",
-          "why": "Wrong: slides explicitly state an activity can act as both receive and send."
+          "why": "Wrong: an activity can act as both receive and send."
         }
       ],
       "why": "Tests send/receive activity execution semantics with message flows.",
@@ -1631,7 +1631,7 @@
         },
         {
           "text": "Keep it unchanged, because only models with over 100 objects need splitting.",
-          "why": "Wrong: the course sets a threshold of 30 flow objects."
+          "why": "Wrong: the threshold is 30 flow objects."
         },
         {
           "text": "Group related steps into sub-processes so each diagram has at most 30 flow objects.",
@@ -1754,7 +1754,7 @@
         {
           "text": "Only tokens inside [Charge Card]; the parent process is NOT aborted by it.",
           "right": true,
-          "why": "Correct: the slides state a terminate event inside a sub-process only aborts that sub-process, propagating downwards."
+          "why": "Correct: a terminate event inside a sub-process only aborts that sub-process, propagating downwards."
         },
         {
           "text": "Zero tokens are destroyed; terminate acts like an ordinary pause timer.",
@@ -1852,7 +1852,7 @@
         },
         {
           "text": "Both roles normally possess strong modeling and full end-to-end process knowledge.",
-          "why": "Wrong: the slides note one person rarely holds both strengths."
+          "why": "Wrong: one person rarely holds both strengths."
         },
         {
           "text": "Domain experts only test software; analysts execute the daily process work.",
@@ -2150,14 +2150,14 @@
       "level": "exam",
       "calc": false,
       "code": "Start 1 -> [A] -> <OR-split> -> [B] / [C] -> <OR-join> -> End 1\nStart 2 -> [Data check] ------------------------------> End 2\n(Total elements on diagram: 36)",
-      "stem": "Which of the following is NOT one of the Seven Process Modeling Guidelines (7PMG) violated by the diagram below?",
+      "stem": "Three of these are among the Seven Process Modeling Guidelines (7PMG) and are broken by the diagram below. Which one is NOT a 7PMG guideline?",
       "options": [
         {
           "text": "Use one start and one end event per model.",
           "why": "Wrong: the diagram has two start events and two end events, so it DOES violate G3."
         },
         {
-          "text": "Add at least two data stores per lane (fake rule).",
+          "text": "Show at least two data stores in every lane.",
           "right": true,
           "why": "Correct: 7PMG has no rule requiring data stores per lane."
         },
@@ -2166,15 +2166,14 @@
           "why": "Wrong: the diagram uses an OR-split and OR-join, so it DOES violate G5."
         },
         {
-          "text": "Decompose a model with more than 30 elements (G7).",
+          "text": "Decompose a model with more than 30 elements.",
           "why": "Wrong: the diagram has 36 elements, so it DOES violate G7."
         }
       ],
       "why": "Tests exact recall of the Seven Process Modeling Guidelines (7PMG).",
       "source": "own",
       "sourceRef": "Chapter 4, p. 33",
-      "lesson": 4,
-      "mock": false
+      "lesson": 4
     },
     {
       "id": "bpm-05-001",
@@ -2226,7 +2225,7 @@
         {
           "text": "BVA, because they protect revenue, risk, or compliance.",
           "right": true,
-          "why": "Correct: slides explicitly state we usually assume checks and verifications are BVA."
+          "why": "Correct: we usually assume checks and verifications are BVA."
         },
         {
           "text": "External waste, because they depend on outside databases.",
@@ -2275,7 +2274,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "After classifying steps in a gym onboarding process, the analyst wants to cut all BVA steps right away alongside NVA steps. What advice do the slides give?",
+      "stem": "After classifying steps in a gym onboarding process, the analyst wants to cut all BVA steps right away alongside NVA steps. What is the right advice?",
       "options": [
         {
           "text": "Eliminate NVA steps via automation, but minimize BVA steps cautiously after linking them to goals and legal rules.",
@@ -2466,7 +2465,7 @@
         {
           "text": "Mixing causal/contributing factors with issues that directly impact business performance.",
           "right": true,
-          "why": "Correct: slides warn analysts often mix root factors (misread code) with performance-impacting issues (late bike)."
+          "why": "Correct: analysts often mix root factors (misread code) with performance-impacting issues (late bike)."
         },
         {
           "text": "Using plain words instead of mathematical formulas in the description column.",
@@ -2474,7 +2473,7 @@
         },
         {
           "text": "Including qualitative impacts like stress alongside quantitative euro losses.",
-          "why": "Wrong: slides explicitly include both qualitative and quantitative impact columns."
+          "why": "Wrong: an issue register has both qualitative and quantitative impact columns."
         },
         {
           "text": "Collecting issues during process discovery instead of waiting for implementation.",
@@ -2587,14 +2586,14 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "A gym team runs a Why-Why diagram on 'Members cancel after month one'. After three 'Why?' levels they uncover an obvious root cause, but a manager forces two more levels of guesswork. What do the slides say about the 5 Whys rule?",
+      "stem": "A gym team runs a Why-Why diagram on 'Members cancel after month one'. After three 'Why?' levels they uncover an obvious root cause, but a manager forces two more levels of guesswork. How should the 5 Whys rule be used?",
       "options": [
         {
           "text": "Every tree MUST reach exactly five levels or the analysis is invalid.",
-          "why": "Wrong: the slides warn NOT to treat five whys as gospel."
+          "why": "Wrong: five is a guide, not a fixed number of levels."
         },
         {
-          "text": "It is a guideline, NOT gospel; stop once stakeholders reach an actionable root cause.",
+          "text": "It is only a guide; stop once you reach a root cause that you can act on.",
           "right": true,
           "why": "Correct: 5 Whys guides brainstorming depth rather than enforcing an exact rigid count."
         },
@@ -3227,9 +3226,9 @@
       "stem": "Which probability distribution best fits a complex task requiring human judgment and analysis, such as assessing a tricky insurance claim?",
       "options": [
         {
-          "text": "Exponential distribution, because most cases finish near the mean while some take much longer.",
+          "text": "Exponential distribution, because many cases end quickly while a few take much longer.",
           "right": true,
-          "why": "Correct: exponential suits complex tasks with analysis/decisions and occasional long tails."
+          "why": "Correct: exponential suits complex tasks with analysis and decisions, where a few cases take very long."
         },
         {
           "text": "Fixed distribution, because human decisions always take the exact same second.",
@@ -3247,8 +3246,7 @@
       "why": "Tests selection of Fixed, Normal truncated, and Exponential distributions.",
       "source": "own",
       "sourceRef": "Chapter 6, p. 65, 68; Chapter 6 simulation, p. 6",
-      "lesson": 6,
-      "mock": false
+      "lesson": 6
     },
     {
       "id": "bpm-06-021",
@@ -3260,7 +3258,7 @@
       "options": [
         {
           "text": "BPMN pools only, never lanes.",
-          "why": "Wrong: slides explicitly emphasize resource pools map to BPMN lanes, NOT pools."
+          "why": "Wrong: resource pools map to BPMN lanes, NOT pools."
         },
         {
           "text": "Data stores connected to the start event.",
@@ -3664,7 +3662,7 @@
         {
           "text": "Chaining handles instances sequentially to cut setups; batching groups them together.",
           "right": true,
-          "why": "Correct: slides note chaining is sequential and batching is parallel grouping."
+          "why": "Correct: chaining is sequential and batching is parallel grouping."
         },
         {
           "text": "Chaining outsources work to external firms; batching fires unused staff.",
@@ -3848,7 +3846,7 @@
         {
           "text": "One log covers one process, with ordered case events.",
           "right": true,
-          "why": "Correct: slides list single process, single case per event, activity link, and ordering as core assumptions."
+          "why": "Correct: single process, single case per event, activity link, and ordering are the core assumptions."
         },
         {
           "text": "Logs should omit optional attributes like resource or cost.",
@@ -3949,7 +3947,7 @@
         {
           "text": "Repair, because it updates the model to fit reality.",
           "right": true,
-          "why": "Correct: slides define repair as correcting a model (e.g., sequential to parallel) to fit reality."
+          "why": "Correct: repair means correcting a model (e.g., sequential to parallel) to fit reality."
         }
       ],
       "why": "Distinguishes enhancement repair from enhancement extension.",
@@ -3999,7 +3997,7 @@
         {
           "text": "It runs atop existing IT systems without replacing them.",
           "right": true,
-          "why": "Correct: slides emphasize process mining reads logs from existing ERP/CRM systems without replacing them."
+          "why": "Correct: process mining reads logs from existing ERP/CRM systems without replacing them."
         },
         {
           "text": "It runs on paper surveys without connecting to any IT data.",

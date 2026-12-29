@@ -100,7 +100,6 @@ describe('the exam format', () => {
   it('is 30 pick-one questions in 45 minutes, chapters in the shares of the bank, held questions never', () => {
     expect(BPM_FORMAT).toMatchObject({ questions: 30, minutes: 45, short: { questions: 10 } })
     const held = new Set(bank.questions.filter((q) => !inMock(q)).map((q) => q.id))
-    expect(held.size).toBeGreaterThan(0)
     for (const seed of [1, 2, 3, 4821]) {
       const { p, by } = count(BPM_EXAM, seed)
       expect(p.short).toBe(0)
