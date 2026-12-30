@@ -5,7 +5,8 @@
 // Source: { "topics"?: [{ id, title, session }],
 //           "questions": [{ id, part: "A"|"B", session: 1..6, topic, kind: "mcq"|"multi", level, stem, options: [{ text, right?, why }], why, source, sourceRef }],
 //           "cases": [{ id, title, text: [..], table?: { caption?, columns, rows }, questions: [the same, part "C"] }] }
-// `topic` is a topic id of `topics` when the file has that list; without it the topics are the names the questions use.
+// `topic` is a topic id of `topics` when the file has that list; without it the topics are the names the questions use,
+// titled by `DG_TOPIC_TITLES`. A name used in a later session too becomes a topic of its own there (`<id>-s2`).
 import { DG_CHAPTER_TITLES, type DgPart } from './dgExam'
 import type { BankCase, BankOption, BankQuestion, BankTopic, ExamBank, QuestionLevel } from './examBank'
 
@@ -45,7 +46,36 @@ export function parseDgSource(text: string): DgSource {
 
 const text = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-const nameOf = (s: string) => (/^[a-z0-9-]+$/.test(s) ? s.replace(/-/g, ' ') : s).replace(/^./, (c) => c.toUpperCase())
+const nameOf = (s: string) => (/^[a-z0-9-]+$/.test(s) ? s.replace(/^dg-/, '').replace(/-/g, ' ') : s).replace(/^./, (c) => c.toUpperCase())
+const idOf = (name: string) => `dg-${slug(name).replace(/^dg-/, '')}`
+
+/** Titles of the topics the question source names by id only. */
+export const DG_TOPIC_TITLES: Record<string, string> = {
+  'dg-assurance-roles': 'Assurance and roles',
+  'dg-complicated-complex': 'Complicated and complex',
+  'dg-gov-mgmt-ops': 'Governance, management and operations',
+  'dg-value-chain': 'The data-to-value chain',
+  'dg-before-ai': 'Foundations before AI',
+  'dg-blockers': 'What blocks value',
+  'dg-value-creation': 'Value creation',
+  'dg-decision-rights': 'Decision rights and RACI',
+  'dg-nested-governance': 'Nested governance',
+  'dg-operating-models': 'Operating models',
+  'dg-principles': 'Principles',
+  'dg-apo14': 'APO14 Managed Data',
+  'dg-cobit-objectives': 'COBIT objectives',
+  'dg-components': 'Governance system components',
+  'dg-evidence': 'Evidence',
+  'dg-goals-cascade': 'Goals cascade',
+  'dg-cobit-dmm': 'From COBIT to DMM',
+  'dg-gap-roadmap': 'Gap and roadmap',
+  'dg-levels': 'Capability and maturity levels',
+  'dg-target-level': 'Target level',
+  'dg-glossary': 'Business glossary',
+  'dg-governance-management': 'Data governance and data management',
+  'dg-metadata': 'Metadata and lineage',
+  'dg-three-areas': 'Three process areas',
+}
 
 /** Everything wrong with a source, at once; empty when it can be imported. */
 export function dgSourceErrors(source: DgSource): string[] {
@@ -53,8 +83,6 @@ export function dgSourceErrors(source: DgSource): string[] {
   const known = source.topics && new Map(source.topics.map((t) => [t.id, t] as const))
   const ids = new Set<string>()
   const caseIds = new Set<string>()
-  /** the session a topic was first seen with */
-  const sessionOf = new Map<string, number>()
 
   const check = (q: DgSourceQuestion, where: string, inCase: boolean) => {
     if (!q || !text(q.id)) return void errors.push(`${where}: a question has no id.`)
@@ -71,11 +99,6 @@ export function dgSourceErrors(source: DgSource): string[] {
       if (!t) e(`unknown topic "${q.topic}".`)
       else if (t.session !== q.session) e(`topic "${q.topic}" belongs to session ${t.session}, not ${q.session}.`)
     } else if (!slug(q.topic)) e(`topic "${q.topic}" has no letters or digits.`)
-    else {
-      const first = sessionOf.get(slug(q.topic))
-      if (first !== undefined && first !== q.session) e(`topic "${q.topic}" is in session ${first} and in session ${q.session}.`)
-      sessionOf.set(slug(q.topic), q.session)
-    }
     if (!['basic', 'core', 'exam'].includes(q.level)) e('level must be basic, core or exam.')
     if (!text(q.stem)) e('no stem.')
     if (!text(q.why)) e('no why.')
@@ -122,8 +145,9 @@ export function toDgBank(source: DgSource): ExamBank {
   const topics = new Map<string, BankTopic>()
   const topicOf = (name: string, session: number): string => {
     const listed = source.topics?.find((t) => t.id === name)
-    const id = listed ? listed.id : `dg-${slug(name)}`
-    if (!topics.has(id)) topics.set(id, { id, title: listed?.title ?? nameOf(name), part: `ch${session}`, lesson: session })
+    let id = listed ? listed.id : idOf(name)
+    if (!listed && topics.has(id) && topics.get(id)!.lesson !== session) id = `${id}-s${session}`
+    if (!topics.has(id)) topics.set(id, { id, title: listed?.title ?? DG_TOPIC_TITLES[idOf(name)] ?? nameOf(name), part: `ch${session}`, lesson: session })
     return id
   }
   const convert = (q: DgSourceQuestion, caseId?: string): BankQuestion => ({

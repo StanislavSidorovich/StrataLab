@@ -33,6 +33,8 @@ export interface ShortChapter {
   also: { term: string; text: string }[]
   /** on the last tab, above the one-liners: what needs a table or a calculation of its own */
   extra?: string
+  /** a page after the chapters (DG "Exam sprint"): only its `ideas` text, no tabs, not counted as a chapter */
+  single?: boolean
   /** bank topic ids */
   links: { topic: string; name: string }[]
 }
@@ -42,7 +44,7 @@ export interface ShortTab {
   label: string
 }
 
-export const tabsOf = (c: ShortChapter): ShortTab[] => [
+export const tabsOf = (c: ShortChapter): ShortTab[] => c.single ? [{ id: 'ideas', label: c.ideasLabel ?? c.title }] : [
   { id: 'ideas', label: c.ideasLabel ?? 'Four ideas' },
   ...c.topics.map((t) => ({ id: t.id, label: t.label })),
   { id: 'mix', label: 'Mix-ups' },
@@ -99,5 +101,5 @@ export function markSeen(seen: ShortSeen, chapter: string, tab: string): ShortSe
 export const isRead = (seen: ShortSeen, c: ShortChapter): boolean => tabsOf(c).every((t) => seen[c.id]?.includes(t.id))
 
 /** How many chapters the list holds: a chapter in two parts (BPM "3a", "3b") is one. */
-export const chapterCount = (chapters: readonly { num?: string | number }[]): number =>
-  new Set(chapters.map((c, i) => (c.num === undefined ? `#${i}` : String(parseInt(String(c.num), 10))))).size
+export const chapterCount = (chapters: readonly { num?: string | number; single?: boolean }[]): number =>
+  new Set(chapters.filter((c) => !c.single).map((c, i) => (c.num === undefined ? `#${i}` : String(parseInt(String(c.num), 10))))).size

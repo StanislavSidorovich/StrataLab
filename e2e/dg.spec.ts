@@ -50,7 +50,8 @@ test('from the Courses menu to the theory, and a chapter to its test', async ({ 
   await page.getByRole('button', { name: 'Courses', exact: true }).click()
   await page.getByRole('menuitem', { name: /^DG: Theory in short/ }).click()
   await expect(page).toHaveURL(/#course=dg&theory=1$/)
-  await expect(page.getByTestId('theory-chapter')).toHaveCount(6)
+  // six chapters and the Exam sprint page
+  await expect(page.getByTestId('theory-chapter')).toHaveCount(7)
   await expect(page.getByTestId('dg-rail-mock')).toContainText('18, 20 or 36 questions')
   await shot(page, 'theory-1536')
   await page.goto('/#course=dg&theory=ch2&tab=more')
@@ -66,7 +67,7 @@ test('exam format: parts, multi, the case, a reload, time running out, the resul
   await page.goto('/#mock=dg')
   await expect(page.getByTestId('preset-exam')).toContainText('90 minutes')
   await expect(page.getByTestId('preset-short')).toContainText('45 minutes')
-  await expect(page.getByTestId('mock-dg-note')).toContainText(/Temporary sample|Unofficial/)
+  await expect(page.getByTestId('mock-dg-note')).toContainText('Unofficial student questions.')
   await shot(page, 'start-1536')
   await page.goto(`/#mock=dg&exam=${DG_EXAM}&seed=1`)
   await expect(chips(page)).toHaveCount(paper.items.length)
@@ -138,6 +139,35 @@ test('exam format: parts, multi, the case, a reload, time running out, the resul
   await expect(page.getByTestId('preset-exam').getByTestId('mock-best')).toContainText('/ 20')
   clean()
 })
+
+// one full paper each way, answered through the screen
+for (const [way, expected] of [['right', 20], ['wrong', 0], ['partial', null]] as const) {
+  test(`a full exam answered ${way} gives its mark`, async ({ page }) => {
+    test.setTimeout(120_000)
+    const clean = watchErrors(page)
+    await page.goto(`/#mock=dg&exam=${DG_EXAM}&seed=1`)
+    await expect(chips(page)).toHaveCount(36)
+    let want = 0
+    for (const [i, q] of questions.entries()) {
+      const multi = q.kind === 'multi'
+      const right = q.options!.filter((o) => o.right)
+      // "partial": everything right, but only one of the right options of each "select all that apply"
+      const pick = way === 'wrong' ? (multi ? q.options!.filter((o) => !o.right) : q.options!.filter((o) => !o.right).slice(0, 1)) : way === 'partial' && multi ? right.slice(0, 1) : right
+      want += way === 'wrong' ? 0 : paper.items[i].points * (way === 'partial' && multi ? 1 / right.length : 1)
+      await chips(page).nth(i).click()
+      const options = page.getByRole(multi ? 'group' : 'radiogroup', { name: 'Answers' }).getByRole(multi ? 'checkbox' : 'radio')
+      for (const o of pick) await options.filter({ has: page.getByText(o.text, { exact: true }) }).click()
+    }
+    if (expected !== null) expect(want).toBeCloseTo(expected, 6)
+    else expect(want).toBeGreaterThan(14)
+    await page.getByTestId('mock-submit').click()
+    await page.getByTestId('mock-submit-final').click()
+    const total = await page.getByTestId('mock-total').innerText()
+    expect(Number.parseFloat(total.replace(',', '.').match(/[\d.,]+(?=\s*\/\s*20)/)![0]), total).toBeCloseTo(want, 1)
+    await shot(page, `result-${way}`)
+    clean()
+  })
+}
 
 test('a double click on Submit is one Submit, and the short exam draws its paper', async ({ page }) => {
   const clean = watchErrors(page)

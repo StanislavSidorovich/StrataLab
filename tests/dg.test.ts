@@ -1,10 +1,11 @@
 // Data Governance, the fourth course: the addresses, the draw of the exam format, the partial score of "select all that
 // apply", the bank import and the committed bank.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { courseFromHash, courseHash } from '../src/core/courseLink'
 import { DG_CHAPTER_TITLES, DG_EXAM, DG_SHORT_EXAM, dgBreakdown, dgExam, dgPartOf } from '../src/core/dgExam'
 import { parseDgSource, toDgBank, type DgSource, type DgSourceQuestion } from '../src/core/dgBankImport'
+import { chapterCount, tabsOf } from '../src/core/dmShort'
 import { checkBank, drawPaper, multiShare, paperOf, scorePaper, type Answer, type ExamBank, type Paper } from '../src/core/examBank'
 import { mockFromHash, mockHash } from '../src/core/mockLink'
 import { drawPreset, presetUnits } from '../src/core/mockPreset'
@@ -32,10 +33,20 @@ describe('the addresses', () => {
     expect(courseFromHash('#course=dg&theory=1')).toMatchObject({ course: 'dg', theory: '1' })
     expect(mockFromHash(mockHash({ course: 'dg', exam: DG_EXAM, seed: 7 }))).toMatchObject({ course: 'dg', exam: DG_EXAM, seed: 7 })
   })
-  it('has the six chapters, each leading to its test', () => {
-    expect(CHAPTERS.map((c) => c.id)).toEqual(['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'])
-    expect(CHAPTERS.map((c) => c.title)).toEqual([...DG_CHAPTER_TITLES])
-    for (const c of CHAPTERS) expect(c.links.map((l) => l.topic)).toEqual([c.id])
+  it('has the six chapters, each leading to its test, then the exam sprint', () => {
+    const chapters = CHAPTERS.filter((c) => !c.single)
+    expect(CHAPTERS.map((c) => c.id)).toEqual(['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'sprint'])
+    expect(chapters.map((c) => c.title)).toEqual([...DG_CHAPTER_TITLES])
+    for (const c of chapters) expect(c.links.map((l) => l.topic)).toEqual([c.id])
+    expect(chapterCount(CHAPTERS)).toBe(6)
+    expect(tabsOf(CHAPTERS[6]).map((t) => t.id)).toEqual(['ideas'])
+    for (const c of chapters) expect(tabsOf(c).map((t) => t.label)).toEqual(expect.arrayContaining(['How to', 'One-pager', 'Mix-ups', 'Try it']))
+  })
+  it('uses every figure file, names no missing one and has no long dash', () => {
+    const all = JSON.stringify(CHAPTERS)
+    const used = [...all.matchAll(/<!--fig:([\w-]+)-->/g)].map((m) => m[1])
+    expect([...new Set(used)].sort()).toEqual(readdirSync('src/data/dgShort/figures').map((f) => f.replace(/\.svg$/, '')).sort())
+    expect(all).not.toMatch(/\u2014/)
     expect(reviewLinks('dg', 'dg-topic-3', 'ch3')).toEqual([{ label: 'Theory in short: chapter 3', href: '#course=dg&theory=ch3' }])
     expect(reviewLinks('dg', 'x', undefined)).toEqual([])
   })
@@ -157,6 +168,14 @@ describe('the import', () => {
     expect(() => parseDgSource('{')).toThrow(/not JSON/)
     expect(() => parseDgSource('{}')).toThrow(/questions/)
   })
+  it('splits a topic name used in a second session, and titles the known ones', () => {
+    const s = source()
+    s.questions[0].topic = 'dg-value-chain'
+    const other = s.questions.find((q) => q.session === 2)!
+    other.topic = 'dg-value-chain'
+    const topics = toDgBank(s).topics.filter((t) => t.id.startsWith('dg-value-chain'))
+    expect(topics.map((t) => [t.id, t.title, t.lesson])).toEqual([['dg-value-chain', 'The data-to-value chain', 1], ['dg-value-chain-s2', 'The data-to-value chain', 2]])
+  })
   it('refuses what the format does not allow', () => {
     expect(broken((s) => (s.questions[1].id = 'a0'))).toThrow(/duplicate question id/)
     expect(broken((s) => (s.cases[1].id = 'x'))).toThrow(/duplicate case id/)
@@ -166,7 +185,6 @@ describe('the import', () => {
     expect(broken((s) => (s.questions[0].options[2].why = ' '))).toThrow(/option C has no why/)
     expect(broken((s) => (s.questions[0].session = 7))).toThrow(/session must be 1 to 6/)
     expect(broken((s) => (s.questions[0].part = 'C'))).toThrow(/inside a case/)
-    expect(broken((s) => (s.questions[0].topic = 'topic-2'))).toThrow(/session 1 and in session 2|session 2 and in session 1/)
     expect(broken((s) => (s.topics = [{ id: 'topic-1', title: 'T', session: 1 }]))).toThrow(/unknown topic "topic-2"/)
   })
 })

@@ -53,7 +53,6 @@ export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Re
   }
   // Data Governance: its two papers are not exams of the bank, they are drawn by the seed (src/core/dgExam.ts)
   const dgCards = course === 'dg' ? [DG_SHORT_EXAM, DG_EXAM].map((id) => ({ id, drawn: dgExam(bank, id, 1), format: DG_FORMATS[id], size: dgSize(id) })) : []
-  const sample = bank.questions.every((q) => q.id.startsWith('dg-sample-'))
   const toggle = (id: string) => {
     const next = chosen.includes(id) ? chosen.filter((c) => c !== id) : units.filter((u) => u.id === id || chosen.includes(u.id)).map((u) => u.id)
     keep({ units: next.length === units.filter((u) => u.count > 0).length ? null : next })
@@ -200,7 +199,7 @@ export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Re
         </label>
         {course === 'bpm' || course === 'dg' ? (
           <span className="mk-muted" data-testid={`mock-${course}-note`}>
-            {course === 'dg' && sample ? 'Temporary sample questions, to try the screens: the real ones are not in yet. ' : 'Unofficial student questions. '}
+            Unofficial student questions. 
             <a className="mk-link" href={courseHash({ course, theory: '1' })}>Theory in short</a>
           </span>
         ) : (

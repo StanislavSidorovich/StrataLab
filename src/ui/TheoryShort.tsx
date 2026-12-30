@@ -136,7 +136,8 @@ function More({ c, last }: { c: ShortChapter; last: boolean }) {
 }
 
 function Panel({ c, tab, last }: { c: ShortChapter; tab: string; last: boolean }) {
-  if (tab === 'ideas') return <Html html={c.ideas} />
+  const { end } = useContext(Book)
+  if (tab === 'ideas') return <><Html html={c.ideas} />{c.single && last && <div className="mk-row th-done" data-testid="theory-end">{end}</div>}</>
   if (tab === 'mix') return <><h2 className="th-h">Easy to mix up</h2><Mix c={c} /></>
   if (tab === 'try') return <><h2 className="th-h">Try it</h2><Try c={c} /></>
   if (tab === 'more') return <More c={c} last={last} />
@@ -150,14 +151,13 @@ function Printed({ c }: { c: ShortChapter }) {
   const { course } = useContext(Book)
   return createPortal(
     <div className="th-print th-text" data-testid="theory-print">
-      <h1>{c.title} in short</h1>
+      <h1>{c.single ? c.title : `${c.title} in short`}</h1>
       <p>{course} · {c.minutes} minutes</p>
       <h2>{tabsOf(c)[0].label}</h2>
       <Html html={c.ideas} />
       {c.topics.map((t) => <section key={t.id}><h2>{t.title}</h2><Html html={t.html} /></section>)}
-      <h2>Easy to mix up</h2>
-      <Mix c={c} />
-      <section>
+      {!c.single && <><h2>Easy to mix up</h2><Mix c={c} /></>}
+      {!c.single && <><section>
         <h2>Try it</h2>
         <Text html={c.question} />
         {c.reminder && <Html html={c.reminder} className="th-remind" />}
@@ -172,6 +172,7 @@ function Printed({ c }: { c: ShortChapter }) {
       {c.extra && <Html html={c.extra.replace('<details', '<details open')} className="th-extra" />}
       {c.also.length > 0 && <h2>Also in this chapter, one line each</h2>}
       {c.also.length > 0 && <Also c={c} />}
+      </>}
     </div>,
     document.body,
   )
@@ -268,8 +269,8 @@ export function TheoryShort({ book }: { book: TheoryBook }) {
             </p>
           )}
           <div className="th-head">
-            <h1 className="mk-h1">{c.title} in short</h1>
-            <span className="mk-muted">{c.num ? `Chapter ${c.num}` : `Chapter ${place.chapter + 1} of ${CHAPTERS.length}`} · {c.minutes} {c.minutes === 1 ? 'minute' : 'minutes'}</span>
+            <h1 className="mk-h1">{c.single ? c.title : `${c.title} in short`}</h1>
+            <span className="mk-muted">{c.single ? '' : c.num ? `Chapter ${c.num} · ` : `Chapter ${place.chapter + 1} of ${CHAPTERS.length} · `}{c.minutes} {c.minutes === 1 ? 'minute' : 'minutes'}</span>
             <button type="button" className="mk-btn th-printbtn" onClick={() => window.print()} data-testid="theory-do-print"><Printer size={14} aria-hidden="true" /> Print chapter</button>
           </div>
           {book.intro && <p className="th-intro" data-testid="theory-intro">{book.intro}</p>}
