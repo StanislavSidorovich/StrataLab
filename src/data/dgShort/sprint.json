@@ -197,7 +197,7 @@
    "tier": 3,
    "topic": "dg-blockers",
    "title": "Blockers and middle-layer resistance",
-   "fact": "The one-pager names four blockers to value: silos, no shared meaning, no owners, and unmonitored quality. Shared corporate data often meets resistance from middle layers who previously acted as information brokers for their own units.",
+   "fact": "The one-pager has its own list of blockers to value: silos, no shared meaning, no owners, unmonitored quality. Silos and missing owners are also among the four walls. Shared corporate data often meets resistance from middle layers who previously acted as information brokers for their own units.",
    "mixUp": "Resistance is not always technical fear; shared data removes local control over departmental figures.",
    "check": "Why might a regional manager resist replacing a private spreadsheet with one company-wide report?",
    "answer": "It removes the manager's local power as an information broker over that unit's numbers."
@@ -527,7 +527,7 @@
      "Refresh times, access rights, steward, governance body, process steps"
     ]
    ],
-   "mixUp": "Many students put \"Data Steward\" under business metadata; in DMM it belongs in operational metadata.",
+   "mixUp": "The data steward sounds like business metadata; in DMM it belongs in operational metadata.",
    "check": "Under which DMM category go: nightly 02:00 refresh, steward name, and table column type?",
    "answer": "Refresh and steward: operational. Table column type: technical."
   },
