@@ -18,6 +18,8 @@ export interface ShortChapter {
   /** the chapter's number in the list when it is not its place (BPM: "3a", "3b") */
   num?: string
   minutes: number
+  /** shown instead of `minutes` where the reading time is a choice (DG "Exam sprint": "30-60 min") */
+  time?: string
   ideas: string
   topics: ShortTopic[]
   mix: { a: string; x: string; b: string; y: string }[]
@@ -30,7 +32,7 @@ export interface ShortChapter {
   /** the same task answered by choosing (src/core/shortPick.ts); `question` stays for the print */
   pick?: ShortPick
   /** more tasks under the first one */
-  extraTasks?: { question: string; answer: string }[]
+  extraTasks?: { question: string; answer: string; pick?: ShortPick }[]
   /** the first tab's name; "Four ideas" when not given */
   ideasLabel?: string
   also: { term: string; text: string }[]

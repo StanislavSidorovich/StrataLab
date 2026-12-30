@@ -36,7 +36,7 @@ export interface CourseRoute {
   /** "My mistakes" (`&mistakes=1`, src/core/dmMistakes.ts), and the question on screen there (`&at=<question id>`) */
   mistakes?: boolean
   at?: string
-  /** "Exam sprint" (`&sprint=1`, src/core/dmSprint.ts); `print`: its sheet for that many minutes (`&print=45`) */
+  /** "Exam sprint" (`&sprint=1`, src/core/sprint.ts); `print`: its sheet for that many minutes (`&print=45`) */
   sprint?: boolean
   print?: number
   /** "Theory in short" (`&theory=<chapter id>`, `1` = the start, `&tab=<tab id>`, src/core/dmShort.ts) */
@@ -64,15 +64,18 @@ export function courseFromHash(hash: string): CourseRoute | null {
     // every address of the course is its theory; a value that cannot be an id stays an address: the section says so
     const word = (v: string) => (/^[a-z0-9-]{1,20}$/.test(v) ? v : 'unknown')
     const tab = p.get('tab')
+    // `&sprint=1`, as in Data Mining, is the "Exam sprint" page; `&print=45` its print view
+    const theory = p.get('sprint') === '1' && !p.has('theory') ? 'sprint' : p.get('theory')
+    const print = theory === 'sprint' && /^(30|45|60)$/.test(p.get('print') ?? '') ? { print: Number(p.get('print')) } : {}
     // `theory=` wins: an address of the theory stays one whatever else it carries
-    if (!p.has('theory')) {
+    if (theory === null) {
       const none = { course, topic: null, q: null, gen: null, seed: null }
       if (p.get('mistakes') === '1') return { ...none, mistakes: true }
       const test = p.get('test') ?? ''
       if (/^[a-z0-9-]{1,40}$/.test(test)) return { ...none, test }
       if (p.get('tests') === '1') return { ...none, tests: true }
     }
-    return { course, topic: null, q: null, gen: null, seed: null, theory: word(p.get('theory') ?? '1'), ...(tab ? { tab: word(tab) } : {}) }
+    return { course, topic: null, q: null, gen: null, seed: null, theory: word(theory ?? '1'), ...(tab ? { tab: word(tab) } : {}), ...print }
   }
   if (!COURSE_PAGES.includes(course)) return null
   const topic = p.get('topic') ?? ''
@@ -126,6 +129,7 @@ export function courseHash(r: { course: string; topic?: string | null; q?: numbe
   if (r.theory) {
     p.set('theory', r.theory)
     if (r.tab) p.set('tab', r.tab)
+    if (r.print) p.set('print', String(r.print))
     return '#' + p.toString()
   }
   if (r.tests || r.mistakes) {

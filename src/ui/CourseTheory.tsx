@@ -18,6 +18,7 @@ import type { CourseButtonsProps } from './CourseButtons'
 import { ChapterTestCard, TestList, TestRun, testHash } from './CourseTest'
 import { courseMarks, dropRun, readRun } from './courseTestStore'
 import { bpmFigures, dgFigures } from './courseShortFigure'
+import { DgSprint } from './DgSprint'
 import { seenStore } from './seenStore'
 import { ShortRail, TheoryShort, type TheoryBook } from './TheoryShort'
 import './mockExam.css'
@@ -90,7 +91,8 @@ export default function CourseTheory({ route }: { route: CourseRoute }) {
   const testing = !!(route.tests || route.test || route.mistakes)
   const book: TheoryBook = {
     chapters: c.chapters,
-    minutes: c.chapters.reduce((n, x) => n + x.minutes, 0),
+    // reading time: the "Exam sprint" page is not reading
+    minutes: c.chapters.reduce((n, x) => n + (x.single ? 0 : x.minutes), 0),
     course: `${c.name} (unofficial student notes)`,
     theory: route.theory ?? '1',
     tab: route.tab,
@@ -116,7 +118,23 @@ export default function CourseTheory({ route }: { route: CourseRoute }) {
       return bank && chapter && partOfPage(id, after?.id ?? '') !== part ? <ChapterTestCard course={id} bank={bank} chapters={chapters} chapter={chapter} /> : null
     },
     railExtra: bank ? <RailTests course={id} bank={bank} route={route} /> : null,
+    // DG "Exam sprint": the cards, and under them the table they came after
+    panel: (page) =>
+      id === 'dg' && page.id === 'sprint' ? (
+        <>
+          <div className="mk-card th-panel">
+            <DgSprint />
+          </div>
+          <details className="mk-card th-panel th-text th-signals" data-testid="sprint-table">
+            <summary>If the question says …, think of …</summary>
+            <div dangerouslySetInnerHTML={{ __html: page.ideas }} />
+          </details>
+          <div className="mk-row th-done" data-testid="theory-end">{book.end}</div>
+        </>
+      ) : null,
   }
+  // the print view is a sheet of its own: nothing else on the page may print with it
+  if (id === 'dg' && route.print) return <DgSprint print={route.print} />
   return (
     <div className="mk-root dc-root bpm-theory" data-testid={`${id}-theory`}>
       <header className="mk-top">

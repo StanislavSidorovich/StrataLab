@@ -52,8 +52,8 @@ describe('the theory data', () => {
     const used = [...all.matchAll(/<!--fig:([\w-]+)-->/g)].map((m) => m[1])
     expect([...new Set(used)].sort()).toEqual(readdirSync(DIR).map((f) => f.replace(/\.svg$/, '')).sort())
   })
-  it('links every chapter to its questions, and has no long dash', () => {
-    for (const c of CHAPTERS) expect(c.links.map((l) => l.topic), c.id).toEqual([`ch${c.num![0]}`])
+  it('has no old link to questions at the end of a chapter (the test card is there), and no long dash', () => {
+    for (const c of CHAPTERS) expect(c.links, c.id).toEqual([])
     expect(all).not.toMatch(/\u2014/)
   })
 })

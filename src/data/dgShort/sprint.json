@@ -1,0 +1,622 @@
+{
+ "facts": [
+  {
+   "id": "dg-s1-1",
+   "session": 1,
+   "tier": 1,
+   "topic": "dg-gov-mgmt-ops",
+   "title": "Governance, management, and operations",
+   "fact": "Three layers answer different questions, each with a clear purpose and focus.",
+   "rows": [
+    [
+     "Governance (Know why)",
+     "Evaluate, Direct, Monitor | Are we doing the right things? | Strategic value"
+    ],
+    [
+     "Management (Know that)",
+     "Plan, Build, Run, Monitor | Are we doing things right? | Execution"
+    ],
+    [
+     "Operations (Know how)",
+     "Execute | Are things done efficiently? | Daily work"
+    ]
+   ],
+   "mixUp": "Governance decides direction and checks results; management builds and runs to plan.",
+   "check": "A board approves privacy goals, managers schedule audits, and clerks scan forms. Name each layer.",
+   "answer": "Board: governance. Managers: management. Clerks: operations."
+  },
+  {
+   "id": "dg-s1-2",
+   "session": 1,
+   "tier": 1,
+   "topic": "dg-complicated-complex",
+   "title": "Complicated vs complex problems",
+   "fact": "Using a tool fix on a human disagreement is a common failure. Tell the two problem types apart first.",
+   "rows": [
+    [
+     "Complicated",
+     "Known steps, finish line; solved with tools, staff, money; lives in operations"
+    ],
+    [
+     "Complex",
+     "Many actors, no finish line; navigated and governed, not solved; lives in governance and management"
+    ]
+   ],
+   "mixUp": "Complex does not mean \"hard software\"; it means competing actors with no fixed finish line.",
+   "check": "Moving a database to the cloud versus agreeing on one definition of active customer. Which is which?",
+   "answer": "Cloud migration is complicated (solvable steps). Agreeing on the definition is complex (must be governed)."
+  },
+  {
+   "id": "dg-s1-3",
+   "session": 1,
+   "tier": 1,
+   "topic": "dg-assurance-roles",
+   "title": "Auditor, advisor, and consultant",
+   "fact": "Three roles look at the same organisation through three different time lenses.",
+   "rows": [
+    [
+     "Auditor (Past)",
+     "Tests past evidence; gives assurance, cannot prescribe"
+    ],
+    [
+     "Advisor (Present)",
+     "Helps leadership decide now under uncertainty; governance lives here"
+    ],
+    [
+     "Consultant (Future)",
+     "Sells a future state and roadmap, often with a tool"
+    ]
+   ],
+   "mixUp": "An auditor asks what happened with proof; a consultant pitches what to build next.",
+   "check": "Someone asks for last year's logs without recommending a tool. Which role is this?",
+   "answer": "Auditor: working with past evidence to provide assurance without prescribing a fix."
+  },
+  {
+   "id": "dg-s1-4",
+   "session": 1,
+   "tier": 2,
+   "topic": "dg-gov-mgmt-ops",
+   "title": "The forgotten I in IT",
+   "fact": "About 99% of attention (budget, organisation chart, and focus) goes to Technology (platforms, tools, licences) and about 1% to Information (I). Information Technology (IT) says information belongs to the business, yet no other function is explicitly accountable.",
+   "mixUp": "Having \"Information\" in IT's name does not make IT accountable for business data meaning.",
+   "check": "A firm buys expensive analytics tools, yet sales and finance still clash on revenue. What is missing?",
+   "answer": "Ownership of the I (Information): everyone runs the technology, nobody is accountable for the meaning."
+  },
+  {
+   "id": "dg-s1-5",
+   "session": 1,
+   "tier": 2,
+   "topic": "dg-gov-mgmt-ops",
+   "title": "Data governance as an enterprise asset",
+   "fact": "Data governance treats data as an enterprise asset. It sets roles, responsibilities, policies, and processes so data stays accurate, consistent, secure, and responsibly used across its whole life cycle. It pairs top-down strategy with bottom-up data controls.",
+   "mixUp": "It is not just IT rules or compliance paperwork; it links strategy to trustworthy daily data.",
+   "check": "A clinic calls data governance \"just deleting old files safely\". What is missing from that view?",
+   "answer": "Roles, policies, accuracy, consistency, responsible use, and alignment with enterprise strategy across the whole life cycle."
+  },
+  {
+   "id": "dg-s1-6",
+   "session": 1,
+   "tier": 3,
+   "topic": "dg-complicated-complex",
+   "title": "Offer economy to demand economy",
+   "fact": "In the offer economy, organisations controlled inputs and pushed products outward. In the demand economy, power sits with clients who compare and react in real time. Uncertain, connected environments require trustworthy data and governance.",
+   "mixUp": "Modern platforms are not just faster pipes; autonomous systems make data an actor in decisions.",
+   "check": "When an automated app rejects a loan in real time, what new governance question arises?",
+   "answer": "Who is accountable for the automated decision and for the data behind it."
+  },
+  {
+   "id": "dg-s2-1",
+   "session": 2,
+   "tier": 1,
+   "topic": "dg-before-ai",
+   "title": "Governance before AI, not instead",
+   "fact": "Artificial Intelligence (AI) scales whatever meaning and errors it receives. Prepare three quick steps first: define, own, and measure. Then pilot AI in one small area before scaling across the organisation.",
+   "mixUp": "Governance before AI prepares trusted data; it does not block AI until all data is 100% perfect.",
+   "check": "A vendor pitches a chain-wide AI model before teams agree what counts as a return. Best move?",
+   "answer": "Define return, name an owner, set one quality metric, then pilot small before scaling."
+  },
+  {
+   "id": "dg-s2-2",
+   "session": 2,
+   "tier": 1,
+   "topic": "dg-blockers",
+   "title": "Four walls that block value",
+   "fact": "Four common walls stop data from creating business value. Unclear ownership is the holding wall keeping the other three standing.",
+   "rows": [
+    [
+     "Unseen value",
+     "Board sees no return, so nobody funds it"
+    ],
+    [
+     "Unclear ownership",
+     "Holding wall: assumed to be IT's problem"
+    ],
+    [
+     "Silos and shadow IT",
+     "Each unit keeps and buys its own data"
+    ],
+    [
+     "Regulatory pressure",
+     "New rules, no structure to answer them"
+    ]
+   ],
+   "mixUp": "Shadow IT (Information Technology) is departments keeping or buying data outside standards, not just missing training.",
+   "check": "Marketing buys a private survey app, leaving privacy staff unable to trace customer copies. Which walls?",
+   "answer": "Silos and shadow IT, plus regulatory pressure, held together by unclear ownership."
+  },
+  {
+   "id": "dg-s2-3",
+   "session": 2,
+   "tier": 1,
+   "topic": "dg-value-creation",
+   "title": "The value triangle",
+   "fact": "Value balances three corners across stakeholders with competing needs. Improving one corner while breaking another destroys value.",
+   "rows": [
+    [
+     "Benefits",
+     "What stakeholders need; they judge value"
+    ],
+    [
+     "Risk",
+     "Optimised, not eliminated; prevent harm without stalling progress"
+    ],
+    [
+     "Resources",
+     "Always finite; spending here stops spending elsewhere"
+    ]
+   ],
+   "mixUp": "High potential benefits alone do not prove value if risk or opportunity cost is ignored.",
+   "check": "A Chief Financial Officer (CFO) approves a costly tool citing only expected savings. What is missing?",
+   "answer": "Risk exposure and resources (what else that money cannot pay for)."
+  },
+  {
+   "id": "dg-s2-4",
+   "session": 2,
+   "tier": 2,
+   "topic": "dg-value-chain",
+   "title": "Data-to-value cycle and weakest link",
+   "fact": "Data becomes information (in context, sped by apps), knowledge (Business Intelligence, BI), decision (AI helps, still mostly human), and value (action), which creates new data. Decision is often the weakest link.",
+   "mixUp": "Raw records stay data until shared context turns them into information.",
+   "check": "A dashboard spots falling stock, yet nobody trusts the figure enough to reorder. Where did it break?",
+   "answer": "At the decision step (often the weakest link) because of distrust and missing action."
+  },
+  {
+   "id": "dg-s2-5",
+   "session": 2,
+   "tier": 2,
+   "topic": "dg-value-creation",
+   "title": "Outsourcing work, never accountability",
+   "fact": "Both operations (execute) and management (instruct, managed services) can be outsourced to a vendor. Governance (direct, accountable for value) can never be outsourced.",
+   "mixUp": "A vendor contract can assign daily cleaning work, never legal or regulatory accountability.",
+   "check": "An outsourced AI vendor leaks patient notes. Who answers to the regulator?",
+   "answer": "The organisation's own leadership, because governance accountability stays inside."
+  },
+  {
+   "id": "dg-s2-6",
+   "session": 2,
+   "tier": 3,
+   "topic": "dg-blockers",
+   "title": "Blockers and middle-layer resistance",
+   "fact": "The one-pager names four blockers to value: silos, no shared meaning, no owners, and unmonitored quality. Shared corporate data often meets resistance from middle layers who previously acted as information brokers for their own units.",
+   "mixUp": "Resistance is not always technical fear; shared data removes local control over departmental figures.",
+   "check": "Why might a regional manager resist replacing a private spreadsheet with one company-wide report?",
+   "answer": "It removes the manager's local power as an information broker over that unit's numbers."
+  },
+  {
+   "id": "dg-s3-1",
+   "session": 3,
+   "tier": 1,
+   "topic": "dg-decision-rights",
+   "title": "RACI and one Accountable",
+   "fact": "RACI assigns four roles to every key decision. Two Accountables on one decision means zero Accountable.",
+   "rows": [
+    [
+     "Responsible (R)",
+     "Does the work; can be several people"
+    ],
+    [
+     "Accountable (A)",
+     "Signs off and answers; strictly one"
+    ],
+    [
+     "Consulted (C)",
+     "Gives input before the decision"
+    ],
+    [
+     "Informed (I)",
+     "Told after the decision is made"
+    ]
+   ],
+   "mixUp": "Accountable is not the person who types the draft; that is Responsible.",
+   "check": "Two vice-presidents insist on sharing A for the same customer definition. What should happen?",
+   "answer": "Assign exactly one Accountable; keep the other as Consulted so accountability stays clear."
+  },
+  {
+   "id": "dg-s3-2",
+   "session": 3,
+   "tier": 1,
+   "topic": "dg-operating-models",
+   "title": "Three operating models",
+   "fact": "Operating models decide where data decision rights sit across the organisation. Federated is the usual landing point.",
+   "rows": [
+    [
+     "Centralised",
+     "Centre decides all; consistent, slow, far from local work"
+    ],
+    [
+     "Federated",
+     "Centre sets rules; domains decide locally inside them"
+    ],
+    [
+     "Decentralised",
+     "Each domain decides alone; fast, local, conflicting numbers"
+    ]
+   ],
+   "mixUp": "Federated keeps shared core rules at the centre; decentralised lets units invent conflicting rules.",
+   "check": "Four branches need one safety definition while running local schedules. Which model fits best?",
+   "answer": "Federated: central shared rules with local flexibility inside those boundaries."
+  },
+  {
+   "id": "dg-s3-3",
+   "session": 3,
+   "tier": 1,
+   "topic": "dg-principles",
+   "title": "Testable principle vs traps",
+   "fact": "A principle nobody can test is a slogan. Real principles change behaviour, name who decides, and let an auditor spot a breach.",
+   "rows": [
+    [
+     "Slogan",
+     "Vague wish, e.g. everyone is responsible"
+    ],
+    [
+     "Project goal",
+     "Technical deadline, e.g. move platform by June"
+    ],
+    [
+     "Wrong owner",
+     "Gives business meaning to IT"
+    ]
+   ],
+   "mixUp": "A clear migration deadline sounds firm, yet it is a project goal, not a governance principle.",
+   "check": "\"Move all sales files to the cloud by May.\" Is this a data governance principle?",
+   "answer": "No. It is a technology project deadline, not a testable rule about decision rights."
+  },
+  {
+   "id": "dg-s3-4",
+   "session": 3,
+   "tier": 2,
+   "topic": "dg-nested-governance",
+   "title": "Four nested scopes",
+   "fact": "Data governance sits inside governance of Information and Technology (I&T), inside corporate governance (enterprise), inside the wider ecosystem of partners and regulators. Scope decides who answers.",
+   "mixUp": "Being implemented inside an I&T system does not make a business rule an IT decision.",
+   "check": "Defining what counts as a late delivery sits in which scope for accountability?",
+   "answer": "Enterprise (business) scope, even though it is coded inside I&T systems."
+  },
+  {
+   "id": "dg-s3-5",
+   "session": 3,
+   "tier": 2,
+   "topic": "dg-decision-rights",
+   "title": "Business owner vs CIO vs DPO",
+   "fact": "For business meaning and external sharing, the business data owner is Accountable, the Data Protection Officer (DPO) advises, and the Data Steward fixes duplicates within rules. The Chief Information Officer (CIO) chooses tools and is Accountable for APO14 practices in COBIT's reference table.",
+   "mixUp": "Do not give business meaning to the DPO or CIO just because they touch privacy or databases.",
+   "check": "Who decides whether customer records may be shared with an outside researcher?",
+   "answer": "The business data owner decides (Accountable), after consulting the DPO for privacy advice."
+  },
+  {
+   "id": "dg-s3-6",
+   "session": 3,
+   "tier": 3,
+   "topic": "dg-nested-governance",
+   "title": "Assess, target, plan before tools",
+   "fact": "Never start a governance programme by buying a tool or hiring a team. First assess where you are (as-is), decide where to go (to-be), then plan initiatives to close the gap. Without evidence, mark an area UNKNOWN.",
+   "mixUp": "A self-assessment rating is perception, not proof, unless backed by documented evidence.",
+   "check": "A team plans to buy a data catalogue first to kick off governance. What should happen first?",
+   "answer": "Assess the current state with evidence, decide the target, then plan gap actions."
+  },
+  {
+   "id": "dg-s4-1",
+   "session": 4,
+   "tier": 1,
+   "topic": "dg-evidence",
+   "title": "Documented intent vs operating evidence",
+   "fact": "In COBIT 2019 (Control Objectives for Information and Related Technologies), a document shows intent, not proof. Auditors test whether a practice truly operates.",
+   "rows": [
+    [
+     "Document (Intent)",
+     "Policy file in a folder; draft glossary; deck with no roles"
+    ],
+    [
+     "Practice (Evidence)",
+     "Approved by owner; used in real reports; reviewed with date and metric"
+    ]
+   ],
+   "mixUp": "Having a clean signed policy PDF (Portable Document Format) does not prove staff follow it.",
+   "check": "A firm has an approved data policy, yet teams still use three definitions. Is it aligned?",
+   "answer": "No. The policy shows intent only; real behaviour lacks operating evidence."
+  },
+  {
+   "id": "dg-s4-2",
+   "session": 4,
+   "tier": 1,
+   "topic": "dg-cobit-objectives",
+   "title": "Governance vs management in COBIT",
+   "fact": "COBIT 2019 separates governance from management across 40 objectives. Names like Managed Data describe outcomes to achieve, not just actions.",
+   "rows": [
+    [
+     "EDM (Governance)",
+     "Evaluate, Direct, Monitor (board level)"
+    ],
+    [
+     "APO (Management)",
+     "Align, Plan, Organise (includes APO14 Managed Data)"
+    ],
+    [
+     "BAI / DSS / MEA",
+     "Build, Acquire, Implement / Deliver, Service, Support / Monitor, Evaluate, Assess"
+    ]
+   ],
+   "mixUp": "MEA (Monitor, Evaluate, Assess) tests controls inside management; it is not the board's EDM governance domain.",
+   "check": "Internal audit tests billing controls; a project migrates records. Name both COBIT domains.",
+   "answer": "Testing controls: MEA. Project migration and build: BAI."
+  },
+  {
+   "id": "dg-s4-3",
+   "session": 4,
+   "tier": 1,
+   "topic": "dg-goals-cascade",
+   "title": "The Goals Cascade",
+   "fact": "The Goals Cascade links stakeholder needs to 13 Enterprise Goals (business side), to 13 Alignment Goals (Information and Technology side), to 40 objectives such as APO14 (Managed Data). Follow primary links first.",
+   "mixUp": "COBIT 2019 has 13 Alignment Goals (not 17), and organisations tailor objectives rather than running all 40 equally.",
+   "check": "A board wants trustworthy financial reports after billing errors. How does COBIT justify APO14?",
+   "answer": "Quality of financial or management info (Enterprise Goal) leads to Alignment Goal, then APO14."
+  },
+  {
+   "id": "dg-s4-4",
+   "session": 4,
+   "tier": 2,
+   "topic": "dg-apo14",
+   "title": "Three families inside APO14",
+   "fact": "APO14 (Managed Data) groups ten practices into three families. Use the one-pager by name; never memorise practice numbers.",
+   "rows": [
+    [
+     "Meaning & accountability",
+     "Strategy and roles, business glossary, metadata management"
+    ],
+    [
+     "Quality",
+     "Quality strategy, profiling, quality assessment, cleansing"
+    ],
+    [
+     "Life cycle & continuity",
+     "Life cycle, archiving and retention, backup and restore"
+    ]
+   ],
+   "mixUp": "Starting with quality checks before strategy, roles, and glossary leaves quality without an agreed standard.",
+   "check": "A charity loses stock files and has never tested restores. Which APO14 family applies?",
+   "answer": "Life cycle and continuity (specifically backup and restore)."
+  },
+  {
+   "id": "dg-s4-5",
+   "session": 4,
+   "tier": 3,
+   "topic": "dg-components",
+   "title": "Governance system components work together",
+   "fact": "COBIT delivers every objective through interconnected components: processes alone are just documentation. Organisational structures, policies, information flows, skills, culture, and tools must align so a root cause stops returning.",
+   "mixUp": "Adding software fixes the tools component, not missing owners or a culture that blames IT.",
+   "check": "A retail chain's approved glossary sits in an old folder store managers cannot open, and branch leads say definitions are IT's job. What is missing?",
+   "answer": "Multiple components: tools/infrastructure (inaccessible file) and culture (refusing shared responsibility)."
+  },
+  {
+   "id": "dg-s4-6",
+   "session": 4,
+   "tier": 3,
+   "topic": "dg-apo14",
+   "title": "Profiling, assessment, and cleansing",
+   "fact": "Inside data quality, three practices do distinct jobs. Profiling scans data to spot nulls and anomalies. Assessment scores data regularly against defined targets. Cleansing fixes or removes erroneous records.",
+   "mixUp": "Profiling discovers problems; it does not score them against business targets or repair them.",
+   "check": "An analyst scans admissions files to list missing postcodes and odd birthdates. Which practice?",
+   "answer": "Data profiling: discovering anomalies and patterns inside existing records."
+  },
+  {
+   "id": "dg-s5-1",
+   "session": 5,
+   "tier": 1,
+   "topic": "dg-levels",
+   "title": "Five DMM levels and no skipping",
+   "fact": "CMMI DMM (Capability Maturity Model Integration Data Management Maturity Model) uses five levels. Level N requires every practice at Level N and below.",
+   "rows": [
+    [
+     "1 Performed",
+     "Inside projects; lost when they end"
+    ],
+    [
+     "2 Managed",
+     "Policy and roles in priority areas"
+    ],
+    [
+     "3 Defined",
+     "Organisation-wide, sponsored, trained"
+    ],
+    [
+     "4 Measured",
+     "Statistics steer decisions"
+    ],
+    [
+     "5 Optimized",
+     "Continuous improvement, peer benchmarks"
+    ]
+   ],
+   "mixUp": "Do not confuse Managed (Level 2) with Measured (Level 4); there are no shortcuts between steps.",
+   "check": "A firm has project spreadsheets in sales and a policy in finance. Can it jump to Level 4 dashboards?",
+   "answer": "No. Missing Level 2 and 3 foundations mean measuring undefined processes only measures noise."
+  },
+  {
+   "id": "dg-s5-2",
+   "session": 5,
+   "tier": 1,
+   "topic": "dg-target-level",
+   "title": "Target level is a decision",
+   "fact": "Higher maturity is not always better: each higher level costs more and adds less value once it passes what the strategy needs. A good target names level, scope, horizon, reason, and why not higher.",
+   "mixUp": "Copying a rival's Level 5 claim confuses ambition with a costed business decision.",
+   "check": "A CEO demands Level 5 everywhere next year to impress rivals. What should you reply?",
+   "answer": "Propose a scoped Level 3 target with timeline and explain why Levels 4 and 5 cost more than they buy now."
+  },
+  {
+   "id": "dg-s5-3",
+   "session": 5,
+   "tier": 1,
+   "topic": "dg-cobit-dmm",
+   "title": "COBIT vs CMMI DMM",
+   "fact": "COBIT 2019 and CMMI DMM (Data Management Maturity Model) complement each other. COBIT is the umbrella explaining why and what must exist. DMM says how well it exists and what to improve next.",
+   "mixUp": "They do not compete; organisations rarely choose only one when both scope and maturity matter.",
+   "check": "A board wants to know why data matters, then how to check progress step by step. Which frameworks?",
+   "answer": "COBIT for why and what (scope, goals, accountability); DMM for how well (evidence, next level)."
+  },
+  {
+   "id": "dg-s5-4",
+   "session": 5,
+   "tier": 2,
+   "topic": "dg-gap-roadmap",
+   "title": "As-is, to-be, gap, and initiatives",
+   "fact": "Follow the one-pager sequence from left to right: establish as-is with evidence, decide to-be for a clear scope and horizon, find the gap between them, then plan initiatives that close the gap.",
+   "mixUp": "You cannot define a gap or roadmap initiatives until you decide the target (to-be).",
+   "check": "A team lists six software projects before measuring current maturity or picking a target. What is wrong?",
+   "answer": "It starts with initiatives before establishing evidenced as-is, decided to-be, and the real gap."
+  },
+  {
+   "id": "dg-s5-5",
+   "session": 5,
+   "tier": 2,
+   "topic": "dg-levels",
+   "title": "Capability vs maturity",
+   "fact": "Capability rates one process area using its functional practices. Maturity covers one area, a category, or the whole model by adding infrastructure support practices (policy, planning, resources, oversight, quality assurance). Across areas, the lowest sets the line.",
+   "mixUp": "Organisation maturity is never an average; one strong Level 4 area cannot lift a weak Level 2 area.",
+   "check": "Area A is Level 4, Area B is Level 2, Area C is Level 3. What is overall maturity?",
+   "answer": "Level 2: the lowest assessed area sets the organisation line."
+  },
+  {
+   "id": "dg-s5-6",
+   "session": 5,
+   "tier": 3,
+   "topic": "dg-cobit-dmm",
+   "title": "Backup and restore sits outside DMM",
+   "fact": "Nine of COBIT's ten APO14 practices point to a DMM process area. Backup and restore does not; COBIT points to CIS Control 10 (Center for Internet Security, Data Recovery).",
+   "mixUp": "Do not search DMM's Data Quality category to find recovery or backup testing guidance.",
+   "check": "If a team relies solely on DMM after a ransomware attack, which APO14 practice does it miss?",
+   "answer": "Backup and restore, which points outside DMM to CIS Control 10."
+  },
+  {
+   "id": "dg-s6-1",
+   "session": 6,
+   "tier": 1,
+   "topic": "dg-metadata",
+   "title": "Three metadata categories",
+   "fact": "DMM divides metadata (information describing data) into three categories around any figure. Who governs the data sits in operational, not business.",
+   "rows": [
+    [
+     "Business",
+     "Term, definition, allowed values, business and quality rules"
+    ],
+    [
+     "Technical",
+     "Tables, fields, data types, data dictionary, ETL (Extract, Transform, Load) scripts"
+    ],
+    [
+     "Operational",
+     "Refresh times, access rights, steward, governance body, process steps"
+    ]
+   ],
+   "mixUp": "Many students put \"Data Steward\" under business metadata; in DMM it belongs in operational metadata.",
+   "check": "Under which DMM category go: nightly 02:00 refresh, steward name, and table column type?",
+   "answer": "Refresh and steward: operational. Table column type: technical."
+  },
+  {
+   "id": "dg-s6-2",
+   "session": 6,
+   "tier": 1,
+   "topic": "dg-three-areas",
+   "title": "SPICE rating bands and rule",
+   "fact": "SPICE (Software Process Improvement and Capability Determination) rates evidenced practices per level. A level is achieved only if it is Largely or Fully implemented and every level below is Fully implemented.",
+   "rows": [
+    [
+     "Not (N)",
+     "0 to 15% evidenced"
+    ],
+    [
+     "Partially (P)",
+     "15 to 50% evidenced"
+    ],
+    [
+     "Largely (L)",
+     "50 to 85% evidenced"
+    ],
+    [
+     "Fully (F)",
+     "85 to 100% evidenced"
+    ]
+   ],
+   "mixUp": "A strong Level 3 score does not rescue a Level 2 sitting in Largely, Partially, or Not.",
+   "check": "Evidence scores: Level 1 = 100% (F), Level 2 = 80% (L), Level 3 = 90% (F). Achieved level?",
+   "answer": "Level 2: Level 2 is only Largely (80%, below 85%), so Level 3 is not achieved."
+  },
+  {
+   "id": "dg-s6-3",
+   "session": 6,
+   "tier": 1,
+   "topic": "dg-glossary",
+   "title": "Business glossary ends disputes",
+   "fact": "A business glossary gives one agreed meaning per business term. Calculation rule (numerator, denominator, date) and scope (what is in and out) end disputes. Owner and formal approval keep them ended. Watch for circular definitions or missing sources.",
+   "mixUp": "A business glossary is agreed meaning for people, not a technical data dictionary of database columns.",
+   "check": "\"Active client: a client who is active. Owner: none.\" Name the two defects.",
+   "answer": "Circular definition (defines the term with itself) and no assigned owner to approve or maintain it."
+  },
+  {
+   "id": "dg-s6-4",
+   "session": 6,
+   "tier": 2,
+   "topic": "dg-governance-management",
+   "title": "Governance Management three tiers",
+   "fact": "Governance Management builds, sustains, and enforces compliance across three tiers, sending decisions down and escalating issues up. Start small with priority domains before expanding.",
+   "rows": [
+    [
+     "Executive",
+     "Data Council: approves policy, strategy, settles disputes"
+    ],
+    [
+     "Tactical",
+     "Data Owners: accountable for domain meaning and quality"
+    ],
+    [
+     "Operational",
+     "Stewards maintain terms and controls; Custodians run IT systems"
+    ]
+   ],
+   "mixUp": "A Data Custodian (IT running databases) is not the Data Owner (business leader approving meaning).",
+   "check": "Two departments clash over a shared term after owners cannot agree. Which tier resolves it?",
+   "answer": "The Executive tier (Data Council) arbitrates cross-unit disputes."
+  },
+  {
+   "id": "dg-s6-5",
+   "session": 6,
+   "tier": 3,
+   "topic": "dg-three-areas",
+   "title": "Data Governance oversees four categories",
+   "fact": "DMM has five categories (20 process areas) plus 5 supporting processes. Data Governance (Governance Management, Business Glossary, Metadata Management) is the only category linked to all four others, providing oversight rather than doing cleansing or pipeline builds.",
+   "mixUp": "Cleansing and profiling belong to Data Quality; cloud tools belong to Platform and Architecture.",
+   "check": "A nightly script deletes duplicate customer rows. Is that DMM Data Governance?",
+   "answer": "No. Deleting duplicates is Data Quality (cleansing); Data Governance sets rules and oversees compliance."
+  },
+  {
+   "id": "dg-s6-6",
+   "session": 6,
+   "tier": 3,
+   "topic": "dg-metadata",
+   "title": "Lineage and impact analysis",
+   "fact": "Lineage traces a published figure from its origin (system of record) across every extract, script, and spreadsheet transformation. Impact analysis shows which downstream reports or systems will break before approving a definition or schema change.",
+   "mixUp": "Without checking the repository against real schemas and ETL (Extract, Transform, Load) scripts, lineage goes stale.",
+   "check": "Before changing how delayed order is coded, which practice shows which dashboards will break?",
+   "answer": "Impact analysis inside Metadata Management, tracing dependencies from source to published reports."
+  }
+ ]
+}

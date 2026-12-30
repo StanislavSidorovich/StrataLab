@@ -15,6 +15,15 @@
 .sp-actions button:disabled { opacity: 0.45; cursor: default; }
 .th-text p.sp-missing { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
 
+/* whole sentences: one option under another */
+.sp-stacked .sp-group { flex-direction: column; align-items: stretch; }
+.sp-stacked .sp-name { display: none; }
+.dc-root .sp-stacked .sp-chip { border-radius: 8px; padding: 6px 10px; justify-content: flex-start; }
+.dc-root .sp-stacked .sp-chip > svg { flex: none; }
+
+/* a long task keeps Check in reach while it scrolls */
+.sp-stacked .sp-actions { position: sticky; bottom: 0; padding: 8px 0 2px; background: var(--panel); }
+
 @media (max-width: 640px) {
   .dc-root .sp-chip { min-height: 40px; }
   .sp-name { flex-basis: 100%; }

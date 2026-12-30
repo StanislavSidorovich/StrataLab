@@ -3,7 +3,7 @@
 // SHOTS=<dir> saves screenshots. Fails on any console error.
 import { mkdirSync, readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { factsFor, parseSprint, SPRINT_KEY } from '../src/core/dmSprint'
+import { factsFor, parseSprint, sprintKey } from '../src/core/sprint'
 import { CARD_TOPIC } from '../src/data/dmCards'
 
 const FACTS = parseSprint(JSON.parse(readFileSync('src/data/dmSprint.json', 'utf8'))).facts
@@ -88,7 +88,7 @@ test('the whole way, a reload in the middle and the end', async ({ page }) => {
 /** Open the answer of one fact: everything before it is marked known. */
 async function openFact(page: Page, id: string) {
   const known = FACTS.slice(0, FACTS.findIndex((f) => f.id === id)).map((f) => f.id)
-  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [SPRINT_KEY, JSON.stringify({ minutes: 60, known, repeated: [], seconds: 0 })])
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [sprintKey('dm'), JSON.stringify({ minutes: 60, known, repeated: [], seconds: 0 })])
   await page.reload()
   await expect(card(page)).toHaveAttribute('data-fact', id)
   await page.getByTestId('sprint-show').click()

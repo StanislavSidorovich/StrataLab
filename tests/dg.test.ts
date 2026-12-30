@@ -6,6 +6,9 @@ import { courseFromHash, courseHash } from '../src/core/courseLink'
 import { DG_CHAPTER_TITLES, DG_EXAM, DG_SHORT_EXAM, dgBreakdown, dgExam, dgPartOf } from '../src/core/dgExam'
 import { parseDgSource, toDgBank, type DgSource, type DgSourceQuestion } from '../src/core/dgBankImport'
 import { chapterCount, tabsOf } from '../src/core/dmShort'
+import { seededOrder } from '../src/core/shortPick'
+import { factsFor, parseSprint, SPRINT_LENGTHS } from '../src/core/sprint'
+import dgFile from '../src/data/examBanks/dg.bank.json'
 import { checkBank, drawPaper, multiShare, paperOf, scorePaper, type Answer, type ExamBank, type Paper } from '../src/core/examBank'
 import { mockFromHash, mockHash } from '../src/core/mockLink'
 import { drawPreset, presetUnits } from '../src/core/mockPreset'
@@ -37,7 +40,7 @@ describe('the addresses', () => {
     const chapters = CHAPTERS.filter((c) => !c.single)
     expect(CHAPTERS.map((c) => c.id)).toEqual(['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'sprint'])
     expect(chapters.map((c) => c.title)).toEqual([...DG_CHAPTER_TITLES])
-    for (const c of chapters) expect(c.links.map((l) => l.topic)).toEqual([c.id])
+    for (const c of chapters) expect(c.links).toEqual([])
     expect(chapterCount(CHAPTERS)).toBe(6)
     expect(tabsOf(CHAPTERS[6]).map((t) => t.id)).toEqual(['ideas'])
     for (const c of chapters) expect(tabsOf(c).map((t) => t.label)).toEqual(expect.arrayContaining(['How to', 'One-pager', 'Mix-ups', 'Try it']))
@@ -196,5 +199,54 @@ describe('the committed bank', () => {
     const p = paperFor(committed, DG_EXAM, 1)
     expect(new Set(p.items.map((i) => dgPartOf(committed.questions.find((x) => x.id === i.id)!)))).toEqual(new Set(['A', 'B', 'C']))
     expect(JSON.stringify(committed)).not.toMatch(/\u2014/)
+  })
+})
+
+describe('Try it by choosing', () => {
+  const chapters = CHAPTERS.filter((c) => !c.single)
+  const picks = chapters.flatMap((c) => [c.pick!, ...c.extraTasks!.map((t) => t.pick!)])
+  it('has two tasks in every chapter, four parts each, one right option of four', () => {
+    expect(picks).toHaveLength(12)
+    for (const p of picks) {
+      expect(p.parts).toHaveLength(4)
+      for (const part of p.parts) {
+        const [g] = part.groups!
+        expect(new Set(g.options).size).toBe(4)
+        expect(g.options).toContain(g.right[0])
+        expect(part.why).toBeTruthy()
+      }
+    }
+    expect(JSON.stringify(picks)).not.toMatch(/\u2014/)
+  })
+  it('keeps the order for a task id, and does not always put the right one in one place', () => {
+    const list = ['a', 'b', 'c', 'd']
+    expect(seededOrder(list, 'x.0')).toEqual(seededOrder(list, 'x.0'))
+    expect([...seededOrder(list, 'x.0')].sort()).toEqual(list)
+    const places = picks.flatMap((p) => p.parts.map((x) => x.groups![0].options.indexOf(x.groups![0].right[0])))
+    expect(new Set(places).size).toBe(4)
+  })
+})
+
+describe('the Exam sprint facts', () => {
+  const file = JSON.parse(readFileSync('src/data/dgShort/sprint.json', 'utf8')) as { facts: Record<string, unknown>[] }
+  const { facts, problems } = parseSprint(file)
+  it('reads all 36, by tier 18, 28 and 36', () => {
+    expect(problems).toEqual([])
+    expect(SPRINT_LENGTHS.map((l) => factsFor(facts, l.minutes).length)).toEqual([18, 28, 36])
+    expect(new Set(facts.map((f) => f.id)).size).toBe(36)
+  })
+  it('names a topic of the bank and a chapter, and ships no note about the sources', () => {
+    const topics = new Set((dgFile as unknown as ExamBank).topics.map((t) => t.id))
+    for (const f of facts) {
+      expect(topics.has(f.topic), f.id).toBe(true)
+      expect(f.session, f.id).toBeGreaterThanOrEqual(1)
+    }
+    expect(JSON.stringify(file)).not.toMatch(/"sourceRef"|"evidence":|\.txt|\u2014/)
+  })
+  it('has an address of its own, with a print view', () => {
+    expect(courseFromHash('#course=dg&theory=sprint&print=45')).toMatchObject({ theory: 'sprint', print: 45 })
+    expect(courseFromHash('#course=dg&sprint=1')).toMatchObject({ theory: 'sprint' })
+    expect(courseFromHash(courseHash({ course: 'dg', theory: 'sprint', print: 30 }))).toMatchObject({ theory: 'sprint', print: 30 })
+    expect(courseFromHash('#course=dg&theory=sprint&print=7')!.print).toBeUndefined()
   })
 })

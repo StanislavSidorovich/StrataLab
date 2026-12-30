@@ -1,4 +1,4 @@
-/* Exam sprint (src/ui/DmSprint.tsx) */
+/* Exam sprint (src/ui/ExamSprint.tsx) */
 .sp-root { max-width: 720px; margin: 0 auto; }
 .sp-lengths { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
 .sp-length { display: grid; gap: 4px; justify-items: center; flex: 1 1 10rem; }
@@ -11,6 +11,7 @@
 .sp-answer { font-size: 17px; margin: 12px 0; padding: 10px 12px; background: var(--accent-soft); border-radius: 8px; }
 .sp-fact { margin: 0 0 8px; }
 .sp-table { margin: 0 0 8px; }
+.sp-table td { white-space: pre-line; vertical-align: top; }
 .sp-mix { margin: 8px 0; padding: 8px 12px; background: var(--warn-soft); color: var(--warn-text); border-radius: 8px; }
 /* the marks stay in reach while a long fact scrolls */
 .sp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 8px 0 2px; position: sticky; bottom: 0; background: var(--panel); }

@@ -1,11 +1,14 @@
-// "Exam sprint" of the Data Mining course (`#course=dm&sprint=1`): the facts file, the queue and what is remembered.
-// Pure TypeScript; tests/dmSprint.test.ts. The page: src/ui/DmSprint.tsx. The facts: src/data/dmSprint.json.
+// "Exam sprint", for every course that has one: the facts file, the queue and what is remembered. Data Mining
+// (`#course=dm&sprint=1`, src/data/dmSprint.json) and Data Governance (`#course=dg&theory=sprint`, src/data/dgShort/sprint.json).
+// Pure TypeScript; tests/dmSprint.test.ts and tests/dg.test.ts. The screen: src/ui/ExamSprint.tsx.
 
 export interface SprintFact {
   id: string
   tier: 1 | 2 | 3
-  /** a study card id */
+  /** a study card id (DM) or a bank topic id (DG) */
   topic: string
+  /** the chapter the fact is from, where the course says it (DG: the session) */
+  session?: number
   title: string
   fact?: string
   /** a small table; a row of one cell is a group heading, as in a study card */
@@ -53,7 +56,7 @@ export function parseSprint(raw: unknown): { facts: SprintFact[]; problems: stri
     if (seen.has(id)) return void problems.push(`${id}: id used twice`)
     seen.add(id)
     const mixUp = str(o.mixUp)
-    facts.push({ id, tier: tier as 1 | 2 | 3, topic: str(o.topic), title: str(o.title), ...(fact ? { fact } : {}), ...(rows ? { rows } : {}), ...(mixUp ? { mixUp } : {}), check: str(o.check), answer: str(o.answer) })
+    facts.push({ id, tier: tier as 1 | 2 | 3, topic: str(o.topic), ...(Number.isInteger(o.session) ? { session: o.session as number } : {}), title: str(o.title), ...(fact ? { fact } : {}), ...(rows ? { rows } : {}), ...(mixUp ? { mixUp } : {}), check: str(o.check), answer: str(o.answer) })
   })
   return { facts: facts.sort((a, b) => a.tier - b.tier), problems }
 }
@@ -114,14 +117,15 @@ export function clock(seconds: number): string {
   return `${h ? `${h}:` : ''}${mm}:${String(s % 60).padStart(2, '0')}`
 }
 
-export const SPRINT_KEY = 'stratalab.dm-sprint.v1'
+/** Each course keeps its own marks. */
+export const sprintKey = (course: string) => `stratalab.${course}-sprint.v1`
 
 type Reader = Pick<Storage, 'getItem'>
 type Writer = Pick<Storage, 'setItem'>
 
-export function readSprint(storage: Reader | null): SprintState {
+export function readSprint(storage: Reader | null, key: string): SprintState {
   try {
-    const v = JSON.parse(storage?.getItem(SPRINT_KEY) ?? 'null') as Partial<SprintState> | null
+    const v = JSON.parse(storage?.getItem(key) ?? 'null') as Partial<SprintState> | null
     const ids = (a: unknown) => (Array.isArray(a) ? [...new Set(a.filter((x): x is string => typeof x === 'string'))] : [])
     return {
       minutes: isSprintMinutes(v?.minutes) ? v.minutes : null,
@@ -135,10 +139,10 @@ export function readSprint(storage: Reader | null): SprintState {
 }
 
 /** False when the storage refused: the sprint then lives until the page closes. */
-export function writeSprint(storage: Writer | null, state: SprintState): boolean {
+export function writeSprint(storage: Writer | null, key: string, state: SprintState): boolean {
   try {
     if (!storage) return false
-    storage.setItem(SPRINT_KEY, JSON.stringify(state))
+    storage.setItem(key, JSON.stringify(state))
     return true
   } catch {
     return false

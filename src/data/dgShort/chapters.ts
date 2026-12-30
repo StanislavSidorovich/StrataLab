@@ -5,6 +5,8 @@
 // Figures: figures/<name>.svg, placed with `<!--fig:name-->`, drawn by scripts/dg-short-figures.py (never edit the SVGs).
 import { DG_CHAPTER_TITLES } from '../../core/dgExam'
 import type { ShortChapter, ShortTopic } from '../../core/dmShort'
+import { pickOfTask, type PickTask } from '../../core/shortPick'
+import tryIt from './tryit.json'
 
 /** a table that turns into cards on a phone; cells are our own HTML */
 const scores = (head: string[], rows: string[][]) =>
@@ -26,7 +28,7 @@ const howto = (sentence: string, how: string[], beside: string): ShortTopic => (
   html: split(`<p><b>${sentence}</b></p>${steps(how)}`, beside),
 })
 
-const BLOCKS = ['Foundations', 'From data to value', 'Governing information and technology', 'COBIT 2019 and APO14 Managed Data', 'From COBIT to DMM, maturity', 'DMM deep dive: Data Governance']
+const BLOCKS = ['Foundations', 'From data to value', 'Governing information and technology', 'COBIT 2019 and APO14 Managed Data', 'From COBIT to DMM, maturity', 'DMM deep dive: Data Governance domain']
 /** where to look on the printed summary page allowed in the exam */
 const onepager = (n: number, look: string, also: string): ShortTopic => ({
   id: 'onepager',
@@ -45,14 +47,19 @@ const answers = (problem: string, concept: string, evidence: string, decision: s
   `<ol><li><b>The actual problem:</b> ${problem}</li><li><b>The concept:</b> ${concept}</li><li><b>The evidence:</b> ${evidence}</li><li><b>The decision:</b> ${decision}</li></ol>`
 
 const where = (text: string) => `<p class="note"><b>Where to read in the course:</b> ${text}</p>`
+const TASKS = (n: number): PickTask[] => tryIt.tasks.filter((t) => t.chapter === n)
 const chapter = (n: number, c: Omit<ShortChapter, 'id' | 'num' | 'title' | 'links' | 'also' | 'ideasLabel'> & { also?: ShortChapter['also'] }): ShortChapter => ({
   id: `ch${n}`,
   num: String(n),
   title: DG_CHAPTER_TITLES[n - 1],
   ideasLabel: 'Main ideas',
   also: [],
-  links: [{ topic: `ch${n}`, name: `Test yourself: Chapter ${n} questions` }],
+  // no links: the chapter's test card is above them (ChapterTestCard)
+  links: [],
   ...c,
+  // the two tasks of the chapter answered by choosing (tryit.json); `question` and `answer` stay for the print
+  pick: pickOfTask(TASKS(n)[0]),
+  extraTasks: c.extraTasks?.map((t, i) => ({ ...t, pick: pickOfTask(TASKS(n)[i + 1]) })),
 })
 
 // ------------------------------------------------------------------ 1. Foundations
@@ -542,7 +549,8 @@ const sprint: ShortChapter = {
   id: 'sprint',
   num: '★',
   title: 'Exam sprint',
-  minutes: 4,
+  minutes: 30,
+  time: '30-60 min',
   single: true,
   ideasLabel: 'Exam sprint',
   ideas: `<p>For the last minutes before the exam: find the signal in the scenario, name the concept, and avoid the usual wrong answer.</p>${scores(['Signal in the text', 'Concept', 'Session', 'Typical wrong answer'], SPRINT.map(([signal, concept, session, wrong]) => [signal, concept, String(session), wrong]))}<div class="th-remind dg-facts"><h3>Three facts sources often mix up</h3><p>Summaries and AI notes differ here. Learn these versions, and trust the course slides if in doubt:</p>${list(['Maturity levels are <b>Performed, Managed, Defined, Measured, Optimized</b>.', 'COBIT 2019 has <b>13 enterprise goals and 13 alignment goals</b>.', 'APO14 is <b>Managed Data</b>.'])}</div>`,

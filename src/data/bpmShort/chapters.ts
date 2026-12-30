@@ -23,7 +23,6 @@ const split = (a: string, b: string) => `<div class="th-split"><div>${a}</div>${
 /** a formula on a line of its own */
 const f = (s: string) => `<p class="th-formula">${s}</p>`
 const where = (text: string) => `<p class="note"><b>Where to read in the course:</b> ${text}</p>`
-const test = (chapter: number) => [{ topic: `ch${chapter}`, name: `Test yourself: Chapter ${chapter} questions` }]
 
 const intro: ShortChapter = {
   id: 'ch1',
@@ -82,7 +81,7 @@ const intro: ShortChapter = {
     { term: 'Other roles', text: 'Analysts model and analyze processes; system engineers turn requirements into systems; a BPM group keeps the BPM culture.' },
   ],
   extra: where('Chapter 1: parts and types (p. 9-14), functional organisation and reengineering (p. 19-33), lifecycle (p. 34-50), roles (p. 52).'),
-  links: test(1),
+  links: [],
 }
 
 const identification: ShortChapter = {
@@ -140,7 +139,7 @@ const identification: ShortChapter = {
     { term: 'Ways identification fails', text: 'Unclear purpose, scope too narrow (the causes stay outside) or too wide, done in isolation, wrong or uninformed stakeholders.' },
   ],
   extra: where('Chapter 2: phases (p. 4-7), process groups (p. 8-14), scope and relations (p. 15-19), evaluation (p. 20-22), levels and matrix (p. 23-32), split rules (p. 33-49), limits (p. 50).'),
-  links: test(2),
+  links: [],
 }
 
 const flowChapter: ShortChapter = {
@@ -194,7 +193,7 @@ const flowChapter: ShortChapter = {
     { term: 'Vocabulary and notation', text: 'The set of elements, and how they are drawn.' },
   ],
   extra: where('Chapter 3: first steps, labels and tokens (p. 4-9), XOR (p. 10-18), AND (p. 19-29), OR (p. 30-40), loops (p. 41-44), vocabulary and syntax (p. 45).'),
-  links: test(3),
+  links: [],
 }
 
 const events: ShortChapter = {
@@ -252,7 +251,7 @@ const events: ShortChapter = {
     { term: 'Boundary event', text: 'Drawn on the edge of an activity; active only while that activity runs. The path leaving it is the exception flow.' },
   ],
   extra: where('Chapter 3: data (p. 46-54), pools, lanes and message flows (p. 55-71), sub-processes (p. 72-84), message and timer events (p. 85-96), racing events (p. 97-100), exceptions (p. 101-117), all symbols (p. 118-120).'),
-  links: test(3),
+  links: [],
 }
 
 const discovery: ShortChapter = {
@@ -305,7 +304,7 @@ const discovery: ShortChapter = {
   answer: '<ol><li>The gateway pair is a behaviour error (lack of synchronization): <b>syntactic</b> quality, found by <b>verification</b>.</li><li>The librarian speaks about truth: <b>validation</b> (semantic). A model can look true to an expert and still be formally wrong.</li><li>"I cannot read it" is <b>pragmatic</b> quality: <b>certification</b>.</li></ol>',
   also: [{ term: 'Setting before gathering', text: 'Name the process analyst and the domain experts before you start collecting.' }],
   extra: where('Chapter 4: setting and difficulties (p. 5-9), methods (p. 10-19, comparison table on p. 19), modeling method (p. 20-25), quality (p. 26-32), guidelines (p. 33-34).'),
-  links: test(4),
+  links: [],
 }
 
 const qualitative: ShortChapter = {
@@ -371,7 +370,7 @@ const qualitative: ShortChapter = {
     { term: 'Cutting a BVA step', text: 'First check the business goal or legal rule behind it.' },
   ],
   extra: where('Chapter 5: value-added analysis (p. 7-15), wastes (p. 16-30), issue register (p. 31-34), Pareto and PICK (p. 35-36), causes (p. 37-43), procedure (p. 44).'),
-  links: test(5),
+  links: [],
 }
 
 const flowAnalysis: ShortChapter = {
@@ -445,7 +444,7 @@ const flowAnalysis: ShortChapter = {
     { term: 'Very high rework', text: 'As r gets near 100% the time grows without limit: with r = 99% a 20 minute task takes 2,000.' },
   ],
   extra: where('Chapter 6: measures and KPIs (p. 4-19), flow analysis rules (p. 20-27), cycle time efficiency (p. 28-31), Little\'s Law (p. 32-33), limits (p. 34-37).'),
-  links: test(6),
+  links: [],
 }
 
 const queues: ShortChapter = {
@@ -533,7 +532,7 @@ const queues: ShortChapter = {
   answer: '<ol><li>μ = 60/6 = 10 an hour; ρ = 8/10 = <b>0.8</b>, so it is stable.</li><li>L = 0.8/0.2 = <b>4</b>; Lq = 0.64/0.2 = <b>3.2</b>.</li><li>W = 1/(10−8) h = <b>30 min</b>; Wq = 3.2/8 h = <b>24 min</b>.</li><li>Two clerks: ρ = 8/20 = 0.4, a = 0.8, P0 = 0.6/1.4 = 0.4286, Lq = 0.152, Wq = Lq/8 h = <b>1.1 min</b>.</li><li>t = 5 min = 1/12 h: 1 − e^(−12/12) = 1 − e^(−1) = <b>63.2%</b>.</li></ol>',
   also: [{ term: 'Server', text: 'One resource that serves one case at a time (a clerk, or a team acting as one).' }],
   extra: where('Chapter 6: queues and Poisson (p. 38-46), M/M/1 and M/M/c (p. 47-54), limits (p. 55), simulation (p. 56-87).'),
-  links: test(6),
+  links: [],
 }
 
 const HEURISTICS = scores(['Heuristic (level)', 'What changes', 'Better', 'Worse', 'Example'], [
@@ -618,7 +617,7 @@ const redesign: ShortChapter = {
     { term: 'Handoff, context switch', text: 'Passing a case to another role; the slowdown when a person jumps between cases.' },
   ],
   extra: where('Chapter 7: concepts (p. 4-14), heuristics (p. 14-43), a worked case and PICK (p. 44-55). Hammer, "Reengineering Work: Don\'t Automate, Obliterate", Harvard Business Review, 1990.'),
-  links: test(7),
+  links: [],
 }
 
 const mining: ShortChapter = {
@@ -741,7 +740,7 @@ const mining: ShortChapter = {
     { term: 'A-priori model', text: 'A model that exists before the mining. Discovery needs none.' },
   ],
   extra: where('Chapter 8: definitions (p. 3-9), event log (p. 10-16), techniques (p. 19-22), Petri nets and α-algorithm (p. 23-29), variants (p. 30-37), project and value (p. 38-42).'),
-  links: test(8),
+  links: [],
 }
 
 export const CHAPTERS: ShortChapter[] = [intro, identification, flowChapter, events, discovery, qualitative, flowAnalysis, queues, redesign, mining]

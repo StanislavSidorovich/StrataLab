@@ -110,19 +110,13 @@ export function TestList({ course, bank, chapters }: TestProps) {
               </a>
             )}
             <ul className="dc-topics">
-              {c.topics.map((t) => (
+              {/* a topic only the case questions use has no test of its own */}
+              {c.topics.filter((t) => t.ids.length).map((t) => (
                 <li key={t.id}>
-                  {t.ids.length ? (
-                    <a className="dc-topic" href={testHash(course, t.id)} onClick={startOver(course, t.id, bank)} data-testid="tests-topic" data-topic={t.id}>
-                      <span className="dc-ttitle">{t.title}</span>
-                      <span className="mk-muted">{questions(t.ids.length)} · {resultWords(t.ids, marks)}</span>
-                    </a>
-                  ) : (
-                    <span className="dc-topic ct-none" data-testid="tests-topic" data-topic={t.id}>
-                      <span className="dc-ttitle">{t.title}</span>
-                      <span className="mk-muted">no questions yet</span>
-                    </span>
-                  )}
+                  <a className="dc-topic" href={testHash(course, t.id)} onClick={startOver(course, t.id, bank)} data-testid="tests-topic" data-topic={t.id}>
+                    <span className="dc-ttitle">{t.title}</span>
+                    <span className="mk-muted">{questions(t.ids.length)} · {resultWords(t.ids, marks)}</span>
+                  </a>
                 </li>
               ))}
             </ul>
