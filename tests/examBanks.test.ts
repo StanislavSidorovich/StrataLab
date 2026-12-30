@@ -123,9 +123,9 @@ describe('the public banks as shipped', () => {
     for (const seed of [1, 2, 3, 4821]) {
       const p = drawPaper(dm!, exam, seed)
       expect(p.short, `seed ${seed} short`).toBe(0)
-      const kinds = { mcq: 0, tf: 0, essay: 0 }
+      const kinds = { mcq: 0, tf: 0, multi: 0, essay: 0 }
       for (const it of p.items) kinds[qOf.get(it.id)!.kind]++
-      expect(kinds).toEqual({ mcq: 15, tf: 6, essay: 1 })
+      expect(kinds).toEqual({ mcq: 15, tf: 6, multi: 0, essay: 1 })
       expect(p.items.reduce((a, i) => a + i.points, 0)).toBe(100)
       expect(new Set(p.items.map((i) => i.id)).size).toBe(22)
       for (const it of p.items) expect(weight.get(qOf.get(it.id)!.topic), `${it.id} comes from a weight-0 topic`).toBeGreaterThan(0)

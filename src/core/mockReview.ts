@@ -2,6 +2,7 @@
 // lost first, and where in Lab to practise each. Pure: the page passes what scorePaper gave.
 import { bpmTheoryPlace } from './bpmExam'
 import { courseHash } from './courseLink'
+import { DG_CHAPTER_NAMES } from './dgExam'
 import type { ItemResult } from './examBank'
 
 export interface ReviewTopic {
@@ -25,9 +26,9 @@ export interface ReviewLink {
 export function reviewTopics(items: readonly ItemResult[]): ReviewTopic[] {
   const by = new Map<string, ReviewTopic>()
   for (const r of items) {
-    if (r.state !== 'wrong' && r.state !== 'skipped' && r.state !== 'blank') continue
+    if (r.state !== 'wrong' && r.state !== 'partial' && r.state !== 'skipped' && r.state !== 'blank') continue
     const t = by.get(r.topic) ?? { topic: r.topic, wrong: 0, skipped: 0, blank: 0, missed: 0, lost: 0 }
-    t[r.state]++
+    t[r.state === 'partial' ? 'wrong' : r.state]++
     t.missed++
     t.lost += r.points - r.earned
     by.set(r.topic, t)
@@ -111,6 +112,11 @@ const DBMS_TOPICS: Record<string, Where> = {
 
 /** The practice-page links that train a topic of a mock exam: the section first, then two or three tasks. Empty for a topic with no mapping, and for a Data Mining topic only the course page's link. */
 export function reviewLinks(course: string, topicId: string, part?: string): ReviewLink[] {
+  // Data Governance: the chapter of "Theory in short" of the topic's session
+  if (course === 'dg') {
+    const n = part && Object.hasOwn(DG_CHAPTER_NAMES, part) ? part.slice(2) : null
+    return n ? [{ label: `Theory in short: chapter ${n}`, href: courseHash({ course: 'dg', theory: part! }) }] : []
+  }
   // BPM: the chapter of "Theory in short" that treats the topic
   if (course === 'bpm') {
     const at = bpmTheoryPlace(topicId, part)

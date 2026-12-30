@@ -1,0 +1,832 @@
+{
+  "format": "quaera-exam-bank",
+  "version": 1,
+  "course": "dg",
+  "title": "Data Governance (unofficial student questions)",
+  "topics": [
+    {
+      "id": "dg-sample-topic-1",
+      "title": "Sample topic 1",
+      "part": "ch1",
+      "lesson": 1
+    },
+    {
+      "id": "dg-sample-topic-2",
+      "title": "Sample topic 2",
+      "part": "ch2",
+      "lesson": 2
+    },
+    {
+      "id": "dg-sample-topic-3",
+      "title": "Sample topic 3",
+      "part": "ch3",
+      "lesson": 3
+    },
+    {
+      "id": "dg-sample-topic-4",
+      "title": "Sample topic 4",
+      "part": "ch4",
+      "lesson": 4
+    },
+    {
+      "id": "dg-sample-topic-5",
+      "title": "Sample topic 5",
+      "part": "ch5",
+      "lesson": 5
+    },
+    {
+      "id": "dg-sample-topic-6",
+      "title": "Sample topic 6",
+      "part": "ch6",
+      "lesson": 6
+    }
+  ],
+  "questions": [
+    {
+      "id": "dg-sample-a11",
+      "topic": "dg-sample-topic-1",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "basic",
+      "stem": "Temporary sample question (session 1). Which option is marked right? [dg-sample-a11]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 1"
+    },
+    {
+      "id": "dg-sample-a12",
+      "topic": "dg-sample-topic-1",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "core",
+      "stem": "Temporary sample question (session 1). Which option is marked right? [dg-sample-a12]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 1"
+    },
+    {
+      "id": "dg-sample-a21",
+      "topic": "dg-sample-topic-2",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "basic",
+      "stem": "Temporary sample question (session 2). Which option is marked right? [dg-sample-a21]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 2"
+    },
+    {
+      "id": "dg-sample-a22",
+      "topic": "dg-sample-topic-2",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "core",
+      "stem": "Temporary sample question (session 2). Which option is marked right? [dg-sample-a22]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 2"
+    },
+    {
+      "id": "dg-sample-a31",
+      "topic": "dg-sample-topic-3",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "basic",
+      "stem": "Temporary sample question (session 3). Which option is marked right? [dg-sample-a31]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 3"
+    },
+    {
+      "id": "dg-sample-a32",
+      "topic": "dg-sample-topic-3",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "core",
+      "stem": "Temporary sample question (session 3). Which option is marked right? [dg-sample-a32]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 3"
+    },
+    {
+      "id": "dg-sample-a41",
+      "topic": "dg-sample-topic-4",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "basic",
+      "stem": "Temporary sample question (session 4). Which option is marked right? [dg-sample-a41]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 4"
+    },
+    {
+      "id": "dg-sample-a42",
+      "topic": "dg-sample-topic-4",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "core",
+      "stem": "Temporary sample question (session 4). Which option is marked right? [dg-sample-a42]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 4"
+    },
+    {
+      "id": "dg-sample-a51",
+      "topic": "dg-sample-topic-5",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "basic",
+      "stem": "Temporary sample question (session 5). Which option is marked right? [dg-sample-a51]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 5"
+    },
+    {
+      "id": "dg-sample-a52",
+      "topic": "dg-sample-topic-5",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "core",
+      "stem": "Temporary sample question (session 5). Which option is marked right? [dg-sample-a52]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 5"
+    },
+    {
+      "id": "dg-sample-a61",
+      "topic": "dg-sample-topic-6",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "basic",
+      "stem": "Temporary sample question (session 6). Which option is marked right? [dg-sample-a61]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 6"
+    },
+    {
+      "id": "dg-sample-a62",
+      "topic": "dg-sample-topic-6",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "core",
+      "stem": "Temporary sample question (session 6). Which option is marked right? [dg-sample-a62]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 6"
+    },
+    {
+      "id": "dg-sample-b1",
+      "topic": "dg-sample-topic-1",
+      "lesson": 1,
+      "kind": "multi",
+      "level": "core",
+      "stem": "Temporary sample question (session 1). Select every option that is marked right. [dg-sample-b1]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 5: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 1"
+    },
+    {
+      "id": "dg-sample-b2",
+      "topic": "dg-sample-topic-3",
+      "lesson": 3,
+      "kind": "multi",
+      "level": "core",
+      "stem": "Temporary sample question (session 3). Select every option that is marked right. [dg-sample-b2]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 5: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 3"
+    },
+    {
+      "id": "dg-sample-b3",
+      "topic": "dg-sample-topic-4",
+      "lesson": 4,
+      "kind": "multi",
+      "level": "core",
+      "stem": "Temporary sample question (session 4). Select every option that is marked right. [dg-sample-b3]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 5: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 4"
+    },
+    {
+      "id": "dg-sample-b4",
+      "topic": "dg-sample-topic-6",
+      "lesson": 6,
+      "kind": "multi",
+      "level": "core",
+      "stem": "Temporary sample question (session 6). Select every option that is marked right. [dg-sample-b4]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 5: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 6"
+    },
+    {
+      "id": "dg-sample-c1",
+      "topic": "dg-sample-topic-1",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-sample-case",
+      "stem": "Temporary sample question (session 1). Which option is marked right? [dg-sample-c1]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 1"
+    },
+    {
+      "id": "dg-sample-c2",
+      "topic": "dg-sample-topic-2",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-sample-case",
+      "stem": "Temporary sample question (session 2). Which option is marked right? [dg-sample-c2]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 2"
+    },
+    {
+      "id": "dg-sample-c3",
+      "topic": "dg-sample-topic-3",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-sample-case",
+      "stem": "Temporary sample question (session 3). Which option is marked right? [dg-sample-c3]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 3"
+    },
+    {
+      "id": "dg-sample-c4",
+      "topic": "dg-sample-topic-4",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-sample-case",
+      "stem": "Temporary sample question (session 4). Which option is marked right? [dg-sample-c4]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 4"
+    },
+    {
+      "id": "dg-sample-c5",
+      "topic": "dg-sample-topic-5",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-sample-case",
+      "stem": "Temporary sample question (session 5). Which option is marked right? [dg-sample-c5]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 5"
+    },
+    {
+      "id": "dg-sample-c6",
+      "topic": "dg-sample-topic-6",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-sample-case",
+      "stem": "Temporary sample question (session 6). Which option is marked right? [dg-sample-c6]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 6"
+    },
+    {
+      "id": "dg-sample-c7",
+      "topic": "dg-sample-topic-1",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-sample-case",
+      "stem": "Temporary sample question (session 1). Which option is marked right? [dg-sample-c7]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 1"
+    },
+    {
+      "id": "dg-sample-c8",
+      "topic": "dg-sample-topic-2",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-sample-case",
+      "stem": "Temporary sample question (session 2). Which option is marked right? [dg-sample-c8]",
+      "options": [
+        {
+          "text": "Placeholder option 1: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 2: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 3: marked wrong",
+          "why": "Sample text: this option is not right only because the placeholder says so."
+        },
+        {
+          "text": "Placeholder option 4: marked right",
+          "right": true,
+          "why": "Sample text: this option is right only because the placeholder says so."
+        }
+      ],
+      "why": "Real questions with real explanations will replace this sample.",
+      "source": "own",
+      "sourceRef": "Session 2"
+    }
+  ],
+  "exams": [],
+  "cases": [
+    {
+      "id": "dg-sample-case",
+      "title": "Sample case (temporary)",
+      "text": [
+        "This is a temporary sample case. A made-up company keeps its customer records in several places, and nobody is sure who answers for them.",
+        "The text stands in for the real case so that the screen can be tried: it has two paragraphs and a small table."
+      ],
+      "table": {
+        "caption": "Sample table",
+        "columns": [
+          "System",
+          "Records",
+          "Owner"
+        ],
+        "rows": [
+          [
+            "Shop",
+            1200,
+            "Sales"
+          ],
+          [
+            "Support desk",
+            950,
+            "not named"
+          ],
+          [
+            "Newsletter",
+            3100,
+            "Marketing"
+          ]
+        ]
+      }
+    }
+  ]
+}

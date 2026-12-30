@@ -20,7 +20,7 @@ export interface TheoryBook {
   tab?: string
   hashOf: (chapter: string, tab: string) => string
   /** the course's two buttons at the top of the list (CourseButtons.tsx) */
-  entry: { id: CourseButtonsProps['id']; mock: string }
+  entry: { id: CourseButtonsProps['id']; mock: string; mockNote?: string }
   /** the way out of the section, above the chapters, when it is not one of those buttons */
   back?: { href: string; label: string }
   /** a text with its `<!--fig:name-->` marks replaced by the figures */
@@ -231,7 +231,7 @@ export function TheoryShort({ book }: { book: TheoryBook }) {
   return (
     <Book.Provider value={book}>
       <PracticeNav reserved={0} fallback={232}>
-        <CourseButtons id={book.entry.id} chapters={chapterCount(CHAPTERS)} minutes={book.minutes} onTheoryPage openMock={() => (location.hash = book.entry.mock)} />
+        <CourseButtons id={book.entry.id} chapters={chapterCount(CHAPTERS)} minutes={book.minutes} onTheoryPage mockNote={book.entry.mockNote} openMock={() => (location.hash = book.entry.mock)} />
         <ul className="dc-rail" data-testid="theory-rail">
           {book.back && (
             <li>
@@ -269,7 +269,7 @@ export function TheoryShort({ book }: { book: TheoryBook }) {
           )}
           <div className="th-head">
             <h1 className="mk-h1">{c.title} in short</h1>
-            <span className="mk-muted">{c.num ? `Chapter ${c.num}` : `Chapter ${place.chapter + 1} of ${CHAPTERS.length}`} · {c.minutes} minutes</span>
+            <span className="mk-muted">{c.num ? `Chapter ${c.num}` : `Chapter ${place.chapter + 1} of ${CHAPTERS.length}`} · {c.minutes} {c.minutes === 1 ? 'minute' : 'minutes'}</span>
             <button type="button" className="mk-btn th-printbtn" onClick={() => window.print()} data-testid="theory-do-print"><Printer size={14} aria-hidden="true" /> Print chapter</button>
           </div>
           {book.intro && <p className="th-intro" data-testid="theory-intro">{book.intro}</p>}

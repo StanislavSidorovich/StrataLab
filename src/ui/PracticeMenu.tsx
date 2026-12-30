@@ -1,5 +1,5 @@
 // The top bar's practice menus, split by what the learner is after: Practice (by skill: SQL, Python, Power BI), Courses (by
-// university exam: DBMS, Data Mining) and Projects. Where the three buttons do not fit the header they fold into one "Practice"
+// university exam: DBMS, Data Mining, BPM, Data Governance) and Projects. Where the three buttons do not fit the header they fold into one "Practice"
 // menu with the same three groups. A first row goes back to the practice opened last (a course page's one shows under Courses).
 // Help > Practice opens the folded menu (the buttons are not on a phone). The worked examples on the demo shop are their own
 // dialog (src/ui/Practice.tsx).
@@ -7,7 +7,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { BookOpen, ChevronDown, FolderKanban, GraduationCap } from 'lucide-react'
 import { Menu, type MenuItem } from './Menu'
 import { practiceContinue } from './PracticeBook'
-import { openBpmTheory, openCoursePage } from './courseOpen'
+import { openCoursePage, openCourseTheory } from './courseOpen'
 import { openTriggerProject } from './project/projectOpen'
 import { openVerifyKeys } from './VerifyKeys'
 import { openSheet, resetSheet, restoreLibraryTables } from './starterSheets'
@@ -18,8 +18,8 @@ import { SECTION_TASKS as SQL_TASKS } from '../data/sqlPractice'
 import { SECTION_TASKS as PY_TASKS } from '../data/pyPractice'
 import { SHEETS } from '../data/starterSheets'
 
-/** `#mock=dbms` / `#mock=dm` / `#mock=bpm`: timed mock exams over the page; the practice page underneath is closed, as for the other full pages. */
-const openMockExam = (course: 'dbms' | 'dm' | 'bpm') => {
+/** `#mock=dbms` / `#mock=dm` / `#mock=bpm` / `#mock=dg`: timed mock exams over the page; the practice page underneath is closed, as for the other full pages. */
+const openMockExam = (course: 'dbms' | 'dm' | 'bpm' | 'dg') => {
   useLab.setState({ practiceBook: null, pipeline: null, build: null })
   location.hash = `#mock=${course}`
 }
@@ -53,8 +53,12 @@ function groups(ready: boolean) {
     ['Mock exam: Data Mining (beta)', () => openMockExam('dm')],
     'separator',
     { heading: 'Business Process Management' },
-    ['BPM: Theory in short', () => openBpmTheory(), { keys: '8 chapters' }],
+    ['BPM: Theory in short', () => openCourseTheory('bpm'), { keys: '8 chapters' }],
     ['Mock exam: BPM (beta)', () => openMockExam('bpm')],
+    'separator',
+    { heading: 'Data Governance' },
+    ['DG: Theory in short', () => openCourseTheory('dg'), { keys: '6 chapters' }],
+    ['Mock exam: DG (beta)', () => openMockExam('dg')],
     'separator',
     ['Verify the answer keys (DBMS, DM)', () => openVerifyKeys()],
   ]
@@ -69,7 +73,7 @@ function groups(ready: boolean) {
 
 const TITLES: Record<Name, string> = {
   practice: 'Practice: by skill (SQL, Python, Power BI)',
-  courses: 'Courses: by university exam (DBMS, Data Mining, BPM)',
+  courses: 'Courses: by university exam (DBMS, Data Mining, BPM, DG)',
   projects: 'Projects: build and read a whole data flow',
 }
 

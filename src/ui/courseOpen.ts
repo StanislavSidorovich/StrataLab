@@ -8,10 +8,10 @@ export function openCoursePage(course: 'dm', topic?: string | null, gen?: string
   location.hash = courseHash({ course, topic, gen })
 }
 
-/** "Theory in short" of Business Process Management (`#course=bpm&theory=1`). */
-export function openBpmTheory() {
+/** "Theory in short" of BPM or Data Governance (`#course=bpm&theory=1`). */
+export function openCourseTheory(course: 'bpm' | 'dg') {
   useLab.setState({ practiceBook: null, pipeline: null, build: null })
-  location.hash = courseHash({ course: 'bpm', theory: '1' })
+  location.hash = courseHash({ course, theory: '1' })
 }
 
 /** The Whole project path on its own page (`#project=dm`). Setting the address it already has adds no history entry. */

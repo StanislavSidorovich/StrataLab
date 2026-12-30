@@ -3,6 +3,7 @@
 // same as for the exams of the bank. Its exam id carries the preset and the chosen units (`preset-quick~prep.som`), and the
 // seed picks the questions, so a link gives the same paper. Pure.
 import { BPM_CHAPTER_NAMES } from './bpmExam'
+import { DG_CHAPTER_NAMES } from './dgExam'
 import { parseOpenCount } from './dbmsExamFormat'
 import { inMock, hashString, mulberry32, type BankExam, type BankQuestion, type ExamBank } from './examBank'
 
@@ -51,14 +52,14 @@ const DM_ORDER = ['intro', 'vis', 'prep', 'assoc', 'rfm', 'clust', 'som', 'reduc
 export interface Unit {
   id: string
   label: string
-  /** pick-one questions of this unit */
+  /** pick-one (and "select all that apply") questions of this unit */
   count: number
   /** of those, Basic and Core (what "Quick check" draws from) */
   easy: number
 }
 
-// what a preset paper may hold: a pick-one question the exam could ask
-const isPick = (q: BankQuestion) => q.kind === 'mcq' && !!q.options?.length && inMock(q)
+// what a preset paper may hold: a choice question the exam could ask, and not one that belongs to a case
+const isPick = (q: BankQuestion) => (q.kind === 'mcq' || q.kind === 'multi') && !q.case && !!q.options?.length && inMock(q)
 
 /** What a question's topic filter is: the lesson (DBMS) or the chapter (Data Mining, BPM). */
 function unitOfTopic(course: string, t: ExamBank['topics'][number] | undefined, q?: BankQuestion): string {
@@ -74,7 +75,7 @@ export function presetUnits(bank: ExamBank): Unit[] {
   const unit = (id: string) => {
     let u = units.get(id)
     if (!u) {
-      const label = course === 'dbms' ? `Lecture ${id}${DBMS_LESSON_NAMES[id] ? `: ${DBMS_LESSON_NAMES[id]}` : ''}` : (course === 'bpm' ? (BPM_CHAPTER_NAMES[id] ?? id) : (DM_PART_NAMES[id] ?? id))
+      const label = course === 'dbms' ? `Lecture ${id}${DBMS_LESSON_NAMES[id] ? `: ${DBMS_LESSON_NAMES[id]}` : ''}` : (course === 'bpm' ? (BPM_CHAPTER_NAMES[id] ?? id) : course === 'dg' ? (DG_CHAPTER_NAMES[id] ?? id) : (DM_PART_NAMES[id] ?? id))
       units.set(id, (u = { id, label, count: 0, easy: 0 }))
     }
     return u

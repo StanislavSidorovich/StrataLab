@@ -2,7 +2,8 @@
 // Pure TypeScript: no React, no DuckDB. The format is `research/exam-bank/SPEC-exam-bank-v1.md` (hub); the page is
 // src/ui/MockExam.tsx, the checker's command line is scripts/bank-check.mjs. tests/examBank.test.ts holds every rule here.
 
-export type QuestionKind = 'mcq' | 'tf' | 'essay'
+/** `multi`: "select all that apply", 5 options of which 2 or 3 are right, with partial credit (`multiShare`) */
+export type QuestionKind = 'mcq' | 'multi' | 'tf' | 'essay'
 export type QuestionLevel = 'basic' | 'core' | 'exam'
 
 export interface BankTopic {
@@ -61,6 +62,8 @@ export interface BankQuestion {
   table?: BankTable
   figure?: BankFigure
   options?: BankOption[]
+  /** the id of the bank's case this question is asked about (`ExamBank.cases`): the case stays on screen with it */
+  case?: string
   answer?: boolean
   why?: string
   modelAnswer?: string
@@ -102,6 +105,8 @@ export interface BankExam {
   fixed?: string[]
   /** with `fixed`: points of a question by kind, 1 each when left out */
   points?: Partial<Record<QuestionKind, number>>
+  /** with `fixed`: points by question id, before `points` by kind (a paper whose parts weigh differently, src/core/dgExam.ts) */
+  pointsById?: Record<string, number>
   /** share of a question's points taken for a wrong mcq / tf answer */
   penalty?: number
   /** adds "I don't want to answer" (0 points) */
@@ -114,6 +119,14 @@ export interface BankExam {
   part?: string
 }
 
+/** A case: a text and perhaps a small table, with several questions about it. */
+export interface BankCase {
+  id: string
+  title: string
+  text: string[]
+  table?: BankTable
+}
+
 export interface ExamBank {
   format: 'quaera-exam-bank'
   version: 1
@@ -124,6 +137,7 @@ export interface ExamBank {
   topics: BankTopic[]
   questions: BankQuestion[]
   exams: BankExam[]
+  cases?: BankCase[]
 }
 
 // ------------------------------------------------------------------ checker
@@ -140,7 +154,7 @@ export const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).le
 /** A part's letter: a), b) … */
 export const partLabel = (i: number) => `${'abcdefgh'[i]})`
 const LEVELS = ['basic', 'core', 'exam']
-const KINDS = ['mcq', 'tf', 'essay']
+const KINDS = ['mcq', 'multi', 'tf', 'essay']
 
 /**
  * Every rule of spec section 6 that needs no engine. `isPublic`: the file goes into the repo, so only our own questions
@@ -176,6 +190,22 @@ export function checkBank(raw: unknown, isPublic: boolean, siblings: ExamBank[] 
     if (t.maxPerPaper !== undefined && !(Number.isInteger(t.maxPerPaper) && (t.maxPerPaper as number) > 0)) err(`${where}: maxPerPaper of "${t.id}" must be a whole number, 1 or more.`)
   }
 
+  const cases = new Set<string>()
+  if (raw.cases !== undefined && !Array.isArray(raw.cases)) err('`cases` must be a list.')
+  for (const [i, c] of (Array.isArray(raw.cases) ? (raw.cases as unknown[]) : []).entries()) {
+    if (!isObj(c) || !str(c.id)) {
+      err(`cases[${i}]: no id.`)
+      continue
+    }
+    if (cases.has(c.id)) err(`cases[${i}]: duplicate case id "${c.id}".`)
+    cases.add(c.id)
+    if (!str(c.title)) err(`case ${c.id}: no title.`)
+    if (!Array.isArray(c.text) || !c.text.length || !c.text.every(str)) err(`case ${c.id}: text must be a list of paragraphs.`)
+    const t = c.table
+    if (t !== undefined && !(isObj(t) && Array.isArray(t.columns) && t.columns.length > 0 && Array.isArray(t.rows) && t.rows.every((r) => Array.isArray(r) && r.length === (t.columns as unknown[]).length)))
+      err(`case ${c.id}: the table needs columns, and rows of the same width.`)
+  }
+
   const ids = new Set<string>()
   const qs: BankQuestion[] = []
   let longestRight = 0
@@ -191,7 +221,7 @@ export function checkBank(raw: unknown, isPublic: boolean, siblings: ExamBank[] 
     ids.add(id)
     if (!str(q.topic) || !topics.has(q.topic)) e(`unknown topic "${String(q.topic)}".`)
     if (!KINDS.includes(String(q.kind))) {
-      e(`kind must be mcq, tf or essay (got "${String(q.kind)}").`)
+      e(`kind must be mcq, multi, tf or essay (got "${String(q.kind)}").`)
       continue
     }
     if (!LEVELS.includes(String(q.level))) e('level must be basic, core or exam.')
@@ -220,6 +250,18 @@ export function checkBank(raw: unknown, isPublic: boolean, siblings: ExamBank[] 
         if (Math.max(...lens) > 3 * Math.max(1, Math.min(...lens)) && Math.max(...lens) > 80) warn(`${id}: the options differ a lot in length.`)
       }
       if (!str(q.why)) e('no why (the idea the question tests).')
+    } else if (q.kind === 'multi') {
+      const o = q.options
+      if (!Array.isArray(o) || o.length !== 5) e('a multi needs exactly 5 options.')
+      else {
+        const right = o.filter((x) => isObj(x) && x.right === true).length
+        if (right < 2 || right > 3) e(`a multi needs two or three right options (has ${right}).`)
+        for (const [k, x] of o.entries()) {
+          if (!isObj(x) || !str(x.text)) e(`option ${'ABCDE'[k]} has no text.`)
+          else if (!str(x.why)) e(`option ${'ABCDE'[k]} has no why.`)
+        }
+      }
+      if (!str(q.why)) e('no why (the idea the question tests).')
     } else if (q.kind === 'tf') {
       if (typeof q.answer !== 'boolean') e('a tf needs "answer": true or false.')
       if (q.options !== undefined) e('a tf has no options.')
@@ -235,6 +277,7 @@ export function checkBank(raw: unknown, isPublic: boolean, siblings: ExamBank[] 
       if (q.tables !== undefined && !(Array.isArray(q.tables) && q.tables.every(str))) e('tables must be a list of lines.')
       if (q.parts !== undefined && !(Array.isArray(q.parts) && q.parts.length >= 2 && q.parts.length <= 8 && q.parts.every(str))) e('parts must be a list of 2 or more texts.')
     }
+    if (q.case !== undefined && !cases.has(String(q.case))) e(`unknown case "${String(q.case)}".`)
     if (q.figure !== undefined) {
       const f = q.figure
       if (!isObj(f)) e('figure must be an object { src, alt }.')
@@ -290,7 +333,7 @@ export function checkBank(raw: unknown, isPublic: boolean, siblings: ExamBank[] 
     for (const [k, g] of (x.draw as unknown[]).entries()) {
       const ge = (m: string) => (bad = true, e(`draw[${k}]: ${m}`))
       if (!isObj(g) || !KINDS.includes(String(g.kind))) {
-        ge('kind must be mcq, tf or essay.')
+        ge('kind must be mcq, multi, tf or essay.')
         continue
       }
       if (!(Number.isInteger(g.count) && (g.count as number) > 0)) ge('count must be a whole number above 0.')
@@ -335,6 +378,11 @@ export function mergeBanks(banks: ExamBank[]): { bank: ExamBank; errors: string[
   const qids = new Set<string>()
   const eids = new Set<string>()
   const out: ExamBank = { ...first, topics: [], questions: [], exams: [] }
+  const cases = banks.flatMap((b) => b.cases ?? [])
+  if (cases.length) {
+    out.cases = cases.filter((c, i) => cases.findIndex((x) => x.id === c.id) === i)
+    if (out.cases.length < cases.length) errors.push('a case id is in two files.')
+  }
   for (const b of banks) {
     if (b.course !== first.course) errors.push(`course "${b.course}" of "${b.title}" differs from "${first.course}".`)
     if (!out.reference && b.reference) out.reference = b.reference
@@ -478,7 +526,7 @@ export function weightedQuotas(count: number, topics: { id: string; weight: numb
 
 /** The order the options are shown in, by the seed and the question: it does not depend on the rest of the paper. */
 export function optionOrder(q: BankQuestion, seed: number): number[] {
-  const n = q.kind === 'mcq' && q.options ? q.options.length : 0
+  const n = (q.kind === 'mcq' || q.kind === 'multi') && q.options ? q.options.length : 0
   return shuffled(Array.from({ length: n }, (_, i) => i), mulberry32(hashString(`${seed}|${q.id}`)))
 }
 
@@ -496,7 +544,7 @@ export function drawPaper(bank: ExamBank, exam: BankExam, seed: number): Paper {
       const q = qs.get(id)
       if (q && !seen.has(id)) {
         seen.add(id)
-        items.push(item(q, exam.points?.[q.kind] ?? 1))
+        items.push(item(q, exam.pointsById?.[q.id] ?? exam.points?.[q.kind] ?? 1))
       }
     }
     return { examId: exam.id, seed, items, short: exam.fixed.length - items.length }
@@ -588,15 +636,16 @@ export function examPart(bank: ExamBank, exam: BankExam): string {
 
 // ------------------------------------------------------------------ scoring
 
-/** mcq: the position shown (0 to 3); tf: true or false; 'skip': "I don't want to answer"; undefined: not answered. */
-export type Answer = number | boolean | 'skip' | undefined
+/** mcq: the position shown (0 to 3); multi: the positions ticked (0 to 4); tf: true or false; 'skip': "I don't want to answer"; undefined: not answered. */
+export type Answer = number | number[] | boolean | 'skip' | undefined
 
 export interface ItemResult {
   id: string
   topic: string
   points: number
   earned: number
-  state: 'right' | 'wrong' | 'skipped' | 'blank' | 'graded'
+  /** `partial`: a multi that earned part of its points */
+  state: 'right' | 'partial' | 'wrong' | 'skipped' | 'blank' | 'graded'
 }
 
 export interface TopicResult {
@@ -615,9 +664,26 @@ export interface PaperResult {
   topics: TopicResult[]
 }
 
-/** Is the answer right? An mcq's answer is the position shown: the paper's `order` says which option that was. */
+/**
+ * The share of a "select all that apply" question that was earned: (right chosen - wrong chosen) / number of right, never
+ * below 0. A position ticked twice counts once, a position the question does not have not at all.
+ */
+export function multiShare(q: BankQuestion, item: PaperItem, a: Answer): number {
+  if (!Array.isArray(a)) return 0
+  const right = q.options?.filter((o) => o.right).length ?? 0
+  if (!right) return 0
+  let got = 0
+  for (const pos of new Set(a)) {
+    const o = q.options?.[item.order[pos]]
+    if (o) got += o.right ? 1 : -1
+  }
+  return Math.max(0, got / right)
+}
+
+/** Is the answer right (a multi: every right option and no other)? An mcq's answer is the position shown: the paper's `order` says which option that was. */
 export function isRight(q: BankQuestion, item: PaperItem, a: Answer): boolean {
   if (q.kind === 'tf') return typeof a === 'boolean' && a === q.answer
+  if (q.kind === 'multi') return Array.isArray(a) && multiShare(q, item, a) === 1
   if (q.kind === 'mcq' && typeof a === 'number') return q.options?.[item.order[a]]?.right === true
   return false
 }
@@ -640,11 +706,16 @@ export function scorePaper(bank: ExamBank, paper: Paper, answers: Record<string,
       const ticked = new Set((ticks[it.id] ?? []).filter((i) => i >= 0 && i < n)).size
       earned = n ? (it.points * ticked) / n : 0
       state = 'graded'
-    } else if (a === undefined) state = 'blank'
+    } else if (a === undefined || (Array.isArray(a) && !a.length)) state = 'blank'
     else if (a === 'skip') state = 'skipped'
     else if (isRight(q, it, a)) {
       earned = it.points
       state = 'right'
+    } else if (q.kind === 'multi') {
+      // its own deduction is inside the share; the exam's penalty is for pick-one answers
+      const share = multiShare(q, it, a)
+      earned = it.points * share
+      state = share > 0 ? 'partial' : 'wrong'
     } else {
       earned = -penalty * it.points
       state = 'wrong'
