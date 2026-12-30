@@ -1,0 +1,1082 @@
+[
+ {
+  "chapter": "prep",
+  "title": "Preprocessing",
+  "blocks": [
+   {
+    "kind": "example",
+    "id": "dm-code-prep-15-exn1",
+    "topic": "prep-15",
+    "title": "Spot a multivariate outlier with Isolation Forest",
+    "code": "from sklearn.ensemble import IsolationForest  # detector that looks at all columns together\nrooms = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 1]  # bedrooms of 11 listed flats\narea = [35, 42, 55, 62, 78, 85, 98, 105, 122, 130, 125]  # floor area in square metres\nflats = pd.DataFrame({'rooms': rooms, 'area': area})  # one row per flat\niso = IsolationForest(contamination=0.1, random_state=42)  # expect about 1 outlier in 10\nflats['flag'] = iso.fit_predict(flats[['rooms', 'area']])  # -1 = outlier, 1 = normal\nflats[flats['flag'] == -1]  # show the flagged flat",
+    "sees": "Only the last row is flagged: 1 bedroom with 125 square metres. Each value alone is inside the usual range (1 to 5 bedrooms, 35 to 130 square metres), but the pair is unusual. `contamination` sets how many rows get flagged, so it is your guess, not a finding."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-prep-15-n1",
+    "topic": "prep-15",
+    "title": "Flag a missing value before you fill it",
+    "level": "basic",
+    "question": "A courier team logs 5 delivery fees (EUR). `0.0` is a real free delivery and `NaN` is a fee nobody recorded. The code fills the gap with `0.0` and only then makes the `fee_missing` flag, so the flag is always 0. Fix it: set the flag first (1 = missing, 0 = recorded), fill the gap with the median, and return `df[['fee', 'fee_missing']]`.",
+    "ordered": true,
+    "start": "df = pd.DataFrame({'fee': [4.0, 5.0, np.nan, 0.0, 6.0]})\ndf['fee'] = df['fee'].fillna(0.0)\ndf['fee_missing'] = df['fee'].isna().astype(int)\ndf[['fee', 'fee_missing']]",
+    "hints": [
+     "Look at the order of the two lines: after `.fillna()` there is nothing left to flag.",
+     "Make `fee_missing` first, then fill with `df['fee'].median()` instead of `0.0`.",
+     "df = pd.DataFrame({'fee': [4.0, 5.0, np.nan, 0.0, 6.0]})  # 5 delivery fees\ndf['fee_missing'] = df['fee'].isna().astype(int)  # flag the gap before it disappears\ndf['fee'] = df['fee'].fillna(df['fee'].median())  # fill with the median, 4.5\ndf[['fee', 'fee_missing']]  # fee and flag side by side"
+    ],
+    "solution": "df = pd.DataFrame({'fee': [4.0, 5.0, np.nan, 0.0, 6.0]})  # 5 delivery fees\ndf['fee_missing'] = df['fee'].isna().astype(int)  # flag the gap before it disappears\ndf['fee'] = df['fee'].fillna(df['fee'].median())  # fill with the median, 4.5\ndf[['fee', 'fee_missing']]  # fee and flag side by side",
+    "why": "Recorded fees sorted are `0, 4, 5, 6`, so the median is `4.5` and the flag keeps the news that row 2 was never recorded. Filling with `0.0` would look like a second free delivery and pull the mean of the column from `3.75` down to `3.0`."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-prep-15-n2",
+    "topic": "prep-15",
+    "title": "Find the odd shift with LOF",
+    "level": "core",
+    "question": "A warehouse logs 9 shifts in `shifts`: about 10 orders per hour, except one shift that took 7 hours for 20 orders. Each number alone is normal. Local Outlier Factor (LOF) compares how crowded the neighbourhood of a row is with that of its neighbours. Scale both columns with `StandardScaler`, fit `LocalOutlierFactor(n_neighbors=2)` and return the row number (from 0) with the lowest `negative_outlier_factor_`, as an integer.",
+    "ordered": false,
+    "start": "shifts = pd.DataFrame({'orders': [10, 20, 30, 40, 50, 60, 70, 80, 20], 'hours': [1, 2, 3, 4, 5, 6, 7, 8, 7]})\n# write your code below",
+    "hints": [
+     "Distances need scaled columns: fit `StandardScaler` first, then give its result to LOF.",
+     "After `lof.fit_predict(X)` read `lof.negative_outlier_factor_`; `np.argmin` gives the row number.",
+     "from sklearn.neighbors import LocalOutlierFactor  # density-based detector\nfrom sklearn.preprocessing import StandardScaler  # put both columns on one scale\nshifts = pd.DataFrame({'orders': [10, 20, 30, 40, 50, 60, 70, 80, 20], 'hours': [1, 2, 3, 4, 5, 6, 7, 8, 7]})  # 9 shifts\nX = StandardScaler().fit_transform(shifts)  # z-scores, so hours count too\nlof = LocalOutlierFactor(n_neighbors=2)  # compare with the 2 nearest rows\nlof.fit_predict(X)  # compute the scores\nint(np.argmin(lof.negative_outlier_factor_))  # lowest score = most unusual row"
+    ],
+    "solution": "from sklearn.neighbors import LocalOutlierFactor  # density-based detector\nfrom sklearn.preprocessing import StandardScaler  # put both columns on one scale\nshifts = pd.DataFrame({'orders': [10, 20, 30, 40, 50, 60, 70, 80, 20], 'hours': [1, 2, 3, 4, 5, 6, 7, 8, 7]})  # 9 shifts\nX = StandardScaler().fit_transform(shifts)  # z-scores, so hours count too\nlof = LocalOutlierFactor(n_neighbors=2)  # compare with the 2 nearest rows\nlof.fit_predict(X)  # compute the scores\nint(np.argmin(lof.negative_outlier_factor_))  # lowest score = most unusual row",
+    "why": "Row 8 gets a factor of about `-2.6`, far below the others. Without scaling, `orders` (10 to 80) decides every distance and LOF points at a normal shift instead."
+   }
+  ]
+ },
+ {
+  "chapter": "assoc",
+  "title": "Association rules",
+  "blocks": [
+   {
+    "kind": "example",
+    "id": "dm-code-assoc-08-exn1",
+    "topic": "assoc-08",
+    "title": "Filter mined rules by Support, Confidence, and Lift",
+    "code": "rule = ['Toothpaste->Brush', 'Gel->Socks', 'Saffron->Truffle', 'Milk->Eggs']  # 4 mined rules\nrules = pd.DataFrame({'rule': rule, 'support': [0.12, 0.08, 0.002, 0.20], 'confidence': [0.75, 0.65, 0.90, 0.70], 'lift': [2.5, 2.1, 30.0, 0.95]})  # their three measures\ncredible = (rules['support'] >= 0.05) & (rules['confidence'] >= 0.60) & (rules['lift'] > 1.0)  # all three checks at once\nrules.loc[credible, ['rule', 'support', 'lift']]  # candidates for a person to review",
+    "sees": "Only `Toothpaste->Brush` and `Gel->Socks` pass all three checks. `Saffron->Truffle` fails on Support (0.002) although its Lift is 30, and `Milk->Eggs` fails Lift > 1 (0.95). A person must still decide whether a passing rule is useful, trivial or unexplained."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-08-n1",
+    "topic": "assoc-08",
+    "title": "Classify a mined hardware-store rule",
+    "level": "basic",
+    "question": "A rule worth acting on needs enough Support, high Confidence, Lift above 1, and news for the business. In a hardware shop with 5,000 receipts, `{Paint_Roller} -> {Paint_Tray}` has Support 0.08, Confidence 0.85 and Lift 4.2. How would you classify it?",
+    "ordered": false,
+    "choice": [
+     {
+      "text": "Trivial: the numbers are strong, but everyone already knows this",
+      "right": true,
+      "why": "Every painter buys a tray with a roller, so the strong numbers only confirm an obvious pairing."
+     },
+     {
+      "text": "Useful: a surprising and logical link, ready for a new campaign",
+      "right": false,
+      "why": "A useful rule is strong and also new. A tray bought with a roller is already expected."
+     },
+     {
+      "text": "Unexplained: a coincidence with no reason a shopper would have",
+      "right": false,
+      "why": "Unexplained rules have no clear customer link. A roller and a tray belong together."
+     },
+     {
+      "text": "Not credible: it rests on too few receipts to be trusted at all",
+      "right": false,
+      "why": "Support of 0.08 is 400 receipts out of 5,000, which is not a handful."
+     }
+    ],
+    "hints": [
+     "First check the sample size: 0.08 times 5,000 equals 400 receipts.",
+     "Next ask whether pairing a paint roller with a paint tray is surprising or completely obvious.",
+     "Trivial: the numbers are strong, but everyone already knows this"
+    ],
+    "solution": "",
+    "why": "Passing Support, Confidence, and Lift checks filters out weak or rare rules, while human review separates trivial facts (`Paint_Roller -> Paint_Tray`) from genuinely useful insights."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-08-n2",
+    "topic": "assoc-08",
+    "title": "Screen bookstore rules with raw counts",
+    "level": "core",
+    "question": "An online bookstore mined 5 rules from `n = 2000` baskets (`rules` below). Filter to rules with `support >= 0.05`, `confidence >= 0.60`, and `lift > 1.0`, and return the surviving `rule` names sorted by `lift` descending as a Python list.",
+    "ordered": true,
+    "start": "rules = pd.DataFrame({'rule': ['Cookbook->Apron', 'Novel->Bookmark', 'Atlas->Globe', 'Pen->Notebook', 'Comic->Mug'], 'support': [0.06, 0.10, 0.005, 0.15, 0.07], 'confidence': [0.65, 0.70, 0.95, 0.80, 0.50], 'lift': [2.2, 2.8, 19.0, 0.90, 1.6]})\n# write your code below",
+    "hints": [
+     "Combine all three boolean conditions with `&` and parentheses around each check.",
+     "Sort the filtered DataFrame with `.sort_values('lift', ascending=False)` and convert `'rule'` to `.tolist()`.",
+     "rules = pd.DataFrame({'rule': ['Cookbook->Apron', 'Novel->Bookmark', 'Atlas->Globe', 'Pen->Notebook', 'Comic->Mug'], 'support': [0.06, 0.10, 0.005, 0.15, 0.07], 'confidence': [0.65, 0.70, 0.95, 0.80, 0.50], 'lift': [2.2, 2.8, 19.0, 0.90, 1.6]})  # 5 bookstore rules\nkeep = (rules['support'] >= 0.05) & (rules['confidence'] >= 0.60) & (rules['lift'] > 1.0)  # credibility mask\nrules.loc[keep].sort_values('lift', ascending=False)['rule'].tolist()  # rank passing rules by lift"
+    ],
+    "solution": "rules = pd.DataFrame({'rule': ['Cookbook->Apron', 'Novel->Bookmark', 'Atlas->Globe', 'Pen->Notebook', 'Comic->Mug'], 'support': [0.06, 0.10, 0.005, 0.15, 0.07], 'confidence': [0.65, 0.70, 0.95, 0.80, 0.50], 'lift': [2.2, 2.8, 19.0, 0.90, 1.6]})  # 5 bookstore rules\nkeep = (rules['support'] >= 0.05) & (rules['confidence'] >= 0.60) & (rules['lift'] > 1.0)  # credibility mask\nrules.loc[keep].sort_values('lift', ascending=False)['rule'].tolist()  # rank passing rules by lift",
+    "why": "`Atlas->Globe` fails Support (0.005 = only 10 baskets), `Pen->Notebook` fails Lift > 1 (0.90), and `Comic->Mug` fails Confidence (0.50). Only `['Novel->Bookmark', 'Cookbook->Apron']` survive in descending Lift order (2.8 then 2.2)."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-assoc-09-exn1",
+    "topic": "assoc-09",
+    "title": "Spot a rare-item Lift spike before spending budget",
+    "code": "n, frq_x, frq_y, frq_both = 4000, 5, 8, 4  # bike-shop counts for a rare item pair\nraw_count = frq_both  # raw number of baskets holding both items\nsupport = raw_count / n  # share of all 4,000 receipts\nconf = frq_both / frq_x  # share of X baskets also holding Y\nlift = (frq_both * n) / (frq_x * frq_y)  # alternative lift formula using counts\npd.Series({'raw_count': raw_count, 'support': support, 'conf': conf, 'lift': lift})  # inspect all four metrics",
+    "sees": "`lift` is 400 and `conf` is 0.8, yet `raw_count` is only 4 receipts out of 4,000 (`support` 0.001). Do not start a broad campaign on 4 receipts."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-09-n1",
+    "topic": "assoc-09",
+    "title": "Fix the count-based Lift formula",
+    "level": "basic",
+    "question": "Lift from basket counts is `(frq(X, Y) * n) / (frq(X) * frq(Y))`. For a camping store (`n = 2000`, `frq_x = 40`, `frq_y = 100`, `frq_both = 20`), the starter code drops `n` from the numerator. Fix it and return a Series indexed by `['raw_count', 'support', 'lift']`.",
+    "ordered": true,
+    "start": "n, frq_x, frq_y, frq_both = 2000, 40, 100, 20\nsupport = frq_both / n\nlift = frq_both / (frq_x * frq_y)\npd.Series({'raw_count': frq_both, 'support': support, 'lift': lift})",
+    "hints": [
+     "Check the numerator of the count-based Lift formula.",
+     "Multiply `frq_both` by `n` inside the numerator: `(frq_both * n) / (frq_x * frq_y)`.",
+     "n, frq_x, frq_y, frq_both = 2000, 40, 100, 20  # camping-store receipt counts\nsupport = frq_both / n  # 20 out of 2,000 receipts = 0.01\nlift = (frq_both * n) / (frq_x * frq_y)  # multiply numerator by total receipts n\npd.Series({'raw_count': frq_both, 'support': support, 'lift': lift})  # return raw count, support, and lift"
+    ],
+    "solution": "n, frq_x, frq_y, frq_both = 2000, 40, 100, 20  # camping-store receipt counts\nsupport = frq_both / n  # 20 out of 2,000 receipts = 0.01\nlift = (frq_both * n) / (frq_x * frq_y)  # multiply numerator by total receipts n\npd.Series({'raw_count': frq_both, 'support': support, 'lift': lift})  # return raw count, support, and lift",
+    "why": "Without `n` the result was `0.005`, which reads like a strong negative link. With `n`, Lift is `(20 * 2000) / (40 * 100) = 10`. `raw_count = 20` still says: check on more data before you scale up."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-assoc-09-n2",
+    "topic": "assoc-09",
+    "title": "Audit three pet-store rules by raw count and Lift",
+    "level": "core",
+    "question": "A pet store checks 3 mined rules from `n = 5000` receipts (`rules` below). Compute `raw_count` (`frq_both`), `support` (`frq_both / n`), `confidence` (`frq_both / frq_x`), and `lift` (`(frq_both * n) / (frq_x * frq_y)`), then return the filtered DataFrame keeping only rules with `raw_count >= 50` and `lift > 1.0` (columns `['rule', 'raw_count', 'support', 'confidence', 'lift']`).",
+    "ordered": true,
+    "start": "n = 5000\nrules = pd.DataFrame({'rule': ['Tank->Filter', 'Leash->Collar', 'Kibble->Bowl'], 'frq_x': [6, 200, 1000], 'frq_y': [10, 250, 1000], 'frq_both': [5, 100, 150]})\n# write your code below",
+    "hints": [
+     "Assign the four new columns directly on `rules` using vectorized arithmetic.",
+     "Filter with `(rules['raw_count'] >= 50) & (rules['lift'] > 1.0)` and select the requested columns.",
+     "n = 5000  # total pet-store receipts\nrules = pd.DataFrame({'rule': ['Tank->Filter', 'Leash->Collar', 'Kibble->Bowl'], 'frq_x': [6, 200, 1000], 'frq_y': [10, 250, 1000], 'frq_both': [5, 100, 150]})  # 3 candidate rules\nrules['raw_count'] = rules['frq_both']  # raw matching basket count\nrules['support'] = rules['frq_both'] / n  # share of all 5,000 baskets\nrules['confidence'] = rules['frq_both'] / rules['frq_x']  # conditional probability\nrules['lift'] = (rules['frq_both'] * n) / (rules['frq_x'] * rules['frq_y'])  # count-based lift\nkeep = (rules['raw_count'] >= 50) & (rules['lift'] > 1.0)  # drop rare spikes and negative links\nrules.loc[keep, ['rule', 'raw_count', 'support', 'confidence', 'lift']]  # keep actionable candidates"
+    ],
+    "solution": "n = 5000  # total pet-store receipts\nrules = pd.DataFrame({'rule': ['Tank->Filter', 'Leash->Collar', 'Kibble->Bowl'], 'frq_x': [6, 200, 1000], 'frq_y': [10, 250, 1000], 'frq_both': [5, 100, 150]})  # 3 candidate rules\nrules['raw_count'] = rules['frq_both']  # raw matching basket count\nrules['support'] = rules['frq_both'] / n  # share of all 5,000 baskets\nrules['confidence'] = rules['frq_both'] / rules['frq_x']  # conditional probability\nrules['lift'] = (rules['frq_both'] * n) / (rules['frq_x'] * rules['frq_y'])  # count-based lift\nkeep = (rules['raw_count'] >= 50) & (rules['lift'] > 1.0)  # drop rare spikes and negative links\nrules.loc[keep, ['rule', 'raw_count', 'support', 'confidence', 'lift']]  # keep actionable candidates",
+    "why": "`Tank->Filter` has Lift = `416.67` from only `5` receipts (dropped). `Kibble->Bowl` has `150` receipts yet Lift = `0.75` (dropped). Only `Leash->Collar` passes (`raw_count = 100`, `support = 0.02`, `confidence = 0.5`, `lift = 10.0`)."
+   }
+  ]
+ },
+ {
+  "chapter": "rfm",
+  "title": "RFM analysis",
+  "blocks": [
+   {
+    "kind": "example",
+    "id": "dm-code-rfm-04-exn1",
+    "topic": "rfm-04",
+    "title": "Assign Monetary tiers outside the R-F grid",
+    "code": "segment = ['Hibernating', 'At risk', 'Hibernating', 'Champions', 'At risk', 'Loyal Customers', 'Hibernating', 'Champions']  # segment from the R-F grid\nspend = [50, 100, 150, 200, 300, 400, 600, 1200]  # total spend of 8 customers\ndf = pd.DataFrame({'cid': [f'C{i}' for i in range(1, 9)], 'segment': segment, 'Monetary': spend})  # customers C1 to C8\ndf['tier'] = pd.qcut(df['Monetary'], q=4, labels=['Bronze', 'Silver', 'Gold', 'Platinum'])  # 4 equal-sized spending groups\ndf  # segment and value tier side by side",
+    "sees": "The two smallest spenders (50, 100) get `Bronze`, the two largest (600, 1200) get `Platinum`. `C7` (Hibernating, Platinum) deserves more win-back money than `C1` (Hibernating, Bronze)."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-rfm-04-n1",
+    "topic": "rfm-04",
+    "title": "Fix reversed Monetary tier labels",
+    "level": "basic",
+    "question": "Monetary Score Tiering assigns spending tiers (`Bronze` lowest to `Platinum` highest) outside the 2D Recency-Frequency (R-F) grid. The starter code accidentally gives `Platinum` to the smallest spender (80 EUR). Fix it and return the Series of tier labels in order `['A', 'B', 'C', 'D']`.",
+    "ordered": true,
+    "start": "spend = pd.Series({'A': 80, 'B': 220, 'C': 450, 'D': 950})\npd.qcut(spend, q=4, labels=['Platinum', 'Gold', 'Silver', 'Bronze'])",
+    "hints": [
+     "`pd.qcut` assigns the first label in `labels` to the lowest values.",
+     "Reverse the list to `['Bronze', 'Silver', 'Gold', 'Platinum']` so higher spend receives higher tier names.",
+     "spend = pd.Series({'A': 80, 'B': 220, 'C': 450, 'D': 950})  # total spend for 4 buyers\npd.qcut(spend, q=4, labels=['Bronze', 'Silver', 'Gold', 'Platinum'])  # lowest = Bronze, highest = Platinum"
+    ],
+    "solution": "spend = pd.Series({'A': 80, 'B': 220, 'C': 450, 'D': 950})  # total spend for 4 buyers\npd.qcut(spend, q=4, labels=['Bronze', 'Silver', 'Gold', 'Platinum'])  # lowest = Bronze, highest = Platinum",
+    "why": "Unlike raw Recency days (where smaller is better), higher Monetary is always better. Ordering labels `['Bronze', 'Silver', 'Gold', 'Platinum']` puts `A` (80) in Bronze and `D` (950) in Platinum."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-rfm-04-n2",
+    "topic": "rfm-04",
+    "title": "Prioritize Platinum Hibernating buyers for win-back",
+    "level": "core",
+    "question": "A bookshop wants to prioritize retention budget for buyers who are BOTH `Hibernating` (on the R-F grid) AND in the `Platinum` Monetary quartile. Tier `buyers['Monetary']` into `['Bronze', 'Silver', 'Gold', 'Platinum']` with `pd.qcut(..., q=4)` and return a Python list of matching `cid` values.",
+    "ordered": true,
+    "start": "buyers = pd.DataFrame({'cid': ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8'], 'segment': ['Hibernating', 'At risk', 'Hibernating', 'At risk', 'Hibernating', 'At risk', 'Hibernating', 'At risk'], 'Monetary': [100, 250, 900, 1200, 60, 320, 500, 550]})\n# write your code below",
+    "hints": [
+     "Create `buyers['tier'] = pd.qcut(buyers['Monetary'], q=4, labels=['Bronze', 'Silver', 'Gold', 'Platinum'])`.",
+     "Filter rows with `(buyers['segment'] == 'Hibernating') & (buyers['tier'] == 'Platinum')` and call `['cid'].tolist()`.",
+     "buyers = pd.DataFrame({'cid': ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8'], 'segment': ['Hibernating', 'At risk', 'Hibernating', 'At risk', 'Hibernating', 'At risk', 'Hibernating', 'At risk'], 'Monetary': [100, 250, 900, 1200, 60, 320, 500, 550]})  # 8 lapsed buyers\nbuyers['tier'] = pd.qcut(buyers['Monetary'], q=4, labels=['Bronze', 'Silver', 'Gold', 'Platinum'])  # assign spending quartiles\nmask = (buyers['segment'] == 'Hibernating') & (buyers['tier'] == 'Platinum')  # top-value hibernating buyers\nbuyers.loc[mask, 'cid'].tolist()  # return priority win-back IDs"
+    ],
+    "solution": "buyers = pd.DataFrame({'cid': ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8'], 'segment': ['Hibernating', 'At risk', 'Hibernating', 'At risk', 'Hibernating', 'At risk', 'Hibernating', 'At risk'], 'Monetary': [100, 250, 900, 1200, 60, 320, 500, 550]})  # 8 lapsed buyers\nbuyers['tier'] = pd.qcut(buyers['Monetary'], q=4, labels=['Bronze', 'Silver', 'Gold', 'Platinum'])  # assign spending quartiles\nmask = (buyers['segment'] == 'Hibernating') & (buyers['tier'] == 'Platinum')  # top-value hibernating buyers\nbuyers.loc[mask, 'cid'].tolist()  # return priority win-back IDs",
+    "why": "Sorted spend places `60, 100` in Bronze, `250, 320` in Silver, `500, 550` in Gold, and `900, 1200` in Platinum. Pairing Monetary with the R-F segment isolates `['C3']` as the single Platinum Hibernating buyer worth priority outreach."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-rfm-05-exn1",
+    "topic": "rfm-05",
+    "title": "Map all 25 (R, F) cells to the ten CRM segments",
+    "code": "def rfm_seg(r, f):  # map (R, F) quintiles to one of ten CRM segments\n    if r == 5 and f >= 4: return 'Champions'  # top recency and frequency\n    if r >= 3 and f >= 4: return 'Loyal Customers'  # steady frequent buyers\n    if r >= 4 and f >= 2: return 'Potential Loyalists'  # recent repeat buyers\n    if r == 5: return 'New Customers'  # bought once very recently\n    if r == 4: return 'Promising'  # bought once fairly recently\n    if r == 3: return 'Need Attention' if f == 3 else 'About to sleep'  # mid-recency split\n    return \"Can't lose them\" if f == 5 else ('At risk' if f >= 3 else 'Hibernating')  # lapsed buyers\n[rfm_seg(r, f) for r, f in [(5, 5), (4, 1), (3, 2), (2, 4)]]  # classify 4 coffee subscribers",
+    "sees": "Returns `['Champions', 'Promising', 'About to sleep', 'At risk']`: four of the ten CRM (Customer Relationship Management) segments. R is Recency (5 = bought most recently), F is Frequency (5 = buys most often)."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-rfm-05-n1",
+    "topic": "rfm-05",
+    "title": "Pick the segment and action for (R = 5, F = 2)",
+    "level": "basic",
+    "question": "On the 5 x 5 RFM (Recency, Frequency, Monetary) grid, a pet-store customer has `R = 5` (bought very recently) and `F = 2` (bought twice so far). Which CRM (Customer Relationship Management) segment and action fit this shopper?",
+    "ordered": false,
+    "choice": [
+     {
+      "text": "Potential Loyalists: offer membership and suggest related items",
+      "right": true,
+      "why": "`R = 4-5` with `F = 2-3` is Potential Loyalists: recent buyers who already came back once."
+     },
+     {
+      "text": "New Customers: send a welcome guide and help them get started",
+      "right": false,
+      "why": "New Customers are `R = 5, F = 1`, a single purchase. This shopper has bought twice."
+     },
+     {
+      "text": "Promising: hand out free samples so they learn about the brand",
+      "right": false,
+      "why": "Promising is `R = 4, F = 1`. With `R = 5` and `F = 2` the shopper is a Potential Loyalist."
+     },
+     {
+      "text": "Champions: give exclusive rewards and early access to launches",
+      "right": false,
+      "why": "Champions need `F = 4-5` together with `R = 5`."
+     }
+    ],
+    "hints": [
+     "Check the frequency boundary separating New Customers (`F = 1`) from Potential Loyalists (`F = 2-3`).",
+     "Combine `R = 5` with `F = 2` on the 5 x 5 grid.",
+     "Potential Loyalists: offer membership and suggest related items"
+    ],
+    "solution": "",
+    "why": "Confusing `New Customers` (`R = 5, F = 1`) with `Potential Loyalists` (`R = 4-5, F = 2-3`) wastes onboarding copy on a buyer who already came back."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-rfm-05-n2",
+    "topic": "rfm-05",
+    "title": "Sort lapsed subscribers into win-back groups",
+    "level": "core",
+    "question": "A streaming service has 6 lapsed subscribers in `subs`, all with `R <= 2`. Label each one `\"Can't lose them\"` (`F == 5`), `'At risk'` (`F` is 3 or 4) or `'Hibernating'` (`F` is 1 or 2), and return the number of people per label with `value_counts()`.",
+    "ordered": false,
+    "start": "subs = pd.DataFrame({'R': [1, 2, 1, 2, 2, 1], 'F': [5, 3, 2, 4, 1, 4]}, index=['S1', 'S2', 'S3', 'S4', 'S5', 'S6'])\n# write your code below",
+    "hints": [
+     "Use `np.select([subs['F'] == 5, subs['F'].isin([3, 4])], [\"Can't lose them\", 'At risk'], default='Hibernating')`.",
+     "Store the labels in `subs['segment']` and call `subs['segment'].value_counts()`.",
+     "subs = pd.DataFrame({'R': [1, 2, 1, 2, 2, 1], 'F': [5, 3, 2, 4, 1, 4]}, index=['S1', 'S2', 'S3', 'S4', 'S5', 'S6'])  # 6 lapsed subscribers\nconds = [subs['F'] == 5, subs['F'].isin([3, 4])]  # lapsed F=5 and F=3-4 rules\nlabels = [\"Can't lose them\", 'At risk']  # matching CRM segment names\nsubs['segment'] = np.select(conds, labels, default='Hibernating')  # assign F=1-2 to Hibernating\nsubs['segment'].value_counts()  # count buyers per win-back segment"
+    ],
+    "solution": "subs = pd.DataFrame({'R': [1, 2, 1, 2, 2, 1], 'F': [5, 3, 2, 4, 1, 4]}, index=['S1', 'S2', 'S3', 'S4', 'S5', 'S6'])  # 6 lapsed subscribers\nconds = [subs['F'] == 5, subs['F'].isin([3, 4])]  # lapsed F=5 and F=3-4 rules\nlabels = [\"Can't lose them\", 'At risk']  # matching CRM segment names\nsubs['segment'] = np.select(conds, labels, default='Hibernating')  # assign F=1-2 to Hibernating\nsubs['segment'].value_counts()  # count buyers per win-back segment",
+    "why": "3 are `At risk`, 2 `Hibernating` and 1 `Can't lose them` (`S1`). Only that last group is small and valuable enough for a personal call."
+   }
+  ]
+ },
+ {
+  "chapter": "clust",
+  "title": "Clustering",
+  "blocks": [
+   {
+    "kind": "example",
+    "id": "dm-code-clust-05-exn1",
+    "topic": "clust-05",
+    "title": "Pearson correlation sensitivity to one extreme outlier",
+    "code": "x = pd.Series([1, 2, 3, 4, 5])  # evenly spaced feature values\ny_line = pd.Series([10, 20, 30, 40, 50])  # exact straight-line partner\ny_out = pd.Series([10, 20, 30, 40, 5])  # single extreme drop at the end\nr_line = float(x.corr(y_line))  # Pearson r for straight line\nr_out = float(x.corr(y_out))  # Pearson r with one outlier\npd.Series({'line': r_line, 'with_outlier': r_out}).round(3)  # compare feature similarity",
+    "sees": "`line` is 1.0. One odd value at the end pulls `with_outlier` down to 0.11, although the first four points are on the same line. Pearson r runs from -1 to +1, and a single outlier can change it a lot."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-clust-05-n1",
+    "topic": "clust-05",
+    "title": "Fix the missing square root in Pearson r",
+    "level": "basic",
+    "question": "Pearson correlation `r` measures how close two features are to a straight-line relation, from -1 to +1: `sum(dx * dy) / (sqrt(sum(dx^2)) * sqrt(sum(dy^2)))`. The code forgets both square roots. Fix it so it returns `r` as a float rounded to 2 decimals.",
+    "ordered": false,
+    "start": "a, b = np.array([1, 2, 3]), np.array([2, 4, 6])\nda, db = a - a.mean(), b - b.mean()\nround(float(np.sum(da * db) / (np.sum(da ** 2) * np.sum(db ** 2))), 2)",
+    "hints": [
+     "Without the roots the denominator is far too large, so `r` comes out too small.",
+     "Wrap each sum of squares in `np.sqrt(...)`.",
+     "a, b = np.array([1, 2, 3]), np.array([2, 4, 6])  # perfectly linear pair\nda, db = a - a.mean(), b - b.mean()  # center both vectors\nden = np.sqrt(np.sum(da ** 2)) * np.sqrt(np.sum(db ** 2))  # product of norms\nround(float(np.sum(da * db) / den), 2)  # compute Pearson r"
+    ],
+    "solution": "a, b = np.array([1, 2, 3]), np.array([2, 4, 6])  # perfectly linear pair\nda, db = a - a.mean(), b - b.mean()  # center both vectors\nden = np.sqrt(np.sum(da ** 2)) * np.sqrt(np.sum(db ** 2))  # product of norms\nround(float(np.sum(da * db) / den), 2)  # compute Pearson r",
+    "why": "`da = [-1, 0, 1]` and `db = [-2, 0, 2]`, so the numerator is `4`. Without `np.sqrt`, the denominator is `2 * 8 = 16` (giving `0.25`); with `np.sqrt`, the denominator is `sqrt(2) * sqrt(8) = 4`, giving `r = 1.0`."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-clust-05-n2",
+    "topic": "clust-05",
+    "title": "Find the redundant features before clustering",
+    "level": "core",
+    "question": "Two features that move together count the same buying habit twice in a distance. In `customers`, look at the six spend columns (`cols` below) and return the sorted list of columns that have a Pearson correlation with `|r| > 0.7` with at least one other column.",
+    "ordered": true,
+    "hints": [
+     "Start with `customers[cols].corr().abs()`: a table of |r| for every pair.",
+     "The diagonal is always 1, so hide it (for example `r.mask(np.eye(len(cols), dtype=bool))`) before taking each column's maximum.",
+     "cols = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # the 6 spend columns\nr = customers[cols].corr().abs()  # size of every pairwise Pearson r\nothers = r.mask(np.eye(len(cols), dtype=bool))  # ignore each column with itself\nsorted(others.columns[others.max() > 0.7])  # columns with a strong partner"
+    ],
+    "solution": "cols = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # the 6 spend columns\nr = customers[cols].corr().abs()  # size of every pairwise Pearson r\nothers = r.mask(np.eye(len(cols), dtype=bool))  # ignore each column with itself\nsorted(others.columns[others.max() > 0.7])  # columns with a strong partner",
+    "why": "`Grocery` with `Detergents_Paper` is about 0.93 and `Milk` with `Grocery` about 0.73, so these three columns are the candidates to drop or combine. `Milk` with `Detergents_Paper` is about 0.69, just below the line.",
+    "start": "cols = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']\n# write your code below"
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-clust-06-exn1",
+    "topic": "clust-06",
+    "title": "Spearman rank correlation by the rank-difference formula",
+    "code": "rx = np.array([1, 2, 3, 4, 5])  # foot-traffic ranks for 5 stores\nry = np.array([1, 3, 2, 4, 5])  # revenue ranks (one swap)\nn = len(rx)  # number of stores\nd = rx - ry  # rank difference per store\nrho = 1 - (6 * np.sum(d ** 2)) / (n * (n ** 2 - 1))  # Spearman shortcut without ties\nround(float(rho), 3)  # closer to +1 means stronger rising order",
+    "sees": "`rho` is 0.9, because the squared rank gaps add up to 2: `1 - 12 / 120`. Spearman rho runs from -1 to +1. The further from 0, the closer the two features are to moving steadily together (+1) or in opposite directions (-1). It misses U-shapes."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-clust-06-n1",
+    "topic": "clust-06",
+    "title": "Interpret Spearman direction and where it misleads",
+    "level": "basic",
+    "question": "Spearman rank correlation `rho` runs from -1 to +1. Which statement says correctly what a strong link looks like, and one case where `rho` misleads?",
+    "ordered": false,
+    "choice": [
+     {
+      "text": "Near +1 or -1 is a strong steady link; a U-shape can still give 0",
+      "right": true,
+      "why": "Spearman sees only steady rising or falling, so the two halves of a symmetric U cancel out."
+     },
+     {
+      "text": "Near 0 is a strong steady link; a straight upward line gives 0 too",
+      "right": false,
+      "why": "This turns the direction round: 0 means no steady link, a rising line gives +1."
+     },
+     {
+      "text": "Near +1 or -1 is a strong steady link; a rising curve can give 0",
+      "right": false,
+      "why": "A curve that only rises keeps the order of the values, so rho is exactly +1."
+     },
+     {
+      "text": "Only +1 is a strong steady link; any negative value means no link",
+      "right": false,
+      "why": "A value near -1 is just as strong: one feature falls whenever the other rises."
+     }
+    ],
+    "hints": [
+     "Think about what +1, -1 and 0 say about the order of the values.",
+     "On a symmetric U the values first fall and then rise by the same amount.",
+     "Near +1 or -1 is a strong steady link; a U-shape can still give 0"
+    ],
+    "solution": "",
+    "why": "Higher magnitude (closer to `+1` or `-1`) means stronger monotonic agreement. However, Spearman misleads on non-monotonic patterns such as symmetric U-shapes, where `rho = 0` hides a clear curved relationship. Also note the `6 * sum(d^2)` shortcut assumes no ties; with ties, compute Pearson correlation on `.rank()`."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-clust-06-n2",
+    "topic": "clust-06",
+    "title": "Compute Spearman rho for shop spend and satisfaction",
+    "level": "core",
+    "question": "A retailer has the spend (`x`) and the satisfaction score (`y`) of 5 online shops, with no ties. Compute Spearman `rho` twice: with `1 - 6 * sum(d^2) / (n * (n^2 - 1))`, where `d` is the gap between the two ranks, and as the Pearson correlation of the ranks. Return a Series indexed by `['formula', 'pandas_ranks']`, rounded to 2 decimals.",
+    "ordered": true,
+    "start": "x = pd.Series([10, 900, 20, 90, 30])\ny = pd.Series([1, 4, 3, 5, 2])\n# write your code below",
+    "hints": [
+     "Compute `d = x.rank() - y.rank()` and `n = len(x)` for the formula.",
+     "Check that `x.rank().corr(y.rank())` matches the formula exactly when there are no ties.",
+     "x = pd.Series([10, 900, 20, 90, 30])  # shop spend values\ny = pd.Series([1, 4, 3, 5, 2])  # shop satisfaction scores\nd = x.rank() - y.rank()  # rank gaps across the 5 shops\nn = len(x)  # sample size n = 5\nrho_f = 1 - (6 * (d ** 2).sum()) / (n * (n ** 2 - 1))  # shortcut formula\nrho_p = x.rank().corr(y.rank())  # Pearson of the ranks (handles ties too)\npd.Series({'formula': rho_f, 'pandas_ranks': rho_p}).round(2)  # compare both methods"
+    ],
+    "solution": "x = pd.Series([10, 900, 20, 90, 30])  # shop spend values\ny = pd.Series([1, 4, 3, 5, 2])  # shop satisfaction scores\nd = x.rank() - y.rank()  # rank gaps across the 5 shops\nn = len(x)  # sample size n = 5\nrho_f = 1 - (6 * (d ** 2).sum()) / (n * (n ** 2 - 1))  # shortcut formula\nrho_p = x.rank().corr(y.rank())  # Pearson of the ranks (handles ties too)\npd.Series({'formula': rho_f, 'pandas_ranks': rho_p}).round(2)  # compare both methods",
+    "why": "The ranks are `[1, 5, 2, 4, 3]` and `[1, 4, 3, 5, 2]`, so the squared gaps add up to 4 and both ways give `1 - 24 / 120 = 0.8`: shops with higher spend also tend to have happier customers. Pearson on the raw spend gives another number, because one huge shop pulls it. The short formula is exact only without ties."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-clust-09-exn1",
+    "topic": "clust-09",
+    "title": "Fit a Gaussian mixture and read soft probabilities",
+    "code": "from sklearn.mixture import GaussianMixture  # mixture of bell-shaped ovals, fitted by EM\nX = np.log1p(customers[['Fresh', 'Grocery']].dropna()).to_numpy()  # 2 log-scaled spend columns\ngmm = GaussianMixture(n_components=2, covariance_type='full', random_state=42).fit(X)  # fit 2 ovals\nprint('weights:', np.round(gmm.weights_, 3))  # share of each component\nprobs = gmm.predict_proba(X[:3])  # how much each component claims the first 3 customers\npd.DataFrame(probs, columns=['comp_0', 'comp_1']).round(3)  # one row per customer",
+    "sees": "The weights are about 0.74 and 0.26. Each row adds up to 1: the first customer is about 0.92 in component 0 and 0.08 in component 1. This soft answer is what a mixture model gives and k-means does not."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-clust-09-n1",
+    "topic": "clust-09",
+    "title": "Choose covariance_type for tilted oval clusters",
+    "level": "basic",
+    "question": "A Gaussian Mixture Model (GMM) describes data as several bell-shaped ovals, and `covariance_type` limits their shape. Wing length and body mass of two bird species form two tilted clouds with different sizes and angles. Which setting fits both?",
+    "ordered": false,
+    "choice": [
+     {
+      "text": "'full': each cloud gets an oval of its own size and tilt",
+      "right": true,
+      "why": "Full covariance fits a separate shape matrix for each component, so each oval follows its own cloud."
+     },
+     {
+      "text": "'spherical': each cloud becomes a circle with its own radius",
+      "right": false,
+      "why": "A circle cannot stretch or tilt, so it covers empty space around a diagonal cloud."
+     },
+     {
+      "text": "'diag': each cloud gets an oval stretched along the axes",
+      "right": false,
+      "why": "With no off-diagonal terms an oval cannot tilt to follow a diagonal cloud."
+     },
+     {
+      "text": "'tied': both clouds share one oval shape, size and tilt",
+      "right": false,
+      "why": "Both species would be forced into the same size and angle."
+     }
+    ],
+    "hints": [
+     "Check which covariance option allows BOTH different sizes AND different tilt angles per component.",
+     "Remember that `'diag'` aligns only with the horizontal and vertical axes, and `'tied'` shares one matrix across all components.",
+     "'full': each cloud gets an oval of its own size and tilt"
+    ],
+    "solution": "",
+    "why": "The four covariance choices trade flexibility against parameter count: `'full'` handles tilted ovals of different sizes, while `'spherical'`, `'diag'`, and `'tied'` restrict the shape."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-clust-09-n2",
+    "topic": "clust-09",
+    "title": "Compute one M-step update for a 1D GMM component",
+    "level": "core",
+    "question": "In the M-step of Expectation-Maximization (EM) each component is refitted using its responsibilities `gamma` (how much of each point it claims): `N_1 = sum(gamma)`, `pi_1 = N_1 / n`, `mu_1 = sum(gamma * x) / N_1`, `var_1 = sum(gamma * (x - mu_1)^2) / N_1`. For 4 hotel ratings `x`, return a Series indexed by `['N_1', 'pi_1', 'mu_1', 'var_1']`, rounded to 2 decimals.",
+    "ordered": true,
+    "start": "x = np.array([1.0, 3.0, 7.0, 9.0])\ngamma = np.array([0.8, 0.6, 0.4, 0.2])\n# write your code below",
+    "hints": [
+     "Start with `n1 = gamma.sum()`, `pi1 = n1 / len(x)`, and `mu1 = (gamma * x).sum() / n1`.",
+     "Then compute `var1 = (gamma * (x - mu1) ** 2).sum() / n1` and pack all four values into a rounded Series.",
+     "x = np.array([1.0, 3.0, 7.0, 9.0])  # 4 hotel ratings\ngamma = np.array([0.8, 0.6, 0.4, 0.2])  # component-1 responsibilities from E-step\nn1 = gamma.sum()  # effective count assigned to component 1\npi1 = n1 / len(x)  # updated mixing weight\nmu1 = (gamma * x).sum() / n1  # responsibility-weighted mean\nvar1 = (gamma * (x - mu1) ** 2).sum() / n1  # responsibility-weighted variance\npd.Series({'N_1': n1, 'pi_1': pi1, 'mu_1': mu1, 'var_1': var1}).round(2)  # return M-step results"
+    ],
+    "solution": "x = np.array([1.0, 3.0, 7.0, 9.0])  # 4 hotel ratings\ngamma = np.array([0.8, 0.6, 0.4, 0.2])  # component-1 responsibilities from E-step\nn1 = gamma.sum()  # effective count assigned to component 1\npi1 = n1 / len(x)  # updated mixing weight\nmu1 = (gamma * x).sum() / n1  # responsibility-weighted mean\nvar1 = (gamma * (x - mu1) ** 2).sum() / n1  # responsibility-weighted variance\npd.Series({'N_1': n1, 'pi_1': pi1, 'mu_1': mu1, 'var_1': var1}).round(2)  # return M-step results",
+    "why": "`N_1 = 2`, `pi_1 = 2 / 4 = 0.5`, `mu_1 = 7.2 / 2 = 3.6` and `var_1 = 16.08 / 2 = 8.04`. Every point counts, but only by the share the component claims."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-dbscan-03-exn1",
+    "topic": "dbscan-03",
+    "title": "Build a k-distance curve with k = minPts - 1",
+    "code": "import matplotlib.pyplot as plt  # plotting\nfrom sklearn.preprocessing import StandardScaler  # z-scores before distances\nfrom sklearn.neighbors import NearestNeighbors  # distances to the nearest points\ndepots = np.array([[1, 10], [1.2, 11], [1.4, 10.5], [1.5, 11.5], [1.1, 10.2], [5, 50], [5.2, 51], [5.4, 52], [5.1, 50.5], [5.3, 51.5], [9, 90]])  # 11 depots: 2 groups of 5 and 1 loner\nX_s = StandardScaler().fit_transform(depots)  # both columns on one scale\nmin_pts = 2 * X_s.shape[1]  # rule of thumb: 2 x 2 features = 4\ndist, _ = NearestNeighbors(n_neighbors=min_pts).fit(X_s).kneighbors(X_s)  # column 0 is the point itself\nplt.plot(np.sort(dist[:, -1]), marker='o')  # last column: 3rd nearest OTHER point, sorted\nplt.title('Sorted 3rd-nearest distance');  # look for the upward bend",
+    "sees": "The curve stays low for the ten points inside the two groups and jumps up at the last one, the depot at (9, 90). Pick epsilon near that bend and try a few values around it. With `minPts = 4`, `k = minPts - 1 = 3`, because a point is not its own neighbour."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-dbscan-03-n1",
+    "topic": "dbscan-03",
+    "title": "Count the point itself only once",
+    "level": "basic",
+    "question": "A k-distance plot shows how far each point is from its `k`-th nearest OTHER point, with `k = minPts - 1`. `NearestNeighbors` already returns the point itself first (distance 0), so `n_neighbors = minPts` is what you need. The code asks for one too many. Fix it and return the sorted distances rounded to 2 decimals.",
+    "ordered": true,
+    "start": "from sklearn.preprocessing import StandardScaler\nfrom sklearn.neighbors import NearestNeighbors\ncafes = np.array([[1, 2.0], [1.2, 2.2], [1.3, 2.1], [1.5, 2.3], [4, 5.0], [4.2, 5.1], [4.4, 5.2], [4.6, 5.3], [8, 8.5]])\nX_s = StandardScaler().fit_transform(cafes)\nmin_pts = 2 * X_s.shape[1]\ndist, _ = NearestNeighbors(n_neighbors=min_pts + 1).fit(X_s).kneighbors(X_s)\nnp.round(np.sort(dist[:, -1]), 2)",
+    "hints": [
+     "The column with distance 0 is the point itself.",
+     "Ask for `n_neighbors=min_pts`, so the last column is the 3rd other cafe.",
+     "from sklearn.preprocessing import StandardScaler  # z-scores\nfrom sklearn.neighbors import NearestNeighbors  # neighbour distances\ncafes = np.array([[1, 2.0], [1.2, 2.2], [1.3, 2.1], [1.5, 2.3], [4, 5.0], [4.2, 5.1], [4.4, 5.2], [4.6, 5.3], [8, 8.5]])  # 9 cafes\nX_s = StandardScaler().fit_transform(cafes)  # scale both features\nmin_pts = 2 * X_s.shape[1]  # 2 x 2 features = 4\ndist, _ = NearestNeighbors(n_neighbors=min_pts).fit(X_s).kneighbors(X_s)  # the point itself and 3 others\nnp.round(np.sort(dist[:, -1]), 2)  # distance to the 3rd other cafe, sorted"
+    ],
+    "solution": "from sklearn.preprocessing import StandardScaler  # z-scores\nfrom sklearn.neighbors import NearestNeighbors  # neighbour distances\ncafes = np.array([[1, 2.0], [1.2, 2.2], [1.3, 2.1], [1.5, 2.3], [4, 5.0], [4.2, 5.1], [4.4, 5.2], [4.6, 5.3], [8, 8.5]])  # 9 cafes\nX_s = StandardScaler().fit_transform(cafes)  # scale both features\nmin_pts = 2 * X_s.shape[1]  # 2 x 2 features = 4\ndist, _ = NearestNeighbors(n_neighbors=min_pts).fit(X_s).kneighbors(X_s)  # the point itself and 3 others\nnp.round(np.sort(dist[:, -1]), 2)  # distance to the 3rd other cafe, sorted",
+    "why": "With `min_pts + 1` the code reads the 4th other cafe. In a group of 4 there are only 3 others, so the 4th is in another group: the curve jumps and you would choose a far too large epsilon."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-dbscan-03-n2",
+    "topic": "dbscan-03",
+    "title": "Read epsilon at the knee of the curve",
+    "level": "core",
+    "question": "Nine bike stations in `stations` are already on a common scale, with 2 features, so `minPts = 4` and `k = 3`. Sort the distances to the 3rd nearest other station. The knee is the point of this curve that lies farthest from the straight line joining its two ends. Return the distance at the knee, rounded to 2 decimals: your first guess for epsilon.",
+    "ordered": true,
+    "start": "stations = np.array([[0.0, 0.0], [0.2, 0.0], [0.4, 0.0], [0.6, 0.0], [2.0, 0.0], [2.2, 0.0], [2.4, 0.0], [2.6, 0.0], [4.0, 0.0]])\n# write your code below",
+    "hints": [
+     "`np.linspace(first, last, n)` gives the height of the straight line above every point of the curve.",
+     "The knee is where `line - k_dists` is largest: find it with `np.argmax`. (For a curve that bends upward, the largest vertical gap and the largest distance from the line are at the same point.)",
+     "from sklearn.neighbors import NearestNeighbors  # neighbour distances\nstations = np.array([[0.0, 0.0], [0.2, 0.0], [0.4, 0.0], [0.6, 0.0], [2.0, 0.0], [2.2, 0.0], [2.4, 0.0], [2.6, 0.0], [4.0, 0.0]])  # 9 stations\ndist, _ = NearestNeighbors(n_neighbors=4).fit(stations).kneighbors(stations)  # itself and 3 others\nk_dists = np.sort(dist[:, -1])  # sorted curve of 3rd-nearest distances\nline = np.linspace(k_dists[0], k_dists[-1], len(k_dists))  # straight line between the two ends\nround(float(k_dists[np.argmax(line - k_dists)]), 2)  # value farthest below the line"
+    ],
+    "solution": "from sklearn.neighbors import NearestNeighbors  # neighbour distances\nstations = np.array([[0.0, 0.0], [0.2, 0.0], [0.4, 0.0], [0.6, 0.0], [2.0, 0.0], [2.2, 0.0], [2.4, 0.0], [2.6, 0.0], [4.0, 0.0]])  # 9 stations\ndist, _ = NearestNeighbors(n_neighbors=4).fit(stations).kneighbors(stations)  # itself and 3 others\nk_dists = np.sort(dist[:, -1])  # sorted curve of 3rd-nearest distances\nline = np.linspace(k_dists[0], k_dists[-1], len(k_dists))  # straight line between the two ends\nround(float(k_dists[np.argmax(line - k_dists)]), 2)  # value farthest below the line",
+    "why": "The sorted distances are four times `0.4`, four times `0.6` and one `1.8`. The line from the first to the last point runs far above the last `0.6`, so the knee is there: epsilon near `0.6` gives the two groups and leaves the station at 4.0 as noise."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-hdbscan-01-exn1",
+    "topic": "hdbscan-01",
+    "title": "Cluster groups of different density with HDBSCAN",
+    "code": "from sklearn.datasets import make_blobs  # made-up data\nfrom sklearn.cluster import HDBSCAN  # density clustering with no epsilon\nX, _ = make_blobs(n_samples=[60, 60], centers=[[0, 0], [8, 0]], cluster_std=[0.3, 1.5], random_state=42)  # a tight group and a loose one\nX = np.vstack([X, [[4, 4], [4, -4], [-3, 3], [12, 4], [3.5, 0]]])  # add 5 stray points\nhdb = HDBSCAN(min_cluster_size=10, copy=True).fit(X)  # smallest group worth a cluster: 10\nclustered = hdb.labels_ != -1  # label -1 means noise\npd.Series({'clusters': len(set(hdb.labels_[clustered])), 'noise': (~clustered).sum(), 'mean_strength': hdb.probabilities_[clustered].mean().round(3)})  # summary",
+    "sees": "HDBSCAN (Hierarchical Density-Based Spatial Clustering of Applications with Noise) finds 2 clusters although one is 5 times more spread out. It labels 6 points as noise, 4 of the 5 strays among them. The fifth, at (3.5, 0), is close enough to the loose group to join it. Every clustered point also gets a membership strength from 0 to 1."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-hdbscan-01-n1",
+    "topic": "hdbscan-01",
+    "title": "Compute mutual reachability distance for two hubs",
+    "level": "basic",
+    "question": "HDBSCAN measures pairs with the mutual reachability distance: `max{core_k(a), core_k(b), d(a, b)}`, where `core_k` is the distance from a point to its k-th nearest point, itself included. Hub P has `core_3 = 1.5`, hub Q has `core_3 = 3.0`, and the plain distance between them is 2.5. What is their mutual reachability distance?",
+    "ordered": false,
+    "choice": [
+     {
+      "text": "3.0: here the largest of the three numbers",
+      "right": true,
+      "why": "`max{1.5, 3.0, 2.5} = 3.0`: the core distance of the sparse hub Q stretches the pair."
+     },
+     {
+      "text": "2.5: the plain distance between the hubs",
+      "right": false,
+      "why": "The plain distance is used only when it is at least as large as both core distances."
+     },
+     {
+      "text": "1.5: the smallest of the three numbers",
+      "right": false,
+      "why": "A minimum would pull sparse points closer instead of pushing them away."
+     },
+     {
+      "text": "2.3: the average of the three numbers",
+      "right": false,
+      "why": "The formula takes the maximum, never a mean."
+     }
+    ],
+    "hints": [
+     "Put the two core distances and the plain distance into the `max`.",
+     "Remember that HDBSCAN uses `max` so sparse points sit farther away in the Minimum Spanning Tree (MST).",
+     "3.0: here the largest of the three numbers"
+    ],
+    "solution": "",
+    "why": "Taking `max{core_k(a), core_k(b), d(a, b)}` ensures dense points stay close while sparse points are pushed farther apart before building the MST."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-hdbscan-01-n2",
+    "topic": "hdbscan-01",
+    "title": "Run HDBSCAN on the wholesale customers",
+    "level": "core",
+    "question": "The starting code prepares `X_mm` from `customers`. Fit `HDBSCAN(min_cluster_size=12, copy=True)` to it and return a Series indexed by `['clusters', 'noise_pct', 'mean_strength']`: the number of clusters (noise `-1` is not a cluster), the percentage of rows that are noise (1 decimal) and the mean membership strength of the clustered rows (3 decimals).",
+    "ordered": true,
+    "hints": [
+     "`hdb.labels_ != -1` marks the clustered rows; the mean of the opposite mask is the noise share.",
+     "Count clusters with `len(set(hdb.labels_[clustered]))` and average `hdb.probabilities_[clustered]`.",
+     "from sklearn.preprocessing import MinMaxScaler  # scaling\nfrom sklearn.cluster import HDBSCAN  # density clustering\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # the 6 spend columns\nclean = customers.drop_duplicates()  # remove duplicate rows\nfilled = clean[features].fillna(clean[features].median())  # fill gaps with medians\nX_mm = MinMaxScaler().fit_transform(np.log1p(filled))  # log, then scale to 0..1\nhdb = HDBSCAN(min_cluster_size=12, copy=True).fit(X_mm)  # no epsilon to choose\nclustered = hdb.labels_ != -1  # rows that are not noise\npd.Series({'clusters': len(set(hdb.labels_[clustered])), 'noise_pct': round((~clustered).mean() * 100, 1), 'mean_strength': round(hdb.probabilities_[clustered].mean(), 3)})  # the three numbers"
+    ],
+    "solution": "from sklearn.preprocessing import MinMaxScaler  # scaling\nfrom sklearn.cluster import HDBSCAN  # density clustering\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # the 6 spend columns\nclean = customers.drop_duplicates()  # remove duplicate rows\nfilled = clean[features].fillna(clean[features].median())  # fill gaps with medians\nX_mm = MinMaxScaler().fit_transform(np.log1p(filled))  # log, then scale to 0..1\nhdb = HDBSCAN(min_cluster_size=12, copy=True).fit(X_mm)  # no epsilon to choose\nclustered = hdb.labels_ != -1  # rows that are not noise\npd.Series({'clusters': len(set(hdb.labels_[clustered])), 'noise_pct': round((~clustered).mean() * 100, 1), 'mean_strength': round(hdb.probabilities_[clustered].mean(), 3)})  # the three numbers",
+    "why": "Only 2 clusters come out and about 77% of customers are noise. Spending changes smoothly here, with few dense islands, and HDBSCAN says so instead of forcing everyone into a group.",
+    "start": "from sklearn.preprocessing import MinMaxScaler  # scaling\nfrom sklearn.cluster import HDBSCAN  # density clustering\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # the 6 spend columns\nclean = customers.drop_duplicates()  # remove duplicate rows\nfilled = clean[features].fillna(clean[features].median())  # fill gaps with medians\nX_mm = MinMaxScaler().fit_transform(np.log1p(filled))  # log, then scale to 0..1\n# write your code below"
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-eval-04-exn1",
+    "topic": "eval-04",
+    "title": "Choose GMM component count K with BIC",
+    "code": "from sklearn.mixture import GaussianMixture  # GMM model selection with BIC\nX = np.log1p(customers[['Fresh', 'Grocery']].dropna()).to_numpy()  # 2 log-scaled spend columns\nks = range(1, 6)  # candidate component counts\nbics = pd.Series([GaussianMixture(n_components=k, covariance_type='full', random_state=42).fit(X).bic(X) for k in ks], index=ks)  # BIC per K\nbics.round(1)  # lower BIC is better (minimum wins)",
+    "sees": "BIC (Bayesian Information Criterion) is lowest at K = 3 (about 2864), so 3 components: lower is better, because BIC adds a price for every extra parameter. It misleads when groups are curved or skewed, since it then pays for extra ovals just to copy the shape."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-eval-04-n1",
+    "topic": "eval-04",
+    "title": "Fix BIC model selection to pick the minimum",
+    "level": "basic",
+    "question": "BIC (Bayesian Information Criterion) is `-2 ln(likelihood) + p ln(n)`: fit plus a price for `p` free parameters, so LOWER is better. For one-column mixtures on `n = 100` shop sales (`p = 3K - 1`) the code picks the largest BIC. Fix it so it returns the winning `K`.",
+    "ordered": true,
+    "start": "n = 100\nll = pd.Series({2: -200, 3: -188, 4: -185})\np = pd.Series({k: 3 * k - 1 for k in ll.index})\nbic = -2 * ll + p * np.log(n)\nint(bic.idxmax())",
+    "hints": [
+     "Remember that BIC adds a penalty to `-2 * log_likelihood`, so smaller values indicate a better balance.",
+     "Change `bic.idxmax()` to `bic.idxmin()`.",
+     "n = 100  # sample size of store sales\nll = pd.Series({2: -200, 3: -188, 4: -185})  # maximized log-likelihood per K\np = pd.Series({k: 3 * k - 1 for k in ll.index})  # free parameters in 1D GMM\nbic = -2 * ll + p * np.log(n)  # lower BIC is better\nint(bic.idxmin())  # select K with minimum BIC"
+    ],
+    "solution": "n = 100  # sample size of store sales\nll = pd.Series({2: -200, 3: -188, 4: -185})  # maximized log-likelihood per K\np = pd.Series({k: 3 * k - 1 for k in ll.index})  # free parameters in 1D GMM\nbic = -2 * ll + p * np.log(n)  # lower BIC is better\nint(bic.idxmin())  # select K with minimum BIC",
+    "why": "BIC is about `423` for K = 2, `413` for K = 3 and `421` for K = 4, so the minimum picks `K = 3`. K = 4 fits a little better, but not enough to pay for 3 more parameters."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-eval-04-n2",
+    "topic": "eval-04",
+    "title": "Compute BIC for a 2D full-covariance GMM",
+    "level": "core",
+    "question": "With `d` features and full covariances, a Gaussian mixture has `p = (K - 1) + d*K + K*d*(d + 1)/2` free parameters. For `d = 2` and `n = 150` cafes, `log_lik` holds the log-likelihood for K = 2 and K = 3. Return a Series indexed by `[2, 3]` with `BIC = -2 * log_lik + p * ln(n)`, rounded to 2 decimals.",
+    "ordered": true,
+    "start": "n, d = 150, 2\nlog_lik = pd.Series({2: -300, 3: -280})\n# write your code below",
+    "hints": [
+     "Compute `p = pd.Series({k: (k - 1) + d * k + k * d * (d + 1) / 2 for k in log_lik.index})`.",
+     "Evaluate `(-2 * log_lik + p * np.log(n)).round(2)`.",
+     "n, d = 150, 2  # 150 records in 2 dimensions\nlog_lik = pd.Series({2: -300, 3: -280})  # maximized log-likelihoods\np = pd.Series({k: (k - 1) + d * k + k * d * (d + 1) / 2 for k in log_lik.index})  # free parameters p\n(-2 * log_lik + p * np.log(n)).round(2)  # lower BIC wins"
+    ],
+    "solution": "n, d = 150, 2  # 150 records in 2 dimensions\nlog_lik = pd.Series({2: -300, 3: -280})  # maximized log-likelihoods\np = pd.Series({k: (k - 1) + d * k + k * d * (d + 1) / 2 for k in log_lik.index})  # free parameters p\n(-2 * log_lik + p * np.log(n)).round(2)  # lower BIC wins",
+    "why": "Full covariance in 2 dimensions needs `p = 11` for K = 2 and `p = 17` for K = 3. The fit term falls by 40 and the price rises by about 30, so K = 3 wins with the lower BIC (`645.18` against `655.12`)."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-eval-05-exn1",
+    "topic": "eval-05",
+    "title": "Score K-Means splits with Calinski-Harabasz",
+    "code": "from sklearn.preprocessing import MinMaxScaler  # scale features first\nfrom sklearn.cluster import KMeans  # centroid clustering\nfrom sklearn.metrics import calinski_harabasz_score  # CH index (higher is better)\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 spend columns\nclean = customers.drop_duplicates().copy()  # remove duplicates\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features].fillna(clean[features].median())))  # impute, log, scale\nch = {k: round(float(calinski_harabasz_score(X_mm, KMeans(n_clusters=k, n_init=10, random_state=42).fit_predict(X_mm))), 2) for k in range(2, 6)}  # CH per k\npd.Series(ch)  # higher CH means wider gap vs. internal spread",
+    "sees": "Calinski-Harabasz (CH) is highest at k = 2 (about 199) and falls after that. Higher is better: clusters far apart and tight inside. It favours round clusters of similar size, so it misleads on curved shapes."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-eval-05-n1",
+    "topic": "eval-05",
+    "title": "Choose when Calinski-Harabasz misleads",
+    "level": "basic",
+    "question": "The Calinski-Harabasz index (CH) compares the spread between cluster centres with the spread inside clusters. On two interlocking half-moons, DBSCAN finds each moon exactly, while K-Means cuts straight across both. Which statement is right?",
+    "ordered": false,
+    "choice": [
+     {
+      "text": "Higher is better, and here CH still prefers the worse K-Means cut",
+      "right": true,
+      "why": "CH rewards compact clusters around a centre, so the straight cut scores higher than the two true moons."
+     },
+     {
+      "text": "Lower is better, so CH rightly prefers the two moons DBSCAN found",
+      "right": false,
+      "why": "The direction is the other way round, and CH does not reward curved clusters."
+     },
+     {
+      "text": "Higher is better, so CH will prefer the two moons DBSCAN found",
+      "right": false,
+      "why": "CH only looks at spread around centres, which is poor for a moon whose centre is off the curve."
+     },
+     {
+      "text": "Lower is better, and here CH still prefers the worse K-Means cut",
+      "right": false,
+      "why": "Higher CH is better. That it prefers the straight cut here is true, the direction is not."
+     }
+    ],
+    "hints": [
+     "More spread between centres and less inside them: which way does the ratio move?",
+     "Ask which shape assumption CH inherits from using centroids.",
+     "Higher is better, and here CH still prefers the worse K-Means cut"
+    ],
+    "solution": "",
+    "why": "Higher CH is better. On such moons K-Means scores about 291 and DBSCAN about 127, although only DBSCAN is right: CH assumes round clusters."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-eval-05-n2",
+    "topic": "eval-05",
+    "title": "Compute Calinski-Harabasz by formula and scikit-learn",
+    "level": "core",
+    "question": "Ticket prices of six cafes form two clusters, `c1 = [0, 2, 4]` and `c2 = [10, 12, 14]`. Compute CH as `[B / (K - 1)] / [W / (n - K)]` (B: spread of the centres around the overall mean, weighted by cluster size; W: squared distances to own centres) and with `calinski_harabasz_score`. Return a Series indexed by `['formula', 'sklearn']`, rounded to 2 decimals.",
+    "ordered": true,
+    "start": "c1 = np.array([0, 2, 4])\nc2 = np.array([10, 12, 14])\n# write your code below",
+    "hints": [
+     "Overall mean is `c = np.concatenate([c1, c2]).mean()`. Multiply each centroid squared gap by cluster size `len(c1)` and `len(c2)` for `B`.",
+     "Sum squared distances to each cluster's own mean for `W`, then divide `B / (K - 1)` by `W / (n - K)`.",
+     "from sklearn.metrics import calinski_harabasz_score  # scikit-learn CH check\nc1, c2 = np.array([0, 2, 4]), np.array([10, 12, 14])  # two clusters of size 3\nall_x = np.concatenate([c1, c2])  # combine all 6 points\nB = len(c1) * (c1.mean() - all_x.mean()) ** 2 + len(c2) * (c2.mean() - all_x.mean()) ** 2  # between-cluster spread\nW = np.sum((c1 - c1.mean()) ** 2) + np.sum((c2 - c2.mean()) ** 2)  # within-cluster SSE\nch_f = (B / (2 - 1)) / (W / (len(all_x) - 2))  # adjust by degrees of freedom\nch_sk = calinski_harabasz_score(all_x.reshape(-1, 1), [0, 0, 0, 1, 1, 1])  # sklearn requires 2D X\npd.Series({'formula': ch_f, 'sklearn': ch_sk}).round(2)  # confirm exact match"
+    ],
+    "solution": "from sklearn.metrics import calinski_harabasz_score  # scikit-learn CH check\nc1, c2 = np.array([0, 2, 4]), np.array([10, 12, 14])  # two clusters of size 3\nall_x = np.concatenate([c1, c2])  # combine all 6 points\nB = len(c1) * (c1.mean() - all_x.mean()) ** 2 + len(c2) * (c2.mean() - all_x.mean()) ** 2  # between-cluster spread\nW = np.sum((c1 - c1.mean()) ** 2) + np.sum((c2 - c2.mean()) ** 2)  # within-cluster SSE\nch_f = (B / (2 - 1)) / (W / (len(all_x) - 2))  # adjust by degrees of freedom\nch_sk = calinski_harabasz_score(all_x.reshape(-1, 1), [0, 0, 0, 1, 1, 1])  # sklearn requires 2D X\npd.Series({'formula': ch_f, 'sklearn': ch_sk}).round(2)  # confirm exact match",
+    "why": "The overall mean is 7, so `B = 3 x 25 + 3 x 25 = 150` and `W = 8 + 8 = 16`. Both ways give `(150 / 1) / (16 / 4) = 37.5`. Forgetting to multiply by the cluster sizes would make B three times too small."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-eval-06-exn1",
+    "topic": "eval-06",
+    "title": "Evaluate K-Means splits with Davies-Bouldin",
+    "code": "from sklearn.preprocessing import MinMaxScaler  # scale features first\nfrom sklearn.cluster import KMeans  # centroid clustering\nfrom sklearn.metrics import davies_bouldin_score  # DB index (lower is better)\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # 6 spend columns\nclean = customers.drop_duplicates().copy()  # remove duplicates\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean[features].fillna(clean[features].median())))  # impute, log, scale\ndb = {k: round(float(davies_bouldin_score(X_mm, KMeans(n_clusters=k, n_init=10, random_state=42).fit_predict(X_mm))), 3) for k in range(2, 6)}  # DB per k\npd.Series(db)  # lower DB is better (0 is ideal)",
+    "sees": "Davies-Bouldin (DB) is lowest at k = 2 (1.318), with k = 3 very close (1.339). Lower is better (0 is ideal): each cluster is compared with its worst, most overlapping neighbour. It misleads on rings or half-moons, where the centre of a cluster lies in empty space."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-eval-06-n1",
+    "topic": "eval-06",
+    "title": "Fix Davies-Bouldin selection to pick the lowest score",
+    "level": "basic",
+    "question": "For the Davies-Bouldin index (DB) LOWER is better, unlike Silhouette and Calinski-Harabasz. On three well separated groups the code takes the largest value, so it picks a bad `k`. Fix it so it returns the winning `k`.",
+    "ordered": true,
+    "start": "from sklearn.datasets import make_blobs\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import davies_bouldin_score\nX, _ = make_blobs(n_samples=90, centers=[[0, 0], [8, 0], [4, 7]], cluster_std=0.6, random_state=42)\ndb = pd.Series({k: davies_bouldin_score(X, KMeans(n_clusters=k, n_init=10, random_state=42).fit_predict(X)) for k in [2, 3, 4]})\nint(db.idxmax())",
+    "hints": [
+     "Check the direction of Davies-Bouldin: small cluster spreads and large centroid gaps produce a SMALL ratio.",
+     "Change `db.idxmax()` to `db.idxmin()`.",
+     "from sklearn.datasets import make_blobs  # generate 3 separated blobs\nfrom sklearn.cluster import KMeans  # centroid clustering\nfrom sklearn.metrics import davies_bouldin_score  # DB index (lower is better)\nX, _ = make_blobs(n_samples=90, centers=[[0, 0], [8, 0], [4, 7]], cluster_std=0.6, random_state=42)  # 3 clear clusters\ndb = pd.Series({k: davies_bouldin_score(X, KMeans(n_clusters=k, n_init=10, random_state=42).fit_predict(X)) for k in [2, 3, 4]})  # DB per k\nint(db.idxmin())  # lowest DB wins"
+    ],
+    "solution": "from sklearn.datasets import make_blobs  # generate 3 separated blobs\nfrom sklearn.cluster import KMeans  # centroid clustering\nfrom sklearn.metrics import davies_bouldin_score  # DB index (lower is better)\nX, _ = make_blobs(n_samples=90, centers=[[0, 0], [8, 0], [4, 7]], cluster_std=0.6, random_state=42)  # 3 clear clusters\ndb = pd.Series({k: davies_bouldin_score(X, KMeans(n_clusters=k, n_init=10, random_state=42).fit_predict(X)) for k in [2, 3, 4]})  # DB per k\nint(db.idxmin())  # lowest DB wins",
+    "why": "Tight clusters with far-apart centres give small ratios, so `idxmin()` picks `k = 3`. DB misleads on rings and half-moons, and it cannot score noise points."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-eval-06-n2",
+    "topic": "eval-06",
+    "title": "Compute Davies-Bouldin from worst rival ratios",
+    "level": "core",
+    "question": "Three store clusters on a line have centres `c = [0, 5, 15]` and spreads `s = [1.0, 1.0, 2.0]` (mean distance to the centre). For each cluster take its worst rival ratio, `(s_i + s_j) / |c_i - c_j|` for the `j` that makes it largest. Return the mean of the three, the Davies-Bouldin index, rounded to 3 decimals.",
+    "ordered": true,
+    "start": "c = np.array([0.0, 5.0, 15.0])\ns = np.array([1.0, 1.0, 2.0])\n# write your code below",
+    "hints": [
+     "For each cluster `i`, compute `(s[i] + s[j]) / abs(c[i] - c[j])` for all `j != i` and take `max(...)`.",
+     "Average the three worst-rival ratios `[R_0, R_1, R_2]` instead of averaging all unique pairs.",
+     "c = np.array([0.0, 5.0, 15.0])  # centroids of 3 retail clusters\ns = np.array([1.0, 1.0, 2.0])  # mean distance to each centroid\nR = []  # store worst rival ratio per cluster\nfor i in range(len(c)):  # loop over every cluster\n    ratios = [(s[i] + s[j]) / abs(c[i] - c[j]) for j in range(len(c)) if j != i]  # rival pair ratios\n    R.append(max(ratios))  # keep the worst rival for cluster i\nround(float(np.mean(R)), 3)  # DB is the mean of worst ratios"
+    ],
+    "solution": "c = np.array([0.0, 5.0, 15.0])  # centroids of 3 retail clusters\ns = np.array([1.0, 1.0, 2.0])  # mean distance to each centroid\nR = []  # store worst rival ratio per cluster\nfor i in range(len(c)):  # loop over every cluster\n    ratios = [(s[i] + s[j]) / abs(c[i] - c[j]) for j in range(len(c)) if j != i]  # rival pair ratios\n    R.append(max(ratios))  # keep the worst rival for cluster i\nround(float(np.mean(R)), 3)  # DB is the mean of worst ratios",
+    "why": "The pair ratios are 0.40 (clusters 1 and 2), 0.30 (2 and 3) and 0.20 (1 and 3), so the worst rivals are `0.40, 0.40, 0.30` and `DB = 1.10 / 3 = 0.367`. Averaging the three pairs instead would give 0.30."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-eval-08-exn1",
+    "topic": "eval-08",
+    "title": "Verify ARI ignores label names and cluster counts",
+    "code": "from sklearn.metrics import adjusted_rand_score  # external chance-adjusted agreement\nref = [0, 0, 1, 1, 2, 2]  # 3 true groups\nrenamed = [2, 2, 0, 0, 1, 1]  # exact same groups with swapped IDs\nmerged = [0, 0, 0, 0, 1, 1]  # only 2 clusters (merges 0 and 1)\npd.Series({'renamed': adjusted_rand_score(ref, renamed),  # 1.0: names do not matter\n           'merged': adjusted_rand_score(ref, merged)}).round(3)  # works even when K differs",
+    "sees": "`renamed` is 1.0: the same groups under other numbers. `merged` is 0.444 although it has only 2 groups. ARI (Adjusted Rand Index) is 1 for identical groupings, about 0 for chance, and can be below 0. Higher is better."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-eval-08-n1",
+    "topic": "eval-08",
+    "title": "Spot what Adjusted Rand Index does NOT measure",
+    "level": "basic",
+    "question": "The Adjusted Rand Index (ARI) compares two groupings of the same cases, corrected for chance. Which statement gives its direction and one way it misleads?",
+    "ordered": false,
+    "choice": [
+     {
+      "text": "Higher is better; a high value does not show the clusters have good shape",
+      "right": true,
+      "why": "ARI reads only who is grouped with whom. It never looks at distances, so it cannot judge shape or separation."
+     },
+     {
+      "text": "Lower is better; a low value only shows that the cluster counts are different",
+      "right": false,
+      "why": "Higher is better, and the two groupings may well have different numbers of clusters."
+     },
+     {
+      "text": "Higher is better; a high value is lost when the cluster numbers are swapped",
+      "right": false,
+      "why": "ARI compares pairs of cases, so renaming clusters changes nothing."
+     },
+     {
+      "text": "Zero is best; values near 1 show that the grouping is only a lucky chance",
+      "right": false,
+      "why": "Zero is the chance level and 1 means identical groupings."
+     }
+    ],
+    "hints": [
+     "ARI counts pairs of cases that are together or apart in both groupings.",
+     "Think about what it never sees: distances.",
+     "Higher is better; a high value does not show the clusters have good shape"
+    ],
+    "solution": "",
+    "why": "Higher ARI is better. It measures agreement with another grouping, so agreeing with a poor reference is no proof of good clusters."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-eval-08-n2",
+    "topic": "eval-08",
+    "title": "Compute ARI directly from a contingency table",
+    "level": "core",
+    "question": "Two librarians each sorted the same 8 books into 2 piles; `tab` counts how the piles overlap. With `pairs(m) = m*(m - 1)/2`, take `index` = pairs over all cells, `A` and `B` = pairs over row and column totals, `N` = pairs of all books, `E = A*B/N` and `ARI = (index - E) / ((A + B)/2 - E)`. Return ARI rounded to 3 decimals.",
+    "ordered": true,
+    "start": "tab = np.array([[3, 1], [1, 3]])\n# write your code below",
+    "hints": [
+     "Define `pairs = lambda m: m * (m - 1) / 2` and apply it to `tab`, `tab.sum(axis=1)`, `tab.sum(axis=0)`, and `tab.sum()`.",
+     "Plug `index`, `A`, `B`, and `N` into `E = (A * B) / N` and `(index - E) / (((A + B) / 2) - E)`.",
+     "tab = np.array([[3, 1], [1, 3]])  # 2x2 contingency table of 8 books\npairs = lambda m: m * (m - 1) / 2  # pair count inside a group of size m\nindex = pairs(tab).sum()  # sum of pairs in every cell\nA, B = pairs(tab.sum(axis=1)).sum(), pairs(tab.sum(axis=0)).sum()  # row and column marginals\nN = pairs(tab.sum())  # total pairs across all 8 books\nE = (A * B) / N  # pairs expected by random chance\nari = (index - E) / (((A + B) / 2) - E)  # chance-adjusted agreement\nround(float(ari), 3)  # higher ARI is better (1.0 ideal)"
+    ],
+    "solution": "tab = np.array([[3, 1], [1, 3]])  # 2x2 contingency table of 8 books\npairs = lambda m: m * (m - 1) / 2  # pair count inside a group of size m\nindex = pairs(tab).sum()  # sum of pairs in every cell\nA, B = pairs(tab.sum(axis=1)).sum(), pairs(tab.sum(axis=0)).sum()  # row and column marginals\nN = pairs(tab.sum())  # total pairs across all 8 books\nE = (A * B) / N  # pairs expected by random chance\nari = (index - E) / (((A + B) / 2) - E)  # chance-adjusted agreement\nround(float(ari), 3)  # higher ARI is better (1.0 ideal)",
+    "why": "`index = 6`, `A = B = 12`, `N = 28`, so `E = 144 / 28` and `ARI = (6 - 36/7) / (12 - 36/7) = 0.125`: the two librarians agree only a little more than chance would."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-eval-09-exn1",
+    "topic": "eval-09",
+    "title": "Check K-Means stability with 10 bootstrap samples",
+    "code": "from sklearn.preprocessing import MinMaxScaler  # scaling\nfrom sklearn.cluster import KMeans  # clustering\nfrom sklearn.metrics import adjusted_rand_score  # agreement of two groupings\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # the 6 spend columns\nclean = customers.drop_duplicates()[features]  # remove duplicate rows\nX = MinMaxScaler().fit_transform(np.log1p(clean.fillna(clean.median())))  # fill, log, scale\nkm = KMeans(n_clusters=3, n_init=5, random_state=42)  # the setting under test\nbase = km.fit_predict(X)  # grouping of the full data\nrng = np.random.default_rng(42)  # repeatable sampling\naris = np.array([adjusted_rand_score(base, km.fit(X[rng.choice(len(X), len(X))]).predict(X)) for _ in range(10)])  # refit on a sample, label all rows, compare\npd.Series({'mean_ari': aris.mean(), 'pct_below_80': (aris < 0.8).mean() * 100}).round(3)  # summary",
+    "sees": "The mean ARI (Adjusted Rand Index, 1 = same grouping) is about 0.67 and half of the 10 runs fall below 0.80, so these 3 clusters change a lot with the sample. A high value would be necessary, not sufficient: a wrong split can repeat too."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-eval-09-n1",
+    "topic": "eval-09",
+    "title": "Fix bootstrap sampling to draw with replacement",
+    "level": "basic",
+    "question": "A bootstrap sample draws `n` rows WITH replacement, so some rows appear twice and others not at all. The clustering is refitted on it, then all rows are labelled and compared with the full-data grouping by ARI (Adjusted Rand Index). The code draws without replacement. Fix it so it returns the mean ARI rounded to 3 decimals.",
+    "ordered": true,
+    "start": "from sklearn.datasets import make_blobs\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\nX, _ = make_blobs(n_samples=90, centers=3, cluster_std=3.5, random_state=42)\nbase = KMeans(n_clusters=3, n_init=5, random_state=42).fit_predict(X)\nrng = np.random.default_rng(42)\naris = [adjusted_rand_score(base, KMeans(n_clusters=3, n_init=5, random_state=42).fit(X[rng.choice(len(X), len(X), replace=False)]).predict(X)) for _ in range(8)]\nround(float(np.mean(aris)), 3)",
+    "hints": [
+     "90 rows drawn from 90 without replacement: which rows are missing?",
+     "Change `replace=False` to `replace=True`.",
+     "from sklearn.datasets import make_blobs  # made-up data\nfrom sklearn.cluster import KMeans  # clustering\nfrom sklearn.metrics import adjusted_rand_score  # agreement of two groupings\nX, _ = make_blobs(n_samples=90, centers=3, cluster_std=3.5, random_state=42)  # 3 overlapping groups\nbase = KMeans(n_clusters=3, n_init=5, random_state=42).fit_predict(X)  # grouping of the full data\nrng = np.random.default_rng(42)  # repeatable sampling\naris = [adjusted_rand_score(base, KMeans(n_clusters=3, n_init=5, random_state=42).fit(X[rng.choice(len(X), len(X), replace=True)]).predict(X)) for _ in range(8)]  # 8 bootstrap samples\nround(float(np.mean(aris)), 3)  # mean stability ARI"
+    ],
+    "solution": "from sklearn.datasets import make_blobs  # made-up data\nfrom sklearn.cluster import KMeans  # clustering\nfrom sklearn.metrics import adjusted_rand_score  # agreement of two groupings\nX, _ = make_blobs(n_samples=90, centers=3, cluster_std=3.5, random_state=42)  # 3 overlapping groups\nbase = KMeans(n_clusters=3, n_init=5, random_state=42).fit_predict(X)  # grouping of the full data\nrng = np.random.default_rng(42)  # repeatable sampling\naris = [adjusted_rand_score(base, KMeans(n_clusters=3, n_init=5, random_state=42).fit(X[rng.choice(len(X), len(X), replace=True)]).predict(X)) for _ in range(8)]  # 8 bootstrap samples\nround(float(np.mean(aris)), 3)  # mean stability ARI",
+    "why": "Without replacement every \"sample\" is the same 90 rows in another order, so the mean ARI is about 0.996 and proves nothing. With real bootstrap samples it is lower, about 0.93."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-eval-09-n2",
+    "topic": "eval-09",
+    "title": "Summarize stability for three values of K",
+    "level": "core",
+    "question": "A newsletter team saved the ARI of 5 bootstrap runs for K = 2, 3 and 4 in `aris`. Return a DataFrame with one row per `K` and the columns `['mean_ari', 'pct_below_80']` (percentage of runs strictly below 0.80), rounded to 2 decimals.",
+    "ordered": true,
+    "start": "aris = pd.DataFrame({2: [0.95, 0.90, 0.95, 0.85, 0.95], 3: [0.88, 0.82, 0.86, 0.84, 0.80], 4: [0.75, 0.85, 0.60, 0.70, 0.80]})\n# write your code below",
+    "hints": [
+     "`aris.mean()` computes the mean ARI per column `K`.",
+     "`(aris < 0.80).mean() * 100` gives the percentage of runs strictly below `0.80` for each `K`.",
+     "aris = pd.DataFrame({2: [0.95, 0.90, 0.95, 0.85, 0.95], 3: [0.88, 0.82, 0.86, 0.84, 0.80], 4: [0.75, 0.85, 0.60, 0.70, 0.80]})  # 5 bootstrap ARIs per K\nmean_ari = aris.mean()  # average stability per K\npct_low = (aris < 0.80).mean() * 100  # percent of runs strictly below 0.80\npd.DataFrame({'mean_ari': mean_ari, 'pct_below_80': pct_low}).round(2)  # summary table indexed by K"
+    ],
+    "solution": "aris = pd.DataFrame({2: [0.95, 0.90, 0.95, 0.85, 0.95], 3: [0.88, 0.82, 0.86, 0.84, 0.80], 4: [0.75, 0.85, 0.60, 0.70, 0.80]})  # 5 bootstrap ARIs per K\nmean_ari = aris.mean()  # average stability per K\npct_low = (aris < 0.80).mean() * 100  # percent of runs strictly below 0.80\npd.DataFrame({'mean_ari': mean_ari, 'pct_below_80': pct_low}).round(2)  # summary table indexed by K",
+    "why": "K = 2 (mean 0.92) and K = 3 (0.84) never drop below 0.80. K = 4 (mean 0.74) does so in 3 of 5 runs, so its groups are fragile. Stable is necessary, not sufficient: it does not prove that K is right."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-spect-01-exn1",
+    "topic": "spect-01",
+    "title": "Separate concentric rings with Spectral Clustering",
+    "code": "from sklearn.datasets import make_circles  # concentric ring generator\nfrom sklearn.cluster import KMeans, SpectralClustering  # centroid vs. graph clustering\nfrom sklearn.metrics import adjusted_rand_score  # compare against true rings\nX, y = make_circles(n_samples=200, factor=0.5, noise=0.05, random_state=42)  # 2 concentric rings\nkm_l = KMeans(n_clusters=2, n_init=10, random_state=42).fit_predict(X)  # round centroid cut\nsp_l = SpectralClustering(n_clusters=2, affinity='nearest_neighbors', n_neighbors=10, random_state=42).fit_predict(X)  # k-NN graph\npd.Series({'kmeans_ari': adjusted_rand_score(y, km_l), 'spectral_ari': adjusted_rand_score(y, sp_l)}).round(3)  # compare recovery",
+    "sees": "`kmeans_ari` is about 0: K-Means cuts both rings in half. `spectral_ari` is 1.0: the k-NN (k-Nearest Neighbours) graph links points along each ring, and Spectral Clustering cuts where there are no links. ARI (Adjusted Rand Index) is 1 for a perfect match and about 0 for chance."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-spect-01-n1",
+    "topic": "spect-01",
+    "title": "Fix the Spectral Clustering graph rule on rings",
+    "level": "basic",
+    "question": "Spectral clustering works on a graph that links similar points. On two rings, the Gaussian RBF (Radial Basis Function) graph with `gamma = 1.0` below links across the gap and fails. Switch to a k-NN (k-Nearest Neighbours) graph (`affinity='nearest_neighbors', n_neighbors=10`) and return the Adjusted Rand Index (ARI), rounded to 3 decimals.",
+    "ordered": true,
+    "start": "from sklearn.datasets import make_circles\nfrom sklearn.cluster import SpectralClustering\nfrom sklearn.metrics import adjusted_rand_score\nX, y = make_circles(n_samples=200, factor=0.5, noise=0.05, random_state=42)\nlabels = SpectralClustering(n_clusters=2, affinity='rbf', gamma=1.0, random_state=42).fit_predict(X)\nround(float(adjusted_rand_score(y, labels)), 3)",
+    "hints": [
+     "Replace `affinity='rbf', gamma=1.0` with `affinity='nearest_neighbors', n_neighbors=10`.",
+     "Keep `n_clusters=2` and `random_state=42` so the k-NN graph run is reproducible.",
+     "from sklearn.datasets import make_circles  # concentric rings benchmark\nfrom sklearn.cluster import SpectralClustering  # graph-based clustering\nfrom sklearn.metrics import adjusted_rand_score  # compare with true rings\nX, y = make_circles(n_samples=200, factor=0.5, noise=0.05, random_state=42)  # 2 rings\nlabels = SpectralClustering(n_clusters=2, affinity='nearest_neighbors', n_neighbors=10, random_state=42).fit_predict(X)  # k-NN graph\nround(float(adjusted_rand_score(y, labels)), 3)  # check ring recovery ARI"
+    ],
+    "solution": "from sklearn.datasets import make_circles  # concentric rings benchmark\nfrom sklearn.cluster import SpectralClustering  # graph-based clustering\nfrom sklearn.metrics import adjusted_rand_score  # compare with true rings\nX, y = make_circles(n_samples=200, factor=0.5, noise=0.05, random_state=42)  # 2 rings\nlabels = SpectralClustering(n_clusters=2, affinity='nearest_neighbors', n_neighbors=10, random_state=42).fit_predict(X)  # k-NN graph\nround(float(adjusted_rand_score(y, labels)), 3)  # check ring recovery ARI",
+    "why": "The graph is the model. With the RBF graph the ARI is about 0; the k-NN graph follows each ring and gives 1.0."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-spect-01-n2",
+    "topic": "spect-01",
+    "title": "Build epsilon and Gaussian RBF neighbor weights",
+    "level": "core",
+    "question": "Four buoys sit on a line at 0, 1, 5 and 6 km. Build the distance matrix `D`, an epsilon-graph (`w = 1` if `0 < d < 2.0`, else 0) and Gaussian RBF weights `exp(-0.5 * D**2)`. Return a Series indexed by `['eps_edges', 'rbf_AB', 'rbf_BC']`: the number of links (each counted once) and the weights between the first two and between the middle two buoys, rounded to 4 decimals.",
+    "ordered": true,
+    "start": "buoys = np.array([[0.0, 0.0], [1.0, 0.0], [5.0, 0.0], [6.0, 0.0]])\n# write your code below",
+    "hints": [
+     "Compute `D = np.sqrt(((buoys[:, None, :] - buoys[None, :, :]) ** 2).sum(axis=2))` (or use `scipy.spatial.distance.cdist`).",
+     "Undirected edge count in symmetric matrix `eps_W` is `int(eps_W.sum() // 2)`. Index `rbf_W[0, 1]` for AB and `rbf_W[1, 2]` for BC.",
+     "buoys = np.array([[0.0, 0.0], [1.0, 0.0], [5.0, 0.0], [6.0, 0.0]])  # 4 sea buoys\nD = np.sqrt(((buoys[:, None, :] - buoys[None, :, :]) ** 2).sum(axis=2))  # pairwise distances\neps_W = ((D > 0) & (D < 2.0)).astype(int)  # epsilon-graph with radius 2.0\nrbf_W = np.exp(-0.5 * (D ** 2))  # Gaussian RBF weights (gamma = 0.5)\npd.Series({'eps_edges': int(eps_W.sum() // 2), 'rbf_AB': round(float(rbf_W[0, 1]), 4), 'rbf_BC': round(float(rbf_W[1, 2]), 4)})"
+    ],
+    "solution": "buoys = np.array([[0.0, 0.0], [1.0, 0.0], [5.0, 0.0], [6.0, 0.0]])  # 4 sea buoys\nD = np.sqrt(((buoys[:, None, :] - buoys[None, :, :]) ** 2).sum(axis=2))  # pairwise distances\neps_W = ((D > 0) & (D < 2.0)).astype(int)  # epsilon-graph with radius 2.0\nrbf_W = np.exp(-0.5 * (D ** 2))  # Gaussian RBF weights (gamma = 0.5)\npd.Series({'eps_edges': int(eps_W.sum() // 2), 'rbf_AB': round(float(rbf_W[0, 1]), 4), 'rbf_BC': round(float(rbf_W[1, 2]), 4)})",
+    "why": "Only the pairs 1 km apart are linked in the epsilon-graph, so there are 2 links. The RBF weight fades smoothly instead: about `0.6065` at 1 km and `0.0003` at 4 km."
+   }
+  ]
+ },
+ {
+  "chapter": "superv",
+  "title": "Supervised and semi-supervised",
+  "blocks": [
+   {
+    "kind": "example",
+    "id": "dm-code-sup-02-exn1",
+    "topic": "sup-02",
+    "title": "Cluster first, then predict",
+    "code": "from sklearn.preprocessing import MinMaxScaler  # scaling\nfrom sklearn.cluster import AgglomerativeClustering  # Ward: it has no .predict()\nfrom sklearn.tree import DecisionTreeClassifier  # a model that can score new rows\nfeatures = ['Fresh', 'Milk', 'Grocery', 'Frozen', 'Detergents_Paper', 'Delicassen']  # the 6 spend columns\nclean = customers.drop_duplicates()[features]  # remove duplicate rows\nX_mm = MinMaxScaler().fit_transform(np.log1p(clean.fillna(clean.median())))  # fill, log, scale\nward = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X_mm)  # cluster numbers for known customers\ntree = DecisionTreeClassifier(max_depth=3, random_state=42).fit(X_mm, ward)  # learn to copy those numbers\nround(float(tree.score(X_mm, ward)), 3)  # share of rows where tree and Ward agree",
+    "sees": "The tree repeats Ward's cluster for about 86% of customers and can now score new ones. The number measures how faithfully the tree copies the clusters, not whether the clusters are true or useful."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-sup-02-n1",
+    "topic": "sup-02",
+    "title": "Interpret classifier accuracy in cluster-then-predict",
+    "level": "basic",
+    "question": "You cluster shoppers with Ward's hierarchical method, then train a small decision tree to predict the cluster numbers. It is right for 96% of test shoppers. What does this show?",
+    "ordered": false,
+    "choice": [
+     {
+      "text": "How closely the tree copies the clusters that Ward made",
+      "right": true,
+      "why": "The tree learned labels that Ward produced, so its accuracy measures imitation."
+     },
+     {
+      "text": "That Ward found the real customer groups in this data",
+      "right": false,
+      "why": "Ward splits even random noise into groups that a tree can copy well."
+     },
+     {
+      "text": "That Ward can now add new customers to its dendrogram",
+      "right": false,
+      "why": "Ward cannot place new cases. The tree does that with fixed rules."
+     },
+     {
+      "text": "That the Ward clusters are far apart from each other",
+      "right": false,
+      "why": "Separation needs a measure of distances, such as Silhouette or CH."
+     }
+    ],
+    "hints": [
+     "Where did the labels for the tree come from?",
+     "A tree trained on algorithm output only tests how closely it reproduces that output.",
+     "How closely the tree copies the clusters that Ward made"
+    ],
+    "solution": "",
+    "why": "High accuracy in cluster-then-predict says the tree is a faithful copy of the clustering. It says nothing about whether the clusters are real or useful."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-sup-02-n2",
+    "topic": "sup-02",
+    "title": "Place new hubs with the core point rule",
+    "level": "core",
+    "question": "DBSCAN (`eps = 1.5`) clustered delivery hubs and cannot predict. Its core points are `(0, 0)` in cluster 0 and `(6, 0)` in cluster 1; `noise_pt` at `(2.8, 0)` was noise. Give each new hub the cluster of its nearest core point if that is at most 1.5 away, otherwise `-1`. Return the list of labels.",
+    "ordered": true,
+    "start": "core_pts = np.array([[0.0, 0.0], [6.0, 0.0]])\ncore_lbl = np.array([0, 1])\nnoise_pt = np.array([2.8, 0.0])\nnew_hubs = np.array([[1.0, 0.0], [2.5, 0.0]])\n# write your code below",
+    "hints": [
+     "Only `core_pts` matter; leave `noise_pt` out.",
+     "Find the nearest core point with `np.argmin`, then check `d[j] <= 1.5`.",
+     "core_pts = np.array([[0.0, 0.0], [6.0, 0.0]])  # core points that DBSCAN found\ncore_lbl = np.array([0, 1])  # their clusters\nnew_hubs = np.array([[1.0, 0.0], [2.5, 0.0]])  # two new hubs\npreds = []  # one label per new hub\nfor q in new_hubs:  # take each hub\n    d = np.sqrt(((core_pts - q) ** 2).sum(axis=1))  # distance to every core point\n    j = np.argmin(d)  # the nearest one\n    preds.append(int(core_lbl[j]) if d[j] <= 1.5 else -1)  # join it only within eps\npreds  # the answer"
+    ],
+    "solution": "core_pts = np.array([[0.0, 0.0], [6.0, 0.0]])  # core points that DBSCAN found\ncore_lbl = np.array([0, 1])  # their clusters\nnew_hubs = np.array([[1.0, 0.0], [2.5, 0.0]])  # two new hubs\npreds = []  # one label per new hub\nfor q in new_hubs:  # take each hub\n    d = np.sqrt(((core_pts - q) ** 2).sum(axis=1))  # distance to every core point\n    j = np.argmin(d)  # the nearest one\n    preds.append(int(core_lbl[j]) if d[j] <= 1.5 else -1)  # join it only within eps\npreds  # the answer",
+    "why": "The first hub is 1.0 from a core point, so it joins cluster 0. The second is only 0.3 from the noise point but 2.5 from the nearest core point, so it is noise: only core points pass on a cluster."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-sup-03-exn1",
+    "topic": "sup-03",
+    "title": "Predict a new case with 3-Nearest Neighbors",
+    "code": "from sklearn.neighbors import KNeighborsClassifier  # distance-based classifier\nX_tr = np.array([[0, 0], [1, 0], [0, 1], [5, 5], [6, 5], [5, 6]])  # 6 labeled points\ny_tr = np.array(['A', 'A', 'A', 'B', 'B', 'B'])  # known class labels\nknn = KNeighborsClassifier(n_neighbors=3).fit(X_tr, y_tr)  # store training points\nquery = np.array([[1, 1]])  # new unlabeled point\nstr(knn.predict(query)[0])  # majority vote among 3 closest neighbors",
+    "sees": "The 3 nearest points to (1, 1) are (1, 0), (0, 1) and (0, 0), all of class `'A'`, so the vote says `'A'`. KNN (k-Nearest Neighbours) keeps the training data and compares a new case with it."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-sup-03-n1",
+    "topic": "sup-03",
+    "title": "Fix unscaled features before 1-NN classification",
+    "level": "basic",
+    "question": "K-Nearest Neighbours (KNN) uses distances, so a column with big numbers decides alone. Here `income` (30,000 to 31,500) drowns `age` (20 to 62) and the 21-year-old is predicted `Senior`. Fit `StandardScaler` on `X_tr`, scale both `X_tr` and `query`, and predict again.",
+    "ordered": true,
+    "start": "from sklearn.neighbors import KNeighborsClassifier\nX_tr = pd.DataFrame({'age': [20, 22, 60, 62], 'income': [30000, 31000, 30500, 31500]})\ny_tr = ['Young', 'Young', 'Senior', 'Senior']\nquery = pd.DataFrame({'age': [21], 'income': [31400]})\nknn = KNeighborsClassifier(n_neighbors=1).fit(X_tr, y_tr)\nstr(knn.predict(query)[0])",
+    "hints": [
+     "Import `StandardScaler` from `sklearn.preprocessing` and call `.fit(X_tr)` once.",
+     "Transform `X_tr` and `query` with `scaler.transform(...)` before fitting and predicting with KNN.",
+     "from sklearn.preprocessing import StandardScaler  # scale age and income equally\nfrom sklearn.neighbors import KNeighborsClassifier  # 1-NN classifier\nX_tr = pd.DataFrame({'age': [20, 22, 60, 62], 'income': [30000, 31000, 30500, 31500]})  # 4 training rows\ny_tr = ['Young', 'Young', 'Senior', 'Senior']  # known age groups\nquery = pd.DataFrame({'age': [21], 'income': [31400]})  # unseen applicant\nscaler = StandardScaler().fit(X_tr)  # fit scaler on training data only\nknn = KNeighborsClassifier(n_neighbors=1).fit(scaler.transform(X_tr), y_tr)  # fit on scaled X\nstr(knn.predict(scaler.transform(query))[0])  # predict on scaled query"
+    ],
+    "solution": "from sklearn.preprocessing import StandardScaler  # scale age and income equally\nfrom sklearn.neighbors import KNeighborsClassifier  # 1-NN classifier\nX_tr = pd.DataFrame({'age': [20, 22, 60, 62], 'income': [30000, 31000, 30500, 31500]})  # 4 training rows\ny_tr = ['Young', 'Young', 'Senior', 'Senior']  # known age groups\nquery = pd.DataFrame({'age': [21], 'income': [31400]})  # unseen applicant\nscaler = StandardScaler().fit(X_tr)  # fit scaler on training data only\nknn = KNeighborsClassifier(n_neighbors=1).fit(scaler.transform(X_tr), y_tr)  # fit on scaled X\nstr(knn.predict(scaler.transform(query))[0])  # predict on scaled query",
+    "why": "Without scaling the income gap of 100 outweighs the age gap of 41 years, so the nearest neighbour is a senior. After scaling both columns count alike and the answer is `Young`."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-sup-03-n2",
+    "topic": "sup-03",
+    "title": "Fill a missing rainfall reading with 1-NN imputation",
+    "level": "core",
+    "question": "KNN can also fill a gap by copying from the closest complete rows. `df` holds 4 weather stations with `lat`, `lon` (same degree scale) and `rain`; one reading is missing. Use `KNNImputer(n_neighbors=1)` and return the filled value of row 3 as a float rounded to 1 decimal.",
+    "ordered": false,
+    "start": "df = pd.DataFrame({'lat': [1.0, 2.0, 5.0, 6.0], 'lon': [1.0, 1.0, 5.0, 5.0], 'rain': [10.0, 12.0, 80.0, np.nan]})\n# write your code below",
+    "hints": [
+     "Import `KNNImputer` from `sklearn.impute` and call `KNNImputer(n_neighbors=1).fit_transform(df)`.",
+     "Index the imputed array at row `3`, column `2` (`filled[3, 2]`).",
+     "from sklearn.impute import KNNImputer  # neighbor-based imputer\ndf = pd.DataFrame({'lat': [1.0, 2.0, 5.0, 6.0], 'lon': [1.0, 1.0, 5.0, 5.0], 'rain': [10.0, 12.0, 80.0, np.nan]})  # 4 stations\nfilled = KNNImputer(n_neighbors=1).fit_transform(df)  # copy nearest neighbor value\nround(float(filled[3, 2]), 1)  # read imputed rain for row 3"
+    ],
+    "solution": "from sklearn.impute import KNNImputer  # neighbor-based imputer\ndf = pd.DataFrame({'lat': [1.0, 2.0, 5.0, 6.0], 'lon': [1.0, 1.0, 5.0, 5.0], 'rain': [10.0, 12.0, 80.0, np.nan]})  # 4 stations\nfilled = KNNImputer(n_neighbors=1).fit_transform(df)  # copy nearest neighbor value\nround(float(filled[3, 2]), 1)  # read imputed rain for row 3",
+    "why": "The station closest to (6, 5) is the one at (5, 5), so its `80.0` is copied. The mean of the other three stations would be 34.0, far too dry."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-sup-04-exn1",
+    "topic": "sup-04",
+    "title": "Read DBSCAN core points and a small rule tree",
+    "code": "from sklearn.cluster import DBSCAN  # density clustering: it has no .predict()\nfrom sklearn.tree import DecisionTreeClassifier, export_text  # a readable model\nX = np.array([[0, 0], [0.5, 0], [0, 0.5], [5, 5], [5.5, 5], [5, 5.5], [9, 0]])  # two groups and one loner\ndb = DBSCAN(eps=1.0, min_samples=2).fit(X)  # cluster the known points\nmask = db.labels_ != -1  # leave the noise out\ntree = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X[mask], db.labels_[mask])  # rules for the clusters\nprint(export_text(tree, feature_names=['x', 'y']))  # show the rules\nprint('core points:', len(db.core_sample_indices_))  # only these can pass on a cluster\nprint('tree for the noise point:', tree.predict([[9, 0]])[0])  # the tree has no noise class",
+    "sees": "One cut is enough: `x <= 2.75` is cluster 0, otherwise cluster 1. There are 6 core points. The loner at (9, 0), which DBSCAN called noise, gets cluster 1 from the tree, because a tree trained without noise can never answer noise."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-sup-04-n1",
+    "topic": "sup-04",
+    "title": "Compare inductive, core-rule, and tree placement",
+    "level": "basic",
+    "question": "You clustered shoppers with DBSCAN and trained a small decision tree on the cluster labels, leaving the noise rows out. What is true of this setup?",
+    "ordered": false,
+    "choice": [
+     {
+      "text": "Readable rules and fast scoring, but new outliers also get a cluster",
+      "right": true,
+      "why": "The tree has only cluster leaves, so every new point ends in one of them."
+     },
+     {
+      "text": "Readable rules, and new outliers are still marked as noise by the tree",
+      "right": false,
+      "why": "Noise rows were left out, so the tree has no noise answer to give."
+     },
+     {
+      "text": "The tree updates the DBSCAN clusters as new shoppers arrive over time",
+      "right": false,
+      "why": "Neither a tree nor the core point rule changes the clusters; that takes a new fit."
+     },
+     {
+      "text": "Every new shopper lands in the cluster that a new DBSCAN fit would give",
+      "right": false,
+      "why": "A tree only approximates the old clusters, and a new fit can move or merge them."
+     }
+    ],
+    "hints": [
+     "Think about what leaves exist in the tree when noise (`-1`) was excluded from training.",
+     "Ask where the tree sends a far-away new outlier.",
+     "Readable rules and fast scoring, but new outliers also get a cluster"
+    ],
+    "solution": "",
+    "why": "A tree is a cheap, explainable way to place new cases. Because noise was left out, it routes every future outlier into some cluster."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-sup-04-n2",
+    "topic": "sup-04",
+    "title": "Place a new depot with a tree",
+    "level": "core",
+    "question": "Fit `DBSCAN(eps=1.2, min_samples=3)` on `depots`, leave out the noise (`-1`), train `DecisionTreeClassifier(max_depth=2, random_state=42)` on the rest, and predict the new depot `new_pt`. Return a Series indexed by `['n_core', 'n_noise', 'pred_new']`: the number of core points, of noise points, and the predicted cluster.",
+    "ordered": true,
+    "start": "depots = np.array([[0.0, 0.0], [0.5, 0.0], [0.0, 0.5], [5.0, 4.5], [5.5, 5.0], [4.5, 5.0], [10.0, 10.0]])\nnew_pt = np.array([[9.0, 9.0]])\n# write your code below",
+    "hints": [
+     "Train the tree only on `depots[mask]` and `db.labels_[mask]`.",
+     "`db.core_sample_indices_` lists the core points; `tree.predict(new_pt)[0]` places the new depot.",
+     "from sklearn.cluster import DBSCAN  # density clustering\nfrom sklearn.tree import DecisionTreeClassifier  # small rule tree\ndepots = np.array([[0.0, 0.0], [0.5, 0.0], [0.0, 0.5], [5.0, 4.5], [5.5, 5.0], [4.5, 5.0], [10.0, 10.0]])  # 7 depots\nnew_pt = np.array([[9.0, 9.0]])  # a far-away new depot\ndb = DBSCAN(eps=1.2, min_samples=3).fit(depots)  # find groups and noise\nmask = db.labels_ != -1  # keep the clustered depots\ntree = DecisionTreeClassifier(max_depth=2, random_state=42).fit(depots[mask], db.labels_[mask])  # learn the groups\npd.Series({'n_core': len(db.core_sample_indices_), 'n_noise': (~mask).sum(), 'pred_new': tree.predict(new_pt)[0]})  # the three numbers"
+    ],
+    "solution": "from sklearn.cluster import DBSCAN  # density clustering\nfrom sklearn.tree import DecisionTreeClassifier  # small rule tree\ndepots = np.array([[0.0, 0.0], [0.5, 0.0], [0.0, 0.5], [5.0, 4.5], [5.5, 5.0], [4.5, 5.0], [10.0, 10.0]])  # 7 depots\nnew_pt = np.array([[9.0, 9.0]])  # a far-away new depot\ndb = DBSCAN(eps=1.2, min_samples=3).fit(depots)  # find groups and noise\nmask = db.labels_ != -1  # keep the clustered depots\ntree = DecisionTreeClassifier(max_depth=2, random_state=42).fit(depots[mask], db.labels_[mask])  # learn the groups\npd.Series({'n_core': len(db.core_sample_indices_), 'n_noise': (~mask).sum(), 'pred_new': tree.predict(new_pt)[0]})  # the three numbers",
+    "why": "Six depots are core points and the one at (10, 10) is noise. The new depot at (9, 9) is far from everything, yet the tree puts it in cluster 1: with the noise left out it has no other answer."
+   },
+   {
+    "kind": "example",
+    "id": "dm-code-sup-05-exn1",
+    "topic": "sup-05",
+    "title": "Two rounds of label propagation by hand",
+    "code": "adj = {0: [1], 1: [0, 2], 2: [1, 3], 3: [2], 4: []}  # tickets in a chain 0-1-2-3, ticket 4 alone\nF = np.array([[1, 0], [0, 0], [0, 0], [0, 1], [0, 0]], dtype=float)  # ticket 0 is Legit, ticket 3 is Fraud\nfor _ in range(2):  # two rounds\n    F = np.array([F[nb].mean(axis=0) if nb else np.zeros(2) for nb in adj.values()])  # spread: average of the neighbours\n    F[0], F[3] = [1, 0], [0, 1]  # reset the two known labels\npd.DataFrame(F, columns=['Legit', 'Fraud'])  # score of each ticket",
+    "sees": "Ticket 1 ends at Legit 0.50, Fraud 0.25, so it leans Legit; ticket 2 is the mirror image. Ticket 4 stays at 0 and 0: with no link to a labelled ticket nothing reaches it."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-sup-05-n1",
+    "topic": "sup-05",
+    "title": "Recognize confirmation bias in self-training",
+    "level": "basic",
+    "question": "A spam filter uses self-training: it learns from 10 labelled emails, gives an unlabelled newsletter a spam probability of 0.94, adds it as spam and retrains. The newsletter was in fact legitimate. What is the main risk?",
+    "ordered": false,
+    "choice": [
+     {
+      "text": "Confirmation bias: the early mistake teaches the next rounds",
+      "right": true,
+      "why": "A confident mistake enters the training data as truth and pulls the model towards more of the same."
+     },
+     {
+      "text": "Reset failure: neighbours overwrite the labels people gave",
+      "right": false,
+      "why": "Reset is a step of label propagation on a graph, not of self-training."
+     },
+     {
+      "text": "Broken graph: the newsletter has no link to any labelled email",
+      "right": false,
+      "why": "Missing links are a problem of label propagation; self-training builds no graph."
+     },
+     {
+      "text": "No risk: a probability above 0.90 means the label is correct",
+      "right": false,
+      "why": "A probability is the confidence of the model, not proof that it is right."
+     }
+    ],
+    "hints": [
+     "Think about what happens when a model trains on its own mistaken prediction.",
+     "A high probability says the model is sure, not that it is right.",
+     "Confirmation bias: the early mistake teaches the next rounds"
+    ],
+    "solution": "",
+    "why": "A threshold such as `p >= 0.9` does not guarantee correct labels. Once a wrong one is added, later rounds learn from it."
+   },
+   {
+    "kind": "task",
+    "id": "dm-code-sup-05-n2",
+    "topic": "sup-05",
+    "title": "Label two rings from two known points",
+    "level": "core",
+    "question": "Semi-supervised learning can label many cases from a few when classes follow dense groups (the cluster assumption). `y_semi` keeps one known label per ring and `-1` for the other 98 points. Fit `LabelPropagation(kernel='knn', n_neighbors=5)` and return the accuracy on those 98 points, rounded to 3 decimals.",
+    "ordered": true,
+    "hints": [
+     "`lp.transduction_` holds the label given to every point.",
+     "Compare it with `y` only where `y_semi == -1`.",
+     "from sklearn.datasets import make_circles  # two rings\nfrom sklearn.semi_supervised import LabelPropagation  # labels spread over a graph\nX, y = make_circles(n_samples=100, factor=0.5, noise=0.03, random_state=42)  # 100 points\ny_semi = np.full_like(y, -1)  # -1 means unlabelled\ny_semi[np.where(y == 0)[0][0]] = 0  # one known point on the outer ring\ny_semi[np.where(y == 1)[0][0]] = 1  # one known point on the inner ring\nlp = LabelPropagation(kernel='knn', n_neighbors=5).fit(X, y_semi)  # spread along the neighbour graph\nmask = y_semi == -1  # the points that had no label\nround(float((lp.transduction_[mask] == y[mask]).mean()), 3)  # share labelled correctly"
+    ],
+    "solution": "from sklearn.datasets import make_circles  # two rings\nfrom sklearn.semi_supervised import LabelPropagation  # labels spread over a graph\nX, y = make_circles(n_samples=100, factor=0.5, noise=0.03, random_state=42)  # 100 points\ny_semi = np.full_like(y, -1)  # -1 means unlabelled\ny_semi[np.where(y == 0)[0][0]] = 0  # one known point on the outer ring\ny_semi[np.where(y == 1)[0][0]] = 1  # one known point on the inner ring\nlp = LabelPropagation(kernel='knn', n_neighbors=5).fit(X, y_semi)  # spread along the neighbour graph\nmask = y_semi == -1  # the points that had no label\nround(float((lp.transduction_[mask] == y[mask]).mean()), 3)  # share labelled correctly",
+    "why": "All 98 points get the right ring: labels travel from neighbour to neighbour and never cross the gap. This depends on the graph. With `n_neighbors=7` some links jump the gap and the accuracy drops to about 0.72.",
+    "start": "from sklearn.datasets import make_circles\nX, y = make_circles(n_samples=100, factor=0.5, noise=0.03, random_state=42)\ny_semi = np.full_like(y, -1)\ny_semi[np.where(y == 0)[0][0]] = 0\ny_semi[np.where(y == 1)[0][0]] = 1\n# write your code below"
+   }
+  ]
+ }
+]

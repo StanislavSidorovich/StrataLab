@@ -68,7 +68,7 @@ test('the deep link opens a topic, also followed while Lab is open; Quartile met
 
 test('every topic has questions (none says "questions coming"); an unknown topic shows the list with a note', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
-  await page.goto('/#course=dm&topic=clust-05')
+  await page.goto('/#course=dm&topic=clust-10')
   await expect(page.getByTestId('course-card')).toBeVisible()
   await expect(page.getByTestId('course-noquestions')).toHaveCount(0)
   await expect(page.getByTestId('course-question')).toHaveCount(1)

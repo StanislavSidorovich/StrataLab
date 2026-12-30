@@ -67,12 +67,12 @@ test('a topic with questions, Code tasks and a calculation: In class, At home, T
 test('a topic with no Code task and no calculation: In class and At home from its questions; a group with nothing is not drawn', async ({ page }) => {
   const done = watchErrors(page)
   await page.setViewportSize({ width: 1366, height: 768 })
-  await page.goto('/#course=dm&topic=rfm-04')
+  await page.goto('/#course=dm&topic=intro-01')
   await expect(page.getByTestId('course-question')).toBeVisible()
   await expect(page.getByTestId('task-groups')).toBeVisible()
   const all = [...(await tasksOf(page, 'group-class')), ...(await tasksOf(page, 'group-home'))]
   expect(all.length).toBeGreaterThan(3)
-  expect(all.every((id) => id.startsWith('dm-rfm-04-'))).toBe(true)
+  expect(all.every((id) => id.startsWith('dm-intro-01-'))).toBe(true)
   await expect(page.getByTestId('dm-code')).toHaveCount(0)
   await expect(page.getByTestId('group-project')).toHaveCount(0) // the project does not use this topic
   // a topic with only Exam+ and Write tasks has no In class row of tasks; here the rows that exist are all non-empty
