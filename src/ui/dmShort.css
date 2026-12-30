@@ -115,6 +115,34 @@
 .th-idea > .th-fig[data-figure$='-mini'] { flex-basis: 360px; max-width: 360px; }
 .th-mixintro .th-fig { max-width: 284px; margin: 0; }
 .th-mixintro .th-split > figure { flex: 0 1 360px; max-width: 360px; }
+/* a picture with its question as a title and one "Notice" line (chapters 3 to 9, scripts/dm-short-build.py) */
+.th-pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 10px; align-items: start; margin-top: 10px; min-width: 0; }
+.th-wide { grid-template-columns: minmax(0, 1fr); }
+@media screen and (min-width: 1700px) {
+  .th-wide.th-reshape { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+.th-split > .th-pics { flex: 1 1 100%; }
+.th-split > .th-shown { flex: 0 1 420px; }
+@media (max-width: 640px) {
+  .th-split > .th-shown { flex-basis: 100%; }
+}
+.th-shown { min-width: 0; border: 1.5px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+.th-text .th-shown h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+.th-text .th-shown p { margin: 4px 0 0; font-size: 15px; max-width: 80ch; }
+.th-pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; align-items: flex-start; }
+.th-pair > .th-fig { flex: 1 1 270px; max-width: 340px; margin: 0; }
+.th-pics > .th-fig { margin: 0; }
+.th-shown > .th-fig { max-width: 380px; margin: 0; }
+.th-tables { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.th-tables .th-data { margin: 0; }
+.th-to { font-size: 24px; }
+.th-grid01 td, .th-grid01 tbody th { text-align: center; }
+.th-grid01 td.on { font-weight: 700; background: var(--accent-soft); outline: 2px solid var(--text); outline-offset: -3px; }
+.th-grid01 td.off { color: var(--muted); }
+.th-matrix caption { caption-side: top; text-align: left; font-size: 14px; color: var(--muted); padding-bottom: 4px; }
+.th-data.th-matrix td { text-align: right; }
+.th-data.th-matrix td.mark { font-weight: 700; background: var(--accent-soft); outline: 3px solid var(--text); outline-offset: -3px; }
+.th-read { flex: 1 1 18rem; min-width: 0; }
 /* the four measurement scales, each a step further than the one above */
 .th-text ol.th-noir { list-style: none; margin: 0 0 8px; padding: 0; max-width: 1000px; }
 .th-noir li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-bottom: 8px; padding: 4px 12px; border: 1.5px solid var(--line); border-radius: 8px; }
@@ -186,4 +214,8 @@
   .th-print ol.th-phases, .th-print .th-charts { grid-template-columns: 1fr 1fr; }
   .th-print .th-noir li > .th-fig { flex-basis: 220px; }
   .th-print .th-remind { max-width: 440px; }
+  .th-print .th-shown { break-inside: avoid; }
+  .th-print .th-pics { grid-template-columns: minmax(0, 1fr); }
+  .th-print .th-pair { flex-wrap: nowrap; justify-content: flex-start; }
+  .th-print .th-pair > .th-fig { flex: 1 1 0; min-width: 0; max-width: 300px; }
 }

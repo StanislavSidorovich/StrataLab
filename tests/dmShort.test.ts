@@ -59,10 +59,10 @@ describe('read marks', () => {
 })
 
 describe('the data', () => {
-  it('has nine chapters in the order of the course, 64 minutes', () => {
+  it('has nine chapters in the order of the course, 69 minutes', () => {
     expect(chapters.map((c) => c.id)).toEqual(['intro', 'vis', 'prep', 'reduct', 'assoc', 'rfm', 'clust', 'som', 'superv'])
     expect(chapters.map((c) => c.id)).toEqual([...new Set(bank.topics.map((t) => t.part))])
-    expect(chapters.reduce((n, c) => n + c.minutes, 0)).toBe(64)
+    expect(chapters.reduce((n, c) => n + c.minutes, 0)).toBe(69)
   })
   it('has tab ids of its own in each chapter', () => {
     for (const c of chapters) expect(new Set(tabsOf(c).map((t) => t.id)).size).toBe(tabsOf(c).length)
@@ -76,6 +76,18 @@ describe('the data', () => {
   it('uses every figure file and names no missing one', () => {
     const used = chapters.flatMap((c) => marks(textOf(c)))
     expect([...used].sort()).toEqual(readdirSync(DIR).map((f) => f.replace(/\.svg$/, '')).sort())
+  })
+  it('gives each picture of chapters 3 to 9 a question, a Notice line and a text alternative', () => {
+    for (const c of chapters.slice(2)) {
+      const html = textOf(c)
+      const shown = html.split('<div class="th-shown">').slice(1)
+      expect(shown.length, `${c.id} has no picture with a question`).toBeGreaterThan(0)
+      for (const s of shown) {
+        expect(s, c.id).toMatch(/^<h3 class="th-h3">[^<]*\?[^<]*<\/h3>/)
+        expect(s, c.id).toContain('<p class="th-notice"><b>Notice:</b> ')
+      }
+      for (const name of marks(html)) expect(figure(name), name).toMatch(/aria-label="[^"]{10,}"/)
+    }
   })
   it('marks every centre with a star and a label in words', () => {
     for (const k of [1, 2, 3, 4]) {
