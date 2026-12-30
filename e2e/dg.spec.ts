@@ -44,7 +44,7 @@ test.beforeEach(({ page }) => page.addInitScript(() => {
   }
 }))
 
-test('from the Courses menu to the theory, and a chapter to its test', async ({ page }) => {
+test('from the Courses menu to the theory, and a chapter to its paper of the mock exam', async ({ page }) => {
   const clean = watchErrors(page)
   await page.goto('/')
   await page.getByRole('button', { name: 'Courses', exact: true }).click()
@@ -55,7 +55,8 @@ test('from the Courses menu to the theory, and a chapter to its test', async ({ 
   await expect(page.getByTestId('dg-rail-mock')).toContainText('18, 20 or 36 questions')
   await shot(page, 'theory-1536')
   await page.goto('/#course=dg&theory=ch2&tab=more')
-  await page.getByTestId('theory-link').click()
+  await expect(page.getByTestId('theory-link')).toHaveCount(0)
+  await page.goto('/#mock=dg&preset=quick&topics=ch2&seed=1')
   await expect(page).toHaveURL(/#mock=dg&.*preset=quick&topics=ch2&seed=1/)
   await expect(chips(page).first()).toBeVisible()
   clean()

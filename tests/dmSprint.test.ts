@@ -1,15 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { courseFromHash, courseHash } from '../src/core/courseLink'
-import { clock, factsFor, freshSprint, markFact, parseSprint, readSprint, repeatThese, SPRINT_KEY, sprintQueue, sprintSummary, writeSprint, type SprintState } from '../src/core/dmSprint'
+import { clock, factsFor, freshSprint, markFact, parseSprint, readSprint, repeatThese, sprintKey, sprintQueue, sprintSummary, writeSprint, type SprintState } from '../src/core/sprint'
 import { CARD_TOPIC } from '../src/data/dmCards'
 
 const raw = JSON.parse(readFileSync('src/data/dmSprint.json', 'utf8')) as { facts: Record<string, unknown>[] }
 const fact = (id: string, tier = 1, more: object = {}) => ({ id, tier, topic: 'intro-07', title: id, fact: 'f', check: 'q', answer: 'a', ...more })
+const KEY = sprintKey('dm')
 const set = (...ids: string[]) => ids.map((id) => ({ id }))
 const storage = (init?: string) => {
   let v: string | null = init ?? null
-  return { getItem: (k: string) => (k === SPRINT_KEY ? v : null), setItem: (_: string, x: string) => void (v = x) }
+  return { getItem: (k: string) => (k === KEY ? v : null), setItem: (_: string, x: string) => void (v = x) }
 }
 
 describe('the facts file', () => {
@@ -97,18 +98,19 @@ describe('the queue', () => {
 })
 
 describe('what is remembered', () => {
+  it('keeps the Data Mining marks where they were', () => expect(KEY).toBe('stratalab.dm-sprint.v1'))
   it('goes through storage', () => {
     const st = storage()
     const s: SprintState = { minutes: 45, known: ['a'], repeated: ['b'], seconds: 75 }
-    expect(writeSprint(st, s)).toBe(true)
-    expect(readSprint(st)).toEqual(s)
+    expect(writeSprint(st, KEY, s)).toBe(true)
+    expect(readSprint(st, KEY)).toEqual(s)
   })
   it('starts fresh on nothing, junk or a blocked storage', () => {
     const blocked = { getItem: () => { throw new Error('no') }, setItem: () => { throw new Error('no') } }
-    for (const s of [null, blocked, storage(), storage('{'), storage('null'), storage('[1]')]) expect(readSprint(s)).toEqual(freshSprint())
-    expect(readSprint(storage('{"minutes":20,"known":[1,"a","a"],"seconds":-4}'))).toEqual({ ...freshSprint(), known: ['a'] })
-    expect(writeSprint(blocked, freshSprint())).toBe(false)
-    expect(writeSprint(null, freshSprint())).toBe(false)
+    for (const s of [null, blocked, storage(), storage('{'), storage('null'), storage('[1]')]) expect(readSprint(s, KEY)).toEqual(freshSprint())
+    expect(readSprint(storage('{"minutes":20,"known":[1,"a","a"],"seconds":-4}'), KEY)).toEqual({ ...freshSprint(), known: ['a'] })
+    expect(writeSprint(blocked, KEY, freshSprint())).toBe(false)
+    expect(writeSprint(null, KEY, freshSprint())).toBe(false)
   })
   it('shows the time', () => {
     expect([0, 65, 600, 3605].map(clock)).toEqual(['0:00', '1:05', '10:00', '1:00:05'])

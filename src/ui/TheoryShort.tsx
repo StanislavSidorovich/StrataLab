@@ -38,7 +38,12 @@ export interface TheoryBook {
   chapterEnd?: (c: ShortChapter) => ReactNode
   /** rows of the list on the left, under the chapters */
   railExtra?: ReactNode
+  /** a page of its own inside the frame, for a `single` chapter (DG "Exam sprint"); null: the chapter's text */
+  panel?: (c: ShortChapter) => ReactNode
 }
+
+/** How long a chapter takes, as shown. */
+const timeOf = (c: ShortChapter) => c.time ?? `${c.minutes} min`
 
 const Book = createContext<TheoryBook>(null!)
 
@@ -96,7 +101,7 @@ function Try({ c }: { c: ShortChapter }) {
         <Task question={c.question} answer={c.answer} id="th-answer" pick={c.pick} />
         {c.extraTasks?.map((t, i) => (
           <div key={i} className="th-try-next">
-            <Task question={t.question} answer={t.answer} id={`th-answer-${i + 2}`} />
+            <Task question={t.question} answer={t.answer} id={`th-answer-${i + 2}`} pick={t.pick} />
           </div>
         ))}
       </div>
@@ -133,12 +138,16 @@ function More({ c, last }: { c: ShortChapter; last: boolean }) {
         {c.extra && <Html html={c.extra} className="th-extra" />}
         {c.also.length > 0 && <h2 className="th-h">Also in this chapter, one line each</h2>}
         {c.also.length > 0 && <Also c={c} />}
-        <h2 className="th-h">Read more</h2>
-        <ul className="th-links">
-          {c.links.map((l) => (
-            <li key={l.topic}><a href={book.linkHref(l.topic)} data-testid="theory-link">{l.name}</a></li>
-          ))}
-        </ul>
+        {c.links.length > 0 && (
+          <>
+            <h2 className="th-h">Read more</h2>
+            <ul className="th-links">
+              {c.links.map((l) => (
+                <li key={l.topic}><a href={book.linkHref(l.topic)} data-testid="theory-link">{l.name}</a></li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
       {last && (
         <div className="mk-row th-done" data-testid="theory-end">
@@ -164,9 +173,9 @@ function Printed({ c }: { c: ShortChapter }) {
   // the portal keeps the context
   const { course } = useContext(Book)
   return createPortal(
-    <div className="th-print th-text" data-testid="theory-print">
+    <div className={c.single ? 'th-print th-text th-print-table' : 'th-print th-text'} data-testid="theory-print">
       <h1>{c.single ? c.title : `${c.title} in short`}</h1>
-      <p>{course} · {c.minutes} minutes</p>
+      <p>{course}{c.time ? '' : ` · ${c.minutes} minutes`}</p>
       <h2>{tabsOf(c)[0].label}</h2>
       <Html html={c.ideas} />
       {c.topics.map((t) => <section key={t.id}><h2>{t.title}</h2><Html html={t.html} /></section>)}
@@ -215,7 +224,7 @@ export function ShortRail({ book, current, onTheoryPage }: { book: Pick<TheoryBo
             <a className="dc-rail-row th-rail-row" href={hashOf(i)} aria-current={i === current ? 'true' : undefined} data-testid="theory-chapter" data-chapter={x.id}>
               <span className="dc-rail-n">{x.num ?? i + 1}</span>
               <span className="dc-rail-t">{x.title}</span>
-              <span className="dc-rail-c">{isRead(seen, x) ? <Check size={14} aria-label="read" /> : `${x.minutes} min`}</span>
+              <span className="dc-rail-c">{isRead(seen, x) ? <Check size={14} aria-label="read" /> : timeOf(x)}</span>
             </a>
           </li>
         ))}
@@ -240,6 +249,7 @@ export function TheoryShort({ book }: { book: TheoryBook }) {
   const list = useRef<HTMLDivElement>(null)
   // the arrows move the focus along with the selection when it was on a tab
   const refocus = useRef(false)
+  const own = book.panel?.(c)
   const back = stepFrom(CHAPTERS, place, -1)
   const next = stepFrom(CHAPTERS, place, 1)
 
@@ -283,7 +293,7 @@ export function TheoryShort({ book }: { book: TheoryBook }) {
         <div className="dc-select">
           <select className="field w-full" aria-label="Chapter" value={c.id} onChange={(e) => goTo(CHAPTERS.findIndex((x) => x.id === e.target.value), 0)} data-testid="theory-select">
             {CHAPTERS.map((x, i) => (
-              <option key={x.id} value={x.id}>{x.num ?? i + 1}. {x.title} · {x.minutes} min{isRead(seen, x) ? ' ✓' : ''}</option>
+              <option key={x.id} value={x.id}>{x.num ?? i + 1}. {x.title} · {timeOf(x)}{isRead(seen, x) ? ' ✓' : ''}</option>
             ))}
           </select>
         </div>
@@ -295,10 +305,10 @@ export function TheoryShort({ book }: { book: TheoryBook }) {
           )}
           <div className="th-head">
             <h1 className="mk-h1">{c.single ? c.title : `${c.title} in short`}</h1>
-            <span className="mk-muted">{c.single ? '' : c.num ? `Chapter ${c.num} · ` : `Chapter ${place.chapter + 1} of ${CHAPTERS.length} · `}{c.minutes} {c.minutes === 1 ? 'minute' : 'minutes'}</span>
-            <button type="button" className="mk-btn th-printbtn" onClick={() => window.print()} data-testid="theory-do-print"><Printer size={14} aria-hidden="true" /> Print chapter</button>
+            <span className="mk-muted">{c.single ? '' : c.num ? `Chapter ${c.num} · ` : `Chapter ${place.chapter + 1} of ${CHAPTERS.length} · `}{c.time ?? `${c.minutes} ${c.minutes === 1 ? 'minute' : 'minutes'}`}</span>
+            <button type="button" className="mk-btn th-printbtn" onClick={() => window.print()} data-testid="theory-do-print"><Printer size={14} aria-hidden="true" /> {c.single ? 'Print table' : 'Print chapter'}</button>
           </div>
-          {book.intro && <p className="th-intro" data-testid="theory-intro">{book.intro}</p>}
+          {book.intro && !c.single && <p className="th-intro" data-testid="theory-intro">{book.intro}</p>}
           <div className="th-bar">
             <div className="th-tabs" role="tablist" aria-label={`Parts of ${c.title}`} ref={list}>
               {tabs.map((t, i) => (
@@ -315,8 +325,8 @@ export function TheoryShort({ book }: { book: TheoryBook }) {
             </div>
           </div>
           {/* the key closes an open answer on every move */}
-          <div className="mk-card th-panel th-text" role="tabpanel" id="th-panel" aria-labelledby={`th-tab-${tab.id}`} tabIndex={0} key={`${c.id}:${tab.id}`}>
-            <Panel c={c} tab={tab.id} last={place.chapter === CHAPTERS.length - 1} />
+          <div className={own ? 'th-own' : 'mk-card th-panel th-text'} role="tabpanel" id="th-panel" aria-labelledby={`th-tab-${tab.id}`} tabIndex={0} key={`${c.id}:${tab.id}`}>
+            {own ?? <Panel c={c} tab={tab.id} last={place.chapter === CHAPTERS.length - 1} />}
           </div>
         </div>
       </div>

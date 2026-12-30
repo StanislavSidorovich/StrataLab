@@ -194,6 +194,10 @@
 }
 
 /* paper: the whole chapter in light colours, whatever the theme */
+.th-signals summary { cursor: pointer; font-weight: 600; }
+.th-signals[open] summary { margin-bottom: 8px; }
+.th-own > .th-panel { margin-bottom: 12px; }
+
 .th-print { display: none; }
 @media print {
   html:has(.th-print), body:has(.th-print) { height: auto !important; overflow: visible !important; background: #fff !important; }
@@ -218,4 +222,12 @@
   .th-print .th-pics { grid-template-columns: minmax(0, 1fr); }
   .th-print .th-pair { flex-wrap: nowrap; justify-content: flex-start; }
   .th-print .th-pair > .th-fig { flex: 1 1 0; min-width: 0; max-width: 300px; }
+  /* a table page (DG "Exam sprint") is one sheet */
+  .th-print-table { font-size: 9pt; line-height: 1.22; }
+  .th-print-table .th-scores { font-size: 9pt; }
+  .th-print-table .th-scores th, .th-print-table .th-scores td { padding: 1px 5px; }
+  .th-print-table .th-scores tbody th { width: 34%; }
+  .th-print-table .th-remind h3, .th-print-table .th-remind p, .th-print-table .th-remind ul { margin-top: 0; margin-bottom: 2px; }
+  .th-print-table h2 { display: none; }
+  .th-print-table .th-remind { max-width: none; }
 }

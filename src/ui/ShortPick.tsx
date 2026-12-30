@@ -15,7 +15,7 @@ export function ShortPickTask({ pick, children }: { pick: ShortPick; children: R
     setChecked(false)
   }
   return (
-    <div className="sp" data-testid="theory-pick">
+    <div className={pick.stacked ? 'sp sp-stacked' : 'sp'} data-testid="theory-pick">
       <div dangerouslySetInnerHTML={{ __html: pick.lead }} />
       <ol className="sp-parts">
         {pick.parts.map((p, i) => {
@@ -60,7 +60,7 @@ export function ShortPickTask({ pick, children }: { pick: ShortPick; children: R
             Try again
           </button>
         )}
-        {children}
+        {(checked || !pick.answerAfterCheck) && children}
       </div>
       {missing.length > 0 && <p className="sp-missing" data-testid="pick-missing">To check, choose: {missing.join(', ')}.</p>}
     </div>

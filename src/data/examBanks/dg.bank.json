@@ -131,6 +131,12 @@
       "lesson": 5
     },
     {
+      "id": "dg-evidence-s6",
+      "title": "Evidence",
+      "part": "ch6",
+      "lesson": 6
+    },
+    {
       "id": "dg-glossary",
       "title": "Business glossary",
       "part": "ch6",
@@ -145,6 +151,12 @@
     {
       "id": "dg-metadata",
       "title": "Metadata and lineage",
+      "part": "ch6",
+      "lesson": 6
+    },
+    {
+      "id": "dg-target-level-s6",
+      "title": "Target level",
       "part": "ch6",
       "lesson": 6
     },
@@ -3813,6 +3825,646 @@
       "sourceRef": "Session 6"
     },
     {
+      "id": "dg-b-1-51",
+      "topic": "dg-value-chain",
+      "lesson": 1,
+      "kind": "multi",
+      "level": "basic",
+      "stem": "Oakridge Housing Trust added tenant-portal software, Business Intelligence (BI) charts, and an Artificial Intelligence (AI) rent-arrears assistant. Managers still ignore alerts and repeat old habits. Which statements accurately explain how accelerators fit the data-to-value chain?",
+      "options": [
+        {
+          "text": "Applications speed up turning raw data into information, while BI speeds up moving to knowledge.",
+          "right": true,
+          "why": "Shared context turns data into information, and applications and Business Intelligence (BI) accelerate those steps."
+        },
+        {
+          "text": "Adding a faster BI dashboard guarantees tenants receive fairer housing support.",
+          "why": "Accelerators speed up steps in the chain, yet value appears only when a human decision becomes action."
+        },
+        {
+          "text": "Once AI assists decisions, organisations no longer need new data after actions.",
+          "why": "Every action produces fresh data that feeds back into the next cycle of the chain."
+        },
+        {
+          "text": "AI accelerates moving from knowledge to decision, yet human action creates value.",
+          "right": true,
+          "why": "AI speeds up decision support, while realised value requires acting on the decision and creating new data."
+        },
+        {
+          "text": "High volumes of tenant records remove the need for shared context around figures.",
+          "why": "Without shared context, even huge datasets remain raw records rather than usable information."
+        }
+      ],
+      "why": "Tests how applications, BI and AI accelerate links in the data-to-value chain while action creates value.",
+      "source": "own",
+      "sourceRef": "Session 1"
+    },
+    {
+      "id": "dg-b-1-52",
+      "topic": "dg-complicated-complex",
+      "lesson": 1,
+      "kind": "multi",
+      "level": "core",
+      "stem": "Meadowlark Grain Co-op sells wheat in a connected market where buyers compare sustainability labels online in real time. Which statements accurately describe this demand-economy shift and distinguish complicated tasks from complex governance challenges?",
+      "options": [
+        {
+          "text": "Upgrading silo weight-scale software follows uncertain rules with no clear finish line.",
+          "why": "Software upgrades with known steps and a completion point are complicated tasks, not complex challenges."
+        },
+        {
+          "text": "In a demand economy, power shifts to buyers who compare and signal in real time.",
+          "right": true,
+          "why": "Connected clients create an uncertain environment that organisations must read and adapt to continuously."
+        },
+        {
+          "text": "Rebuilding buyer confidence in sustainability figures demands ongoing governance work.",
+          "right": true,
+          "why": "Trust depends on relationships, shared meaning and behaviour with no fixed finish line."
+        },
+        {
+          "text": "Replacing broken moisture sensors at one depot solves disputes over carbon definitions.",
+          "why": "Hardware fixes address a complicated technical fault, not competing definitions of sustainability metrics."
+        },
+        {
+          "text": "Agreeing across forty farms what counts as 'low-carbon grain' is a complex challenge.",
+          "right": true,
+          "why": "Multiple actors with different incentives must be governed through agreement rather than technical spending."
+        }
+      ],
+      "why": "Connects the demand economy shift to distinguishing complicated tasks from complex governance challenges.",
+      "source": "own",
+      "sourceRef": "Session 1"
+    },
+    {
+      "id": "dg-b-1-53",
+      "topic": "dg-gov-mgmt-ops",
+      "lesson": 1,
+      "kind": "multi",
+      "level": "exam",
+      "stem": "Portside Parking Authority uses an automated camera platform that issues fines directly when cars overstay. After driver protests, leadership debates responsibility and asks external specialists for help. Which statements are defensible?",
+      "options": [
+        {
+          "text": "When platforms automate decisions, governance asks who answers for the data and rule.",
+          "right": true,
+          "why": "As platforms gain autonomy, accountability for automated decisions and underlying data remains a governance issue."
+        },
+        {
+          "text": "An auditor should design next year's camera software roadmap and sell replacement tools.",
+          "why": "Auditors examine past evidence for assurance and do not prescribe future designs or sell software."
+        },
+        {
+          "text": "Daily camera lens cleaning belongs to board-level governance evaluation and direction.",
+          "why": "Routine maintenance is day-to-day operations (execute), not strategic governance oversight."
+        },
+        {
+          "text": "Board directors should rewrite parking camera code directly whenever drivers complain.",
+          "why": "Editing code is technical execution; directors evaluate, direct and monitor policy and accountability."
+        },
+        {
+          "text": "An advisor helps leaders weigh fine-policy trade-offs today under public uncertainty.",
+          "right": true,
+          "why": "Advisors work in the present to support governance choices before committing to a solution."
+        }
+      ],
+      "why": "Combines platform autonomy, responsibility layers and external role boundaries in a contested public case.",
+      "source": "own",
+      "sourceRef": "Session 1"
+    },
+    {
+      "id": "dg-b-2-51",
+      "topic": "dg-value-creation",
+      "lesson": 2,
+      "kind": "multi",
+      "level": "basic",
+      "stem": "Redleaf Blood Service reviews a proposal for an instant donor-stock feed. The Chief Financial Officer (CFO) argues only about annual savings, while hospitals want speed, regulators want strict safety records, and the Data Protection Officer (DPO) guards privacy. Which statements accurately apply value creation?",
+      "options": [
+        {
+          "text": "Stakeholders are the judges of value, and governance balances competing pull rather than pleasing everyone.",
+          "right": true,
+          "why": "Governance does not make every group happy; it balances conflicting stakeholder needs across benefits, risk and resources."
+        },
+        {
+          "text": "Citing projected savings alone proves value without checking safety risk or what else funds cannot cover.",
+          "why": "Looking at one corner ignores risk exposure and opportunity cost, so it fails the value balance test."
+        },
+        {
+          "text": "Today's hospital speed gains must not create tomorrow's privacy or safety harm.",
+          "right": true,
+          "why": "Risk optimisation ensures immediate benefits do not destroy future trust, compliance or patient safety."
+        },
+        {
+          "text": "Spending the annual budget on this feed involves opportunity cost by blocking other priority work.",
+          "right": true,
+          "why": "Resources are always limited, so funding one proposal stops the organisation from funding alternatives."
+        },
+        {
+          "text": "Technical uptime of the donor feed alone proves stakeholder value even when hospitals distrust the data.",
+          "why": "Reliable servers are technical outputs, not stakeholder value if trust and clinical benefit fail."
+        }
+      ],
+      "why": "Tests applying the benefits-risk-resources balance across stakeholders who pull in different directions.",
+      "source": "own",
+      "sourceRef": "Session 2"
+    },
+    {
+      "id": "dg-b-2-52",
+      "topic": "dg-blockers",
+      "lesson": 2,
+      "kind": "multi",
+      "level": "core",
+      "stem": "At Frostline Cold Storage, depot managers buy private temperature-logging apps, compile personal Excel summaries for directors, and refuse to share raw logs. Information Technology (IT) says temperature meaning belongs to depots. Which statements accurately diagnose this pattern?",
+      "options": [
+        {
+          "text": "Buying bigger cloud servers automatically removes depot resistance to shared standards.",
+          "why": "Resistance is rooted in control and accountability over information, not physical server space."
+        },
+        {
+          "text": "Middle-layer managers often resist shared data because they lose power as brokers.",
+          "right": true,
+          "why": "Moving from departmental numbers to shared corporate data removes middle layers' brokerage control."
+        },
+        {
+          "text": "Independent depot apps demonstrate mature federated governance working smoothly.",
+          "why": "Unapproved local apps with private data reflect silos and shadow IT rather than federated rules."
+        },
+        {
+          "text": "Lack of executive budget approval is the main reason depots purchased private apps.",
+          "why": "Depots already spent money on separate tools; the blockers shown are silos and unclear ownership."
+        },
+        {
+          "text": "Unclear ownership acts as the holding wall keeping silos and blame in place.",
+          "right": true,
+          "why": "Without a named owner, nobody can cross silos, demonstrate value or answer for temperature errors."
+        }
+      ],
+      "why": "Applies the four blockers and middle-layer information-broker resistance to shadow IT across depots.",
+      "source": "own",
+      "sourceRef": "Session 2"
+    },
+    {
+      "id": "dg-b-2-53",
+      "topic": "dg-before-ai",
+      "lesson": 2,
+      "kind": "multi",
+      "level": "exam",
+      "stem": "Suncrest Energy Co-op plans to hire an external firm to run an Artificial Intelligence (AI) outage-prediction model. Smart-meter records lack owners, and regions code 'planned maintenance' differently. Which statements are defensible?",
+      "options": [
+        {
+          "text": "The vendor may run model operations, while accountability for value stays inside.",
+          "right": true,
+          "why": "Execution work can be outsourced under contract, yet governance accountability cannot leave the co-op."
+        },
+        {
+          "text": "Defining the code, naming an owner and measuring quality should precede wide rollout.",
+          "right": true,
+          "why": "Three targeted governance steps prepare trustworthy data before piloting and scaling AI."
+        },
+        {
+          "text": "External suppliers take over regulatory accountability if the outage model fails.",
+          "why": "Regulators call the organisation's leadership to account, not the contracted service provider."
+        },
+        {
+          "text": "Launching now scales regional coding differences into flawed weekly outage alerts.",
+          "right": true,
+          "why": "AI learns faithfully from its inputs, multiplying conflicting definitions and unowned defects at scale."
+        },
+        {
+          "text": "Running extra training cycles teaches the AI model which regional code is official.",
+          "why": "Statistical training cannot settle an organisational disagreement over official business meaning."
+        }
+      ],
+      "why": "Integrates governance-before-AI sequencing with the boundary between outsourced operations and accountability.",
+      "source": "own",
+      "sourceRef": "Session 2"
+    },
+    {
+      "id": "dg-b-3-51",
+      "topic": "dg-nested-governance",
+      "lesson": 3,
+      "kind": "multi",
+      "level": "basic",
+      "stem": "Beacon Weather Services uses four zoom-in assessment tools: Digital Transformation (DX), Information DX, Data Excellence, and Data Governance. Staff want to combine scores fairly before meeting the board. Which rules reflect honest self-assessment?",
+      "options": [
+        {
+          "text": "Average scores across different assessment tools to produce one overall ranking.",
+          "why": "Dimensions may be compared inside one tool, not by averaging scores across different tools."
+        },
+        {
+          "text": "Assign a midpoint score of three whenever staff lack written evidence for an item.",
+          "why": "Items lacking evidence should remain unrated so unknown gaps stay visible as findings."
+        },
+        {
+          "text": "Leave items unrated when evidence is missing, because unknown status is a finding.",
+          "right": true,
+          "why": "Honest assessment distinguishes perception from proof and flags absent evidence explicitly."
+        },
+        {
+          "text": "Ask different teams from different years to fill out parts of the same profile.",
+          "why": "Reliable results require one organisation, one time period and one answering team."
+        },
+        {
+          "text": "Back every rating with written evidence, treating self-assessment as perception.",
+          "right": true,
+          "why": "Self-ratings show opinion rather than proof until linked to verifiable evidence in comments."
+        }
+      ],
+      "why": "Tests the five rules for honest self-assessment across the four zoom-in governance tools.",
+      "source": "own",
+      "sourceRef": "Session 3"
+    },
+    {
+      "id": "dg-b-3-52",
+      "topic": "dg-decision-rights",
+      "lesson": 3,
+      "kind": "multi",
+      "level": "core",
+      "stem": "Thornhill Press sets up decision rights for approving 'net book sales' across editorial, finance, sales and Information Technology (IT). Which statements accurately link decision rights, business scope and the four governance-system resources?",
+      "options": [
+        {
+          "text": "Responsible roles do the drafting work, while one Accountable business owner signs off and answers.",
+          "right": true,
+          "why": "RACI separates execution (Responsible, which can be several roles) from single sign-off accountability."
+        },
+        {
+          "text": "People, processes, organisation and technology interact as one system rather than working separately.",
+          "right": true,
+          "why": "Governance emerges from how commitment, culture, architecture and enablement connect all four resources."
+        },
+        {
+          "text": "Coding the net-sales formula inside the database transfers ownership of its meaning to IT.",
+          "why": "The definition is an enterprise decision; IT builds and runs it in systems without setting business meaning."
+        },
+        {
+          "text": "Writing formal policies alone guarantees staff follow net-sales rules without culture or training.",
+          "why": "Policies are only one resource; behaviour depends on people, processes, organisation and technology together."
+        },
+        {
+          "text": "Business ownership sets net-sales meaning while IT is consulted on impact and implements the rule.",
+          "right": true,
+          "why": "Decision rights follow business accountability for meaning while IT provides technical advice and execution."
+        }
+      ],
+      "why": "Links RACI decision-right rules to the four interacting resources of a governance system.",
+      "source": "own",
+      "sourceRef": "Session 3"
+    },
+    {
+      "id": "dg-b-3-53",
+      "topic": "dg-principles",
+      "lesson": 3,
+      "kind": "multi",
+      "level": "core",
+      "stem": "Prism Optical Group wants real data governance principles so store managers stop sending conflicting prescription-return totals. Which candidate statements fail the test of being an effective, verifiable principle?",
+      "options": [
+        {
+          "text": "Any change to return-rate formulas requires impact review and owner sign-off before dashboards update.",
+          "why": "This is an effective, verifiable principle that changes behaviour and lets auditors check compliance."
+        },
+        {
+          "text": "Store teams should always strive to treat prescription data with care and excellence every day.",
+          "right": true,
+          "why": "This is a vague wish with no named owner and nothing an auditor can test for a breach."
+        },
+        {
+          "text": "Duplicate patient records are merged only by an authorised steward using documented rules and a log.",
+          "why": "This is a testable operational governance rule assigning clear authority and verifiable evidence."
+        },
+        {
+          "text": "The store IT administrator approves all changes to how prescription-return rates are calculated.",
+          "right": true,
+          "why": "This assigns business meaning to the wrong owner (IT) instead of the business data owner."
+        },
+        {
+          "text": "Deploy a commercial data-catalogue platform across all optical branches before year-end.",
+          "right": true,
+          "why": "This is a temporary technology project goal rather than an enduring governance principle."
+        }
+      ],
+      "why": "Tests spotting weak slogans and project goals among candidate governance principles.",
+      "source": "own",
+      "sourceRef": "Session 3"
+    },
+    {
+      "id": "dg-b-4-51",
+      "topic": "dg-cobit-objectives",
+      "lesson": 4,
+      "kind": "multi",
+      "level": "basic",
+      "stem": "Westwind Telecom faces late billing fixes, conflicting customer counts, and a privacy complaint. Managers examine the same facts through three lenses before picking Control Objectives for Information and Related Technologies (COBIT) 2019 priorities. Which statements are accurate?",
+      "options": [
+        {
+          "text": "A consultant, risk specialist and auditor rank identical facts differently by lens.",
+          "right": true,
+          "why": "Each profession prioritises value transformation, exposure or verifiable proof, so declaring the lens comes first."
+        },
+        {
+          "text": "Managed Data (APO14) sits in the board governance domain above Align, Plan and Organise.",
+          "why": "APO14 sits inside Align, Plan and Organise (APO), which is a management domain, not EDM."
+        },
+        {
+          "text": "The label 'Managed Data' names an outcome to achieve, not just a single IT action.",
+          "right": true,
+          "why": "COBIT 2019 uses 'Managed' to describe a state where enterprise data is under sound management."
+        },
+        {
+          "text": "Deliver, Service and Support (DSS) replaces the board when setting enterprise appetite.",
+          "why": "Setting direction and risk appetite belongs to Evaluate, Direct and Monitor (EDM), not DSS."
+        },
+        {
+          "text": "Every telecom firm adopts identical levels across all forty objectives without tailoring.",
+          "why": "Enterprise size, sector, risk and regulation tailor which objectives deserve priority."
+        }
+      ],
+      "why": "Checks COBIT 2019 lens framing, domain placement, outcome naming and tailoring.",
+      "source": "own",
+      "sourceRef": "Session 4"
+    },
+    {
+      "id": "dg-b-4-52",
+      "topic": "dg-components",
+      "lesson": 4,
+      "kind": "multi",
+      "level": "core",
+      "stem": "Ironquay Port Terminal faces delayed customs releases due to wrong container weights, has no approved container-coding standard, lacks validation training for dispatch clerks, and sees dock supervisors dismiss weight errors as harmless paperwork. Which statements separate business symptoms from governance-system component causes?",
+      "options": [
+        {
+          "text": "Delayed customs releases from wrong container weights are a people-and-skills component cause.",
+          "why": "Customs delays hurt an enterprise goal, making them a business problem or symptom, not a component."
+        },
+        {
+          "text": "Lacking validation training for dispatch clerks exposes a people, skills and competencies gap.",
+          "right": true,
+          "why": "Missing staff capability to perform quality checks sits directly inside people, skills and competencies."
+        },
+        {
+          "text": "Missing an approved container-coding standard counts as an external customs penalty rather than a cause.",
+          "why": "Absence of written standards is an internal principles, policies and frameworks component gap."
+        },
+        {
+          "text": "Supervisors dismissing weight errors as harmless paperwork reflects a culture and behaviour gap.",
+          "right": true,
+          "why": "Shared responsibility and valuing data quality sit inside culture, ethics and behaviour."
+        },
+        {
+          "text": "Lack of an approved container-coding standard sits inside principles, policies and frameworks.",
+          "right": true,
+          "why": "Missing written standards and commitments represent a policy component root cause."
+        }
+      ],
+      "why": "Applies business symptom versus governance-system component diagnosis to port terminal evidence.",
+      "source": "own",
+      "sourceRef": "Session 4"
+    },
+    {
+      "id": "dg-b-4-53",
+      "topic": "dg-apo14",
+      "lesson": 4,
+      "kind": "multi",
+      "level": "exam",
+      "stem": "Riverbend Scholarship Fund wants its Managed Data (APO14) practices to feed real work across the organisation rather than sitting in separate folders. Which statements correctly describe information flows between practices and strong evidence?",
+      "options": [
+        {
+          "text": "The Business glossary (APO14.02) feeds Metadata management (APO14.03) and requirements.",
+          "right": true,
+          "why": "Approved glossary terms supply inputs for metadata documentation and system requirements definition."
+        },
+        {
+          "text": "A draft strategy file naming zero owners or review dates proves strong execution.",
+          "why": "Draft documents without accountable approval, use or metrics show intent rather than operating practice."
+        },
+        {
+          "text": "Data quality strategy (APO14.04) guides profiling, assessment and cleansing work.",
+          "right": true,
+          "why": "Quality strategy sets the standards feeding profiling (14.05), assessment (14.06) and cleansing (14.07)."
+        },
+        {
+          "text": "Tested backup and recovery plans feed enterprise service continuity arrangements.",
+          "right": true,
+          "why": "Outputs from Backup and restore (APO14.10) support continuity planning under DSS04."
+        },
+        {
+          "text": "Verbal promises that clerks check scholarship forms replace written review logs.",
+          "why": "Informal assurance is perception rather than verifiable evidence accepted by auditors."
+        }
+      ],
+      "why": "Evaluates APO14 internal information flows alongside operating evidence versus intent.",
+      "source": "own",
+      "sourceRef": "Session 4"
+    },
+    {
+      "id": "dg-b-5-51",
+      "topic": "dg-cobit-dmm",
+      "lesson": 5,
+      "kind": "multi",
+      "level": "basic",
+      "stem": "Linenloop Services reads comparison charts listing Data Management Maturity (DMM), DAMA Data Management Body of Knowledge (DAMA-DMBOK), and Data Management Capability Assessment Model (DCAM). Which statements correctly compare maturity models using levels, domains, dimensions and artifacts?",
+      "options": [
+        {
+          "text": "Levels ask how many maturity steps exist and what each step means in practice.",
+          "right": true,
+          "why": "DMM has five levels from Performed to Optimized, whereas DAMA-DMBOK and DCAM use six."
+        },
+        {
+          "text": "Different published maturity models share identical level names, counts and scoring rules.",
+          "why": "They use different step counts, domain units and criteria, preventing direct cross-company comparison."
+        },
+        {
+          "text": "Artifacts describe which example work products or deliverables prove a practice works.",
+          "right": true,
+          "why": "Work products supply objective evidence confirming whether a practice operates at a given level."
+        },
+        {
+          "text": "Comparing a DAMA score directly to a DMM score produces a fair global benchmark.",
+          "why": "Comparing different models is like comparing apples with pears because units and steps differ."
+        },
+        {
+          "text": "Organisations select the model that aligns best with their existing management framework.",
+          "right": true,
+          "why": "DMM pairs cleanly with COBIT 2019 because nine of ten APO14 practices cite DMM areas."
+        }
+      ],
+      "why": "Checks the four metamodel comparison questions and why no universal maturity benchmark exists.",
+      "source": "own",
+      "sourceRef": "Session 5"
+    },
+    {
+      "id": "dg-b-5-52",
+      "topic": "dg-levels",
+      "lesson": 5,
+      "kind": "multi",
+      "level": "core",
+      "stem": "Cedarleaf Pharmacies evaluates how attitudes toward data change from Level 1 (Performed) to Level 5 (Optimized) in the Data Management Maturity (DMM) model. Which statements accurately match attitude or capability rules to levels?",
+      "options": [
+        {
+          "text": "At Level 1 (Performed), data is already treated as critical for long-term survival.",
+          "why": "Treating data as critical for survival characterises Level 5 (Optimized), not Level 1."
+        },
+        {
+          "text": "At Level 3 (Defined), data is governed enterprise-wide with sponsorship as critical to the mission.",
+          "right": true,
+          "why": "Level 3 embeds sponsored, trained governance across units, treating data as mission-critical."
+        },
+        {
+          "text": "Tracking one metric inside an unstandardised branch earns Level 4 automatically.",
+          "why": "No levels can be skipped; measuring undefined practices measures noise rather than Level 4."
+        },
+        {
+          "text": "At Level 2 (Managed), formal policies and roles cover priority data as a critical infrastructure asset.",
+          "right": true,
+          "why": "Level 2 formalises policies, roles and reviews in priority areas beyond ad hoc Level 1 projects."
+        },
+        {
+          "text": "At Level 4 (Measured), definitions are improvised per project and dropped after launch.",
+          "why": "Project-specific definitions that disappear after launch describe Level 1 (Performed)."
+        }
+      ],
+      "why": "Links organisational beliefs about data across DMM levels with the no-skipping rule.",
+      "source": "own",
+      "sourceRef": "Session 5"
+    },
+    {
+      "id": "dg-b-5-53",
+      "topic": "dg-gap-roadmap",
+      "lesson": 5,
+      "kind": "multi",
+      "level": "core",
+      "stem": "Maplecrest Toll Roads uses COBIT 2019 as an umbrella alongside operational guidance for data quality, IT services and data recovery. Which statements accurately guide turning an assessment into a realistic improvement roadmap?",
+      "options": [
+        {
+          "text": "Running service, quality and security teams without COBIT prevents overlapping tasks.",
+          "why": "Without an overarching umbrella, teams often run overlapping data activities nobody connects."
+        },
+        {
+          "text": "COBIT explains why and what must exist; operational models detail how well it runs.",
+          "right": true,
+          "why": "COBIT connects goals to practices while DMM, ITIL and security controls provide operational detail."
+        },
+        {
+          "text": "An honest baseline states maturity levels per area with evidence, noting unknown gaps.",
+          "right": true,
+          "why": "Replacing vague claims like 'around Level 2' with evidenced ratings grounds the roadmap."
+        },
+        {
+          "text": "Choosing a higher target level leaves programme scope, budget and timeline unchanged.",
+          "why": "The decided target shapes initiative size, cost, owners, controls and implementation horizon."
+        },
+        {
+          "text": "A defensible target explains why higher maturity levels add insufficient value right now.",
+          "right": true,
+          "why": "Explaining 'why not higher' demonstrates disciplined trade-offs across cost, risk and strategy."
+        }
+      ],
+      "why": "Connects COBIT's umbrella role to evidence-based baselines and justified roadmap targets.",
+      "source": "own",
+      "sourceRef": "Session 5"
+    },
+    {
+      "id": "dg-b-6-51",
+      "topic": "dg-three-areas",
+      "lesson": 6,
+      "kind": "multi",
+      "level": "core",
+      "stem": "Keystone Estates forms a new Data Governance team across its rental offices and debates what belongs inside its mandate. Which statements accurately describe what Data Governance is and is not under the Data Management Maturity (DMM) model?",
+      "options": [
+        {
+          "text": "Governance sets rules and oversees compliance, while Data Quality executes cleansing.",
+          "right": true,
+          "why": "Governance approves standards and checks results; profiling and cleansing sit in Data Quality."
+        },
+        {
+          "text": "Buying a data catalogue platform replaces the need for governance decisions and owners.",
+          "why": "A catalogue is an enabling tool; governance decides what enters it and approves changes."
+        },
+        {
+          "text": "Running a temporary governance team inside one website project achieves lasting maturity.",
+          "why": "Project-bound governance reflects Level 1, not a sustained, reviewed governance structure."
+        },
+        {
+          "text": "Data Governance oversees Strategy, Quality, Operations and Platform & Architecture.",
+          "right": true,
+          "why": "Data Governance is the one DMM category linked in oversight to all four other categories."
+        },
+        {
+          "text": "Data Governance belongs wholly inside Information Technology (IT) without business units.",
+          "why": "Business units supplying or using data must participate through sponsors and domain owners."
+        }
+      ],
+      "why": "Clarifies what Data Governance is versus common misconceptions about tools, IT, projects and data work.",
+      "source": "own",
+      "sourceRef": "Session 6"
+    },
+    {
+      "id": "dg-b-6-52",
+      "topic": "dg-glossary",
+      "lesson": 6,
+      "kind": "multi",
+      "level": "core",
+      "stem": "Lantern Cinemas reviews three draft glossary entries: 'Regular guest: a guest who visits regularly'; 'Occupancy: seats filled divided by seats sold. Source: unknown'; and 'Refund rate: defined differently by finance and box office'. Which diagnoses are accurate?",
+      "options": [
+        {
+          "text": "'Regular guest' is circular because it repeats the term inside its own wording.",
+          "right": true,
+          "why": "Circular wording explains nothing about visit count, timeframe or membership scope."
+        },
+        {
+          "text": "Two competing definitions for 'refund rate' prove healthy decentralisation works.",
+          "why": "Two owners creating two official meanings erode public trust and contradict one-term glossary goals."
+        },
+        {
+          "text": "Listing 'source: unknown' on occupancy weakens traceability to the system of record.",
+          "right": true,
+          "why": "Without a named source system, readers cannot trace or verify where the figure originates."
+        },
+        {
+          "text": "Adding a database column type fixes conflicting finance and box-office meanings.",
+          "why": "Technical data types sit in technical metadata and cannot settle competing business rules."
+        },
+        {
+          "text": "Resolving 'refund rate' needs one owner-approved rule, scope, steward and version.",
+          "right": true,
+          "why": "Rule and scope end counting disputes, while owner, steward, source and approval keep them ended."
+        }
+      ],
+      "why": "Applies structural glossary defect checks across circularity, missing source and competing definitions.",
+      "source": "own",
+      "sourceRef": "Session 6"
+    },
+    {
+      "id": "dg-b-6-53",
+      "topic": "dg-metadata",
+      "lesson": 6,
+      "kind": "multi",
+      "level": "exam",
+      "stem": "AnchorPoint Insurance reviews its Data Management Maturity (DMM) Metadata Management evidence across regional offices. Which statements accurately match evidence to capability levels or metadata categories?",
+      "options": [
+        {
+          "text": "Scattered diagrams saved in old project folders already prove Level 3 maturity.",
+          "why": "Unmaintained scattered models form a virtual repository typical of Level 1 (Performed)."
+        },
+        {
+          "text": "An Extract, Transform, Load (ETL) script transforming claims is technical metadata.",
+          "right": true,
+          "why": "Tables, columns, data types, models and ETL scripts belong inside technical metadata."
+        },
+        {
+          "text": "Naming the governance body overseeing claims records belongs to business metadata.",
+          "why": "Under the DMM, stewardship, governance bodies and access rights are operational metadata."
+        },
+        {
+          "text": "Tracking claims policy rules and allowed status codes belongs to operational metadata.",
+          "why": "Terms, allowed values and business or quality rules explain meaning as business metadata."
+        },
+        {
+          "text": "One meta-model on all platforms with quantitative objectives signals Level 4.",
+          "right": true,
+          "why": "Enterprise-wide unified meta-models paired with quantitative objectives mark Level 4 (Measured)."
+        }
+      ],
+      "why": "Evaluates metadata category boundaries (business, technical, operational) and Level 1-4 evidence criteria.",
+      "source": "own",
+      "sourceRef": "Session 6"
+    },
+    {
       "id": "dg-c-1-01",
       "topic": "dg-gov-mgmt-ops",
       "lesson": 1,
@@ -4803,6 +5455,1246 @@
       "why": "Synthesises Governance Management, Business Glossary, and Metadata Management into one defensible sequence.",
       "source": "own",
       "sourceRef": "Session 6"
+    },
+    {
+      "id": "dg-c-5-01",
+      "topic": "dg-gov-mgmt-ops",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "basic",
+      "case": "dg-case-5",
+      "stem": "Airport staff record door-close times, route managers track quarterly punctuality targets, and the board oversees regulatory trust. Which mapping matches the three responsibility layers?",
+      "options": [
+        {
+          "text": "Operations sets strategy; governance records departure doors closing.",
+          "why": "This reverses the layers: governance sets direction, while operations handles daily recording."
+        },
+        {
+          "text": "Operations logs doors; management monitors targets; governance oversees.",
+          "right": true,
+          "why": "Operations executes daily tasks, management plans and monitors execution, and governance oversees direction."
+        },
+        {
+          "text": "Management handles cabin doors; operations checks regulator targets.",
+          "why": "Recording door closures is operational execution rather than management target oversight."
+        },
+        {
+          "text": "IT support handles regulator oversight, targets and daily flight logging.",
+          "why": "Information Technology (IT) runs systems; it does not absorb board oversight or daily flight tasks."
+        }
+      ],
+      "why": "Applies the governance, management and operations layers to airline activities.",
+      "source": "own",
+      "sourceRef": "Session 1"
+    },
+    {
+      "id": "dg-c-5-02",
+      "topic": "dg-before-ai",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-5",
+      "stem": "A vendor offers an Artificial Intelligence (AI) disruption-recovery module using flight logs with 9% blank delay codes and conflicting departure rules. What is the most defensible decision?",
+      "options": [
+        {
+          "text": "Deploy the module everywhere now to stop missing delay codes.",
+          "why": "AI scales the defects and conflicting rules it receives instead of fixing missing ownership."
+        },
+        {
+          "text": "Ban all AI tools until every airport reaches zero missing codes.",
+          "why": "Governance comes before AI, not instead of it; total perfection blocks useful scoped pilots."
+        },
+        {
+          "text": "Ask the vendor to define punctuality inside its recovery tool.",
+          "why": "An external supplier cannot decide business meaning or carry regulatory accountability."
+        },
+        {
+          "text": "Define punctuality, assign an owner, clean gaps, then run a pilot.",
+          "right": true,
+          "why": "Putting meaning, ownership and quality checks in place first makes an AI pilot worth scaling."
+        }
+      ],
+      "why": "Applies governance-before-AI sequencing to an airline vendor proposal.",
+      "source": "own",
+      "sourceRef": "Session 2"
+    },
+    {
+      "id": "dg-c-5-03",
+      "topic": "dg-operating-models",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-5",
+      "stem": "Six regional airports need local agility during turnaround delays, yet the aviation regulator expects one comparable punctuality figure. Which operating model fits Amberwing Airways best?",
+      "options": [
+        {
+          "text": "Federated: shared punctuality rules, local airport flexibility.",
+          "right": true,
+          "why": "Federated governance keeps one official reporting definition while allowing local operational choices."
+        },
+        {
+          "text": "Centralised: headquarters approves every daily gate departure log.",
+          "why": "Approving routine departures centrally slows urgent turnarounds and sits far from operations."
+        },
+        {
+          "text": "Decentralised: six airports publish separate punctuality figures.",
+          "why": "Independent local definitions directly create the 7-point reporting gap."
+        },
+        {
+          "text": "Unstructured: leave rule choices to external slot-log vendors.",
+          "why": "External vendors cannot hold authority over internal airline performance definitions."
+        }
+      ],
+      "why": "Selects the operating model that balances central consistency and local airport speed.",
+      "source": "own",
+      "sourceRef": "Session 3"
+    },
+    {
+      "id": "dg-c-5-04",
+      "topic": "dg-apo14",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "basic",
+      "case": "dg-case-5",
+      "stem": "Flight-leg records show 9% blank delay-reason codes, and Amberwing wants a standard way to scan datasets regularly for missing values and anomalies. Which named practice in Control Objectives for Information and Related Technologies (COBIT) Managed Data (APO14) covers this?",
+      "options": [
+        {
+          "text": "Data profiling (APO14.05), scanning records for blanks and anomalies.",
+          "right": true,
+          "why": "Data profiling establishes standard methods to examine datasets for missing values, outliers and patterns."
+        },
+        {
+          "text": "Backup and restore (APO14.10), testing recovery of booking databases.",
+          "why": "Restore drills protect operational recovery after loss, not scanning tables for blank fields."
+        },
+        {
+          "text": "Archiving and retention (APO14.09), setting record deletion rules.",
+          "why": "Archiving and retention governs storage duration and disposal rather than detecting blank values."
+        },
+        {
+          "text": "Data cleansing (APO14.07), merging duplicated passenger names.",
+          "why": "Cleansing fixes or removes erroneous records after profiling identifies anomalies."
+        }
+      ],
+      "why": "Maps scanning flight-leg records for 9% blank delay codes to Data profiling (APO14.05).",
+      "source": "own",
+      "sourceRef": "Session 4"
+    },
+    {
+      "id": "dg-c-5-05",
+      "topic": "dg-components",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-5",
+      "stem": "Operations directors blame IT for sensor timestamps, IT blames flight teams, and no council reviews data quality. How should Amberwing separate business symptom from governance root cause?",
+      "options": [
+        {
+          "text": "Business gap is the 7-point error; root causes are missing roles.",
+          "right": true,
+          "why": "The regulator's 7-point gap hurts goals, while missing roles, council and policies cause it."
+        },
+        {
+          "text": "Aircraft sensors caused the error; IT should replace cockpit clocks.",
+          "why": "Hardware worked; two competing airport rules for departure time created the discrepancy."
+        },
+        {
+          "text": "The data dictionary sheet works well; blame airport weather.",
+          "why": "Weather affects flight timing, not missing approved exclusions or stopped documentation."
+        },
+        {
+          "text": "Regulator targets are too strict; ask for looser reporting.",
+          "why": "Asking for looser oversight avoids solving missing internal accountability."
+        }
+      ],
+      "why": "Separates a regulatory business symptom from internal governance-system component gaps.",
+      "source": "own",
+      "sourceRef": "Session 4"
+    },
+    {
+      "id": "dg-c-5-06",
+      "topic": "dg-target-level",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "exam",
+      "case": "dg-case-5",
+      "stem": "The CEO demands Level 5 maturity across every data area next year. Weighing cost, risk and current evidence at Amberwing, which target decision is most defensible?",
+      "options": [
+        {
+          "text": "Approve Level 5 across all areas because bold goals inspire teams.",
+          "why": "Ambition cannot skip intermediate levels, and Level 5 costs exceed near-term value."
+        },
+        {
+          "text": "Target Level 4 metrics immediately across all six airports first.",
+          "why": "Measuring undefined airport departure rules generates noise instead of reliable control."
+        },
+        {
+          "text": "Target Level 3 on core flight data; explain why higher waits.",
+          "right": true,
+          "why": "A scoped Level 3 target fixes the 7-point gap and retention risk while justifying why Level 5 waits."
+        },
+        {
+          "text": "Freeze governance work until the CEO hires an AI vendor.",
+          "why": "Delaying action leaves regulatory findings and blank delay-code risks unresolved."
+        }
+      ],
+      "why": "Evaluates cost, risk and scope to reject an automatic Level 5 target.",
+      "source": "own",
+      "sourceRef": "Session 5"
+    },
+    {
+      "id": "dg-c-5-07",
+      "topic": "dg-three-areas",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-5",
+      "stem": "Using the rule that a level needs Largely (50-85%) at that level and Fully (85-100%) below, what capability rating do Governance Management (GM), Business Glossary (BG) and Metadata Management (MM) achieve?",
+      "options": [
+        {
+          "text": "GM Level 3, BG Level 2, MM Level 1 because partial work counts.",
+          "why": "GM L3 is only Partially met (35%) and L2 is Largely (72%); BG L2 is only Partially met (44%)."
+        },
+        {
+          "text": "GM Level 2, BG Level 2, MM Level 1 because L1 scores are strong.",
+          "why": "BG L2 is only 44% (Partially, below 50%), so BG stays at Level 1 despite 92% at L1."
+        },
+        {
+          "text": "GM Level 1, BG Level 1, MM Level 1 because none hit 85% at L2.",
+          "why": "The target level itself needs only Largely (50-85%) when every level below is Fully met (85-100%)."
+        },
+        {
+          "text": "GM Level 2, BG Level 1, MM Level 1 by the band rule.",
+          "right": true,
+          "why": "GM: L1 Fully (90%), L2 Largely (72%), L3 Partially (35%). BG: L1 Fully (92%), L2 Partially (44%). MM: L1 Largely (62%), L2 Partially (35%)."
+        }
+      ],
+      "why": "Applies the SPICE-based N/P/L/F achievement bands to all three Data Governance areas.",
+      "source": "own",
+      "sourceRef": "Session 6"
+    },
+    {
+      "id": "dg-c-5-08",
+      "topic": "dg-evidence-s6",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "exam",
+      "case": "dg-case-5",
+      "stem": "Weighing all case findings before answering the regulator, which judgement about evidence strength and immediate next steps is most defensible?",
+      "options": [
+        {
+          "text": "Spreadsheet proves metadata works; buy AI module this month.",
+          "why": "An unmaintained spreadsheet from a closed project fails as active metadata proof."
+        },
+        {
+          "text": "Restore logs prove backup; set owner, rule and retention before AI.",
+          "right": true,
+          "why": "Two dated restore drills verify recovery today; owners, glossary and retention must precede AI."
+        },
+        {
+          "text": "CEO goal proves readiness; delay restore checks until next year.",
+          "why": "Executive ambition is not evidence, and backups are already the strongest verified control."
+        },
+        {
+          "text": "Blank codes are harmless; trust slot logs over approved rules.",
+          "why": "Blank codes impair disruption analysis, and governance requires one approved definition."
+        }
+      ],
+      "why": "Requires comparing evidence strength across exhibits and prioritising the first governance sequence.",
+      "source": "own",
+      "sourceRef": "Session 6"
+    },
+    {
+      "id": "dg-c-6-01",
+      "topic": "dg-assurance-roles",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "basic",
+      "case": "dg-case-6",
+      "stem": "PulseGrid encounters three external perspectives: pitching the 60-page deck and catalogue purchase, checking past health-form access, and helping the CFO weigh today's budget. Which mapping matches each role?",
+      "options": [
+        {
+          "text": "Auditor pitches the deck; advisor checks past health-form access.",
+          "why": "Auditors verify past evidence independently rather than pitching software decks."
+        },
+        {
+          "text": "Advisor sells the catalogue; consultant audits last year's forms.",
+          "why": "Advisors help decide in the present; they do not sell software catalogues."
+        },
+        {
+          "text": "Consultant pitches tools; auditor checks past; advisor weighs.",
+          "right": true,
+          "why": "Consultants look ahead with solutions, auditors verify the past, and advisors guide present choices."
+        },
+        {
+          "text": "All three roles match since each focuses on future software.",
+          "why": "Each role holds a different time focus and purpose rather than selling tools."
+        }
+      ],
+      "why": "Applies auditor, advisor and consultant perspectives to the gym chain's external interactions.",
+      "source": "own",
+      "sourceRef": "Session 1"
+    },
+    {
+      "id": "dg-c-6-02",
+      "topic": "dg-blockers",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-6",
+      "stem": "Regional directors resisted sharing raw sign-up spreadsheets while the CFO blocked more software spending until value is shown. Which blockers explain this resistance and freeze?",
+      "options": [
+        {
+          "text": "Silos and middle-layer brokers guard control; value unseen.",
+          "right": true,
+          "why": "Middle layers protect brokerage power over unit numbers, while unseen return halts funding."
+        },
+        {
+          "text": "Over-centralised control slowed franchisees down at club desks.",
+          "why": "Clubs currently report three incompatible definitions rather than central standardisation."
+        },
+        {
+          "text": "Excessive software spending stopped clubs sharing spreadsheets.",
+          "why": "The CFO explicitly froze software spending because no return or risk benefit was shown."
+        },
+        {
+          "text": "Cloud outages prevented clubs from uploading sign-up sheets.",
+          "why": "Directors chose to withhold raw sheets; technical outages are not involved."
+        }
+      ],
+      "why": "Connects middle-layer information-broker resistance and unseen value to stalled franchise reporting.",
+      "source": "own",
+      "sourceRef": "Session 2"
+    },
+    {
+      "id": "dg-c-6-03",
+      "topic": "dg-principles",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-6",
+      "stem": "PulseGrid needs one verifiable principle to end the three conflicting 'active member' totals before credit lines renew. Which candidate qualifies as a real principle?",
+      "options": [
+        {
+          "text": "Fitness data matters to all clubs, so every team cares for it.",
+          "why": "This is a slogan: vague shared duty gives no owner and nothing an auditor can test."
+        },
+        {
+          "text": "Every club migrates sign-up sheets to the cloud by December.",
+          "why": "A cloud deadline is a project goal, not an enduring rule for definitions."
+        },
+        {
+          "text": "IT decides member definitions whenever billing updates run.",
+          "why": "Information Technology (IT) implements rules rather than deciding business meaning."
+        },
+        {
+          "text": "Each lender report uses an owner-approved active-member term.",
+          "right": true,
+          "why": "It is prescriptive, addresses the lender conflict, names ownership and is testable per report."
+        }
+      ],
+      "why": "Distinguishes a testable governance principle from slogans, deadlines and wrong owners.",
+      "source": "own",
+      "sourceRef": "Session 3"
+    },
+    {
+      "id": "dg-c-6-04",
+      "topic": "dg-goals-cascade",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "basic",
+      "case": "dg-case-6",
+      "stem": "Using the Control Objectives for Information and Related Technologies (COBIT) goals cascade, how should PulseGrid justify prioritising Managed Data (APO14) to its corporate lenders?",
+      "options": [
+        {
+          "text": "Catalogue features link upward straight to club membership fees.",
+          "why": "The cascade works top-down from stakeholder needs and enterprise goals, not upward from tools."
+        },
+        {
+          "text": "Reliable reporting links via alignment goals to Managed Data (APO14).",
+          "right": true,
+          "why": "Enterprise information-quality goals link through alignment goals directly to APO14."
+        },
+        {
+          "text": "Uniform scoring across all 40 objectives satisfies bank lenders.",
+          "why": "COBIT expects tailoring to priority goals rather than equal investment in all 40 objectives."
+        },
+        {
+          "text": "Skipping alignment goals links club spreadsheets straight to risk.",
+          "why": "Alignment goals bridge business goals and objectives; skipping them breaks traceability."
+        }
+      ],
+      "why": "Applies the goals cascade to justify APO14 for lender reporting credibility.",
+      "source": "own",
+      "sourceRef": "Session 4"
+    },
+    {
+      "id": "dg-c-6-05",
+      "topic": "dg-evidence",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-6",
+      "stem": "A franchise manager argues PulseGrid is aligned with governance standards because the 60-page consulting deck sits on the intranet. What does that deck actually demonstrate?",
+      "options": [
+        {
+          "text": "Full alignment, because 60 written pages satisfy bank lenders.",
+          "why": "Page count shows effort at drafting, not active ownership or changed club behaviour."
+        },
+        {
+          "text": "Operating proof, because shared decks set active club roles.",
+          "why": "No charter, appointed owners or minutes followed the presentation."
+        },
+        {
+          "text": "Level 3 maturity, since consultants drafted the roadmap.",
+          "why": "Level 3 requires sponsored rollout across units, metrics and active steward training."
+        },
+        {
+          "text": "Documented intent only; no owners, charter or reviews yet.",
+          "right": true,
+          "why": "Without approval, use, minutes or training, a strategy deck is intent rather than practice."
+        }
+      ],
+      "why": "Distinguishes a static consulting slide deck from evidence of operating governance behaviour.",
+      "source": "own",
+      "sourceRef": "Session 4"
+    },
+    {
+      "id": "dg-c-6-06",
+      "topic": "dg-gap-roadmap",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "exam",
+      "case": "dg-case-6",
+      "stem": "Finance proposes running Data quality assessment (APO14.06) across all 24 clubs next month before defining active member or setting a quality strategy. Which sequencing judgement is strongest?",
+      "options": [
+        {
+          "text": "Run APO14.06 immediately to impress corporate bank lenders.",
+          "why": "Measuring conflicting definitions across clubs produces unreliable noise."
+        },
+        {
+          "text": "Buy the cloud catalogue first to automate club assessments.",
+          "why": "A tool repeats past mistakes while skipping missing owners, rules and definitions."
+        },
+        {
+          "text": "Define member terms and quality rules before running APO14.06.",
+          "right": true,
+          "why": "Quality assessment starts at higher capability and depends on glossary and strategy foundations."
+        },
+        {
+          "text": "Delay all governance work until credit lines renew cleanly.",
+          "why": "Postponing action threatens renewal because lenders already rejected inconsistent totals."
+        }
+      ],
+      "why": "Tests dependency sequencing to avoid launching APO14.06 before foundational definitions and strategy.",
+      "source": "own",
+      "sourceRef": "Session 5"
+    },
+    {
+      "id": "dg-c-6-07",
+      "topic": "dg-metadata",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-6",
+      "stem": "Former members' health-assessment scans lack access-right lists and a named steward, and the billing table lacks a nightly refresh schedule. Which metadata category covers all three items?",
+      "options": [
+        {
+          "text": "Operational metadata: access rights, steward, refresh.",
+          "right": true,
+          "why": "In the Data Management Maturity (DMM) model, governance roles, access and refresh timing are operational."
+        },
+        {
+          "text": "Business metadata, because stewards govern member terms.",
+          "why": "Common trap: who governs data is operational metadata rather than business metadata."
+        },
+        {
+          "text": "Technical metadata, because IT configures nightly jobs.",
+          "why": "Technical metadata holds tables, columns and scripts rather than refresh schedules or access governance."
+        },
+        {
+          "text": "Financial metadata, because billing feeds lender reports.",
+          "why": "DMM recognises business, technical and operational categories, not financial metadata."
+        }
+      ],
+      "why": "Tests the DMM rule placing stewardship, access rights and refresh schedules inside operational metadata.",
+      "source": "own",
+      "sourceRef": "Session 6"
+    },
+    {
+      "id": "dg-c-6-08",
+      "topic": "dg-governance-management",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "exam",
+      "case": "dg-case-6",
+      "stem": "With budget for only two initiatives this quarter, which package both comes first and produces strong Level 2 Governance Management evidence for PulseGrid's lender and privacy gaps?",
+      "options": [
+        {
+          "text": "Buy the catalogue tool and publish a Level 5 press statement.",
+          "why": "Tool purchases and external claims add zero evidence of active roles or oversight."
+        },
+        {
+          "text": "Charter, policy, RACI, minutes plus approved term and access log.",
+          "right": true,
+          "why": "These prove Level 2 structure for priority domains while fixing lender meaning and health-form risk."
+        },
+        {
+          "text": "Send consultants' deck to franchisees with no owner sign-off yet.",
+          "why": "Circulating an unowned deck creates no accountability or review evidence."
+        },
+        {
+          "text": "Run unmonitored club quality surveys before defining member rules.",
+          "why": "Surveys capture perceptions rather than formal governance charter, roles or minutes."
+        }
+      ],
+      "why": "Weighs limited budget and Level 2 Governance Management evidence to select the strongest first package.",
+      "source": "own",
+      "sourceRef": "Session 6"
+    },
+    {
+      "id": "dg-c-7-01",
+      "topic": "dg-value-chain",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "basic",
+      "case": "dg-case-7",
+      "stem": "With 11% blank diagnosis codes and four patient-ID formats feeding the planned screening tool, how does the data-to-value chain explain ClearSmile's risk?",
+      "options": [
+        {
+          "text": "Raw clinic data stayed clean, yet staff ignored screening charts.",
+          "why": "Blank codes and duplicate IDs show defects exist early inside raw records."
+        },
+        {
+          "text": "Fast AI alerts create value even with blank diagnosis codes.",
+          "why": "Faster wrong recommendations harm patient care rather than creating value."
+        },
+        {
+          "text": "Storing X-ray scans alone creates value before any treatment.",
+          "why": "Value arises only when reliable decisions translate into safe clinical action."
+        },
+        {
+          "text": "Missing context and defects harm decisions and value.",
+          "right": true,
+          "why": "Defects and missing meaning early in data travel forward to corrupt knowledge, decisions and actions."
+        }
+      ],
+      "why": "Traces how early data defects destroy value at the decision-and-action end of the chain.",
+      "source": "own",
+      "sourceRef": "Session 1"
+    },
+    {
+      "id": "dg-c-7-02",
+      "topic": "dg-value-creation",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-7",
+      "stem": "Clinics emailed patient X-rays through personal links while proposing a quick Artificial Intelligence (AI) rollout. Evaluating benefits, risk and resources, why does this approach fail value creation?",
+      "options": [
+        {
+          "text": "Fast AI screening delivers value whatever privacy exposure arises.",
+          "why": "Seeking benefits while causing severe privacy harm fails the balanced value test."
+        },
+        {
+          "text": "Ignoring privacy and safety breaks the risk corner of true value.",
+          "right": true,
+          "why": "A proposal improving one corner by breaking risk or resources does not create value."
+        },
+        {
+          "text": "Risk should drop strictly to zero before any clinic stores files.",
+          "why": "Value creation optimises risk rather than demanding impossible zero risk."
+        },
+        {
+          "text": "Cutting vendor licence cost alone proves stakeholder value.",
+          "why": "Cost reduction alone ignores patient safety, privacy and clinical effectiveness."
+        }
+      ],
+      "why": "Applies the three-corner value test to informal health-data sharing and hasty AI deployment.",
+      "source": "own",
+      "sourceRef": "Session 2"
+    },
+    {
+      "id": "dg-c-7-03",
+      "topic": "dg-decision-rights",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-7",
+      "stem": "Under clear decision rights, who should approve sharing patient X-rays and treatment dates with the external university research study?",
+      "options": [
+        {
+          "text": "Data owner approves sharing after consulting the DPO on risk.",
+          "right": true,
+          "why": "Decision rights follow ownership; the Data Protection Officer (DPO) advises without replacing the owner."
+        },
+        {
+          "text": "The DPO approves alone because privacy overrides ownership.",
+          "why": "The DPO is consulted on compliance risks rather than assuming business ownership."
+        },
+        {
+          "text": "The IT manager decides since booking tools store records.",
+          "why": "Managing vendor uptime does not confer authority over external sharing of patient data."
+        },
+        {
+          "text": "Front-desk staff decide when university emails arrive.",
+          "why": "Operational staff follow approved rules; external sharing requires owner sign-off."
+        }
+      ],
+      "why": "Applies RACI decision rights to external health-data sharing involving a DPO.",
+      "source": "own",
+      "sourceRef": "Session 3"
+    },
+    {
+      "id": "dg-c-7-04",
+      "topic": "dg-apo14",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "basic",
+      "case": "dg-case-7",
+      "stem": "Front-desk staff merge duplicate patient charts manually with no written rule or change log. Which named practice inside Control Objectives for Information and Related Technologies (COBIT) Managed Data (APO14) directly addresses this?",
+      "options": [
+        {
+          "text": "Backup and restore (APO14.10), testing recovery of clinic records.",
+          "why": "Backup covers recovery after data loss, not controlled duplicate merging."
+        },
+        {
+          "text": "Archiving and retention (APO14.09), setting chart deletion dates.",
+          "why": "Retention governs storage duration and disposal rather than deduplicating live records."
+        },
+        {
+          "text": "Data cleansing (APO14.07), merging duplicates with change logs.",
+          "right": true,
+          "why": "Data cleansing requires documented rules and traceable change history when correcting duplicates."
+        },
+        {
+          "text": "Data profiling (APO14.05), scanning tables for blank fields.",
+          "why": "Profiling identifies anomalies and blanks without performing governed record merges."
+        }
+      ],
+      "why": "Maps undocumented manual duplicate merging to Data cleansing (APO14.07).",
+      "source": "own",
+      "sourceRef": "Session 4"
+    },
+    {
+      "id": "dg-c-7-05",
+      "topic": "dg-evidence",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-7",
+      "stem": "Clinic leads marked Level 3 on all 16 items of the Data Governance self-assessment with zero comments or proof, writing 'all clinics do their best'. How should reviewers treat those scores?",
+      "options": [
+        {
+          "text": "Accept Level 3 since clinic leads know daily habits best.",
+          "why": "Self-assessment reflects perception, not proof; unverified ticks cannot establish maturity."
+        },
+        {
+          "text": "Leave unrated and log missing evidence as a finding.",
+          "right": true,
+          "why": "Under honest assessment rules, absent evidence stays unrated because unknown status is a finding."
+        },
+        {
+          "text": "Average scores with the vendor's strong uptime figures.",
+          "why": "System uptime is technical performance, not proof of governance decisions or rules."
+        },
+        {
+          "text": "Assign Level 2 automatically until external audits visit.",
+          "why": "Guessing Level 2 without work products conceals real governance gaps."
+        }
+      ],
+      "why": "Applies the honest-evidence rule rejecting unsupported self-assessment claims.",
+      "source": "own",
+      "sourceRef": "Session 4"
+    },
+    {
+      "id": "dg-c-7-06",
+      "topic": "dg-levels",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-7",
+      "stem": "Duplicates are merged informally inside local clinics, and definitions exist only as unapproved drafts without policy or logs. Where does actual evidenced capability sit on the Data Management Maturity (DMM) scale?",
+      "options": [
+        {
+          "text": "Level 3, since every clinic merges patient duplicates weekly.",
+          "why": "Level 3 demands enterprise-wide standards, sponsorship, training and monitored metrics."
+        },
+        {
+          "text": "Level 4, since diagnosis blanks can be counted in reports.",
+          "why": "Counting raw blanks is basic profiling, not quantitative statistical governance."
+        },
+        {
+          "text": "Level 2, since informal clinic habits cover priority care.",
+          "why": "Level 2 requires documented policy, roles, processes and logs, all missing here."
+        },
+        {
+          "text": "Level 1, since actions stay local with no policy or logs.",
+          "right": true,
+          "why": "Ad hoc, undocumented practices confined to local units describe Level 1 (Performed)."
+        }
+      ],
+      "why": "Distinguishes ad hoc Level 1 habits from documented Level 2-4 DMM capability.",
+      "source": "own",
+      "sourceRef": "Session 5"
+    },
+    {
+      "id": "dg-c-7-07",
+      "topic": "dg-glossary",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "exam",
+      "case": "dg-case-7",
+      "stem": "Three clinic managers drafted separate glossary entries for 'completed treatment' as shown in the case. Which diagnosis accurately identifies the three structural defects across those drafts?",
+      "options": [
+        {
+          "text": "Circular wording, ambiguous scope, and missing source and approval version.",
+          "right": true,
+          "why": "Repeating 'completed' is circular, omitting follow-up checks leaves scope ambiguous, and missing source/version breaks traceability and change control."
+        },
+        {
+          "text": "Missing database column types, wrong server names, and excessive word count.",
+          "why": "Database types and server names belong to technical metadata rather than business glossary defects."
+        },
+        {
+          "text": "Duplicate backup schedules, missing restore drills, and unlogged chart merges.",
+          "why": "Backups and cleansing logs sit outside Business Glossary structural anatomy."
+        },
+        {
+          "text": "Too many approved versions, strict scope exclusions, and over-centralised ownership.",
+          "why": "The drafts lack an approved version, clear scope exclusions and a named owner."
+        }
+      ],
+      "why": "Tests diagnosing the three structural Business Glossary defects directly from the case evidence.",
+      "source": "own",
+      "sourceRef": "Session 6"
+    },
+    {
+      "id": "dg-c-7-08",
+      "topic": "dg-target-level-s6",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "exam",
+      "case": "dg-case-7",
+      "stem": "Weighing ClearSmile's informal X-ray emails, self-assessment sheet, blank diagnosis codes and modest budget, which first step and target maturity are most defensible?",
+      "options": [
+        {
+          "text": "Launch the AI screening pilot next month to build momentum.",
+          "why": "Launching AI on unowned, blank-coded records scales diagnostic error and privacy exposure."
+        },
+        {
+          "text": "Trust self-assessed Level 3 and keep emailing scans freely.",
+          "why": "Personal email transfers violate privacy control, and unverified ratings hide risks."
+        },
+        {
+          "text": "Stop email sharing, add owner and rules, target Level 2-3.",
+          "right": true,
+          "why": "Stopping urgent privacy risk first and building evidenced foundations matches budget and need."
+        },
+        {
+          "text": "Freeze research until every old chart is spotless.",
+          "why": "Total perfection halts beneficial research unnecessarily; governed rules enable safe sharing."
+        }
+      ],
+      "why": "Synthesises risk triage, honest evidence and realistic target-setting before AI deployment.",
+      "source": "own",
+      "sourceRef": "Session 6"
+    },
+    {
+      "id": "dg-c-8-01",
+      "topic": "dg-complicated-complex",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "basic",
+      "case": "dg-case-8",
+      "stem": "Alderbrook faces two jobs: migrating 90,000 photo files onto cloud storage, and agreeing across four wings what counts as a 'visitor'. How should leaders classify them?",
+      "options": [
+        {
+          "text": "Moving files is complicated; agreeing visitor meaning is complex.",
+          "right": true,
+          "why": "File migration follows known steps with a finish line; shared meaning requires ongoing governance."
+        },
+        {
+          "text": "Both tasks are complicated and finish with extra IT money.",
+          "why": "Extra Information Technology (IT) budget cannot settle Education versus ticketing interests."
+        },
+        {
+          "text": "Moving files is complex; visitor meaning is a simple edit.",
+          "why": "This swaps both categories; aligning competing definitions is the complex challenge."
+        },
+        {
+          "text": "Both tasks are complex and never finish on any fixed plan.",
+          "why": "Photo migration is procedural and clearly finishes once verified files land on storage."
+        }
+      ],
+      "why": "Distinguishes a complicated technical migration from a complex meaning dispute.",
+      "source": "own",
+      "sourceRef": "Session 1"
+    },
+    {
+      "id": "dg-c-8-02",
+      "topic": "dg-value-chain-s2",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-8",
+      "stem": "Turnstile logs, school booking forms and web views produced conflicting visitor totals in the grant filing. Where did the data-to-value chain break?",
+      "options": [
+        {
+          "text": "Turnstile hardware broke down, deleting all paid visitor entries.",
+          "why": "Turnstiles recorded 372,000 paid entries accurately; the issue is conflicting meaning."
+        },
+        {
+          "text": "City council refused to read clear, consistent grant information.",
+          "why": "The council received disputed figures lacking shared context rather than clear information."
+        },
+        {
+          "text": "Missing shared context left raw counts misaligned for grants.",
+          "right": true,
+          "why": "Information is data in context; differing rules turn accurate counts into misleading reports."
+        },
+        {
+          "text": "Excel files create grant value immediately on storage.",
+          "why": "Value appears only when trusted information supports sound decisions and actions."
+        }
+      ],
+      "why": "Applies the data-to-information context link to conflicting museum visitor totals.",
+      "source": "own",
+      "sourceRef": "Session 2"
+    },
+    {
+      "id": "dg-c-8-03",
+      "topic": "dg-nested-governance",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-8",
+      "stem": "Alderbrook's public Application Programming Interface (API) shares collection images with partner schools and travel apps under informal emails. Which nested governance scope addresses those partner terms?",
+      "options": [
+        {
+          "text": "Internal storage scope covering only museum photo drive backups.",
+          "why": "Backup storage sits inside IT infrastructure rather than external partner-sharing terms."
+        },
+        {
+          "text": "Ecosystem scope setting partner sharing terms and limits.",
+          "right": true,
+          "why": "Ecosystem governance defines what data leaves the organisation, with whom and on what terms."
+        },
+        {
+          "text": "Desktop scope setting how curators edit personal Excel sheets.",
+          "why": "Personal spreadsheets are internal habits outside external API partner agreements."
+        },
+        {
+          "text": "HR scope setting tour-guide shifts during school summer trips.",
+          "why": "Staff scheduling is an internal enterprise matter unrelated to public image feeds."
+        }
+      ],
+      "why": "Locates external API image-sharing agreements inside the ecosystem governance scope.",
+      "source": "own",
+      "sourceRef": "Session 3"
+    },
+    {
+      "id": "dg-c-8-04",
+      "topic": "dg-cobit-objectives",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-8",
+      "stem": "Match three museum actions to COBIT domains: the board sets reporting risk appetite, a project builds a new archive platform, and internal audit tests visitor-report controls.",
+      "options": [
+        {
+          "text": "Board appetite uses DSS; the new archive uses MEA; audit uses EDM.",
+          "why": "Deliver, Service and Support (DSS) runs live services; Evaluate, Direct and Monitor (EDM) governs."
+        },
+        {
+          "text": "Board appetite uses APO; archive uses DSS; audit uses BAI.",
+          "why": "Build, Acquire and Implement (BAI) builds systems rather than running independent audits."
+        },
+        {
+          "text": "Appetite uses BAI; archive uses EDM; audit uses APO.",
+          "why": "EDM is board governance, not building new archive platforms."
+        },
+        {
+          "text": "Board appetite uses EDM; new archive uses BAI; audit uses MEA.",
+          "right": true,
+          "why": "EDM covers board direction, BAI builds new solutions and MEA tests controls independently."
+        }
+      ],
+      "why": "Applies COBIT governance and management domains to concrete museum activities.",
+      "source": "own",
+      "sourceRef": "Session 4"
+    },
+    {
+      "id": "dg-c-8-05",
+      "topic": "dg-cobit-dmm",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-8",
+      "stem": "The director suggests switching mid-review from COBIT-aligned Data Management Maturity (DMM) to DAMA-DMBOK to compare Alderbrook directly against a private bank. Why is this flawed?",
+      "options": [
+        {
+          "text": "Switch models to copy a private bank's exact maturity score.",
+          "why": "Different sectors face different risks and goals, and models differ in scale."
+        },
+        {
+          "text": "Keep DMM with COBIT; models differ with no universal benchmark.",
+          "right": true,
+          "why": "Comparing DAMA (six steps, knowledge areas) with DMM (five steps, processes) compares apples with pears."
+        },
+        {
+          "text": "Run both models yearly and average their numerical scores.",
+          "why": "Averaging different step counts and domain units produces a meaningless number."
+        },
+        {
+          "text": "Drop COBIT completely since maturity models replace control.",
+          "why": "DMM measures how well practices run; COBIT supplies enterprise alignment and ownership."
+        }
+      ],
+      "why": "Explains why no universal maturity benchmark exists and why DMM pairs with COBIT.",
+      "source": "own",
+      "sourceRef": "Session 5"
+    },
+    {
+      "id": "dg-c-8-06",
+      "topic": "dg-levels",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "basic",
+      "case": "dg-case-8",
+      "stem": "Textiles has a governance charter, quarterly review minutes and a named steward, while History, Art and Science have none. Which baseline statement is accurate?",
+      "options": [
+        {
+          "text": "Museum-wide Level 3, because Textiles holds minutes and stewards.",
+          "why": "One covered wing lacks enterprise-wide rollout, sponsorship and training."
+        },
+        {
+          "text": "Museum-wide Level 4, because Textiles reviews quarterly numbers.",
+          "why": "Quarterly minutes prove reviews, not statistical control across the whole museum."
+        },
+        {
+          "text": "Level 2 in Textiles only; other wings lack governance proof.",
+          "right": true,
+          "why": "State the evidenced level only where proof exists; uncovered wings pull overall maturity down."
+        },
+        {
+          "text": "Level 5 overall, because open APIs share images widely.",
+          "why": "Informal API image emails expose risk rather than demonstrating Level 5 excellence."
+        }
+      ],
+      "why": "Interprets partial single-unit governance evidence honestly without extrapolating museum-wide.",
+      "source": "own",
+      "sourceRef": "Session 5"
+    },
+    {
+      "id": "dg-c-8-07",
+      "topic": "dg-metadata",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "exam",
+      "case": "dg-case-8",
+      "stem": "Auditors cannot trace the 420,000 visitor figure back across turnstiles, school forms and web analytics, and provenance notes sit in personal Excel files. What does this reveal?",
+      "options": [
+        {
+          "text": "Metadata hits Level 3 with Excel files across all four wings.",
+          "why": "Level 3 needs a governed repository linked to architecture, change approvals and metrics."
+        },
+        {
+          "text": "Lineage holds automatically once turnstile gates run daily.",
+          "why": "Capture gates collect counts; they do not document spreadsheet merges or online rules."
+        },
+        {
+          "text": "A faster photo server traces how school counts add views.",
+          "why": "Storage speed does not record transformation hops or rule changes behind totals."
+        },
+        {
+          "text": "Lineage hops are missing; scattered files show Level 1.",
+          "right": true,
+          "why": "Without hop-by-hop lineage, figures cannot be defended; scattered files form a Level 1 virtual repository."
+        }
+      ],
+      "why": "Diagnoses broken lineage and Level 1 scattered Metadata Management evidence.",
+      "source": "own",
+      "sourceRef": "Session 6"
+    },
+    {
+      "id": "dg-c-8-08",
+      "topic": "dg-three-areas",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "exam",
+      "case": "dg-case-8",
+      "stem": "With limited grant funds, should Alderbrook buy a new collection platform now or build on Textiles' governance? Which decision integrates the three Data Governance areas best?",
+      "options": [
+        {
+          "text": "Expand governance, approve visitor term and lineage before platform.",
+          "right": true,
+          "why": "Joining Governance Management, Business Glossary and Metadata fixes authority, meaning and audit trace first."
+        },
+        {
+          "text": "Buy the collection platform now and skip visitor definitions.",
+          "why": "A new platform leaves conflicting visitor counts and missing lineage unresolved."
+        },
+        {
+          "text": "Keep governance solely in Textiles since its charter works well.",
+          "why": "Leaving three wings uncovered stalls grant trust and formal API partner terms."
+        },
+        {
+          "text": "Wait for a Level 5 API ontology before fixing the grant filing report.",
+          "why": "Level 5 ontologies exceed immediate needs and delay resolving acute audit gaps."
+        }
+      ],
+      "why": "Synthesises Governance Management, Business Glossary and Metadata Management before platform spending.",
+      "source": "own",
+      "sourceRef": "Session 6"
+    },
+    {
+      "id": "dg-c-9-01",
+      "topic": "dg-gov-mgmt-ops",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "basic",
+      "case": "dg-case-9",
+      "stem": "LinguaBridge separates reviewing bonus policy, setting country expansion targets and logging daily class attendance. Which mapping matches governance, management and operations?",
+      "options": [
+        {
+          "text": "Headquarters logs attendance; clerks set bonus policy and risk.",
+          "why": "Daily logging is operational execution; bonus policy and risk belong to board oversight."
+        },
+        {
+          "text": "Board oversees policy; managers set targets; clerks log classes.",
+          "right": true,
+          "why": "Governance oversees policy, management plans targets, and operations handles daily attendance."
+        },
+        {
+          "text": "Clerks approve targets; managers log attendance and set risk.",
+          "why": "Risk oversight sits above management, while clerks execute daily classroom tasks."
+        },
+        {
+          "text": "IT sets bonus policy, monitors school targets and teaches classes.",
+          "why": "Information Technology (IT) enables tools rather than holding bonus policy or teaching duties."
+        }
+      ],
+      "why": "Applies governance, management and operations distinctions across the language-school chain.",
+      "source": "own",
+      "sourceRef": "Session 1"
+    },
+    {
+      "id": "dg-c-9-02",
+      "topic": "dg-blockers",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-9",
+      "stem": "Three scheduling apps bought without IT awareness, stricter national privacy rules and missing student-data ownership leave LinguaBridge exposed. Which blockers appear together?",
+      "options": [
+        {
+          "text": "High software budget across schools blocked central planning.",
+          "why": "Budget excess is not described; fragmentation happened through uncoordinated purchases."
+        },
+        {
+          "text": "Missing classroom teachers caused duplicated student records.",
+          "why": "Duplicate profiles came from separate uncoordinated apps across countries."
+        },
+        {
+          "text": "Weak internet bandwidth stopped online dropouts registering.",
+          "why": "Network speed is unrelated to differing rules excluding online dropouts."
+        },
+        {
+          "text": "Shadow IT silos, privacy rules and unclear ownership holding wall.",
+          "right": true,
+          "why": "Uncoordinated apps create silos, new laws bring pressure, and missing ownership holds both in place."
+        }
+      ],
+      "why": "Identifies shadow IT silos, regulatory pressure and unclear ownership as the holding wall.",
+      "source": "own",
+      "sourceRef": "Session 2"
+    },
+    {
+      "id": "dg-c-9-03",
+      "topic": "dg-operating-models",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-9",
+      "stem": "The IT head wants headquarters to control every daily timetable and enrolment choice across three countries. Which operating model fits LinguaBridge better?",
+      "options": [
+        {
+          "text": "Centralise every daily timetable choice to stop late classes.",
+          "why": "Strict centralisation moves slowly and sits too far from local classroom realities."
+        },
+        {
+          "text": "Keep full decentralisation so each country picks bonus rules.",
+          "why": "Full local autonomy caused the conflicting 61% to 92% completion-rate gap."
+        },
+        {
+          "text": "Federated: central rules, local scheduling freedom.",
+          "right": true,
+          "why": "Shared completion and privacy standards paired with local flexibility balance trust and speed."
+        },
+        {
+          "text": "Let scheduling vendors decide completion rates per country.",
+          "why": "Business metric definitions stay inside the organisation, never with software vendors."
+        }
+      ],
+      "why": "Compares strict centralisation against a federated model across three autonomous countries.",
+      "source": "own",
+      "sourceRef": "Session 3"
+    },
+    {
+      "id": "dg-c-9-04",
+      "topic": "dg-components",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "basic",
+      "case": "dg-case-9",
+      "stem": "Headquarters runs early metrics pilots, yet school administrators have zero training in data management or quality checks. Which governance system component is missing?",
+      "options": [
+        {
+          "text": "People and skills, as staff lack data-quality training.",
+          "right": true,
+          "why": "Missing data management and quality-checking capability sits inside people, skills and competencies."
+        },
+        {
+          "text": "Services and infrastructure, as schools need bigger laptops.",
+          "why": "Hardware upgrades do not train administrators how to check record quality."
+        },
+        {
+          "text": "Marketing budgets, as teams lack ad campaigns for enrolment.",
+          "why": "LinguaBridge already employs a large marketing team; ad spend is unrelated."
+        },
+        {
+          "text": "Hardware speed, as old laptops drop enrolments.",
+          "why": "Slow equipment is not raised as a cause in the school findings."
+        }
+      ],
+      "why": "Matches missing administrator data training to the people-and-skills component.",
+      "source": "own",
+      "sourceRef": "Session 4"
+    },
+    {
+      "id": "dg-c-9-05",
+      "topic": "dg-apo14",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-9",
+      "stem": "Two national regulators require proof of how long former student contact details stay stored before deletion. Which named Managed Data (APO14) practice addresses this requirement?",
+      "options": [
+        {
+          "text": "Data profiling (APO14.05), scanning student test scores.",
+          "why": "Profiling analyses anomalies and distributions rather than setting storage periods."
+        },
+        {
+          "text": "Data cleansing (APO14.07), merging duplicated class files.",
+          "why": "Cleansing fixes live record errors rather than approving archiving and disposal rules."
+        },
+        {
+          "text": "Archiving and retention (APO14.09), rules to keep or delete.",
+          "right": true,
+          "why": "Archiving and retention defines holding durations, archives and compliant deletion."
+        },
+        {
+          "text": "Business glossary (APO14.02), defining attendance bonus rules.",
+          "why": "A glossary standardises term meanings rather than governing record retention."
+        }
+      ],
+      "why": "Connects national privacy storage-duration rules to Archiving and retention (APO14.09).",
+      "source": "own",
+      "sourceRef": "Session 4"
+    },
+    {
+      "id": "dg-c-9-06",
+      "topic": "dg-target-level",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "core",
+      "case": "dg-case-9",
+      "stem": "The Chief Executive Officer (CEO) asks to reach Level 4 (Measured) data governance within 12 months while country definitions and charters stay unfinished. What is the best judgement?",
+      "options": [
+        {
+          "text": "Push Level 4 right now since metrics drive fast alignment.",
+          "why": "Statistics cannot substitute for missing country charters, roles and definitions."
+        },
+        {
+          "text": "Build Level 2-3 first; undefined metrics add noise.",
+          "right": true,
+          "why": "Measuring undefined, unowned processes creates noise; complete Level 2 and target Level 3 first."
+        },
+        {
+          "text": "Jump straight to Level 5 via an external matching tool.",
+          "why": "Tools cannot buy Level 5 maturity or skip foundational levels below."
+        },
+        {
+          "text": "Drop maturity targets and keep separate country rates.",
+          "why": "Retaining three definitions leaves unfair bonuses and regulatory exposure unresolved."
+        }
+      ],
+      "why": "Judges why targeting Level 4 before completing Level 2-3 foundations fails maturity logic.",
+      "source": "own",
+      "sourceRef": "Session 5"
+    },
+    {
+      "id": "dg-c-9-07",
+      "topic": "dg-three-areas",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "exam",
+      "case": "dg-case-9",
+      "stem": "Governance Management scored Level 1 at 100%, Level 2 at 76%, and Level 3 at 89%. Using Not (0-15%), Partially (15-50%), Largely (50-85%) and Fully (85-100%), which level is achieved?",
+      "options": [
+        {
+          "text": "Level 3, since L1 100% and L3 89% pass the Full threshold.",
+          "why": "Strong Level 3 pilots cannot rescue a Level 2 that is only Largely met (76%)."
+        },
+        {
+          "text": "Level 4, since early metrics pilots lift weak L2 scores.",
+          "why": "No evidence supports Level 4, and lower levels must be Fully met first."
+        },
+        {
+          "text": "Level 1, as 76% at L2 fails the 85% Full rule.",
+          "why": "A target level needs Largely (50-85%) when every level below it is Fully met (85-100%)."
+        },
+        {
+          "text": "Level 2, since L2 is Largely met (76%) not Fully met.",
+          "right": true,
+          "why": "L1 is Fully (100%) and L2 is Largely (76%), capping achievement at Level 2 until L2 reaches 85%+."
+        }
+      ],
+      "why": "Tests the Level 3 trap where strong L3 metrics cannot compensate for Largely-only L2 evidence.",
+      "source": "own",
+      "sourceRef": "Session 6"
+    },
+    {
+      "id": "dg-c-9-08",
+      "topic": "dg-glossary",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "exam",
+      "case": "dg-case-9",
+      "stem": "Completion rates swung from 61% to 92% while the CEO considers a tutor-matching algorithm. Which action and glossary entry best settle bonuses before deploying automation?",
+      "options": [
+        {
+          "text": "Approved rule, exclusions, owner, steward, source and compliance.",
+          "right": true,
+          "why": "Complete entry elements plus compliance checks end bonus disputes and protect any later algorithm."
+        },
+        {
+          "text": "Average the 61% to 92% rates each quarter to settle bonuses.",
+          "why": "Averaging incompatible formulas hides governance failure and rewards uneven definitions."
+        },
+        {
+          "text": "Launch tutor-matching algorithm first so AI harmonises rules.",
+          "why": "AI automates conflicting school definitions rather than deciding fair bonus criteria."
+        },
+        {
+          "text": "Let each school keep its own rule inside a central PDF file.",
+          "why": "Archiving three conflicting rules in one file preserves unfair bonus comparisons."
+        }
+      ],
+      "why": "Evaluates the complete glossary and governance controls required before deploying automated matching.",
+      "source": "own",
+      "sourceRef": "Session 6"
     }
   ],
   "exams": [],
@@ -5003,6 +6895,256 @@
             "Software purchase plan",
             "Director budget proposal",
             "Proposes reserve-fund purchase of warehouse platform now"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "dg-case-5",
+      "title": "Amberwing Airways: Departure Logs and Punctuality Reporting",
+      "text": [
+        "Amberwing Airways operates 18 turboprop aircraft across six regional airports. Last quarter, the civil aviation regulator flagged a 7-point gap in punctuality reporting: the annual submission claimed 86% on-time departures, while airport slot logs recorded 79%. Two airports count a departure when cabin doors close, whereas four count when wheels leave the runway. No approved definition excludes weather delays or names a business owner.",
+        "Operations directors say Information Technology (IT) owns departure figures because timestamps come from aircraft sensors. The IT manager replies that flight teams control punctuality rules. Meanwhile, a software vendor pitches an Artificial Intelligence (AI) disruption-recovery module promising faster rebooking across all six airports. Right now, 9% of flight-leg records contain blank delay-reason codes, and no data council reviews flight data quality.",
+        "An external cloud provider runs nightly database backups; IT logs confirm two successful restore drills took place last year. However, no approved rule says how long old passenger contact records should remain in active booking tables before deletion. Earlier, a temporary pilot-base project wrote a data dictionary in a shared spreadsheet, which stopped receiving updates when the project closed down.",
+        "The Chief Executive Officer (CEO) demanded Level 5 maturity across every data area next year. Finance maintains a basic governance policy and review minutes, whereas flight operations has none. A recent evidence check using four achievement bands (Not 0-15%, Partially 15-50%, Largely 50-85%, Fully 85-100%) scored Governance Management at Level 1 90%, Level 2 72%, Level 3 35%; Business Glossary at Level 1 92%, Level 2 44%, Level 3 12%; and Metadata Management at Level 1 62%, Level 2 35%, Level 3 10%."
+      ],
+      "table": {
+        "caption": "Evidence gathered across Amberwing Airways",
+        "columns": [
+          "Finding",
+          "Where found",
+          "Observed status"
+        ],
+        "rows": [
+          [
+            "Punctuality report gap",
+            "Regulator filing vs slot logs",
+            "86% vs 79%; two airport counting rules"
+          ],
+          [
+            "Delay-reason codes",
+            "Flight-leg database",
+            "9% blank entries; no council reviews flight quality"
+          ],
+          [
+            "AI recovery proposal",
+            "Vendor pitch to operations",
+            "Promises fast rebooking using current logs"
+          ],
+          [
+            "Database backups",
+            "External cloud host logs",
+            "Nightly runs; 2 successful restore drills"
+          ],
+          [
+            "Passenger contact data",
+            "Active booking tables",
+            "No approved retention or deletion rule"
+          ],
+          [
+            "DMM evidence check",
+            "Self-assessment summary",
+            "GM 90/72/35; BG 92/44/12; MM 62/35/10"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "dg-case-6",
+      "title": "PulseGrid Athletic Clubs: Franchise Reporting and Member Data",
+      "text": [
+        "PulseGrid Athletic Clubs runs 24 fitness clubs: eight company-owned and 16 operated by independent franchisees. Corporate lenders asked for one comparable count of active members before renewing credit lines. Instead, the board pack showed three conflicting totals: marketing counted anyone who downloaded the mobile app, club managers counted paying contracts including frozen ones, and finance counted invoices cleared within 30 days.",
+        "When headquarters requested raw sign-up spreadsheets, regional club directors pushed back strongly. They preferred compiling their own weekly summaries before forwarding totals upward. Franchisees insist they need fast local freedom to launch seasonal pricing offers, yet lenders reject inconsistent member counts across the chain. Budget covers two priority initiatives this quarter.",
+        "Six months ago, a consulting firm delivered a 60-page strategy deck and recommended buying a commercial cloud metadata catalogue right away. PulseGrid never drafted a governance charter, appointed owners, or trained stewards after the presentation. Today, the deck sits in an intranet folder with no review dates or meeting minutes attached. The Chief Financial Officer (CFO) refuses more software spending until someone shows concrete financial return and risk reduction.",
+        "A privacy check found former members' paper health-assessment forms scanned onto local club laptops with no access-right lists and no named steward. The central billing table also lacks a documented nightly refresh schedule. To improve churn accuracy quickly, finance proposed running Data quality assessment (APO14.06) across all 24 clubs next month, before any shared member definition or quality strategy is approved."
+      ],
+      "table": {
+        "caption": "Evidence gathered across PulseGrid Athletic Clubs",
+        "columns": [
+          "Finding",
+          "Where found",
+          "Observed status"
+        ],
+        "rows": [
+          [
+            "Active member totals",
+            "Board pack vs lender request",
+            "Three conflicting counts across teams"
+          ],
+          [
+            "Regional summaries",
+            "Weekly email roll-ups",
+            "Directors withheld raw club spreadsheets"
+          ],
+          [
+            "Strategy deck",
+            "Shared intranet folder",
+            "60-page deck; no charter, roles or minutes"
+          ],
+          [
+            "Health-form scans",
+            "Local club laptops",
+            "No access-right list; no named steward"
+          ],
+          [
+            "Billing table docs",
+            "Central warehouse notes",
+            "Nightly refresh schedule undocumented"
+          ],
+          [
+            "Quality plan",
+            "Finance proposal email",
+            "Proposes APO14.06 before terms or strategy"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "dg-case-7",
+      "title": "ClearSmile Dental Group: Patient Records and Screening Pilot",
+      "text": [
+        "ClearSmile Dental Group operates 11 outpatient dental clinics using one shared booking vendor and an external laboratory portal for crowns and implants. Because legacy clinic files use four incompatible patient-identifier formats, front-desk staff manually merge duplicate patient charts whenever they spot them. There is no written cleansing rule and no change history showing which records were altered.",
+        "Two clinics recently sent patient X-rays and treatment dates to a university research study via personal email links without a formal sharing agreement or owner sign-off. Meanwhile, the clinical director wants to roll out an Artificial Intelligence (AI) radiograph-screening pilot next month across all 11 clinics. Currently, 11% of treatment records lack diagnosis codes, and no named data owner approves clinical definitions.",
+        "The Information Technology (IT) manager oversees the booking vendor contract and checks daily uptime. Billing staff say patient duplicates belong to IT, while clinic managers say billing manages patient records. Three managers drafted separate glossary entries for completed treatment: one reads 'a treatment that has been completed', another leaves out follow-up checks, and the third omits the source system and approval version.",
+        "Last month, clinic leads completed the 16-item Data Governance self-assessment, marking Level 3 on every item with zero comments or attached work products, stating that all clinics do their best. The board asked for a defensible plan within a modest annual budget covering urgent privacy risk, realistic maturity targets, and proof needed before approving external research sharing or the screening pilot."
+      ],
+      "table": {
+        "caption": "Evidence gathered across ClearSmile Dental Group",
+        "columns": [
+          "Finding",
+          "Where found",
+          "Observed status"
+        ],
+        "rows": [
+          [
+            "Duplicate charts",
+            "Legacy booking files",
+            "4 ID formats; manual merges with no log"
+          ],
+          [
+            "Research X-ray sharing",
+            "Clinic email accounts",
+            "Sent via personal links; no agreement or owner"
+          ],
+          [
+            "AI screening pilot",
+            "Clinical director memo",
+            "11% blank diagnosis codes; no data owner"
+          ],
+          [
+            "Glossary drafts",
+            "Three clinic folders",
+            "Circular wording, missing scope and source"
+          ],
+          [
+            "Self-assessment",
+            "16-item governance sheet",
+            "All marked Level 3; zero evidence comments"
+          ],
+          [
+            "Ownership dispute",
+            "Billing vs clinic emails",
+            "Both point to IT or the other team"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "dg-case-8",
+      "title": "Alderbrook City Museum: Collection Records and Visitor Grants",
+      "text": [
+        "Alderbrook City Museum safeguards 90,000 catalogued artefacts across four wings: History, Art, Science, and Textiles. Funded by city council grants and ticket sales, the museum reported 420,000 annual visitors in its grant filing, while turnstile logs showed 372,000 paid entries. Education included free school groups and online exhibition views, whereas ticketing counted paid wristbands.",
+        "Curators store object provenance notes inside personal Excel files with no central repository connecting artefacts to loan histories, insurance values, or digital photos. Two years ago, the museum launched a public Application Programming Interface (API) sharing open-access collection images with partner schools and travel apps under informal email approvals, with no documented partner terms.",
+        "Textiles is the one wing running a formal governance charter, quarterly review minutes, and a named steward; History, Art, and Science have none. Halfway through a Control Objectives for Information and Related Technologies (COBIT) review, the museum director suggested switching to the Data Management Body of Knowledge (DAMA-DMBOK) framework to compare Alderbrook's score directly against a private bank.",
+        "City auditors asked to trace how the published visitor total travelled from turnstile logs, school booking forms, and web analytics to the grant report. They also asked why Textiles' governance does not cover the other three wings. With limited grant funds, the board must decide whether to buy a new collection platform first or fix ownership, definitions, and traceability before spending on new software."
+      ],
+      "table": {
+        "caption": "Evidence gathered across Alderbrook City Museum",
+        "columns": [
+          "Finding",
+          "Where found",
+          "Observed status"
+        ],
+        "rows": [
+          [
+            "Visitor grant gap",
+            "Grant filing vs turnstile logs",
+            "420,000 vs 372,000; Education vs ticketing rules"
+          ],
+          [
+            "Provenance notes",
+            "Curators' personal laptops",
+            "Scattered Excel files; no central link to loans"
+          ],
+          [
+            "Open-access API",
+            "Public image feed",
+            "Shared with apps via informal email sign-offs"
+          ],
+          [
+            "Wing governance",
+            "Textiles vs other 3 wings",
+            "Charter/minutes in Textiles; none elsewhere"
+          ],
+          [
+            "Framework switch",
+            "Director email memo",
+            "Proposes DAMA-DMBOK to benchmark a bank"
+          ],
+          [
+            "Audit trace request",
+            "City auditor letter",
+            "No hop-by-hop lineage for 420,000 figure"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "dg-case-9",
+      "title": "LinguaBridge Schools: Completion Rates and Student Privacy",
+      "text": [
+        "LinguaBridge Schools operates 15 language schools across three countries, offering classroom and online courses. Headquarters awards teacher bonuses and selects expansion sites using course completion rate. Last quarter, schools reported rates ranging from 61% to 92%: one counted students attending half the lessons, another required passing the oral exam, and a third excluded online dropouts.",
+        "Local schools bought three separate scheduling applications without central Information Technology (IT) awareness, creating isolated silos and duplicated student profiles across countries. Two national regulators recently introduced stricter privacy rules requiring proof of how long former student contact details are kept and who may view minors' attendance logs. No retention schedule exists, and nobody owns student data across the chain.",
+        "School administrators have received zero training in data management or quality checks, even though the chain employs a large marketing team. The IT head proposed centralising every daily timetable and enrolment decision at headquarters to force consistent reporting immediately. Meanwhile, the Chief Executive Officer (CEO) asked whether to launch an automated tutor-matching algorithm across all 15 schools this year.",
+        "The CEO also urged reaching Level 4 (Measured) data governance within 12 months. A recent evidence check of Governance Management using four bands (Not 0-15%, Partially 15-50%, Largely 50-85%, Fully 85-100%) recorded Level 1 at 100%, Level 2 at 76%, and Level 3 at 89%, because headquarters had drafted an executive sponsor mandate, enterprise rollout plan and central metrics reports before country charters, RACI ownership and review minutes were completed."
+      ],
+      "table": {
+        "caption": "Evidence gathered across LinguaBridge Schools",
+        "columns": [
+          "Finding",
+          "Where found",
+          "Observed status"
+        ],
+        "rows": [
+          [
+            "Completion rates",
+            "15 school bonus reports",
+            "Range 61% to 92%; three counting methods"
+          ],
+          [
+            "Scheduling apps",
+            "Country IT inventory",
+            "3 separate apps bought without central IT"
+          ],
+          [
+            "Privacy obligations",
+            "Two national regulators",
+            "No retention rule; no owner for minors' logs"
+          ],
+          [
+            "Staff readiness",
+            "Admin training records",
+            "Zero data management or quality training"
+          ],
+          [
+            "CEO ambition",
+            "Board planning email",
+            "Level 4 in 12 months; tutor-matching tool"
+          ],
+          [
+            "GM evidence check",
+            "Four-band rating sheet",
+            "Level 1: 100%, Level 2: 76%, Level 3: 89%"
           ]
         ]
       }

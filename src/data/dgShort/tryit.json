@@ -1,0 +1,628 @@
+{
+ "tasks": [
+  {
+   "chapter": 1,
+   "id": "dg-try-1-1",
+   "title": "Harbour Libraries: Replacing the circulation software",
+   "lead": "Harbour Libraries runs 14 branches. Its annual count of active members sent to the city council was off by 9%. Different branch spreadsheets produce different counts from the same circulation software. The library director wants to fix the error by replacing that software next quarter.",
+   "parts": [
+    {
+     "text": "What is the actual problem?",
+     "options": [
+      "The circulation software is too old to store e-book reader records accurately across all 14 local branches.",
+      "The city council changed its annual reporting template after the branches exported their files.",
+      "Branches define active members differently, and nobody is accountable for the final council figure.",
+      "Branch staff need more Information Technology (IT) training to run the same report filters."
+     ],
+     "answer": "Branches define active members differently, and nobody is accountable for the final council figure.",
+     "why": "Same software producing different counts shows a meaning and ownership gap, not a software defect. A tempting mistake is blaming old tools or staff skills before agreeing on one rule."
+    },
+    {
+     "text": "Which concept helps explain why buying new software fails here?",
+     "options": [
+      "Complicated versus complex challenges, plus the forgotten I (Information) in IT.",
+      "Offer economy versus demand economy in modern digital library services.",
+      "Audit testing cycles for reviewing past borrowing records across local government units.",
+      "Software licensing budgets comparing cloud tools against local branch servers."
+     ],
+     "answer": "Complicated versus complex challenges, plus the forgotten I (Information) in IT.",
+     "why": "Agreeing on one definition across 14 branches is a complex challenge that must be governed, and ~99% of attention goes to Technology while nobody owns Information. Treating it as a complicated tool swap uses the wrong approach."
+    },
+    {
+     "text": "What evidence supports this conclusion?",
+     "options": [
+      "The vendor brochure promises fewer reporting errors, automated checks, and faster searches in the new system.",
+      "The council rejected the report before asking which branch submitted the late spreadsheet.",
+      "Different branch spreadsheets produce different counts while pulling from the same software.",
+      "The library spent most of its yearly budget on building upkeep instead of new laptops."
+     ],
+     "answer": "Different branch spreadsheets produce different counts while pulling from the same software.",
+     "why": "If one shared system yields conflicting numbers, the root issue sits in human rules and definitions rather than the tool. Vendor promises are sales claims, not proof of a software failure."
+    },
+    {
+     "text": "What would you decide, and why?",
+     "options": [
+      "Buy the new software first, then ask branch directors to agree on definitions next year.",
+      "Hold the software swap, name one business owner, and agree on one active-member rule first.",
+      "Ask the Information Technology (IT) team to pick a definition so every branch matches immediately.",
+      "Stop reporting e-book readers altogether until every branch uses identical spreadsheet templates."
+     ],
+     "answer": "Hold the software swap, name one business owner, and agree on one active-member rule first.",
+     "why": "Replacing software before fixing definitions only automates the existing confusion at higher cost. Letting IT invent the rule is tempting for speed, but IT does not own business meaning."
+    }
+   ]
+  },
+  {
+   "chapter": 1,
+   "id": "dg-try-1-2",
+   "title": "Harbour Libraries: Inspector and vendor in the same meeting",
+   "lead": "At a Harbour Libraries board meeting, a city inspector asks for proof that last year's borrowing counts were reliable. At the same meeting, a software vendor pitches a five-year dashboard roadmap. Board members start debating whether to buy the dashboard before answering the inspector.",
+   "parts": [
+    {
+     "text": "What is the actual problem?",
+     "options": [
+      "The city inspector refuses to review any future software dashboard proposals from approved public vendors.",
+      "Two speakers use different time lenses, so the board risks mixing past proof with future sales.",
+      "The five-year dashboard roadmap is too short to cover all 14 library branches fairly.",
+      "The board lacks a technical programmer who can evaluate the vendor's dashboard layout."
+     ],
+     "answer": "Two speakers use different time lenses, so the board risks mixing past proof with future sales.",
+     "why": "One speaker asks for evidence of what happened while the other sells a future state. Blaming the inspector misses that past assurance and future proposals answer different questions."
+    },
+    {
+     "text": "Which concept helps clarify the roles in this room?",
+     "options": [
+      "Centralised versus decentralised operating models for governing public library branches.",
+      "Business, technical, and operational metadata layers around borrowing counts.",
+      "Data quality cleansing versus profiling inside a branch catalogue database.",
+      "Auditor, advisor, and consultant perspectives across past, present, and future."
+     ],
+     "answer": "Auditor, advisor, and consultant perspectives across past, present, and future.",
+     "why": "The auditor checks past evidence, the advisor helps decide now, and the consultant proposes a future roadmap. Confusing these roles lets a future sales pitch drown out a present governance decision."
+    },
+    {
+     "text": "What evidence shows the two speakers are playing different roles?",
+     "options": [
+      "The inspector asks for proof of last year's counts, while the vendor pitches a five-year roadmap.",
+      "Both speakers work outside Harbour Libraries and therefore cannot inspect or share internal branch records.",
+      "The inspector brings a checklist on paper, while the vendor uses slides to show dashboards.",
+      "The vendor offers a five-year discount, while the inspector refuses to discuss future budgets."
+     ],
+     "answer": "The inspector asks for proof of last year's counts, while the vendor pitches a five-year roadmap.",
+     "why": "Asking for historical records points to the past (auditor), while pitching a roadmap without diagnosing past gaps points to a future sale (consultant). Paper versus slides tells you nothing about their role."
+    },
+    {
+     "text": "What would you decide, and why?",
+     "options": [
+      "Give the inspector the vendor roadmap so both see how future errors will be avoided.",
+      "Approve a small dashboard pilot immediately so the city inspector sees that library leadership is acting fast.",
+      "Separate them: give past records to the inspector, frame today's choice, then judge the vendor plan.",
+      "Ask the vendor to run the past audit so Harbour Libraries saves money on independent reviews."
+     ],
+     "answer": "Separate them: give past records to the inspector, frame today's choice, then judge the vendor plan.",
+     "why": "Each role serves a distinct purpose: assurance relies on past evidence, governance decides now, and a vendor plan only makes sense after the gap is known. Letting the vendor audit past records breaks independence."
+    }
+   ]
+  },
+  {
+   "chapter": 2,
+   "id": "dg-try-2-1",
+   "title": "PulseFit: The 150k euro cancellation AI pitch",
+   "lead": "PulseFit runs 12 gyms. Clubs log cancellations in three different ways, and nobody owns member data. A vendor offers a 150,000 euro Artificial Intelligence (AI) system promising results in three months to predict who will cancel. The Chief Executive Officer (CEO) only talks about how many members it could save.",
+   "parts": [
+    {
+     "text": "What is the actual problem?",
+     "options": [
+      "Leadership looks only at benefits and wants to scale AI on conflicting, unowned data.",
+      "The AI vendor wants three months instead of delivering a working model next week.",
+      "Gym managers lack modern tablets to enter member cancellation dates at the front desk.",
+      "The finance chief disagrees with predicting cancellations because renewals are already too low."
+     ],
+     "answer": "Leadership looks only at benefits and wants to scale AI on conflicting, unowned data.",
+     "why": "Focusing only on upside ignores risk and resource trade-offs, and AI scales whatever flawed definitions it receives. Buying faster hardware does not fix three conflicting cancellation rules."
+    },
+    {
+     "text": "Which concept helps frame this decision?",
+     "options": [
+      "The nested scope of ecosystems and corporate boards inside library reporting.",
+      "The five waves of digital platforms from mainframe to autonomous ecosystems.",
+      "The value triangle (benefits, risk, resources) and governance before AI.",
+      "Business Glossary ontologies and formal rules at maturity level five."
+     ],
+     "answer": "The value triangle (benefits, risk, resources) and governance before AI.",
+     "why": "Value requires balancing benefits, risk, and resources, and basic meaning and ownership come before AI. Jumping to level five rules ignores the urgent foundation missing today."
+    },
+    {
+     "text": "What evidence supports pausing the purchase right now?",
+     "options": [
+      "The vendor works with three other fitness chains across neighbouring European cities.",
+      "Three cancellation rules exist, nobody owns member data, and risk and opportunity cost are missing.",
+      "Club managers say they would enjoy testing a modern AI tool if headquarters covers the full annual licence.",
+      "Renewals dipped last quarter, so any delay might look cautious to the gym owners."
+     ],
+     "answer": "Three cancellation rules exist, nobody owns member data, and risk and opportunity cost are missing.",
+     "why": "Concrete gaps in definitions, ownership, and risk or budget checks show the purchase is premature. Worrying about looking cautious is tempting, but spending 150,000 euros blindly creates worse risk."
+    },
+    {
+     "text": "What would you decide, and why?",
+     "options": [
+      "Buy the tool now and let the vendor's AI algorithm pick the best cancellation rule automatically.",
+      "Block all AI projects permanently until every single PulseFit file reaches 100% perfection.",
+      "Have Information Technology (IT) run a chain-wide rollout while clubs keep their own definitions.",
+      "Pause the purchase, define cancellation, name an owner, set one metric, then pilot in one club."
+     ],
+     "answer": "Pause the purchase, define cancellation, name an owner, set one metric, then pilot in one club.",
+     "why": "Governance comes before AI, not instead of it: define, own, measure, then pilot small before scaling. Blocking AI until data is perfect wastes real opportunities, and vendors cannot decide business meaning."
+    }
+   ]
+  },
+  {
+   "chapter": 2,
+   "id": "dg-try-2-2",
+   "title": "PulseFit: Unapproved survey apps and GDPR deletion",
+   "lead": "Two PulseFit club managers bought separate customer survey apps on company cards without telling Information Technology (IT). Results sit in isolated copies outside central records. When members request data deletion under the General Data Protection Regulation (GDPR, the European Union privacy law), nobody knows where every copy lives.",
+   "parts": [
+    {
+     "text": "What is the actual problem?",
+     "options": [
+      "Gym members are sending far too many privacy deletion requests during busy holiday membership drives.",
+      "Central IT banned paper surveys, forcing club managers to store results on laptops.",
+      "The GDPR deletion rule is too vague for fitness chains operating 12 local gyms.",
+      "Local tools created silos outside standards, leaving PulseFit unable to meet a legal request."
+     ],
+     "answer": "Local tools created silos outside standards, leaving PulseFit unable to meet a legal request.",
+     "why": "Shadow tools spread member copies beyond central tracking, turning a privacy request into a compliance failure. Blaming customers or IT misses the lack of enterprise standards and ownership."
+    },
+    {
+     "text": "Which set of blockers from the value chain fits best?",
+     "options": [
+      "Unseen value and low staff motivation caused by limited training budgets.",
+      "Silos and shadow IT plus regulatory pressure, held together by unclear ownership.",
+      "Complicated software migration steps and delayed hardware upgrades across clubs.",
+      "Documented policies that exist on paper but lack annual board approval signatures."
+     ],
+     "answer": "Silos and shadow IT plus regulatory pressure, held together by unclear ownership.",
+     "why": "Each club buying its own app is silos and shadow IT, and GDPR deletion is regulatory pressure. Without a named owner (the holding wall), nobody can cross silos or answer the regulator."
+    },
+    {
+     "text": "What evidence shows the blocker is real and urgent?",
+     "options": [
+      "Club managers paid for the survey apps with valid company credit cards last summer.",
+      "Members rated the new gym equipment positively in one branch's private survey.",
+      "Unapproved survey apps hold duplicate member data outside central inventory, blocking deletion.",
+      "The privacy officer has not yet selected an external vendor for next year's mandatory staff training workshop."
+     ],
+     "answer": "Unapproved survey apps hold duplicate member data outside central inventory, blocking deletion.",
+     "why": "Duplicate copies hidden outside central inventory directly prevent legal deletion under GDPR. Using a company card only explains how payment passed, not that the data was governed."
+    },
+    {
+     "text": "What would you decide, and why?",
+     "options": [
+      "Name an owner, inventory local stores, align approved tools under shared rules, and retire duplicates.",
+      "Instruct the survey app vendors to answer all GDPR deletion requests directly so PulseFit carries no legal risk.",
+      "Cancel every customer survey across all 12 gyms forever to prevent future privacy complaints.",
+      "Buy a bigger central database right away without asking clubs where current copies live."
+     ],
+     "answer": "Name an owner, inventory local stores, align approved tools under shared rules, and retire duplicates.",
+     "why": "Fixing ownership first allows PulseFit to find every copy and enforce deletion across approved tools. Handing the legal risk to vendors fails because accountability cannot be outsourced."
+    }
+   ]
+  },
+  {
+   "chapter": 3,
+   "id": "dg-try-3-1",
+   "title": "CitySpin: Who defines available bike?",
+   "lead": "CitySpin rents bikes across several cities. The Head of Information Technology (IT) wants to define available bike inside the app database because IT runs the system. Local city hubs want different rules for bikes awaiting minor repairs. The board refuses to settle this fight every month and wants a standing rule.",
+   "parts": [
+    {
+     "text": "What is the actual problem?",
+     "options": [
+      "City hubs lack a modern fleet-tracking app that counts repaired bikes automatically across docking stations.",
+      "Decision rights follow database custody instead of who answers for fleet business outcomes.",
+      "The board is avoiding its duty to set the exact minute a bike enters minor repair.",
+      "Local hubs are too small to maintain separate customer rental websites in each city."
+     ],
+     "answer": "Decision rights follow database custody instead of who answers for fleet business outcomes.",
+     "why": "System custody does not grant authority over business meaning; the fleet business outcome depends on that definition. Expecting the board to micromanage repair timing mixes governance with operations."
+    },
+    {
+     "text": "Which combination of concepts resolves this conflict cleanly?",
+     "options": [
+      "Nested scopes, a RACI table with one Accountable, and a federated operating model.",
+      "A centralised data warehouse owned solely by IT and a single annual board vote.",
+      "A fully decentralised model where each city hub publishes its own public bike count.",
+      "A backup and restore plan run daily by external cloud storage vendors."
+     ],
+     "answer": "Nested scopes, a RACI table with one Accountable, and a federated operating model.",
+     "why": "RACI (Responsible, Accountable, Consulted, Informed) sets one Accountable owner, and a federated model keeps shared rules central with local flexibility. Decentralised definitions would keep conflicting counts alive."
+    },
+    {
+     "text": "What evidence shows decision rights are currently broken?",
+     "options": [
+      "Hub managers and IT dispute definition approval, with no rule splitting system work from meaning.",
+      "The bike rental mobile app receives high ratings from riders across every city.",
+      "CitySpin plans to open two new automated docking stations near central commuter train lines next spring.",
+      "External payment partners process rider card transactions within three seconds."
+     ],
+     "answer": "Hub managers and IT dispute definition approval, with no rule splitting system work from meaning.",
+     "why": "An ongoing dispute over who approves a core term proves accountability is missing. App ratings and payment speed measure service execution, not whether business meaning is governed."
+    },
+    {
+     "text": "What would you decide, and why?",
+     "options": [
+      "Make the IT Head and Head of Fleet both Accountable so both teams feel respected.",
+      "Let each city hub define available bike locally to keep daily repairs moving fast.",
+      "Use a federated rule: Fleet Owner is Accountable for meaning, steward drafts, IT implements.",
+      "Ask the Data Protection Officer (DPO) to approve the fleet availability rule as a neutral legal authority."
+     ],
+     "answer": "Use a federated rule: Fleet Owner is Accountable for meaning, steward drafts, IT implements.",
+     "why": "Business meaning belongs with the business data owner, while IT builds the app and a Data Council settles cross-hub disputes. Two Accountables means no Accountable, and the DPO advises only on privacy."
+    }
+   ]
+  },
+  {
+   "chapter": 3,
+   "id": "dg-try-3-2",
+   "title": "CitySpin: Testing a draft governance rule",
+   "lead": "To end arguments over fleet numbers, CitySpin management drafts this rule: \"Data is a vital CitySpin asset and everyone must keep bike data accurate.\" Six months later, city hubs still count parked and damaged bikes differently in monthly public reports.",
+   "parts": [
+    {
+     "text": "What is the actual problem?",
+     "options": [
+      "The draft rule uses too many technical database words for city hub supervisors to apply daily.",
+      "The wording is a vague slogan with no owner and no test, so behaviour does not change.",
+      "The rule should list the brand name of CitySpin's new bike catalogue software.",
+      "Hub managers are hiding bike repair delays because the rule asks for weekly reports."
+     ],
+     "answer": "The wording is a vague slogan with no owner and no test, so behaviour does not change.",
+     "why": "Saying everyone is responsible leaves nobody accountable and gives auditors nothing to check. Adding a tool brand name turns a governance rule into a project goal, not a decision rule."
+    },
+    {
+     "text": "Which concept separates this draft from a real governance rule?",
+     "options": [
+      "The difference between business metadata and technical metadata inside tables.",
+      "Effective, verifiable governance principles versus slogans, deadlines, or wrong owners.",
+      "The maturity gap between Level 4 Measured and Level 5 Optimized organisations.",
+      "The difference between a Chief Financial Officer (CFO) and a Chief Information Officer (CIO)."
+     ],
+     "answer": "Effective, verifiable governance principles versus slogans, deadlines, or wrong owners.",
+     "why": "A usable principle changes real decisions, names who answers, and lets an auditor spot a breach. Comparing Level 4 and Level 5 does not help when basic rules are untestable."
+    },
+    {
+     "text": "What evidence shows this draft cannot be enforced?",
+     "options": [
+      "Management printed the rule on posters and placed copies in every city repair depot.",
+      "The draft sentence has fewer than twenty words, making it far too short for formal corporate policy manuals.",
+      "Saying everyone is responsible creates zero accountability and no auditor can test a breach.",
+      "Local mechanics asked for clearer instructions on how to oil bicycle chains in winter."
+     ],
+     "answer": "Saying everyone is responsible creates zero accountability and no auditor can test a breach.",
+     "why": "Without a named owner or measurable check, nobody can tell whether a report broke the rule. Policy length and posters do not make a vague statement enforceable."
+    },
+    {
+     "text": "What would you decide, and why?",
+     "options": [
+      "Rewrite it as: All bike logs must move to the new cloud platform by next June.",
+      "Replace it with: Every public availability report uses the glossary rule signed by the Fleet Owner.",
+      "Keep the slogan as written and send monthly reminder emails about accuracy to all city hub staff members.",
+      "Hand final approval of all public bike definitions over to the database administrators."
+     ],
+     "answer": "Replace it with: Every public availability report uses the glossary rule signed by the Fleet Owner.",
+     "why": "This version is specific, names one owner, and can be verified on every released report. A June platform deadline is a project goal, and database staff are not accountable for business meaning."
+    }
+   ]
+  },
+  {
+   "chapter": 4,
+   "id": "dg-try-4-1",
+   "title": "Northside Food Bank: Claiming COBIT alignment",
+   "lead": "Northside Food Bank supplies 40 community kitchens. Its annual donor report claims alignment with COBIT 2019 (Control Objectives for Information and Related Technologies) for data management. An independent auditor checks and finds a strategy slide deck signed by the Chief Executive Officer (CEO), no named roles for stock data, and three counts of meals delivered.",
+   "parts": [
+    {
+     "text": "What is the actual problem?",
+     "options": [
+      "Leadership treats documented intent as operating proof while roles and definitions are missing.",
+      "The strategy slide deck was signed by the charity's CEO instead of the external donor board representative.",
+      "Community kitchens report meals daily instead of waiting for one end-of-year summary.",
+      "COBIT 2019 covers only large banks and cannot apply to a food bank charity."
+     ],
+     "answer": "Leadership treats documented intent as operating proof while roles and definitions are missing.",
+     "why": "A signed deck proves intention, not that practices run, are used, and are reviewed with named owners. COBIT is tailored to enterprise size and context, including charities."
+    },
+    {
+     "text": "Which ideas help diagnose what is missing?",
+     "options": [
+      "Operating evidence vs documents, governance components, and strategy/roles plus glossary practices.",
+      "Automated data cleansing scripts, cloud storage selection, and annual vendor service agreements for IT teams.",
+      "The five digital platform eras from mainframe computing to autonomous learning systems.",
+      "Statistical forecasting of food donations using external weather and economic models."
+     ],
+     "answer": "Operating evidence vs documents, governance components, and strategy/roles plus glossary practices.",
+     "why": "Alignment needs operating proof across roles, information, and policies, starting with strategy, roles, and a shared business glossary inside APO14 (Managed Data). Technical scripts or forecasting miss the foundation."
+    },
+    {
+     "text": "What evidence shows the alignment claim is currently unsupported?",
+     "options": [
+      "The strategy deck uses a clean template with clear annual donor distribution targets.",
+      "The CEO presented the strategy slides to the board before printing the donor report.",
+      "Northside operates 40 kitchens that serve fresh meals across different city neighbourhoods.",
+      "Signed slides exist, yet zero data roles are named and kitchens report three meal counts."
+     ],
+     "answer": "Signed slides exist, yet zero data roles are named and kitchens report three meal counts.",
+     "why": "Auditors check if practices are approved, used in real reports, and reviewed with metrics. Conflicting counts and missing roles prove the strategy is not operating in daily work."
+    },
+    {
+     "text": "What would you decide, and why?",
+     "options": [
+      "Leave the alignment claim in the report and add a promise to buy a glossary tool next year.",
+      "Hide the conflicting meal counts by reporting only the highest number from the largest kitchen.",
+      "Withdraw the claim, name owners and stewards, and approve one meal definition across kitchens.",
+      "Ask the auditor to rewrite the missing strategy roles so donors stay confident this year."
+     ],
+     "answer": "Withdraw the claim, name owners and stewards, and approve one meal definition across kitchens.",
+     "why": "Honest gap reporting protects trust while fixing ownership and shared definitions builds real evidence. Buying a tool next year or asking the auditor to create controls fails basic governance and independence."
+    }
+   ]
+  },
+  {
+   "chapter": 4,
+   "id": "dg-try-4-2",
+   "title": "Northside Food Bank: Untested backups vs waste analytics",
+   "lead": "A power surge wipes a local stock database at Northside Food Bank. Staff discover backup files were saved, yet nobody has ever tested restoring them. In the same week, management considers buying an analytics dashboard to study weekly food waste patterns across its 40 kitchens.",
+   "parts": [
+    {
+     "text": "What is the actual problem?",
+     "options": [
+      "The analytics dashboard vendor refuses to connect to a local food-stock database.",
+      "Backup files take up too much disk space inside the community kitchen offices.",
+      "Management ignores whether the local power company will reimburse the full cost of damaged server hardware.",
+      "A proven continuity risk exists right now, while analytics would sit on vulnerable, untested data."
+     ],
+     "answer": "A proven continuity risk exists right now, while analytics would sit on vulnerable, untested data.",
+     "why": "Saved backup files without restore tests leave operations exposed to real data loss. Buying waste analytics first spends money on insight that depends on data the charity might lose."
+    },
+    {
+     "text": "Which framework reasoning sets the right priority?",
+     "options": [
+      "All 40 COBIT objectives deserve equal annual funding and attention regardless of recent incidents.",
+      "The Goals Cascade and APO14 (Managed Data) tailoring, focusing first on backup and restore.",
+      "Replacing the stock database with an AI model that predicts when power surges happen.",
+      "Comparing Northside's waste rate directly against scores from an unrelated maturity model."
+     ],
+     "answer": "The Goals Cascade and APO14 (Managed Data) tailoring, focusing first on backup and restore.",
+     "why": "COBIT design factors and the Goals Cascade tailor priority to real risk and enterprise goals; backup and restore requires tested recovery, not just saved files. Equal spending across all 40 objectives wastes scarce resources."
+    },
+    {
+     "text": "What evidence supports putting recovery ahead of analytics?",
+     "options": [
+      "A power surge wiped stock records, and zero restore tests have ever been completed.",
+      "A software vendor offered a promotional discount if the dashboard contract is signed today.",
+      "Two kitchen managers say a visual waste chart would look impressive during donor visits.",
+      "Other charities in the region already use dashboards to track their annual warehouse budgets."
+     ],
+     "answer": "A power surge wiped stock records, and zero restore tests have ever been completed.",
+     "why": "Actual data loss combined with zero restore tests proves an immediate operational gap. Vendor discounts and competitor habits are weak reasons when basic continuity is unproven."
+    },
+    {
+     "text": "What would you decide, and why?",
+     "options": [
+      "Split the budget equally across all 40 COBIT objectives to keep every area moving together.",
+      "Test and fix backup and restore now, then build roles and glossary before funding waste analytics.",
+      "Buy the waste analytics dashboard first because donors prefer innovation over technical maintenance.",
+      "Move backups to a second local office computer without running any restore test exercises."
+     ],
+     "answer": "Test and fix backup and restore now, then build roles and glossary before funding waste analytics.",
+     "why": "Closing the proven recovery risk protects daily kitchen operations, and shared definitions make later analytics reliable. Copying untested backups to another computer still leaves recovery unproven."
+    }
+   ]
+  },
+  {
+   "chapter": 5,
+   "id": "dg-try-5-1",
+   "title": "BayLine Ferries: Level 5 across all areas next year",
+   "lead": "BayLine Ferries runs six coastal routes. After seeing a rival boast of data excellence, the Managing Director demands Level 5 across all 20 Data Management Maturity (DMM) process areas within 12 months. Currently, Finance has a policy and meeting minutes, while Ticketing and Cargo rely on project spreadsheets.",
+   "parts": [
+    {
+     "text": "What is the actual problem?",
+     "options": [
+      "Finance refuses to share its formal policy and meeting minutes with the Ticketing and Cargo teams.",
+      "The Managing Director wants Level 5 too slowly and should target it in six months.",
+      "Ambition is treated as a target, ignoring no-skipping, weak evidence, and cost versus value.",
+      "Competitors probably exaggerated their press release using a different industry survey."
+     ],
+     "answer": "Ambition is treated as a target, ignoring no-skipping, weak evidence, and cost versus value.",
+     "why": "A target must be decided from current evidence, scope, horizon, and cost-value balance, not copied from a slogan. Blaming Finance misses that Ticketing and Cargo sit only at Level 1."
+    },
+    {
+     "text": "Which DMM rules apply directly here?",
+     "options": [
+      "Organisation maturity equals the average score across Finance, Ticketing, and Cargo.",
+      "Five levels with no skipping, lowest-area maturity rule, and target as a costed decision.",
+      "Only Data Quality matters for ferries, so Finance policies do not count toward maturity.",
+      "Level 5 requires hiring an outside consultant to write a board policy before next quarter."
+     ],
+     "answer": "Five levels with no skipping, lowest-area maturity rule, and target as a costed decision.",
+     "why": "You cannot jump to Level 5 without completing Levels 2, 3, and 4, and the weakest assessed area caps organisation maturity. Averaging scores hides broken areas."
+    },
+    {
+     "text": "What evidence defines BayLine's realistic starting point?",
+     "options": [
+      "Finance shows Level 2 signs, while Ticketing and Cargo show only Level 1 project spreadsheets.",
+      "The rival ferry operator published a widely shared press release boasting of data excellence last month.",
+      "BayLine carries cars as well as passengers on six coastal routes every day.",
+      "The Managing Director expressed strong support for better data during the annual meeting."
+     ],
+     "answer": "Finance shows Level 2 signs, while Ticketing and Cargo show only Level 1 project spreadsheets.",
+     "why": "Only evidenced practices count: Finance's policy and minutes suggest Level 2, while project-only spreadsheets keep Ticketing and Cargo at Level 1. Ambition and press releases are not evidence."
+    },
+    {
+     "text": "What would you decide, and why?",
+     "options": [
+      "Accept Level 5 in 12 months so BayLine matches its rival's public reputation quickly.",
+      "Focus only on Finance and push it to Level 5, leaving Ticketing and Cargo untouched.",
+      "Skip Level 3 entirely and buy automated Level 4 statistical dashboards to speed up route improvement.",
+      "Reject Level 5; target Level 3 in two priority domains over 18 to 24 months and explain why."
+     ],
+     "answer": "Reject Level 5; target Level 3 in two priority domains over 18 to 24 months and explain why.",
+     "why": "Scoped Level 3 delivers real control where risk sits, and stating why not higher explains that Levels 4 and 5 cost far more than they buy right now. Skipping Level 3 only measures undefined processes."
+    }
+   ]
+  },
+  {
+   "chapter": 5,
+   "id": "dg-try-5-2",
+   "title": "BayLine Ferries: Automated quality scoring dashboard first",
+   "lead": "Delayed ferry manifests drew negative press coverage for BayLine Ferries. A consultant recommends immediately building an automated, company-wide data quality assessment dashboard to score every route daily. Currently, routes have no agreed glossary definitions and no shared data quality strategy.",
+   "parts": [
+    {
+     "text": "What is the actual problem?",
+     "options": [
+      "Automated quality dashboards work only for airlines and cannot evaluate passenger ferry manifests.",
+      "Jumping straight to quality assessment skips needed foundations and ends up measuring noise.",
+      "Press coverage exaggerated a minor scheduling delay that operations can easily ignore.",
+      "Route managers already have too many daily emails to check one more report."
+     ],
+     "answer": "Jumping straight to quality assessment skips needed foundations and ends up measuring noise.",
+     "why": "Measuring data before agreeing definitions, owners, and quality targets produces meaningless numbers. Rejecting dashboards for industry reasons ignores the real sequencing problem."
+    },
+    {
+     "text": "Which concept explains why assessment cannot come first?",
+     "options": [
+      "Backup and restore sits outside the DMM inside Center for Internet Security (CIS) recovery guidance.",
+      "Centralised operating models slow down local ferry departure teams during bad weather.",
+      "Data quality assessment builds on higher maturity and needs definitions and strategy first.",
+      "Operational metadata tracks nightly refresh times rather than business term meanings."
+     ],
+     "answer": "Data quality assessment builds on higher maturity and needs definitions and strategy first.",
+     "why": "In COBIT's APO14 activity ladder, data quality assessment starts at Level 4 and relies on an agreed glossary and quality strategy. Without baselines, thresholds cannot be trusted."
+    },
+    {
+     "text": "What evidence shows BayLine lacks the baseline to score quality?",
+     "options": [
+      "Local newspapers published three stories about late ferry departures during summer storms.",
+      "The consultant proposed a fixed monthly licence fee for the automated dashboard tool.",
+      "Manifests are exported twice a day instead of streaming live from each coastal port.",
+      "Routes have no agreed glossary and no data quality strategy to define target thresholds."
+     ],
+     "answer": "Routes have no agreed glossary and no data quality strategy to define target thresholds.",
+     "why": "A quality score requires agreed rules to compare against; without definitions and targets, nothing proves whether a manifest is right or wrong. Export frequency is a technical detail, not the root gap."
+    },
+    {
+     "text": "What would you decide, and why?",
+     "options": [
+      "Build roles, a glossary, and a quality strategy first, then profile and assess manifests against rules.",
+      "Buy the automated quality dashboard right away and let default software rules invent acceptable manifest thresholds.",
+      "Stop collecting passenger manifests electronically until every ferry route hits Level 5 maturity.",
+      "Ask each route captain to write a personal definition of late manifest for the dashboard."
+     ],
+     "answer": "Build roles, a glossary, and a quality strategy first, then profile and assess manifests against rules.",
+     "why": "Setting definitions, ownership, and quality goals first gives profiling and assessment a trustworthy standard. Letting software defaults or separate captains pick rules preserves conflicting numbers."
+    }
+   ]
+  },
+  {
+   "chapter": 6,
+   "id": "dg-try-6-1",
+   "title": "CoastAir: Three on-time rates in one week",
+   "lead": "CoastAir flies eight regional routes. In one week, Operations reports 82% on-time departures, Commercial reports 77%, and Customer Service reports 89%. A draft glossary entry reads: \"On-time departure: a flight that leaves on time. Owner: none. Source: flight logs.\"",
+   "parts": [
+    {
+     "text": "What is the actual problem?",
+     "options": [
+      "CoastAir's flight logs fail to record the exact minute aircraft doors close.",
+      "Operations, Commercial, and Customer Service all misread the exact same verified punctuality dashboard.",
+      "A new data catalogue tool is needed before anyone can discuss departure timing.",
+      "The glossary entry is circular, lacks calculation rule and scope, and names no owner."
+     ],
+     "answer": "The glossary entry is circular, lacks calculation rule and scope, and names no owner.",
+     "why": "All three numbers can come from real records yet disagree because the term lacks clear rules, exclusions, and an accountable owner. Buying a catalogue tool alone will not fix an empty definition."
+    },
+    {
+     "text": "Which concepts solve both the wording and the ongoing disagreement?",
+     "options": [
+      "Platform integration standards and automated nightly data cleansing jobs.",
+      "Data Quality profiling scans across historical ticket revenue spreadsheets.",
+      "Backup recovery testing and retention schedules for old passenger boarding passes.",
+      "Business Glossary anatomy and Governance Management ownership roles."
+     ],
+     "answer": "Business Glossary anatomy and Governance Management ownership roles.",
+     "why": "Rule and scope end the definition dispute, while naming an owner and approving updates keep it ended. Cleansing or backups address different DMM categories, not conflicting business meaning."
+    },
+    {
+     "text": "What evidence inside the draft entry proves it is defective?",
+     "options": [
+      "It is stored inside an internal shared folder instead of a licensed enterprise glossary platform.",
+      "It defines on-time using on time, omits cutoff minutes, exclusions, steward, and owner.",
+      "It describes flights instead of measuring ticket refunds and baggage handling delays.",
+      "It uses plain English sentences instead of database query code for engineers."
+     ],
+     "answer": "It defines on-time using on time, omits cutoff minutes, exclusions, steward, and owner.",
+     "why": "Those specific missing elements directly cause circularity, ambiguity over scope (such as weather diversions), and zero authority to approve changes. Plain business English is actually preferred over code in a glossary."
+    },
+    {
+     "text": "What would you decide, and why?",
+     "options": [
+      "Ask the Head of Information Technology (IT) to pick the 82% rate because it sits cleanly in the middle.",
+      "Let each department publish its own rate as long as it adds a footnote explaining its formula.",
+      "Have the Head of Operations approve one full entry with rule, scope, steward, source, and checks.",
+      "Delete the term on-time departure from board reports until CoastAir buys a metadata tool."
+     ],
+     "answer": "Have the Head of Operations approve one full entry with rule, scope, steward, source, and checks.",
+     "why": "One approved, complete entry with compliance checks and an exceptions log ends multiple truths for the same company metric. Picking the middle number or letting departments keep three rates hides the governance failure."
+    }
+   ]
+  },
+  {
+   "chapter": 6,
+   "id": "dg-try-6-2",
+   "title": "CoastAir: Rating metadata evidence and categories",
+   "lead": "CoastAir assesses its Metadata Management evidence: Level 1 = 90% Fully (F), Level 2 = 75% Largely (L), Level 3 = 88% Fully (F). A manager claims CoastAir is at Level 3 because Level 3 reached 88%. The same team files \"Data Steward: Ops Support\" under business metadata.",
+   "parts": [
+    {
+     "text": "What is the actual problem?",
+     "options": [
+      "Two errors occur: misapplying the achievement rule and misclassifying governance metadata.",
+      "The assessment team skipped checking Level 4 and Level 5 industry white papers.",
+      "Listing Ops Support as Data Steward violates airline safety privacy laws.",
+      "Metadata Management cannot be formally rated until Business Glossary reaches 100% Fully implemented."
+     ],
+     "answer": "Two errors occur: misapplying the achievement rule and misclassifying governance metadata.",
+     "why": "Both the rating claim and the metadata bucket violate core DMM rules. Checking Levels 4 and 5 is irrelevant when Level 2 is still incomplete."
+    },
+    {
+     "text": "Which DMM rules apply directly to these two errors?",
+     "options": [
+      "Governance Management tiers and Business Glossary exception reporting rules.",
+      "Backup and restore testing schedules linked to outside security guidance.",
+      "The COBIT goals cascade linking alignment goals to enterprise financial and reporting objectives.",
+      "SPICE achievement bands (Not/Partially/Largely/Fully) and the three metadata categories."
+     ],
+     "answer": "SPICE achievement bands (Not/Partially/Largely/Fully) and the three metadata categories.",
+     "why": "SPICE (Software Process Improvement and Capability Determination) bands set the level achievement rule, and the three DMM metadata categories clarify where stewardship belongs. The other frameworks address different questions."
+    },
+    {
+     "text": "What evidence proves both errors clearly?",
+     "options": [
+      "Level 1 reached 90%, showing strong early documentation in project spreadsheets.",
+      "Level 3 reached 88%, which is inside the Fully band of 85% to 100%.",
+      "Level 2 is only Largely (75%, below 85%), and who governs data is operational metadata.",
+      "The manager submitted the metadata assessment report just two days before the quarterly board meeting."
+     ],
+     "answer": "Level 2 is only Largely (75%, below 85%), and who governs data is operational metadata.",
+     "why": "To achieve Level 3, Level 2 must be Fully implemented (85% to 100%), not just Largely (50% to 85%). And in the DMM, stewardship, access, and refresh details are operational metadata, not business."
+    },
+    {
+     "text": "What would you decide, and why?",
+     "options": [
+      "Report Level 3 anyway because 88% proves the team performs strong defined work.",
+      "Report Level 2, close Level 2 gaps above 85%, and move steward details to operational metadata.",
+      "Average the three evidence percentages (84%) and report Level 2.5 as a fair compromise rating to the board.",
+      "Remove Level 2 scores from the report so CoastAir can present a clean Level 3 result."
+     ],
+     "answer": "Report Level 2, close Level 2 gaps above 85%, and move steward details to operational metadata.",
+     "why": "A strong Level 3 never rescues an incomplete Level 2; accurate reporting and proper metadata classification make the improvement plan trustworthy. Averaging or dropping Level 2 breaks the evidence rule."
+    }
+   ]
+  }
+ ]
+}
