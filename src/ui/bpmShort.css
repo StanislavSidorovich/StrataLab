@@ -71,7 +71,7 @@
 .th-text .th-data.dg-ladder th[scope='row'] { font-weight: 400; }
 .th-text .th-data.dg-ladder td { text-align: center; min-width: 40px; }
 .dg-ladder td.dg-on { background: var(--accent-soft); }
-.dg-moodle { max-width: 80ch; }
+.dg-facts { max-width: 80ch; }
 @media screen and (max-width: 640px) {
   .dg-raci, .dg-raci tbody, .dg-raci tr { display: block; }
   .dg-raci thead { display: none; }

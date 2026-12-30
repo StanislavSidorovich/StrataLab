@@ -545,7 +545,7 @@ const sprint: ShortChapter = {
   minutes: 4,
   single: true,
   ideasLabel: 'Exam sprint',
-  ideas: `<p>For the last minutes before the exam: find the signal in the scenario, name the concept, and avoid the usual wrong answer.</p>${scores(['Signal in the text', 'Concept', 'Session', 'Typical wrong answer'], SPRINT.map(([signal, concept, session, wrong]) => [signal, concept, String(session), wrong]))}<div class="th-remind dg-moodle"><h3>Study guides on Moodle can be wrong</h3><p>Moodle is the course site. Check these against the slides and the one-pager, which win:</p>${list(['Maturity levels are <b>Performed, Managed, Defined, Measured, Optimized</b>.', 'COBIT 2019 has <b>13 enterprise goals and 13 alignment goals</b>.', 'APO14 is <b>Managed Data</b>.'])}</div>`,
+  ideas: `<p>For the last minutes before the exam: find the signal in the scenario, name the concept, and avoid the usual wrong answer.</p>${scores(['Signal in the text', 'Concept', 'Session', 'Typical wrong answer'], SPRINT.map(([signal, concept, session, wrong]) => [signal, concept, String(session), wrong]))}<div class="th-remind dg-facts"><h3>Three facts sources often mix up</h3><p>Summaries and AI notes differ here. Learn these versions, and trust the course slides if in doubt:</p>${list(['Maturity levels are <b>Performed, Managed, Defined, Measured, Optimized</b>.', 'COBIT 2019 has <b>13 enterprise goals and 13 alignment goals</b>.', 'APO14 is <b>Managed Data</b>.'])}</div>`,
   topics: [],
   mix: [],
   question: '',
