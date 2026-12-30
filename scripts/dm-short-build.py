@@ -336,11 +336,11 @@ def clustering():
             o += [rect(x0 + min(v, 0)*150, y + 6*i, abs(v)*150, 5, ('proto', 'count', 'proto')[k], 0) for i, v in enumerate(vals)]
         plots.append(pic(f'clust-silplot-{name}', 110, f'Silhouette plot: {label}', ''.join(o)))
 
-    page('clust', 'Clustering', 11,
+    page('clust', 'Clustering', 12,
          ([("<b>Clustering groups similar cases without labels.</b> Nobody says what the right group is (this is <i>unsupervised</i> learning). Classification learns from known labels.", i1),
            ("<b>The distance decides what \"similar\" means.</b> Euclidean is the straight line, Manhattan adds the steps along each axis. Scale the variables first, or the one with the largest numbers wins.", i2),
            ("<b>\"Cluster\" has more than one definition.</b> k-means needs the number of clusters k in advance, a tree lets you cut it later, DBSCAN needs no k and can leave points out as noise.", ways),
-           ("<b>A good score is not the truth.</b> Algorithms find groups even in random data. Check that they are stable (they come back on a new sample) and that you can describe and use them.", i4)], ''),
+           ("<b>A good score is not the truth.</b> Algorithms find groups even in random data. Check that they are stable (they come back on a new sample) and that you can describe and use them.", i4)], box('th-pics th-wide', pic_dendrogram())),
          [('kmeans', 'k-means', 'k-means, step by step',
            '<p>Choose k and the starting <i>centroids</i> (the centre of a group, the mean of its points). Then repeat <b>assign</b> and <b>move</b> until nothing changes. '
            'Here k = 2: circles are group A, squares group B, a star in the group\'s colour under the line marks its centre.</p>\n' + kmsvg +
@@ -348,7 +348,7 @@ def clustering():
            '\n<p class="note">With Euclidean distance every step lowers SSE or keeps it. Where k-means stops depends on the start and need not be the best solution: try several starts.</p>'),
           ('dbscan', 'DBSCAN', 'DBSCAN: core, border, noise',
            '<p><b>DBSCAN</b> (Density-Based Spatial Clustering of Applications with Noise) counts the points within a radius <b>eps</b> of each point. <b>minPts</b> is the count that makes a place dense.</p>\n' + split(dbsvg,
-           '<div><ul>\n<li><b>Core:</b> at least minPts points within eps (P has 5).</li>\n<li><b>Border:</b> fewer, but inside the circle of a core point (B has 3, P is within eps).</li>\n<li><b>Noise:</b> neither. N is next to B, but B is not core.</li>\n</ul>\n<p>Core points within eps of each other form one cluster; border points join it.</p></div>'))],
+           '<div><ul>\n<li><b>Core:</b> at least minPts points within eps (P has 5).</li>\n<li><b>Border:</b> fewer, but inside the circle of a core point (B has 3, P is within eps).</li>\n<li><b>Noise:</b> neither. N is next to B, but B is not core.</li>\n</ul>\n<p>Core points within eps of each other form one cluster; border points join it.</p></div>') + box('th-pics th-wide', pic_moons()))],
          [('Elbow', 'Plot SSE against k, take the bend. The smallest SSE is not the best k.' + elbow,
            'Silhouette', '(b \u2212 a) / max(a, b): a = mean distance to own cluster, b = to the nearest other. \u22121 to 1, higher is better.' + silh),
           ('k-means', 'Needs k first. Fast, points can change group. New cases go to the nearest centroid.',
@@ -487,7 +487,7 @@ def association():
            ("<b>One number is not enough.</b> Support: how often X and Y come together. Confidence: how often Y comes when X is there. Lift: is that more than Y gets anyway?", i2),
            ("<b>Mining has two steps.</b> First find the <i>frequent</i> itemsets (groups of items with support of at least <i>minsup</i>, the minimum you set). Then keep the rules with confidence of at least <i>minconf</i> (the minimum confidence). Every correct algorithm finds the same rules.", i3),
            ("<b>Apriori skips hopeless groups.</b> If a group of items is not frequent, no larger group that contains it is frequent, so it is never counted.", i4)], ''),
-         [('measures', 'Lift', 'Support, confidence, lift', '<p>One shop, 100 baskets, one rule: <b>bread → butter</b>.</p>\n' + measures),
+         [('measures', 'Lift', 'Support, confidence, lift', '<p>One shop, 100 baskets, one rule: <b>bread → butter</b>.</p>\n' + measures + pic_lift()),
           ('apriori', 'Apriori', 'Apriori: join, then prune',
            split('<div><p>Apriori works level by level: frequent single items, then pairs, then triples. Letters are items.</p>'
                  '<p>A <b>candidate</b> is a group that may be frequent and still has to be counted. To <b>prune</b> is to drop a candidate without counting it. <b>L2</b> is the list of frequent pairs, <b>C3</b> of candidate triples.</p></div>', apriori))],
@@ -643,12 +643,12 @@ def rfm():
     asks = ["What is Zoe's R score?", 'Which segment is Zoe in, and what is its action?', "What is Zoe's average RFM score?"]
     choose = pick(lead, [(asks[0],), (asks[1], 'Need Attention', 'R 3 and F 3. Its action: personal recommendations and limited offers.'), (asks[2],)],
                   [('Segment', ['Loyal Customers', 'Need Attention', 'About to sleep', 'Potential Loyalists'])])
-    page('rfm', 'RFM', 6,
+    page('rfm', 'RFM', 7,
          ([("<b>RFM groups customers you already have by what they did.</b> <b>R</b>ecency: days since the last purchase. <b>F</b>requency: number of purchases. <b>M</b>onetary: total money spent.", i1),
            ("<b>Each gets a score from 1 to 5.</b> Sort the customers and cut them into five equal groups (20% each). 5 is always the best group.", i2),
            ("<b>R and F give one of ten segments, and each segment gets its own action.</b> A segment is a group of similar customers. Read R first (is the customer still here?), then F (how loyal?).", i3),
            ("<b>It only looks back.</b> It says little about new customers, you must choose which time period to analyse, and F and M tend to move together (one fix: use average money per purchase).", i4)], ''),
-         [('scores', 'Scores', 'From raw data to scores', scoring),
+         [('scores', 'Scores', 'From raw data to scores', box('th-pics', scoring, pic_levels())),
           ('segments', 'Segments', 'The ten segments', split(grid, '<p class="note">All 25 pairs of R and F belong to exactly one segment. M is not on this grid.</p>')),
           ('actions', 'Actions', 'What to do with each', act_html)],
          [('Recency in days', 'Small is good: bought a few days ago.', 'Recency score', 'Large is good: 5 = bought very recently.'),
@@ -663,9 +663,9 @@ def rfm():
           ('Questions it answers', 'Who is most valuable, whom to target, who may leave or has left, whom to keep, who may buy a new product.'),
           ('Why it matters', 'Customers are not worth the same, so the money for winning and keeping them should follow their value.')],
          [('rfm-01', 'RFM basics and assumptions'), ('rfm-02', 'Scoring and the RFM score'), ('rfm-03', 'The segments on the grid'), ('rfm-04', 'Monetary tiers')],
-         extra='<details class="th-offslides"><summary>In our question bank, not on this year\'s slides</summary>'
+         extra='<details class="th-offslides" open><summary>In our question bank, not on this year\'s slides</summary>'
                + dl([('Migration matrix', 'Counts customers moving between segments from one period to the next. Retention: kept / start. Churn: lost to the company / start. Net change: joined \u2212 lost.'),
-                     ('Leverage in RFM', "A segment's share of spending / its share of customers. Above 1: a customer there is worth more than average.")]) + '</details>',
+                     ('Leverage in RFM', "A segment's share of spending / its share of customers. Above 1: a customer there is worth more than average.")]) + pic_matrix() + '</details>',
          mix_intro=split('<p>Pairs that are easy to confuse, and what tells them apart. The grid marks where the compared segments sit: R across, F upwards.</p>', pairs_grid),
          reminder=card('scoring', ['Sort the customers and cut them into five equal groups.', 'R: fewest days = 5. F and M: the most = 5.', 'Average RFM = (R + F + M) / 3.',
                        'Segment: read R, then F (tab Segments).'],
@@ -797,13 +797,13 @@ def som():
                         'TE, Topographic Error: share of cases whose two best units are not neighbours.'],
                         f'case {ex_case}, \u03b1 = {ex_a:g}. Winner 2 (h = 1), neighbour 4 (h = {ex_h:g}).', numline)
 
-    page('som', 'Self-Organizing Maps', 7,
+    page('som', 'Self-Organizing Maps', 8,
          ([("<b>A SOM (Self-Organizing Map) is a grid of units.</b> Each unit has a fixed place on the grid and a <i>prototype</i>, a point in the data that it stands for. Neighbours on the grid end up with similar prototypes, so you get groups <i>and</i> a map of how they relate.", i1),
            ("<b>It learns in three moves, one case at a time.</b> Competition: the closest prototype wins (the <b>BMU</b>, Best Matching Unit). Cooperation: its grid neighbours share the win. Adaptation: they all move towards the case.", i2),
            ("<b>Both the step and the reach shrink.</b> The learning rate \u03b1 sets how far prototypes move, the radius \u03c3 how many neighbours move. First the map untangles (<i>ordering</i>), then it fine-tunes (<i>convergence</i>). There is no target.", i3),
            ("<b>You read the trained map.</b> Check how well it fits, then look at its pictures. For segments, cluster the prototypes afterwards (for example with k-means).", i4)], ''),
          [('training', 'Training', 'One training step',
-           '<p>New prototype = old + α × h × (case − old). <b>h</b> is 1 for the winner and smaller the farther a unit is <i>on the grid</i>. Here α = 0.5 and h = 1, 0.61, 0.14 (a Gaussian neighbourhood with σ = 1).</p>\n' + step),
+           '<p>New prototype = old + α × h × (case − old). <b>h</b> is 1 for the winner and smaller the farther a unit is <i>on the grid</i>. Here α = 0.5 and h = 1, 0.61, 0.14 (a Gaussian neighbourhood with σ = 1).</p>\n' + step + box('th-pics th-wide', pic_schedule())),
           ('umatrix', 'U-matrix', 'The U-matrix', split(um, '<p class="note">Always check the legend: this course draws dark = far apart, other programs may do the opposite.</p>'))],
          [('Grid distance', 'Between places on the map. It decides h: who else moves.' + grid_d, 'Data distance', 'Between a case and a prototype. It decides who wins.' + data_d),
           ('QE', 'Quantisation Error: mean distance from a case to its BMU. How close the fit is. A bigger map lowers it.',
@@ -1338,9 +1338,6 @@ def prep():
         for j, (label, share) in enumerate(rows):
             o.append(T(160, y + 14 + 20*j, label, '', 'end') + rect(168, y + 3 + 20*j, max(3, 140*share), 13, 'proto' if j == 0 else 'case', 2))
     i3 = mini('prep-idea-scale', 122, 'Raw: the income difference of 500 dwarfs the age difference of 35. Scaled to 0 to 1: age 0.70, income 0.01', ''.join(o))
-    o = [T(4, 16, 'Skewed values: take the logarithm', 'b', 'start'), T(4, 40, '1, 10, 100, 1000', '', 'start'), arrow(130, 35, 172, 35), T(180, 40, '0, 1, 2, 3', '', 'start'),
-         T(4, 70, 'Encode a category as 0/1 flags', 'b', 'start'), T(4, 94, 'colour: red', '', 'start'), arrow(100, 89, 142, 89), box_text(150, 76, 164, 28, 'red 1, blue 0')]
-    i4 = mini('prep-idea-shape', 108, 'A logarithm turns 1, 10, 100, 1000 into 0, 1, 2, 3; the category red becomes the flags red 1, blue 0', ''.join(o))
 
     # what a gap can depend on
     schemes = []
@@ -1367,11 +1364,11 @@ def prep():
     asks = ['Scale the price <b>80</b> to [0, 1].', 'Scale the same price to [1, 5].', 'In a survey, high earners leave the income field empty. MCAR, MAR or MNAR?']
     choose = pick(f'<p>{lead}</p>', [(asks[0],), (asks[1],), (asks[2], 'MNAR', 'The hidden value itself, a high income, causes the gap.')],
                   [('Answer', ['MCAR', 'MAR', 'MNAR'])])
-    page('prep', 'Data preprocessing', 7,
+    page('prep', 'Data preprocessing', 8,
          ([("<b>Preprocessing turns raw data into what an algorithm can use.</b> Garbage in, garbage out; it is the largest share of the work (about 60% on the slides' older chart, 39-45% in newer surveys).", i1),
            ("<b>Cleaning covers three problems:</b> missing values, wrong or inconsistent values, and outliers. Find them first, then decide; dropping rows is not automatically right.", i2),
            ("<b>Scale before you measure distances.</b> Otherwise the variable with the biggest numbers decides.", i3),
-           ("<b>Then reshape:</b> transform skewed values, build new features, encode categories, group values. (Removing rows and columns: see Data reduction.)", i4)], ''),
+           ("<b>Then reshape:</b> transform skewed values, build new features, encode categories, group values. (Removing rows and columns: see Data reduction.)", '')], box('th-pics th-wide th-reshape', pic_log(), pic_dummy())),
          [('scaling', 'Scaling', 'Scaling, and what an outlier does',
            '<p>Min-max to [0, 1]: <b>(x − min) / (max − min)</b>. To another range [a, b], such as [1, 5]: <b>a + that × (b − a)</b>. Z-score: (x − mean) / SD (standard deviation, here dividing by n − 1). Robust: (x − median) / (Q3 − Q1), with Q1 = 20 and Q3 = 40. All are linear: they change the units, <b>not the shape</b>.</p>\n' + scale),
           ('missing', 'Missing values', 'Missing values: what you can do', dl([
@@ -1488,15 +1485,15 @@ def reduct():
         (asks[1], drop, 'One value in every row (unary) tells nothing apart.'),
         (asks[2], (drop, flag), '93% empty: remove it. If using a coupon may matter, keep a flag instead.'),
         (asks[3], dup, 'Same ID and same values: the second row is a copy.')], [('Answer', [keep1, drop, flag, dup, none])])
-    page('reduct', 'Data reduction', 5,
+    page('reduct', 'Data reduction', 6,
          ([("<b>Reduction removes what adds no information:</b> rows (records) and columns (variables).", i1),
            ("<b>Remove a row only when it is surely a duplicate.</b> Duplicates count one case twice and overweight its values.", i2),
            ("<b>Remove variables that repeat each other or say nothing:</b> highly correlated, unary (a single value), or missing almost everywhere.", i3),
            ("<b>Fewer variables are better.</b> They are easier to interpret (the principle of <i>parsimony</i>), and in supervised problems they reduce overfitting (learning the noise of the training data).", i4)], ''),
          [('remove', 'What to remove', 'What to remove', table),
-          ('many', 'Many variables', 'Why many variables hurt', dl([
+          ('many', 'Many variables', 'Why many variables hurt', split(dl([
               ('Multicollinearity', 'Several variables are correlated: the solution becomes unstable and the repeated idea gets too much weight.'),
-              ('Curse of dimensionality', 'With more features the data become sparse (spread thin). For clustering, distances grow alike, so the "nearest" neighbour means less.')]))],
+              ('Curse of dimensionality', 'With more features the data become sparse (spread thin). For clustering, distances grow alike, so the "nearest" neighbour means less.')]), pic_redundant()) + box('th-pics th-wide', pic_sparse()))],
          [('Same ID', 'An ID is unique, so a second row with the same ID and values is a copy: remove.',
            'Same values, no ID', 'Gender, children, status alike: probably two people. Do not remove.'),
           ('Unary', 'One value in every row: remove.' + strips[0], 'Nearly unary', 'Almost one value: first check it against the target (the column to predict).' + strips[1]),
@@ -1635,10 +1632,324 @@ def superv():
           ('kNN (k-Nearest Neighbours)', 'The answer comes from the k most similar cases; scale the variables first.')],
          [('eval-10', 'Choosing measures and algorithms'), ('sup-01', 'Supervised or not'), ('sup-02', 'Cluster, then predict'), ('sup-04', 'Placing new points'),
           ('sup-05', 'Semi-supervised learning'), ('sup-06', 'Self-supervised learning'), ('sup-03', 'k-nearest neighbours')],
+         extra=box('th-pics th-wide', pic_knn()),
          mix_intro='<p>Pairs that are easy to confuse, and what tells them apart.</p>',
          reminder=card('a new case after DBSCAN', ['Within eps of a core point: join that cluster (the nearest core).', 'Otherwise: noise. Border points do not pass on a cluster.'],
                        f'eps = {old_eps}. A new case {ex_c} from a core point of C joins C. A case whose nearest core point is {ex_far} away is noise.'),
          pick=choose)
+
+
+# ====================================================================== pictures of chapters 3 to 9
+# One function per picture, so that each can be changed on its own: a question as its title, the picture, one "Notice" line.
+def shown(question, body, notice):
+    return f'<div class="th-shown"><h3 class="th-h3">{question}</h3>{body}<p class="th-notice"><b>Notice:</b> {notice}</p></div>'
+
+
+def panel(name, h, label, body):
+    """A drawing 320 units wide, so that its text keeps its size on a phone."""
+    return svg(name, h, label, body, w=320)
+
+
+def cross(x, y, h=7):
+    return f'<path d="M{x-h:.1f} {y-h:.1f}l{2*h} {2*h}M{x+h:.1f} {y-h:.1f}l{-2*h} {2*h}" class="p-noise"/>'
+
+
+def path(pts, cls):
+    return '<polyline points="' + ' '.join(f'{x:.1f},{y:.1f}' for x, y in pts) + f'" class="{cls}"/>'
+
+
+def pic_log():
+    rnd = random.Random(3)
+    spend = [10**rnd.gauss(2, .45) for _ in range(200)]
+    logs = [math.log10(v) for v in spend]
+    def skewness(v):
+        m = sum(v)/len(v)
+        sd = math.sqrt(sum((x - m)**2 for x in v)/len(v))
+        return sum(((x - m)/sd)**3 for x in v)/len(v)
+    assert skewness(spend) > 1.5 and abs(skewness(logs)) < .3
+    figs = []
+    for name, vals, lo, hi, title, ticks, label in (
+            ('prep-log-before', spend, 0, max(spend), 'before: spend in \u20ac', (0, 500, 1000, 1500),
+             'Histogram of spend before the logarithm: one very tall bar at the left and a long thin tail to the right'),
+            ('prep-log-after', logs, min(logs), max(logs), 'after: log10 of spend', (1, 2, 3),
+             'Histogram of the logarithm of spend: a roughly symmetric hill with its top in the middle')):
+        n = 12
+        counts = [0]*n
+        for v in vals:
+            counts[min(n - 1, int((v - lo)/(hi - lo)*n))] += 1
+        fx = lambda v: 16 + (v - lo)/(hi - lo)*288
+        o = [T(160, 14, title, 't b'), line(16, 112, 304, 112, 'axis')]
+        o += [rect(16 + i*24 + 1, 112 - c/max(counts)*82, 22, c/max(counts)*82, 'proto', 1) for i, c in enumerate(counts) if c]
+        o += [T(fx(v), 128, v, 't') for v in ticks if lo <= v <= hi]
+        figs.append(panel(name, 134, label, ''.join(o)))
+    return shown('What does a logarithm do to a skewed column?', box('th-pair', *figs),
+                 'the same 200 customers. log10 turns 10, 100, 1000 into 1, 2, 3, so large values move close: the long right tail is gone.')
+
+
+def pic_dummy():
+    colours = ['red', 'blue', 'green', 'blue']
+    kinds = list(dict.fromkeys(colours))
+    assert kinds == ['red', 'blue', 'green']
+    one = data_table(('customer', 'colour'), [(i + 1, c) for i, c in enumerate(colours)])
+    rows = ''.join(f'<tr><th scope="row">{i + 1}</th>' + ''.join(f'<td class="{"on" if c == k else "off"}">{int(c == k)}</td>' for k in kinds) + '</tr>'
+                   for i, c in enumerate(colours))
+    many = ('<table class="th-data th-grid01"><thead><tr><th>customer</th>' + ''.join(f'<th>{k}</th>' for k in kinds) + f'</tr></thead><tbody>{rows}</tbody></table>')
+    return shown('How does a column of categories become numbers?',
+                 f'<div class="th-tables">{one}<span class="th-to" aria-label="becomes">\u2192</span>{many}</div>',
+                 f'{len(kinds)} colours make {len(kinds)} columns of 0 and 1 (flags, also called dummy columns), with one 1 in each row. No colour counts as bigger than another.')
+
+
+def pic_sparse():
+    rnd = random.Random(11)
+    a, b = list(range(10)), list(range(10))
+    rnd.shuffle(a); rnd.shuffle(b)
+    pts = [(i, a[i], b[i]) for i in range(10)]
+    used = [len({p[:d] for p in pts}) for d in (1, 2, 3)]
+    assert used == [10, 10, 10]
+    o = [T(160, 14, '1 feature: 10 of 10 cells filled', 't b')]
+    for i in range(10):
+        o += [rect(20 + 28*i, 70, 28, 28, 'box', 0), circ(34 + 28*i, 84, 'ga', 6)]
+    one = panel('reduct-sparse-1', 180, 'One feature cut into 10 cells: each of the 10 points fills one cell, so all cells are filled', ''.join(o))
+    o = [T(160, 14, '2 features: 10 of 100', 't b')]
+    o += [rect(85 + 15*i, 26 + 15*j, 15, 15, 'box', 0) for i in range(10) for j in range(10)]
+    o += [circ(85 + 15*x + 7.5, 26 + 15*y + 7.5, 'ga', 5) for x, y, _ in pts]
+    two = panel('reduct-sparse-2', 180, 'The same 10 points with two features: a 10 by 10 grid with only 10 cells filled', ''.join(o))
+    o = [T(160, 14, '3 features: 10 of 1000', 't b')]
+    for z in range(10):
+        x0, y0 = 6 + 63*(z % 5), 32 + 74*(z//5)
+        o += [rect(x0, y0, 56, 56, 'box', 0)] + [line(x0 + 5.6*i, y0, x0 + 5.6*i, y0 + 56, 'sep') for i in range(1, 10)]
+        o += [circ(x0 + 5.6*x + 2.8, y0 + 5.6*y + 2.8, 'ga', 3.5) for x, y, w in pts if w == z]
+    three = panel('reduct-sparse-3', 180, 'With three features there are 10 layers of 100 cells each, and each layer holds only one of the 10 points', ''.join(o))
+    return shown('Why does space get empty as features are added?', box('th-pair', one, two, three),
+                 'each feature is cut into 10 parts. The same 10 points fill all, then a tenth, then a hundredth of the cells, so neighbours are far apart.')
+
+
+def pic_redundant():
+    cm = [152, 158, 163, 168, 172, 177, 181, 188]
+    inch = [v/2.54 for v in cm]
+    mx, my = sum(cm)/len(cm), sum(inch)/len(inch)
+    r = sum((x - mx)*(y - my) for x, y in zip(cm, inch))/math.sqrt(sum((x - mx)**2 for x in cm)*sum((y - my)**2 for y in inch))
+    assert abs(r - 1) < 1e-9
+    fx = lambda v: 56 + (v - 150)*6.2
+    fy = lambda v: 160 - (v - 59)*9
+    o = [line(48, 164, 308, 164, 'axis'), line(48, 8, 48, 164, 'axis'), line(fx(cm[0]), fy(inch[0]), fx(cm[-1]), fy(inch[-1]), 'sep')]
+    o += [circ(fx(x), fy(y), 'ga', 5) for x, y in zip(cm, inch)]
+    o += [T(fx(v), 182, v, 't') for v in (150, 170, 190)] + [T(42, fy(v) + 5, v, 't', 'end') for v in (60, 70)]
+    o += [T(180, 200, 'height in cm', 't b'), T(56, 18, 'height in inches', 't b', 'start'), T(300, 140, f'r = {r:.0f}', 'b', 'end')]
+    fig = panel('reduct-redundant', 208, 'Height in centimetres against the same height in inches for 8 people: all points lie on one straight line, r = 1', ''.join(o))
+    return shown('When does a second column add nothing?', fig,
+                 'every point is on one line (r, the correlation, is 1): once you know the cm, the inches are known. Keep one of the two.')
+
+
+def pic_lift():
+    n, bread, butter = 100, 40, 50
+    figs = []
+    for name, both, word in (('below', 10, 'below 1'), ('one', 20, 'equal to 1'), ('above', 30, 'above 1')):
+        conf, exp = both/bread, butter/n
+        lift = conf/exp
+        assert lift == {'below': .5, 'one': 1, 'above': 1.5}[name]
+        o = [T(160, 14, f'lift {lift:g}: {word}', 'h'), T(160, 34, f'{both} of the {bread} bread baskets have butter', 't')]
+        for k in range(bread):
+            x, y = 62 + 20*(k % 10), 44 + 20*(k//10)
+            o.append(rect(x, y, 16, 16, 'proto' if k < both else 'node', 2))
+        for y, text, v, cls in ((138, 'with bread', conf, 'proto'), (162, 'all baskets', exp, 'gone')):
+            o += [T(92, y + 13, text, 't', 'end'), rect(100, y, 180*v, 17, cls, 2), T(106 + 180*v, y + 13, f'{v:.0%}', 't b', 'start')]
+        figs.append(panel(f'assoc-lift-{name}', 186, f'{both} of {bread} bread baskets have butter, {conf:.0%}, against {exp:.0%} of all baskets: lift {lift:g}', ''.join(o)))
+    return shown('What do lift below 1, equal to 1 and above 1 look like?', box('th-pair', *figs),
+                 f'in all three, {bread} of {n} baskets have bread and {butter} have butter. Only the number with both changes. Lift compares the two bars: top / bottom.')
+
+
+def pic_levels():
+    ben = {'R': 4, 'F': 5, 'M': 3}
+    o = []
+    for k, (letter, name, low, high) in enumerate((('R', 'Recency', 'long ago', 'just bought'), ('F', 'Frequency', 'buys rarely', 'buys very often'),
+                                                   ('M', 'Monetary', 'spends little', 'spends the most'))):
+        y = 96*k
+        o.append(T(8, y + 16, f'{letter}: {name}', 'b', 'start'))
+        for i in range(1, 6):
+            x, h = 8 + 62*(i - 1), 8*i
+            o.append(rect(x + 14, y + 62 - h, 28, h, 'count' if ben[letter] == i else 'gone', 2))
+            o.append(T(x + 28, y + 76, i, 't b'))
+            if ben[letter] == i: o.append(T(x + 28, y + 56 - h, 'Ben', 't b'))
+        o += [T(8, y + 88, f'1 = {low}', 's', 'start'), T(312, y + 88, f'5 = {high}', 's', 'end')]
+    fig = panel('rfm-levels', 286, 'Three scales from 1 to 5: recency from long ago to just bought, frequency from rarely to very often, monetary from little to the most. Ben has R 4, F 5 and M 3', ''.join(o))
+    return shown('What does a high or a low score mean?', fig,
+                 'on all three scales a higher bar is better, although for R it means fewer days. Ben: R 4, F 5, M 3.')
+
+
+def pic_matrix():
+    move = {'Loyal': (35, 10, 5), 'At risk': (4, 12, 4)}
+    new = (6, 2)
+    cols = ('Loyal', 'At risk', 'left')
+    start = {k: sum(v) for k, v in move.items()}
+    end = [sum(v[i] for v in move.values()) + (new[i] if i < 2 else 0) for i in range(3)]
+    joined, lost = sum(new), end[2]
+    assert start == {'Loyal': 50, 'At risk': 20} and joined == 8 and lost == 9 and end[0] + end[1] == sum(start.values()) + joined - lost
+    keep, churn = move['Loyal'][0]/start['Loyal'], move['Loyal'][2]/start['Loyal']
+    assert (keep, churn) == (.7, .1)
+    body = ''.join(f'<tr><th scope="row">{k}</th>' + ''.join(f'<td class="{"mark" if (k, c) == ("Loyal", "At risk") else ""}">{v}</td>' for c, v in zip(cols, row))
+                   + f'<td>{start[k]}</td></tr>' for k, row in move.items())
+    body += f'<tr><th scope="row">new</th><td>{new[0]}</td><td>{new[1]}</td><td>\u2013</td><td>\u2013</td></tr>'
+    table = ('<table class="th-data th-matrix"><caption>Rows: segment last year. Columns: segment this year.</caption><thead><tr><th>last \\ this</th>'
+             + ''.join(f'<th>{c}</th>' for c in cols) + f'<th>start</th></tr></thead><tbody>{body}</tbody></table>')
+    read = (f'<p>The marked cell: <b>{move["Loyal"][1]}</b> customers who were Loyal last year are At risk this year.</p>'
+            f'<p>Loyal: retention {move["Loyal"][0]} / {start["Loyal"]} = <b>{keep:.0%}</b>, churn {move["Loyal"][2]} / {start["Loyal"]} = <b>{churn:.0%}</b>.<br>'
+            f'All customers: net change {joined} joined \u2212 {lost} left = <b>\u2212{lost - joined}</b>.</p>')
+    return shown('Who moved between segments? (a migration, or transition, matrix)', f'<div class="th-tables">{table}<div class="th-read">{read}</div></div>',
+                 'read a row first: it says where last year\'s customers of one segment are now. For Loyal and At risk the cells add up to start; new customers had no segment last year.')
+
+
+def pic_dendrogram():
+    xs = [1, 2, 5, 7, 12, 13]
+    gap = lambda a, b: min(abs(xs[i] - xs[j]) for i in a for j in b)
+    groups, merges = [(i,) for i in range(len(xs))], []
+    while len(groups) > 1:
+        a, b = min(((a, b) for i, a in enumerate(groups) for b in groups[i + 1:]), key=lambda p: gap(*p))
+        merges.append((a, b, gap(a, b)))
+        groups = [g for g in groups if g not in (a, b)] + [a + b]
+    assert [m[2] for m in merges] == [1, 1, 2, 3, 5]
+    fx = lambda i: 46 + 50*i
+    fy = lambda h: 150 - 22*h
+    figs = []
+    for name, cut, want in (('high', 4, 2), ('low', 2.5, 3)):
+        parts_ = [(i,) for i in range(len(xs))]
+        for a, b, h in merges:
+            if h < cut: parts_ = [g for g in parts_ if g not in (a, b)] + [a + b]
+        parts_.sort(key=min)
+        assert len(parts_) == want
+        o = [T(160, 14, f'cut at height {cut:g}: {want} clusters', 't b'), line(24, fy(0), 24, fy(5), 'axis')]
+        o += [line(20, fy(h), 24, fy(h), 'axis') + T(16, fy(h) + 5, h, 't', 'end') for h in range(0, 6)]
+        at = {(i,): (fx(i), fy(0)) for i in range(len(xs))}
+        for a, b, h in merges:
+            (xa, ya), (xb, yb) = at[a], at[b]
+            o.append(f'<path d="M{xa:.1f} {ya:.1f}V{fy(h):.1f}H{xb:.1f}V{yb:.1f}" class="tree"/>')
+            at[a + b] = ((xa + xb)/2, fy(h))
+        o.append(line(24, fy(cut), 310, fy(cut), 'cut'))
+        for g, group in enumerate(parts_):
+            for i in group:
+                x = fx(i)
+                o.append([circ(x, 164, 'ga', 6), sq(x, 164, 'gb', 5.5), f'<path d="M{x} 156.5l7.5 13h-15z" class="u"/>'][g])
+        o += [T(fx(i), 186, v, 't') for i, v in enumerate(xs)]
+        figs.append(panel(f'clust-dendro-{name}', 192, f'A tree over the values {", ".join(map(str, xs))}, cut at height {cut:g} into {want} clusters', ''.join(o)))
+    return shown('Where do you cut the tree?', box('th-pair', *figs),
+                 'one tree (a dendrogram), two cuts. Its height is how far apart two groups were when they joined (here: their two nearest points). Cut lower, get more clusters.')
+
+
+def pic_moons():
+    rnd = random.Random(5)
+    pts, truth = [], []
+    for k in range(22):
+        t = math.pi*k/21
+        for g, (x, y) in enumerate(((math.cos(t), math.sin(t)), (1 - math.cos(t), .45 - math.sin(t)))):
+            pts.append((x + rnd.uniform(-.05, .05), y + rnd.uniform(-.05, .05)))
+            truth.append(g)
+    ids = range(len(pts))
+    # k-means: the best (smallest SSE) of every pair of starting points
+    def kmeans(c):
+        for _ in range(50):
+            g = [min((0, 1), key=lambda i: math.dist(q, c[i])) for q in pts]
+            c = [tuple(sum(q[d] for q, gi in zip(pts, g) if gi == i)/g.count(i) for d in (0, 1)) for i in (0, 1)]
+        return sum(math.dist(q, c[gi])**2 for q, gi in zip(pts, g)), g, c
+    _, km, centres = min((kmeans([pts[i], pts[j]]) for i in ids for j in ids if i < j), key=lambda r: r[0])
+    if km[0] != 0: km, centres = [1 - g for g in km], centres[::-1]
+    wrong = min(sum(a != b for a, b in zip(km, truth)), sum(a == b for a, b in zip(km, truth)))
+    assert wrong >= 6, wrong
+    eps, min_pts = .35, 4
+    near = [[j for j in ids if math.dist(pts[i], pts[j]) <= eps] for i in ids]
+    db, label = [None]*len(pts), 0
+    for i in ids:
+        if db[i] is None and len(near[i]) >= min_pts:
+            todo = [i]
+            while todo:
+                q = todo.pop()
+                if db[q] is None:
+                    db[q] = label
+                    if len(near[q]) >= min_pts: todo += near[q]
+            label += 1
+    assert label == 2 and db == truth, (label, db)
+    fx = lambda x: 40 + (x + 1.05)*78
+    fy = lambda y: 118 - y*78
+    figs = []
+    for name, g, title, text in (('kmeans', km, 'k-means, k = 2', f'k-means cuts both curves in two halves: {wrong} of {len(pts)} points are with the other curve'),
+                                 ('dbscan', db, f'DBSCAN, eps = {eps:g}, minPts = {min_pts}', 'DBSCAN gives each curve its own cluster')):
+        o = [T(160, 14, title, 't b')]
+        o += [circ(fx(x), fy(y), 'ga', 4.5) if gi == 0 else sq(fx(x), fy(y), 'gb', 4) for (x, y), gi in zip(pts, g)]
+        if name == 'kmeans':
+            o += [star(fx(x), fy(y), 'cen' + ab, 11, 4.6) for (x, y), ab in zip(centres, 'ab')] + [T(160, 190, 'stars: the two centres', 's')]
+        else:
+            o.append(T(160, 190, 'no centres, no k', 's'))
+        figs.append(panel(f'clust-moons-{name}', 196, f'Two curved shapes. {text}', ''.join(o)))
+    return shown('Which method follows curved shapes?', box('th-pair', *figs),
+                 f'the same {len(pts)} points. Circles and squares are the clusters found: k-means splits by distance to a centre, DBSCAN follows the dense path.')
+
+
+def pic_schedule():
+    a0, a1, s0, s1 = .5, .02, 3, .3
+    figs = []
+    for name, sym, title, lo, hi, cls, text in (('alpha', '\u03b1', 'learning rate \u03b1', a1, a0, 'curve', 'Learning rate falling from 0.5 to 0.02'),
+                                               ('sigma', '\u03c3', 'neighbourhood radius \u03c3', s1, s0, 'curve', 'Neighbourhood radius falling from 3 to 0.3')):
+        v = lambda t: hi*(lo/hi)**t
+        assert abs(v(0) - hi) < 1e-9 and abs(v(1) - lo) < 1e-9
+        fx, fy = (lambda t: 40 + 260*t), (lambda x: 112 - x/hi*84)
+        o = [T(160, 14, title, 't b'), line(40, 112, 304, 112, 'axis'), line(40, 24, 40, 112, 'axis'), line(fx(.25), 24, fx(.25), 112, 'sep'),
+             path([(fx(k/40), fy(v(k/40))) for k in range(41)], cls), T(34, fy(hi) + 5, f'{hi:g}', 't', 'end'), T(296, fy(lo) - 8, f'{lo:g}', 't b', 'end'),
+             T(fx(.125), 128, 'early', 't'), T(fx(.625), 128, 'late', 't'), T(304, 128, 'steps \u2192', 's', 'end')]
+        figs.append(panel(f'som-fall-{name}', 134, text + ' over the training steps, fast at first', ''.join(o)))
+
+    # a chain of 10 units trained on points along an arc, with those two schedules
+    rnd = random.Random(2)
+    data = [(math.cos(t) + rnd.gauss(0, .05), math.sin(t) + rnd.gauss(0, .05)) for t in (math.pi*k/59 for k in range(60))]
+    w = [[rnd.uniform(-.6, .6), rnd.uniform(.1, .8)] for _ in range(10)]
+    steps, shots = 3000, {0: None, 750: None, 3000: None}
+    for t in range(steps + 1):
+        if t in shots: shots[t] = [tuple(u) for u in w]
+        if t == steps: break
+        a, sg = a0*(a1/a0)**(t/steps), s0*(s1/s0)**(t/steps)
+        x = data[rnd.randrange(len(data))]
+        bmu = min(range(10), key=lambda i: math.dist(w[i], x))
+        for i in range(10):
+            h = math.exp(-(i - bmu)**2/(2*sg*sg))
+            w[i] = [w[i][d] + a*h*(x[d] - w[i][d]) for d in (0, 1)]
+    qe = {t: sum(min(math.dist(x, u) for u in m) for x in data)/len(data) for t, m in shots.items()}
+    angle = lambda m: [math.atan2(u[1], u[0]) for u in m]
+    ordered = lambda m: angle(m) in (sorted(angle(m)), sorted(angle(m), reverse=True))
+    assert not ordered(shots[0]) and ordered(shots[750]) and ordered(shots[3000]) and qe[0] > qe[750] > qe[3000], (qe, [ordered(m) for m in shots.values()])
+    fx, fy = (lambda x: 160 + 118*x), (lambda y: 152 - 118*y)
+    maps = []
+    for name, t, title, text in (('start', 0, 'start: tangled', 'a random start, the chain of units crosses itself'),
+                                 ('early', 750, 'early: put in order', 'the chain has unfolded in the order of the data but is still short of it'),
+                                 ('late', 3000, 'late: fine-tuned', 'the chain follows the data closely')):
+        m = shots[t]
+        o = [T(160, 14, title, 't b')]
+        o += [circ(fx(x), fy(y), 'node', 3) for x, y in data]
+        o.append(path([(fx(x), fy(y)) for x, y in m], 'tree'))
+        for i, (x, y) in enumerate(m):
+            o.append(circ(fx(x), fy(y), 'ga', 6))
+        o.append(T(160, 178, f'QE = {qe[t]:.2f}', 's'))
+        maps.append(panel(f'som-phase-{name}', 186, f'A map of 10 units in a row on points along a curve: {text}', ''.join(o)))
+    return shown('How do the step and the reach change, and what does the map do?', box('th-pair', *figs) + box('th-pair', *maps),
+                 'one row of 10 units (dots joined in grid order) learning 60 cases (hollow dots). Large \u03b1 and \u03c3 unfold it; small ones only polish it, and QE, the mean distance to the BMU, falls.')
+
+
+def pic_knn():
+    new = (0, 0)
+    pts = [((-.5, .62), 'B'), ((1.2, .05), 'A'), ((-.9, -1.07), 'A'), ((.55, -1.5), 'A'), ((-1.75, .75), 'B'),
+           ((1.9, 1.6), 'A'), ((-2.4, -.4), 'B'), ((-1.6, 1.95), 'B'), ((2.3, -1.0), 'A'), ((-.3, 2.35), 'B')]
+    ranked = sorted(pts, key=lambda p: math.dist(new, p[0]))
+    d = [math.dist(new, p[0]) for p in ranked]
+    votes = lambda k: [p[1] for p in ranked[:k]]
+    radius = {1: 1.05, 5: 2.1}
+    assert votes(1) == ['B'] and votes(5).count('A') == 3 and votes(5).count('B') == 2
+    assert all(d[k - 1] < r - .1 and d[k] > r + .1 for k, r in radius.items())
+    fx, fy = (lambda x: 160 + 48*x), (lambda y: 134 - 48*y)
+    figs = []
+    for k, answer, why in ((1, 'B', 'the 1 nearest is B'), (5, 'A', '3 are A, 2 are B')):
+        o = [T(160, 14, f'k = {k}: the answer is {answer}', 'h'), circ(fx(0), fy(0), 'r-core', 48*radius[k])]
+        o += [circ(fx(x), fy(y), 'ga', 6.5) if c == 'A' else sq(fx(x), fy(y), 'gb', 6) for (x, y), c in pts]
+        o += [circ(fx(0), fy(0), 'node', 11), T(fx(0), fy(0) + 5, '?', 't b'), T(160, 256, why, 's')]
+        figs.append(panel(f'superv-knn-{k}', 264, f'A new case among points of class A (circles) and class B (squares); with k = {k}, {why}, so the answer is {answer}', ''.join(o)))
+    return shown('Can the choice of k change the answer?', box('th-pair', *figs),
+                 'kNN (k-nearest neighbours) gives a new case the commonest class among its k closest cases. Same new case (?), circles = class A, squares = class B.')
 
 
 if __name__ == '__main__':

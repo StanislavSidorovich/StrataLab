@@ -441,8 +441,8 @@
  {
   "id": "prep",
   "title": "Data preprocessing",
-  "minutes": 7,
-  "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>Preprocessing turns raw data into what an algorithm can use.</b> Garbage in, garbage out; it is the largest share of the work (about 60% on the slides' older chart, 39-45% in newer surveys).</div><!--fig:prep-idea-raw-mini--></div></li><li><div class=\"th-idea\"><div><b>Cleaning covers three problems:</b> missing values, wrong or inconsistent values, and outliers. Find them first, then decide; dropping rows is not automatically right.</div><!--fig:prep-idea-clean-mini--></div></li><li><div class=\"th-idea\"><div><b>Scale before you measure distances.</b> Otherwise the variable with the biggest numbers decides.</div><!--fig:prep-idea-scale-mini--></div></li><li><div class=\"th-idea\"><div><b>Then reshape:</b> transform skewed values, build new features, encode categories, group values. (Removing rows and columns: see Data reduction.)</div><!--fig:prep-idea-shape-mini--></div></li></ol>",
+  "minutes": 8,
+  "ideas": "<div class=\"th-split\"><ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>Preprocessing turns raw data into what an algorithm can use.</b> Garbage in, garbage out; it is the largest share of the work (about 60% on the slides' older chart, 39-45% in newer surveys).</div><!--fig:prep-idea-raw-mini--></div></li><li><div class=\"th-idea\"><div><b>Cleaning covers three problems:</b> missing values, wrong or inconsistent values, and outliers. Find them first, then decide; dropping rows is not automatically right.</div><!--fig:prep-idea-clean-mini--></div></li><li><div class=\"th-idea\"><div><b>Scale before you measure distances.</b> Otherwise the variable with the biggest numbers decides.</div><!--fig:prep-idea-scale-mini--></div></li><li><div class=\"th-idea\"><div><b>Then reshape:</b> transform skewed values, build new features, encode categories, group values. (Removing rows and columns: see Data reduction.)</div></div></li></ol><div class=\"th-pics th-wide th-reshape\"><div class=\"th-shown\"><h3 class=\"th-h3\">What does a logarithm do to a skewed column?</h3><div class=\"th-pair\"><!--fig:prep-log-before--><!--fig:prep-log-after--></div><p class=\"th-notice\"><b>Notice:</b> the same 200 customers. log10 turns 10, 100, 1000 into 1, 2, 3, so large values move close: the long right tail is gone.</p></div><div class=\"th-shown\"><h3 class=\"th-h3\">How does a column of categories become numbers?</h3><div class=\"th-tables\"><table class=\"th-data\"><thead><tr><th>customer</th><th>colour</th></tr></thead><tbody><tr><td>1</td><td>red</td></tr><tr><td>2</td><td>blue</td></tr><tr><td>3</td><td>green</td></tr><tr><td>4</td><td>blue</td></tr></tbody></table><span class=\"th-to\" aria-label=\"becomes\">→</span><table class=\"th-data th-grid01\"><thead><tr><th>customer</th><th>red</th><th>blue</th><th>green</th></tr></thead><tbody><tr><th scope=\"row\">1</th><td class=\"on\">1</td><td class=\"off\">0</td><td class=\"off\">0</td></tr><tr><th scope=\"row\">2</th><td class=\"off\">0</td><td class=\"on\">1</td><td class=\"off\">0</td></tr><tr><th scope=\"row\">3</th><td class=\"off\">0</td><td class=\"off\">0</td><td class=\"on\">1</td></tr><tr><th scope=\"row\">4</th><td class=\"off\">0</td><td class=\"on\">1</td><td class=\"off\">0</td></tr></tbody></table></div><p class=\"th-notice\"><b>Notice:</b> 3 colours make 3 columns of 0 and 1 (flags, also called dummy columns), with one 1 in each row. No colour counts as bigger than another.</p></div></div></div>",
   "topics": [
    {
     "id": "scaling",
@@ -615,7 +615,7 @@
  {
   "id": "reduct",
   "title": "Data reduction",
-  "minutes": 5,
+  "minutes": 6,
   "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>Reduction removes what adds no information:</b> rows (records) and columns (variables).</div><!--fig:reduct-idea-both-mini--></div></li><li><div class=\"th-idea\"><div><b>Remove a row only when it is surely a duplicate.</b> Duplicates count one case twice and overweight its values.</div><!--fig:reduct-idea-duplicate-mini--></div></li><li><div class=\"th-idea\"><div><b>Remove variables that repeat each other or say nothing:</b> highly correlated, unary (a single value), or missing almost everywhere.</div><!--fig:reduct-idea-useless-mini--></div></li><li><div class=\"th-idea\"><div><b>Fewer variables are better.</b> They are easier to interpret (the principle of <i>parsimony</i>), and in supervised problems they reduce overfitting (learning the noise of the training data).</div><!--fig:reduct-idea-overfit-mini--></div></li></ol>",
   "topics": [
    {
@@ -628,7 +628,7 @@
     "id": "many",
     "label": "Many variables",
     "title": "Why many variables hurt",
-    "html": "<dl class=\"\"><div><dt>Multicollinearity</dt><dd>Several variables are correlated: the solution becomes unstable and the repeated idea gets too much weight.</dd></div><div><dt>Curse of dimensionality</dt><dd>With more features the data become sparse (spread thin). For clustering, distances grow alike, so the \"nearest\" neighbour means less.</dd></div></dl>"
+    "html": "<div class=\"th-split\"><dl class=\"\"><div><dt>Multicollinearity</dt><dd>Several variables are correlated: the solution becomes unstable and the repeated idea gets too much weight.</dd></div><div><dt>Curse of dimensionality</dt><dd>With more features the data become sparse (spread thin). For clustering, distances grow alike, so the \"nearest\" neighbour means less.</dd></div></dl><div class=\"th-shown\"><h3 class=\"th-h3\">When does a second column add nothing?</h3><!--fig:reduct-redundant--><p class=\"th-notice\"><b>Notice:</b> every point is on one line (r, the correlation, is 1): once you know the cm, the inches are known. Keep one of the two.</p></div></div><div class=\"th-pics th-wide\"><div class=\"th-shown\"><h3 class=\"th-h3\">Why does space get empty as features are added?</h3><div class=\"th-pair\"><!--fig:reduct-sparse-1--><!--fig:reduct-sparse-2--><!--fig:reduct-sparse-3--></div><p class=\"th-notice\"><b>Notice:</b> each feature is cut into 10 parts. The same 10 points fill all, then a tenth, then a hundredth of the cells, so neighbours are far apart.</p></div></div>"
    }
   ],
   "mix": [
@@ -768,7 +768,7 @@
     "id": "measures",
     "label": "Lift",
     "title": "Support, confidence, lift",
-    "html": "<p>One shop, 100 baskets, one rule: <b>bread → butter</b>.</p>\n<div class=\"th-grid th-three\"><!--fig:assoc-frame--><!--fig:assoc-lift--><p class=\"note\">Lift above 1: together more often than by chance. Equal to 1: independent. Below 1: less often than by chance.</p></div><div class=\"th-grid th-three\"><!--fig:assoc-support--><!--fig:assoc-confidence--><!--fig:assoc-expected--></div>"
+    "html": "<p>One shop, 100 baskets, one rule: <b>bread → butter</b>.</p>\n<div class=\"th-grid th-three\"><!--fig:assoc-frame--><!--fig:assoc-lift--><p class=\"note\">Lift above 1: together more often than by chance. Equal to 1: independent. Below 1: less often than by chance.</p></div><div class=\"th-grid th-three\"><!--fig:assoc-support--><!--fig:assoc-confidence--><!--fig:assoc-expected--></div><div class=\"th-shown\"><h3 class=\"th-h3\">What do lift below 1, equal to 1 and above 1 look like?</h3><div class=\"th-pair\"><!--fig:assoc-lift-below--><!--fig:assoc-lift-one--><!--fig:assoc-lift-above--></div><p class=\"th-notice\"><b>Notice:</b> in all three, 40 of 100 baskets have bread and 50 have butter. Only the number with both changes. Lift compares the two bars: top / bottom.</p></div>"
    },
    {
     "id": "apriori",
@@ -871,14 +871,14 @@
  {
   "id": "rfm",
   "title": "RFM",
-  "minutes": 6,
+  "minutes": 7,
   "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>RFM groups customers you already have by what they did.</b> <b>R</b>ecency: days since the last purchase. <b>F</b>requency: number of purchases. <b>M</b>onetary: total money spent.</div><!--fig:rfm-idea-three-mini--></div></li><li><div class=\"th-idea\"><div><b>Each gets a score from 1 to 5.</b> Sort the customers and cut them into five equal groups (20% each). 5 is always the best group.</div><!--fig:rfm-idea-fifths-mini--></div></li><li><div class=\"th-idea\"><div><b>R and F give one of ten segments, and each segment gets its own action.</b> A segment is a group of similar customers. Read R first (is the customer still here?), then F (how loyal?).</div><!--fig:rfm-idea-action-mini--></div></li><li><div class=\"th-idea\"><div><b>It only looks back.</b> It says little about new customers, you must choose which time period to analyse, and F and M tend to move together (one fix: use average money per purchase).</div><!--fig:rfm-idea-past-mini--></div></li></ol>",
   "topics": [
    {
     "id": "scores",
     "label": "Scores",
     "title": "From raw data to scores",
-    "html": "<!--fig:rfm-scoring-->"
+    "html": "<div class=\"th-pics\"><!--fig:rfm-scoring--><div class=\"th-shown\"><h3 class=\"th-h3\">What does a high or a low score mean?</h3><!--fig:rfm-levels--><p class=\"th-notice\"><b>Notice:</b> on all three scales a higher bar is better, although for R it means fewer days. Ben: R 4, F 5, M 3.</p></div></div>"
    },
    {
     "id": "segments",
@@ -963,7 +963,7 @@
   ],
   "mixIntro": "<div class=\"th-split\"><p>Pairs that are easy to confuse, and what tells them apart. The grid marks where the compared segments sit: R across, F upwards.</p><!--fig:rfm-pairs-pic--></div>",
   "reminder": "<h3>Reminder: scoring</h3><p>Sort the customers and cut them into five equal groups.<br>R: fewest days = 5. F and M: the most = 5.<br>Average RFM = (R + F + M) / 3.<br>Segment: read R, then F (tab Segments).</p><p><b>Example:</b> days 6, 90, 12, 33, 2. Sorted 2, 6, 12, 33, 90 → R = 5, 4, 3, 2, 1. A customer with R 5, F 1, M 2 is a New Customer, average 2.7.</p>",
-  "extra": "<details class=\"th-offslides\"><summary>In our question bank, not on this year's slides</summary><dl class=\"\"><div><dt>Migration matrix</dt><dd>Counts customers moving between segments from one period to the next. Retention: kept / start. Churn: lost to the company / start. Net change: joined − lost.</dd></div><div><dt>Leverage in RFM</dt><dd>A segment's share of spending / its share of customers. Above 1: a customer there is worth more than average.</dd></div></dl></details>",
+  "extra": "<details class=\"th-offslides\" open><summary>In our question bank, not on this year's slides</summary><dl class=\"\"><div><dt>Migration matrix</dt><dd>Counts customers moving between segments from one period to the next. Retention: kept / start. Churn: lost to the company / start. Net change: joined − lost.</dd></div><div><dt>Leverage in RFM</dt><dd>A segment's share of spending / its share of customers. Above 1: a customer there is worth more than average.</dd></div></dl><div class=\"th-shown\"><h3 class=\"th-h3\">Who moved between segments? (a migration, or transition, matrix)</h3><div class=\"th-tables\"><table class=\"th-data th-matrix\"><caption>Rows: segment last year. Columns: segment this year.</caption><thead><tr><th>last \\ this</th><th>Loyal</th><th>At risk</th><th>left</th><th>start</th></tr></thead><tbody><tr><th scope=\"row\">Loyal</th><td class=\"\">35</td><td class=\"mark\">10</td><td class=\"\">5</td><td>50</td></tr><tr><th scope=\"row\">At risk</th><td class=\"\">4</td><td class=\"\">12</td><td class=\"\">4</td><td>20</td></tr><tr><th scope=\"row\">new</th><td>6</td><td>2</td><td>–</td><td>–</td></tr></tbody></table><div class=\"th-read\"><p>The marked cell: <b>10</b> customers who were Loyal last year are At risk this year.</p><p>Loyal: retention 35 / 50 = <b>70%</b>, churn 5 / 50 = <b>10%</b>.<br>All customers: net change 8 joined − 9 left = <b>−1</b>.</p></div></div><p class=\"th-notice\"><b>Notice:</b> read a row first: it says where last year's customers of one segment are now. For Loyal and At risk the cells add up to start; new customers had no segment last year.</p></div></details>",
   "pick": {
    "lead": "<p>Five customers and the days since their last purchase. Zoe has F = 3 and M = 5.</p><table class=\"th-data\"><thead><tr><th>Customer</th><th>Rui</th><th>Mia</th><th>Zoe</th><th>Tom</th><th>Ida</th></tr></thead><tbody><tr><td>Days</td><td>40</td><td>3</td><td>21</td><td>9</td><td>55</td></tr></tbody></table>",
    "parts": [
@@ -997,8 +997,8 @@
  {
   "id": "clust",
   "title": "Clustering",
-  "minutes": 11,
-  "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>Clustering groups similar cases without labels.</b> Nobody says what the right group is (this is <i>unsupervised</i> learning). Classification learns from known labels.</div><!--fig:clust-idea-groups-mini--></div></li><li><div class=\"th-idea\"><div><b>The distance decides what \"similar\" means.</b> Euclidean is the straight line, Manhattan adds the steps along each axis. Scale the variables first, or the one with the largest numbers wins.</div><!--fig:clust-idea-distance-mini--></div></li><li><div class=\"th-idea\"><div><b>\"Cluster\" has more than one definition.</b> k-means needs the number of clusters k in advance, a tree lets you cut it later, DBSCAN needs no k and can leave points out as noise.</div><!--fig:clust-ways--></div></li><li><div class=\"th-idea\"><div><b>A good score is not the truth.</b> Algorithms find groups even in random data. Check that they are stable (they come back on a new sample) and that you can describe and use them.</div><!--fig:clust-idea-random-mini--></div></li></ol>",
+  "minutes": 12,
+  "ideas": "<div class=\"th-split\"><ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>Clustering groups similar cases without labels.</b> Nobody says what the right group is (this is <i>unsupervised</i> learning). Classification learns from known labels.</div><!--fig:clust-idea-groups-mini--></div></li><li><div class=\"th-idea\"><div><b>The distance decides what \"similar\" means.</b> Euclidean is the straight line, Manhattan adds the steps along each axis. Scale the variables first, or the one with the largest numbers wins.</div><!--fig:clust-idea-distance-mini--></div></li><li><div class=\"th-idea\"><div><b>\"Cluster\" has more than one definition.</b> k-means needs the number of clusters k in advance, a tree lets you cut it later, DBSCAN needs no k and can leave points out as noise.</div><!--fig:clust-ways--></div></li><li><div class=\"th-idea\"><div><b>A good score is not the truth.</b> Algorithms find groups even in random data. Check that they are stable (they come back on a new sample) and that you can describe and use them.</div><!--fig:clust-idea-random-mini--></div></li></ol><div class=\"th-pics th-wide\"><div class=\"th-shown\"><h3 class=\"th-h3\">Where do you cut the tree?</h3><div class=\"th-pair\"><!--fig:clust-dendro-high--><!--fig:clust-dendro-low--></div><p class=\"th-notice\"><b>Notice:</b> one tree (a dendrogram), two cuts. Its height is how far apart two groups were when they joined (here: their two nearest points). Cut lower, get more clusters.</p></div></div></div>",
   "topics": [
    {
     "id": "kmeans",
@@ -1010,7 +1010,7 @@
     "id": "dbscan",
     "label": "DBSCAN",
     "title": "DBSCAN: core, border, noise",
-    "html": "<p><b>DBSCAN</b> (Density-Based Spatial Clustering of Applications with Noise) counts the points within a radius <b>eps</b> of each point. <b>minPts</b> is the count that makes a place dense.</p>\n<div class=\"th-split\"><!--fig:clust-dbscan--><div><ul>\n<li><b>Core:</b> at least minPts points within eps (P has 5).</li>\n<li><b>Border:</b> fewer, but inside the circle of a core point (B has 3, P is within eps).</li>\n<li><b>Noise:</b> neither. N is next to B, but B is not core.</li>\n</ul>\n<p>Core points within eps of each other form one cluster; border points join it.</p></div></div>"
+    "html": "<p><b>DBSCAN</b> (Density-Based Spatial Clustering of Applications with Noise) counts the points within a radius <b>eps</b> of each point. <b>minPts</b> is the count that makes a place dense.</p>\n<div class=\"th-split\"><!--fig:clust-dbscan--><div><ul>\n<li><b>Core:</b> at least minPts points within eps (P has 5).</li>\n<li><b>Border:</b> fewer, but inside the circle of a core point (B has 3, P is within eps).</li>\n<li><b>Noise:</b> neither. N is next to B, but B is not core.</li>\n</ul>\n<p>Core points within eps of each other form one cluster; border points join it.</p></div></div><div class=\"th-pics th-wide\"><div class=\"th-shown\"><h3 class=\"th-h3\">Which method follows curved shapes?</h3><div class=\"th-pair\"><!--fig:clust-moons-kmeans--><!--fig:clust-moons-dbscan--></div><p class=\"th-notice\"><b>Notice:</b> the same 44 points. Circles and squares are the clusters found: k-means splits by distance to a centre, DBSCAN follows the dense path.</p></div></div>"
    }
   ],
   "mix": [
@@ -1158,14 +1158,14 @@
  {
   "id": "som",
   "title": "Self-Organizing Maps",
-  "minutes": 7,
+  "minutes": 8,
   "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>A SOM (Self-Organizing Map) is a grid of units.</b> Each unit has a fixed place on the grid and a <i>prototype</i>, a point in the data that it stands for. Neighbours on the grid end up with similar prototypes, so you get groups <i>and</i> a map of how they relate.</div><!--fig:som-idea-grid-mini--></div></li><li><div class=\"th-idea\"><div><b>It learns in three moves, one case at a time.</b> Competition: the closest prototype wins (the <b>BMU</b>, Best Matching Unit). Cooperation: its grid neighbours share the win. Adaptation: they all move towards the case.</div><!--fig:som-idea-moves-mini--></div></li><li><div class=\"th-idea\"><div><b>Both the step and the reach shrink.</b> The learning rate α sets how far prototypes move, the radius σ how many neighbours move. First the map untangles (<i>ordering</i>), then it fine-tunes (<i>convergence</i>). There is no target.</div><!--fig:som-idea-shrink-mini--></div></li><li><div class=\"th-idea\"><div><b>You read the trained map.</b> Check how well it fits, then look at its pictures. For segments, cluster the prototypes afterwards (for example with k-means).</div><!--fig:som-idea-read-mini--></div></li></ol>",
   "topics": [
    {
     "id": "training",
     "label": "Training",
     "title": "One training step",
-    "html": "<p>New prototype = old + α × h × (case − old). <b>h</b> is 1 for the winner and smaller the farther a unit is <i>on the grid</i>. Here α = 0.5 and h = 1, 0.61, 0.14 (a Gaussian neighbourhood with σ = 1).</p>\n<div class=\"th-grid th-two\"><!--fig:som-before--><!--fig:som-after--></div><!--fig:som-legend-->"
+    "html": "<p>New prototype = old + α × h × (case − old). <b>h</b> is 1 for the winner and smaller the farther a unit is <i>on the grid</i>. Here α = 0.5 and h = 1, 0.61, 0.14 (a Gaussian neighbourhood with σ = 1).</p>\n<div class=\"th-grid th-two\"><!--fig:som-before--><!--fig:som-after--></div><!--fig:som-legend--><div class=\"th-pics th-wide\"><div class=\"th-shown\"><h3 class=\"th-h3\">How do the step and the reach change, and what does the map do?</h3><div class=\"th-pair\"><!--fig:som-fall-alpha--><!--fig:som-fall-sigma--></div><div class=\"th-pair\"><!--fig:som-phase-start--><!--fig:som-phase-early--><!--fig:som-phase-late--></div><p class=\"th-notice\"><b>Notice:</b> one row of 10 units (dots joined in grid order) learning 60 cases (hollow dots). Large α and σ unfold it; small ones only polish it, and QE, the mean distance to the BMU, falls.</p></div></div>"
    },
    {
     "id": "umatrix",
@@ -1372,6 +1372,7 @@
   ],
   "mixIntro": "<p>Pairs that are easy to confuse, and what tells them apart.</p>",
   "reminder": "<h3>Reminder: a new case after DBSCAN</h3><p>Within eps of a core point: join that cluster (the nearest core).<br>Otherwise: noise. Border points do not pass on a cluster.</p><p><b>Example:</b> eps = 3. A new case 2.5 from a core point of C joins C. A case whose nearest core point is 3.5 away is noise.</p>",
+  "extra": "<div class=\"th-pics th-wide\"><div class=\"th-shown\"><h3 class=\"th-h3\">Can the choice of k change the answer?</h3><div class=\"th-pair\"><!--fig:superv-knn-1--><!--fig:superv-knn-5--></div><p class=\"th-notice\"><b>Notice:</b> kNN (k-nearest neighbours) gives a new case the commonest class among its k closest cases. Same new case (?), circles = class A, squares = class B.</p></div></div>",
   "pick": {
    "lead": "<p>DBSCAN with <b>eps = 2</b>.</p>",
    "parts": [
