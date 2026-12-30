@@ -28,7 +28,7 @@ export function applyMock(p: DmProgress, items: MockItems, retry = false): DmPro
   let next = p
   for (const it of items) {
     if (it.state === 'right') next = recordAnswer(next, it.id, true)
-    else if (it.state === 'wrong' && !retry && next[it.id] !== 'w') next = { ...next, [it.id]: 'w' }
+    else if ((it.state === 'wrong' || it.state === 'partial') && !retry && next[it.id] !== 'w') next = { ...next, [it.id]: 'w' }
   }
   return next
 }

@@ -1,6 +1,7 @@
 // The address of a course study page: `#course=dm`, and on a topic `&topic=<topic id>` (`#course=dm&topic=kmeans-01`), and `&q=<n>` for the n-th question of that topic.
 // The topic id is a bank topic id of that course (src/data/examBanks/<course>.bank.json). `dm` has the full study page;
-// `bpm` and `dg` have "Theory in short" only (`#course=bpm&theory=<chapter>&tab=<tab>`, `#course=bpm` = its start).
+// `bpm` and `dg` have "Theory in short" (`#course=bpm&theory=<chapter>&tab=<tab>`, `#course=bpm` = its start) and short tests:
+// the list (`&tests=1`), a chapter's or a topic's test (`&test=<chapter or topic id>`) and "My mistakes" (`&mistakes=1`).
 export interface CourseRoute {
   course: string
   /** null: the list of parts */
@@ -41,10 +42,12 @@ export interface CourseRoute {
   /** "Theory in short" (`&theory=<chapter id>`, `1` = the start, `&tab=<tab id>`, src/core/dmShort.ts) */
   theory?: string
   tab?: string
+  /** the list of short tests of a theory course (`&tests=1`) */
+  tests?: boolean
 }
 
 export const COURSE_PAGES = ['dm']
-/** Courses whose only page is "Theory in short" (BPM and Data Governance, src/ui/CourseTheory.tsx). */
+/** Courses whose page is "Theory in short" with its short tests (BPM and Data Governance, src/ui/CourseTheory.tsx). */
 export const THEORY_COURSES = ['bpm', 'dg']
 
 export function courseFromHash(hash: string): CourseRoute | null {
@@ -61,6 +64,14 @@ export function courseFromHash(hash: string): CourseRoute | null {
     // every address of the course is its theory; a value that cannot be an id stays an address: the section says so
     const word = (v: string) => (/^[a-z0-9-]{1,20}$/.test(v) ? v : 'unknown')
     const tab = p.get('tab')
+    // `theory=` wins: an address of the theory stays one whatever else it carries
+    if (!p.has('theory')) {
+      const none = { course, topic: null, q: null, gen: null, seed: null }
+      if (p.get('mistakes') === '1') return { ...none, mistakes: true }
+      const test = p.get('test') ?? ''
+      if (/^[a-z0-9-]{1,40}$/.test(test)) return { ...none, test }
+      if (p.get('tests') === '1') return { ...none, tests: true }
+    }
     return { course, topic: null, q: null, gen: null, seed: null, theory: word(p.get('theory') ?? '1'), ...(tab ? { tab: word(tab) } : {}) }
   }
   if (!COURSE_PAGES.includes(course)) return null
@@ -109,12 +120,16 @@ export function courseFromHash(hash: string): CourseRoute | null {
   return { course, topic: okTopic, q: okTopic ? q : null, gen: null, seed: null }
 }
 
-export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null; code?: string | null; t?: number | null; project?: string | null; projectHome?: boolean; from?: string | null; chapter?: string | null; sprint?: boolean; print?: number | null; theory?: string | null; tab?: string | null }): string {
+export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null; code?: string | null; t?: number | null; project?: string | null; projectHome?: boolean; from?: string | null; chapter?: string | null; sprint?: boolean; print?: number | null; theory?: string | null; tab?: string | null; tests?: boolean; mistakes?: boolean }): string {
   const p = new URLSearchParams()
   p.set('course', r.course)
   if (r.theory) {
     p.set('theory', r.theory)
     if (r.tab) p.set('tab', r.tab)
+    return '#' + p.toString()
+  }
+  if (r.tests || r.mistakes) {
+    p.set(r.mistakes ? 'mistakes' : 'tests', '1')
     return '#' + p.toString()
   }
   if (r.sprint) {

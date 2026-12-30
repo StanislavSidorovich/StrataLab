@@ -1,0 +1,26 @@
+/* The short tests of BPM and Data Governance (src/ui/CourseTest.tsx). The look is the mock exam's and the course page's. */
+.ct-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; }
+.ct-card > div { display: grid; min-width: 0; }
+.ct-card .mk-btn { white-space: normal; }
+.ct-chapter .mk-h2 { margin-bottom: 6px; }
+.ct-whole { margin-bottom: 8px; white-space: normal; }
+.ct-none { opacity: 0.6; }
+.ct-progress { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; }
+.ct-progress .mk-bartrack { flex: 1; max-width: 320px; height: 6px; }
+/* Check and Next stay at the bottom of the screen, under the thumb */
+.ct-bar { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; padding: 8px 0; background: var(--bg); border-top: 1px solid var(--line); }
+.ct-bar .mk-btn { min-height: 44px; }
+.ct-bar .mk-btn.primary { min-width: 160px; justify-content: center; margin-left: auto; }
+.ct-run + * { margin-top: 0; }
+@media (max-width: 999px) {
+  /* a case stands above its question and scrolls away with it; its button stays to fold it */
+  .ct-run .mk-casebody { position: static; }
+}
+@media (max-width: 640px) {
+  .ct-card .mk-btn, .ct-whole { width: 100%; justify-content: center; min-height: 44px; }
+  .ct-bar .mk-btn.primary { flex: 1; }
+}
+.ct-run .mk-mark { display: inline-flex; align-items: center; gap: 3px; }
+/* a phone: "Tests" joined the header, so the page's name gives way and the close button stays on the row */
+@media (max-width: 480px) { .bpm-theory .mk-top > .mk-muted { display: none; } }
+.ct-answer svg { display: inline-block; vertical-align: -2px; margin-right: 4px; color: #2e8b57; }

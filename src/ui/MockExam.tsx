@@ -3,7 +3,7 @@
 // bank opened from a file. The format, the draw and the scoring are src/core/examBank.ts; what is kept is src/core/mockAttempt.ts.
 // The attempt lives in sessionStorage (Back, a reload and a copied tab keep it), best scores in localStorage `quaera.mock.<course>`.
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Flag, FolderOpen, Lock, Timer, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Copy, Flag, FolderOpen, Lock, Timer, X } from 'lucide-react'
 import {
   bestScore,
   drawPaper,
@@ -14,11 +14,8 @@ import {
   readPrivateBank,
   scorePaper,
   showPoints,
-  multiShare,
   type Answer,
-  type BankCase,
   type BankExam,
-  type BankOption,
   type BankQuestion,
   type BankTopic,
   type ExamBank,
@@ -42,8 +39,10 @@ import { useLab } from './store'
 import { safeStore } from '../core/voteStorage'
 import { MISTAKES_HASH, mockKey } from '../core/dmMistakes'
 import { recordDmMock } from './dmProgressStore'
+import { courseMarks } from './courseTestStore'
 import { listPrivate, removePrivate, savePrivate, type PrivateBank } from './mockPrivate'
 import { QuestionFigure } from './QuestionFigure'
+import { CaseBox, L, McqReview, MultiReview, OptionText, QTable, Rich } from './QuestionReview'
 import './mockExam.css'
 
 const local = safeStore(() => localStorage)
@@ -62,7 +61,6 @@ const PART_NAMES: Record<string, string> = {
   sections: 'Section tests',
   intro: 'Introduction', vis: 'Visualisation', prep: 'Data preparation', assoc: 'Association rules', rfm: 'RFM', clust: 'Clustering', som: 'Self-organising maps', reduct: 'Dimension reduction', crm: 'CRM', superv: 'Supervised learning',
 }
-const L = (i: number) => 'ABCDE'[i]
 /** The timer warns when this much is left. */
 const WARN_MS = 10 * 60_000
 /** What one open answer can hold: a longer text would not fit what the browser keeps of the attempt. */
@@ -84,50 +82,6 @@ const examOf = (bank: ExamBank, id: string, seed: number, open?: number): BankEx
   return e ? withOpenCount(bank, e, open ?? DEFAULT_OPEN, seed) : (presetExam(bank, id, seed) ?? dgExam(bank, id, seed))
 }
 const findBank = (l: Loaded | null, key: string): ExamBank | null => (!l ? null : key === PUBLIC_KEY ? l.pub : (l.priv.find((p) => p.title === bankTitleOf(key))?.bank ?? null))
-
-/** `inline code` between backticks, line breaks kept. */
-function Rich({ text }: { text: string }) {
-  const parts = text.split(/`([^`]+)`/)
-  return <>{parts.map((p, i) => (i % 2 ? <code key={i}>{p}</code> : <span key={i}>{p}</span>))}</>
-}
-
-function QTable({ q }: { q: Pick<BankQuestion, 'table'> }) {
-  if (!q.table) return null
-  return (
-    <div className="mk-tablewrap">
-      <table className="mk-table">
-        {q.table.caption && <caption>{q.table.caption}</caption>}
-        <thead><tr>{q.table.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-        <tbody>
-          {q.table.rows.map((r, i) => (
-            <tr key={i}>{r.map((v, j) => (v === null ? <td key={j} className="mk-null">NULL</td> : <td key={j}>{String(v)}</td>))}</tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-/**
- * The case a question is about. On a wide screen it stands beside the question; on a narrow one it is folded above it, and the
- * fold's button stays at the top of the screen while the question is scrolled. `open` is kept by the caller, so it holds from
- * one question of the case to the next.
- */
-function CaseBox({ c, open, onToggle }: { c: BankCase; open: boolean; onToggle: () => void }) {
-  return (
-    <section className="mk-card mk-case" data-testid="mock-case" data-open={open || undefined} aria-label={c.title}>
-      <button type="button" className="mk-casebtn" aria-expanded={open} onClick={onToggle} data-testid="mock-case-toggle">
-        <b>{c.title}</b>
-        <span>{open ? 'Hide the case' : 'Show the case'} <ChevronDown size={14} aria-hidden="true" /></span>
-      </button>
-      <div className="mk-casebody" data-testid="mock-case-body">
-        <h2>{c.title}</h2>
-        {c.text.map((t, i) => <p key={i}><Rich text={t} /></p>)}
-        {c.table && <QTable q={{ table: c.table }} />}
-      </div>
-    </section>
-  )
-}
 
 const caseOf = (bank: ExamBank, q: BankQuestion) => (q.case ? bank.cases?.find((c) => c.id === q.case) : undefined)
 
@@ -157,8 +111,6 @@ function Stem({ q, bank }: { q: BankQuestion; bank: ExamBank }) {
     </>
   )
 }
-
-const OptionText = ({ o }: { o: BankOption }) => (o.code ? <pre className="mk-code mk-optcode">{o.text}</pre> : <span className="mk-opttext"><Rich text={o.text} /></span>)
 
 const newSeed = () => 1000 + Math.floor(Math.random() * 9000)
 const go = (hash: string) => {
@@ -324,10 +276,11 @@ export default function MockExam({ route, embed }: { route: MockRoute; embed?: M
     setBests(next)
   }, [result?.total, result?.max, attempt?.submittedAt]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Data Mining: a finished mock writes into the course's marks, so its wrong answers show in "My mistakes". Lab's own bank
-  // only (the course cannot show a private question)
+  // Data Mining, BPM and Data Governance: a finished mock writes into the course's marks, so its wrong answers show in
+  // "My mistakes". Lab's own bank only (the course cannot show a private question)
   useEffect(() => {
     if (course === 'dm' && result && attempt?.bank === PUBLIC_KEY) recordDmMock(mockKey(attempt), result.items, !!attempt.picks)
+    if ((course === 'bpm' || course === 'dg') && result && attempt?.bank === PUBLIC_KEY) courseMarks[course].recordMock(mockKey(attempt), result.items, !!attempt.picks)
   }, [!!result, attempt?.startedAt, attempt?.examId, attempt?.seed]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = (key: string, ex: BankExam, seed: number, untimed?: boolean, open?: number) => {
@@ -854,6 +807,7 @@ function ResultView(p: {
           <button type="button" className="mk-btn" onClick={p.onList} data-testid="mock-list">{p.listLabel ?? 'Back to the list'}</button>
           {/* the second click of a double click on "Submit" must not follow it */}
           {p.course === 'dm' && a.bank === PUBLIC_KEY && <a className="mk-btn" href={MISTAKES_HASH} onClick={(e) => e.detail > 1 && e.preventDefault()} data-testid="mock-mistakes">Review my mistakes</a>}
+          {(p.course === 'bpm' || p.course === 'dg') && a.bank === PUBLIC_KEY && <a className="mk-btn" href={courseHash({ course: p.course, mistakes: true })} onClick={(e) => e.detail > 1 && e.preventDefault()} data-testid="mock-mistakes">Review my mistakes</a>}
         </div>
       </div>
 
@@ -966,36 +920,6 @@ function DgBreakdown({ parts, sessions }: { parts: DgScore[]; sessions: DgScore[
   )
 }
 
-/** "Select all that apply" after Submit: what was ticked, what is right, why for every option, and the share earned. */
-function MultiReview({ q, item, answer }: { q: BankQuestion; item: Paper['items'][number]; answer: number[] }) {
-  const opts = item.order.map((oi, pos) => ({ o: q.options![oi], pos, mine: answer.includes(pos) }))
-  const right = opts.filter((x) => x.o.right).length
-  const good = opts.filter((x) => x.mine && x.o.right).length
-  const bad = opts.filter((x) => x.mine && !x.o.right).length
-  return (
-    <div className="mk-review">
-      <p className="mk-ans" data-testid="mock-partial">
-        {answer.length ? <>Right chosen: <b>{good}</b> of {right} · wrong chosen: <b>{bad}</b> · share of the points: <b>{Math.round(100 * multiShare(q, item, answer))}%</b></> : 'You gave no answer.'}
-      </p>
-      <ul className="mk-ropts">
-        {opts.map(({ o, pos, mine }) => (
-          <li key={pos} data-right={o.right || undefined} data-mine={mine || undefined}>
-            <span className="mk-letter">{L(pos)}</span>
-            <div>
-              <OptionText o={o} />
-              <div className="mk-marks">
-                {mine && <span className="mk-mark">You selected it</span>}
-                {o.right && <span className="mk-mark right"><Check size={11} /> Right</span>}
-              </div>
-              <p className="mk-owhy"><Rich text={o.why} /></p>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
 function Review({ course, topics, topicOf, sectionId = null, stepTitle, refsOf }: { refsOf: (topic: string) => string[]; course: string; topics: ReviewTopic[]; topicOf: Map<string, BankTopic>; sectionId?: string | null; stepTitle?: (id: string) => string | undefined }) {
   if (!topics.length) return <p className="mk-muted" data-testid="mock-review-none">Nothing to review: no wrong, skipped or unanswered question.</p>
   const part = (n: number, w: string) => (n ? `${n} ${w}` : '')
@@ -1024,40 +948,6 @@ function Review({ course, topics, topicOf, sectionId = null, stepTitle, refsOf }
         )
       })}
     </ul>
-  )
-}
-
-function McqReview({ q, order, answer, skipped }: { q: BankQuestion; order: number[]; answer: number | undefined; skipped: boolean }) {
-  const opts = order.map((oi, pos) => ({ o: q.options![oi], pos }))
-  const mine = answer !== undefined ? opts[answer] : null
-  return (
-    <div className="mk-review">
-      {skipped && <p className="mk-ans">You chose <b>I don't want to answer</b>.</p>}
-      {!skipped && !mine && <p className="mk-ans">You gave no answer.</p>}
-      <ul className="mk-ropts">
-        {opts.map(({ o, pos }) => {
-          const isMine = answer === pos
-          const own = o.right || isMine
-          return (
-            <li key={pos} data-right={o.right || undefined} data-mine={isMine || undefined}>
-              <span className="mk-letter">{L(pos)}</span>
-              <div>
-                <OptionText o={o} />
-                <div className="mk-marks">
-                  {isMine && <span className="mk-mark">Your answer</span>}
-                  {o.right && <span className="mk-mark right"><Check size={11} /> Right</span>}
-                </div>
-                {own && <p className="mk-owhy"><Rich text={o.why} /></p>}
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-      <details className="mk-more">
-        <summary><ChevronDown size={13} /> Why the other options are {mine && !mine.o.right ? 'not right' : 'wrong'}</summary>
-        <ul>{opts.filter((x) => !x.o.right && x.pos !== answer).map(({ o, pos }) => <li key={pos}><b>{L(pos)}.</b> <Rich text={o.why} /></li>)}</ul>
-      </details>
-    </div>
   )
 }
 

@@ -34,6 +34,10 @@ export interface TheoryBook {
   see: (chapter: string, tab: string) => void
   /** under the last chapter's last tab */
   end: ReactNode
+  /** at the top of a chapter's last tab: the way to its test */
+  chapterEnd?: (c: ShortChapter) => ReactNode
+  /** rows of the list on the left, under the chapters */
+  railExtra?: ReactNode
 }
 
 const Book = createContext<TheoryBook>(null!)
@@ -124,6 +128,7 @@ function More({ c, last }: { c: ShortChapter; last: boolean }) {
   const book = useContext(Book)
   return (
     <>
+      {book.chapterEnd?.(c)}
       <div className="th-more">
         {c.extra && <Html html={c.extra} className="th-extra" />}
         {c.also.length > 0 && <h2 className="th-h">Also in this chapter, one line each</h2>}
@@ -187,6 +192,39 @@ function Printed({ c }: { c: ShortChapter }) {
   )
 }
 
+/** The list on the left: the course's two buttons and the chapters. The theory screen and the course's test screens share it. */
+export function ShortRail({ book, current, onTheoryPage }: { book: Pick<TheoryBook, 'chapters' | 'minutes' | 'entry' | 'back' | 'hashOf' | 'useSeen' | 'railExtra'>; /** the chapter on screen, or null */ current: number | null; onTheoryPage: boolean }) {
+  const CHAPTERS = book.chapters
+  const seen = book.useSeen()
+  const hashOf = (i: number) => book.hashOf(CHAPTERS[i].id, tabsOf(CHAPTERS[i])[0].id)
+  return (
+    <PracticeNav reserved={0} fallback={232}>
+      <CourseButtons id={book.entry.id} chapters={chapterCount(CHAPTERS)} minutes={book.minutes} onTheoryPage={onTheoryPage} openTheory={onTheoryPage ? undefined : () => (location.hash = hashOf(0))} mockNote={book.entry.mockNote} openMock={() => (location.hash = book.entry.mock)} />
+      <ul className="dc-rail" data-testid="theory-rail">
+        {book.back && (
+          <li>
+            <a className="dc-rail-row th-rail-back" href={book.back.href} data-testid="theory-rail-back">
+              <span className="dc-rail-n"><ArrowLeft size={13} aria-hidden="true" /></span>
+              <span className="dc-rail-t">{book.back.label}</span>
+            </a>
+          </li>
+        )}
+        <li className="th-rail-head">Chapters</li>
+        {CHAPTERS.map((x, i) => (
+          <li key={x.id}>
+            <a className="dc-rail-row th-rail-row" href={hashOf(i)} aria-current={i === current ? 'true' : undefined} data-testid="theory-chapter" data-chapter={x.id}>
+              <span className="dc-rail-n">{x.num ?? i + 1}</span>
+              <span className="dc-rail-t">{x.title}</span>
+              <span className="dc-rail-c">{isRead(seen, x) ? <Check size={14} aria-label="read" /> : `${x.minutes} min`}</span>
+            </a>
+          </li>
+        ))}
+        {book.railExtra}
+      </ul>
+    </PracticeNav>
+  )
+}
+
 export function TheoryShort({ book }: { book: TheoryBook }) {
   const CHAPTERS = book.chapters
   const hashOf = (chapter: number, tab: number) => book.hashOf(CHAPTERS[chapter].id, tabsOf(CHAPTERS[chapter])[tab].id)
@@ -240,29 +278,7 @@ export function TheoryShort({ book }: { book: TheoryBook }) {
 
   return (
     <Book.Provider value={book}>
-      <PracticeNav reserved={0} fallback={232}>
-        <CourseButtons id={book.entry.id} chapters={chapterCount(CHAPTERS)} minutes={book.minutes} onTheoryPage mockNote={book.entry.mockNote} openMock={() => (location.hash = book.entry.mock)} />
-        <ul className="dc-rail" data-testid="theory-rail">
-          {book.back && (
-            <li>
-              <a className="dc-rail-row th-rail-back" href={book.back.href} data-testid="theory-rail-back">
-                <span className="dc-rail-n"><ArrowLeft size={13} aria-hidden="true" /></span>
-                <span className="dc-rail-t">{book.back.label}</span>
-              </a>
-            </li>
-          )}
-          <li className="th-rail-head">Chapters</li>
-          {CHAPTERS.map((x, i) => (
-            <li key={x.id}>
-              <a className="dc-rail-row th-rail-row" href={hashOf(i, 0)} aria-current={i === place.chapter ? 'true' : undefined} data-testid="theory-chapter" data-chapter={x.id}>
-                <span className="dc-rail-n">{x.num ?? i + 1}</span>
-                <span className="dc-rail-t">{x.title}</span>
-                <span className="dc-rail-c">{isRead(seen, x) ? <Check size={14} aria-label="read" /> : `${x.minutes} min`}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </PracticeNav>
+      <ShortRail book={book} current={place.chapter} onTheoryPage />
       <div className="dc-main" ref={main}>
         <div className="dc-select">
           <select className="field w-full" aria-label="Chapter" value={c.id} onChange={(e) => goTo(CHAPTERS.findIndex((x) => x.id === e.target.value), 0)} data-testid="theory-select">
