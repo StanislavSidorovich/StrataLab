@@ -1,6 +1,7 @@
 // "Theory in short" of the Data Mining course (`#course=dm&theory=<chapter>&tab=<tab>`): nine chapters, a row of tabs in each.
 // Texts and figures: src/data/dmShort/ (written by scripts/dm-short-build.py); screen: src/ui/DmTheory.tsx.
 // Pure TypeScript; tests/dmShort.test.ts.
+import type { ShortPick } from './shortPick'
 
 export interface ShortTopic {
   id: string
@@ -26,6 +27,8 @@ export interface ShortChapter {
   reminder?: string
   question: string
   answer: string
+  /** the same task answered by choosing (src/core/shortPick.ts); `question` stays for the print */
+  pick?: ShortPick
   /** more tasks under the first one */
   extraTasks?: { question: string; answer: string }[]
   /** the first tab's name; "Four ideas" when not given */

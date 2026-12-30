@@ -1,0 +1,21 @@
+/* The choices of a "Try it" (src/ui/ShortPick.tsx). */
+.th-text ol.sp-parts { list-style: none; margin: 0 0 8px; padding: 0; }
+.sp-parts li { display: flex; gap: 8px; margin-bottom: 6px; }
+.sp-parts li > div { min-width: 0; flex: 1; }
+.sp-letter { min-width: 1.2em; }
+.sp-group { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 4px; }
+.sp-name { font-size: 13px; color: var(--muted); min-width: 3.6em; }
+.dc-root .sp-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; font: inherit; font-size: 14px; line-height: 1.25; text-align: left; padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); cursor: pointer; }
+.dc-root .sp-chip[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+.dc-root .sp-chip[data-mark='wrong'] { border-color: var(--danger, #c0392b); box-shadow: inset 0 0 0 1px var(--danger, #c0392b); background: var(--panel); }
+.th-text p.sp-why { margin: 6px 0 0; font-size: 15px; }
+.sp-why[data-right='true'] b { color: var(--accent); }
+.sp-why[data-right='false'] b { color: var(--danger, #c0392b); }
+.sp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp-actions button:disabled { opacity: 0.45; cursor: default; }
+.th-text p.sp-missing { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+
+@media (max-width: 640px) {
+  .dc-root .sp-chip { min-height: 40px; }
+  .sp-name { flex-basis: 100%; }
+}
