@@ -2,20 +2,20 @@
  {
   "id": "intro",
   "title": "Introduction and CRISP-DM",
-  "minutes": 6,
+  "minutes": 7,
   "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>Data mining finds patterns in large data to help decisions.</b> It uses the methods of machine learning (ML), where the computer learns from data instead of following written rules.</div><!--fig:intro-idea-mining--></div></li><li><div class=\"th-idea\"><div><b>Traditional programming and ML swap places.</b> Traditional: you give a program and data, you get output. ML: you give data and the answers (when they exist), you get a program that then works on new data.</div><!--fig:intro-idea-swap--></div></li><li><div class=\"th-idea\"><div><b>Learning differs by what you are given.</b> <i>Unsupervised</i>: no target (the answer you want to predict), find structure (this course, Data Mining I). <i>Supervised</i>: known target (Data Mining II). <i>Reinforcement</i>: actions get rewards, learn a <i>policy</i> (which action in which state).</div><!--fig:intro-idea-learning--></div></li><li><div class=\"th-idea\"><div><b>CRISP-DM is the main project method.</b> Cross-Industry Standard Process for Data Mining, 1996, six phases, not owned by a company, neutral to industry and tool.</div><!--fig:intro-idea-phases--></div></li></ol>",
   "topics": [
    {
     "id": "crisp",
     "label": "CRISP-DM",
     "title": "CRISP-DM: the circle",
-    "html": "<div class=\"th-split\"><!--fig:intro-cycle--><!--fig:intro-cycle-legend--></div>"
+    "html": "<div class=\"th-split\"><!--fig:intro-cycle--><div><!--fig:intro-cycle-legend--><div class=\"th-back\"><h3>Why an arrow goes back (a shop example)</h3><div><p><b>2</b> Data Understanding <span aria-label=\"back to\">→</span> <b>1</b> Business Understanding</p><p>The table has no purchase dates, so \"stopped buying\" cannot be counted. Change the question, or get other data.</p></div><div><p><b>4</b> Modelling <span aria-label=\"back to\">→</span> <b>3</b> Data Preparation</p><p>The model cannot use a city written as text. Turn it into numbers, then model again.</p></div><div><p><b>5</b> Evaluation <span aria-label=\"back to\">→</span> <b>1</b> Business Understanding</p><p>The model finds leavers, but calling them costs more than it brings. Set the goal again.</p></div></div></div></div>"
    },
    {
     "id": "phases",
     "label": "Phases",
     "title": "What happens in each phase",
-    "html": "<dl class=\"th-cols\"><div><dt>1. Business Understanding</dt><dd>Determine business objectives; assess the situation (resources, limits, assumptions).</dd></div><div><dt>2. Data Understanding</dt><dd>Collect initial data; describe it; explore it; <b>verify data quality</b>.</dd></div><div><dt>3. Data Preparation</dt><dd>Select; <b>clean</b>; construct (new attributes); integrate (join tables); format (syntax only, same meaning).</dd></div><div><dt>4. Modelling</dt><dd>Select the technique; design the test (for example a train and a test set); build; <b>assess the model</b> (technically).</dd></div><div><dt>5. Evaluation</dt><dd><b>Evaluate results</b> against the business goal; review the process (quality check); decide the next steps.</dd></div><div><dt>6. Deployment</dt><dd>Plan deployment; plan monitoring and maintenance; final report; review the project.</dd></div></dl>"
+    "html": "<p>One story through all six phases: <b>a shop wants to know which customers will stop buying</b>. The code (pandas and scikit-learn, two Python libraries) only makes each phase concrete.</p><ol class=\"th-phases\"><li><h3>1. Business Understanding</h3><p class=\"th-tasks\">Determine business objectives; assess the situation (resources, limits, assumptions).</p><p><b>In plain words:</b> Agree what the business wants, what is allowed, and how success is measured.</p><p><b>In the shop:</b> The shop asks: which customers will not buy again? It can call 100 of them a month.</p><p class=\"th-goal\"><b>No code here.</b> Question: which customers will stop buying? Measure of success: at least 60 of the 100 called really were about to leave.</p></li><li><h3>2. Data Understanding</h3><p class=\"th-tasks\">Collect initial data; describe it; explore it; <b>verify data quality</b>.</p><p><b>In plain words:</b> Get the data and look at it. Find the problems, do not fix them yet.</p><p><b>In the shop:</b> The shop has one file of orders: customer, date, amount. Some customer numbers are empty.</p><details class=\"th-code\"><summary>See it in code <span>(not needed by heart)</span></summary><div><code>orders = pd.read_csv(\"orders.csv\", parse_dates=[\"date\"])</code><span>Load every order; read the dates as dates.</span></div><div><code>orders.isna().mean()</code><span>For each column: which share is empty.</span></div><div><code>orders.describe()</code><span>Smallest, largest, average: spot impossible values.</span></div></details></li><li><h3>3. Data Preparation</h3><p class=\"th-tasks\">Select; <b>clean</b>; construct (new attributes); integrate (join tables); format (syntax only, same meaning).</p><p><b>In plain words:</b> Fix the data and shape it into the table a model reads: here, one row per customer.</p><p><b>In the shop:</b> Look at orders up to 30 June. \"Stopped\" means no order after that day.</p><details class=\"th-code\"><summary>See it in code <span>(not needed by heart)</span></summary><div><code>past = orders.drop_duplicates().dropna(subset=[\"customer_id\"]).query(\"date &lt;= '2026-06-30'\")</code><span>Clean: remove copies and orders with no customer. Select: up to 30 June.</span></div><div><code>X = past.groupby(\"customer_id\").agg(orders=(\"date\", \"size\"), spent=(\"amount\", \"sum\"), days_quiet=(\"date\", lambda d: (pd.Timestamp(\"2026-06-30\") - d.max()).days))</code><span>Construct: one row per customer with three new columns.</span></div><div><code>y = ~X.index.isin(orders.query(\"date &gt; '2026-06-30'\")[\"customer_id\"])</code><span>The known answer: True if the customer never came back.</span></div></details></li><li><h3>4. Modelling</h3><p class=\"th-tasks\">Select the technique; design the test (for example a train and a test set); build; <b>assess the model</b> (technically).</p><p><b>In plain words:</b> Choose a method, decide how to test it, build it, check it works.</p><p><b>In the shop:</b> A small decision tree (yes/no questions) learns who stopped, and is tested on customers it has not seen.</p><details class=\"th-code\"><summary>See it in code <span>(not needed by heart)</span></summary><div><code>X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)</code><span>Design the test: keep a quarter of the customers aside.</span></div><div><code>model = DecisionTreeClassifier(max_depth=3).fit(X_train, y_train)</code><span>Build: learn from the other three quarters.</span></div><div><code>recall_score(y_test, model.predict(X_test))</code><span>Assess: which share of the real leavers it finds.</span></div></details></li><li><h3>5. Evaluation</h3><p class=\"th-tasks\"><b>Evaluate results</b> against the business goal; review the process (quality check); decide the next steps.</p><p><b>In plain words:</b> Ask whether the result solves the business problem of phase 1.</p><p><b>In the shop:</b> Goal: of the 100 customers called, at least 60 are real leavers. Is it met?</p><details class=\"th-code\"><summary>See it in code <span>(not needed by heart)</span></summary><div><code>risk = model.predict_proba(X_test)[:, 1]</code><span>For each test customer: how likely to leave.</span></div><div><code>called = y_test[risk.argsort()[::-1][:100]]</code><span>The 100 with the highest risk: the ones to call.</span></div><div><code>called.mean()</code><span>Share of real leavers among them. Compare with 0.6.</span></div></details></li><li><h3>6. Deployment</h3><p class=\"th-tasks\">Plan deployment; plan monitoring and maintenance; final report; review the project.</p><p><b>In plain words:</b> Put the result to work, and watch that it stays right.</p><p><b>In the shop:</b> On the first day of each month the shop gets a list of 100 customers to call.</p><details class=\"th-code\"><summary>See it in code <span>(not needed by heart)</span></summary><div><code>new = pd.read_csv(\"customers_now.csv\", index_col=\"customer_id\")</code><span>The same three columns, counted up to today.</span></div><div><code>new[\"risk\"] = model.predict_proba(new[X.columns])[:, 1]</code><span>Score every customer with the same model.</span></div><div><code>new.nlargest(100, \"risk\").to_csv(\"call_list.csv\")</code><span>Save the list the shop will use.</span></div></details></li></ol>"
    }
   ],
   "mix": [
@@ -114,25 +114,142 @@
     "name": "EDA"
    }
   ],
-  "mixIntro": "<p>Pairs that are easy to confuse, and what tells them apart. Two pairs are neighbouring phases, marked in the strip.</p><ol class=\"th-strip\"><li><b>1. Business Understanding</b><span>sets the business goal</span></li><li class=\"pair-a\"><b>2. Data Understanding</b><span>look for problems</span></li><li class=\"pair-a\"><b>3. Data Preparation</b><span>fix them</span></li><li class=\"pair-b\"><b>4. Modelling</b><span>technically good?</span></li><li class=\"pair-b\"><b>5. Evaluation</b><span>meets the goal set in phase 1?</span></li><li><b>6. Deployment</b><span>puts it to use</span></li></ol>"
+  "mixIntro": "<p>Pairs that are easy to confuse, and what tells them apart. Two pairs are neighbouring phases, marked in the strip.</p><ol class=\"th-strip\"><li><b>1. Business Understanding</b><span>sets the business goal</span></li><li class=\"pair-a\"><b>2. Data Understanding</b><span>look for problems</span></li><li class=\"pair-a\"><b>3. Data Preparation</b><span>fix them</span></li><li class=\"pair-b\"><b>4. Modelling</b><span>technically good?</span></li><li class=\"pair-b\"><b>5. Evaluation</b><span>meets the goal set in phase 1?</span></li><li><b>6. Deployment</b><span>puts it to use</span></li></ol>",
+  "pick": {
+   "lead": "<p>Which phase and task is each?</p>",
+   "parts": [
+    {
+     "text": "A report says 7% of the birth dates are empty.",
+     "why": "Looking for empty values is a quality check. Filling them would be Data Preparation.",
+     "groups": [
+      {
+       "name": "Phase",
+       "options": [
+        "Business Understanding",
+        "Data Understanding",
+        "Data Preparation",
+        "Modelling",
+        "Evaluation",
+        "Deployment"
+       ],
+       "right": [
+        "Data Understanding"
+       ]
+      },
+      {
+       "name": "Task",
+       "options": [
+        "Verify data quality",
+        "Clean data",
+        "Format data",
+        "Construct data",
+        "Assess model",
+        "Evaluate results"
+       ],
+       "right": [
+        "Verify data quality"
+       ]
+      }
+     ]
+    },
+    {
+     "text": "A date column is rewritten from text to the form the tool accepts.",
+     "why": "Only the form changes, not the meaning.",
+     "groups": [
+      {
+       "name": "Phase",
+       "options": [
+        "Business Understanding",
+        "Data Understanding",
+        "Data Preparation",
+        "Modelling",
+        "Evaluation",
+        "Deployment"
+       ],
+       "right": [
+        "Data Preparation"
+       ]
+      },
+      {
+       "name": "Task",
+       "options": [
+        "Verify data quality",
+        "Clean data",
+        "Format data",
+        "Construct data",
+        "Assess model",
+        "Evaluate results"
+       ],
+       "right": [
+        "Format data"
+       ]
+      }
+     ]
+    },
+    {
+     "text": "A model is right on 92% of test cases, but the manager asks if it will cut the cost of lost customers.",
+     "why": "The 92% is a technical check (Assess model). The manager asks about the business goal.",
+     "groups": [
+      {
+       "name": "Phase",
+       "options": [
+        "Business Understanding",
+        "Data Understanding",
+        "Data Preparation",
+        "Modelling",
+        "Evaluation",
+        "Deployment"
+       ],
+       "right": [
+        "Evaluation"
+       ]
+      },
+      {
+       "name": "Task",
+       "options": [
+        "Verify data quality",
+        "Clean data",
+        "Format data",
+        "Construct data",
+        "Assess model",
+        "Evaluate results"
+       ],
+       "right": [
+        "Evaluate results"
+       ]
+      }
+     ]
+    }
+   ],
+   "help": {
+    "label": "Remind me: the phases and tasks",
+    "html": "<h4>Six phases</h4><dl class=\"\"><div><dt>1. Business Understanding</dt><dd>The business goal and the limits.</dd></div><div><dt>2. Data Understanding</dt><dd>Get the data and look at it.</dd></div><div><dt>3. Data Preparation</dt><dd>Fix and reshape the data.</dd></div><div><dt>4. Modelling</dt><dd>Build a model and test it.</dd></div><div><dt>5. Evaluation</dt><dd>Does it meet the business goal?</dd></div><div><dt>6. Deployment</dt><dd>Put it to use and watch it.</dd></div></dl><h4>Tasks in the choices</h4><dl class=\"\"><div><dt>Verify data quality</dt><dd>Look for missing or wrong values.</dd></div><div><dt>Clean data</dt><dd>Fix them.</dd></div><div><dt>Format data</dt><dd>Change the form, not the meaning.</dd></div><div><dt>Construct data</dt><dd>Make new columns.</dd></div><div><dt>Assess model</dt><dd>Is the model technically good?</dd></div><div><dt>Evaluate results</dt><dd>Does it meet the business goal?</dd></div></dl>"
+   }
+  }
  },
  {
   "id": "vis",
   "title": "Data understanding and visualisation",
-  "minutes": 8,
+  "minutes": 9,
   "ideas": "<ol class=\"ideas ideas-fig\"><li><div class=\"th-idea\"><div><b>First learn what each column is.</b> A row is an object (one customer), a column a feature (their age). The scale of a feature (tab NOIR) decides what you may calculate with it.</div><!--fig:vis-idea-table--></div></li><li><div class=\"th-idea\"><div><b>Describe the centre, the spread and the shape.</b> Centre: mean, median (middle value), mode (most frequent). Spread: standard deviation. Shape: skewness (which side has the long tail) and kurtosis (how heavy the tails are). Outliers pull the mean, the median much less.</div><!--fig:vis-idea-shape--></div></li><li><div class=\"th-idea\"><div><b>Check quality and outliers before modelling.</b> Impossible values, wrong codes, missing entries, values far from the rest: otherwise garbage in, garbage out.</div><!--fig:vis-idea-quality--></div></li><li><div class=\"th-idea\"><div><b>A chart has a purpose.</b> Exploratory: to discover, many quick charts for analysts. Explanatory: to communicate, a few clean charts for decision-makers.</div><!--fig:vis-idea-purpose--></div></li></ol>",
   "topics": [
+   {
+    "id": "charts",
+    "label": "Charts",
+    "title": "Which chart answers which question",
+    "html": "<p>Start from the question, then pick the chart.</p><div class=\"th-grid th-charts\"><div><h3>Histogram</h3><p>What shape do the values of one number column have?</p><!--fig:vis-chart-hist--></div><div><h3>Boxplot</h3><p>How do groups compare: middle, spread, outliers?</p><!--fig:vis-chart-box--></div><div><h3>Scatter plot</h3><p>Do two number columns move together?</p><!--fig:vis-chart-scatter--></div><div><h3>Line chart</h3><p>How does a value change over time?</p><!--fig:vis-chart-line--></div><div><h3>Bar chart</h3><p>Which category is biggest?</p><!--fig:vis-chart-bar--></div><div><h3>Heatmap</h3><p>Where are the big values across many columns at once? Darker = bigger.</p><!--fig:vis-chart-heat--></div></div>"
+   },
    {
     "id": "boxplot",
     "label": "Boxplot",
     "title": "Boxplot and the 1.5 × IQR rule",
-    "html": "<div class=\"th-split\"><div><p><b>IQR</b> = interquartile range. Q1 and Q3 are the values below which 25% and 75% of the data lie. Here they are computed by linear interpolation (the slides do not fix a method); with nine values they are the 3rd and 7th.</p>\n\n<p class=\"note\">The other rule: <b>z-score</b> = (value − mean) / standard deviation, outlier if more than 3 away. Here mean = 10.2, standard deviation (dividing by n − 1) = 5.8, so 24 has z = 2.4: the z-rule misses it, because 24 itself stretches both.</p></div><!--fig:vis-boxplot--></div>"
+    "html": "<div class=\"th-split\"><div><p><b>IQR</b> = interquartile range. Q1 and Q3 are the values below which 25% and 75% of the data lie. Here they are computed by linear interpolation (the slides do not fix a method); with nine values they are the 3rd and 7th.</p>\n\n<p class=\"note\">The other rule: <b>z-score</b> = (value − mean) / standard deviation, outlier if more than 3 away. Here mean = 10.2, standard deviation (dividing by n − 1) = 5.8, so 24 has z = 2.4: the z-rule misses it, because 24 itself stretches both.</p><!--fig:vis-hist--></div><!--fig:vis-boxplot--></div>"
    },
    {
     "id": "noir",
     "label": "NOIR",
     "title": "NOIR: the four measurement scales",
-    "html": "<p>A <b>measurement scale</b> says what the values of a column mean, so it decides which operations and statistics are allowed.</p>\n<ol class=\"th-noir\"><li><span class=\"l\">N</span><div><b>Nominal</b>: names only. <span class=\"eg\">Example: eye colour.</span><br>You may: count, mode (most frequent).</div></li><li><span class=\"l\">O</span><div><b>Ordinal</b>: names with an order. <span class=\"eg\">Example: shirt size S, M, L.</span><br>You may: also sort, median (middle value).</div></li><li><span class=\"l\">I</span><div><b>Interval</b>: equal steps, no true zero. <span class=\"eg\">Example: temperature in °C.</span><br>You may: also subtract, mean (average).</div></li><li><span class=\"l\">R</span><div><b>Ratio</b>: equal steps and a true zero (0 = none). <span class=\"eg\">Example: salary.</span><br>You may: also say \"twice as much\".</div></li></ol>\n<p class=\"note\">NOIR: each scale allows everything above it, plus something new.</p>"
+    "html": "<p>A <b>measurement scale</b> says what the values of a column mean, so it decides which operations and statistics are allowed.</p>\n<ol class=\"th-noir\"><li><span class=\"l\">N</span><div><b>Nominal</b>: names only. <span class=\"eg\">Example: eye colour.</span><br>You may: count, mode (most frequent).</div><!--fig:vis-noir-n--></li><li><span class=\"l\">O</span><div><b>Ordinal</b>: names with an order. <span class=\"eg\">Example: shirt size S, M, L.</span><br>You may: also sort, median (middle value).</div><!--fig:vis-noir-o--></li><li><span class=\"l\">I</span><div><b>Interval</b>: equal steps, no true zero. <span class=\"eg\">Example: temperature in °C.</span><br>You may: also subtract, mean (average).</div><!--fig:vis-noir-i--></li><li><span class=\"l\">R</span><div><b>Ratio</b>: equal steps and a true zero (0 = none). <span class=\"eg\">Example: salary.</span><br>You may: also say \"twice as much\".</div><!--fig:vis-noir-r--></li></ol>\n<p class=\"note\">NOIR: each scale allows everything above it, plus something new.</p>"
    }
   ],
   "mix": [
@@ -150,9 +267,9 @@
    },
    {
     "a": "Pearson",
-    "x": "Correlation r (how closely two columns move together, from −1 to 1) for a <b>straight-line</b> link between continuous variables.",
+    "x": "Correlation r (how closely two columns move together, from −1 to 1) for a <b>straight-line</b> link between continuous variables.<!--fig:vis-pearson-pic-->",
     "b": "Spearman",
-    "y": "The same idea on <b>ranks</b> (positions when sorted); also for ordinal data."
+    "y": "The same idea on <b>ranks</b> (positions when sorted); also for ordinal data.<!--fig:vis-spearman-pic-->"
    },
    {
     "a": "Relevance",
@@ -266,7 +383,60 @@
    }
   ],
   "mixIntro": "<p>Pairs that are easy to confuse, and what tells them apart.</p>",
-  "reminder": "<h3>Reminder: the IQR rule</h3><p>IQR = Q3 − Q1<br>Lower limit = Q1 − 1.5 × IQR<br>Upper limit = Q3 + 1.5 × IQR<br>Outside the limits = outlier.</p><p><b>Example:</b> Q1 = 6, Q3 = 10, so IQR = 4.<br>Lower = 6 − 1.5 × 4 = 0. Upper = 10 + 1.5 × 4 = 16.</p><!--fig:vis-remind-->"
+  "reminder": "<h3>Reminder: the IQR rule</h3><p>IQR = Q3 − Q1<br>Lower limit = Q1 − 1.5 × IQR<br>Upper limit = Q3 + 1.5 × IQR<br>Outside the limits = outlier.</p><p><b>Example:</b> Q1 = 6, Q3 = 10, so IQR = 4.<br>Lower = 6 − 1.5 × 4 = 0. Upper = 10 + 1.5 × 4 = 16.</p><!--fig:vis-remind-->",
+  "pick": {
+   "lead": "<p>New numbers: <b>Q1 = 20</b> and <b>Q3 = 32</b>. By the IQR rule, which of these values are outliers?</p>",
+   "parts": [
+    {
+     "text": "1",
+     "why": "IQR = 12, so the lower limit is 20 − 18 = 2. 1 is below it.",
+     "groups": [
+      {
+       "name": "Answer",
+       "options": [
+        "Outlier",
+        "Inside the limits"
+       ],
+       "right": [
+        "Outlier"
+       ]
+      }
+     ]
+    },
+    {
+     "text": "49",
+     "why": "The upper limit is 32 + 18 = 50. 49 is under it.",
+     "groups": [
+      {
+       "name": "Answer",
+       "options": [
+        "Outlier",
+        "Inside the limits"
+       ],
+       "right": [
+        "Inside the limits"
+       ]
+      }
+     ]
+    },
+    {
+     "text": "52",
+     "why": "52 is above the upper limit, 50.",
+     "groups": [
+      {
+       "name": "Answer",
+       "options": [
+        "Outlier",
+        "Inside the limits"
+       ],
+       "right": [
+        "Outlier"
+       ]
+      }
+     ]
+    }
+   ]
+  }
  },
  {
   "id": "prep",
@@ -412,7 +582,35 @@
    }
   ],
   "mixIntro": "<p>Pairs that are easy to confuse. First, three reasons for a gap: what does it depend on?</p><div class=\"th-grid th-three\"><!--fig:prep-gap-mcar-pic--><!--fig:prep-gap-mar-pic--><!--fig:prep-gap-mnar-pic--></div>",
-  "reminder": "<h3>Reminder: scaling and gaps</h3><p>Min-max: v' = (v − min) / (max − min)<br>To [a, b]: a + v' × (b − a)<br>MCAR: chance. MAR: another column. MNAR: the value itself.</p><p><b>Example:</b> min 10, max 30, value 25: v' = 15 / 20 = 0.75. To [1, 5]: 1 + 0.75 × 4 = 4.</p>"
+  "reminder": "<h3>Reminder: scaling and gaps</h3><p>Min-max: v' = (v − min) / (max − min)<br>To [a, b]: a + v' × (b − a)<br>MCAR: chance. MAR: another column. MNAR: the value itself.</p><p><b>Example:</b> min 10, max 30, value 25: v' = 15 / 20 = 0.75. To [1, 5]: 1 + 0.75 × 4 = 4.</p>",
+  "pick": {
+   "lead": "<p>A price column has minimum <b>50</b> and maximum <b>200</b>.</p>",
+   "parts": [
+    {
+     "text": "Scale the price <b>80</b> to [0, 1]."
+    },
+    {
+     "text": "Scale the same price to [1, 5]."
+    },
+    {
+     "text": "In a survey, high earners leave the income field empty. MCAR, MAR or MNAR?",
+     "why": "The hidden value itself, a high income, causes the gap.",
+     "groups": [
+      {
+       "name": "Answer",
+       "options": [
+        "MCAR",
+        "MAR",
+        "MNAR"
+       ],
+       "right": [
+        "MNAR"
+       ]
+      }
+     ]
+    }
+   ]
+  }
  },
  {
   "id": "reduct",
@@ -476,7 +674,89 @@
    }
   ],
   "mixIntro": "<p>Pairs that are easy to confuse, and what tells them apart.</p>",
-  "reminder": "<h3>Reminder: when to drop</h3><p>A row: only a copy with the same ID and values.<br>A column with one value.<br>One of two columns with correlation |r| above about 0.8.<br>90% or more empty, unless the gap means something (then a flag).</p><p><b>Example:</b> a column empty in 190 of 200 rows is 95% empty: drop. Two columns with r = 0.86: keep one.</p>"
+  "reminder": "<h3>Reminder: when to drop</h3><p>A row: only a copy with the same ID and values.<br>A column with one value.<br>One of two columns with correlation |r| above about 0.8.<br>90% or more empty, unless the gap means something (then a flag).</p><p><b>Example:</b> a column empty in 190 of 200 rows is 95% empty: drop. Two columns with r = 0.86: keep one.</p>",
+  "pick": {
+   "lead": "<p>A table has 500 rows. What do you do in each case?</p>",
+   "parts": [
+    {
+     "text": "Price_EUR and Price_USD always move together (correlation r = 1).",
+     "why": "Both columns say the same: one is enough.",
+     "groups": [
+      {
+       "name": "Answer",
+       "options": [
+        "Keep one of the two columns",
+        "Remove the column",
+        "Keep only a yes/no flag",
+        "Remove the repeated row",
+        "Change nothing"
+       ],
+       "right": [
+        "Keep one of the two columns"
+       ]
+      }
+     ]
+    },
+    {
+     "text": "Store is \"Lisbon\" in every row.",
+     "why": "One value in every row (unary) tells nothing apart.",
+     "groups": [
+      {
+       "name": "Answer",
+       "options": [
+        "Keep one of the two columns",
+        "Remove the column",
+        "Keep only a yes/no flag",
+        "Remove the repeated row",
+        "Change nothing"
+       ],
+       "right": [
+        "Remove the column"
+       ]
+      }
+     ]
+    },
+    {
+     "text": "Coupon is empty in 465 rows.",
+     "why": "93% empty: remove it. If using a coupon may matter, keep a flag instead.",
+     "groups": [
+      {
+       "name": "Answer",
+       "options": [
+        "Keep one of the two columns",
+        "Remove the column",
+        "Keep only a yes/no flag",
+        "Remove the repeated row",
+        "Change nothing"
+       ],
+       "right": [
+        "Remove the column",
+        "Keep only a yes/no flag"
+       ]
+      }
+     ]
+    },
+    {
+     "text": "Two rows have the same customer ID and the same values.",
+     "why": "Same ID and same values: the second row is a copy.",
+     "groups": [
+      {
+       "name": "Answer",
+       "options": [
+        "Keep one of the two columns",
+        "Remove the column",
+        "Keep only a yes/no flag",
+        "Remove the repeated row",
+        "Change nothing"
+       ],
+       "right": [
+        "Remove the repeated row"
+       ]
+      }
+     ]
+    }
+   ]
+  }
  },
  {
   "id": "assoc",
@@ -683,7 +963,36 @@
   ],
   "mixIntro": "<div class=\"th-split\"><p>Pairs that are easy to confuse, and what tells them apart. The grid marks where the compared segments sit: R across, F upwards.</p><!--fig:rfm-pairs-pic--></div>",
   "reminder": "<h3>Reminder: scoring</h3><p>Sort the customers and cut them into five equal groups.<br>R: fewest days = 5. F and M: the most = 5.<br>Average RFM = (R + F + M) / 3.<br>Segment: read R, then F (tab Segments).</p><p><b>Example:</b> days 6, 90, 12, 33, 2. Sorted 2, 6, 12, 33, 90 → R = 5, 4, 3, 2, 1. A customer with R 5, F 1, M 2 is a New Customer, average 2.7.</p>",
-  "extra": "<details class=\"th-offslides\"><summary>In our question bank, not on this year's slides</summary><dl class=\"\"><div><dt>Migration matrix</dt><dd>Counts customers moving between segments from one period to the next. Retention: kept / start. Churn: lost to the company / start. Net change: joined − lost.</dd></div><div><dt>Leverage in RFM</dt><dd>A segment's share of spending / its share of customers. Above 1: a customer there is worth more than average.</dd></div></dl></details>"
+  "extra": "<details class=\"th-offslides\"><summary>In our question bank, not on this year's slides</summary><dl class=\"\"><div><dt>Migration matrix</dt><dd>Counts customers moving between segments from one period to the next. Retention: kept / start. Churn: lost to the company / start. Net change: joined − lost.</dd></div><div><dt>Leverage in RFM</dt><dd>A segment's share of spending / its share of customers. Above 1: a customer there is worth more than average.</dd></div></dl></details>",
+  "pick": {
+   "lead": "<p>Five customers and the days since their last purchase. Zoe has F = 3 and M = 5.</p><table class=\"th-data\"><thead><tr><th>Customer</th><th>Rui</th><th>Mia</th><th>Zoe</th><th>Tom</th><th>Ida</th></tr></thead><tbody><tr><td>Days</td><td>40</td><td>3</td><td>21</td><td>9</td><td>55</td></tr></tbody></table>",
+   "parts": [
+    {
+     "text": "What is Zoe's R score?"
+    },
+    {
+     "text": "Which segment is Zoe in, and what is its action?",
+     "why": "R 3 and F 3. Its action: personal recommendations and limited offers.",
+     "groups": [
+      {
+       "name": "Segment",
+       "options": [
+        "Loyal Customers",
+        "Need Attention",
+        "About to sleep",
+        "Potential Loyalists"
+       ],
+       "right": [
+        "Need Attention"
+       ]
+      }
+     ]
+    },
+    {
+     "text": "What is Zoe's average RFM score?"
+    }
+   ]
+  }
  },
  {
   "id": "clust",
@@ -1062,6 +1371,61 @@
    }
   ],
   "mixIntro": "<p>Pairs that are easy to confuse, and what tells them apart.</p>",
-  "reminder": "<h3>Reminder: a new case after DBSCAN</h3><p>Within eps of a core point: join that cluster (the nearest core).<br>Otherwise: noise. Border points do not pass on a cluster.</p><p><b>Example:</b> eps = 3. A new case 2.5 from a core point of C joins C. A case whose nearest core point is 3.5 away is noise.</p>"
+  "reminder": "<h3>Reminder: a new case after DBSCAN</h3><p>Within eps of a core point: join that cluster (the nearest core).<br>Otherwise: noise. Border points do not pass on a cluster.</p><p><b>Example:</b> eps = 3. A new case 2.5 from a core point of C joins C. A case whose nearest core point is 3.5 away is noise.</p>",
+  "pick": {
+   "lead": "<p>DBSCAN with <b>eps = 2</b>.</p>",
+   "parts": [
+    {
+     "text": "A new customer is <b>1.4</b> from a border point of cluster A and <b>2.3</b> from the nearest core point of any cluster. Which cluster?",
+     "why": "No core point is within eps (2.3 &gt; 2). A border point does not count.",
+     "groups": [
+      {
+       "name": "Answer",
+       "options": [
+        "Cluster A",
+        "Cluster B",
+        "Noise"
+       ],
+       "right": [
+        "Noise"
+       ]
+      }
+     ]
+    },
+    {
+     "text": "Another is <b>1.5</b> from a core point of cluster B and <b>1.0</b> from a border point of cluster A. Which cluster?",
+     "why": "A core point is within eps. A border point does not pass on its cluster.",
+     "groups": [
+      {
+       "name": "Answer",
+       "options": [
+        "Cluster A",
+        "Cluster B",
+        "Noise"
+       ],
+       "right": [
+        "Cluster B"
+       ]
+      }
+     ]
+    },
+    {
+     "text": "Is DBSCAN inductive or transductive?",
+     "why": "It has no model for new cases, only the core point rule.",
+     "groups": [
+      {
+       "name": "Answer",
+       "options": [
+        "Inductive",
+        "Transductive"
+       ],
+       "right": [
+        "Transductive"
+       ]
+      }
+     ]
+    }
+   ]
+  }
  }
 ]

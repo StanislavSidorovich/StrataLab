@@ -41,7 +41,7 @@ test.beforeEach(({ page }) => page.addInitScript(() => {
 test('the way in, tabs, arrows, Back of the browser and the read mark', async ({ page }) => {
   const clean = watchErrors(page)
   await page.goto('/#course=dm')
-  await expect(page.getByTestId('list-theory')).toContainText('about 62 minutes')
+  await expect(page.getByTestId('list-theory')).toContainText('about 64 minutes')
   await page.getByTestId('list-theory').click()
   await at(page, 'intro', 'ideas')
   await expect(page.getByTestId('theory-chapter')).toHaveCount(9)

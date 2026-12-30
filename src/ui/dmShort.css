@@ -56,6 +56,44 @@
 .th-remind { flex: 0 1 420px; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
 .th-remind h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
 .th-remind .th-fig { --panel: var(--panel-2); }
+/* "Remind me": a fold above the task, so that the choices keep the whole width and nothing jumps sideways when it opens */
+.th-help { order: -1; flex: 1 1 100%; max-width: 960px; }
+/* two columns only where both fit: a forced break in one column would push the second off the side */
+@media (min-width: 900px) {
+  .th-help > div { columns: 2; column-gap: 24px; }
+  .th-help h4:nth-of-type(2) { break-before: column; }
+}
+.th-try:has(.sp) { max-width: 960px; }
+.th-help summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.th-help h4 { margin: 4px 0 2px; font-size: 15px; font-weight: 700; }
+.th-text .th-help dt, .th-text .th-help dd { display: inline; font-size: 15px; }
+.th-text .th-help dt::after { content: ': '; }
+.th-text .th-help dl > div { margin-bottom: 2px; }
+/* the arrows of the circle that go back, each with an example */
+.th-back { max-width: 62ch; margin-top: 10px; }
+.th-back h3 { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
+.th-back > div { border: 1.5px solid var(--line); border-radius: 8px; padding: 6px 12px; margin-bottom: 8px; }
+.th-text .th-back p { margin: 0; }
+/* the six phases, one story: a card each, the code folded */
+.th-text ol.th-phases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 8px; }
+.th-phases > li { min-width: 0; border: 1.5px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+.th-phases h3 { margin: 0 0 2px; font-size: 16px; font-weight: 700; }
+.th-text .th-phases p { margin: 0 0 4px; font-size: 15px; line-height: 1.4; }
+.th-text .th-phases p.th-tasks { color: var(--muted); font-size: 14px; }
+.th-code summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 2px 0; }
+.th-code summary span { font-weight: 400; color: var(--muted); }
+.th-code > div { margin: 4px 0 6px; }
+.th-code code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; }
+.th-code > div > span { display: block; font-size: 14px; color: var(--muted); }
+/* which chart answers which question */
+.th-charts { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 8px; }
+.th-charts > div { min-width: 0; border: 1.5px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+.th-charts h3 { margin: 0; font-size: 16px; font-weight: 700; }
+.th-text .th-charts p { margin: 0 0 4px; font-size: 15px; }
+.th-charts .th-fig { max-width: 320px; }
+.th-noir li > .th-fig { flex: 0 1 260px; margin: 0 0 0 auto; }
+.th-noir li > div { flex: 1 1 18rem; min-width: 0; }
+.th-split .th-fig[data-figure='vis-hist'] { max-width: 420px; margin: 0; }
 .th-text ol.th-parts { list-style: lower-alpha; padding-left: 24px; margin: 0 0 8px; }
 .th-parts li { margin-bottom: 2px; }
 /* an idea with its figure: beside it on a wide screen, under it on a narrow one */
@@ -78,8 +116,8 @@
 .th-mixintro .th-fig { max-width: 284px; margin: 0; }
 .th-mixintro .th-split > figure { flex: 0 1 360px; max-width: 360px; }
 /* the four measurement scales, each a step further than the one above */
-.th-text ol.th-noir { list-style: none; margin: 0 0 8px; padding: 0; max-width: 900px; }
-.th-noir li { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; padding: 6px 12px; border: 1.5px solid var(--line); border-radius: 8px; }
+.th-text ol.th-noir { list-style: none; margin: 0 0 8px; padding: 0; max-width: 1000px; }
+.th-noir li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-bottom: 8px; padding: 4px 12px; border: 1.5px solid var(--line); border-radius: 8px; }
 .th-noir li:nth-child(2) { margin-left: 32px; }
 .th-noir li:nth-child(3) { margin-left: 64px; }
 .th-noir li:nth-child(4) { margin-left: 96px; }
@@ -113,6 +151,8 @@
   .th-split > * { flex-basis: 100%; }
   .th-idea > *, .th-idea > .th-fig, .th-tryrow > * { flex-basis: 100%; }
   .th-noir li:nth-child(n) { margin-left: 0; }
+  .th-noir li > div { flex-basis: 14rem; }
+  .th-noir li > .th-fig { flex-basis: 100%; max-width: 260px; margin: 0 auto; }
   .th-mix, .th-mix tbody, .th-mix tr, .th-mix th, .th-mix td { display: block; width: auto; }
   .th-mix thead { display: none; }
   .th-mix tbody th { width: auto; padding: 12px 0 2px; }
@@ -141,6 +181,9 @@
   .th-print .th-idea { flex-wrap: nowrap; break-inside: avoid; }
   .th-print .th-idea > div { flex: 1 1 0; }
   .th-print .th-idea > .th-fig { flex: 0 0 300px; }
-  .th-print .th-noir li, .th-print .th-remind { break-inside: avoid; }
+  .th-print .th-noir li, .th-print .th-remind, .th-print .th-phases > li, .th-print .th-charts > div { break-inside: avoid; }
+  .th-print .th-code { display: none; }
+  .th-print ol.th-phases, .th-print .th-charts { grid-template-columns: 1fr 1fr; }
+  .th-print .th-noir li > .th-fig { flex-basis: 220px; }
   .th-print .th-remind { max-width: 440px; }
 }
