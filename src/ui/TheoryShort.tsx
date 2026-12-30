@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowRight, Check, Printer } from 'lucide-react'
 import { chapterCount, isRead, placeOf, stepFrom, tabsOf, type ShortChapter, type ShortSeen } from '../core/dmShort'
 import { CourseButtons, type CourseButtonsProps } from './CourseButtons'
 import { PracticeNav } from './PracticeNav'
+import { ShortPickTask } from './ShortPick'
 import './dmShort.css'
 
 export interface TheoryBook {
@@ -67,14 +68,16 @@ function Mix({ c }: { c: ShortChapter }) {
   )
 }
 
-function Task({ question, answer, id }: { question: string; answer: string; id: string }) {
+function Task({ question, answer, id, pick }: { question: string; answer: string; id: string; pick?: ShortChapter['pick'] }) {
   const [open, setOpen] = useState(false)
+  const show = (
+    <button type="button" className={pick ? 'mk-btn' : 'mk-btn primary'} aria-expanded={open} aria-controls={id} onClick={(e) => e.detail <= 1 && setOpen(!open)} data-testid="theory-show">
+      {open ? 'Hide the answer' : 'Show the answer'}
+    </button>
+  )
   return (
     <>
-      <Text html={question} />
-      <button type="button" className="mk-btn primary" aria-expanded={open} aria-controls={id} onClick={(e) => e.detail <= 1 && setOpen(!open)} data-testid="theory-show">
-        {open ? 'Hide the answer' : 'Show the answer'}
-      </button>
+      {pick ? <ShortPickTask pick={pick}>{show}</ShortPickTask> : <><Text html={question} />{show}</>}
       <div className="th-answer" id={id} hidden={!open} data-testid="theory-answer">
         <Text html={answer} />
       </div>
@@ -86,7 +89,7 @@ function Try({ c }: { c: ShortChapter }) {
   return (
     <div className="th-tryrow">
       <div className="th-try">
-        <Task question={c.question} answer={c.answer} id="th-answer" />
+        <Task question={c.question} answer={c.answer} id="th-answer" pick={c.pick} />
         {c.extraTasks?.map((t, i) => (
           <div key={i} className="th-try-next">
             <Task question={t.question} answer={t.answer} id={`th-answer-${i + 2}`} />
@@ -94,6 +97,12 @@ function Try({ c }: { c: ShortChapter }) {
         ))}
       </div>
       {c.reminder && <aside className="th-remind" data-testid="theory-reminder" aria-label="Reminder"><Html html={c.reminder} /></aside>}
+      {c.pick?.help && (
+        <details className="th-remind th-help" data-testid="theory-help">
+          <summary>{c.pick.help.label}</summary>
+          <Html html={c.pick.help.html} />
+        </details>
+      )}
     </div>
   )
 }

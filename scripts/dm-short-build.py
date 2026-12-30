@@ -4,7 +4,7 @@
 
 The texts and numbers were checked against the course slides; every number on a picture is computed here and asserted.
 The figures are styled by src/ui/dmShortFigure.css and shown by src/ui/DmShortFigure.tsx. Don't edit the output by hand."""
-import json, math, pathlib, random
+import html, json, math, pathlib, random
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'src' / 'data' / 'dmShort'
 CHAPTERS = {}
@@ -53,7 +53,7 @@ def dl(items, cls=''):
 # ---------- one chapter: the same tabs in every one (four ideas, one per figure, mix-ups, a task, the rest)
 # An idea is a text, or (text, figure mark) to stand the figure beside it. `mix_intro`: a line (and a scheme) above the
 # mix-ups table. `reminder`: what to remember, beside the task. A chapter without them looks as before.
-def page(cid, title, minutes, ideas, figures, mix, question, answer, also, links, mix_intro=None, reminder=None, extra=None):
+def page(cid, title, minutes, ideas, figures, mix, question, answer, also, links, mix_intro=None, reminder=None, extra=None, pick=None):
     if any(isinstance(i, tuple) for i in ideas[0]):
         items = [i if isinstance(i, tuple) else (i, '') for i in ideas[0]]
         ideas_html = '<ol class="ideas ideas-fig">' + ''.join(f'<li><div class="th-idea"><div>{t}</div>{f}</div></li>' for t, f in items) + '</ol>'
@@ -71,11 +71,36 @@ def page(cid, title, minutes, ideas, figures, mix, question, answer, also, links
     if mix_intro: CHAPTERS[cid]['mixIntro'] = mix_intro
     if reminder: CHAPTERS[cid]['reminder'] = reminder
     if extra: CHAPTERS[cid]['extra'] = extra
+    if pick: CHAPTERS[cid]['pick'] = pick
 
 
 def parts(lead, items):
     """A task or an answer in several parts: the question on its own line, then a), b), c) each on its own."""
     return (f'<p>{lead}</p>' if lead else '') + '<ol class="th-parts">' + ''.join(f'<li>{i}</li>' for i in items) + '</ol>'
+
+
+def pick(lead, items, options, help=None):
+    """The same task answered by choosing: `items` are (text,) for a part to solve on paper, or (text, right, why) for a
+    part with choices; `options` is [(group name, [option, ...])], or one such list per part. `right` is one option per
+    group, a tuple when more than one is accepted."""
+    out = []
+    for k, item in enumerate(items):
+        if len(item) == 1:
+            out.append({'text': item[0]})
+            continue
+        text, right, why = item
+        groups = options[k] if isinstance(options, dict) else options
+        right = right if isinstance(right, list) else [right]
+        assert len(right) == len(groups)
+        gs = []
+        for (name, opts), r in zip(groups, right):
+            r = list(r) if isinstance(r, tuple) else [r]
+            assert r and all(x in opts for x in r), (name, r)
+            gs.append({'name': name, 'options': opts, 'right': r})
+        out.append({'text': text, 'why': why, 'groups': gs})
+    d = {'lead': lead, 'parts': out}
+    if help: d['help'] = {'label': help[0], 'html': help[1]}
+    return d
 
 
 def phases(items):
@@ -613,6 +638,11 @@ def rfm():
     o += [T(GX - 6, GY + (5.5 - v)*CH + 5, f'F{v}', '', 'end') for v in range(1, 6)]
     pairs_grid = svg('rfm-pairs-pic', 190, "A small grid of R and F scores with Can't lose them, At risk, Loyal Customers, Champions, Promising and New Customers marked", ''.join(o), w=346)
 
+    lead = ('<p>Five customers and the days since their last purchase. Zoe has F = 3 and M = 5.</p>'
+            + data_table(('Customer', *q_days), [('Days', *q_days.values())]))
+    asks = ["What is Zoe's R score?", 'Which segment is Zoe in, and what is its action?', "What is Zoe's average RFM score?"]
+    choose = pick(lead, [(asks[0],), (asks[1], 'Need Attention', 'R 3 and F 3. Its action: personal recommendations and limited offers.'), (asks[2],)],
+                  [('Segment', ['Loyal Customers', 'Need Attention', 'About to sleep', 'Potential Loyalists'])])
     page('rfm', 'RFM', 6,
          ([("<b>RFM groups customers you already have by what they did.</b> <b>R</b>ecency: days since the last purchase. <b>F</b>requency: number of purchases. <b>M</b>onetary: total money spent.", i1),
            ("<b>Each gets a score from 1 to 5.</b> Sort the customers and cut them into five equal groups (20% each). 5 is always the best group.", i2),
@@ -625,8 +655,7 @@ def rfm():
           ("Can't lose them", 'R 1-2 and <b>F 5</b>: talk to them in person.', 'At risk', 'R 1-2 and <b>F 3-4</b>: send personal messages.'),
           ('New Customers', '<b>R 5</b>, F 1: help them start.', 'Promising', '<b>R 4</b>, F 1: show your products, give samples.'),
           ('Champions', '<b>R 5</b>, F 4-5.', 'Loyal Customers', '<b>R 3-4</b>, F 4-5.')],
-         '<p>Five customers and the days since their last purchase. Zoe has F = 3 and M = 5.</p>' + data_table(('Customer', *q_days), [('Days', *q_days.values())])
-         + parts('', ["What is Zoe's R score?", 'Which segment is Zoe in, and what is its action?', "What is Zoe's average RFM score?"]),
+         lead + parts('', asks),
          parts('', ['Sorted by days: Mia 5, Tom 4, <b>Zoe 3</b>, Rui 2, Ida 1.', 'R 3 and F 3 \u2192 <b>Need Attention</b>: personal recommendations and limited offers.', '(3 + 3 + 5) / 3 = <b>3.7</b>.']),
          [('The RFM score', 'The three scores written together, or their average. Higher = more valuable to the business.'),
           ('Monetary tiers', 'Platinum, Gold, Silver, Bronze: the more they spend with you, the more you invest in them.'),
@@ -640,7 +669,8 @@ def rfm():
          mix_intro=split('<p>Pairs that are easy to confuse, and what tells them apart. The grid marks where the compared segments sit: R across, F upwards.</p>', pairs_grid),
          reminder=card('scoring', ['Sort the customers and cut them into five equal groups.', 'R: fewest days = 5. F and M: the most = 5.', 'Average RFM = (R + F + M) / 3.',
                        'Segment: read R, then F (tab Segments).'],
-                       f'days {", ".join(map(str, e_days))}. Sorted {", ".join(map(str, sorted(e_days)))} \u2192 R = 5, 4, 3, 2, 1. A customer with R 5, F 1, M 2 is a New Customer, average 2.7.'))
+                       f'days {", ".join(map(str, e_days))}. Sorted {", ".join(map(str, sorted(e_days)))} \u2192 R = 5, 4, 3, 2, 1. A customer with R 5, F 1, M 2 is a New Customer, average 2.7.'),
+         pick=choose)
 
 
 # ====================================================================== SOM
@@ -868,15 +898,64 @@ def intro():
     o.append(f'<line x1="10" y1="465" x2="44" y2="465" class="gone"/>' + T(52, 470, 'big dashed circle: the whole work repeats', 's', 'start'))
     o.append(T(10, 492, 'Numbers 1-6: the usual order. DATA sits in the middle.', 's', 'start'))
     whole = ''.join(o)
+    legend = svg('intro-cycle-legend', 88, 'Legend: one arrow goes on, two go back and forth, the dashed circle repeats the whole work', whole, y=414)
+    backs = [(('Data Understanding', 2), ('Business Understanding', 1), 'The table has no purchase dates, so "stopped buying" cannot be counted. Change the question, or get other data.'),
+             (('Modelling', 4), ('Data Preparation', 3), 'The model cannot use a city written as text. Turn it into numbers, then model again.'),
+             (('Evaluation', 5), ('Business Understanding', 1), 'The model finds leavers, but calling them costs more than it brings. Set the goal again.')]
+    goback = ('<div class="th-back"><h3>Why an arrow goes back (a shop example)</h3>'
+              + ''.join(f'<div><p><b>{a[1]}</b> {a[0]} <span aria-label="back to">\u2192</span> <b>{b[1]}</b> {b[0]}</p><p>{why}</p></div>' for a, b, why in backs) + '</div>')
     cyc = split(svg('intro-cycle', 414, 'CRISP-DM: six phases in a circle. Two-way arrows between Business Understanding and Data Understanding, and between Data Preparation and Modelling; Evaluation points back to Business Understanding and on to Deployment', whole),
-                svg('intro-cycle-legend', 88, 'Legend: one arrow goes on, two go back and forth, the dashed circle repeats the whole work', whole, y=414))
+                '<div>' + legend + goback + '</div>')
 
-    tasks = [('1. Business Understanding', 'Determine business objectives; assess the situation (resources, limits, assumptions).'),
-             ('2. Data Understanding', 'Collect initial data; describe it; explore it; <b>verify data quality</b>.'),
-             ('3. Data Preparation', 'Select; <b>clean</b>; construct (new attributes); integrate (join tables); format (syntax only, same meaning).'),
-             ('4. Modelling', 'Select the technique; design the test (for example a train and a test set); build; <b>assess the model</b> (technically).'),
-             ('5. Evaluation', '<b>Evaluate results</b> against the business goal; review the process (quality check); decide the next steps.'),
-             ('6. Deployment', 'Plan deployment; plan monitoring and maintenance; final report; review the project.')]
+    # One story through the six phases. The code is run as written by scripts/dm-phases-check.py.
+    story = [
+        ('1. Business Understanding', 'Determine business objectives; assess the situation (resources, limits, assumptions).',
+         'Agree what the business wants, what is allowed, and how success is measured.',
+         'The shop asks: which customers will not buy again? It can call 100 of them a month.', None),
+        ('2. Data Understanding', 'Collect initial data; describe it; explore it; <b>verify data quality</b>.',
+         'Get the data and look at it. Find the problems, do not fix them yet.',
+         'The shop has one file of orders: customer, date, amount. Some customer numbers are empty.',
+         [('orders = pd.read_csv("orders.csv", parse_dates=["date"])', 'Load every order; read the dates as dates.'),
+          ('orders.isna().mean()', 'For each column: which share is empty.'),
+          ('orders.describe()', 'Smallest, largest, average: spot impossible values.')]),
+        ('3. Data Preparation', 'Select; <b>clean</b>; construct (new attributes); integrate (join tables); format (syntax only, same meaning).',
+         'Fix the data and shape it into the table a model reads: here, one row per customer.',
+         'Look at orders up to 30 June. "Stopped" means no order after that day.',
+         [('past = orders.drop_duplicates().dropna(subset=["customer_id"]).query("date <= \'2026-06-30\'")', 'Clean: remove copies and orders with no customer. Select: up to 30 June.'),
+          ('X = past.groupby("customer_id").agg(orders=("date", "size"), spent=("amount", "sum"), days_quiet=("date", lambda d: (pd.Timestamp("2026-06-30") - d.max()).days))', 'Construct: one row per customer with three new columns.'),
+          ('y = ~X.index.isin(orders.query("date > \'2026-06-30\'")["customer_id"])', 'The known answer: True if the customer never came back.')]),
+        ('4. Modelling', 'Select the technique; design the test (for example a train and a test set); build; <b>assess the model</b> (technically).',
+         'Choose a method, decide how to test it, build it, check it works.',
+         'A small decision tree (yes/no questions) learns who stopped, and is tested on customers it has not seen.',
+         [('X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)', 'Design the test: keep a quarter of the customers aside.'),
+          ('model = DecisionTreeClassifier(max_depth=3).fit(X_train, y_train)', 'Build: learn from the other three quarters.'),
+          ('recall_score(y_test, model.predict(X_test))', 'Assess: which share of the real leavers it finds.')]),
+        ('5. Evaluation', '<b>Evaluate results</b> against the business goal; review the process (quality check); decide the next steps.',
+         'Ask whether the result solves the business problem of phase 1.',
+         'Goal: of the 100 customers called, at least 60 are real leavers. Is it met?',
+         [('risk = model.predict_proba(X_test)[:, 1]', 'For each test customer: how likely to leave.'),
+          ('called = y_test[risk.argsort()[::-1][:100]]', 'The 100 with the highest risk: the ones to call.'),
+          ('called.mean()', 'Share of real leavers among them. Compare with 0.6.')]),
+        ('6. Deployment', 'Plan deployment; plan monitoring and maintenance; final report; review the project.',
+         'Put the result to work, and watch that it stays right.',
+         'On the first day of each month the shop gets a list of 100 customers to call.',
+         [('new = pd.read_csv("customers_now.csv", index_col="customer_id")', 'The same three columns, counted up to today.'),
+          ('new["risk"] = model.predict_proba(new[X.columns])[:, 1]', 'Score every customer with the same model.'),
+          ('new.nlargest(100, "risk").to_csv("call_list.csv")', 'Save the list the shop will use.')]),
+    ]
+    cards = []
+    for name, tasks, plain, work, code in story:
+        card_ = f'<h3>{name}</h3><p class="th-tasks">{tasks}</p><p><b>In plain words:</b> {plain}</p><p><b>In the shop:</b> {work}</p>'
+        if code:
+            card_ += ('<details class="th-code"><summary>See it in code <span>(not needed by heart)</span></summary>'
+                      + ''.join(f'<div><code>{html.escape(c, quote=False)}</code><span>{note}</span></div>' for c, note in code) + '</details>')
+        else:
+            card_ += ('<p class="th-goal"><b>No code here.</b> Question: which customers will stop buying? '
+                      'Measure of success: at least 60 of the 100 called really were about to leave.</p>')
+        cards.append(f'<li>{card_}</li>')
+    story_html = ('<p>One story through all six phases: <b>a shop wants to know which customers will stop buying</b>. '
+                  'The code (pandas and scikit-learn, two Python libraries) only makes each phase concrete.</p>'
+                  '<ol class="th-phases">' + ''.join(cards) + '</ol>')
 
     # one small figure beside each of the four ideas
     o = [node(4, 6, 112, 46, 'Large data', 'sales receipts'), node(144, 6, 112, 46, 'Pattern', 'bread → butter'),
@@ -912,20 +991,36 @@ def intro():
                     ('Data Preparation', 'fix them', 'a'), ('Modelling', 'technically good?', 'b'),
                     ('Evaluation', 'meets the goal set in phase 1?', 'b'), ('Deployment', 'puts it to use', '')])
 
-    page('intro', 'Introduction and CRISP-DM', 6,
+    task_lead = 'Which phase and task is each?'
+    cases = ['A report says 7% of the birth dates are empty.', 'A date column is rewritten from text to the form the tool accepts.',
+             'A model is right on 92% of test cases, but the manager asks if it will cut the cost of lost customers.']
+    phase_names = ['Business Understanding', 'Data Understanding', 'Data Preparation', 'Modelling', 'Evaluation', 'Deployment']
+    task_names = ['Verify data quality', 'Clean data', 'Format data', 'Construct data', 'Assess model', 'Evaluate results']
+    helps = ('<h4>Six phases</h4>' + dl([('1. Business Understanding', 'The business goal and the limits.'), ('2. Data Understanding', 'Get the data and look at it.'),
+                                         ('3. Data Preparation', 'Fix and reshape the data.'), ('4. Modelling', 'Build a model and test it.'),
+                                         ('5. Evaluation', 'Does it meet the business goal?'), ('6. Deployment', 'Put it to use and watch it.')])
+             + '<h4>Tasks in the choices</h4>' + dl([('Verify data quality', 'Look for missing or wrong values.'), ('Clean data', 'Fix them.'),
+                                                     ('Format data', 'Change the form, not the meaning.'), ('Construct data', 'Make new columns.'),
+                                                     ('Assess model', 'Is the model technically good?'), ('Evaluate results', 'Does it meet the business goal?')]))
+    choose = pick(f'<p>{task_lead}</p>', [
+        (cases[0], ['Data Understanding', 'Verify data quality'], 'Looking for empty values is a quality check. Filling them would be Data Preparation.'),
+        (cases[1], ['Data Preparation', 'Format data'], 'Only the form changes, not the meaning.'),
+        (cases[2], ['Evaluation', 'Evaluate results'], 'The 92% is a technical check (Assess model). The manager asks about the business goal.')],
+        [('Phase', phase_names), ('Task', task_names)], help=('Remind me: the phases and tasks', helps))
+
+    page('intro', 'Introduction and CRISP-DM', 7,
          ([("<b>Data mining finds patterns in large data to help decisions.</b> It uses the methods of machine learning (ML), where the computer learns from data instead of following written rules.", i1),
            ("<b>Traditional programming and ML swap places.</b> Traditional: you give a program and data, you get output. ML: you give data and the answers (when they exist), you get a program that then works on new data.", i2),
            ("<b>Learning differs by what you are given.</b> <i>Unsupervised</i>: no target (the answer you want to predict), find structure (this course, Data Mining I). <i>Supervised</i>: known target (Data Mining II). <i>Reinforcement</i>: actions get rewards, learn a <i>policy</i> (which action in which state).", i3),
            ("<b>CRISP-DM is the main project method.</b> Cross-Industry Standard Process for Data Mining, 1996, six phases, not owned by a company, neutral to industry and tool.", i4)], ''),
          [('crisp', 'CRISP-DM', 'CRISP-DM: the circle', cyc),
-          ('phases', 'Phases', 'What happens in each phase', dl(tasks, 'th-cols'))],
+          ('phases', 'Phases', 'What happens in each phase', story_html)],
          [('Verify data quality', 'Phase 2: you <b>look</b> for problems (missing values, completeness).', 'Clean data', 'Phase 3: you <b>fix</b> them.'),
           ('Assess model', 'Phase 4: is the model technically good?', 'Evaluate results', 'Phase 5: does it meet the business goal?'),
           ('CRISP-DM', '6 phases, starts with the business problem, no company owns it.',
            'SEMMA', 'Sample, Explore, Modify, Model, Assess: 5 steps used by SAS (a software company), stress on statistics.'),
           ('Description', 'Show patterns and trends (with a first look through statistics and charts).', 'Clustering', 'Put similar records into groups; no target.')],
-         parts('Which phase and task is each?', ['A report says 7% of the birth dates are empty.', 'A date column is rewritten from text to the form the tool accepts.',
-                                                'A model is right on 92% of test cases, but the manager asks if it will cut the cost of lost customers.']),
+         parts(task_lead, cases),
          parts('', ['<b>Data Understanding</b>, verify data quality.', '<b>Data Preparation</b>, format data: the meaning does not change.', '<b>Evaluation</b>, evaluate results against the business goal.']),
          [('Data Science', 'The meeting of computer science, mathematics and statistics, and business knowledge.'),
           ('From wide to narrow', 'Data Science, Data Analysis, Data Analytics, Data Mining: each sits inside the one before.'),
@@ -936,7 +1031,8 @@ def intro():
           ('Metrics', 'Which measure to use depends on the type of problem and on the data.')],
          [('intro-01', 'DM, ML, AI, BI'), ('intro-02', 'Programming vs ML'), ('intro-04', 'Types of learning'), ('intro-05', 'Common tasks'), ('intro-07', 'CRISP-DM'),
           ('intro-11', 'CRISP-DM tasks and arrows'), ('intro-08', 'SEMMA'), ('intro-09', 'KDD'), ('intro-10', 'EDA')],
-         mix_intro='<p>Pairs that are easy to confuse, and what tells them apart. Two pairs are neighbouring phases, marked in the strip.</p>' + strip)
+         mix_intro='<p>Pairs that are easy to confuse, and what tells them apart. Two pairs are neighbouring phases, marked in the strip.</p>' + strip,
+         pick=choose)
 
 
 # ====================================================================== Data understanding and visualisation
@@ -974,14 +1070,108 @@ def vis():
                             ('Orange point: outside the limits, so an outlier.', 's')], step=20)]
     plot = svg('vis-boxplot', 308, 'Boxplot of 4, 6, 7, 8, 9, 10, 11, 13, 24: Q1 7, median 9, Q3 11, limits 1 and 17, so 24 is an outlier', ''.join(o))
 
+    # the same nine values as a histogram
+    edges = list(range(3, 28, 3))
+    counts = [sum(a <= x < a + 3 for x in v) for a in edges[:-1]]
+    assert sum(counts) == len(v) and counts == [1, 3, 3, 1, 0, 0, 0, 1]
+    hx = lambda x: 16 + x*13.8
+    o = [T(8, 16, 'The same nine values as a histogram', 'h', 'start'), line(hx(3), 108, hx(27), 108, 'axis')]
+    for a, n in zip(edges, counts):
+        if n: o += [rect(hx(a) + 1, 108 - 22*n, hx(3) - hx(0) - 2, 22*n, 'count' if a == 24 else 'proto', 2), T(hx(a + 1.5), 102 - 22*n, n, 't b')]
+    o += [T(hx(a), 126, a, 't') for a in edges[::1]] + [T(hx(19.5), 96, 'gap', 't b')]
+    o += [lines_at(8, 150, [('Each bar counts the values in one range of width 3.', 's'),
+                            ('It shows the shape and the gap. The boxplot shows', 's'),
+                            ('the median, the quartiles and the outlier.', 's')], step=20)]
+    hist = svg('vis-hist', 196, 'Histogram of the same nine values in ranges of width 3: 1, 3, 3, 1, then nothing, then 1 at 24 to 27', ''.join(o))
+
     scales = [('N', 'Nominal', 'names only', 'eye colour', 'count, mode (most frequent)'),
               ('O', 'Ordinal', 'names with an order', 'shirt size S, M, L', 'also sort, median (middle value)'),
               ('I', 'Interval', 'equal steps, no true zero', 'temperature in °C', 'also subtract, mean (average)'),
               ('R', 'Ratio', 'equal steps and a true zero (0 = none)', 'salary', 'also say "twice as much"')]
+    def scale_pic(key, label, body):
+        return svg(f'vis-noir-{key}', 84, label, body, w=260)
+    o = [line(10, 62, 250, 62, 'axis')]
+    for x, h, name, n in ((24, 46, 'brown', 9), (104, 26, 'blue', 5), (184, 16, 'green', 3)):
+        o += [rect(x, 62 - h, 52, h, 'proto', 2), T(x + 26, 57 - h, n, 't b'), T(x + 26, 78, name, 't')]
+    o.append(T(88, 12, '\u2190 mode', 't b', 'start'))
+    pic_n = scale_pic('n', 'Counts of eye colours: brown 9, blue 5, green 3; brown is the mode', ''.join(o))
+    o = []
+    for i, size in enumerate(('S', 'S', 'M', 'L', 'L')):
+        x = 14 + 48*i
+        o += [rect(x, 22, 40, 30, 'whole' if i == 2 else 'node', 4), T(x + 20, 42, size, 't b')]
+    o += [T(130, 72, 'median = M', 't b'), arrow(20, 12, 240, 12)]
+    pic_o = scale_pic('o', 'Five shirt sizes sorted S, S, M, L, L; the middle one, M, is the median', ''.join(o))
+    ix = lambda c: 20 + (c + 10)*7
+    o = [line(ix(-10), 44, ix(22), 44, 'axis')] + [line(ix(c), 39, ix(c), 49, 'tree') + T(ix(c), 64, c, 't') for c in (-10, 0, 10, 20)]
+    o += [circ(ix(10), 44, 'ga', 5), circ(ix(20), 44, 'gb', 5), arrow(ix(10), 28, ix(20), 28), T(ix(15), 20, '+10 \u00b0C', 't b'),
+          T(ix(0), 24, '0 is just a mark', 't'), T(130, 80, '20 \u00b0C is not twice 10 \u00b0C', 't b')]
+    pic_i = scale_pic('i', 'A temperature axis from minus 10 to 20 degrees: the step from 10 to 20 is plus 10, zero is only a mark on the axis', ''.join(o))
+    o = [line(40, 10, 40, 66, 'tree'), T(40, 80, '0 = none', 't')]
+    for y, v_ in ((16, 1000), (44, 2000)):
+        o += [rect(40, y, v_/13, 18, 'proto' if v_ == 1000 else 'count', 2), T(46 + v_/13, y + 14, f'{v_} \u20ac', 't b', 'start')]
+    o.append(T(182, 80, 'twice as long', 't b'))
+    pic_r = scale_pic('r', 'Two bars from zero, 1000 and 2000 euros: the second is twice as long', ''.join(o))
     noir = ('<p>A <b>measurement scale</b> says what the values of a column mean, so it decides which operations and statistics are allowed.</p>\n'
-            '<ol class="th-noir">' + ''.join(f'<li><span class="l">{l}</span><div><b>{n}</b>: {what}. <span class="eg">Example: {eg}.</span><br>You may: {may}.</div></li>'
-                                             for l, n, what, eg, may in scales) + '</ol>\n'
+            '<ol class="th-noir">' + ''.join(f'<li><span class="l">{l}</span><div><b>{n}</b>: {what}. <span class="eg">Example: {eg}.</span><br>You may: {may}.</div>{f}</li>'
+                                             for (l, n, what, eg, may), f in zip(scales, (pic_n, pic_o, pic_i, pic_r))) + '</ol>\n'
             '<p class="note">NOIR: each scale allows everything above it, plus something new.</p>')
+
+    # which chart answers which question
+    def chart(name, label, body, h=112):
+        return svg(f'vis-chart-{name}', h, label, body, w=320)
+    o = [line(20, 90, 300, 90, 'axis')]
+    for i, h in enumerate((14, 30, 56, 72, 52, 34, 20, 10)):
+        o.append(rect(32 + 32*i, 90 - h, 30, h, 'proto', 1))
+    o.append(T(160, 108, 'age of customers', 't'))
+    c_hist = chart('hist', 'Histogram of ages: bars rise to a peak and fall', ''.join(o))
+    o = []
+    for y, name, lo_, q1_, med_, q3_, hi_, out_ in ((26, 'Lisbon', 60, 100, 130, 180, 240, 282), (68, 'Porto', 40, 70, 90, 120, 170, None)):
+        o += [T(4, y + 5, name, 't', 'start'), line(lo_, y, q1_, y, 'tree'), line(q3_, y, hi_, y, 'tree'), rect(q1_, y - 13, q3_ - q1_, 26, 'node', 3), line(med_, y - 13, med_, y + 13, 'strike')]
+        if out_: o.append(circ(out_, y, 'gb', 5))
+    o += [line(56, 90, 300, 90, 'axis'), T(178, 108, 'money spent', 't')]
+    c_box = chart('box', 'Two boxplots of money spent, Lisbon higher than Porto, one outlier in Lisbon', ''.join(o))
+    o = []
+    for x0, pts, title in ((14, ((10, 74), (24, 66), (36, 68), (50, 54), (62, 56), (76, 42), (88, 44), (100, 30), (112, 26), (124, 18)), 'related'),
+                           (178, ((10, 40), (22, 72), (34, 20), (48, 58), (60, 30), (72, 76), (86, 46), (98, 18), (110, 62), (124, 36)), 'no relation')):
+        o += [line(x0, 6, x0, 88, 'axis'), line(x0, 88, x0 + 130, 88, 'axis')] + [circ(x0 + x, y, 'ga', 4.5) for x, y in pts] + [T(x0 + 65, 108, title, 't b')]
+    c_scat = chart('scatter', 'Two scatter plots: in one the points rise together, in the other they are spread with no pattern', ''.join(o))
+    sales = ((20, 66), (60, 58), (100, 62), (140, 44), (180, 48), (220, 30), (260, 22), (300, 28))
+    o = [line(12, 88, 308, 88, 'axis'), '<polyline points="' + ' '.join(f'{x},{y}' for x, y in sales) + '" class="curve"/>']
+    o += [circ(x, y, 'ga', 4) for x, y in sales] + [T(20, 108, 'January', 't', 'start'), T(300, 108, 'August', 't', 'end')]
+    c_line = chart('line', 'A line of monthly sales from January to August, going up', ''.join(o))
+    o = [line(56, 6, 56, 108, 'axis')]
+    for i, (name, w) in enumerate((('Shoes', 220), ('Shirts', 150), ('Hats', 70))):
+        o += [T(50, 28 + 34*i, name, 't', 'end'), rect(57, 12 + 34*i, w, 24, 'proto', 2)]
+    c_bar = chart('bar', 'Three bars: shoes sell most, then shirts, then hats', ''.join(o))
+    o = [T(x, 14, name, 't') for x, name in ((106, 'age'), (176, 'visits'), (246, 'spend'))]
+    for i, (name, row) in enumerate((('Ana', (.2, .9, .8)), ('Rui', (.8, .2, .15)), ('Eva', (.4, .7, .95)), ('Tom', (.9, .15, .3)))):
+        y = 22 + 22*i
+        o.append(T(64, y + 15, name, 't', 'end'))
+        o += [rect(72 + 70*k, y, 68, 20, 'u', 2, f'style="fill:var(--a);fill-opacity:{v_}"') for k, v_ in enumerate(row)]
+    c_heat = chart('heat', 'A grid of four customers and three columns; a darker cell is a bigger value', ''.join(o))
+    charts = [('Histogram', 'What shape do the values of one number column have?', c_hist),
+              ('Boxplot', 'How do groups compare: middle, spread, outliers?', c_box),
+              ('Scatter plot', 'Do two number columns move together?', c_scat),
+              ('Line chart', 'How does a value change over time?', c_line),
+              ('Bar chart', 'Which category is biggest?', c_bar),
+              ('Heatmap', 'Where are the big values across many columns at once? Darker = bigger.', c_heat)]
+    charts_html = ('<p>Start from the question, then pick the chart.</p><div class="th-grid th-charts">'
+                   + ''.join(f'<div><h3>{n}</h3><p>{q_}</p>{f}</div>' for n, q_, f in charts) + '</div>')
+
+    # Pearson against Spearman on the same eight points: the values, then their ranks
+    xs, ys = list(range(1, 9)), [1, 1.2, 1.5, 2, 3, 5, 9, 17]
+    def corr(a, b):
+        ma, mb = sum(a)/len(a), sum(b)/len(b)
+        return sum((x - ma)*(y - mb) for x, y in zip(a, b))/math.sqrt(sum((x - ma)**2 for x in a)*sum((y - mb)**2 for y in b))
+    ranks = [sorted(ys).index(y) + 1 for y in ys]
+    r_p, r_s = corr(xs, ys), corr(xs, ranks)
+    assert ranks == xs and round(r_s, 2) == 1 and round(r_p, 2) == .85
+    pairs_pics = []
+    for name, vals, top, title, label in (('pearson', ys, 17, f'values: r = {r_p:.2f}', f'Eight points that rise along a curve: Pearson r is {r_p:.2f}'),
+                                          ('spearman', ranks, 8, f'ranks: {r_s:.0f}', 'The ranks of the same points lie on a straight line: Spearman is 1')):
+        o = [line(30, 6, 30, 80, 'axis'), line(30, 80, 236, 80, 'axis')]
+        o += [circ(30 + 24*x, 80 - 70*v_/top, 'ga', 4.5) for x, v_ in zip(xs, vals)] + [T(133, 98, title, 't b')]
+        pairs_pics.append(pic(f'vis-{name}', 104, label, ''.join(o)))
 
     # one small figure beside each of the four ideas
     o = [rect(8, 22, 270, 66, 'box', 4)] + [line(8, y, 278, y, 'axis') for y in (44, 66)] + [line(x, 22, x, 88, 'axis') for x in (98, 188)]
@@ -1050,22 +1240,29 @@ def vis():
     q_lo, q_hi = 20 - 1.5*(32 - 20), 32 + 1.5*(32 - 20)
     assert (q_lo, q_hi) == (2, 50)
 
-    page('vis', 'Data understanding and visualisation', 8,
+    lead = 'New numbers: <b>Q1 = 20</b> and <b>Q3 = 32</b>. By the IQR rule, which of these values are outliers?'
+    io = ['Outlier', 'Inside the limits']
+    choose = pick(f'<p>{lead}</p>', [('1', 'Outlier', 'IQR = 12, so the lower limit is 20 − 18 = 2. 1 is below it.'),
+                                    ('49', 'Inside the limits', 'The upper limit is 32 + 18 = 50. 49 is under it.'),
+                                    ('52', 'Outlier', '52 is above the upper limit, 50.')], [('Answer', io)])
+
+    page('vis', 'Data understanding and visualisation', 9,
          ([("<b>First learn what each column is.</b> A row is an object (one customer), a column a feature (their age). The scale of a feature (tab NOIR) decides what you may calculate with it.", i1),
            ("<b>Describe the centre, the spread and the shape.</b> Centre: mean, median (middle value), mode (most frequent). Spread: standard deviation. Shape: skewness (which side has the long tail) and kurtosis (how heavy the tails are). Outliers pull the mean, the median much less.", i2),
            ("<b>Check quality and outliers before modelling.</b> Impossible values, wrong codes, missing entries, values far from the rest: otherwise garbage in, garbage out.", i3),
            ("<b>A chart has a purpose.</b> Exploratory: to discover, many quick charts for analysts. Explanatory: to communicate, a few clean charts for decision-makers.", i4)], ''),
-         [('boxplot', 'Boxplot', 'Boxplot and the 1.5 × IQR rule', split('<div><p><b>IQR</b> = interquartile range. Q1 and Q3 are the values below which 25% and 75% of the data lie. Here they are computed by linear interpolation (the slides do not fix a method); with nine values they are the 3rd and 7th.</p>\n' +
-           f'\n<p class="note">The other rule: <b>z-score</b> = (value − mean) / standard deviation, outlier if more than 3 away. Here mean = {mean:.1f}, standard deviation (dividing by n − 1) = {sd:.1f}, so 24 has z = {z:.1f}: the z-rule misses it, because 24 itself stretches both.</p></div>', plot)),
+         [('charts', 'Charts', 'Which chart answers which question', charts_html),
+          ('boxplot', 'Boxplot', 'Boxplot and the 1.5 × IQR rule', split('<div><p><b>IQR</b> = interquartile range. Q1 and Q3 are the values below which 25% and 75% of the data lie. Here they are computed by linear interpolation (the slides do not fix a method); with nine values they are the 3rd and 7th.</p>\n' +
+           f'\n<p class="note">The other rule: <b>z-score</b> = (value − mean) / standard deviation, outlier if more than 3 away. Here mean = {mean:.1f}, standard deviation (dividing by n − 1) = {sd:.1f}, so 24 has z = {z:.1f}: the z-rule misses it, because 24 itself stretches both.</p>' + hist + '</div>', plot)),
           ('noir', 'NOIR', 'NOIR: the four measurement scales', noir)],
          [('Interval', 'Equal steps, but 0 is just a point on the scale: 20 °C is not twice as warm as 10 °C.', 'Ratio', '0 means none at all (a <b>true zero</b>): 2000 € is twice 1000 €.'),
           ('Right skew', 'Positive skewness: long tail to the right; usually mode &lt; median &lt; mean.' + curves[0], 'Left skew', 'Negative: long tail to the left; usually mean &lt; median &lt; mode.' + curves[1]),
-          ('Pearson', 'Correlation r (how closely two columns move together, from −1 to 1) for a <b>straight-line</b> link between continuous variables.',
-           'Spearman', 'The same idea on <b>ranks</b> (positions when sorted); also for ordinal data.'),
+          ('Pearson', 'Correlation r (how closely two columns move together, from −1 to 1) for a <b>straight-line</b> link between continuous variables.' + pairs_pics[0],
+           'Spearman', 'The same idea on <b>ranks</b> (positions when sorted); also for ordinal data.' + pairs_pics[1]),
           ('Relevance', 'A predictor (a column used to predict) strongly correlated with the target (the column to predict) is likely useful.', 'Redundancy', 'Two predictors strongly correlated with each other (above about 0.8) say the same: keep one.'),
           ('Honest chart', '<b>Lie Factor</b> = change in the chart / change in the data, each |new \u2212 old| / old. Here 20% / 20% = 1.' + bars[0],
            'Cut axis', 'Bars grow 50%, sales only 20%: 50 / 20 = <b>2.5</b>.' + bars[1])],
-         parts('New numbers: <b>Q1 = 20</b> and <b>Q3 = 32</b>. By the IQR rule, which of these values are outliers?', ['1', '49', '52']),
+         parts(lead, ['1', '49', '52']),
          '<p>IQR = 12, so the limits are 20 − 18 = <b>2</b> and 32 + 18 = <b>50</b>.</p>' + parts('', ['1: <b>outlier</b> (below 2).', '49: inside.', '52: <b>outlier</b> (above 50).']),
          [('Normal distribution', 'About 68%, 95% and 99.7% of values lie within 1, 2 and 3 standard deviations of the mean.'),
           ('Kurtosis', 'Weight of the tails. Normal = 3; above 3 heavy tails, below 3 light.'),
@@ -1078,7 +1275,7 @@ def vis():
          [('vis-02', 'NOIR scales'), ('vis-03', 'Data quality'), ('vis-04', 'Mean, median, mode'), ('vis-05', 'Spread and shape'), ('vis-06', 'IQR and z-score'),
           ('vis-08', 'Relevance and redundancy'), ('vis-09', 'Pearson'), ('vis-10', 'Spearman'), ('vis-11', 'Chart types'), ('vis-12', 'Lie Factor'),
           ('vis-14', 'Explore or explain'), ('vis-15', 'Showing model results'), ('vis-07', 'Normality tests'), ('vis-01', 'Data formats'), ('vis-13', 'EDA example')],
-         mix_intro='<p>Pairs that are easy to confuse, and what tells them apart.</p>', reminder=reminder)
+         mix_intro='<p>Pairs that are easy to confuse, and what tells them apart.</p>', reminder=reminder, pick=choose)
 
 
 # ====================================================================== Preprocessing
@@ -1166,6 +1363,10 @@ def prep():
     eq_w = bins('width', cut_w, '5 values', '1 value')
     eq_f = bins('freq', cut_f, '3 values', '3 values')
 
+    lead = 'A price column has minimum <b>50</b> and maximum <b>200</b>.'
+    asks = ['Scale the price <b>80</b> to [0, 1].', 'Scale the same price to [1, 5].', 'In a survey, high earners leave the income field empty. MCAR, MAR or MNAR?']
+    choose = pick(f'<p>{lead}</p>', [(asks[0],), (asks[1],), (asks[2], 'MNAR', 'The hidden value itself, a high income, causes the gap.')],
+                  [('Answer', ['MCAR', 'MAR', 'MNAR'])])
     page('prep', 'Data preprocessing', 7,
          ([("<b>Preprocessing turns raw data into what an algorithm can use.</b> Garbage in, garbage out; it is the largest share of the work (about 60% on the slides' older chart, 39-45% in newer surveys).", i1),
            ("<b>Cleaning covers three problems:</b> missing values, wrong or inconsistent values, and outliers. Find them first, then decide; dropping rows is not automatically right.", i2),
@@ -1184,8 +1385,7 @@ def prep():
           ('Min-max', 'Fixed range, usually 0 to 1. Very sensitive to outliers.', 'Z-score', 'Mean 0, standard deviation 1. No fixed range.'),
           ('k − 1 flags', 'A flag is a 0/1 column. One per category except one, the reference (for regression).', 'k flags', 'One per category: clustering usually keeps all of them.'),
           ('Equal width', 'Bins (groups of numbers) cover equal ranges.' + eq_w, 'Equal frequency', 'Bins hold equal numbers of rows. K-means can also set bins.' + eq_f)],
-         parts('A price column has minimum <b>50</b> and maximum <b>200</b>.', [
-             'Scale the price <b>80</b> to [0, 1].', 'Scale the same price to [1, 5].', 'In a survey, high earners leave the income field empty. MCAR, MAR or MNAR?']),
+         parts(lead, asks),
          parts('', ['(80 − 50) / (200 − 50) = <b>0.2</b>.', 'new min + 0.2 × (new max − new min) = 1 + 0.2 × 4 = <b>1.8</b>.', '<b>MNAR</b>: the hidden value itself causes the gap.']),
          [('Disguised missing', '0, −1, 99999 or "N/A" hide gaps. Add a flag column (1 = was missing) before filling.'),
           ('Incoherencies', 'Check that values fit together and use one label: USA and US.'),
@@ -1202,7 +1402,8 @@ def prep():
          mix_intro='<p>Pairs that are easy to confuse. First, three reasons for a gap: what does it depend on?</p>' + box('th-grid th-three', *schemes),
          reminder=card('scaling and gaps', ['Min-max: v\' = (v − min) / (max − min)', 'To [a, b]: a + v\' × (b − a)',
                        'MCAR: chance. MAR: another column. MNAR: the value itself.'],
-                       f'min {e_lo}, max {e_hi}, value {e_v}: v\' = {e_v - e_lo} / {e_hi - e_lo} = {e_m:g}. To [1, 5]: 1 + {e_m:g} × 4 = {1 + e_m*4:g}.'))
+                       f'min {e_lo}, max {e_hi}, value {e_v}: v\' = {e_v - e_lo} / {e_hi - e_lo} = {e_m:g}. To [1, 5]: 1 + {e_m:g} × 4 = {1 + e_m*4:g}.'),
+         pick=choose)
 
 
 # ====================================================================== Data reduction
@@ -1278,6 +1479,15 @@ def reduct():
         o = [rect(4 + 25*k, 2, 22, 18, 'count' if k == odd else 'node', 3) for k in range(10)] + [T(4, 36, words, 's', 'start')]
         strips.append(pic(f'reduct-{name}', 42, f'Ten values of one column, {words}', ''.join(o)))
 
+    lead = 'A table has 500 rows. What do you do in each case?'
+    asks = ['Price_EUR and Price_USD always move together (correlation r = 1).', 'Store is "Lisbon" in every row.',
+            'Coupon is empty in 465 rows.', 'Two rows have the same customer ID and the same values.']
+    keep1, drop, flag, dup, none = 'Keep one of the two columns', 'Remove the column', 'Keep only a yes/no flag', 'Remove the repeated row', 'Change nothing'
+    choose = pick(f'<p>{lead}</p>', [
+        (asks[0], keep1, 'Both columns say the same: one is enough.'),
+        (asks[1], drop, 'One value in every row (unary) tells nothing apart.'),
+        (asks[2], (drop, flag), '93% empty: remove it. If using a coupon may matter, keep a flag instead.'),
+        (asks[3], dup, 'Same ID and same values: the second row is a copy.')], [('Answer', [keep1, drop, flag, dup, none])])
     page('reduct', 'Data reduction', 5,
          ([("<b>Reduction removes what adds no information:</b> rows (records) and columns (variables).", i1),
            ("<b>Remove a row only when it is surely a duplicate.</b> Duplicates count one case twice and overweight its values.", i2),
@@ -1291,9 +1501,7 @@ def reduct():
            'Same values, no ID', 'Gender, children, status alike: probably two people. Do not remove.'),
           ('Unary', 'One value in every row: remove.' + strips[0], 'Nearly unary', 'Almost one value: first check it against the target (the column to predict).' + strips[1]),
           ('90% or more missing', 'The usual reason to remove a variable.', 'Missing with a pattern', 'Who skips may tell something: keep it as a flag, a yes/no column.')],
-         parts('A table has 500 rows. What do you do in each case?', [
-             'Price_EUR and Price_USD always move together (correlation r = 1).', 'Store is "Lisbon" in every row.',
-             'Coupon is empty in 465 rows.', 'Two rows have the same customer ID and the same values.']),
+         parts(lead, asks),
          parts('', ['Keep <b>one</b> of the two prices.', 'Remove <b>Store</b> (unary).',
                     '465 / 500 = <b>93%</b> empty: remove it, unless using a coupon may matter; then keep a flag "used a coupon".',
                     'Remove the copy: keep one row per customer.']),
@@ -1304,7 +1512,8 @@ def reduct():
          mix_intro='<p>Pairs that are easy to confuse, and what tells them apart.</p>',
          reminder=card('when to drop', ['A row: only a copy with the same ID and values.', 'A column with one value.',
                        'One of two columns with correlation |r| above about 0.8.', '90% or more empty, unless the gap means something (then a flag).'],
-                       f'a column empty in {ex_empty} of {ex_rows} rows is {ex_empty/ex_rows:.0%} empty: drop. Two columns with r = 0.86: keep one.'))
+                       f'a column empty in {ex_empty} of {ex_rows} rows is {ex_empty/ex_rows:.0%} empty: drop. Two columns with r = 0.86: keep one.'),
+         pick=choose)
 
 
 # ====================================================================== Choosing an algorithm / learning with labels
@@ -1392,6 +1601,15 @@ def superv():
     old_eps, ex_c, ex_far = 3, 2.5, 3.5
     assert ex_c <= old_eps < ex_far
 
+    asks = ['A new customer is <b>1.4</b> from a border point of cluster A and <b>2.3</b> from the nearest core point of any cluster. Which cluster?',
+            'Another is <b>1.5</b> from a core point of cluster B and <b>1.0</b> from a border point of cluster A. Which cluster?',
+            'Is DBSCAN inductive or transductive?']
+    which = [('Answer', ['Cluster A', 'Cluster B', 'Noise'])]
+    choose = pick('<p>DBSCAN with <b>eps = 2</b>.</p>', [
+        (asks[0], 'Noise', 'No core point is within eps (2.3 &gt; 2). A border point does not count.'),
+        (asks[1], 'Cluster B', 'A core point is within eps. A border point does not pass on its cluster.'),
+        (asks[2], 'Transductive', 'It has no model for new cases, only the core point rule.')],
+        {0: which, 1: which, 2: [('Answer', ['Inductive', 'Transductive'])]})
     page('superv', 'Choosing an algorithm', 6,
          ([("<b>Labels decide the kind of problem.</b> With a known target you predict it (<i>supervised</i>: classification for a category, regression for a number). Without one you look for groups or patterns (<i>unsupervised</i>).", i1),
            ("<b>Choose a clustering method by what \"cluster\" must mean for your problem:</b> near a centre, a branch of a tree, a dense region, a distribution.", i2),
@@ -1407,10 +1625,7 @@ def superv():
            'Transductive', 'Only labels the customers it was given: DBSCAN, HDBSCAN, hierarchical, spectral. A new one needs an extra rule, or a new run.'),
           ('Semi-supervised', 'A few human labels plus many unlabelled cases.' + semi, 'Self-supervised', 'No human labels: the data make their own, such as guessing a hidden word.' + self_),
           ('Clustering', 'Groups without known answers.', 'Classification', 'Learns known classes, then predicts them.')],
-         parts('DBSCAN with <b>eps = 2</b>.', [
-             'A new customer is <b>1.4</b> from a border point of cluster A and <b>2.3</b> from the nearest core point of any cluster. Which cluster?',
-             'Another is <b>1.5</b> from a core point of cluster B and <b>1.0</b> from a border point of cluster A. Which cluster?',
-             'Is DBSCAN inductive or transductive?']),
+         parts('DBSCAN with <b>eps = 2</b>.', asks),
          parts('', ['None: it is <b>noise</b>. No core point is within eps (2.3 &gt; 2).', '<b>B</b>: a core point is within eps. A border point does not pass on its cluster.',
                     '<b>Transductive</b>: it has no model for new cases, only the rule above.']),
          [('Label propagation', 'Labels spread along a graph of similar cases: each takes the average of its neighbours; the known labels are reset each round.'),
@@ -1422,7 +1637,8 @@ def superv():
           ('sup-05', 'Semi-supervised learning'), ('sup-06', 'Self-supervised learning'), ('sup-03', 'k-nearest neighbours')],
          mix_intro='<p>Pairs that are easy to confuse, and what tells them apart.</p>',
          reminder=card('a new case after DBSCAN', ['Within eps of a core point: join that cluster (the nearest core).', 'Otherwise: noise. Border points do not pass on a cluster.'],
-                       f'eps = {old_eps}. A new case {ex_c} from a core point of C joins C. A case whose nearest core point is {ex_far} away is noise.'))
+                       f'eps = {old_eps}. A new case {ex_c} from a core point of C joins C. A case whose nearest core point is {ex_far} away is noise.'),
+         pick=choose)
 
 
 if __name__ == '__main__':
