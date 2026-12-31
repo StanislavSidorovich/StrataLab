@@ -67,7 +67,7 @@
 .mk-chipflag { position: absolute; top: -4px; right: -3px; color: var(--warn-text); fill: var(--warn-text); }
 .mk-qhead { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 8px; }
 .mk-stem { font-size: 16.5px; margin: 0 0 10px; white-space: pre-wrap; }
-.mk-stem code, .mk-why code, .mk-owhy code, .mk-opttext code, .mk-more code { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; background: var(--panel-2); padding: 0 4px; border-radius: 4px; }
+.mk-stem code, .mk-why code, .mk-owhy code, .mk-opttext code, .mk-more code { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; background: var(--panel-2); padding: 0 4px; border-radius: 4px; overflow-wrap: anywhere; }
 .mk-code { margin: 6px 0; padding: 8px 10px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font-family: ui-monospace, Consolas, monospace; font-size: 13.5px; white-space: pre-wrap; overflow-x: auto; }
 /* an open question's own tables, one a line (a long one wraps with a hanging indent), and its parts a), b) */
 .mk-lines { list-style: none; font-size: 13px; }
@@ -109,7 +109,7 @@
 .mk-total b { margin-left: 12px; color: var(--accent); font-size: 26px; }
 .mk-topicbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .mk-topicbars li { display: grid; grid-template-columns: minmax(8rem, 15rem) minmax(6rem, 1fr) auto auto; align-items: center; gap: 4px 12px; }
-.mk-review-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+.mk-review-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .mk-rv-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .mk-rv-links { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
 .mk-bartrack { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
