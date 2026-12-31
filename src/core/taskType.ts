@@ -11,9 +11,12 @@ export const TASK_TYPE_HELP: Record<TaskType, string> = {
   choose: 'Choose: pick one option',
 }
 
+/** Starter code that only sets the data up and ends in "# write your code below" (Python): there is nothing in it to fix. */
+const BLANK_TO_WRITE = /^[ \t]*#[ \t]*write your code\b/im
+
 export function taskType(task: { choice?: readonly unknown[]; start?: string }): TaskType {
   if (task.choice) return 'choose'
-  if (task.start != null) return 'fix'
+  if (task.start != null && !BLANK_TO_WRITE.test(task.start)) return 'fix'
   return 'write'
 }
 

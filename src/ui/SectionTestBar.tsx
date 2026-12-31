@@ -10,7 +10,6 @@ import { classHash } from '../core/classLesson'
 import { mockHash } from '../core/mockLink'
 import { ApiError, roomState } from '../core/voteApi'
 import { openPack } from './lessonPackStore'
-import { useLab } from './store'
 import { classOrigin } from './classOrigin'
 import { rememberQuizReturn } from './quizReturn'
 
@@ -81,7 +80,8 @@ export function SectionTestBar({ sectionId, bank, paper, seed, embed }: { sectio
         {embed ? (
           <button type="button" className="mk-btn" onClick={embed.onLeave} data-testid="section-test-back"><ArrowLeft size={15} /> Back to the tasks</button>
         ) : (
-        <a className="mk-btn" href={back ?? sectionPageHash(sectionId)} onClick={() => useLab.setState({ practiceBook: 'exam', examClass: !!back })} data-testid="section-test-back"><ArrowLeft size={15} /> {back ? 'Back to the class' : 'Back to the section'}</a>
+        /* no state change on click: it would mount the page behind before the address changes (the class page then rewrites it) */
+        <a className="mk-btn" href={back ?? sectionPageHash(sectionId)} data-testid="section-test-back"><ArrowLeft size={15} /> {back ? 'Back to the class' : 'Back to the section'}</a>
         )}
         <ClassQuizButton sectionId={sectionId} seed={seed} load={load} onProblem={setProblem} />
         <a className="mk-btn" href={embed ? embed.hashOf({ seed: seed + 1 }) : mockHash({ course: 'dbms', exam: paper.examId, seed: seed + 1 })} data-testid="section-test-other"><RefreshCw size={15} /> Another set</a>

@@ -2,6 +2,13 @@
 // same tab; Ctrl+Enter in the room under task 1 gives the rows the sheet states; Reset puts the text back; #sheet= opens one.
 // Fails on any console error or uncaught page error. The answers' row counts are tested against the engine in tests/starterSheets.test.ts.
 import { expect, test, type Page } from '@playwright/test'
+import { classHomeIds } from '../src/core/classHome'
+import { PAGE_SECTIONS } from '../src/data/examPrep'
+import { tasksOf } from '../src/data/practiceBook'
+
+/** The task walked last in the last part of section 8 (class tasks first, then at home), by its number in the address. */
+const VIEWS = tasksOf(PAGE_SECTIONS.find((s) => s.id === 'triggers-views-views')!)
+const LAST_WALKED = VIEWS.findIndex((t) => t.id === classHomeIds(VIEWS).at(-1)) + 1
 
 function watchErrors(page: Page) {
   const errors: string[] = []
@@ -67,8 +74,8 @@ test('free practice: #sheet=demo opens the demo sheet and its first task gives 3
 test('free practice: the last card of the T-SQL practice offers the sheet, and the click opens it', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1'))
-  // 6 tasks in the last part of section 8; past the last one the finish card shows
-  await page.goto('/#practice=exam&section=triggers-views-views&t=6')
+  // past the last task walked in the last part of section 8 the finish card shows
+  await page.goto(`/#practice=exam&section=triggers-views-views&t=${LAST_WALKED}`)
   await page.getByTestId('step-next').click()
   const finish = page.getByTestId('step-finish')
   await expect(finish).toBeVisible()

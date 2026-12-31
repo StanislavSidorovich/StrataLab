@@ -4,7 +4,8 @@
 // (`npm run python-packages`). Prints the WebAssembly memory before and after.
 import { expect, test, type Page } from '@playwright/test'
 
-const HEAVY = /pyodide\/(scikit_learn|scipy)-[^/]*\.whl$/
+// the site's own copy (pyodide/<file>) or, in a checkout without them, jsDelivr's (pyodide/<version>/full/<file>)
+const HEAVY = /\/pyodide\/(?:[^/]+\/full\/)?(scikit_learn|scipy)-[^/]*\.whl$/
 
 async function newNotebook(page: Page) {
   await page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1'))

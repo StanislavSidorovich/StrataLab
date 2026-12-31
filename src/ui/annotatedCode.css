@@ -8,6 +8,8 @@
 .ac-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 14px; padding: 1px 10px; align-items: baseline; }
 .ac-row[data-noted]:hover { background: var(--accent-soft); }
 .ac-code { white-space: pre-wrap; overflow-wrap: anywhere; font-size: inherit; }
+/* a narrow column: what wraps continues under its own line, past its indent (--hang, src/core/hangingIndent.ts) */
+@container (max-width: 44rem) { .ac-code { display: block; padding-left: var(--hang, 0); text-indent: calc(-1 * var(--hang, 0ch)); } }
 .ac-note { color: var(--muted); font-size: 12.5px; line-height: 1.4; user-select: none; border-left: 2px solid var(--line); padding-left: 8px; }
 @container (max-width: 30rem) { .ac-hint { display: none; } .ac-bar { justify-content: flex-end; } }
 @container (max-width: 44rem) {

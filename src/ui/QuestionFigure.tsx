@@ -39,7 +39,8 @@ export function Figure({ src: file, alt, caption, note, testid }: { src: string;
       {note && <p className="dc-see" data-testid={`${testid}-see`}><b>Notice:</b> {note}</p>}
       {open &&
         createPortal(
-          <div className="mk-zoom" role="dialog" aria-modal="true" aria-label="Picture, enlarged" data-testid={`${testid}-zoom`} onClick={() => setOpen(false)}>
+          // the second click of a double click lands on the overlay the first one opened: it must not close it
+          <div className="mk-zoom" role="dialog" aria-modal="true" aria-label="Picture, enlarged" data-testid={`${testid}-zoom`} onClick={(e) => e.detail < 2 && setOpen(false)}>
             <button type="button" className="mk-zoom-close" onClick={() => setOpen(false)} aria-label="Close the picture" data-testid={`${testid}-close`}><X size={18} /></button>
             <img src={src} alt={alt} onClick={(e) => e.stopPropagation()} />
           </div>,

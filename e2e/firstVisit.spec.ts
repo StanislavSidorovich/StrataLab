@@ -366,7 +366,8 @@ test('Start over clears one topic or all of them, after asking', async ({ page }
   await expect(dialog).toHaveCount(0)
 
   // two topics marked as known
-  const known = (n: number) => page.locator('[data-section]').nth(n).getByRole('button', { name: /I know this|Known/ })
+  // the section header's toggle: the "Why this topic" card under it has its own "I know this", which starts a check instead
+  const known = (n: number) => page.locator('[data-section]').nth(n).getByRole('button', { name: /I know this|Known/ }).and(page.locator('[aria-pressed]'))
   const counter = page.getByTestId('practice-counter')
   await expect(counter).toContainText(' 0 known')
   await known(1).click()

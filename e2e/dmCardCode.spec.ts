@@ -67,7 +67,7 @@ test('a topic without Code tasks has no button; Theory only keeps both', async (
   done()
 })
 
-test('a phone: Show theory card; a long line scrolls inside the code block, not the page', async ({ page }) => {
+test('a phone: Show theory card; a long line wraps under itself, nothing scrolls sideways', async ({ page }) => {
   const done = watchErrors(page)
   await page.setViewportSize({ width: 375, height: 800 })
   await page.goto('/#course=dm&topic=dbscan-01')
@@ -76,7 +76,11 @@ test('a phone: Show theory card; a long line scrolls inside the code block, not 
   await expect(page.getByTestId('show-example')).toHaveText('Hide theory card')
   const grid = card(page).locator('.ac-grid')
   await expect(grid).toBeVisible()
-  expect(await grid.evaluate((e) => getComputedStyle(e).overflowX)).toBe('auto')
+  // every line of the example is inside the block (until v0.214.0 a long one ran off to the side)
+  const cut = await grid.evaluate((g) => Math.max(g.scrollWidth - g.clientWidth, ...[...g.querySelectorAll('.ac-code')].map((c) => c.getBoundingClientRect().right - g.getBoundingClientRect().right)))
+  expect(cut).toBeLessThanOrEqual(0)
+  // and what wraps is indented under its own line
+  expect(await grid.locator('.ac-code').first().evaluate((c) => parseFloat(getComputedStyle(c).textIndent))).toBeLessThan(0)
   const over = await page.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll<HTMLElement>('.dc-main, .ps-head, .ps-card')].map((e) => e.scrollWidth - e.clientWidth)))
   expect(over).toBeLessThanOrEqual(0)
   done()

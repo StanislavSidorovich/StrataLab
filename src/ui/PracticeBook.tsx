@@ -28,13 +28,14 @@ import { CourseButtons } from './CourseButtons'
 import { classHomeIds, classHomeOrder } from '../core/classHome'
 import { deeperFromHash, hashWithoutTest, inlineTestFromHash, inlineTestHash, lastPartOf, sectionTestExamId, testSectionOf, type InlineTest } from '../core/sectionTest'
 import { deepTheoryOf } from '../data/deepTheory'
+import { useNarrowScreen, WRAP_LINES } from './wrapLines'
 import { CoverageButton, CoverageOverview, ExampleButton, FinishCard, LevelTag, SplitHandle, StepHeader, TypeTag, ViewSwitch, useStepSplit, type StepNav } from './PracticeSteps'
 import { continueTarget, readMode, saveMode, lockInTip, solvedIn, startTask, stepsOf, type PracticeMode } from '../core/practiceSteps'
 import { ExpectedRows, ResultCompare } from './ResultCompare'
 import { BookOpen, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { setTheoryHidden, useTheoryHidden } from './theoryFold'
 import { classTheory } from '../core/classLesson'
-import { expectedKind } from '../core/taskType'
+import { expectedKind, taskType } from '../core/taskType'
 import { compareResults, describeVerdict, type ResultData, type Verdict } from '../core/check'
 import type { Output } from '../core/ipynb'
 import './practiceTableKeys.css'
@@ -893,6 +894,7 @@ export function ExampleBlock({ block, marks, tryIt = false }: { block: PracticeE
   const readThrough = noted && !editing && !notesHidden
   const { run, exec, stop } = useCellRun(block.id)
   const book = useBook()
+  const narrow = useNarrowScreen()
   // The library page: an example that changes data is put back after its run, so the tasks after it meet the usual tables.
   const restores = book.kind === 'exam' && CHANGES_DATA.test(text)
   const go = () =>
@@ -942,7 +944,7 @@ export function ExampleBlock({ block, marks, tryIt = false }: { block: PracticeE
               )}
             </div>
           )}
-          <CellEditor value={block.code} onChange={setText} onRun={go} minLines={1} label={`Example: ${block.title}`} marks={marks} />
+          <CellEditor value={block.code} onChange={setText} onRun={go} minLines={1} label={`Example: ${block.title}`} marks={marks} extra={narrow && book.kind === 'python' ? WRAP_LINES : undefined} />
         </>
       )}
       {restores && (
@@ -1183,7 +1185,7 @@ function TaskBlock({ section, block, onNext, warm = false }: { section: Practice
   return (
     <div ref={card} id={`${warm ? 'warm-' : ''}task-${block.id}`} className="rounded-lg p-3 space-y-2" {...menu} style={{ background: 'var(--panel)', border: `1px solid ${solved ? 'var(--accent)' : 'var(--line)'}`, scrollMarginTop: 72 }}>
       <div className="font-semibold flex items-center gap-x-2 gap-y-1 flex-wrap">
-        {solved ? <CheckCircle2 size={16} style={{ color: 'var(--accent)' }} aria-label="Solved" /> : block.start != null && book.kind !== 'exam' ? <Wrench size={16} style={{ color: 'var(--warn-text)' }} /> : <GraduationCap size={16} style={{ color: 'var(--muted)' }} />}
+        {solved ? <CheckCircle2 size={16} style={{ color: 'var(--accent)' }} aria-label="Solved" /> : taskType(block) === 'fix' && book.kind !== 'exam' ? <Wrench size={16} style={{ color: 'var(--warn-text)' }} /> : <GraduationCap size={16} style={{ color: 'var(--muted)' }} />}
         Task {number} · {block.title}
         {book.kind === 'exam' && <TypeTag task={block} />}
         <LevelTag task={block} sectionId={section.id} />
@@ -1921,7 +1923,11 @@ interface View extends PracticeView {
   moved?: boolean
   /** one task per screen: the card after the section's last task */
   done?: boolean
+  /** the address named this task (`&task=`), not only its place in the section */
+  linked?: boolean
 }
+
+const isTaskLink = (v: PracticeView) => !!v.task && !v.step
 
 // "Theory in short" of the exam page: a page of its own, loaded when the address asks for it
 const DbmsTheory = lazy(() => import('./DbmsTheory'))
@@ -2034,7 +2040,7 @@ function Page() {
     const noted = v.anchor ? stepsOf(section.blocks).findIndex((s) => s.theory.some((i) => v.anchor === noteAnchor(section.id, i) || v.anchor === exampleAnchor((section.blocks[i] as PracticeExampleCell).id))) : -1
     return { ...v, task: ids[noted] ?? startTask(walkOf(v.topic), useProgress.getState().solved, leftAt.get(`${book.kind}:${v.topic}`)) }
   }
-  const [view, setView] = useState<View>(() => resolve(first, mode))
+  const [view, setView] = useState<View>(() => resolve({ ...first, linked: isTaskLink(first) }, mode))
   const topic = view.topic
   // A section's test open inside the page (`&test=1`): it takes the place of the theory and the tasks, the rail stays. The ref is what
   // the address-making code reads (those functions live in effects that run once).
@@ -2174,7 +2180,7 @@ function Page() {
       if (practiceFromHash(location.hash)?.kind !== book.kind || dbmsShortFromHash(location.hash)) return
       const asked = practiceView(location.hash, SECTION_TASKS, book.whole)
       const m = asked.step ? 'step' : modeNow.current
-      const next = resolve({ ...asked, moved: true }, m)
+      const next = resolve({ ...asked, moved: true, linked: isTaskLink(asked) }, m)
       setTest(book.kind === 'exam' ? inlineTestFromHash(location.hash) : null)
       setMode(m)
       // an old link to the task on screen changes nothing to see, but the address still takes this view's form
@@ -2188,13 +2194,19 @@ function Page() {
   // Go to the linked task or note; without one, a new view starts at its top. Editors above the target are made as they
   // come near and change the page's height, so it is brought back a few times, until the learner scrolls, taps or types.
   useEffect(() => {
-    // one task per screen starts at its top; only a note asked for is scrolled to
-    const target = stepping ? view.anchor : view.task ? `task-${view.task}` : view.anchor
+    // one task per screen starts at its top; a note asked for is scrolled to, and so is a linked task that is off the screen (a phone:
+    // the topic's intro stands above it)
+    const linked = stepping && !view.anchor && !!view.linked && !!view.task
+    const target = stepping && !linked ? view.anchor : view.task ? `task-${view.task}` : view.anchor
     if (!target) {
       if (view.moved && main.current) main.current.scrollTop = 0
       return
     }
-    const bring = () => (document.getElementById(target) ?? document.getElementById(`section-${view.topic}`))?.scrollIntoView()
+    const bring = () => {
+      const el = document.getElementById(target) ?? document.getElementById(`section-${view.topic}`)
+      if (linked && el && el.getBoundingClientRect().top < window.innerHeight * 0.6) return
+      el?.scrollIntoView()
+    }
     let touched = false
     const touch = () => (touched = true)
     const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const

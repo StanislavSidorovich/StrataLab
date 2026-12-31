@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
+import { taskType } from '../src/core/taskType'
 import { CLASS_TEST_MIN, PHONE_TEST_SIZE, buildClassTest, dmPhonePack, phonePool, classPool, dmClassFromHash, dmClassHash, dmClassQuizHash, groupOfTask, planClass, taskKind, topicsOfGroup } from '../src/core/dmClass'
 import { readCodeBook } from '../src/core/dmCode'
 import { readPack } from '../src/core/lessonPack'
@@ -48,7 +49,16 @@ describe('which tasks', () => {
   test('a task is fix, pick or write by its shape', () => {
     const kinds = new Set(all.map(taskKind))
     expect([...kinds].sort()).toEqual(['fix', 'pick', 'write'])
-    for (const t of all) expect(taskKind(t)).toBe(t.choice ? 'pick' : t.start ? 'fix' : 'write')
+    for (const t of all) expect(taskKind(t), t.id).toBe(t.choice ? 'pick' : !t.start || t.start.includes('# write your code') ? 'write' : 'fix')
+    // a write task that ships its data is not "Fix the code"; a broken line is
+    const by = new Map(all.map((t) => [t.id, t]))
+    expect(taskKind(by.get('dm-code-assoc-02-n2')!)).toBe('write')
+    expect(taskKind(by.get('dm-code-sup-05-n2')!)).toBe('write')
+    expect(taskKind(by.get('dm-code-assoc-02-n1')!)).toBe('fix')
+    // the tag and the icon by the task say the same as its chip
+    for (const t of all) expect(taskType(t), t.id).toBe(taskKind(t) === 'pick' ? 'choose' : taskKind(t))
+    // no task whose title says it is a fix ends up as write-it-yourself, and no "# write" starter is called a fix
+    for (const t of all) if (t.title.startsWith('Fix') && !t.choice) expect(taskKind(t), t.id).toBe('fix')
   })
 
   test('class = fix and pick, home = write, each task once, nothing lost', () => {

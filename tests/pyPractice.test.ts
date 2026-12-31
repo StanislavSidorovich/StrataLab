@@ -124,6 +124,26 @@ describe('Python practice: content', () => {
       expect((await answer('products["brand"].unique()', 'arr')).header).toEqual(['value'])
       expect((await cell('x = 1')).answer).toBeNull()
     })
+    it('a two-dimensional array is a table, a column per column', async () => {
+      const t = await answer('np.array([[1, 2], [3, 4], [5, 6]])', '2d')
+      expect(t.header).toEqual(['0', '1'])
+      expect(t.rows).toEqual([[1, 2], [3, 4], [5, 6]])
+      const empty = await cell('np.empty((0, 3))')
+      expect([empty.answer?.numRows, empty.answer?.numCols]).toEqual([0, 3])
+      expect((await answer('np.array(7)', '0d')).rows).toEqual([[7]])
+    })
+    it('a large array keeps the first rows and says how many there are', async () => {
+      const { result, answer: t } = await cell('np.zeros((25_000, 2))')
+      expect(t?.numRows).toBe(10_000)
+      expect(result.answer?.total).toBe(25_000)
+    })
+    it('an array no table can hold runs and prints, with no answer and no crash', async () => {
+      for (const code of ['np.zeros((2, 2, 2))', 'np.zeros((2, 2, 2, 2))', 'np.empty((3, 0))', 'np.empty((0, 3, 3))', 'np.zeros((2, 500))']) {
+        const { outputs, answer: t } = await cell(code)
+        expect(t, code).toBeNull()
+        expect(outputs.map((o) => o.output_type), code).toEqual(['execute_result'])
+      }
+    })
     it('a failing cell gives an error, not an answer', async () => {
       const { answer: t, outputs } = await cell('sellout["no_such_column"]')
       expect(t).toBeNull()
