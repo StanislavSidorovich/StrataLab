@@ -7,7 +7,7 @@
 .bpm-fig svg text.t { font-size: 13px; }
 .bpm-fig svg text.s { fill: var(--muted); font-size: 12.5px; }
 .bpm-fig svg text.b { font-weight: 700; }
-.bpm-fig svg text.halo { paint-order: stroke; stroke: var(--panel); stroke-width: 5px; }
+.bpm-fig svg text.lift { paint-order: stroke; stroke: var(--panel); stroke-width: 5px; }
 .bpm-fig .node { fill: var(--panel); stroke: var(--text); stroke-width: 1.5; }
 .bpm-fig .core { fill: var(--core); stroke: var(--text); stroke-width: 1.2; }
 .bpm-fig .va { fill: var(--va); stroke: var(--text); stroke-width: 1.2; }

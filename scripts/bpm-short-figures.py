@@ -124,11 +124,11 @@ def store(x, y):
 
 # ---------------------------------------------------------------- chapter 1
 def parts():
-    s = (event(28, 40, 'start') + lines(28, 74, ['Bike', 'dropped off'], 't') + flow((43, 40), (66, 40))
+    s = (event(28, 40, 'start') + lines(38, 74, ['Bike', 'dropped off'], 't') + flow((43, 40), (66, 40))
          + task(66, 20, 80, 40, 'Check', 'bike') + flow((146, 40), (168, 40)) + gate(185, 40, 'x')
          + T(185, 14, 'Worth it?', 't') + flow((202, 40), (232, 40)) + T(216, 33, 'yes', 't')
          + task(232, 20, 80, 40, 'Repair', 'bike') + flow((312, 40), (352, 40)) + event(367, 40, 'end')
-         + T(362, 16, 'Bike repaired', 't') + flow((185, 57), (185, 104), (232, 104)) + T(191, 82, 'no', 't', 'start')
+         + T(356, 16, 'Bike repaired', 't') + flow((185, 57), (185, 104), (232, 104)) + T(191, 82, 'no', 't', 'start')
          + task(232, 86, 80, 36, 'Return', 'bike') + flow((312, 104), (352, 104)) + event(367, 104, 'end') + T(362, 134, 'Returned', 't'))
     s += T(28, 108, 'event', 's') + T(106, 76, 'activity', 's') + T(160, 70, 'decision', 's') + lines(367, 150, ['outcomes:', '+ and -'], 's')
     svg('parts', 400, 168, 'A bike repair process: start event, activity, decision, two end events', s)
@@ -335,7 +335,7 @@ def pareto():
     c = 0
     for (name, v), (a, b) in zip(PARETO, pts):
         c += v
-        s += T(a, round(b - 9, 1) if c > 4200 else round(b + 18, 1), f'{round(c / total * 100)}%', 't b halo')
+        s += T(a, round(b - 9, 1) if c > 4200 else round(b + 18, 1), f'{round(c / total * 100)}%', 't b lift')
     s += path([(30, 150), (392, 150)], 'axis')
     svg('pareto', 400, 175, 'Pareto chart: the first two issues make 83 percent of the yearly loss', s)
 
