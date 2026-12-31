@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { BI_CHAPTER_NAMES, BI_CHAPTER_TITLES, BI_LONG_TITLE } from '../src/core/biCourse'
-import { biCountErrors, biSourceErrors, parseBiSource, splitStem, toBiBank, type BiSource, type BiSourceQuestion } from '../src/core/biBankImport'
+import { BI_TOPIC_TITLES, biCountErrors, biSourceErrors, parseBiSource, splitStem, toBiBank, type BiSource, type BiSourceQuestion } from '../src/core/biBankImport'
 import { parseForbidden, textProblems } from '../src/core/biImportShared'
 import { SHORT_FORMS, shortFormsLine, shortFormsOf } from '../src/core/biShortForms'
 import { BI_SIZE, inline, parseBiTheory, stripSources, whereToRead, type BiChapter } from '../src/core/biTheoryImport'
@@ -130,6 +130,20 @@ describe('the theory in the repository', () => {
     const text = JSON.stringify(chapters.map((c) => [c.why, c.ideas, c.tabs, c.howto, c.mix, c.tasks, c.reminder])).replace(/<code>.*?<\/code>|<pre.*?<\/pre>/g, ' ').replace(/<[^>]+>/g, ' ').replace(words, ' ')
     const unknown = [...new Set(text.match(/\b[A-Z]{2,5}\b/g))].filter((a) => !known.has(a))
     expect(unknown).toEqual([])
+  })
+})
+
+describe('the bank in the repository', () => {
+  it('has 20 questions a chapter, 4 of them select-all, a readable name for every topic and no source note', () => {
+    expect(checkBank(bank, true)).toMatchObject({ errors: [], warnings: [] })
+    for (let n = 1; n <= 7; n++) {
+      const of = bank.questions.filter((q) => q.lesson === n)
+      expect([of.length, of.filter((q) => q.kind === 'multi').length], `chapter ${n}`).toEqual([20, 4])
+      expect(of.every((q) => q.sourceRef === `Chapter ${n}` && q.source === 'own')).toBe(true)
+    }
+    for (const t of bank.topics) expect(t.title, t.id).toBe(BI_TOPIC_TITLES[t.id])
+    // log and column names of the course are replaced in the source, as in the theory
+    expect(JSON.stringify(bank)).not.toMatch(/etl_|id_check|log_quality|[\w-]+\.(?:txt|pdf|sql)\b|\u2014/i)
   })
 })
 

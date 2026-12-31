@@ -198,6 +198,10 @@
    {
     "term": "Three analytics types",
     "is": "descriptive (past), predictive (future), prescriptive (action)."
+   },
+   {
+    "term": "The general BI flow",
+    "is": "sources, extract, transform in a staging area, load into the data warehouse (DW), analyse."
    }
   ],
   "read": "Topic 1, p. 4-7, 9-27, 32-39, 41-51; Topic 2, p. 28-30"
@@ -405,6 +409,10 @@
    {
     "term": "Conformed dimension",
     "is": "shared dimension used identically across multiple fact tables."
+   },
+   {
+    "term": "Warehouse, warehousing, knowledge",
+    "is": "the warehouse is the store, warehousing is the wider work around it; one row is data, a chart of many rows is information, adding what was going on turns it into knowledge."
    }
   ],
   "read": "Topic 2, p. 9-30, 32-39, 45-65; Topic 2 notes, p. 3-7, 9-10, 15-19"
@@ -819,6 +827,10 @@
    {
     "term": "Load window",
     "is": "scheduled period (often off-hours) when the DW is physically loaded."
+   },
+   {
+    "term": "Hand-written cleansing scripts",
+    "is": "each case needs its own code and someone to maintain it, so try the built-in options of the ETL tool first."
    }
   ],
   "read": "Topic 4, p. 8-23, 25-48; Topic 3 notes, p. 22-45; Lab 3, p. 9-26"
@@ -1022,6 +1034,14 @@
    {
     "term": "<code>.pqt</code> template",
     "is": "exported Power Query file needing updated IDs and destination on import."
+   },
+   {
+    "term": "Choosing source data",
+    "is": "dated events in a few linked files make a rich fact table with dimensions; sample a very large set (about 20,000 to 100,000 rows)."
+   },
+   {
+    "term": "Date dimension from a list",
+    "is": "start from <code>List.Dates</code>, turn the list into a table (To table), set the type to Date; column names in formulas are case-sensitive."
    }
   ],
   "read": "Labs 4 to 6, p. 1; Lab guide, steps 1-38, 40-299; Lab 3, p. 11, 30; Lab 7, p. 1-3"

@@ -33,6 +33,55 @@ export interface BiSource {
 /** What the finished bank holds: 20 questions a chapter, 4 of them "select all that apply". */
 export const BI_PER_CHAPTER = { mcq: 16, multi: 4 }
 
+/** Readable topic names; a new topic of the bank needs a line here (tests/bi.test.ts). */
+export const BI_TOPIC_TITLES: Record<string, string> = {
+  'bi-analytics-dashboards': 'Analytics and dashboards',
+  'bi-bi-tensions-latency': 'BI tensions and latency',
+  'bi-bi-waves-and-levels': 'BI waves and levels',
+  'bi-data-info-decision': 'Data, information, decision',
+  'bi-digital-transformation': 'Digital transformation',
+  'bi-governance-architecture': 'Governance and architecture',
+  'bi-oltp-olap-dw': 'OLTP, OLAP and the warehouse',
+  'bi-business-questions': 'Business questions',
+  'bi-dw-characteristics': 'Warehouse characteristics',
+  'bi-dw-types-strategies': 'Warehouse types and strategies',
+  'bi-insight-and-context': 'Insight and context',
+  'bi-oltp-vs-olap': 'OLTP and OLAP',
+  'bi-platform-mindset': 'Platform mindset',
+  'bi-dimensional-model': 'Dimensional model',
+  'bi-dimensions-relationships': 'Dimensions and relationships',
+  'bi-fact-types': 'Fact types',
+  'bi-grain-and-keys': 'Grain and keys',
+  'bi-hierarchies-attributes': 'Hierarchies and attributes',
+  'bi-measures-additivity': 'Measures and additivity',
+  'bi-data-cleansing': 'Data cleansing',
+  'bi-etl-and-dirty-data': 'ETL and dirty data',
+  'bi-keys-and-scd': 'Keys and slowly changing dimensions',
+  'bi-kimball-recipe': 'Four-step design recipe',
+  'bi-staging-medallion-load': 'Staging, layers and load',
+  'bi-star-snowflake': 'Star and snowflake',
+  'bi-table-operations': 'Table operations',
+  'bi-dataflow-transforms': 'Dataflow transforms',
+  'bi-date-time-dimension': 'Date and time dimensions',
+  'bi-fabric-items-layers': 'Fabric items and layers',
+  'bi-fabric-sql-schema': 'Fabric SQL schema',
+  'bi-load-methods-and-debug': 'Load methods and debugging',
+  'bi-pipeline-orchestration': 'Pipeline orchestration',
+  'bi-source-data-selection': 'Choosing source data',
+  'bi-business-rules': 'Business rules',
+  'bi-dq-rules-1-to-4': 'The four quality rules',
+  'bi-dw-load-order': 'Warehouse load order',
+  'bi-fact-lookups': 'Fact lookups',
+  'bi-pqt-templates': 'Dataflow templates',
+  'bi-quality-gate-log': 'Quality gate and log',
+  'bi-surrogate-keys': 'Surrogate keys',
+  'bi-dynamic-etl-design': 'Dynamic load design',
+  'bi-full-load-cycle': 'Full load cycle',
+  'bi-full-vs-incremental': 'Full or incremental',
+  'bi-incremental-marker': 'Incremental marker',
+  'bi-incremental-pitfalls': 'Incremental pitfalls',
+}
+
 export function parseBiSource(text: string): BiSource {
   const body = text.replace(/^\uFEFF/, '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
   if (!body) throw new Error('The source file is empty.')
@@ -150,7 +199,7 @@ export function toBiBank(source: BiSource, forbidden: readonly string[] = []): E
     const listed = source.topics?.find((t) => t.id === name)
     let id = name.startsWith('bi-') ? name : `bi-${name}`
     if (topics.has(id) && topics.get(id)!.lesson !== chapter) id = `${id}-ch${chapter}`
-    if (!topics.has(id)) topics.set(id, { id, title: listed?.title ?? titleOfId(name), part: `ch${chapter}`, lesson: chapter })
+    if (!topics.has(id)) topics.set(id, { id, title: listed?.title ?? BI_TOPIC_TITLES[id] ?? titleOfId(name), part: `ch${chapter}`, lesson: chapter })
     return id
   }
   const questions: BankQuestion[] = source.questions.map((q) => {
