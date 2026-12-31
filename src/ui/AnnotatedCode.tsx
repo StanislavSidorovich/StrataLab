@@ -2,9 +2,10 @@
 // column. Narrow (the container under 44rem, e.g. the topic column): the note goes under its line. Notes are plain text in
 // the page, not tooltips, so keyboard and screen readers get them in reading order; they are not selectable, so selecting
 // the code copies the code only, and the Copy button gives the plain code too. "Hide notes" is one choice for all blocks.
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useState, type CSSProperties, type ReactNode } from 'react'
 import { Check, Copy, Eye, EyeOff } from 'lucide-react'
 import { notesOf, type LineNotes } from '../core/annotated'
+import { hangingIndent } from '../core/hangingIndent'
 import { useNotes } from './notesState'
 import { Prose } from './Prose'
 import './annotatedCode.css'
@@ -65,7 +66,7 @@ export function AnnotatedCode({ code, notes, className = '', copy = true, heads,
             <Fragment key={i}>
               {heads?.[i + 1]}
               <div className="ac-row" data-noted={fit[i] && !hidden ? '' : undefined}>
-                <code className="ac-code mono">{line ? drawn[i] : '\u00a0'}</code>
+                <code className="ac-code mono" style={{ '--hang': `${hangingIndent(line)}ch` } as CSSProperties}>{line ? drawn[i] : '\u00a0'}</code>
                 {fit[i] && !hidden && (
                   <span className="ac-note">
                     <span className="sr-only">Note: </span>

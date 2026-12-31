@@ -69,6 +69,8 @@ test('steps: tabs, Prev and Next, Before and After side by side, inserted and de
   const expectNoErrors = watchErrors(page)
   await page.goto('/#practice=exam&section=procedures-trigger-basics&t=1')
   await expect(stepTitle(page)).toContainText('Step 1 of 5')
+  // the topic's intro card stands open above the columns on a first visit, so the page scrolls to them; folded, all of it fits
+  await page.getByRole('complementary', { name: 'Why this topic' }).getByRole('button', { name: 'Hide' }).click()
   await expect(page.getByTestId('go-deeper-prev')).toBeDisabled()
   await page.getByTestId('go-deeper-next').click()
   await expect(stepTitle(page)).toContainText('Step 2 of 5')

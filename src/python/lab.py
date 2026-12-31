@@ -300,8 +300,20 @@ def _book_namespace():
     return ns
 
 
+# A two-dimensional array wider than this stays as its printed text: nobody reads that many columns in a grid.
+ARRAY_COLUMN_LIMIT = 200
+
+
 def _answer_frame(value):
     """What a practice cell's last line gives, as a table to compare. A named index is data, an unnamed one is only row labels."""
+    if isinstance(value, np.ndarray) and value.ndim != 1:
+        if value.ndim == 0:
+            value = value[()]
+        elif value.ndim == 2 and 0 < value.shape[1] <= ARRAY_COLUMN_LIMIT:
+            # a column per column of the array, numbered from 0 as it is indexed; _encode limits the rows
+            return pd.DataFrame(np.asarray(value), columns=[str(i) for i in range(value.shape[1])])
+        else:
+            return None  # three or more dimensions, or too wide: the printed array in Output says it
     if isinstance(value, pd.Series):
         value = value.to_frame(name=value.name if value.name is not None else "value")
     if isinstance(value, pd.DataFrame):
@@ -356,8 +368,11 @@ async def run_cell(code, line, count, fetched, names, fetch_js, practice=False):
     frames = [{"at": at, "frame": _encode(_shown(v), ROW_LIMIT)} for at, v in _frames]
     result = {"outputs": _outputs, "frames": frames, "saves": _saves}
     if practice:
-        answer = None if _is_plot(value) else _answer_frame(value)
-        result["answer"] = None if answer is None else _encode(answer, ROW_LIMIT)
+        try:
+            answer = None if _is_plot(value) else _answer_frame(value)
+            result["answer"] = None if answer is None else _encode(answer, ROW_LIMIT)
+        except Exception:  # noqa: BLE001 (a value no table can hold: its text is in Output; the cell did run)
+            result["answer"] = None
     return result
 
 

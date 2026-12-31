@@ -20,6 +20,14 @@ async function shot(page: Page, name: string) {
   mkdirSync(dir, { recursive: true })
   await page.screenshot({ path: `${dir}/${test.info().project.name}-p3-${name}.png` })
 }
+/**
+ * The course page, once the engine is up. A browser that cannot keep the database (WebKit here) then shows its "in memory" line
+ * above every page: a button pressed just before it arrives moves away before the release, and the click is lost.
+ */
+async function openCourse(page: Page) {
+  await page.goto('/#course=dm')
+  await page.getByText(/^DuckDB \d/).waitFor({ state: 'attached' })
+}
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1')))
 
 for (const [w, h] of [[1440, 900], [1366, 768], [375, 812]] as const)
@@ -28,7 +36,7 @@ for (const [w, h] of [[1440, 900], [1366, 768], [375, 812]] as const)
       const done = watchErrors(page)
       await page.setViewportSize({ width: w, height: h })
       await page.emulateMedia({ colorScheme: scheme })
-      await page.goto('/#course=dm')
+      await openCourse(page)
       await page.getByTestId('dm-coverage-button').click()
       const panel = page.getByTestId('dm-coverage')
       await expect(panel.locator('tbody tr[data-chapter]')).toHaveCount(PARTS.length)
@@ -47,7 +55,7 @@ for (const [w, h] of [[1440, 900], [1366, 768], [375, 812]] as const)
 
 test('a gap opens its topic; the button is only on All topics; a click outside closes', async ({ page }) => {
   const done = watchErrors(page)
-  await page.goto('/#course=dm')
+  await openCourse(page)
   await page.getByTestId('dm-coverage-button').click()
   await page.mouse.click(20, 600)
   await expect(page.getByTestId('dm-coverage')).toHaveCount(0)

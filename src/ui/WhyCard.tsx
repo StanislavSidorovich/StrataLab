@@ -244,7 +244,7 @@ export function WhyCard({ why, storeKey, defaultFolded = false, foldedShows = 't
               <div className="why-panel">
                 <div className="why-panel-title">{out.kind === 'refused' ? 'Refused' : out.kind === 'after' ? 'After' : 'Output'}</div>
                 {out.kind === 'refused' ? (
-                  <div className="why-refused" role="alert" data-testid="why-refused">
+                  <div className="why-refused" data-testid="why-refused">
                     <b>Msg {out.code}</b>
                     <span>{out.text}</span>
                     <span className="why-refused-sub">No row was added.</span>

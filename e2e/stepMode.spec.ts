@@ -275,6 +275,8 @@ test('a started section says Continue; an unstarted one says Start', async ({ pa
 
 test('the expected rows and the task take their own height: no empty framed box under them', async ({ page }) => {
   await foldWhy(page)
+  // the practice page's own default text is larger (1.5), and at that size this task is taller than its column and scrolls in it
+  await page.addInitScript(() => localStorage.setItem('stratalab.practiceZoom.v2', '1.2'))
   const expectNoErrors = watchErrors(page)
   await page.setViewportSize({ width: 1600, height: 1200 })
   await page.goto('/#practice=exam&at=select-null')

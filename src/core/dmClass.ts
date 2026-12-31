@@ -1,6 +1,7 @@
 // Class mode of the Data Mining course (lab.quaera.app/class/dm → `#course=dm&class=1`): the Code tab's tasks of the class's
 // topics, split by kind (Fix the code and pick-one in class, write-it-yourself at home), and an end test on those topics only.
 // The page is src/ui/DmClass.tsx, the config src/data/dmClass.ts. Pure TypeScript; tests/dmClass.test.ts.
+import { taskType } from './taskType'
 import { hashString, mulberry32, type BankQuestion, type ExamBank } from './examBank'
 import { classPackText, CLASS_TEST_PREFIX } from './sectionTest'
 import { gradableIn, paperFrom, spreadDraw, type DmTest } from './dmTest'
@@ -10,7 +11,10 @@ import type { PracticeBlock, PracticeSection, PracticeTaskCell } from '../data/p
 export type DmTaskKind = 'fix' | 'pick' | 'write'
 
 /** How a task is answered: a broken start to repair, one option to pick, or code to write from nothing. */
-export const taskKind = (t: PracticeTaskCell): DmTaskKind => (t.choice ? 'pick' : t.start ? 'fix' : 'write')
+export const taskKind = (t: PracticeTaskCell): DmTaskKind => {
+  const type = taskType(t)
+  return type === 'choose' ? 'pick' : type
+}
 
 export const KIND_NAMES: Record<DmTaskKind, string> = { fix: 'Fix the code', pick: 'Pick the line', write: 'Write it yourself' }
 
