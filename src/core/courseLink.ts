@@ -1,6 +1,6 @@
 // The address of a course study page: `#course=dm`, and on a topic `&topic=<topic id>` (`#course=dm&topic=kmeans-01`), and `&q=<n>` for the n-th question of that topic.
 // The topic id is a bank topic id of that course (src/data/examBanks/<course>.bank.json). `dm` has the full study page;
-// `bpm` and `dg` have "Theory in short" (`#course=bpm&theory=<chapter>&tab=<tab>`, `#course=bpm` = its start) and short tests:
+// `bpm`, `dg` and `bi` have "Theory in short" (`#course=bpm&theory=<chapter>&tab=<tab>`, `#course=bpm` = its start) and short tests:
 // the list (`&tests=1`), a chapter's or a topic's test (`&test=<chapter or topic id>`) and "My mistakes" (`&mistakes=1`).
 export interface CourseRoute {
   course: string
@@ -47,8 +47,8 @@ export interface CourseRoute {
 }
 
 export const COURSE_PAGES = ['dm']
-/** Courses whose page is "Theory in short" with its short tests (BPM and Data Governance, src/ui/CourseTheory.tsx). */
-export const THEORY_COURSES = ['bpm', 'dg']
+/** Courses whose page is "Theory in short" with its short tests (BPM, Data Governance, Business Intelligence; src/ui/CourseTheory.tsx). */
+export const THEORY_COURSES = ['bpm', 'dg', 'bi']
 
 export function courseFromHash(hash: string): CourseRoute | null {
   const p = new URLSearchParams(hash.replace(/^#/, ''))

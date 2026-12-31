@@ -1,6 +1,6 @@
 // "Theory in short" of the courses that have no study page yet: Business Process Management (`#course=bpm&theory=<chapter>&tab=<tab>`)
-// and Data Governance (`#course=dg&…`); `#course=<id>` = the start. One page for both, on the screen shared with the other
-// courses (TheoryShort.tsx). Texts and figures: src/data/bpmShort/, src/data/dgShort/.
+// Data Governance (`#course=dg&…`) and Business Intelligence (`#course=bi&…`); `#course=<id>` = the start. One page for both, on the screen shared with the other
+// courses (TheoryShort.tsx). Texts and figures: src/data/bpmShort/, src/data/dgShort/, src/data/biShort/.
 // The same page holds the courses' short tests (CourseTest.tsx: `&tests=1`, `&test=<id>`, `&mistakes=1`).
 // Quaera Flow links to the BPM one, so its address is a public interface.
 import { GraduationCap, ListChecks, X } from 'lucide-react'
@@ -12,12 +12,14 @@ import type { ShortChapter } from '../core/dmShort'
 import type { ExamBank } from '../core/examBank'
 import { mockHash } from '../core/mockLink'
 import { loadPublicBank } from '../data/examBanks'
+import { CHAPTERS as BI_CHAPTERS } from '../data/biShort/chapters'
 import { CHAPTERS as BPM_CHAPTERS } from '../data/bpmShort/chapters'
 import { CHAPTERS as DG_CHAPTERS } from '../data/dgShort/chapters'
 import type { CourseButtonsProps } from './CourseButtons'
 import { ChapterTestCard, TestList, TestRun, testHash } from './CourseTest'
 import { courseMarks, dropRun, readRun } from './courseTestStore'
-import { bpmFigures, dgFigures } from './courseShortFigure'
+import { BiSprint } from './BiSprint'
+import { biFigures, bpmFigures, dgFigures } from './courseShortFigure'
 import { DgSprint } from './DgSprint'
 import { seenStore } from './seenStore'
 import { ShortRail, TheoryShort, type TheoryBook } from './TheoryShort'
@@ -33,11 +35,14 @@ interface Course {
   rail: CourseButtonsProps['id']
   mockNote?: string
   store: ReturnType<typeof seenStore>
+  /** the cards of the "Exam sprint" page, when the course has one */
+  Sprint?: (p: { print?: number }) => ReturnType<typeof DgSprint>
 }
 
 const COURSES: Record<string, Course> = {
   bpm: { short: 'BPM', name: 'Business Process Management', chapters: BPM_CHAPTERS, figures: bpmFigures, rail: 'bpm-rail', store: seenStore('stratalab.bpm-short.v1') },
-  dg: { short: 'DG', name: 'Data Governance', chapters: DG_CHAPTERS, figures: dgFigures, rail: 'dg-rail', mockNote: '18, 20 or 36 questions', store: seenStore('stratalab.dg-short.v1') },
+  dg: { short: 'DG', name: 'Data Governance', chapters: DG_CHAPTERS, figures: dgFigures, rail: 'dg-rail', mockNote: '18, 20 or 36 questions', store: seenStore('stratalab.dg-short.v1'), Sprint: DgSprint },
+  bi: { short: 'BI', name: 'Business Intelligence', chapters: BI_CHAPTERS, figures: biFigures, rail: 'bi-rail', store: seenStore('stratalab.bi-short.v1'), Sprint: BiSprint },
 }
 
 const close = () => {
@@ -118,12 +123,12 @@ export default function CourseTheory({ route }: { route: CourseRoute }) {
       return bank && chapter && partOfPage(id, after?.id ?? '') !== part ? <ChapterTestCard course={id} bank={bank} chapters={chapters} chapter={chapter} /> : null
     },
     railExtra: bank ? <RailTests course={id} bank={bank} route={route} /> : null,
-    // DG "Exam sprint": the cards, and under them the table they came after
+    // "Exam sprint" (DG, BI): the cards, and under them the table they came after
     panel: (page) =>
-      id === 'dg' && page.id === 'sprint' ? (
+      c.Sprint && page.id === 'sprint' ? (
         <>
           <div className="mk-card th-panel">
-            <DgSprint />
+            <c.Sprint />
           </div>
           <details className="mk-card th-panel th-text th-signals" data-testid="sprint-table">
             <summary>If the question says …, think of …</summary>
@@ -134,7 +139,7 @@ export default function CourseTheory({ route }: { route: CourseRoute }) {
       ) : null,
   }
   // the print view is a sheet of its own: nothing else on the page may print with it
-  if (id === 'dg' && route.print) return <DgSprint print={route.print} />
+  if (c.Sprint && route.print) return <c.Sprint print={route.print} />
   return (
     <div className="mk-root dc-root bpm-theory" data-testid={`${id}-theory`}>
       <header className="mk-top">

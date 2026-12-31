@@ -27,6 +27,7 @@ import { reviewLinks, reviewTopics, type ReviewTopic } from '../core/mockReview'
 import { attemptKey, bestsKey, clock, parseAttempt, parseBests, remainingMs, unansweredNumbers, withBest, type Attempt, type Best } from '../core/mockAttempt'
 import { mockHash, type MockRoute } from '../core/mockLink'
 import { courseHash } from '../core/courseLink'
+import { isTheoryCourse } from '../core/courseTest'
 import { CLASS_REVIEW, classSectionOf, isClassExam, partTitleOf, sectionOfExam, sectionPageHash, sectionReviewLinks, withSectionTests } from '../core/sectionTest'
 import { classHash } from '../core/classLesson'
 import { classOrigin } from './classOrigin'
@@ -53,6 +54,7 @@ const COURSES: { id: string; name: string }[] = [
   { id: 'dm', name: 'Data Mining' },
   { id: 'bpm', name: 'BPM' },
   { id: 'dg', name: 'DG' },
+  { id: 'bi', name: 'BI' },
 ]
 const PART_NAMES: Record<string, string> = {
   full: 'Full exams',
@@ -276,11 +278,11 @@ export default function MockExam({ route, embed }: { route: MockRoute; embed?: M
     setBests(next)
   }, [result?.total, result?.max, attempt?.submittedAt]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Data Mining, BPM and Data Governance: a finished mock writes into the course's marks, so its wrong answers show in
+  // Data Mining, BPM, Data Governance and BI: a finished mock writes into the course's marks, so its wrong answers show in
   // "My mistakes". Lab's own bank only (the course cannot show a private question)
   useEffect(() => {
     if (course === 'dm' && result && attempt?.bank === PUBLIC_KEY) recordDmMock(mockKey(attempt), result.items, !!attempt.picks)
-    if ((course === 'bpm' || course === 'dg') && result && attempt?.bank === PUBLIC_KEY) courseMarks[course].recordMock(mockKey(attempt), result.items, !!attempt.picks)
+    if (isTheoryCourse(course) && result && attempt?.bank === PUBLIC_KEY) courseMarks[course].recordMock(mockKey(attempt), result.items, !!attempt.picks)
   }, [!!result, attempt?.startedAt, attempt?.examId, attempt?.seed]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = (key: string, ex: BankExam, seed: number, untimed?: boolean, open?: number) => {
@@ -493,12 +495,12 @@ function ListView(p: {
       {!banks.length && (
         <div className="mk-card" data-testid="mock-soon">
           <h2>Coming soon</h2>
-          {(p.course === 'bpm' || p.course === 'dg') && <p><a className="mk-link" href={courseHash({ course: p.course, theory: '1' })} data-testid="mock-theory">Theory in short</a> is ready to read.</p>}
+          {isTheoryCourse(p.course) && <p><a className="mk-link" href={courseHash({ course: p.course, theory: '1' })} data-testid="mock-theory">Theory in short</a> is ready to read.</p>}
           <p>There is no question bank for this course yet. If you have a file of this format, open it below: it stays private, in this browser.</p>
         </div>
       )}
       {loaded.pub && <MockStart course={p.course} bests={p.bests} bank={loaded.pub} onPreset={p.onPreset} onExam={(ex, open) => p.onStart(PUBLIC_KEY, ex, newSeed(), undefined, open)} />}
-      {banks.filter((b) => !b.priv && (p.course !== 'dg' || b.bank.exams.length)).map((b) => (
+      {banks.filter((b) => !b.priv && ((p.course !== 'dg' && p.course !== 'bi') || b.bank.exams.length)).map((b) => (
         <details key={b.key} className="mk-alltests" data-testid="mock-all">
           <summary>All tests</summary>
           <BankList {...p} entry={b} />
@@ -807,7 +809,7 @@ function ResultView(p: {
           <button type="button" className="mk-btn" onClick={p.onList} data-testid="mock-list">{p.listLabel ?? 'Back to the list'}</button>
           {/* the second click of a double click on "Submit" must not follow it */}
           {p.course === 'dm' && a.bank === PUBLIC_KEY && <a className="mk-btn" href={MISTAKES_HASH} onClick={(e) => e.detail > 1 && e.preventDefault()} data-testid="mock-mistakes">Review my mistakes</a>}
-          {(p.course === 'bpm' || p.course === 'dg') && a.bank === PUBLIC_KEY && <a className="mk-btn" href={courseHash({ course: p.course, mistakes: true })} onClick={(e) => e.detail > 1 && e.preventDefault()} data-testid="mock-mistakes">Review my mistakes</a>}
+          {isTheoryCourse(p.course) && a.bank === PUBLIC_KEY && <a className="mk-btn" href={courseHash({ course: p.course, mistakes: true })} onClick={(e) => e.detail > 1 && e.preventDefault()} data-testid="mock-mistakes">Review my mistakes</a>}
         </div>
       </div>
 
@@ -882,7 +884,7 @@ function ResultView(p: {
                 </p>
               )}
               {p.course === 'dm' && <p><a href={reviewLinks('dm', q.topic)[0]?.href} data-testid="mock-study">Study this topic</a></p>}
-              {(p.course === 'bpm' || p.course === 'dg') && r.state !== 'right' && reviewLinks(p.course, q.topic, topicOf.get(q.topic)?.part).map((l) => <p key={l.href}><a href={l.href} data-testid="mock-study">{l.label}</a></p>)}
+              {isTheoryCourse(p.course) && r.state !== 'right' && reviewLinks(p.course, q.topic, topicOf.get(q.topic)?.part).map((l) => <p key={l.href}><a href={l.href} data-testid="mock-study">{l.label}</a></p>)}
               {q.tryIn && <p><a href={q.tryIn} target="_blank" rel="noreferrer">Try it in the app</a></p>}
             </li>
             </Fragment>

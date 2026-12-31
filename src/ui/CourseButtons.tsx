@@ -1,11 +1,11 @@
 // The two ways in that every course keeps at the top of its left panel, before the list of chapters: "Theory in short" and,
-// under it, "Mock exam". One component, so DBMS, Data Mining, BPM and Data Governance look the same on their course pages and theory pages.
+// under it, "Mock exam". One component, so DBMS, Data Mining, BPM, Data Governance and Business Intelligence look the same on their course pages and theory pages.
 import { BookOpen, GraduationCap } from 'lucide-react'
 import './courseButtons.css'
 
 export interface CourseButtonsProps {
   /** test ids: `<id>-theory` and `<id>-mock` */
-  id: 'rail' | 'dm-rail' | 'bpm-rail' | 'dg-rail'
+  id: 'rail' | 'dm-rail' | 'bpm-rail' | 'dg-rail' | 'bi-rail'
   /** of "Theory in short": the chapters and the reading time, from the course's data */
   chapters: number
   minutes: number

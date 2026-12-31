@@ -8,7 +8,9 @@ import { isRight as solved, type DmProgress } from './dmProgress'
 
 export const TEST_SIZE = 10
 
-export type TheoryCourse = 'bpm' | 'dg'
+export type TheoryCourse = 'bpm' | 'dg' | 'bi'
+
+export const isTheoryCourse = (course: string): course is TheoryCourse => course === 'bpm' || course === 'dg' || course === 'bi'
 
 /**
  * One small table per course: the pages of "Theory in short" that are a part of a bank chapter. A page that is not listed is
@@ -17,6 +19,7 @@ export type TheoryCourse = 'bpm' | 'dg'
 export const THEORY_PART: Record<TheoryCourse, Record<string, string>> = {
   bpm: { ch3a: 'ch3', ch3b: 'ch3', ch6a: 'ch6', ch6b: 'ch6' },
   dg: {},
+  bi: {},
 }
 
 export const partOfPage = (course: TheoryCourse, page: string) => THEORY_PART[course][page] ?? page

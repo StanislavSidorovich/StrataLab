@@ -1,0 +1,30 @@
+{
+ "facts": [
+  {
+   "id": "bi-s-1",
+   "tier": 1,
+   "topic": "ch1",
+   "session": 1,
+   "title": "PLACEHOLDER chapter one",
+   "check": "PLACEHOLDER first question?",
+   "answer": "PLACEHOLDER first answer."
+  },
+  {
+   "id": "bi-s-2",
+   "tier": 2,
+   "topic": "ch2",
+   "session": 2,
+   "title": "PLACEHOLDER chapter two",
+   "check": "PLACEHOLDER second question?",
+   "answer": "PLACEHOLDER second answer."
+  }
+ ],
+ "signals": [
+  [
+   "PLACEHOLDER signal",
+   "PLACEHOLDER concept",
+   "1",
+   "PLACEHOLDER wrong answer"
+  ]
+ ]
+}

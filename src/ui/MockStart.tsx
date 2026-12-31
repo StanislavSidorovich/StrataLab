@@ -1,6 +1,7 @@
 // The start card of the mock page: the topic filter, then three one-click papers. The draws are src/core/mockPreset.ts.
 import { useState } from 'react'
 import { drawPaper, showPoints, type BankExam, type ExamBank } from '../core/examBank'
+import { BI_LONG_TITLE, BI_NO_FORMAT } from '../core/biCourse'
 import { BPM_EXAM, BPM_FORMAT, BPM_SHORT_EXAM } from '../core/bpmExam'
 import { DG_EXAM, DG_FORMATS, DG_SCALE, DG_SHORT_EXAM, dgExam, dgSize } from '../core/dgExam'
 import { DBMS_FORMAT_EXAM, DBMS_FORMAT_MINUTES, DBMS_OPEN_ONLY_EXAM, DEFAULT_OPEN, OPEN_COUNTS, openShort, parseOpenCount, withOpenCount } from '../core/dbmsExamFormat'
@@ -82,6 +83,8 @@ export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Re
       ? `The official format is not announced. Our working guess: ${BPM_FORMAT.questions} pick-one questions, ${BPM_FORMAT.minutes} minutes, chapters 1 to 8 in the shares of the question bank.`
       : real
       ? 'The real format: 30 questions, 45 minutes, a wrong answer costs points. All topics.'
+      : course === 'bi'
+      ? '30 questions from all seven chapters, 45 minutes.'
       : '30 questions over all lectures, 45 minutes, in the exam\'s style, written from the course slides.',
   }
 
@@ -93,7 +96,7 @@ export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Re
         <button type="button" className="mk-btn" data-testid="topics-choose" aria-expanded={open} onClick={() => setOpen(!open)}>Choose…</button>
         {!all && <span className="mk-muted" data-testid="topics-count">{chosen.length} chosen</span>}
         <p className="mk-muted mk-pickhint" data-testid="topics-hint">
-          {course === 'dbms' ? 'For example, only the lectures from Lecture 9 on.' : 'For example, only the chapters you want to repeat.'} Your choice applies to {short || course === 'dg' ? 'Standard' : 'Quick check and Standard'}; {short || course === 'dg' ? 'Short exam and ' : ''}{course === 'dg' ? 'Exam format' : course === 'dm' && real ? 'Exam level and Harder than the exam' : real && (course === 'dbms' || course === 'bpm') ? 'Exam format' : 'Exam-like'}{course === 'dbms' && openOnly ? ' and Open questions only' : ''} always use{short || course === 'dg' || (course === 'dbms' && openOnly) || (course === 'dm' && real) ? '' : 's'} all topics.
+          {course === 'dbms' ? 'For example, only the lectures from Lecture 9 on.' : 'For example, only the chapters you want to repeat.'} Your choice applies to {short || course === 'dg' ? 'Standard' : 'Quick check and Standard'}; {short || course === 'dg' ? 'Short exam and ' : ''}{course === 'dg' ? 'Exam format' : course === 'dm' && real ? 'Exam level and Harder than the exam' : real && (course === 'dbms' || course === 'bpm') ? 'Exam format' : course === 'bi' ? BI_LONG_TITLE : 'Exam-like'}{course === 'dbms' && openOnly ? ' and Open questions only' : ''} always use{short || course === 'dg' || (course === 'dbms' && openOnly) || (course === 'dm' && real) ? '' : 's'} all topics.
         </p>
       </div>
       {chosen.length === 0 && <p className="mk-warn" role="alert" data-testid="topics-none">Choose at least one topic for Quick check and Standard.</p>}
@@ -109,6 +112,7 @@ export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Re
         </div>
       )}
       <h2 className="mk-step mk-step2">2. Pick a paper</h2>
+      {course === 'bi' && <p className="mk-muted" data-testid="bi-no-format">{BI_NO_FORMAT}</p>}
       <div className="mk-presets">
         {PRESET_IDS.flatMap((id) => {
           // Data Governance: "Short exam" stands for "Quick check", its own "Exam format" for "Exam-like"
@@ -174,7 +178,7 @@ export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Re
             )
           return (
             <button key={id} type="button" className="mk-preset" data-testid={`preset-${id}`} disabled={off} onClick={() => start(id)}>
-              <b>{id === 'exam' && real && (course === 'dbms' || course === 'bpm') ? 'Exam format' : PRESET_TITLE[id]}</b>
+              <b>{id === 'exam' && real && (course === 'dbms' || course === 'bpm') ? 'Exam format' : id === 'exam' && course === 'bi' ? BI_LONG_TITLE : PRESET_TITLE[id]}</b>
               <span>{n || PRESET_COUNT[id]} questions</span>
               <span className="mk-muted">{about[id]}</span>
               {!off && !(id === 'exam' && real) && n < PRESET_COUNT[id] && <span className="mk-muted" data-testid={`preset-short-${id}`}>Only {n} questions for these topics.</span>}
@@ -197,7 +201,7 @@ export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Re
         <label>
           <input type="checkbox" checked={choice.timer} onChange={(e) => keep({ timer: e.target.checked })} data-testid="standard-timer" /> Timer on Standard
         </label>
-        {course === 'bpm' || course === 'dg' ? (
+        {course === 'bpm' || course === 'dg' || course === 'bi' ? (
           <span className="mk-muted" data-testid={`mock-${course}-note`}>
             Unofficial student questions. 
             <a className="mk-link" href={courseHash({ course, theory: '1' })}>Theory in short</a>

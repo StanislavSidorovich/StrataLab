@@ -2,6 +2,7 @@
 // exam of the page (a list of question ids), so the attempt, the best score, "Retry wrong only" and "What to review" are the
 // same as for the exams of the bank. Its exam id carries the preset and the chosen units (`preset-quick~prep.som`), and the
 // seed picks the questions, so a link gives the same paper. Pure.
+import { BI_CHAPTER_NAMES, BI_LONG_TITLE, BI_MULTI_SHARE } from './biCourse'
 import { BPM_CHAPTER_NAMES } from './bpmExam'
 import { DG_CHAPTER_NAMES } from './dgExam'
 import { parseOpenCount } from './dbmsExamFormat'
@@ -61,7 +62,7 @@ export interface Unit {
 // what a preset paper may hold: a choice question the exam could ask, and not one that belongs to a case
 const isPick = (q: BankQuestion) => (q.kind === 'mcq' || q.kind === 'multi') && !q.case && !!q.options?.length && inMock(q)
 
-/** What a question's topic filter is: the lesson (DBMS) or the chapter (Data Mining, BPM). */
+/** What a question's topic filter is: the lesson (DBMS) or the chapter (Data Mining, BPM, DG, BI). */
 function unitOfTopic(course: string, t: ExamBank['topics'][number] | undefined, q?: BankQuestion): string {
   if (course === 'dbms') return String(q?.lesson ?? t?.lesson ?? '')
   return t?.part ?? ''
@@ -75,7 +76,7 @@ export function presetUnits(bank: ExamBank): Unit[] {
   const unit = (id: string) => {
     let u = units.get(id)
     if (!u) {
-      const label = course === 'dbms' ? `Lecture ${id}${DBMS_LESSON_NAMES[id] ? `: ${DBMS_LESSON_NAMES[id]}` : ''}` : (course === 'bpm' ? (BPM_CHAPTER_NAMES[id] ?? id) : course === 'dg' ? (DG_CHAPTER_NAMES[id] ?? id) : (DM_PART_NAMES[id] ?? id))
+      const label = course === 'dbms' ? `Lecture ${id}${DBMS_LESSON_NAMES[id] ? `: ${DBMS_LESSON_NAMES[id]}` : ''}` : (course === 'bpm' ? (BPM_CHAPTER_NAMES[id] ?? id) : course === 'dg' ? (DG_CHAPTER_NAMES[id] ?? id) : course === 'bi' ? (BI_CHAPTER_NAMES[id] ?? id) : (DM_PART_NAMES[id] ?? id))
       units.set(id, (u = { id, label, count: 0, easy: 0 }))
     }
     return u
@@ -170,6 +171,7 @@ export function drawPreset(bank: ExamBank, preset: PresetId, unitNames: readonly
     if (!moved) break
   }
   if (bank.course === 'dm') withFigures(bank, out, preset, chosen, rnd)
+  if (bank.course === 'bi') withMulti(bank, out, preset, chosen, rnd)
   return shuffle(out, rnd)
 }
 
@@ -207,6 +209,29 @@ function withFigures(bank: ExamBank, ids: string[], preset: PresetId, chosen: re
   }
 }
 
+/**
+ * Business Intelligence: a fifth of a paper is "select all that apply", whatever the turns drew. The swap keeps the chapter,
+ * so the spread stays as it was; a chapter without a spare question of the other kind is left alone.
+ */
+function withMulti(bank: ExamBank, ids: string[], preset: PresetId, chosen: readonly string[], rnd: () => number): void {
+  const byId = new Map(bank.questions.map((q) => [q.id, q] as const))
+  const topics = new Map(bank.topics.map((t) => [t.id, t] as const))
+  const unitOf = (q: BankQuestion) => unitOfTopic(bank.course, topics.get(q.topic), q)
+  const want = Math.round(ids.length * BI_MULTI_SHARE)
+  let have = ids.filter((id) => byId.get(id)!.kind === 'multi').length
+  const kind = have < want ? 'multi' : 'mcq'
+  const spare = shuffle(bank.questions.filter((q) => q.kind === kind && isPick(q) && chosen.includes(unitOf(q)) && (preset !== 'quick' || q.level !== 'exam') && !ids.includes(q.id)), rnd)
+  for (const at of shuffle(ids.map((_, i) => i), rnd)) {
+    if (have === want) return
+    const out = byId.get(ids[at])!
+    if (out.kind === kind) continue
+    const found = spare.findIndex((q) => unitOf(q) === unitOf(out))
+    if (found < 0) continue
+    ids[at] = spare.splice(found, 1)[0].id
+    have += kind === 'multi' ? 1 : -1
+  }
+}
+
 /** The exam a preset id and a seed stand for, or null for another id or when nothing can be drawn. */
 export function presetExam(bank: ExamBank, examId: string, seed: number): BankExam | null {
   const p = parsePresetExamId(examId)
@@ -214,7 +239,7 @@ export function presetExam(bank: ExamBank, examId: string, seed: number): BankEx
   const fixed = drawPreset(bank, p.preset, p.units, seed)
   if (!fixed.length) return null
   const minutes = p.preset === 'quick' ? 0 : p.preset === 'standard' ? Math.round(fixed.length * STANDARD_PACE) : EXAM_MINUTES
-  return { id: examId, title: p.preset === 'exam' ? 'Exam-like paper' : PRESET_TITLE[p.preset], minutes, draw: [], fixed }
+  return { id: examId, title: p.preset === 'exam' ? (bank.course === 'bi' ? BI_LONG_TITLE : 'Exam-like paper') : PRESET_TITLE[p.preset], minutes, draw: [], fixed }
 }
 
 // ------------------------------------------------------------------ the last choice

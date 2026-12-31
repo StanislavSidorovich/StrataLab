@@ -1,5 +1,5 @@
 // The top bar's practice menus, split by what the learner is after: Practice (by skill: SQL, Python, Power BI), Courses (by
-// university exam: DBMS, Data Mining, BPM, Data Governance) and Projects. Where the three buttons do not fit the header they fold into one "Practice"
+// university exam: DBMS, Data Mining, BPM, Data Governance, Business Intelligence) and Projects. Where the three buttons do not fit the header they fold into one "Practice"
 // menu with the same three groups. A first row goes back to the practice opened last (a course page's one shows under Courses).
 // Help > Practice opens the folded menu (the buttons are not on a phone). The worked examples on the demo shop are their own
 // dialog (src/ui/Practice.tsx).
@@ -18,8 +18,8 @@ import { SECTION_TASKS as SQL_TASKS } from '../data/sqlPractice'
 import { SECTION_TASKS as PY_TASKS } from '../data/pyPractice'
 import { SHEETS } from '../data/starterSheets'
 
-/** `#mock=dbms` / `#mock=dm` / `#mock=bpm` / `#mock=dg`: timed mock exams over the page; the practice page underneath is closed, as for the other full pages. */
-const openMockExam = (course: 'dbms' | 'dm' | 'bpm' | 'dg') => {
+/** `#mock=dbms` / `#mock=dm` / `#mock=bpm` / `#mock=dg` / `#mock=bi`: timed mock exams over the page; the practice page underneath is closed, as for the other full pages. */
+const openMockExam = (course: 'dbms' | 'dm' | 'bpm' | 'dg' | 'bi') => {
   useLab.setState({ practiceBook: null, pipeline: null, build: null })
   location.hash = `#mock=${course}`
 }
@@ -60,6 +60,10 @@ function groups(ready: boolean) {
     ['DG: Theory in short', () => openCourseTheory('dg'), { keys: '6 chapters' }],
     ['Mock exam: DG (beta)', () => openMockExam('dg')],
     'separator',
+    { heading: 'Business Intelligence' },
+    ['BI: Theory in short', () => openCourseTheory('bi'), { keys: '7 chapters' }],
+    ['Mock exam: BI (beta)', () => openMockExam('bi')],
+    'separator',
     ['Verify the answer keys (DBMS, DM)', () => openVerifyKeys()],
   ]
   const projects: MenuItem[] = [
@@ -73,7 +77,7 @@ function groups(ready: boolean) {
 
 const TITLES: Record<Name, string> = {
   practice: 'Practice: by skill (SQL, Python, Power BI)',
-  courses: 'Courses: by university exam (DBMS, Data Mining, BPM, DG)',
+  courses: 'Courses: by university exam (DBMS, Data Mining, BPM, DG, BI)',
   projects: 'Projects: build and read a whole data flow',
 }
 

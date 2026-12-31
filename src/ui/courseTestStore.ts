@@ -85,7 +85,7 @@ function marks(course: TheoryCourse) {
   }
 }
 
-export const courseMarks: Record<TheoryCourse, ReturnType<typeof marks>> = { bpm: marks('bpm'), dg: marks('dg') }
+export const courseMarks: Record<TheoryCourse, ReturnType<typeof marks>> = { bpm: marks('bpm'), dg: marks('dg'), bi: marks('bi') }
 
 const runs = new Map<string, CourseRun>()
 

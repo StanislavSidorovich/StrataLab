@@ -1,0 +1,129 @@
+{
+ "questions": [
+  {
+   "id": "bi-1-001",
+   "chapter": 1,
+   "topic": "bi-placeholder-one",
+   "kind": "mcq",
+   "level": "basic",
+   "stem": "PLACEHOLDER: which of these is a fact table?",
+   "options": [
+    {
+     "text": "fact_loan",
+     "right": true,
+     "why": "PLACEHOLDER reason."
+    },
+    {
+     "text": "dim_book",
+     "why": "PLACEHOLDER reason."
+    },
+    {
+     "text": "dim_date",
+     "why": "PLACEHOLDER reason."
+    },
+    {
+     "text": "stg_book",
+     "why": "PLACEHOLDER reason."
+    }
+   ],
+   "why": "PLACEHOLDER idea.",
+   "source": "own",
+   "sourceRef": "placeholder"
+  },
+  {
+   "id": "bi-2-001",
+   "chapter": 2,
+   "topic": "bi-placeholder-two",
+   "kind": "multi",
+   "level": "basic",
+   "stem": "PLACEHOLDER: select all that apply. Which are dimensions?",
+   "options": [
+    {
+     "text": "dim_book",
+     "right": true,
+     "why": "PLACEHOLDER reason."
+    },
+    {
+     "text": "dim_date",
+     "right": true,
+     "why": "PLACEHOLDER reason."
+    },
+    {
+     "text": "fact_loan",
+     "why": "PLACEHOLDER reason."
+    },
+    {
+     "text": "stg_loan",
+     "why": "PLACEHOLDER reason."
+    },
+    {
+     "text": "log_run",
+     "why": "PLACEHOLDER reason."
+    }
+   ],
+   "why": "PLACEHOLDER idea.",
+   "source": "own",
+   "sourceRef": "placeholder"
+  },
+  {
+   "id": "bi-3-001",
+   "chapter": 3,
+   "topic": "bi-placeholder-three",
+   "kind": "mcq",
+   "level": "basic",
+   "stem": "PLACEHOLDER: a library keeps this table.\n\n| book | loans |\n|---|---|\n| A | 3 |\n\nHow many loans are there?",
+   "options": [
+    {
+     "text": "1",
+     "why": "PLACEHOLDER reason."
+    },
+    {
+     "text": "2",
+     "why": "PLACEHOLDER reason."
+    },
+    {
+     "text": "3",
+     "right": true,
+     "why": "PLACEHOLDER reason."
+    },
+    {
+     "text": "4",
+     "why": "PLACEHOLDER reason."
+    }
+   ],
+   "why": "PLACEHOLDER idea.",
+   "source": "own",
+   "sourceRef": "placeholder"
+  },
+  {
+   "id": "bi-4-001",
+   "chapter": 4,
+   "topic": "bi-placeholder-four",
+   "kind": "mcq",
+   "level": "basic",
+   "stem": "PLACEHOLDER: which of these holds staging rows?",
+   "options": [
+    {
+     "text": "dim_date",
+     "why": "PLACEHOLDER reason."
+    },
+    {
+     "text": "stg_loan",
+     "right": true,
+     "why": "PLACEHOLDER reason."
+    },
+    {
+     "text": "fact_loan",
+     "why": "PLACEHOLDER reason."
+    },
+    {
+     "text": "dim_book",
+     "why": "PLACEHOLDER reason."
+    }
+   ],
+   "why": "PLACEHOLDER idea.",
+   "source": "own",
+   "sourceRef": "placeholder"
+  }
+ ]
+}

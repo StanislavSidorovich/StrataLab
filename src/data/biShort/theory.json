@@ -1,0 +1,394 @@
+[
+ {
+  "n": 1,
+  "title": "PLACEHOLDER chapter one",
+  "minutes": 1,
+  "why": "PLACEHOLDER: a work situation in which this chapter helps.",
+  "ideas": [
+   "<b>PLACEHOLDER first idea of chapter 1.</b> A short line that explains the first idea.<span class=\"bi-eg\">Example: A library counts its loans once a night.</span>",
+   "<b>PLACEHOLDER second idea of chapter 1.</b> A short line that explains the second idea.<span class=\"bi-eg\">Example: A gym counts its visits once a week.</span>"
+  ],
+  "tabs": [
+   {
+    "id": "tab1",
+    "label": "A table",
+    "title": "PLACEHOLDER table of chapter 1",
+    "html": "<p>This table shows where a table will stand. Read one row as one thing.</p><table class=\"th-scores\"><thead><tr><th>Thing</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><th scope=\"row\"><b>First</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>fact_loan</code></td></tr><tr><th scope=\"row\"><b>Second</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>dim_book</code></td></tr></tbody></table><pre class=\"bi-pre\" data-fig=\"ch1-tab1\">first step  -&gt;  second step  -&gt;  third step</pre>"
+   }
+  ],
+  "howto": {
+   "title": "How to do the typical task",
+   "html": "<p>PLACEHOLDER: the technique in one sentence.</p><ol class=\"th-steps\"><li>First step.</li><li>Second step.</li></ol>"
+  },
+  "mix": [
+   {
+    "a": "This",
+    "b": "That",
+    "x": "This is the first of the pair.",
+    "y": "That is the second."
+   }
+  ],
+  "tasks": [
+   {
+    "id": "bi-try-1-1",
+    "title": "PLACEHOLDER task",
+    "lead": "<p>A food bank writes down every box it hands out.</p>",
+    "parts": [
+     {
+      "text": "What is one row?",
+      "options": [
+       "One day",
+       "One box",
+       "One shelf",
+       "One year"
+      ],
+      "answer": "One box",
+      "why": "PLACEHOLDER reason."
+     }
+    ]
+   }
+  ],
+  "reminder": [
+   {
+    "term": "Grain",
+    "is": "PLACEHOLDER, what one row means."
+   }
+  ]
+ },
+ {
+  "n": 2,
+  "title": "PLACEHOLDER chapter two",
+  "minutes": 1,
+  "why": "PLACEHOLDER: a work situation in which this chapter helps.",
+  "ideas": [
+   "<b>PLACEHOLDER first idea of chapter 2.</b> A short line that explains the first idea.<span class=\"bi-eg\">Example: A library counts its loans once a night.</span>",
+   "<b>PLACEHOLDER second idea of chapter 2.</b> A short line that explains the second idea.<span class=\"bi-eg\">Example: A gym counts its visits once a week.</span>"
+  ],
+  "tabs": [
+   {
+    "id": "tab1",
+    "label": "A table",
+    "title": "PLACEHOLDER table of chapter 2",
+    "html": "<p>This table shows where a table will stand. Read one row as one thing.</p><table class=\"th-scores\"><thead><tr><th>Thing</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><th scope=\"row\"><b>First</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>fact_loan</code></td></tr><tr><th scope=\"row\"><b>Second</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>dim_book</code></td></tr></tbody></table><pre class=\"bi-pre\" data-fig=\"ch2-tab1\">first step  -&gt;  second step  -&gt;  third step</pre>"
+   }
+  ],
+  "howto": {
+   "title": "How to do the typical task",
+   "html": "<p>PLACEHOLDER: the technique in one sentence.</p><ol class=\"th-steps\"><li>First step.</li><li>Second step.</li></ol>"
+  },
+  "mix": [
+   {
+    "a": "This",
+    "b": "That",
+    "x": "This is the first of the pair.",
+    "y": "That is the second."
+   }
+  ],
+  "tasks": [
+   {
+    "id": "bi-try-2-1",
+    "title": "PLACEHOLDER task",
+    "lead": "<p>A food bank writes down every box it hands out.</p>",
+    "parts": [
+     {
+      "text": "What is one row?",
+      "options": [
+       "One day",
+       "One box",
+       "One shelf",
+       "One year"
+      ],
+      "answer": "One box",
+      "why": "PLACEHOLDER reason."
+     }
+    ]
+   }
+  ],
+  "reminder": [
+   {
+    "term": "Grain",
+    "is": "PLACEHOLDER, what one row means."
+   }
+  ]
+ },
+ {
+  "n": 3,
+  "title": "PLACEHOLDER chapter three",
+  "minutes": 1,
+  "why": "PLACEHOLDER: a work situation in which this chapter helps.",
+  "ideas": [
+   "<b>PLACEHOLDER first idea of chapter 3.</b> A short line that explains the first idea.<span class=\"bi-eg\">Example: A library counts its loans once a night.</span>",
+   "<b>PLACEHOLDER second idea of chapter 3.</b> A short line that explains the second idea.<span class=\"bi-eg\">Example: A gym counts its visits once a week.</span>"
+  ],
+  "tabs": [
+   {
+    "id": "tab1",
+    "label": "A table",
+    "title": "PLACEHOLDER table of chapter 3",
+    "html": "<p>This table shows where a table will stand. Read one row as one thing.</p><table class=\"th-scores\"><thead><tr><th>Thing</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><th scope=\"row\"><b>First</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>fact_loan</code></td></tr><tr><th scope=\"row\"><b>Second</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>dim_book</code></td></tr></tbody></table><pre class=\"bi-pre\" data-fig=\"ch3-tab1\">first step  -&gt;  second step  -&gt;  third step</pre>"
+   }
+  ],
+  "howto": {
+   "title": "How to do the typical task",
+   "html": "<p>PLACEHOLDER: the technique in one sentence.</p><ol class=\"th-steps\"><li>First step.</li><li>Second step.</li></ol>"
+  },
+  "mix": [
+   {
+    "a": "This",
+    "b": "That",
+    "x": "This is the first of the pair.",
+    "y": "That is the second."
+   }
+  ],
+  "tasks": [
+   {
+    "id": "bi-try-3-1",
+    "title": "PLACEHOLDER task",
+    "lead": "<p>A food bank writes down every box it hands out.</p>",
+    "parts": [
+     {
+      "text": "What is one row?",
+      "options": [
+       "One day",
+       "One box",
+       "One shelf",
+       "One year"
+      ],
+      "answer": "One box",
+      "why": "PLACEHOLDER reason."
+     }
+    ]
+   }
+  ],
+  "reminder": [
+   {
+    "term": "Grain",
+    "is": "PLACEHOLDER, what one row means."
+   }
+  ]
+ },
+ {
+  "n": 4,
+  "title": "PLACEHOLDER chapter four",
+  "minutes": 1,
+  "why": "PLACEHOLDER: a work situation in which this chapter helps.",
+  "ideas": [
+   "<b>PLACEHOLDER first idea of chapter 4.</b> A short line that explains the first idea.<span class=\"bi-eg\">Example: A library counts its loans once a night.</span>",
+   "<b>PLACEHOLDER second idea of chapter 4.</b> A short line that explains the second idea.<span class=\"bi-eg\">Example: A gym counts its visits once a week.</span>"
+  ],
+  "tabs": [
+   {
+    "id": "tab1",
+    "label": "A table",
+    "title": "PLACEHOLDER table of chapter 4",
+    "html": "<p>This table shows where a table will stand. Read one row as one thing.</p><table class=\"th-scores\"><thead><tr><th>Thing</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><th scope=\"row\"><b>First</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>fact_loan</code></td></tr><tr><th scope=\"row\"><b>Second</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>dim_book</code></td></tr></tbody></table><pre class=\"bi-pre\" data-fig=\"ch4-tab1\">first step  -&gt;  second step  -&gt;  third step</pre>"
+   }
+  ],
+  "howto": {
+   "title": "How to do the typical task",
+   "html": "<p>PLACEHOLDER: the technique in one sentence.</p><ol class=\"th-steps\"><li>First step.</li><li>Second step.</li></ol>"
+  },
+  "mix": [
+   {
+    "a": "This",
+    "b": "That",
+    "x": "This is the first of the pair.",
+    "y": "That is the second."
+   }
+  ],
+  "tasks": [
+   {
+    "id": "bi-try-4-1",
+    "title": "PLACEHOLDER task",
+    "lead": "<p>A food bank writes down every box it hands out.</p>",
+    "parts": [
+     {
+      "text": "What is one row?",
+      "options": [
+       "One day",
+       "One box",
+       "One shelf",
+       "One year"
+      ],
+      "answer": "One box",
+      "why": "PLACEHOLDER reason."
+     }
+    ]
+   }
+  ],
+  "reminder": [
+   {
+    "term": "Grain",
+    "is": "PLACEHOLDER, what one row means."
+   }
+  ]
+ },
+ {
+  "n": 5,
+  "title": "PLACEHOLDER chapter five",
+  "minutes": 1,
+  "why": "PLACEHOLDER: a work situation in which this chapter helps.",
+  "ideas": [
+   "<b>PLACEHOLDER first idea of chapter 5.</b> A short line that explains the first idea.<span class=\"bi-eg\">Example: A library counts its loans once a night.</span>",
+   "<b>PLACEHOLDER second idea of chapter 5.</b> A short line that explains the second idea.<span class=\"bi-eg\">Example: A gym counts its visits once a week.</span>"
+  ],
+  "tabs": [
+   {
+    "id": "tab1",
+    "label": "A table",
+    "title": "PLACEHOLDER table of chapter 5",
+    "html": "<p>This table shows where a table will stand. Read one row as one thing.</p><table class=\"th-scores\"><thead><tr><th>Thing</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><th scope=\"row\"><b>First</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>fact_loan</code></td></tr><tr><th scope=\"row\"><b>Second</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>dim_book</code></td></tr></tbody></table><pre class=\"bi-pre\" data-fig=\"ch5-tab1\">first step  -&gt;  second step  -&gt;  third step</pre>"
+   }
+  ],
+  "howto": {
+   "title": "How to do the typical task",
+   "html": "<p>PLACEHOLDER: the technique in one sentence.</p><ol class=\"th-steps\"><li>First step.</li><li>Second step.</li></ol>"
+  },
+  "mix": [
+   {
+    "a": "This",
+    "b": "That",
+    "x": "This is the first of the pair.",
+    "y": "That is the second."
+   }
+  ],
+  "tasks": [
+   {
+    "id": "bi-try-5-1",
+    "title": "PLACEHOLDER task",
+    "lead": "<p>A food bank writes down every box it hands out.</p>",
+    "parts": [
+     {
+      "text": "What is one row?",
+      "options": [
+       "One day",
+       "One box",
+       "One shelf",
+       "One year"
+      ],
+      "answer": "One box",
+      "why": "PLACEHOLDER reason."
+     }
+    ]
+   }
+  ],
+  "reminder": [
+   {
+    "term": "Grain",
+    "is": "PLACEHOLDER, what one row means."
+   }
+  ]
+ },
+ {
+  "n": 6,
+  "title": "PLACEHOLDER chapter six",
+  "minutes": 1,
+  "why": "PLACEHOLDER: a work situation in which this chapter helps.",
+  "ideas": [
+   "<b>PLACEHOLDER first idea of chapter 6.</b> A short line that explains the first idea.<span class=\"bi-eg\">Example: A library counts its loans once a night.</span>",
+   "<b>PLACEHOLDER second idea of chapter 6.</b> A short line that explains the second idea.<span class=\"bi-eg\">Example: A gym counts its visits once a week.</span>"
+  ],
+  "tabs": [
+   {
+    "id": "tab1",
+    "label": "A table",
+    "title": "PLACEHOLDER table of chapter 6",
+    "html": "<p>This table shows where a table will stand. Read one row as one thing.</p><table class=\"th-scores\"><thead><tr><th>Thing</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><th scope=\"row\"><b>First</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>fact_loan</code></td></tr><tr><th scope=\"row\"><b>Second</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>dim_book</code></td></tr></tbody></table><pre class=\"bi-pre\" data-fig=\"ch6-tab1\">first step  -&gt;  second step  -&gt;  third step</pre>"
+   }
+  ],
+  "howto": {
+   "title": "How to do the typical task",
+   "html": "<p>PLACEHOLDER: the technique in one sentence.</p><ol class=\"th-steps\"><li>First step.</li><li>Second step.</li></ol>"
+  },
+  "mix": [
+   {
+    "a": "This",
+    "b": "That",
+    "x": "This is the first of the pair.",
+    "y": "That is the second."
+   }
+  ],
+  "tasks": [
+   {
+    "id": "bi-try-6-1",
+    "title": "PLACEHOLDER task",
+    "lead": "<p>A food bank writes down every box it hands out.</p>",
+    "parts": [
+     {
+      "text": "What is one row?",
+      "options": [
+       "One day",
+       "One box",
+       "One shelf",
+       "One year"
+      ],
+      "answer": "One box",
+      "why": "PLACEHOLDER reason."
+     }
+    ]
+   }
+  ],
+  "reminder": [
+   {
+    "term": "Grain",
+    "is": "PLACEHOLDER, what one row means."
+   }
+  ]
+ },
+ {
+  "n": 7,
+  "title": "PLACEHOLDER chapter seven",
+  "minutes": 1,
+  "why": "PLACEHOLDER: a work situation in which this chapter helps.",
+  "ideas": [
+   "<b>PLACEHOLDER first idea of chapter 7.</b> A short line that explains the first idea.<span class=\"bi-eg\">Example: A library counts its loans once a night.</span>",
+   "<b>PLACEHOLDER second idea of chapter 7.</b> A short line that explains the second idea.<span class=\"bi-eg\">Example: A gym counts its visits once a week.</span>"
+  ],
+  "tabs": [
+   {
+    "id": "tab1",
+    "label": "A table",
+    "title": "PLACEHOLDER table of chapter 7",
+    "html": "<p>This table shows where a table will stand. Read one row as one thing.</p><table class=\"th-scores\"><thead><tr><th>Thing</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><th scope=\"row\"><b>First</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>fact_loan</code></td></tr><tr><th scope=\"row\"><b>Second</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>dim_book</code></td></tr></tbody></table><pre class=\"bi-pre\" data-fig=\"ch7-tab1\">first step  -&gt;  second step  -&gt;  third step</pre>"
+   }
+  ],
+  "howto": {
+   "title": "How to do the typical task",
+   "html": "<p>PLACEHOLDER: the technique in one sentence.</p><ol class=\"th-steps\"><li>First step.</li><li>Second step.</li></ol>"
+  },
+  "mix": [
+   {
+    "a": "This",
+    "b": "That",
+    "x": "This is the first of the pair.",
+    "y": "That is the second."
+   }
+  ],
+  "tasks": [
+   {
+    "id": "bi-try-7-1",
+    "title": "PLACEHOLDER task",
+    "lead": "<p>A food bank writes down every box it hands out.</p>",
+    "parts": [
+     {
+      "text": "What is one row?",
+      "options": [
+       "One day",
+       "One box",
+       "One shelf",
+       "One year"
+      ],
+      "answer": "One box",
+      "why": "PLACEHOLDER reason."
+     }
+    ]
+   }
+  ],
+  "reminder": [
+   {
+    "term": "Grain",
+    "is": "PLACEHOLDER, what one row means."
+   }
+  ]
+ }
+]

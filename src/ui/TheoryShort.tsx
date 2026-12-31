@@ -66,9 +66,10 @@ function Mix({ c }: { c: ShortChapter }) {
       <tbody>
         {c.mix.map((m) => (
           <tr key={`${m.a}/${m.b}`}>
-            <th scope="row">{m.a} / {m.b}</th>
-            <td data-h={m.a} dangerouslySetInnerHTML={{ __html: figures(m.x) }} />
-            <td data-h={m.b} dangerouslySetInnerHTML={{ __html: figures(m.y) }} />
+            <th scope="row">{m.b ? `${m.a} / ${m.b}` : m.a}</th>
+            {/* one sentence about both (BI), else one cell for each */}
+            <td data-h={m.y ? m.a : ''} colSpan={m.y ? undefined : 2} dangerouslySetInnerHTML={{ __html: figures(m.x) }} />
+            {!!m.y && <td data-h={m.b} dangerouslySetInnerHTML={{ __html: figures(m.y) }} />}
           </tr>
         ))}
       </tbody>

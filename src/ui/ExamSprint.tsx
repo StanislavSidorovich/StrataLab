@@ -1,6 +1,6 @@
 // "Exam sprint": a quick review of a course's facts, one per screen. A question from memory, then the answer, then "I knew it"
 // or "Repeat"; the repeated ones come back at the end. `&print=<minutes>` is the same facts as one sheet. Rules:
-// src/core/sprint.ts; what a course brings: DmSprint.tsx and DgSprint.tsx.
+// src/core/sprint.ts; what a course brings: DmSprint.tsx, DgSprint.tsx and BiSprint.tsx.
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, Printer } from 'lucide-react'
@@ -10,7 +10,7 @@ import type { sprintStore } from './sprintStore'
 import './examSprint.css'
 
 export interface SprintCourse {
-  id: 'dm' | 'dg'
+  id: 'dm' | 'dg' | 'bi'
   name: string
   facts: SprintFact[]
   store: ReturnType<typeof sprintStore>

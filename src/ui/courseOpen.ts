@@ -8,8 +8,8 @@ export function openCoursePage(course: 'dm', topic?: string | null, gen?: string
   location.hash = courseHash({ course, topic, gen })
 }
 
-/** "Theory in short" of BPM or Data Governance (`#course=bpm&theory=1`). */
-export function openCourseTheory(course: 'bpm' | 'dg') {
+/** "Theory in short" of BPM, Data Governance or Business Intelligence (`#course=bpm&theory=1`). */
+export function openCourseTheory(course: 'bpm' | 'dg' | 'bi') {
   useLab.setState({ practiceBook: null, pipeline: null, build: null })
   location.hash = courseHash({ course, theory: '1' })
 }

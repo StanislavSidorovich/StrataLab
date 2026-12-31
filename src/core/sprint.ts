@@ -37,9 +37,9 @@ function rowsOf(v: unknown): string[][] | undefined {
 /**
  * The facts of the file in the order they are read: by tier, the file's order inside a tier. Only the fields named here are
  * taken, so an editor's note (`evidence`) never reaches the page. An entry without what a screen needs, or with an id already
- * seen, is left out and named in `problems`.
+ * seen, is left out and named in `problems`. `answerOnly`: a course whose card is the question and the answer alone (BI).
  */
-export function parseSprint(raw: unknown): { facts: SprintFact[]; problems: string[] } {
+export function parseSprint(raw: unknown, { answerOnly = false } = {}): { facts: SprintFact[]; problems: string[] } {
   const list = (raw as { facts?: unknown } | null | undefined)?.facts
   if (!Array.isArray(list)) return { facts: [], problems: ['no "facts" list'] }
   const facts: SprintFact[] = []
@@ -51,7 +51,7 @@ export function parseSprint(raw: unknown): { facts: SprintFact[]; problems: stri
     const tier = o.tier
     const fact = str(o.fact)
     const rows = rowsOf(o.rows)
-    const missing = [!id && 'id', !(tier === 1 || tier === 2 || tier === 3) && 'tier', !str(o.topic) && 'topic', !str(o.title) && 'title', !str(o.check) && 'check', !str(o.answer) && 'answer', !fact && !rows && 'fact or rows'].filter(Boolean)
+    const missing = [!id && 'id', !(tier === 1 || tier === 2 || tier === 3) && 'tier', !str(o.topic) && 'topic', !str(o.title) && 'title', !str(o.check) && 'check', !str(o.answer) && 'answer', !answerOnly && !fact && !rows && 'fact or rows'].filter(Boolean)
     if (missing.length) return void problems.push(`${id || `entry ${i + 1}`}: ${missing.join(', ')}`)
     if (seen.has(id)) return void problems.push(`${id}: id used twice`)
     seen.add(id)

@@ -2,6 +2,7 @@
 // lost first, and where in Lab to practise each. Pure: the page passes what scorePaper gave.
 import { bpmTheoryPlace } from './bpmExam'
 import { courseHash } from './courseLink'
+import { BI_CHAPTER_NAMES } from './biCourse'
 import { DG_CHAPTER_NAMES } from './dgExam'
 import type { ItemResult } from './examBank'
 
@@ -112,10 +113,10 @@ const DBMS_TOPICS: Record<string, Where> = {
 
 /** The practice-page links that train a topic of a mock exam: the section first, then two or three tasks. Empty for a topic with no mapping, and for a Data Mining topic only the course page's link. */
 export function reviewLinks(course: string, topicId: string, part?: string): ReviewLink[] {
-  // Data Governance: the chapter of "Theory in short" of the topic's session
-  if (course === 'dg') {
-    const n = part && Object.hasOwn(DG_CHAPTER_NAMES, part) ? part.slice(2) : null
-    return n ? [{ label: `Theory in short: chapter ${n}`, href: courseHash({ course: 'dg', theory: part! }) }] : []
+  // Data Governance and Business Intelligence: the chapter of "Theory in short" of the topic
+  if (course === 'dg' || course === 'bi') {
+    const n = part && Object.hasOwn(course === 'dg' ? DG_CHAPTER_NAMES : BI_CHAPTER_NAMES, part) ? part.slice(2) : null
+    return n ? [{ label: `Theory in short: chapter ${n}`, href: courseHash({ course, theory: part! }) }] : []
   }
   // BPM: the chapter of "Theory in short" that treats the topic
   if (course === 'bpm') {
