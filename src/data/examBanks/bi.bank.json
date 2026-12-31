@@ -3571,7 +3571,7 @@
       "lesson": 5,
       "kind": "multi",
       "level": "exam",
-      "stem": "Coastline Bike Rental builds `DF_LOAD_DIM_DATE_STG` from a `Blank query` using `List.Dates`, then sees `[Error]` in `sk_date` and `full_date`. Which issues explain this error? Select all that apply.",
+      "stem": "Coastline Bike Rental builds `DF_BIKE_DATES` from a `Blank query` using `List.Dates`, then sees `[Error]` in `sk_date` and `full_date`. Which issues explain this error? Select all that apply.",
       "options": [
         {
           "text": "Leaving the extracted column named `Year` instead of lowercase `year` breaks `[year]` formulas.",
