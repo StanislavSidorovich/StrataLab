@@ -60,6 +60,11 @@
 /* Business Intelligence (src/data/biShort/): the example under an idea, and a text diagram, which scrolls by itself on a phone */
 .th-text .bi-forms, .th-mixintro .bi-forms { color: var(--muted); font-size: 0.92em; }
 .bi-eg { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; }
+@media print { .th-print .bi-build { display: none; } }
+/* chapter 4, "SCD types": the last column holds whole rows of the table, so it gets the width */
+@media screen and (min-width: 641px) {
+  .th-text .th-scores td[data-h^='Resulting row'] { width: 52%; }
+}
 .th-text .bi-pre { overflow-x: auto; max-width: 100%; font-size: 12.5px; line-height: 1.35; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
 
 /* Data Governance (src/data/dgShort/): its figures use the classes above, plus the thick links of the DMM pentagon */

@@ -5,6 +5,7 @@
 import { shortFormsLine } from '../../core/biShortForms'
 import type { BiChapter, BiSprintFile } from '../../core/biTheoryImport'
 import { scoresTable } from '../../core/biTheoryImport'
+import { courseHash } from '../../core/courseLink'
 import type { ShortChapter } from '../../core/dmShort'
 import { pickOfTask, type PickTask } from '../../core/shortPick'
 import theory from './theory.json'
@@ -24,6 +25,11 @@ function taskOf(c: BiChapter, t: PickTask) {
   }
 }
 
+/** The chapters that teach the order of activities lead to the trainer (src/ui/BiPipeline.tsx). */
+const BUILD: Record<number, number> = { 5: 2, 6: 3 }
+const buildLine = (n: number) =>
+  BUILD[n] ? `<p class="bi-build">Try the order yourself: <a href="${courseHash({ course: 'bi', build: true, level: BUILD[n] })}">Build the pipeline</a>.</p>` : ''
+
 function chapterOf(c: BiChapter): ShortChapter {
   // every tab explains its own abbreviations (core/biShortForms.ts)
   const words = (html: string) => shortFormsLine(html) + html
@@ -40,7 +46,7 @@ function chapterOf(c: BiChapter): ShortChapter {
     minutes: c.minutes,
     ideasLabel: 'Main ideas',
     ideas: `${why}${shortFormsLine(`${c.why} ${c.ideas.join(' ')}`)}<ol class="ideas ideas-fig">${c.ideas.map((html, i) => `<li><div class="th-idea"><div>${html}</div><!--fig:ch${c.n}-idea${i + 1}--></div></li>`).join('')}</ol>`,
-    topics: [...c.tabs.map((t) => ({ ...t, html: words(t.html) })), { id: 'howto', label: 'How to', title: c.howto.title, html: words(c.howto.html) }],
+    topics: [...c.tabs.map((t) => ({ ...t, html: words(t.html) })), { id: 'howto', label: 'How to', title: c.howto.title, html: words(c.howto.html) + buildLine(c.n) }],
     mix: c.mix,
     mixIntro: `<p>Pairs that are easy to confuse, and what each one really is.</p>${shortFormsLine(mix)}`,
     question: first?.question ?? '',

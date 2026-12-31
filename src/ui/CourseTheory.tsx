@@ -1,7 +1,8 @@
 // "Theory in short" of the courses that have no study page yet: Business Process Management (`#course=bpm&theory=<chapter>&tab=<tab>`)
 // Data Governance (`#course=dg&…`) and Business Intelligence (`#course=bi&…`); `#course=<id>` = the start. One page for both, on the screen shared with the other
 // courses (TheoryShort.tsx). Texts and figures: src/data/bpmShort/, src/data/dgShort/, src/data/biShort/.
-// The same page holds the courses' short tests (CourseTest.tsx: `&tests=1`, `&test=<id>`, `&mistakes=1`).
+// The same page holds the courses' short tests (CourseTest.tsx: `&tests=1`, `&test=<id>`, `&mistakes=1`), and Business
+// Intelligence's "Build the pipeline" (BiPipeline.tsx: `&build=1`).
 // Quaera Flow links to the BPM one, so its address is a public interface.
 import { GraduationCap, ListChecks, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -18,6 +19,7 @@ import { CHAPTERS as DG_CHAPTERS } from '../data/dgShort/chapters'
 import type { CourseButtonsProps } from './CourseButtons'
 import { ChapterTestCard, TestList, TestRun, testHash } from './CourseTest'
 import { courseMarks, dropRun, readRun } from './courseTestStore'
+import BiPipeline from './BiPipeline'
 import { BiSprint } from './BiSprint'
 import { biFigures, bpmFigures, dgFigures } from './courseShortFigure'
 import { DgSprint } from './DgSprint'
@@ -89,6 +91,15 @@ function RailTests({ course, bank, route }: { course: TheoryCourse; bank: ExamBa
   )
 }
 
+/** Business Intelligence's trainer, under the tests in the list (it needs no questions, so it shows before they load). */
+const PipelineRow = ({ current }: { current: boolean }) => (
+  <li>
+    <a className="dc-rail-row th-rail-row" href={courseHash({ course: 'bi', build: true })} aria-current={current ? 'true' : undefined} data-testid="rail-pipeline">
+      <span className="dc-rail-t">Build the pipeline</span>
+    </a>
+  </li>
+)
+
 export default function CourseTheory({ route }: { route: CourseRoute }) {
   const id = route.course as TheoryCourse
   const c = COURSES[id]
@@ -96,6 +107,8 @@ export default function CourseTheory({ route }: { route: CourseRoute }) {
   const { bank, failed, retry } = useBank(id)
   const chapters = useMemo(() => (bank ? testChapters(id, c.chapters.filter((x) => !x.single), bank) : []), [id, c, bank])
   const testing = !!(route.tests || route.test || route.mistakes)
+  // the pages beside the theory: the tests, and the trainer
+  const beside = testing || !!route.build
   const book: TheoryBook = {
     chapters: c.chapters,
     // reading time: the "Exam sprint" page is not reading
@@ -124,7 +137,12 @@ export default function CourseTheory({ route }: { route: CourseRoute }) {
       const after = c.chapters[c.chapters.indexOf(page) + 1]
       return bank && chapter && partOfPage(id, after?.id ?? '') !== part ? <ChapterTestCard course={id} bank={bank} chapters={chapters} chapter={chapter} /> : null
     },
-    railExtra: bank ? <RailTests course={id} bank={bank} route={route} /> : null,
+    railExtra: (
+      <>
+        {bank ? <RailTests course={id} bank={bank} route={route} /> : id === 'bi' && <li className="th-rail-head">Tests</li>}
+        {id === 'bi' && <PipelineRow current={!!route.build} />}
+      </>
+    ),
     // "Exam sprint" (DG, BI): the cards, and under them the table they came after
     panel: (page) =>
       c.Sprint && page.id === 'sprint' ? (
@@ -136,6 +154,7 @@ export default function CourseTheory({ route }: { route: CourseRoute }) {
             <summary>If the question says …, think of …</summary>
             <div dangerouslySetInnerHTML={{ __html: page.ideas }} />
           </details>
+          {id === 'bi' && <p className="th-panel">The order of a night load is easier to remember once you have built it: <a href={courseHash({ course: 'bi', build: true })} data-testid="sprint-pipeline">Build the pipeline</a>.</p>}
           <div className="mk-row th-done" data-testid="theory-end">{book.end}</div>
         </>
       ) : null,
@@ -146,15 +165,22 @@ export default function CourseTheory({ route }: { route: CourseRoute }) {
     <div className="mk-root dc-root bpm-theory" data-testid={`${id}-theory`}>
       <header className="mk-top">
         <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); close() }}>Quaera Lab</a>
-        <span className="mk-muted">{c.short} · {testing ? 'Tests' : 'Theory in short'}</span>
-        {testing
+        <span className="mk-muted">{c.short} · {route.build ? 'Build the pipeline' : testing ? 'Tests' : 'Theory in short'}</span>
+        {beside
           ? <a className="mk-btn" href={courseHash({ course: id, theory: '1' })} data-testid="test-to-theory">Theory</a>
           : <a className="mk-btn" href={courseHash({ course: id, tests: true })} data-testid="theory-to-tests"><ListChecks size={14} aria-hidden="true" /> Tests</a>}
         <a className="mk-btn primary" href={mock} data-testid="theory-to-mock"><GraduationCap size={14} aria-hidden="true" /> Mock exam</a>
         <button type="button" className="mk-btn mk-close" onClick={close} aria-label="Close the theory" title="Back to the workbench"><X size={16} /></button>
       </header>
       <div className="dc-body">
-        {testing ? (
+        {route.build ? (
+          <>
+            <ShortRail book={book} current={null} onTheoryPage={false} />
+            <div className="dc-main">
+              <BiPipeline level={route.level} />
+            </div>
+          </>
+        ) : testing ? (
           <>
             <ShortRail book={book} current={null} onTheoryPage={false} />
             <div className="dc-main">
@@ -164,7 +190,10 @@ export default function CourseTheory({ route }: { route: CourseRoute }) {
                 ) : !bank ? (
                   <p data-testid="test-loading">Loading the questions…</p>
                 ) : route.tests ? (
-                  <TestList course={id} bank={bank} chapters={chapters} />
+                  <>
+                    <TestList course={id} bank={bank} chapters={chapters} />
+                    {id === 'bi' && <p>Also: <a href={courseHash({ course: 'bi', build: true })} data-testid="tests-pipeline">Build the pipeline</a>, a small trainer on the order of a night load.</p>}
+                  </>
                 ) : (
                   <TestRun key={`${id}:${route.mistakes ? 'mistakes' : route.test}`} course={id} bank={bank} chapters={chapters} route={route} />
                 )}

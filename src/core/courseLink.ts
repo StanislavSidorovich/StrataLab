@@ -2,6 +2,7 @@
 // The topic id is a bank topic id of that course (src/data/examBanks/<course>.bank.json). `dm` has the full study page;
 // `bpm`, `dg` and `bi` have "Theory in short" (`#course=bpm&theory=<chapter>&tab=<tab>`, `#course=bpm` = its start) and short tests:
 // the list (`&tests=1`), a chapter's or a topic's test (`&test=<chapter or topic id>`) and "My mistakes" (`&mistakes=1`).
+// `bi` also has "Build the pipeline" (`&build=1`, `&level=<n>`, src/core/biPipeline.ts).
 export interface CourseRoute {
   course: string
   /** null: the list of parts */
@@ -44,6 +45,9 @@ export interface CourseRoute {
   tab?: string
   /** the list of short tests of a theory course (`&tests=1`) */
   tests?: boolean
+  /** "Build the pipeline" of Business Intelligence (`&build=1`); `level` 1 to 3, else the page picks one */
+  build?: boolean
+  level?: number
 }
 
 export const COURSE_PAGES = ['dm']
@@ -70,6 +74,10 @@ export function courseFromHash(hash: string): CourseRoute | null {
     // `theory=` wins: an address of the theory stays one whatever else it carries
     if (theory === null) {
       const none = { course, topic: null, q: null, gen: null, seed: null }
+      if (course === 'bi' && p.get('build') === '1') {
+        const level = /^[1-3]$/.test(p.get('level') ?? '') ? { level: Number(p.get('level')) } : {}
+        return { ...none, build: true, ...level }
+      }
       if (p.get('mistakes') === '1') return { ...none, mistakes: true }
       const test = p.get('test') ?? ''
       if (/^[a-z0-9-]{1,40}$/.test(test)) return { ...none, test }
@@ -123,13 +131,18 @@ export function courseFromHash(hash: string): CourseRoute | null {
   return { course, topic: okTopic, q: okTopic ? q : null, gen: null, seed: null }
 }
 
-export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null; code?: string | null; t?: number | null; project?: string | null; projectHome?: boolean; from?: string | null; chapter?: string | null; sprint?: boolean; print?: number | null; theory?: string | null; tab?: string | null; tests?: boolean; mistakes?: boolean }): string {
+export function courseHash(r: { course: string; topic?: string | null; q?: number | null; gen?: string | null; seed?: number | null; test?: string | null; parts?: readonly string[] | null; n?: number | null; code?: string | null; t?: number | null; project?: string | null; projectHome?: boolean; from?: string | null; chapter?: string | null; sprint?: boolean; print?: number | null; theory?: string | null; tab?: string | null; tests?: boolean; mistakes?: boolean; build?: boolean; level?: number | null }): string {
   const p = new URLSearchParams()
   p.set('course', r.course)
   if (r.theory) {
     p.set('theory', r.theory)
     if (r.tab) p.set('tab', r.tab)
     if (r.print) p.set('print', String(r.print))
+    return '#' + p.toString()
+  }
+  if (r.build) {
+    p.set('build', '1')
+    if (r.level) p.set('level', String(r.level))
     return '#' + p.toString()
   }
   if (r.tests || r.mistakes) {
