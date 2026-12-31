@@ -1,6 +1,6 @@
 // The Business Intelligence theory import (`npm run bi:theory -- <file.md>`): one Markdown document becomes
 // src/data/biShort/{theory.json, titles.json, sprint.json}. Only the shape changes; wording is never edited. Source notes
-// (file and page), picture descriptions, "Read more" and every part but B and C stay out. Pure TypeScript; tests/bi.test.ts.
+// (file and page), picture descriptions and every part but B and C stay out; "Read more" becomes topic and page only. Pure TypeScript; tests/bi.test.ts.
 //
 // The document (scripts/bi-sample-theory.md is a filled example):
 //   ## Part B. Seven chapters
@@ -33,6 +33,8 @@ export interface BiChapter {
   /** `lead` is HTML here; question, options, answer and why are plain text */
   tasks: PickTask[]
   reminder: { term: string; is: string }[]
+  /** "Topic 2, p. 9-17; Lab 3, p. 11": no file names; empty when the chapter names none */
+  read: string
 }
 
 export interface BiSprintFile {
@@ -57,17 +59,13 @@ const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
 /** `code`, **bold** and *italic* of one line; `<br>` stays a line break. */
 export function inline(s: string): string {
-  return s
-    .split(/`([^`]*)`/)
-    .map((part, i) =>
-      i % 2
-        ? `<code>${escapeHtml(part)}</code>`
-        : escapeHtml(part)
-            .replace(/&lt;br\s*\/?&gt;/g, '<br>')
-            .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-            .replace(/(^|[^*\w])\*(?!\s)([^*]+?)\*(?![*\w])/g, '$1<i>$2</i>'),
-    )
-    .join('')
+  // code is set aside first, so that bold and italic may run across it
+  const code: string[] = []
+  return escapeHtml(s.replace(/`([^`]*)`/g, (_, c: string) => `\u0000${code.push(c) - 1}\u0000`))
+    .replace(/&lt;br\s*\/?&gt;/g, '<br>')
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[^*\w])\*(?!\s)([^*]+?)\*(?![*\w])/g, '$1<i>$2</i>')
+    .replace(/\u0000(\d+)\u0000/g, (_, i: string) => `<code>${escapeHtml(code[Number(i)]).replace(/(\d{4})-(\d\d)-(\d\d)/g, '$1\u2011$2\u2011$3')}</code>`)
 }
 const plain = (s: string) => s.replace(/\*\*|`/g, '').replace(/^\*(.*)\*$/, '$1').trim()
 
@@ -195,6 +193,40 @@ function taskOf(head: string, body: readonly string[], id: string, errors: strin
   return { id, title, lead, parts: parts.map((p) => ({ text: p.text, options: p.options, answer: p.right[0] ?? '', why: p.why })) }
 }
 
+/** The place a course file stands for, never its name. A script, the course introduction and unknown files are left out. */
+function placeOf(file: string): string {
+  const deck = /^t([1-4])-(slides|notes)/.exec(file)
+  if (deck) return `Topic ${deck[1]}${deck[2] === 'notes' ? ' notes' : ''}`
+  if (file.startsWith('fabric-guide')) return 'Lab guide'
+  if (file.startsWith('lab456')) return 'Labs 4 to 6'
+  const lab = /^lab(\d)/.exec(file)
+  return lab ? `Lab ${lab[1]}` : ''
+}
+
+/** "4-7", "9-27", "25" as the fewest ranges that cover them. */
+function ranges(pages: readonly string[]): string[] {
+  const out: [number, number][] = []
+  for (const [from, to] of pages.map((p) => p.split('-').map(Number)).map(([a, b]): [number, number] => [a, b ?? a]).sort((a, b) => a[0] - b[0])) {
+    const last = out[out.length - 1]
+    if (last && from <= last[1] + 1) last[1] = Math.max(last[1], to)
+    else out.push([from, to])
+  }
+  return out.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`))
+}
+
+/** "Read more" lines (`t1-slides.txt`, p.4-7; …) as "Topic 1, p. 4-7; …", each place once with its pages together. */
+export function whereToRead(lines: readonly string[]): string {
+  const places = new Map<string, { unit: string; pages: string[] }>()
+  for (const [, file, unit, numbers] of lines.join('\n').matchAll(/`([\w.-]+)\.txt`(?:,\s*(p\.|steps)\s*(\d+(?:-\d+)?(?:,\s*\d+(?:-\d+)?)*))?/g)) {
+    const place = placeOf(file)
+    if (!place) continue
+    const found = places.get(place) ?? { unit: unit === 'steps' ? 'steps' : 'p.', pages: [] }
+    found.pages.push(...(numbers?.split(/,\s*/) ?? []))
+    places.set(place, found)
+  }
+  return [...places].map(([place, { unit, pages }]) => (pages.length ? `${place}, ${unit} ${ranges(pages).join(', ')}` : place)).join('; ')
+}
+
 const chapterNumber = (s: string) => Number(/ch([1-7])/.exec(s)?.[1] ?? /^\D*([1-7])\D*$/.exec(s)?.[1] ?? 0)
 
 export function parseBiTheory(document: string, forbidden: readonly string[] = []): BiTheory {
@@ -235,7 +267,7 @@ export function parseBiTheory(document: string, forbidden: readonly string[] = [
       const [a, b] = t.head.replace(/^Tab\s*\d+\s*:\s*/i, '').split(' | ')
       const label = plain(a)
       const full = plain(b ?? a)
-      if (label.length > 30) warnings.push(`${where}, tab ${k + 1}: a long tab name; write "Tab ${k + 1}: Short label | Full title".`)
+      if (label.split(/\s+/).length > 3) warnings.push(`${where}, tab ${k + 1}: a long tab name; write "Tab ${k + 1}: Short label | Full title".`)
       return { id: `tab${k + 1}`, label, title: full, html: blocks(t.body.map(stripSources), `ch${n}-tab${k + 1}`) }
     })
     between(`${where}, extra tabs`, tabs.length, BI_SIZE.tabs)
@@ -264,7 +296,8 @@ export function parseBiTheory(document: string, forbidden: readonly string[] = [
       .filter((x) => !!x)
       .map((x) => ({ term: inline(x[1]), is: inline(x[2]) }))
     between(`${where}, reminder`, reminder.length, BI_SIZE.reminder)
-    chapters.push({ n, title, minutes, why, ideas, tabs, howto: { title: plain(how.head), html: blocks(howLines.map(stripSources)) }, mix, tasks, reminder })
+    const read = whereToRead(parts.find((p) => /^Read more/i.test(p.head))?.body ?? [])
+    chapters.push({ n, title, minutes, why, ideas, tabs, howto: { title: plain(how.head), html: blocks(howLines.map(stripSources)) }, mix, tasks, reminder, read })
   }
   chapters.sort((a, b) => a.n - b.n)
   for (let n = 1; n <= BI_CHAPTERS; n++) if (!chapters.some((c) => c.n === n)) errors.push(`chapter ${n}: missing.`)
@@ -293,7 +326,8 @@ export function parseBiTheory(document: string, forbidden: readonly string[] = [
   for (const tier of [1, 2, 3]) between(`sprint cards of priority ${tier}`, sprint.facts.filter((f) => f.tier === tier).length, [BI_SIZE.perTier, BI_SIZE.perTier])
   between('"If the question says" rows', sprint.signals.length, [BI_SIZE.signals, BI_SIZE.signals])
 
-  for (const ch of chapters) errors.push(...textProblems(`chapter ${ch.n}`, ch, forbidden))
+  // "Where to read" is built here and holds page numbers on purpose
+  for (const ch of chapters) errors.push(...textProblems(`chapter ${ch.n}`, { ...ch, read: '' }, forbidden))
   errors.push(...textProblems('sprint', sprint, forbidden))
   return { chapters, sprint, errors, counts, warnings }
 }

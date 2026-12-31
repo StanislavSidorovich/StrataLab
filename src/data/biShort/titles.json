@@ -1,9 +1,9 @@
 [
- "PLACEHOLDER chapter one",
- "PLACEHOLDER chapter two",
- "PLACEHOLDER chapter three",
- "PLACEHOLDER chapter four",
- "PLACEHOLDER chapter five",
- "PLACEHOLDER chapter six",
- "PLACEHOLDER chapter seven"
+ "From Data to Decisions",
+ "Data Warehousing Foundations",
+ "Dimensional Modelling Essentials",
+ "Design, History and Cleaning",
+ "Fabric Items and Staging ETL",
+ "Quality Checks and DW Loading",
+ "Full Versus Incremental Loading"
 ]

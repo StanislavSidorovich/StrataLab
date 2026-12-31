@@ -1,394 +1,1427 @@
 [
  {
   "n": 1,
-  "title": "PLACEHOLDER chapter one",
-  "minutes": 1,
-  "why": "PLACEHOLDER: a work situation in which this chapter helps.",
+  "title": "From Data to Decisions",
+  "minutes": 9,
+  "why": "You join a coastal <b>ferry company</b> whose ticket website, port kiosks, and vessel sensors produce thousands of records every day. Managers complain they have plenty of spreadsheets yet still run half-empty winter crossings while summer boats sell out. This chapter explains how an organisation turns raw data into decisions, and why a dashboard alone never fixes the problem.",
   "ideas": [
-   "<b>PLACEHOLDER first idea of chapter 1.</b> A short line that explains the first idea.<span class=\"bi-eg\">Example: A library counts its loans once a night.</span>",
-   "<b>PLACEHOLDER second idea of chapter 1.</b> A short line that explains the second idea.<span class=\"bi-eg\">Example: A gym counts its visits once a week.</span>"
+   "<b>Digital transformation changes the organisation, not just the software.</b> Digital transformation means redesigning how work runs to benefit from new possibilities, across three blocks: customer experience, operational processes, and business models. Installing a new booking app while keeping paper crew schedules changes very little.<span class=\"bi-eg\">Example: Our ferry company adds mobile boarding passes and also lets port staff reallocate deck lanes in real time from live arrival queues.</span>",
+   "<b>Raw data becomes information only when it answers a decision need.</b> An information system (IS) collects, processes, stores, and shares information to support decisions and control. Data are raw facts about events; information is organised facts useful to people. Context turns information into knowledge. When every department keeps its own application and its own copy of the product list, the copies disagree; an enterprise resource planning (ERP) system puts the departments on shared reference tables before the data reaches BI.<span class=\"bi-eg\">Example: \"Ticket #8841, Route A, 14 EUR, 08:15\" is data. \"Morning Route A runs at 96% capacity on Fridays\" is information. Knowing that a regatta starts on Friday turns it into knowledge.</span>",
+   "<b>Business intelligence (BI) evolved from specialist reports to everyone's daily tool.</b> BI combines software, data infrastructure, and organisational workflows to collect, store, and examine data so teams make stronger decisions. It moved through three waves: technical BI (IT to end user), self-service BI (analyst to end user), and end-user BI (everyone). Strategic BI looks months to years ahead, tactical BI looks days to months ahead, and operational BI works within the day.<span class=\"bi-eg\">Example: Our ferry CEO checks five-year fleet demand (strategic), a route manager adjusts next month's timetable (tactical), and the dock supervisor opens an extra ticket gate now (operational).</span>",
+   "<b>BI always balances three core tensions.</b> First, business value drops as delay (latency) grows: data latency, analysis latency, and decision latency shrink value before action happens. Second, tools for many users (alerts, dashboards) offer less interactivity than tools for few specialists (ad hoc analysis). Third, moving from access and reporting (standard reports, ad hoc reports, drill-down, alerts) to analytics (statistics, forecasting, predictive modelling, optimisation) raises competitive advantage. User tools follow three bands: monitoring, reporting, analysis.<span class=\"bi-eg\">Example: Hearing at 10:00 that the 09:30 ferry had a broken ramp gives less value than getting an alert at 08:45 before passengers queue.</span>",
+   "<b>Governance keeps a data lake from becoming a data swamp.</b> A data lake stores raw data in many formats; without data management and governance it turns into a messy, untrustworthy data swamp. Big Data has four Vs (volume, variety, velocity, value), and total data grows much faster than relevant data: that widening gap is information overload. Management tracks relevance, access, quantity, quality, and governance (security and privacy). Modern BI platforms split streaming data (fast, real-time path) from batch data (scheduled extract, transform, load, or ETL, into a data warehouse, or DW), run by engineers, scientists, and analysts.<span class=\"bi-eg\">Example: If ferry ports drop unlabeled CSV files with mixed time zones into one folder with no rules, nobody trusts the numbers or knows who is allowed to see passenger details.</span>",
+   "<b>Analytics rises from hindsight to foresight to action, and BI is the recipe, not the topping.</b> Descriptive analytics asks what happened (summaries, dashboards). Predictive analytics asks what will happen (statistics, machine learning). Prescriptive analytics asks what we should do (optimization, simulation). A good dashboard fits the needed information on one screen clearly and without distraction.<span class=\"bi-eg\">Example: Counting last month's delayed crossings is descriptive. Forecasting next week's storm cancellations is predictive. Choosing the crew schedule that cuts passenger wait time is prescriptive.</span>"
   ],
   "tabs": [
    {
     "id": "tab1",
-    "label": "A table",
-    "title": "PLACEHOLDER table of chapter 1",
-    "html": "<p>This table shows where a table will stand. Read one row as one thing.</p><table class=\"th-scores\"><thead><tr><th>Thing</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><th scope=\"row\"><b>First</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>fact_loan</code></td></tr><tr><th scope=\"row\"><b>Second</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>dim_book</code></td></tr></tbody></table><pre class=\"bi-pre\" data-fig=\"ch1-tab1\">first step  -&gt;  second step  -&gt;  third step</pre>"
+    "label": "BI levels",
+    "title": "Three levels of BI",
+    "html": "<p>This table answers which BI level matches a business decision and how fast its data must move. Read each row as one decision layer, moving from top leadership on the left columns to its data horizon on the right.</p><table class=\"th-scores\"><thead><tr><th>BI level</th><th>Business focus</th><th>Main users</th><th>Timeframe</th><th>Data used</th><th>Ferry company example</th></tr></thead><tbody><tr><th scope=\"row\"><b>Strategic</b></th><td data-h=\"Business focus\">Reach long-term goals</td><td data-h=\"Main users\">Executives, analysts</td><td data-h=\"Timeframe\">Months to years</td><td data-h=\"Data used\">Historical metrics</td><td data-h=\"Ferry company example\">Should we buy two electric ferries by 2030?</td></tr><tr><th scope=\"row\"><b>Tactical</b></th><td data-h=\"Business focus\">Short-term plans toward goals</td><td data-h=\"Main users\">Executives, analysts, line-of-business (LOB) managers</td><td data-h=\"Timeframe\">Days to weeks or months</td><td data-h=\"Data used\">Historical metrics</td><td data-h=\"Ferry company example\">How many weekend sailings do we schedule in July?</td></tr><tr><th scope=\"row\"><b>Operational</b></th><td data-h=\"Business focus\">Run everyday work</td><td data-h=\"Main users\">LOB managers, operational staff</td><td data-h=\"Timeframe\">Intra-day (same day)</td><td data-h=\"Data used\">Real-time metrics</td><td data-h=\"Ferry company example\">Which gate closes now because the fog delayed Boat 4?</td></tr></tbody></table>"
+   },
+   {
+    "id": "tab2",
+    "label": "Analytics and roles",
+    "title": "Analytics maturity and platform roles",
+    "html": "<p>This table answers which analytics approach fits a business question and which specialist role typically owns each part of a modern BI platform. Read each row independently: columns show the question type, core techniques, and value level, followed by platform ownership below.</p><table class=\"th-scores\"><thead><tr><th>Type of analytics</th><th>Core question</th><th>Typical techniques</th><th>Complexity &amp; impact</th><th>Ferry company example</th></tr></thead><tbody><tr><th scope=\"row\"><b>Descriptive</b></th><td data-h=\"Core question\">What happened?</td><td data-h=\"Typical techniques\">Data summary, data visualization, standard/ad hoc reports, drill-down</td><td data-h=\"Complexity &amp; impact\">Low</td><td data-h=\"Ferry company example\">How many passengers sailed each route last quarter?</td></tr><tr><th scope=\"row\"><b>Predictive</b></th><td data-h=\"Core question\">What is going to happen?</td><td data-h=\"Typical techniques\">Forecasting, statistical modelling, machine learning (ML)</td><td data-h=\"Complexity &amp; impact\">Medium</td><td data-h=\"Ferry company example\">How many passengers will book next Easter weekend?</td></tr><tr><th scope=\"row\"><b>Prescriptive</b></th><td data-h=\"Core question\">What should we do about it?</td><td data-h=\"Typical techniques\">Optimization, simulation</td><td data-h=\"Complexity &amp; impact\">High</td><td data-h=\"Ferry company example\">Which departure times maximize seats sold with two crews?</td></tr></tbody></table><p><b>Platform roles in a modern BI architecture</b>:</p><ul><li><b>Data engineer:</b> builds ingestion, storage, pipelines, and data preparation (streaming and batch ETL).</li><li><b>Data scientist:</b> builds statistical and ML models on engineered data.</li><li><b>Data analyst:</b> queries structured models, builds reports, dashboards, and alerts.</li><li><b>Data citizen (end user):</b> consumes dashboards and automated alerts in everyday work.</li><li><b>Data steward:</b> looks after the shared storage (OneLake, the single storage layer of Microsoft Fabric): quality, security and access.</li></ul>"
    }
   ],
   "howto": {
-   "title": "How to do the typical task",
-   "html": "<p>PLACEHOLDER: the technique in one sentence.</p><ol class=\"th-steps\"><li>First step.</li><li>Second step.</li></ol>"
+   "title": "How to classify a BI scenario",
+   "html": "<p>Identify the business question first, then match it to its decision level, analytics type, and latency need.</p><ol class=\"th-steps\"><li>Read the question and ask: is it about past results, future estimates, or choosing the best action?</li><li>Assign <b>descriptive</b> (past), <b>predictive</b> (future), or <b>prescriptive</b> (best action).</li><li>Check the decision horizon: months to years (<b>strategic</b>), days to months (<b>tactical</b>), or today (<b>operational</b>).</li><li>Check the data path: scheduled batches into a DW fit strategic and tactical questions; streaming events fit real-time operational alerts.</li><li>Check governance risks before collecting data: relevance, access, quantity, quality, security, and privacy.</li></ol>"
   },
   "mix": [
    {
-    "a": "This",
-    "b": "That",
-    "x": "This is the first of the pair.",
-    "y": "That is the second."
+    "a": "Data",
+    "b": "Information",
+    "x": "Data are raw event facts (one ticket row).",
+    "y": "Information is organised, meaningful facts used for decisions (route load factor)."
+   },
+   {
+    "a": "Data lake",
+    "b": "Data swamp",
+    "x": "A data lake is governed and usable.",
+    "y": "A data swamp is the same raw storage without quality, metadata, security, or access rules."
+   },
+   {
+    "a": "Predictive",
+    "b": "Prescriptive",
+    "x": "Predictive estimates what will happen (expected storm delay).",
+    "y": "Prescriptive recommends what to do (rebook onto the afternoon boat)."
+   },
+   {
+    "a": "Data latency",
+    "b": "Decision latency",
+    "x": "Data latency is the delay until data is ready.",
+    "y": "Decision latency is the delay between seeing information and taking action."
+   },
+   {
+    "a": "BI as a topping",
+    "b": "BI as the recipe",
+    "x": "A topping is a dashboard bolted onto unchanged work.",
+    "y": "The recipe weaves data, processes, governance, and people across the company."
+   },
+   {
+    "a": "Streaming path",
+    "b": "Batch path",
+    "x": "Streaming handles continuous real-time events (live vessel GPS).",
+    "y": "Batch handles periodic groups of records (nightly ETL into the DW)."
    }
   ],
   "tasks": [
    {
     "id": "bi-try-1-1",
-    "title": "PLACEHOLDER task",
-    "lead": "<p>A food bank writes down every box it hands out.</p>",
+    "title": "The ferry company's winter schedule",
+    "lead": "<p>A regional ferry company wants to reduce empty crossings while preventing passenger queues. Read four statements from its team:</p><ul><li>S1: \"Last January, Tuesday noon sailings carried 18% of capacity on average.\"</li><li>S2: \"Based on weather and school calendars, next Tuesday's noon sailing will carry 15 to 22%.\"</li><li>S3: \"Moving two midday crews to the 17:30 peak run cuts total wait time by 24%.\"</li><li>S4: \"Passenger phone numbers from our booking form are copied into a shared folder anyone can open.\"</li></ul>",
     "parts": [
      {
-      "text": "What is one row?",
+      "text": "How should statement S1 be classified?",
       "options": [
-       "One day",
-       "One box",
-       "One shelf",
-       "One year"
+       "Prescriptive analytics at the operational level",
+       "Predictive analytics at the strategic level",
+       "Descriptive analytics explaining past performance",
+       "Raw unorganised data with no business meaning"
       ],
-      "answer": "One box",
-      "why": "PLACEHOLDER reason."
+      "answer": "Descriptive analytics explaining past performance",
+      "why": "S1 summarizes what already happened using historical passenger percentages."
+     },
+     {
+      "text": "How should statement S3 be classified?",
+      "options": [
+       "Prescriptive analytics recommending an action",
+       "Descriptive analytics showing last year's crew costs",
+       "Predictive analytics forecasting weather cancellations",
+       "Operational data latency reducing business value"
+      ],
+      "answer": "Prescriptive analytics recommending an action",
+      "why": "S3 uses optimization logic to propose a concrete schedule change."
+     },
+     {
+      "text": "Which data governance issue is visible in statement S4?",
+      "options": [
+       "Data latency slowing down mobile check-in",
+       "Wrong choice between star and snowflake design",
+       "Weak access control, security, and privacy rules",
+       "Too little streaming volume for a lakehouse"
+      ],
+      "answer": "Weak access control, security, and privacy rules",
+      "why": "Personal passenger contacts sit unprotected in an open folder without access limits."
+     }
+    ]
+   },
+   {
+    "id": "bi-try-1-2",
+    "title": "Reducing delays at the terminal",
+    "lead": "<p>The ferry company installs sensors at the ramp. Today it takes 6 hours to copy logs, 3 hours for an analyst to summarize them, and 5 hours for managers to approve an extra boat.</p>",
+    "parts": [
+     {
+      "text": "What is the 6-hour delay before the log data is ready called?",
+      "options": [
+       "Analysis latency",
+       "Decision latency",
+       "Data latency",
+       "Batch competitive advantage"
+      ],
+      "answer": "Data latency",
+      "why": "Data latency is the time from a business event until the data is available."
+     },
+     {
+      "text": "If the company adds an instant alert screen used by all 200 dock workers, what happens according to the users-versus-interactivity tension?",
+      "options": [
+       "Both user count and ad hoc query power increase together",
+       "Many users are reached, with lower interactivity per user",
+       "Only data engineers can read automated alerts",
+       "Strategic value drops automatically to zero"
+      ],
+      "answer": "Many users are reached, with lower interactivity per user",
+      "why": "Broad monitoring tools serve wide audiences with simpler, fixed interactions."
+     },
+     {
+      "text": "Which statement matches the goal of dashboard design?",
+      "options": [
+       "Place every table from the database across five tabs",
+       "Hide key alerts inside raw downloadable CSV exports",
+       "Animate charts continuously to keep readers looking longer",
+       "Show needed facts on one screen clearly without clutter"
+      ],
+      "answer": "Show needed facts on one screen clearly without clutter",
+      "why": "A strong dashboard communicates key information quickly and without distraction."
      }
     ]
    }
   ],
   "reminder": [
    {
-    "term": "Grain",
-    "is": "PLACEHOLDER, what one row means."
+    "term": "Digital transformation",
+    "is": "changing the organisation across experience, processes, and business models."
+   },
+   {
+    "term": "Information system (IS)",
+    "is": "components that collect, process, store, and distribute information for decisions."
+   },
+   {
+    "term": "Data",
+    "is": "raw facts about events."
+   },
+   {
+    "term": "Information",
+    "is": "organised facts that are meaningful to decision makers."
+   },
+   {
+    "term": "Knowledge",
+    "is": "information combined with real-world context."
+   },
+   {
+    "term": "Online transaction processing (OLTP)",
+    "is": "runs routine ongoing business transactions."
+   },
+   {
+    "term": "Online analytical processing (OLAP)",
+    "is": "queries data quickly for analysis and decisions."
+   },
+   {
+    "term": "Data warehouse (DW)",
+    "is": "integrated, subject-oriented, time-variant, non-volatile store for decision support."
+   },
+   {
+    "term": "BI waves",
+    "is": "technical (IT), self-service (analyst), end-user (everyone)."
+   },
+   {
+    "term": "Three latencies",
+    "is": "data latency, analysis latency, decision latency."
+   },
+   {
+    "term": "Data swamp",
+    "is": "ungoverned raw storage that nobody can trust or find."
+   },
+   {
+    "term": "Three analytics types",
+    "is": "descriptive (past), predictive (future), prescriptive (action)."
    }
-  ]
+  ],
+  "read": "Topic 1, p. 4-7, 9-27, 32-39, 41-51; Topic 2, p. 28-30"
  },
  {
   "n": 2,
-  "title": "PLACEHOLDER chapter two",
-  "minutes": 1,
-  "why": "PLACEHOLDER: a work situation in which this chapter helps.",
+  "title": "Data Warehousing Foundations",
+  "minutes": 10,
+  "why": "You work for a city <b>library network</b> with twelve branches. Every branch runs a lending system that checks books out in milliseconds, plus a separate spreadsheet for study-room bookings and an old donor database. Directors want one trusted report of loans, overdue books, and branch demand without slowing down the checkout desk. This chapter explains how to frame questions, separate operational systems from analytical warehouses, and pick the right warehouse strategy.",
   "ideas": [
-   "<b>PLACEHOLDER first idea of chapter 2.</b> A short line that explains the first idea.<span class=\"bi-eg\">Example: A library counts its loans once a night.</span>",
-   "<b>PLACEHOLDER second idea of chapter 2.</b> A short line that explains the second idea.<span class=\"bi-eg\">Example: A gym counts its visits once a week.</span>"
+   "<b>Build BI as shared infrastructure, not isolated tools.</b> One analyst with a spreadsheet works like one rider on a bicycle: useful, but limited to that person. A shared platform with agreed definitions acts like an integrated transport network for the whole organisation. Success is measured by widespread use for better decisions, not by counting dashboards or data sources.<span class=\"bi-eg\">Example: Instead of three branches calculating \"active member\" differently in Excel, the library network defines it once so everyone shares the same metric.</span>",
+   "<b>Always start from the business problem, then narrow it to measurable questions.</b> Many data projects fail (a cited estimate puts failure at 85%, updated from 60%) because teams start from raw tables or dashboard sketches instead of agreed needs. Move in order: business problem, business needs (strategic, tactical, operational), then specific business questions (BQs) that data can actually measure. A decision then goes through four stages with loops back: intelligence (define the problem), design (build and check a model), choice (pick the best option) and implementation.<span class=\"bi-eg\">Example: \"Why do teens visit less?\" is a vague problem. \"How did monthly teen book loans change by branch over three years?\" is a measurable question.</span>",
+   "<b>OLTP runs the business; OLAP analyses the business.</b> Online transaction processing (OLTP) databases capture routine events fast, using many short insert, update, and delete commands on normalised tables. Online analytical processing (OLAP) systems store aggregated history for complex read-only select queries across denormalised tables. They solve opposite jobs and work together.<span class=\"bi-eg\">Example: Checking out a novel updates one row in the lending app in milliseconds (OLTP). Comparing ten years of winter borrowing across twelve branches runs on the analytical store (OLAP).</span>",
+   "<b>A data warehouse (DW) has four defining characteristics.</b> A DW is <b>subject-oriented</b> (organised around topics like loans or members, not apps), <b>integrated</b> (one consistent format, unit, and code across sources), <b>time-variant</b> (keeps years of history stamped with time), and <b>non-volatile</b> (loaded data stays put and is read, not overwritten row by row).<span class=\"bi-eg\">Example: Branch A records language as <code>EN/PT</code>, Branch B writes <code>English/Portuguese</code>, and Branch C uses <code>1/2</code>. Merging them into one standard code inside the DW shows integration.</span>",
+   "<b>An enterprise data warehouse (EDW) spans the whole organisation; a data mart (DM) focuses on one subject.</b> A dependent data mart is fed from a central DW, so all departments share one version of the truth. Around the warehouse sit a metadata store (definitions, origin and structure of the data) and three processes that never stop: metadata, data quality and governance. An operational data store (ODS), often used as staging, a data lake and a lakehouse are other analytical stores. An independent data mart is built directly from operational systems for one team. Independent marts are fast to build but often disagree on basic totals because each applies its own rules.<span class=\"bi-eg\">Example: Finance says annual library fee income was 90,000 EUR, Branches say 105,000 EUR, and Marketing says 82,000 EUR because each built an independent spreadsheet mart with different filters.</span>",
+   "<b>Choose top-down (enterprise first) or bottom-up (data mart first) based on scope, time, and risk.</b> The <b>top-down</b> (enterprise-wide) strategy, linked with the author Inmon, builds a full enterprise data warehouse (EDW) first and creates dependent data marts from parts of it: integrated and scalable, but costly, slow and more likely to fail. The <b>bottom-up</b> (data mart) strategy, linked with the author Kimball, is the most common one: it starts with one data mart and adds more over time. It is faster and cheaper, but it can postpone hard decisions and needs an overall integration plan with <b>conformed dimensions</b> (shared, agreed definitions) to avoid silos. Done properly, both end in an enterprise-wide warehouse.<span class=\"bi-eg\">Example: With one small data team and a six-week deadline to analyse overdue books, our library network builds one bottom-up loans mart first, using a shared Branch and Date definition future marts will reuse.</span>"
   ],
   "tabs": [
    {
     "id": "tab1",
-    "label": "A table",
-    "title": "PLACEHOLDER table of chapter 2",
-    "html": "<p>This table shows where a table will stand. Read one row as one thing.</p><table class=\"th-scores\"><thead><tr><th>Thing</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><th scope=\"row\"><b>First</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>fact_loan</code></td></tr><tr><th scope=\"row\"><b>Second</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>dim_book</code></td></tr></tbody></table><pre class=\"bi-pre\" data-fig=\"ch2-tab1\">first step  -&gt;  second step  -&gt;  third step</pre>"
+    "label": "OLTP vs OLAP",
+    "title": "Operational system (OLTP) against Data Warehouse (OLAP)",
+    "html": "<p>This table answers why companies do not run heavy analytical reporting directly on their live operational database. Read each row as one design trait, comparing the operational checkout system against the analytical warehouse.</p><table class=\"th-scores\"><thead><tr><th>Feature</th><th>Operational system (OLTP)</th><th>Data warehouse / analytical (OLAP)</th></tr></thead><tbody><tr><th scope=\"row\"><b>Purpose</b></th><td data-h=\"Operational system (OLTP)\">Run live daily operations</td><td data-h=\"Data warehouse / analytical (OLAP)\">Support planning, problem solving, decisions and discovery</td></tr><tr><th scope=\"row\"><b>Characteristics</b></th><td data-h=\"Operational system (OLTP)\">Many small, routine transactions</td><td data-h=\"Data warehouse / analytical (OLAP)\">Large data volumes, complex queries</td></tr><tr><th scope=\"row\"><b>Query types</b></th><td data-h=\"Operational system (OLTP)\">Simple, standardised queries</td><td data-h=\"Data warehouse / analytical (OLAP)\">Complex, ad hoc and aggregated queries</td></tr><tr><th scope=\"row\"><b>SQL operations</b></th><td data-h=\"Operational system (OLTP)\"><code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code></td><td data-h=\"Data warehouse / analytical (OLAP)\">Mainly <code>SELECT</code> (aggregations for reporting)</td></tr><tr><th scope=\"row\"><b>Response time</b></th><td data-h=\"Operational system (OLTP)\">Milliseconds</td><td data-h=\"Data warehouse / analytical (OLAP)\">Seconds, minutes, or hours (depends on volume)</td></tr><tr><th scope=\"row\"><b>Data updates</b></th><td data-h=\"Operational system (OLTP)\">Short, fast updates triggered by users</td><td data-h=\"Data warehouse / analytical (OLAP)\">Scheduled, long-running batch refreshes</td></tr><tr><th scope=\"row\"><b>Time horizon</b></th><td data-h=\"Operational system (OLTP)\">Current data (often 60 to 90 days; older archived)</td><td data-h=\"Data warehouse / analytical (OLAP)\">Long history (typically 5 to 10 years, time-stamped)</td></tr><tr><th scope=\"row\"><b>Data view</b></th><td data-h=\"Operational system (OLTP)\">Lists individual day-to-day transactions</td><td data-h=\"Data warehouse / analytical (OLAP)\">Multi-dimensional view of business subjects</td></tr><tr><th scope=\"row\"><b>Application design</b></th><td data-h=\"Operational system (OLTP)\">Industry-specific (retail, manufacturing, banking)</td><td data-h=\"Data warehouse / analytical (OLAP)\">Subject-specific (sales, inventory, marketing)</td></tr><tr><th scope=\"row\"><b>Source</b></th><td data-h=\"Operational system (OLTP)\">Individual operational transactions</td><td data-h=\"Data warehouse / analytical (OLAP)\">Aggregated data drawn from transactions</td></tr><tr><th scope=\"row\"><b>Database design</b></th><td data-h=\"Operational system (OLTP)\">Normalised (reduces redundancy, fast writes)</td><td data-h=\"Data warehouse / analytical (OLAP)\">Denormalised (fewer joins, fast reads)</td></tr><tr><th scope=\"row\"><b>Space needed</b></th><td data-h=\"Operational system (OLTP)\">Smaller when history is archived</td><td data-h=\"Data warehouse / analytical (OLAP)\">Larger because history and summaries accumulate</td></tr><tr><th scope=\"row\"><b>Backup and recovery</b></th><td data-h=\"Operational system (OLTP)\">Regular backups essential for operations and law</td><td data-h=\"Data warehouse / analytical (OLAP)\">Reloading from OLTP is possible if history remains available</td></tr><tr><th scope=\"row\"><b>Main users</b></th><td data-h=\"Operational system (OLTP)\">Clerks, front-desk staff, online customers</td><td data-h=\"Data warehouse / analytical (OLAP)\">Analysts, managers, executives</td></tr></tbody></table>"
+   },
+   {
+    "id": "tab2",
+    "label": "DW strategies",
+    "title": "DW strategies side by side",
+    "html": "<p>This table answers which building strategy fits a project's budget, schedule, and team size. Read one row per decision criterion to compare the two approaches fairly.</p><table class=\"th-scores\"><thead><tr><th>Criterion</th><th>Top-down (Enterprise-wide first)</th><th>Bottom-up (Data mart first)</th></tr></thead><tbody><tr><th scope=\"row\"><b>Starting point</b></th><td data-h=\"Top-down (Enterprise-wide first)\">Build the full enterprise warehouse first, then dependent marts</td><td data-h=\"Bottom-up (Data mart first)\">Build one subject data mart first, then add more marts over time</td></tr><tr><th scope=\"row\"><b>Cost and speed</b></th><td data-h=\"Top-down (Enterprise-wide first)\">High cost, slow delivery</td><td data-h=\"Bottom-up (Data mart first)\">Lower cost, quicker first proof of concept</td></tr><tr><th scope=\"row\"><b>Failure risk</b></th><td data-h=\"Top-down (Enterprise-wide first)\">Higher (long, complex upfront project)</td><td data-h=\"Bottom-up (Data mart first)\">Lower initially, if kept focused</td></tr><tr><th scope=\"row\"><b>Main advantage</b></th><td data-h=\"Top-down (Enterprise-wide first)\">Strongly integrated, scalable from day one</td><td data-h=\"Bottom-up (Data mart first)\">Fast business value in weeks, easier to adopt</td></tr><tr><th scope=\"row\"><b>Main trap</b></th><td data-h=\"Top-down (Enterprise-wide first)\">Delaying value for years while building everything</td><td data-h=\"Bottom-up (Data mart first)\">Creating isolated silos if dimensions are not conformed</td></tr><tr><th scope=\"row\"><b>When it fits</b></th><td data-h=\"Top-down (Enterprise-wide first)\">Large budget, many sources, long horizon, central IT</td><td data-h=\"Bottom-up (Data mart first)\">Focused subject, small team, fast deadline, overall plan in place</td></tr></tbody></table>"
    }
   ],
   "howto": {
-   "title": "How to do the typical task",
-   "html": "<p>PLACEHOLDER: the technique in one sentence.</p><ol class=\"th-steps\"><li>First step.</li><li>Second step.</li></ol>"
+   "title": "How to kick off a BI / DW project",
+   "html": "<p>Start with the decision problem, separate analytical design from operational apps, and pick the smallest strategy that stays integrated.</p><ol class=\"th-steps\"><li>Interview stakeholders to write down the <b>business problem</b> in plain words.</li><li>Sort <b>business needs</b> into strategic, tactical, or operational layers.</li><li>Convert each need into specific, measurable <b>business questions</b> (metrics, groups, time periods).</li><li>Map which <b>OLTP</b> systems capture the needed events and note inconsistencies across sources (codes, units, keys).</li><li>Verify the four <b>DW characteristics</b> needed: subject-oriented, integrated, time-variant, non-volatile.</li><li>Choose <b>bottom-up data mart</b> or <b>top-down enterprise warehouse</b> based on scope, team, and deadline. If bottom-up, lock down shared conformed definitions before building a second mart.</li></ol>"
   },
   "mix": [
    {
-    "a": "This",
-    "b": "That",
-    "x": "This is the first of the pair.",
-    "y": "That is the second."
+    "a": "OLTP",
+    "b": "OLAP",
+    "x": "OLTP supports live operations with fast writes.",
+    "y": "OLAP supports historical analysis and decisions with complex reads."
+   },
+   {
+    "a": "Data warehouse",
+    "b": "Data warehousing",
+    "x": "A data warehouse is the physical repository of data.",
+    "y": "Data warehousing is the entire end-to-end process."
+   },
+   {
+    "a": "Time-variant",
+    "b": "Non-volatile",
+    "x": "Time-variant means data records change over time with timestamps.",
+    "y": "Non-volatile means stored DW rows are not overwritten or deleted routinely."
+   },
+   {
+    "a": "Dependent mart",
+    "b": "Independent mart",
+    "x": "A dependent mart reads from a central EDW (consistent).",
+    "y": "An independent mart reads straight from operational systems (silo risk)."
+   },
+   {
+    "a": "A business problem",
+    "b": "A business question",
+    "x": "\"Member renewals are dropping\" is a problem.",
+    "y": "\"What is the renewal rate by branch and age group each quarter?\" is a measurable question."
+   },
+   {
+    "a": "Many dashboards",
+    "b": "BI success",
+    "x": "Dashboard count measures output.",
+    "y": "BI succeeds when managers routinely change decisions using its insights."
    }
   ],
   "tasks": [
    {
     "id": "bi-try-2-1",
-    "title": "PLACEHOLDER task",
-    "lead": "<p>A food bank writes down every box it hands out.</p>",
+    "title": "The library network's reading trend project",
+    "lead": "<p>The library network says: \"We do not understand why evening study-room bookings dropped.\" One team member wants to export every raw table immediately.</p>",
     "parts": [
      {
-      "text": "What is one row?",
+      "text": "What should the team do first?",
       "options": [
-       "One day",
-       "One box",
-       "One shelf",
-       "One year"
+       "Build a dashboard mockup to impress the board",
+       "Copy the entire lending database onto a shared drive",
+       "Agree on concrete measurable questions with stakeholders",
+       "Add two independent spreadsheets for the biggest branches"
       ],
-      "answer": "One box",
-      "why": "PLACEHOLDER reason."
+      "answer": "Agree on concrete measurable questions with stakeholders",
+      "why": "Clear business questions define what data and model the project actually needs."
+     },
+     {
+      "text": "The reservation app marks room status as Booked/Free in Branch A, 1/0 in Branch B, and Y/N in Branch C. In the DW, every branch uses Booked/Not Booked. Which DW characteristic is that?",
+      "options": [
+       "Subject-oriented",
+       "Integrated",
+       "Time-variant",
+       "Non-volatile"
+      ],
+      "answer": "Integrated",
+      "why": "Integration merges conflicting source encodings into one consistent format."
+     },
+     {
+      "text": "The network keeps eight years of daily study-room records without overwriting past bookings. Which pair of characteristics fits best?",
+      "options": [
+       "Subject-oriented and independent",
+       "Operational and normalised",
+       "Integrated and short-term",
+       "Time-variant and non-volatile"
+      ],
+      "answer": "Time-variant and non-volatile",
+      "why": "Long history tracks change over time, and unchanging past rows make the store non-volatile."
+     }
+    ]
+   },
+   {
+    "id": "bi-try-2-2",
+    "title": "Picking a warehouse strategy",
+    "lead": "<p>The library has one small analytics team, one clean source of loan transactions, a 5-week deadline from city council, and plans to analyse study rooms later next year.</p>",
+    "parts": [
+     {
+      "text": "Which strategy fits best right now?",
+      "options": [
+       "Full top-down enterprise warehouse before showing any report",
+       "Bottom-up data mart for loans, using shared definitions",
+       "Direct heavy SQL queries on the live checkout database",
+       "Monthly emailed CSV files edited separately by each branch"
+      ],
+      "answer": "Bottom-up data mart for loans, using shared definitions",
+      "why": "Focused scope, tight deadline, and a small team favor an architected bottom-up mart."
+     },
+     {
+      "text": "Six months later, a second team builds a study-room mart using its own private definition of \"branch zone.\" What risk did they trigger?",
+      "options": [
+       "Query speed drops below OLTP millisecond targets",
+       "Historical loans become overwritten automatically",
+       "Conflicting totals across reports and no single truth",
+       "The warehouse can no longer hold text attributes"
+      ],
+      "answer": "Conflicting totals across reports and no single truth",
+      "why": "Without conformed dimensions, bottom-up marts behave like independent silos."
+     },
+     {
+      "text": "Why does the library still keep OLTP running separately from OLAP?",
+      "options": [
+       "Live checkouts need millisecond updates without analytical slowdown",
+       "OLAP cannot answer questions across multiple years",
+       "Normalised tables cannot store foreign keys or dates",
+       "Clerks need complex ten-year trend scans at the counter"
+      ],
+      "answer": "Live checkouts need millisecond updates without analytical slowdown",
+      "why": "Operational writes and heavy analytical reads have opposite performance requirements."
      }
     ]
    }
   ],
   "reminder": [
    {
-    "term": "Grain",
-    "is": "PLACEHOLDER, what one row means."
+    "term": "Shared BI platform",
+    "is": "shared data, definitions, and governance used across the organisation."
+   },
+   {
+    "term": "BI success",
+    "is": "better decisions actually made from the information."
+   },
+   {
+    "term": "Business problem",
+    "is": "broad pain point that data alone cannot directly query."
+   },
+   {
+    "term": "Business question (BQ)",
+    "is": "specific, measurable question derived from a business need."
+   },
+   {
+    "term": "OLTP",
+    "is": "operational, current-valued, normalised, fast <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code>."
+   },
+   {
+    "term": "OLAP",
+    "is": "analytical, historical, denormalised, complex <code>SELECT</code> queries."
+   },
+   {
+    "term": "Subject-oriented",
+    "is": "organised around business topics, not operational apps."
+   },
+   {
+    "term": "Integrated",
+    "is": "consistent formats, names, units, and keys across sources."
+   },
+   {
+    "term": "Time-variant",
+    "is": "stores historical snapshots tied to time periods."
+   },
+   {
+    "term": "Non-volatile",
+    "is": "loaded historical data is kept stable, not rewritten constantly."
+   },
+   {
+    "term": "Dependent data mart",
+    "is": "built from a central DW, sharing one truth."
+   },
+   {
+    "term": "Independent data mart",
+    "is": "built straight from sources, risking conflicting silos."
+   },
+   {
+    "term": "Conformed dimension",
+    "is": "shared dimension used identically across multiple fact tables."
    }
-  ]
+  ],
+  "read": "Topic 2, p. 9-30, 32-39, 45-65; Topic 2 notes, p. 3-7, 9-10, 15-19"
  },
  {
   "n": 3,
-  "title": "PLACEHOLDER chapter three",
-  "minutes": 1,
-  "why": "PLACEHOLDER: a work situation in which this chapter helps.",
+  "title": "Dimensional Modelling Essentials",
+  "minutes": 10,
+  "why": "You design the analytics model for a city <b>bike rental</b> service. Users want to count rides, see how many bikes sit idle at stations each midnight, and compare average ride fees between electric and standard bikes. If you put the wrong number in the wrong table, or average averages together, every report lies. This chapter teaches facts, measures, grain, dimensions, and hierarchies.",
   "ideas": [
-   "<b>PLACEHOLDER first idea of chapter 3.</b> A short line that explains the first idea.<span class=\"bi-eg\">Example: A library counts its loans once a night.</span>",
-   "<b>PLACEHOLDER second idea of chapter 3.</b> A short line that explains the second idea.<span class=\"bi-eg\">Example: A gym counts its visits once a week.</span>"
+   "<b>Dimensional modelling splits data into facts (numbers) and dimensions (context).</b> Analytical databases serve users who need direct, readable access and read-heavy queries. The <b>fact table</b> sits at the centre with numeric measures and keys; <b>dimension tables</b> surround it with descriptive attributes. One dimension row links to many fact rows (one-to-many). Facts usually take 85 to 90% of storage; dimensions take only 10 to 15%.<span class=\"bi-eg\">Example: One bike trip belongs in the fact table (duration, fee). The station name, district, and bike type live in dimension tables describing that trip.</span>",
+   "<b>Four types of facts cover every business rhythm.</b> An <b>event (transaction) fact</b> logs one row when an event happens (sparse: no event, no row). A <b>factless fact</b> records that an event happened with no numeric measure (you count rows). A <b>snapshot fact</b> logs status at fixed intervals for every combination (dense: even zeros appear). A <b>cumulative snapshot fact</b> tracks running totals up to now, such as year to date.<span class=\"bi-eg\">Example: Each bike ride is an event fact. Checking a rider pass at a dock with no charge is a factless event fact. Counting docked bikes per station at midnight is a snapshot fact.</span>",
+   "<b>Store native measures, and check whether each is additive, semi-additive, or non-additive.</b> A measure has a numeric value and a valid aggregation rule. <b>Additive</b> measures sum across every dimension (ride revenue, minutes ridden). <b>Semi-additive</b> measures sum across some dimensions, usually not time (available bikes at a station). <b>Non-additive</b> measures cannot be summed over any dimension (unit price, discount percentage, ratios). Keep the raw measures from the source (such as unit price and quantity) instead of ready-made totals (gross or total sales) or ratios; compute totals and weighted averages when you query.<span class=\"bi-eg\">Example: If Station A has 12 bikes on Monday and 12 on Tuesday, you do <b>not</b> have 24 bikes. And if 1 e-bike costs 4 EUR/h and 9 city bikes cost 1 EUR/h, the average rate is (4 + 9) / 10 = <b>1.30 EUR/h</b>, not (4 + 1) / 2 = 2.50 EUR/h.</span>",
+   "<b>The grain defines what one single fact row means.</b> The grain is set by the combination of the fact table's foreign keys, each pointing to the bottom (most detailed) level of its dimension. Always declare the grain from your business questions and legal/source limits. You can always aggregate upward from fine detail to totals, but you cannot split rows finer than the stored grain.<span class=\"bi-eg\">Example: Storing one row per <b>station per month</b> loses weekend patterns forever. Storing one row per <b>individual ride</b> lets you roll up to hour, day, weekend, station, or year.</span>",
+   "<b>Dimensions slice, group, and carry hierarchies.</b> Users filter and aggregate facts using dimension attributes. Attributes often form <b>hierarchies</b> of 3 to 5 levels (Day -&gt; Month -&gt; Quarter -&gt; Year). One dimension can hold <b>multiple hierarchies</b> that share a bottom level (for example, neighbourhood -&gt; district and maintenance zone -&gt; city area). Levels also hold non-hierarchical attributes like <code>is_weekend</code>. Never include the surrogate key (SK) inside the user-facing hierarchy.<span class=\"bi-eg\">Example: On a bike dashboard, <code>Dim_Date</code> lets analysts compare summer vs winter, drill from Year to Month to Day, and filter only <code>is_holiday = Yes</code>.</span>",
+   "<b>Conformed dimensions link two fact tables; outriggers solve mixed grains.</b> One business process gets one fact table (do not mix per-ride events and midnight bike counts in one table). A model where several fact tables share conformed dimensions is called a multi-fact star schema, a galaxy or a fact constellation. Two fact tables can share the same <b>conformed dimensions</b> (like <code>Dim_Date</code>) so you can compare them side by side (<b>drill-across</b>). When a second fact arrives at a coarser level (for example, zone instead of station), you can split out a shared <b>outrigger</b> dimension (<code>Dim_Zone</code>) that both the coarser fact and <code>Dim_Station</code> point to.<span class=\"bi-eg\">Example: <code>Fact_Rental</code> (per ride) and <code>Fact_Station_Snapshot</code> (per station per midnight) share <code>Dim_Date</code> and <code>Dim_Station</code>. If privacy rules later aggregate counts to district level, <code>Dim_District</code> becomes an outrigger shared by both.</span>"
   ],
   "tabs": [
    {
     "id": "tab1",
-    "label": "A table",
-    "title": "PLACEHOLDER table of chapter 3",
-    "html": "<p>This table shows where a table will stand. Read one row as one thing.</p><table class=\"th-scores\"><thead><tr><th>Thing</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><th scope=\"row\"><b>First</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>fact_loan</code></td></tr><tr><th scope=\"row\"><b>Second</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>dim_book</code></td></tr></tbody></table><pre class=\"bi-pre\" data-fig=\"ch3-tab1\">first step  -&gt;  second step  -&gt;  third step</pre>"
+    "label": "Bike star schema",
+    "title": "Our bike rental star schema",
+    "html": "<p>This diagram and table answer how a fact table and its surrounding dimensions store keys and attributes without mixing grains. Read one row of <code>fact_rental</code> as <b>one completed bike trip</b> (one event fact); every foreign key (FK) matches a single surrogate key (SK) in its dimension.</p><pre class=\"bi-pre\" data-fig=\"ch3-tab1\">dim_date                      dim_bike\n  sk_date (PK, YYYYMMDD)        sk_bike (PK)\n  proper_date                   bk_bike\n  weekday_name                  bike_type (city / e-bike)\n  is_weekend                    frame_size\n  month_name, quarter, year     purchase_year\n            \\                   /\n             \\  1:N       1:N  /\n              v               v\n                fact_rental\n                grain: one completed ride\n                  fk_date       (FK -&gt; dim_date)\n                  fk_bike       (FK -&gt; dim_bike)\n                  fk_station    (FK -&gt; dim_station)\n                  fk_rider      (FK -&gt; dim_rider)\n                  ride_minutes  (additive)\n                  ride_fee_eur  (additive)\n              ^               ^\n             /  1:N       1:N  \\\n            /                   \\\ndim_station                   dim_rider\n  sk_station (PK)               sk_rider (PK)\n  bk_station                    bk_rider\n  station_name                  pass_type (single / monthly)\n  district -&gt; city              age_band\n  is_near_metro                 signup_year</pre><p><b>Sample rows of <code>fact_rental</code> (illustrative):</b></p><table class=\"th-scores\"><thead><tr><th><code>fk_date</code></th><th><code>fk_bike</code></th><th><code>fk_station</code></th><th><code>fk_rider</code></th><th><code>ride_minutes</code></th><th><code>ride_fee_eur</code></th></tr></thead><tbody><tr><th scope=\"row\">20260714</th><td data-h=\"fk_bike\">104</td><td data-h=\"fk_station\">12</td><td data-h=\"fk_rider\">501</td><td data-h=\"ride_minutes\">18</td><td data-h=\"ride_fee_eur\">2.40</td></tr><tr><th scope=\"row\">20260714</th><td data-h=\"fk_bike\">209</td><td data-h=\"fk_station\">12</td><td data-h=\"fk_rider\">502</td><td data-h=\"ride_minutes\">35</td><td data-h=\"ride_fee_eur\">5.20</td></tr><tr><th scope=\"row\">20260715</th><td data-h=\"fk_bike\">104</td><td data-h=\"fk_station\">7</td><td data-h=\"fk_rider\">501</td><td data-h=\"ride_minutes\">12</td><td data-h=\"ride_fee_eur\">1.60</td></tr></tbody></table><p><i>Note:</i> Calculated ratios like <code>eur_per_minute</code> (<code>SUM(ride_fee_eur) / SUM(ride_minutes)</code>) are computed when querying, <b>not</b> stored as a column in <code>fact_rental</code>.</p>"
+   },
+   {
+    "id": "tab2",
+    "label": "Facts and measures",
+    "title": "Facts and measures reference",
+    "html": "<p>This table answers how to tell the four fact types apart and how each measure behaves when you aggregate across rows. Read each row as one category, checking the aggregation rule and example.</p><table class=\"th-scores\"><thead><tr><th>Concept</th><th>Type</th><th>Behaviour</th><th>Bike rental example</th></tr></thead><tbody><tr><th scope=\"row\"><b>Fact</b></th><td data-h=\"Type\">Event (transaction)</td><td data-h=\"Behaviour\">One row per event; sparse (no event, no row)</td><td data-h=\"Bike rental example\">One completed bike ride</td></tr><tr><th scope=\"row\"><b>Fact</b></th><td data-h=\"Type\">Factless</td><td data-h=\"Behaviour\">One row per event; no numeric measure (<code>COUNT</code> rows)</td><td data-h=\"Bike rental example\">Rider tapped pass to inspect an empty dock</td></tr><tr><th scope=\"row\"><b>Fact</b></th><td data-h=\"Type\">Snapshot</td><td data-h=\"Behaviour\">One row per combination at fixed intervals; dense (keeps 0s)</td><td data-h=\"Bike rental example\">Bikes parked per station every midnight</td></tr><tr><th scope=\"row\"><b>Fact</b></th><td data-h=\"Type\">Cumulative snapshot</td><td data-h=\"Behaviour\">Running status up to now</td><td data-h=\"Bike rental example\">Total rides per station year-to-date</td></tr><tr><th scope=\"row\"><b>Measure</b></th><td data-h=\"Type\">Additive</td><td data-h=\"Behaviour\">Sums safely across every dimension</td><td data-h=\"Bike rental example\"><code>ride_minutes</code>, <code>ride_fee_eur</code></td></tr><tr><th scope=\"row\"><b>Measure</b></th><td data-h=\"Type\">Semi-additive</td><td data-h=\"Behaviour\">Sums across other dimensions, typically <b>not</b> time</td><td data-h=\"Bike rental example\"><code>bikes_available</code> at midnight (use last or average across days)</td></tr><tr><th scope=\"row\"><b>Measure</b></th><td data-h=\"Type\">Non-additive</td><td data-h=\"Behaviour\">Never sum; store parts and compute weighted ratio</td><td data-h=\"Bike rental example\"><code>hourly_rate_eur = SUM(revenue) / SUM(hours)</code></td></tr></tbody></table><p><b>Weighted average formula:</b></p><pre class=\"bi-pre\" data-fig=\"ch3-tab2\">Weighted average rate = SUM(rate_i * units_i) / SUM(units_i)</pre><p>Never take the simple average of per-row rates when row volumes differ.</p>"
    }
   ],
   "howto": {
-   "title": "How to do the typical task",
-   "html": "<p>PLACEHOLDER: the technique in one sentence.</p><ol class=\"th-steps\"><li>First step.</li><li>Second step.</li></ol>"
+   "title": "How to model a business process",
+   "html": "<p>Design facts and dimensions strictly from the grain so every measure adds up honestly.</p><ol class=\"th-steps\"><li>Check that the source fits a warehouse: it records events with a date and time, has enough rows, and links to several rich dimensions (a list of customers or one price series is not enough).</li><li>Separate distinct processes: if two datasets happen on different rhythms (rides vs midnight stock checks), create <b>two fact tables</b>.</li><li>State the <b>grain</b> in one plain sentence (\"One row = one ... per ...\"). Check it answers every required business question and follows privacy/legal limits.</li><li>Place descriptive attributes (type, district, holiday flag) inside the <b>dimension</b> they belong to, never as text in the fact table.</li><li>Build natural <b>hierarchies</b> (3 to 5 levels) inside each dimension, keeping surrogate keys out of the hierarchy.</li><li>Classify every candidate <b>measure</b> as additive, semi-additive, or non-additive. Keep native source numbers and calculate ratios at query time.</li><li>Verify that shared dimensions are <b>conformed</b> so multiple fact tables can be analysed together.</li></ol>"
   },
   "mix": [
    {
-    "a": "This",
-    "b": "That",
-    "x": "This is the first of the pair.",
-    "y": "That is the second."
+    "a": "Event fact",
+    "b": "Snapshot fact",
+    "x": "Event facts add rows only when something happens (sparse).",
+    "y": "Snapshot facts add rows every period even for zeros (dense)."
+   },
+   {
+    "a": "Factless fact",
+    "b": "Not a fact",
+    "x": "A factless fact is a real fact table with no numeric columns.",
+    "y": "You count its rows to measure events."
+   },
+   {
+    "a": "Semi-additive",
+    "b": "Non-additive",
+    "x": "Semi-additive sums across some dimensions like location, not time (bike stock).",
+    "y": "Non-additive sums across none (unit rate, %)."
+   },
+   {
+    "a": "Simple average",
+    "b": "Weighted average",
+    "x": "Simple average ignores volume per row.",
+    "y": "Weighted average divides total numerator (<code>SUM(rev)</code>) by total units (<code>SUM(units)</code>)."
+   },
+   {
+    "a": "Separate dimensions",
+    "b": "One hierarchy",
+    "x": "District, municipality, and city nested inside one entity belong in one dimension hierarchy, not three separate dimensions.",
+    "y": ""
+   },
+   {
+    "a": "Biggest table in a DW",
+    "b": "",
+    "x": "The fact table is far larger (often 85 to 90% of space); all dimensions together typically take only 10 to 15%.",
+    "y": ""
    }
   ],
   "tasks": [
    {
     "id": "bi-try-3-1",
-    "title": "PLACEHOLDER task",
-    "lead": "<p>A food bank writes down every box it hands out.</p>",
+    "title": "Bike rental pricing and stock",
+    "lead": "<p>A bike rental snapshot records bikes docked at midnight across two stations on the last night of Q3:</p><ul><li>Station North: 31 Jul = 40 bikes, 31 Aug = 42 bikes, 30 Sep = 44 bikes.</li><li>On 18 Jul, Station North rented 2 bikes at 3 EUR/h and Station South rented 8 bikes at 1 EUR/h.</li></ul>",
     "parts": [
      {
-      "text": "What is one row?",
+      "text": "How many bikes did Station North have in Q3?",
       "options": [
-       "One day",
-       "One box",
-       "One shelf",
-       "One year"
+       "126 bikes, by summing the three month-end counts",
+       "44 bikes at quarter-end, or 42 on average",
+       "86 bikes, subtracting July from September and August",
+       "Impossible to answer from a snapshot fact table"
       ],
-      "answer": "One box",
-      "why": "PLACEHOLDER reason."
+      "answer": "44 bikes at quarter-end, or 42 on average",
+      "why": "Docked bikes are a semi-additive stock measure; summing across dates double-counts the same bikes."
+     },
+     {
+      "text": "What was the average hourly rate across the 10 rented bikes on 18 Jul?",
+      "options": [
+       "2.00 EUR/h, the simple average of 3 and 1",
+       "4.00 EUR/h, the sum of the two rates",
+       "3.00 EUR/h, because North has the higher price",
+       "1.40 EUR/h, weighted by bikes rented per station"
+      ],
+      "answer": "1.40 EUR/h, weighted by bikes rented per station",
+      "why": "(2 x 3 + 8 x 1) / (2 + 8) = 14 / 10 = 1.40 EUR/h."
+     },
+     {
+      "text": "If legal rules suddenly ban storing rider IDs and only send total rides per district per day, which grain must you use?",
+      "options": [
+       "One row per rider per minute",
+       "One row per bike per ride",
+       "One row per district per day",
+       "One row per city per year"
+      ],
+      "answer": "One row per district per day",
+      "why": "Legal rules cap the finest allowed detail; you keep district-day, and cannot analyse individual riders."
+     }
+    ]
+   },
+   {
+    "id": "bi-try-3-2",
+    "title": "Pass taps and hierarchies",
+    "lead": "<p>Our bike rental adds a sensor recording every time a rider taps a pass at a station dock (even if they just check battery level and walk away). There is no charge or ride length.</p>",
+    "parts": [
+     {
+      "text": "What kind of fact table stores those pass taps?",
+      "options": [
+       "A factless event fact counted by rows",
+       "A cumulative snapshot tracking yearly revenue",
+       "A dimension table with no foreign keys",
+       "A semi-additive stock table updated monthly"
+      ],
+      "answer": "A factless event fact counted by rows",
+      "why": "Each tap is an event with no numeric measure, so row count is the metric."
+     },
+     {
+      "text": "Station addresses belong to both a postal hierarchy (District -> City) and a repair hierarchy (Repair Zone -> City Area). How should you model them?",
+      "options": [
+       "Create two identical fact tables, one per hierarchy",
+       "Keep both hierarchies inside the one station dimension",
+       "Copy every district and zone name into the fact table",
+       "Drop the postal hierarchy because only one is allowed"
+      ],
+      "answer": "Keep both hierarchies inside the one station dimension",
+      "why": "One dimension can support multiple hierarchies that share the same bottom level."
+     },
+     {
+      "text": "Which item must NEVER be placed inside a user-facing dimension hierarchy?",
+      "options": [
+       "Calendar year number",
+       "Quarter name label",
+       "Individual day attribute",
+       "Surrogate key column"
+      ],
+      "answer": "Surrogate key column",
+      "why": "Surrogate keys exist only for internal joins and are hidden from business hierarchies."
      }
     ]
    }
   ],
   "reminder": [
    {
+    "term": "Dimensional modelling",
+    "is": "separates numeric facts from descriptive dimensions for fast reads."
+   },
+   {
+    "term": "Fact table",
+    "is": "central, largest table holding foreign keys and measures."
+   },
+   {
+    "term": "Dimension table",
+    "is": "smaller surrounding table used to filter and group."
+   },
+   {
+    "term": "One-to-many (1:N)",
+    "is": "one dimension row describes many fact rows."
+   },
+   {
+    "term": "Event fact",
+    "is": "one row per business transaction (sparse)."
+   },
+   {
+    "term": "Factless fact",
+    "is": "event table with keys only and no numeric measures."
+   },
+   {
+    "term": "Snapshot fact",
+    "is": "status captured at regular intervals (dense, keeps zeros)."
+   },
+   {
+    "term": "Cumulative snapshot",
+    "is": "accumulated status up to a point in time."
+   },
+   {
+    "term": "Native measure",
+    "is": "raw quantity from the source; calculate ratios afterwards."
+   },
+   {
+    "term": "Additive",
+    "is": "sums cleanly over every dimension."
+   },
+   {
+    "term": "Semi-additive",
+    "is": "sums over most dimensions, typically not time."
+   },
+   {
+    "term": "Non-additive",
+    "is": "cannot be summed over any dimension (rates, percentages)."
+   },
+   {
     "term": "Grain",
-    "is": "PLACEHOLDER, what one row means."
+    "is": "exact meaning of one fact row from its bottom-level FKs."
+   },
+   {
+    "term": "Outrigger",
+    "is": "shared dimension hanging off another dimension to bridge mixed grains."
    }
-  ]
+  ],
+  "read": "Topic 3, p. 4-15, 17-28, 30-35; Topic 3 notes, p. 3-15, 17-20, 23, 31-34, 39-45"
  },
  {
   "n": 4,
-  "title": "PLACEHOLDER chapter four",
-  "minutes": 1,
-  "why": "PLACEHOLDER: a work situation in which this chapter helps.",
+  "title": "Design, History and Cleaning",
+  "minutes": 10,
+  "why": "You manage data for a <b>gym chain</b> with 18 clubs, class passes, and retail shake bars. One club enlarges its yoga studio from 20 to 30 mats, and member records arrive from three apps with misspelled cities and duplicated names. This chapter shows the four-step recipe to build the schema, how to handle changing dimension attributes, star vs snowflake tradeoffs, and the extract-transform-load (ETL) pipeline that cleans and loads data.",
   "ideas": [
-   "<b>PLACEHOLDER first idea of chapter 4.</b> A short line that explains the first idea.<span class=\"bi-eg\">Example: A library counts its loans once a night.</span>",
-   "<b>PLACEHOLDER second idea of chapter 4.</b> A short line that explains the second idea.<span class=\"bi-eg\">Example: A gym counts its visits once a week.</span>"
+   "<b>Follow the four-step design recipe in strict order.</b> Step 1: pick the <b>business process</b> to analyse. Step 2: declare the <b>grain</b> (what one row means). Step 3: choose the <b>dimensions</b> matching that grain. Step 4: choose the <b>facts (measures)</b> confirming that grain. Skipping straight to facts often mixes grains and breaks totals.<span class=\"bi-eg\">Example: At our gym chain: (1) class bookings, (2) one row per member per class session, (3) Date, Club, Class, Member, Instructor, (4) fee paid and minutes attended.</span>",
+   "<b>Star schema favours speed and clarity; snowflake schema trims redundancy.</b> A <b>star schema</b> keeps each dimension as one flat, denormalised table (repeating group names on purpose) for fewer joins, faster queries, and easier reading; it fits the bottom-up data mart approach (Kimball). A <b>snowflake schema</b> normalises dimensions into linked sub-tables (less redundancy and slightly less disk, more joins and complexity); it fits the top-down enterprise approach (Inmon).<span class=\"bi-eg\">Example: Repeating <code>City = Porto</code> across 30 gym studio rows in a star schema costs almost nothing compared with millions of check-in rows, and saves joins on every report.</span>",
+   "<b>Separate surrogate keys (SK) from business keys (BK), and use an intelligent key for Date.</b> A <b>business key (BK)</b> is the original key from the source system, outside your control. A <b>surrogate key (SK)</b> is your own meaningless integer primary key (1, 2, 3...) generated for the DW so joins are fast and history can coexist. <b>Date</b> is special: it is generated without a source file and uses an <b>intelligent SK</b> like <code>20260714</code> (<code>YYYYMMDD</code>), which is numeric yet human-readable. If clock time is also needed, build a separate <b>Time</b> dimension instead of combining both into a huge key.<span class=\"bi-eg\">Example: Club code <code>\"CLB-09\"</code> stays as <code>bk_club</code>, while the DW assigns <code>sk_club = 104</code>.</span>",
+   "<b>Handle changing attributes with Slowly Changing Dimensions (SCD) Types 0, 1, 2, or 3.</b> Dimension attributes change over time, and there is no single \"right\" rule; the business context decides. <b>Type 0:</b> ignore the change (keep original value). <b>Type 1:</b> overwrite (lose past value). <b>Type 2:</b> add a new row with a <b>new SK</b> (full history), tracked either with an <code>ACTIVE</code> flag (<code>1</code> current, <code>0</code> expired) or with <code>SCD Start Date</code> and <code>SCD End Date</code> columns (the old row is closed, the new row is open). <b>Type 3:</b> add a new column on the <b>same SK</b> row, either as numbered columns (<code>attr_1</code>, <code>attr_2</code>, <code>attr_3</code>) or as <code>current</code> and <code>previous</code> columns (limited history).<span class=\"bi-eg\">Example: When our gym expands Studio B from 20 mats to 30 mats, Type 2 lets last year's attendance reports still show 20-mat capacity (full history), while Type 1 updates every report to 30.</span>",
+   "<b>ETL integrates and cleans dirty data through five ordered steps in a staging area.</b> ETL stands for <b>extraction</b> (read sources), <b>transformation</b> (convert, clean, combine), and <b>loading</b> (write to the DW). It delivers the DW's <b>integrated</b> and <b>time-variant</b> traits. Dirty data (dummy values, missing fields, multipurpose columns, cryptic codes, violated rules, reused keys) gets fixed in a hidden <b>staging area</b> using five cleansing steps: <b>parsing</b>, <b>correcting</b>, <b>standardising</b>, <b>matching</b>, and <b>consolidating</b>, plus table operations (<b>append/union</b>, <b>join/merge</b>, <b>group by</b>).<span class=\"bi-eg\">Example: Two club delivery forms hold <code>\"Club 04, 12 River Rd, Lx 1100\"</code> and <code>\"Club 4, 12 River Road, Lisbon 1100-148\"</code>. Cleansing splits the fields (parsing), completes the postal code from a reference list (correcting), aligns <code>Rd</code> with <code>Road</code> and <code>Lx</code> with <code>Lisbon</code> (standardising), spots that both refer to the same club (matching) and merges them into one record (consolidating).</span>",
+   "<b>Modern platforms organise ETL into Bronze, Silver, and Gold layers inside a load window.</b> The <b>Medallion architecture</b> moves data across three layers: <b>Bronze</b> (raw, original state), <b>Silver</b> (cleaned and standardised), and <b>Gold</b> (project-ready dimensional tables for users). Data loads physically into the DW during a <b>load window</b> (often off-hours), either via <b>full load</b> (reload everything every time) or <b>incremental load</b> (add only new data since last load).<span class=\"bi-eg\">Example: Overnight between 02:00 and 04:00, our gym copies raw turnstile JSON into Bronze, cleans member IDs in Silver, and updates the Gold check-in star schema before clubs open at 06:00.</span>"
   ],
   "tabs": [
    {
     "id": "tab1",
-    "label": "A table",
-    "title": "PLACEHOLDER table of chapter 4",
-    "html": "<p>This table shows where a table will stand. Read one row as one thing.</p><table class=\"th-scores\"><thead><tr><th>Thing</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><th scope=\"row\"><b>First</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>fact_loan</code></td></tr><tr><th scope=\"row\"><b>Second</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>dim_book</code></td></tr></tbody></table><pre class=\"bi-pre\" data-fig=\"ch4-tab1\">first step  -&gt;  second step  -&gt;  third step</pre>"
+    "label": "SCD types",
+    "title": "Slowly Changing Dimension (SCD) Types 0, 1, 2, and 3",
+    "html": "<p>These tables answer what happens to <code>dim_studio</code> when <b>Studio B (<code>bk_studio = ST-02</code>)</b> increases capacity from <b>20 mats</b> to <b>30 mats</b>. Read the <b>Before</b> row first, then compare each row in the <b>After</b> tables.</p><p><b>Before the change (all types):</b></p><table class=\"th-scores\"><thead><tr><th><code>sk_studio</code></th><th><code>bk_studio</code></th><th><code>studio_name</code></th><th><code>mat_capacity</code></th></tr></thead><tbody><tr><th scope=\"row\">102</th><td data-h=\"bk_studio\">ST-02</td><td data-h=\"studio_name\">Yoga Loft</td><td data-h=\"mat_capacity\">20</td></tr></tbody></table><p><b>After the change, by SCD type:</b></p><table class=\"th-scores\"><thead><tr><th>SCD type</th><th>What happens</th><th>Resulting row(s) in <code>dim_studio</code></th></tr></thead><tbody><tr><th scope=\"row\"><b>Type 0 (Do nothing)</b></th><td data-h=\"What happens\">Change is ignored; original value stays frozen forever.</td><td data-h=\"Resulting row(s) in dim_studio\"><code>102 | ST-02 | Yoga Loft | 20</code></td></tr><tr><th scope=\"row\"><b>Type 1 (Overwrite)</b></th><td data-h=\"What happens\">Old value is replaced; past history is lost.</td><td data-h=\"Resulting row(s) in dim_studio\"><code>102 | ST-02 | Yoga Loft | 30</code></td></tr><tr><th scope=\"row\"><b>Type 2 (Add new row)</b></th><td data-h=\"What happens\">Keep the old row and insert a row with a <b>new SK</b> (full history), tracked by an <code>ACTIVE</code> flag (<code>1</code> or <code>0</code>) <b>or</b> by <code>SCD Start Date</code> and <code>SCD End Date</code>.</td><td data-h=\"Resulting row(s) in dim_studio\"><b>With a flag:</b><br><code>102 | ST-02 | Yoga Loft | 20 | ACTIVE 0</code><br><code>109 | ST-02 | Yoga Loft | 30 | ACTIVE 1</code><br><b>With dates:</b><br><code>102 | 20 | 2025‑01‑01 | 2026‑04‑30</code><br><code>109 | 30 | 2026‑05‑01 | NULL</code></td></tr><tr><th scope=\"row\"><b>Type 3 (Add new column)</b></th><td data-h=\"What happens\">Keep the <b>same SK</b>; add numbered columns (<code>_1</code>, <code>_2</code>, <code>_3</code>) <b>or</b> <code>current</code> and <code>previous</code> columns (limited history).</td><td data-h=\"Resulting row(s) in dim_studio\"><b>Numbered:</b><br><code>102 | ST-02 | cap_1: 20 | cap_2: 30</code><br><b>Current and previous:</b><br><code>102 | ST-02 | current: 30 | prev: 20</code></td></tr></tbody></table>"
+   },
+   {
+    "id": "tab2",
+    "label": "Star vs snowflake",
+    "title": "Star vs snowflake and table operations",
+    "html": "<p>This table answers when to choose a star vs snowflake schema and what each core ETL table operation changes. Read one row at a time: top section compares schemas, bottom section summarizes table operations.</p><table class=\"th-scores\"><thead><tr><th>Topic</th><th>Option A</th><th>Option B</th></tr></thead><tbody><tr><th scope=\"row\"><b>Schema shape</b></th><td data-h=\"Option A\"><b>Star:</b> denormalised, fewer joins, higher redundancy, easier to understand, faster queries, bottom-up mart default</td><td data-h=\"Option B\"><b>Snowflake:</b> normalised, more joins, less redundancy, slightly less disk (minor overall), closer to OLTP, top-down EDW preference</td></tr></tbody></table><p>The three table operations: what each one does to rows and columns.</p><table class=\"th-scores\"><thead><tr><th>Table operation</th><th>What it does</th><th>Example</th></tr></thead><tbody><tr><th scope=\"row\"><b>Append / Union</b></th><td data-h=\"What it does\">Stacks rows from two tables with matching columns vertically</td><td data-h=\"Example\">Combine <code>Jan_Checkins</code> and <code>Feb_Checkins</code> into one longer table</td></tr><tr><th scope=\"row\"><b>Join / Merge</b></th><td data-h=\"What it does\">Combines columns side by side using a matching key (unmatched values become <code>NULL</code> / <code>NaN</code> in outer joins)</td><td data-h=\"Example\">Attach <code>Class_Category</code> from <code>Classes</code> onto <code>Bookings</code> using <code>ClassID</code></td></tr><tr><th scope=\"row\"><b>Group By</b></th><td data-h=\"What it does\">Collapses rows sharing key values into summary rows using aggregations (<code>SUM</code>, <code>AVG</code>, <code>COUNT</code>)</td><td data-h=\"Example\">Average member age by <code>Club_City</code></td></tr></tbody></table>"
    }
   ],
   "howto": {
-   "title": "How to do the typical task",
-   "html": "<p>PLACEHOLDER: the technique in one sentence.</p><ol class=\"th-steps\"><li>First step.</li><li>Second step.</li></ol>"
+   "title": "How to run a four-step DW design and ETL plan",
+   "html": "<p>Move from business process to clean star schema, then map every cleansing and SCD rule before loading.</p><ol class=\"th-steps\"><li>Name the <b>business process</b> (what event you are measuring).</li><li>Declare the <b>grain</b> precisely (one row = one unit of that event).</li><li>List all <b>dimensions</b> and their bottom levels confirming the grain; assign SKs (intelligent <code>YYYYMMDD</code> for Date) and keep BKs.</li><li>List all native <b>facts/measures</b> confirming the grain and verify additivity.</li><li>Choose <b>star</b> by default (or snowflake only where shared levels or policy require it) and pick an <b>SCD type (0, 1, 2, or 3)</b> for each changeable attribute.</li><li>Design the <b>ETL</b>: extract to staging (Bronze), apply parsing, correcting, standardising, matching, consolidating (Silver), and load into the DW (Gold) within the load window.</li></ol>"
   },
   "mix": [
    {
-    "a": "This",
-    "b": "That",
-    "x": "This is the first of the pair.",
-    "y": "That is the second."
+    "a": "Business key (BK)",
+    "b": "Surrogate key (SK)",
+    "x": "BK comes from the operational source (may be text or reused).",
+    "y": "SK is your own numeric DW primary key."
+   },
+   {
+    "a": "SCD Type 2",
+    "b": "SCD Type 3",
+    "x": "Type 2 adds a new row with a <b>new SK</b> (unlimited history).",
+    "y": "Type 3 adds a new column keeping the <b>same SK</b> (usually current + previous)."
+   },
+   {
+    "a": "Append (Union)",
+    "b": "Join (Merge)",
+    "x": "Append stacks more <b>rows</b> vertically.",
+    "y": "Join attaches more <b>columns</b> horizontally by matching a key."
+   },
+   {
+    "a": "Parsing",
+    "b": "Standardising",
+    "x": "Parsing splits one messy string into separate fields.",
+    "y": "Standardising converts values to one preferred format (<code>St.</code> vs <code>Street</code>)."
+   },
+   {
+    "a": "Matching",
+    "b": "Consolidating",
+    "x": "Matching finds duplicate records across sources.",
+    "y": "Consolidating merges matched records into one single record."
+   },
+   {
+    "a": "Star schema",
+    "b": "Snowflake schema",
+    "x": "Star uses flat denormalised dimensions for fast reads.",
+    "y": "Snowflake splits hierarchies into normalised tables to cut redundancy."
    }
   ],
   "tasks": [
    {
     "id": "bi-try-4-1",
-    "title": "PLACEHOLDER task",
-    "lead": "<p>A food bank writes down every box it hands out.</p>",
+    "title": "Gym chain membership changes",
+    "lead": "<p>Our gym chain's <code>dim_member</code> stores <code>sk_member</code>, <code>bk_member</code>, <code>home_club</code>, and <code>plan_tier</code>. Member <code>M-44</code> (<code>sk_member = 44</code>) moves from <code>Basic</code> to <code>Premium</code> in May.</p>",
     "parts": [
      {
-      "text": "What is one row?",
+      "text": "Analysts want to know both how much revenue came from Basic before May and from Premium after May. Which SCD type fits?",
       "options": [
-       "One day",
-       "One box",
-       "One shelf",
-       "One year"
+       "Type 0, keeping Basic permanently on every row",
+       "Type 1, overwriting Basic with Premium everywhere",
+       "Type 2, inserting a new row with a new SK",
+       "Type 3, ignoring previous historical transactions"
       ],
-      "answer": "One box",
-      "why": "PLACEHOLDER reason."
+      "answer": "Type 2, inserting a new row with a new SK",
+      "why": "Type 2 keeps separate SK rows so past facts stay linked to Basic and new facts link to Premium."
+     },
+     {
+      "text": "Which ordering matches the four-step dimensional design recipe?",
+      "options": [
+       "Facts, dimensions, grain, business process",
+       "Grain, facts, business process, dimensions",
+       "Dimensions, business process, facts, grain",
+       "Business process, grain, dimensions, facts"
+      ],
+      "answer": "Business process, grain, dimensions, facts",
+      "why": "Always pick the process and declare the grain before selecting dimensions and measures."
+     },
+     {
+      "text": "Management wants to store clock time (14:23:05) alongside date for gym check-ins. What is the recommended design?",
+      "options": [
+       "Concatenate date and time into one 14-digit string inside the fact table",
+       "Keep a separate dim_time alongside dim_date",
+       "Drop the date dimension and keep only raw timestamps",
+       "Store time as a text attribute inside dim_member"
+      ],
+      "answer": "Keep a separate dim_time alongside dim_date",
+      "why": "A dedicated Time dimension prevents the Date dimension from exploding to millions of rows."
+     }
+    ]
+   },
+   {
+    "id": "bi-try-4-2",
+    "title": "Cleaning club sign-up records",
+    "lead": "<p>Two vendor sheets arrive in staging: one holds <code>\"North Yoga, 12 Oak St, Porto\"</code> in a single cell; the other has <code>\"North Yoga Club, 12 Oak Street, Oporto\"</code> with a phone number.</p>",
+    "parts": [
+     {
+      "text": "Splitting \"North Yoga, 12 Oak St, Porto\" into Club, Street, and City columns is which cleansing step?",
+      "options": [
+       "Parsing",
+       "Matching",
+       "Consolidating",
+       "Appending"
+      ],
+      "answer": "Parsing",
+      "why": "Parsing locates and isolates individual data elements inside raw source fields."
+     },
+     {
+      "text": "Converting \"Oporto\" and \"St\" into \"Porto\" and \"Street\" consistently is which cleansing step?",
+      "options": [
+       "Parsing",
+       "Matching",
+       "Standardising",
+       "Grouping"
+      ],
+      "answer": "Standardising",
+      "why": "Standardising converts values into one agreed format using rules."
+     },
+     {
+      "text": "In a Medallion architecture, where do those cleaned, standardised tables sit before becoming a star schema?",
+      "options": [
+       "Bronze layer",
+       "Silver layer",
+       "Gold layer",
+       "Load window"
+      ],
+      "answer": "Silver layer",
+      "why": "Bronze holds raw data, Silver holds refined and standardised data, and Gold holds BI-ready models."
      }
     ]
    }
   ],
   "reminder": [
    {
-    "term": "Grain",
-    "is": "PLACEHOLDER, what one row means."
+    "term": "Four-step recipe",
+    "is": "business process, grain, dimensions, facts."
+   },
+   {
+    "term": "Star schema",
+    "is": "flat denormalised dimensions, fast queries, fewer joins."
+   },
+   {
+    "term": "Snowflake schema",
+    "is": "normalised dimensions, less redundancy, more joins."
+   },
+   {
+    "term": "Surrogate key (SK)",
+    "is": "internal numeric DW primary key, independent of source systems."
+   },
+   {
+    "term": "Business key (BK)",
+    "is": "original operational key retained to match and track changes."
+   },
+   {
+    "term": "Intelligent date key",
+    "is": "readable integer like <code>20260714</code> (<code>YYYYMMDD</code>)."
+   },
+   {
+    "term": "SCD Types 0 to 3",
+    "is": "0 ignore, 1 overwrite, 2 new row (new SK), 3 new column (same SK)."
+   },
+   {
+    "term": "ETL",
+    "is": "extract, transform (cleanse), load into the DW."
+   },
+   {
+    "term": "Staging area",
+    "is": "hidden interim area where data lands and cleanses before DW load."
+   },
+   {
+    "term": "Five cleansing steps",
+    "is": "parsing, correcting, standardising, matching, consolidating."
+   },
+   {
+    "term": "Medallion layers",
+    "is": "Bronze (raw), Silver (cleaned/standard), Gold (consumption-ready)."
+   },
+   {
+    "term": "Load window",
+    "is": "scheduled period (often off-hours) when the DW is physically loaded."
    }
-  ]
+  ],
+  "read": "Topic 4, p. 8-23, 25-48; Topic 3 notes, p. 22-45; Lab 3, p. 9-26"
  },
  {
   "n": 5,
-  "title": "PLACEHOLDER chapter five",
-  "minutes": 1,
-  "why": "PLACEHOLDER: a work situation in which this chapter helps.",
+  "title": "Fabric Items and Staging ETL",
+  "minutes": 9,
+  "why": "You set up the cloud data platform for a regional <b>food bank</b>. Donor lists, pallet deliveries, and partner-pantry spreadsheets arrive as comma-separated values (CSV) files every week. Before analysts can trust a single meal count, you must place every file, staging table, transformation, and final table inside clean, repeatable Microsoft Fabric items. This chapter shows what each Fabric item does and how a staging pipeline runs safely in order.",
   "ideas": [
-   "<b>PLACEHOLDER first idea of chapter 5.</b> A short line that explains the first idea.<span class=\"bi-eg\">Example: A library counts its loans once a night.</span>",
-   "<b>PLACEHOLDER second idea of chapter 5.</b> A short line that explains the second idea.<span class=\"bi-eg\">Example: A gym counts its visits once a week.</span>"
+   "<b>A Fabric workspace organises every item across three layers: Sources, Staging, and DW.</b> Inside a <b>Fabric</b> workspace, you create folders (<code>01 Sources</code>, <code>02 Staging Area</code>, <code>03 Data Warehouse</code>) so items stay separated by purpose. Raw CSV files land in a <b>Lakehouse</b> (<code>Files</code> folder); all of it lives in OneLake, the single storage layer of Fabric, where shortcuts let other tools read the same files without copying them. Two <b>Warehouse</b> items hold structured SQL tables: the hidden <b>staging warehouse</b> (cleansed tables with BKs) and the final <b>DW warehouse</b> (dimensional tables with SKs).<span class=\"bi-eg\">Example: Our food bank keeps incoming donor CSVs in <code>01 Sources</code> (Lakehouse), its cleaning scripts and <code>stg_*</code> tables in <code>02 Staging Area</code> (Warehouse), and its final <code>dim_*</code> and <code>fact_*</code> tables in <code>03 Data Warehouse</code>.</span>",
+   "<b>Fabric Warehouse enforces column types and <code>NOT NULL</code>, but not primary keys (PK) or foreign keys (FK).</b> Fabric Warehouse sits on a big-data lakehouse engine. A declared PK does not block duplicates, FK relationships are not enforced, and the classic <code>IDENTITY</code> auto-number is replaced by keys made in ETL (extract, transform, load). Use four SQL types: <code>VARCHAR(n)</code> (text; not <code>NVARCHAR</code>), <code>DATE</code>, <code>INT</code> (whole number) and <code>DECIMAL(p,s)</code> (a number with <code>p</code> digits, <code>s</code> of them after the point, such as <code>DECIMAL(18,2)</code> or <code>DECIMAL(8,4)</code>). Design tables as if keys were enforced, and check them yourself.<span class=\"bi-eg\">Example: A Fabric Warehouse happily accepts two identical rows for <code>Pantry #14</code> or a pallet pointing to <code>Donor #999</code> that does not exist, without throwing any error.</span>",
+   "<b>Use <code>Copy data</code> for straight file-to-table moves; use <code>Dataflow Gen2</code> when transforming data.</b> A <b>Copy data</b> pipeline activity quickly moves a delimited text file (<code>DelimitedText</code>, <code>Comma</code>, <code>First row as header</code>) straight into an existing warehouse table. A <b>Dataflow Gen2</b> opens Power Query (M language) for low-code steps: <code>Use first row as headers</code>, <code>Merge queries</code> (<code>Left outer</code>), <code>Add column</code>, <code>Custom column</code>, <code>Group by</code>, date generation via <code>Blank query</code>, and <code>Data destination</code> mapping.<span class=\"bi-eg\">Example: Loading a clean <code>Pantries.csv</code> works with <code>Copy data</code>. Combining <code>Crates.csv</code>, <code>FoodTypes.csv</code>, and <code>Donors.csv</code> into one <code>stg_dim_food</code> table uses <code>Dataflow Gen2</code>.</span>",
+   "<b>A staging pipeline orchestrates: clear first, Wait, load dimensions in parallel, Wait, load facts.</b> A <b>Pipeline</b> connects activities using green <code>On success</code> handles. Start with <b>Script</b> activities that empty the staging tables without dropping them, so a re-run does not duplicate rows: <code>TRUNCATE TABLE</code> clears a large table fast in one step (no <code>WHERE</code> filter), and <code>DELETE FROM</code> removes rows and accepts <code>WHERE</code>. A common habit is <code>TRUNCATE</code> for fact tables and <code>DELETE</code> for small dimension tables. Join all clear scripts into a <b>Wait</b> barrier, then fan out to load all dimensions in parallel. Join dimensions into a second <b>Wait</b> barrier before loading fact tables.<span class=\"bi-eg\">Example: Our food bank clears yesterday's staging tables, waits until all clear scripts finish, loads Donors, Food, Volunteers, Pantries, and Date at the same time, waits again, then loads Deliveries and Stock facts.</span>",
+   "<b>Watch <code>Replace</code> versus <code>Append</code> in Dataflow Gen2, and remember saving does not refresh tables.</b> Inside a Dataflow Gen2 <code>Data destination</code> (<code>Existing table</code>), <code>Update method</code> can be <b>Replace</b> (overwrites existing rows) or <b>Append</b> (adds rows onto existing data). Inside a pipeline that clears tables first, both behave safely; standalone manual testing favors <code>Replace</code> to avoid duplicates. Note that <code>Save &amp; close</code> saves logic <b>without</b> running it; <code>Save, run &amp; close</code> or running the pipeline updates the tables.<span class=\"bi-eg\">Example: Fixing a wrong column filter in <code>DF_Food</code> and clicking <code>Save &amp; close</code> leaves the old bad rows inside <code>stg_dim_food</code> until you run the dataflow or the full staging pipeline.</span>",
+   "<b>Exporting a dataflow template (<code>.pqt</code>) requires re-pointing hard-wired workspace IDs.</b> You share a Dataflow Gen2 via <code>Export template</code> (<code>.pqt</code> file) and load it via <code>Import from a Power Query template</code>. Imported flows keep the old creator's Workspace ID and Lakehouse ID inside <code>Advanced Editor</code>, plus the old <code>Data destination</code>. You must update both source IDs (copied from the Lakehouse URL) and destination settings via <code>Edit destination settings</code>.<span class=\"bi-eg\">Example: When a teammate copies your food-bank Date dataflow into their workspace, it fails until they swap in their own Workspace ID and staging warehouse destination.</span>"
   ],
   "tabs": [
    {
     "id": "tab1",
-    "label": "A table",
-    "title": "PLACEHOLDER table of chapter 5",
-    "html": "<p>This table shows where a table will stand. Read one row as one thing.</p><table class=\"th-scores\"><thead><tr><th>Thing</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><th scope=\"row\"><b>First</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>fact_loan</code></td></tr><tr><th scope=\"row\"><b>Second</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>dim_book</code></td></tr></tbody></table><pre class=\"bi-pre\" data-fig=\"ch5-tab1\">first step  -&gt;  second step  -&gt;  third step</pre>"
+    "label": "Fabric items",
+    "title": "Which Fabric item does what",
+    "html": "<p>This table answers which Microsoft Fabric item belongs to each job in a BI build. Read one row per item.</p><table class=\"th-scores\"><thead><tr><th>Fabric item</th><th>Role in the BI architecture</th><th>Key actions / menus used</th><th>Food bank example</th></tr></thead><tbody><tr><th scope=\"row\"><b>Workspace</b> (<code>Fabric</code> type)</th><td data-h=\"Role in the BI architecture\">Isolated container holding all project items and folders</td><td data-h=\"Key actions / menus used\"><code>+ New item</code>, <code>New folder</code>, <code>Move to</code>, <code>Move here</code></td><td data-h=\"Food bank example\"><code>FoodBank_BI</code> workspace with 3 layer folders</td></tr><tr><th scope=\"row\"><b>Lakehouse</b></th><td data-h=\"Role in the BI architecture\">Raw file landing zone (holds unstructured/CSV files in <code>Files</code> and SQL tables)</td><td data-h=\"Key actions / menus used\"><code>Upload</code>, <code>Upload folder</code>, <code>Current uploads</code></td><td data-h=\"Food bank example\">Stores raw <code>Donors.csv</code>, <code>Crates.csv</code>, <code>Pantries.csv</code></td></tr><tr><th scope=\"row\"><b>SQL endpoint</b></th><td data-h=\"Role in the BI architecture\">Auto-created read-only SQL interface paired with a Lakehouse</td><td data-h=\"Key actions / menus used\">Do not confuse with <code>Lakehouse</code> source type in <code>OneLake catalog</code></td><td data-h=\"Food bank example\">Moves alongside Lakehouse when organising folders</td></tr><tr><th scope=\"row\"><b>Warehouse</b></th><td data-h=\"Role in the BI architecture\">Structured SQL engine for Staging (<code>stg_*</code>) and final DW (<code>dim_*</code>, <code>fact_*</code>)</td><td data-h=\"Key actions / menus used\"><code>New SQL query</code>, <code>Run</code>, <code>Messages</code>, <code>Import (SQL)</code>, <code>Schemas</code> -&gt; <code>dbo</code> -&gt; <code>Tables</code></td><td data-h=\"Food bank example\"><code>STG_FOODBANK</code> and <code>DW_FOODBANK</code></td></tr><tr><th scope=\"row\"><b>Dataflow Gen2</b></th><td data-h=\"Role in the BI architecture\">Low-code Power Query (M) ETL tool for cleaning, merging, deriving columns, and generating Date</td><td data-h=\"Key actions / menus used\"><code>Get data</code>, <code>Blank query</code>, <code>Merge queries</code>, <code>Group by</code>, <code>Data destination</code>, <code>Save, run &amp; close</code></td><td data-h=\"Food bank example\">Combines <code>Crates + FoodTypes + Donors</code> into <code>stg_dim_food</code></td></tr><tr><th scope=\"row\"><b>Pipeline</b></th><td data-h=\"Role in the BI architecture\">Orchestrator controlling execution order, clearing scripts, waits, copies, and dataflows</td><td data-h=\"Key actions / menus used\"><code>Activities</code>, <code>Script</code>, <code>Wait</code>, <code>Copy data</code>, <code>Dataflow</code>, <code>On success</code>, <code>Save</code>, <code>Run</code>, <code>Output</code></td><td data-h=\"Food bank example\">Runs clear scripts, 5 dim loads, and 2 fact loads in order</td></tr></tbody></table>"
+   },
+   {
+    "id": "tab2",
+    "label": "Staging pipeline",
+    "title": "Staging pipeline with dependencies",
+    "html": "<p>This diagram answers in what exact order staging activities must run and why parallel steps save time. Read from top to bottom; every arrow represents a green <code>On success</code> dependency.</p><pre class=\"bi-pre\" data-fig=\"ch5-tab2\">[Script 1: TRUNCATE stg_fact_deliveries] --+\n[Script 2: TRUNCATE stg_fact_stock]      --+--&gt; (Wait 1: for cleaning)\n[Script 3: DELETE 5 stg_dim_* tables]    --+            |\n                                                        | (all 3 succeed)\n     +--------------------+--------------------+--------+----------+--------------------+\n     v                    v                    v                   v                    v\n[Copy data:          [Dataflow Gen2:      [Dataflow Gen2:     [Dataflow Gen2:     [Dataflow Gen2:\n Pantry CSV -&gt;        Crate+Type+Donor -&gt;  Volunteer CSV -&gt;     Vehicle CSV -&gt;      Blank query -&gt;\n stg_dim_pantry]      stg_dim_food]        stg_dim_volunteer]   stg_dim_vehicle]    stg_dim_date]\n     |                    |                    |                   |                    |\n     +--------------------+--------------------+-------------------+--------------------+\n                                               | (all 5 succeed)\n                                               v\n                                 (Wait 2: for dimension loads)\n                                        /             \\\n                                       v               v\n                           [Dataflow Gen2:         [Dataflow Gen2:\n                            filter + aggregate      merge master + detail\n                            -&gt; stg_fact_stock]      -&gt; stg_fact_deliveries]</pre><p><i>Why two <code>Wait</code> barriers?</i> <code>Wait 1</code> prevents any load from starting before old rows are cleared. <code>Wait 2</code> keeps dimensions finished before fact loads (and lets you monitor the two phases clearly). All 5 dimensions run in parallel to finish faster.</p>"
    }
   ],
   "howto": {
-   "title": "How to do the typical task",
-   "html": "<p>PLACEHOLDER: the technique in one sentence.</p><ol class=\"th-steps\"><li>First step.</li><li>Second step.</li></ol>"
+   "title": "How to build a staging layer in Microsoft Fabric",
+   "html": "<p>Organise the workspace into layers, create empty schemas first, then orchestrate clearing and loading inside one pipeline.</p><ol class=\"th-steps\"><li>Create a <code>Fabric</code>-type workspace and three folders: <code>01 Sources</code>, <code>02 Staging Area</code>, <code>03 Data Warehouse</code>.</li><li>Create a <b>Lakehouse</b> inside <code>01 Sources</code> and upload source CSV files into <code>Files</code> via <code>Upload folder</code>.</li><li>Create two <b>Warehouses</b> (Staging and DW) and run <code>CREATE TABLE</code> SQL scripts using <code>New SQL query</code> -&gt; <code>Run</code> (remember: only <code>VARCHAR(n)</code>, <code>DATE</code>, <code>INT</code>, <code>DECIMAL(18,2)</code>).</li><li>Create a <b>Dataflow Gen2</b> for each source that needs cleaning, merging, column derivation (<code>Add column</code> -&gt; <code>Custom column</code>), aggregation (<code>Group by</code>), or calendar generation (<code>Blank query</code> using <code>List.Dates</code>), and set <code>Data destination</code> to <code>Existing table</code>.</li><li>Create a <b>Pipeline</b> with <code>Script</code> clear activities -&gt; <code>Wait</code> -&gt; parallel <code>Copy data</code> / <code>Dataflow</code> dimension activities -&gt; second <code>Wait</code> -&gt; fact activities, connected with green <code>On success</code> handles.</li><li>Click <code>Save</code>, then <code>Run</code>, and confirm every activity reports <code>Succeeded</code> in <code>Output</code>.</li></ol>"
   },
   "mix": [
    {
-    "a": "This",
-    "b": "That",
-    "x": "This is the first of the pair.",
-    "y": "That is the second."
+    "a": "Lakehouse",
+    "b": "Warehouse",
+    "x": "A Lakehouse lands raw files (CSVs) in <code>Files</code> (plus tables).",
+    "y": "A Warehouse stores structured SQL tables for staging and DW."
+   },
+   {
+    "a": "Lakehouse",
+    "b": "SQL endpoint",
+    "x": "When picking raw CSVs in <code>OneLake catalog</code>, select source type <code>Lakehouse</code>, not its auto-generated <code>SQLEndpoint</code>.",
+    "y": ""
+   },
+   {
+    "a": "Copy data",
+    "b": "Dataflow Gen2",
+    "x": "<code>Copy data</code> moves data directly with minimal setup.",
+    "y": "<code>Dataflow Gen2</code> runs visual Power Query transformations (merge, split, group by)."
+   },
+   {
+    "a": "Replace",
+    "b": "Append",
+    "x": "<code>Replace</code> clears old rows first.",
+    "y": "<code>Append</code> adds rows on top (safe only when a pipeline script already cleared the table)."
+   },
+   {
+    "a": "Save & close",
+    "b": "Save, run & close",
+    "x": "<code>Save &amp; close</code> stores edits only.",
+    "y": "<code>Save, run &amp; close</code> executes the dataflow so tables actually update."
+   },
+   {
+    "a": "Dataflow Gen2",
+    "b": "Gen1",
+    "x": "Always choose <code>Dataflow Gen2</code> in Fabric.",
+    "y": "Gen1 is legacy."
    }
   ],
   "tasks": [
    {
     "id": "bi-try-5-1",
-    "title": "PLACEHOLDER task",
-    "lead": "<p>A food bank writes down every box it hands out.</p>",
+    "title": "Setting up the food bank workspace",
+    "lead": "<p>You are building the food bank BI project inside Microsoft Fabric.</p>",
     "parts": [
      {
-      "text": "What is one row?",
+      "text": "Where should you upload the 10 raw donor and pantry CSV files?",
       "options": [
-       "One day",
-       "One box",
-       "One shelf",
-       "One year"
+       "Directly into a Pipeline canvas",
+       "Into a Warehouse via New SQL query",
+       "Into a Lakehouse under the Files folder",
+       "Inside the Output pane of a Dataflow Gen2"
       ],
-      "answer": "One box",
-      "why": "PLACEHOLDER reason."
+      "answer": "Into a Lakehouse under the Files folder",
+      "why": "The Lakehouse serves as the landing zone for raw source files."
+     },
+     {
+      "text": "You need to combine Crates.csv, FoodTypes.csv, and Donors.csv into one denormalised stg_dim_food table. Which item fits best?",
+      "options": [
+       "Dataflow Gen2 using Merge queries",
+       "A single Wait activity in the pipeline",
+       "A Copy data binary file transfer",
+       "Exporting a .pqt template from the lakehouse"
+      ],
+      "answer": "Dataflow Gen2 using Merge queries",
+      "why": "Power Query inside Dataflow Gen2 merges multiple source files cleanly before loading."
+     },
+     {
+      "text": "Your teammate runs CREATE TABLE stg_dim_pantry with NVARCHAR(50) and expects Fabric to reject duplicate bk_pantry rows. What actually happens?",
+      "options": [
+       "Fabric switches NVARCHAR to INT and blocks duplicates",
+       "Fabric automatically creates a composite foreign key",
+       "Fabric moves duplicates into a separate error warehouse",
+       "Use VARCHAR(50); Fabric does not enforce PK duplicates"
+      ],
+      "answer": "Use VARCHAR(50); Fabric does not enforce PK duplicates",
+      "why": "Fabric Warehouse uses VARCHAR(n) and relies on ETL checks instead of enforced PK/FK constraints."
+     }
+    ]
+   },
+   {
+    "id": "bi-try-5-2",
+    "title": "Running and fixing the staging pipeline",
+    "lead": "<p>Your staging pipeline ran once, then you edited <code>DF_Volunteer</code> to fix a wrong age calculation and clicked <code>Save &amp; close</code>.</p>",
+    "parts": [
+     {
+      "text": "You immediately query stg_dim_volunteer in SQL, and the old wrong ages are still there. Why?",
+      "options": [
+       "Wait 1 deletes every dataflow edit automatically",
+       "Saving a dataflow does not reload the warehouse table",
+       "Append blocks new calculations from saving",
+       "Power Query writes updates only once per week"
+      ],
+      "answer": "Saving a dataflow does not reload the warehouse table",
+      "why": "You must run the dataflow (Save, run & close) or run the pipeline to refresh the table."
+     },
+     {
+      "text": "Why should the three SQL clearing scripts connect into a Wait activity before any dimension load starts?",
+      "options": [
+       "To turn CSV files into DelimitedText format",
+       "To rename Column1 to headers automatically",
+       "To guarantee all tables are empty before loading begins",
+       "To convert Date columns into YYYYMMDD integers"
+      ],
+      "answer": "To guarantee all tables are empty before loading begins",
+      "why": "Without the Wait barrier, a dimension load could start while its table is still being cleared."
+     },
+     {
+      "text": "A teammate imports your .pqt Food dataflow template (it reads CSV files from the Lakehouse) and hits a connection error. What must they update?",
+      "options": [
+       "Only the pipeline folder name in Workspaces",
+       "Change Dataflow Gen2 back to legacy Gen1",
+       "Replace every INT column with NVARCHAR",
+       "Source workspace/lakehouse IDs and destination settings"
+      ],
+      "answer": "Source workspace/lakehouse IDs and destination settings",
+      "why": ".pqt templates keep hard-wired references to the original creator's workspace and warehouse."
      }
     ]
    }
   ],
   "reminder": [
    {
-    "term": "Grain",
-    "is": "PLACEHOLDER, what one row means."
+    "term": "Workspace (<code>Fabric</code>)",
+    "is": "container holding all project layers and items."
+   },
+   {
+    "term": "Lakehouse",
+    "is": "landing zone storing raw source CSVs in <code>Files</code>."
+   },
+   {
+    "term": "SQL endpoint",
+    "is": "auto-paired SQL interface for a Lakehouse."
+   },
+   {
+    "term": "Warehouse",
+    "is": "SQL storage for Staging (<code>stg_*</code>) and final DW (<code>dim_*</code>, <code>fact_*</code>)."
+   },
+   {
+    "term": "Four basic Fabric types",
+    "is": "<code>VARCHAR(n)</code>, <code>DATE</code>, <code>INT</code>, <code>DECIMAL(18,2)</code>."
+   },
+   {
+    "term": "No enforced constraints",
+    "is": "Fabric Warehouse accepts duplicate PKs and orphan FKs."
+   },
+   {
+    "term": "<code>Copy data</code>",
+    "is": "fast direct transfer for simple files/queries."
+   },
+   {
+    "term": "<code>Dataflow Gen2</code>",
+    "is": "Power Query (M) tool for merges, splits, custom columns, and date generation."
+   },
+   {
+    "term": "<code>Pipeline</code>",
+    "is": "orchestrates scripts, waits, copy steps, and dataflows via <code>On success</code>."
+   },
+   {
+    "term": "<code>Wait</code> barrier",
+    "is": "holds downstream steps until all incoming steps succeed."
+   },
+   {
+    "term": "<code>Replace</code> vs <code>Append</code>",
+    "is": "overwrite table vs add rows onto existing table."
+   },
+   {
+    "term": "<code>.pqt</code> template",
+    "is": "exported Power Query file needing updated IDs and destination on import."
    }
-  ]
+  ],
+  "read": "Labs 4 to 6, p. 1; Lab guide, steps 1-38, 40-299; Lab 3, p. 11, 30; Lab 7, p. 1-3"
  },
  {
   "n": 6,
-  "title": "PLACEHOLDER chapter six",
-  "minutes": 1,
-  "why": "PLACEHOLDER: a work situation in which this chapter helps.",
+  "title": "Quality Checks and DW Loading",
+  "minutes": 9,
+  "why": "You prepare data for a <b>small airline</b> flying twelve regional routes. Bookings sit cleanly in staging, but last week a duplicate aircraft code doubled a plane's fuel cost, and a cancelled flight referenced an unlisted airport code. Because Fabric Warehouse will not stop bad rows, you must validate staging first, generate surrogate keys (SKs) for DW dimensions, and run lookups to populate fact foreign keys (FKs).",
   "ideas": [
-   "<b>PLACEHOLDER first idea of chapter 6.</b> A short line that explains the first idea.<span class=\"bi-eg\">Example: A library counts its loans once a night.</span>",
-   "<b>PLACEHOLDER second idea of chapter 6.</b> A short line that explains the second idea.<span class=\"bi-eg\">Example: A gym counts its visits once a week.</span>"
+   "<b>Validate staging, log every result, and block the DW load on any <code>FAIL</code>.</b> Before any row moves from staging to the data warehouse (DW), run automated checks in the staging warehouse and write <b>one row per check</b> into a quality log table (say <code>quality_log</code>): which check, which table, what was found, and <code>OK</code> or <code>FAIL</code>. Clear the log at the start of every validation run, so it always shows the latest state. Load the DW <b>only</b> when zero rows say <code>FAIL</code>. The checks can be SQL scripts or visual Dataflows, grouped behind one <code>Wait</code> per table; the generated Date dimension skips the two dimension rules.<span class=\"bi-eg\">Example: If our airline's staging log shows 1 <code>FAIL</code> on <code>stg_dim_aircraft</code>, the DW load stops until the source duplicate is fixed and staging is reloaded and re-validated.</span>",
+   "<b>Every rule query puts a problem-finder inside a reporter.</b> The <b>inner query</b> searches for rule violations (<code>GROUP BY ... HAVING count(*) &gt; 1</code> for Rules 1 to 3, or <code>LEFT JOIN ... WHERE parent IS NULL</code> for Rule 4). The <b>outer query</b> counts those problems, writes a clear description string, sets <code>check_result</code> to <code>'FAIL'</code> if count &gt; 0 (else <code>'OK'</code>), and inserts one summary row into the log table.<span class=\"bi-eg\">Example: If two aircraft rows share <code>bk_aircraft = 'PT-A1'</code>, the inner query returns 1 row (<code>row_count = 2</code>). The outer query writes <code>FAIL</code> with <code>\"number of rows with repeated BK: 1\"</code>.</span>",
+   "<b>Four mandatory rules protect keys and grain; business rules protect values.</b> <b>Rule 1</b> (every dimension): BK is unique (acts as PK). <b>Rule 2</b> (every dimension): all non-BK attributes together are unique (catches one entity hiding behind two BKs). <b>Rule 3</b> (every fact): the combination of all FKs is unique (protects grain). <b>Rule 4</b> (every FK of every fact): every FK finds a parent BK in its dimension. Separate <b>business rules</b> (e.g., ticket price &gt; 0, mandatory route name) check plausible values.<span class=\"bi-eg\">Example: Removing duplicates on the wrong column (like <code>seat_class</code> instead of <code>bk_aircraft</code>) deletes an active aircraft while Rules 1 and 2 still report <code>OK</code>. Checking row counts or parent keys in Rule 4 catches the trap later.</span>",
+   "<b>Generate sequential SKs for DW dimensions, except Date.</b> In staging, dimensions carry only BKs (except Date, which already has <code>sk_date</code> in <code>YYYYMMDD</code> format). When loading the DW, generate integer SKs starting at 1, either with SQL <code>ROW_NUMBER() OVER (ORDER BY bk ASC) AS sk_...</code> in a <code>Copy data</code> query, or in <code>Dataflow Gen2</code> via <code>Add column</code> -&gt; <code>Index column</code> -&gt; <code>From 1</code>. Date copies straight over with its intelligent key intact.<span class=\"bi-eg\">Example: When our airline loads <code>dim_airport</code>, <code>ROW_NUMBER() OVER (ORDER BY bk_airport ASC)</code> turns <code>LIS</code>, <code>MAD</code>, <code>OPO</code> (sorted by letter) into clean integer keys <code>1</code>, <code>2</code>, <code>3</code>.</span>",
+   "<b>DW dimensions must finish loading before fact lookups begin.</b> The DW load pipeline follows the same safe barrier pattern: clear DW dimensions and facts (<code>TRUNCATE TABLE</code> / <code>DELETE FROM</code>) -&gt; <code>Wait1</code> -&gt; load all DW dimensions in parallel -&gt; <code>Wait2</code> -&gt; load DW facts. Clearing facts matters because regenerating dimension SKs (<code>1..N</code>) would break any old fact rows left behind.<span class=\"bi-eg\">Example: If <code>fact_booking</code> ran before <code>dim_airport</code>, the lookup would find an empty airport table and fail to match any surrogate key.</span>",
+   "<b>A lookup swaps each staging BK in the fact table for its DW SK.</b> Measures copy straight from staging facts into DW facts. Foreign keys cannot copy directly because staging holds BKs (e.g., <code>'OPO'</code>) while DW dimensions use SKs (e.g., <code>3</code>). For each FK, match <code>stg_fact.fk_dim = dw_dim.bk_dim</code> (or <code>proper_date</code> for Date), pull out <code>dw_dim.sk_dim</code>, rename it to the new <code>fk_*</code>, and map <b>only</b> the new SK-based FKs plus measures into the DW fact table.<span class=\"bi-eg\">Example: In Power Query, a <code>Left outer</code> merge exposes an unmatched key as <code>null</code> (which breaks a <code>NOT NULL</code> DW column and makes the error obvious). In SQL, an <code>INNER JOIN</code> runs fast on large tables but silently drops unmatched rows if Rule 4 was skipped.</span>"
   ],
   "tabs": [
    {
     "id": "tab1",
-    "label": "A table",
-    "title": "PLACEHOLDER table of chapter 6",
-    "html": "<p>This table shows where a table will stand. Read one row as one thing.</p><table class=\"th-scores\"><thead><tr><th>Thing</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><th scope=\"row\"><b>First</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>fact_loan</code></td></tr><tr><th scope=\"row\"><b>Second</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>dim_book</code></td></tr></tbody></table><pre class=\"bi-pre\" data-fig=\"ch6-tab1\">first step  -&gt;  second step  -&gt;  third step</pre>"
+    "label": "Lookup example",
+    "title": "Lookup on 4 rows (small airline ticket bookings)",
+    "html": "<p>This table answers how a fact lookup translates staging business keys into DW surrogate keys, and what happens to a row with no matching parent. Read <b>Lookup dimension</b> first, then read each row of the <b>Input staging fact</b> across to the two possible join outputs.</p><p><b>Lookup dimension (<code>dim_airport</code> in DW):</b></p><table class=\"th-scores\"><thead><tr><th><code>sk_airport</code> (SK out)</th><th><code>bk_airport</code> (BK match)</th><th><code>airport_name</code></th></tr></thead><tbody><tr><th scope=\"row\">1</th><td data-h=\"bk_airport (BK match)\">FAO</td><td data-h=\"airport_name\">Faro Regional</td></tr><tr><th scope=\"row\">2</th><td data-h=\"bk_airport (BK match)\">LIS</td><td data-h=\"airport_name\">Lisbon Hub</td></tr><tr><th scope=\"row\">3</th><td data-h=\"bk_airport (BK match)\">OPO</td><td data-h=\"airport_name\">Porto North</td></tr></tbody></table><p><b>Fact lookup result on 4 staging rows (<code>stg_fact_booking</code> -&gt; <code>fact_booking</code>):</b></p><table class=\"th-scores\"><thead><tr><th>Row</th><th><code>fk_airport</code> in (BK)</th><th><code>tickets</code></th><th><code>revenue_eur</code></th><th>Match in <code>dim_airport</code>?</th><th>Output (<code>Left outer</code> merge)</th><th>Output (<code>INNER JOIN</code> SQL)</th></tr></thead><tbody><tr><th scope=\"row\">1</th><td data-h=\"fk_airport in (BK)\">LIS</td><td data-h=\"tickets\">2</td><td data-h=\"revenue_eur\">190.00</td><td data-h=\"Match in dim_airport?\">Yes (<code>sk = 2</code>)</td><td data-h=\"Output (Left outer merge)\"><code>fk_airport = 2</code>, 2, 190.00</td><td data-h=\"Output (INNER JOIN SQL)\"><code>fk_airport = 2</code>, 2, 190.00</td></tr><tr><th scope=\"row\">2</th><td data-h=\"fk_airport in (BK)\">OPO</td><td data-h=\"tickets\">1</td><td data-h=\"revenue_eur\">85.00</td><td data-h=\"Match in dim_airport?\">Yes (<code>sk = 3</code>)</td><td data-h=\"Output (Left outer merge)\"><code>fk_airport = 3</code>, 1, 85.00</td><td data-h=\"Output (INNER JOIN SQL)\"><code>fk_airport = 3</code>, 1, 85.00</td></tr><tr><th scope=\"row\">3</th><td data-h=\"fk_airport in (BK)\">FAO</td><td data-h=\"tickets\">3</td><td data-h=\"revenue_eur\">240.00</td><td data-h=\"Match in dim_airport?\">Yes (<code>sk = 1</code>)</td><td data-h=\"Output (Left outer merge)\"><code>fk_airport = 1</code>, 3, 240.00</td><td data-h=\"Output (INNER JOIN SQL)\"><code>fk_airport = 1</code>, 3, 240.00</td></tr><tr><th scope=\"row\">4</th><td data-h=\"fk_airport in (BK)\"><b>MAD</b></td><td data-h=\"tickets\">1</td><td data-h=\"revenue_eur\">110.00</td><td data-h=\"Match in dim_airport?\"><b>No match</b></td><td data-h=\"Output (Left outer merge)\"><code>fk_airport = NULL</code> (fails <code>NOT NULL</code> load!)</td><td data-h=\"Output (INNER JOIN SQL)\"><b>Row silently dropped!</b> (revenue lost!)</td></tr></tbody></table><p><i>Takeaway:</i> That is why Rule 4 (\"every FK has a parent in its dimension\") must pass <b>before</b> loading the DW fact table.</p>"
+   },
+   {
+    "id": "tab2",
+    "label": "Quality rules",
+    "title": "The four mandatory quality rules + business rules",
+    "html": "<p>This table answers which validation script runs on which staging tables, how it detects problems, and why a failure matters. Read one row per rule.</p><table class=\"th-scores\"><thead><tr><th>Check</th><th>Rule name</th><th>Runs on</th><th>SQL inner-query logic</th><th>What fails without it</th></tr></thead><tbody><tr><th scope=\"row\"><b>1</b></th><td data-h=\"Rule name\">BK integrity (unique PK)</td><td data-h=\"Runs on\">Every staging dimension</td><td data-h=\"SQL inner-query logic\"><code>GROUP BY bk_col HAVING count(*) &gt; 1</code></td><td data-h=\"What fails without it\">Double-counted facts when joining on BK</td></tr><tr><th scope=\"row\"><b>2</b></th><td data-h=\"Rule name\">Unique non-BK attributes</td><td data-h=\"Runs on\">Every staging dimension</td><td data-h=\"SQL inner-query logic\"><code>GROUP BY attr1, attr2, ... HAVING count(*) &gt; 1</code></td><td data-h=\"What fails without it\">One real entity split across two different keys</td></tr><tr><th scope=\"row\"><b>3</b></th><td data-h=\"Rule name\">Fact composite PK unique</td><td data-h=\"Runs on\">Every staging fact</td><td data-h=\"SQL inner-query logic\"><code>GROUP BY fk_1, fk_2, ... HAVING count(*) &gt; 1</code></td><td data-h=\"What fails without it\">Broken grain and inflated totals</td></tr><tr><th scope=\"row\"><b>4</b></th><td data-h=\"Rule name\">Every FK has a parent BK</td><td data-h=\"Runs on\">Every FK of every staging fact</td><td data-h=\"SQL inner-query logic\"><code>LEFT JOIN dim ON fact.fk = dim.bk WHERE dim.bk IS NULL</code></td><td data-h=\"What fails without it\">Orphan facts (NULL key failure or dropped revenue)</td></tr><tr><th scope=\"row\"><b>5+ (extra)</b></th><td data-h=\"Rule name\">Business rules (optional, separate pipeline)</td><td data-h=\"Runs on\">Specific columns by domain</td><td data-h=\"SQL inner-query logic\">e.g., <code>WHERE price &lt;= 0</code>, <code>WHERE qty &lt;= 0</code>, <code>WHERE name IS NULL</code></td><td data-h=\"What fails without it\">Plausibility errors (typos, negative prices, future dates)</td></tr></tbody></table><p><i>Note on Rule 4 outer query:</i> Rules 1 to 3 return 0 rows when clean and count rows (<code>count(row_count)</code>). Rule 4's subquery returns 1 row holding the orphan count (<code>0</code> or <code>N</code>), so its outer query uses <code>max(row_count)</code>.</p>"
    }
   ],
   "howto": {
-   "title": "How to do the typical task",
-   "html": "<p>PLACEHOLDER: the technique in one sentence.</p><ol class=\"th-steps\"><li>First step.</li><li>Second step.</li></ol>"
+   "title": "How to validate staging and load the DW",
+   "html": "<p>Never load the DW until the quality gate passes, then always build SKs before fact lookups.</p><ol class=\"th-steps\"><li>Create <code>quality_log</code> inside the <b>staging</b> warehouse.</li><li>Build a validation pipeline: clear the log first, then run Rules 1 &amp; 2 on dimensions, Rule 3 on facts, and Rule 4 on every fact FK (one script per FK).</li><li>Query <code>SELECT count(*) FROM quality_log WHERE check_result = 'FAIL';</code>. If &gt; 0, fix the staging dataflow, <b>rerun the staging pipeline</b>, and rerun validation.</li><li>In the DW load pipeline: clear DW dimensions and facts -&gt; <code>Wait1</code> -&gt; load dimensions generating SKs (<code>ROW_NUMBER()</code> or <code>Index column</code> <code>From 1</code>; Date copies as-is) -&gt; <code>Wait2</code>.</li><li>Load DW facts by matching each staging FK (BK) to its DW dimension BK (or <code>proper_date</code>), outputting the new SK as the DW <code>fk_*</code> alongside the measures.</li><li>Verify row counts in DW fact tables match staging fact tables (no silent drops).</li></ol>"
   },
   "mix": [
    {
-    "a": "This",
-    "b": "That",
-    "x": "This is the first of the pair.",
-    "y": "That is the second."
+    "a": "Rule 1",
+    "b": "Rule 2",
+    "x": "Rule 1 checks that the <b>BK</b> never repeats.",
+    "y": "Rule 2 checks that <b>non-BK attributes</b> never duplicate under different BKs."
+   },
+   {
+    "a": "Rule 3",
+    "b": "Rule 4",
+    "x": "Rule 3 checks uniqueness of the <b>fact's own FK combo</b>.",
+    "y": "Rule 4 checks each <b>individual FK exists</b> in its parent dimension."
+   },
+   {
+    "a": "Rules 1 to 4",
+    "b": "Business rules",
+    "x": "Rules 1 to 4 check structural keys and integrity.",
+    "y": "Business rules check plausible values (<code>price &gt; 0</code>, valid dates, non-blank names)."
+   },
+   {
+    "a": "Wrong-column deduplication",
+    "b": "",
+    "x": "Deduplicating on a non-unique attribute (e.g., region) silently deletes valid rows; Rules 1 and 2 pass, yet Rule 4 or lookups fail!",
+    "y": ""
+   },
+   {
+    "a": "Left outer merge",
+    "b": "INNER JOIN",
+    "x": "<code>Left outer</code> keeps unmatched rows with <code>NULL</code> (loud failure on <code>NOT NULL</code>).",
+    "y": "<code>INNER JOIN</code> drops unmatched rows silently (data loss)."
+   },
+   {
+    "a": "Forgetting to map new fk_*",
+    "b": "",
+    "x": "Mapping raw staging <code>fk_*</code> (BKs) instead of looked-up <code>new fk_*</code> (SKs) breaks every relationship in the DW.",
+    "y": ""
    }
   ],
   "tasks": [
    {
     "id": "bi-try-6-1",
-    "title": "PLACEHOLDER task",
-    "lead": "<p>A food bank writes down every box it hands out.</p>",
+    "title": "Small airline staging validation",
+    "lead": "<p>Our airline checks <code>quality_log</code> before loading the DW and sees:</p><ul><li>check 1, <code>stg_dim_route</code>, repeated BK: 0, <code>OK</code></li><li>check 2, <code>stg_dim_route</code>, NOT unique: 1, <code>FAIL</code></li><li>check 4, <code>stg_fact_flight</code>, parent for <code>dim_aircraft</code>: without parent: 2, <code>FAIL</code></li></ul>",
     "parts": [
      {
-      "text": "What is one row?",
+      "text": "What caused check 2 to fail even though check 1 passed?",
       "options": [
-       "One day",
-       "One box",
-       "One shelf",
-       "One year"
+       "Two flights happened on the same date for the same route",
+       "Two different route BKs have identical non-key attributes",
+       "quality_log was not cleared before the run",
+       "dim_route contains a negative ticket price"
       ],
-      "answer": "One box",
-      "why": "PLACEHOLDER reason."
+      "answer": "Two different route BKs have identical non-key attributes",
+      "why": "Rule 2 detects the same entity hiding under two distinct business keys."
+     },
+     {
+      "text": "Two staging flights reference fk_aircraft = 7, which is missing from stg_dim_aircraft. What happens if you ignore the FAIL and load fact_flight with SQL INNER JOIN?",
+      "options": [
+       "Fabric stops the pipeline and adds aircraft 7 automatically",
+       "Both flights load safely with fk_aircraft = 7",
+       "Both flights disappear silently from the DW fact table",
+       "Rule 1 repairs the missing parent key inside staging"
+      ],
+      "answer": "Both flights disappear silently from the DW fact table",
+      "why": "An INNER JOIN only keeps matching keys, silently losing unmatched revenue and flights."
+     },
+     {
+      "text": "Which fix resolves stg_dim_route and updates the warehouse safely?",
+      "options": [
+       "Delete the FAIL rows from quality_log manually",
+       "Edit the Dataflow, click Save & close, and load the DW",
+       "Run the DW load pipeline twice with Append",
+       "Fix the Dataflow, rerun staging load, then revalidate"
+      ],
+      "answer": "Fix the Dataflow, rerun staging load, then revalidate",
+      "why": "Tables update only after rerunning the staging load, and validation must pass with zero FAILs."
+     }
+    ]
+   },
+   {
+    "id": "bi-try-6-2",
+    "title": "Surrogate keys and fact lookups",
+    "lead": "<p><code>dim_pilot</code> uses <code>ROW_NUMBER() OVER (ORDER BY bk_pilot ASC)</code> to create <code>sk_pilot</code>. <code>dim_date</code> is copied directly from staging.</p>",
+    "parts": [
+     {
+      "text": "Why does dim_date NOT use ROW_NUMBER() during the DW load?",
+      "options": [
+       "Dates cannot be stored in integer columns in Fabric",
+       "Date tables never link to fact tables via keys",
+       "It already carries its intelligent YYYYMMDD surrogate key",
+       "Power Query cannot generate rows for a calendar"
+      ],
+      "answer": "It already carries its intelligent YYYYMMDD surrogate key",
+      "why": "The Date dimension is built with its deterministic YYYYMMDD integer key already in place."
+     },
+     {
+      "text": "In a Dataflow Gen2 lookup for fact_booking, what column is matched on the right (dim_date) when joining stg_fact_booking.fk_date (type DATE)?",
+      "options": [
+       "sk_date (YYYYMMDD integer)",
+       "proper_date (DATE)",
+       "month_name (VARCHAR)",
+       "weekday_number (INT)"
+      ],
+      "answer": "proper_date (DATE)",
+      "why": "Staging stores the date value (DATE), so match on proper_date and extract sk_date."
+     },
+     {
+      "text": "Which key mapping must end up in the final fact_booking table for the pilot link?",
+      "options": [
+       "Raw staging bk_pilot and pilot_name",
+       "Both bk_pilot and sk_pilot together",
+       "Looked-up sk_pilot mapped to fk_pilot (not staging BK)",
+       "A brand-new ROW_NUMBER() generated inside the fact table"
+      ],
+      "answer": "Looked-up sk_pilot mapped to fk_pilot (not staging BK)",
+      "why": "DW fact tables store DW surrogate foreign keys pointing to each dimension's SK."
      }
     ]
    }
   ],
   "reminder": [
    {
-    "term": "Grain",
-    "is": "PLACEHOLDER, what one row means."
+    "term": "Zero-FAIL gate",
+    "is": "never load the DW while any validation rule reports <code>FAIL</code>."
+   },
+   {
+    "term": "<code>quality_log</code>",
+    "is": "log table cleared each run, one row per check."
+   },
+   {
+    "term": "Inner vs outer SQL",
+    "is": "inner finds bad rows; outer counts them and marks <code>OK</code> or <code>FAIL</code>."
+   },
+   {
+    "term": "Rule 1",
+    "is": "dimension BK is unique (acts as PK)."
+   },
+   {
+    "term": "Rule 2",
+    "is": "dimension non-BK attributes together are unique."
+   },
+   {
+    "term": "Rule 3",
+    "is": "fact table FK combination is unique (protects grain)."
+   },
+   {
+    "term": "Rule 4",
+    "is": "every fact FK has a matching parent BK in its dimension."
+   },
+   {
+    "term": "Business rules",
+    "is": "domain plausibility checks (positive quantities, non-blank names)."
+   },
+   {
+    "term": "<code>ROW_NUMBER()</code> / <code>Index column</code> <code>From 1</code>",
+    "is": "two ways to generate integer SKs."
+   },
+   {
+    "term": "Intelligent Date SK",
+    "is": "<code>YYYYMMDD</code> integer copied directly from staging to DW."
+   },
+   {
+    "term": "Lookup",
+    "is": "matches staging BK to DW dim BK, outputs DW SK as fact <code>fk_*</code>."
+   },
+   {
+    "term": "Silent drop trap",
+    "is": "<code>INNER JOIN</code> drops unmatched rows without warning; <code>Left outer</code> exposes <code>NULL</code>."
    }
-  ]
+  ],
+  "read": "Lab 7, p. 5-21; Lab 8, p. 1-15; Lab guide, steps 333-418, 449-452"
  },
  {
   "n": 7,
-  "title": "PLACEHOLDER chapter seven",
-  "minutes": 1,
-  "why": "PLACEHOLDER: a work situation in which this chapter helps.",
+  "title": "Full Versus Incremental Loading",
+  "minutes": 8,
+  "why": "Your <b>ferry company's</b> DW now works smoothly on 50,000 ticket sales. A year later it holds 50 million historical rows, and the nightly load window keeps running past sunrise. Clearing and reloading everything every night no longer scales. This chapter explains how full (integral) load compares with incremental (partial) load using a marker, and when to choose each.",
   "ideas": [
-   "<b>PLACEHOLDER first idea of chapter 7.</b> A short line that explains the first idea.<span class=\"bi-eg\">Example: A library counts its loans once a night.</span>",
-   "<b>PLACEHOLDER second idea of chapter 7.</b> A short line that explains the second idea.<span class=\"bi-eg\">Example: A gym counts its visits once a week.</span>"
+   "<b>A full (integral) load clears everything and reloads all data every run.</b> On Day 1, all source data moves into staging and then into the DW. When new rows arrive on Day 2, a full load <b>clears</b> staging, reloads <b>all</b> old and new source rows into staging, <b>clears</b> the DW, and copies everything back into the DW. Simple, clean, and easy to trust.<span class=\"bi-eg\">Example: Every night our ferry company empties the staging and DW ticket tables, then reloads every ticket sold since 2024 including today's new bookings.</span>",
+   "<b>An incremental (partial) load keeps existing DW data and adds only fresh rows.</b> Instead of emptying the DW, you inspect the DW first to capture a <b>marker</b> (the latest loaded date or ID). You save that marker in staging, clear old staging rows, read the source keeping <b>only rows newer than the marker</b>, append them into the DW <b>without clearing the DW</b>, and finally clear the temporary marker.<span class=\"bi-eg\">Example: Before running Tuesday's load, the pipeline reads the latest date in <code>fact_tickets</code> (<code>2026‑08‑10</code>), filters source data to dates <b>after</b> <code>2026‑08‑10</code>, appends Tuesday's bookings to <code>fact_tickets</code>, and clears the marker.</span>",
+   "<b>The marker is the make-or-break element of incremental loading.</b> A marker (such as the maximum loaded date or sequential transaction ID) must be <b>simple and reliable</b> so every row splits cleanly into \"old\" or \"fresh\". If the marker is missing, duplicated across boundary dates, or stored in a messy format, an incremental run either misses new rows or inserts duplicates.<span class=\"bi-eg\">Example: If our ferry bookings only have <code>booking_date</code> (no timestamp) and a booking arrives at 23:45 after the 23:00 run started, filtering strictly <code>&gt; 2026‑08‑10</code> misses that late ticket forever unless the boundary is handled carefully.</span>",
+   "<b>Always build and verify a full load first; switch to incremental only when it pays off.</b> Use <b>full load</b> for version 1 of your ETL, small datasets where runtime barely differs, when simplicity and robustness matter most, or when no reliable marker exists. Use <b>incremental load</b> once full load works reliably, data volume makes reload times unacceptable, a clean marker exists, and you have the skill and patience to test edge cases thoroughly.<span class=\"bi-eg\">Example: A food bank with 8,000 yearly rows uses full load forever. A ferry company with 50 million historical rows builds full load first, verifies totals match, then upgrades its pipeline to incremental.</span>",
+   "<b>The load window shrinks as organisations push toward near real-time DW updates.</b> Loading physically happens inside a scheduled <b>load window</b> (daily, weekly, or off-hours). As operational BI demands fresher data, organisations shorten load windows using incremental batches or streaming pipelines so dashboards reflect today's activity quickly.<span class=\"bi-eg\">Example: Our ferry company moves from a weekly Sunday reload (full) to a 15-minute daytime incremental refresh for peak-season route occupancy.</span>",
+   "<b>Never forget: other incremental designs exist, and incremental requires extra testing.</b> The marker-in-staging design is one simple pattern (pull source, filter against saved DW marker, append to DW). Production systems also use source-side filters, change logs, or upsert patterns. Regardless of design, incremental ETL carries higher bug risk: clearing the DW by accident destroys history, and forgetting to clear the temporary marker confuses future runs.<span class=\"bi-eg\">Example: Before switching our ferry pipeline to incremental, test running it <b>twice in a row</b> with zero new tickets: the second run must add <b>0 rows</b> and leave row counts unchanged.</span>"
   ],
   "tabs": [
    {
     "id": "tab1",
-    "label": "A table",
-    "title": "PLACEHOLDER table of chapter 7",
-    "html": "<p>This table shows where a table will stand. Read one row as one thing.</p><table class=\"th-scores\"><thead><tr><th>Thing</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><th scope=\"row\"><b>First</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>fact_loan</code></td></tr><tr><th scope=\"row\"><b>Second</b></th><td data-h=\"What it is\">PLACEHOLDER</td><td data-h=\"Example\"><code>dim_book</code></td></tr></tbody></table><pre class=\"bi-pre\" data-fig=\"ch7-tab1\">first step  -&gt;  second step  -&gt;  third step</pre>"
+    "label": "Full vs incremental",
+    "title": "Same small table loaded fully and incrementally (before and after)",
+    "html": "<p>This table answers how a <b>ferry company</b> ticket table (<code>fact_tickets</code>) behaves when <b>Row 4 (<code>T-104</code>)</b> arrives on Day 2 under both load methods. Read the <b>Before (end of Day 1)</b> table first, then compare the work performed and the <b>After (end of Day 2)</b> result.</p><p><b>Source system on Day 2:</b> <code>T-101</code> (Aug 10), <code>T-102</code> (Aug 10), <code>T-103</code> (Aug 11), <b><code>T-104</code> (Aug 12, NEW)</b></p><p><b>DW <code>fact_tickets</code> before Day 2 load (end of Day 1):</b></p><table class=\"th-scores\"><thead><tr><th><code>ticket_bk</code></th><th><code>sail_date</code></th><th><code>route</code></th><th><code>fare_eur</code></th></tr></thead><tbody><tr><th scope=\"row\">T-101</th><td data-h=\"sail_date\">2026-08-10</td><td data-h=\"route\">A-B</td><td data-h=\"fare_eur\">14.00</td></tr><tr><th scope=\"row\">T-102</th><td data-h=\"sail_date\">2026-08-10</td><td data-h=\"route\">A-B</td><td data-h=\"fare_eur\">14.00</td></tr><tr><th scope=\"row\">T-103</th><td data-h=\"sail_date\">2026-08-11</td><td data-h=\"route\">B-C</td><td data-h=\"fare_eur\">22.00</td></tr></tbody></table><p><b>Comparison during and after Day 2 load:</b></p><table class=\"th-scores\"><thead><tr><th>Step / Metric</th><th>Full (Integral) Load</th><th>Incremental (Partial) Load</th></tr></thead><tbody><tr><th scope=\"row\"><b>Marker read from DW</b></th><td data-h=\"Full (Integral) Load\">None</td><td data-h=\"Incremental (Partial) Load\"><code>max(sail_date) = 2026‑08‑11</code> (row <code>T-103</code>)</td></tr><tr><th scope=\"row\"><b>Staging cleared?</b></th><td data-h=\"Full (Integral) Load\">Yes (all rows emptied)</td><td data-h=\"Incremental (Partial) Load\">Yes (old staging emptied, marker saved)</td></tr><tr><th scope=\"row\"><b>Rows kept in Staging</b></th><td data-h=\"Full (Integral) Load\">4 rows (<code>T-101</code>, <code>T-102</code>, <code>T-103</code>, <code>T-104</code>)</td><td data-h=\"Incremental (Partial) Load\"><b>1 row</b> (<code>T-104</code>, newer than <code>2026‑08‑11</code>)</td></tr><tr><th scope=\"row\"><b>DW cleared before load?</b></th><td data-h=\"Full (Integral) Load\"><b>Yes</b> (<code>TRUNCATE</code> / <code>DELETE</code>)</td><td data-h=\"Incremental (Partial) Load\"><b>No!</b> (rows <code>T-101</code> to <code>T-103</code> stay)</td></tr><tr><th scope=\"row\"><b>Rows written to DW</b></th><td data-h=\"Full (Integral) Load\">4 rows (reloads everything)</td><td data-h=\"Incremental (Partial) Load\"><b>1 row</b> (appends <code>T-104</code> only)</td></tr><tr><th scope=\"row\"><b>Temporary marker cleared?</b></th><td data-h=\"Full (Integral) Load\">Not applicable</td><td data-h=\"Incremental (Partial) Load\">Yes (after DW load finishes)</td></tr><tr><th scope=\"row\"><b>DW after Day 2 load</b></th><td data-h=\"Full (Integral) Load\"><code>T-101</code>, <code>T-102</code>, <code>T-103</code>, <code>T-104</code> (4 rows)</td><td data-h=\"Incremental (Partial) Load\"><code>T-101</code>, <code>T-102</code>, <code>T-103</code>, <code>T-104</code> (4 rows)</td></tr></tbody></table><p><i>Notice:</i> Both methods end with the exact same 4 rows in the DW. The difference is <b>how much data gets cleared and rewritten</b> during each run.</p>"
+   },
+   {
+    "id": "tab2",
+    "label": "When to choose",
+    "title": "When to choose full versus incremental",
+    "html": "<p>This table answers which loading method fits a project's size, maturity, and reliability constraints. Read one row per factor.</p><table class=\"th-scores\"><thead><tr><th>Factor</th><th>Choose Full (Integral) Load</th><th>Choose Incremental (Partial) Load</th></tr></thead><tbody><tr><th scope=\"row\"><b>ETL stage</b></th><td data-h=\"Choose Full (Integral) Load\">Building version 1 of the ETL</td><td data-h=\"Choose Incremental (Partial) Load\">Version 1 already works and is tested</td></tr><tr><th scope=\"row\"><b>Data volume</b></th><td data-h=\"Choose Full (Integral) Load\">Small or moderate; load finishes fast</td><td data-h=\"Choose Incremental (Partial) Load\">Very large; full reload exceeds load window</td></tr><tr><th scope=\"row\"><b>Old vs fresh marker</b></th><td data-h=\"Choose Full (Integral) Load\">No simple or reliable date/ID marker exists</td><td data-h=\"Choose Incremental (Partial) Load\">Clear, reliable marker separates old from fresh</td></tr><tr><th scope=\"row\"><b>Robustness vs efficiency</b></th><td data-h=\"Choose Full (Integral) Load\">Priority is simplicity and zero drift</td><td data-h=\"Choose Incremental (Partial) Load\">Priority is speed and lower compute cost</td></tr><tr><th scope=\"row\"><b>Testing effort</b></th><td data-h=\"Choose Full (Integral) Load\">Minimal (always starts from blank)</td><td data-h=\"Choose Incremental (Partial) Load\">Higher (must test duplicates, boundaries, reruns)</td></tr></tbody></table>"
    }
   ],
   "howto": {
-   "title": "How to do the typical task",
-   "html": "<p>PLACEHOLDER: the technique in one sentence.</p><ol class=\"th-steps\"><li>First step.</li><li>Second step.</li></ol>"
+   "title": "How to upgrade a working full load to incremental",
+   "html": "<p>Only convert after the full load passes all checks, then isolate staging clearing from DW history.</p><ol class=\"th-steps\"><li>Confirm the <b>full load</b> ETL runs cleanly and passes all quality checks.</li><li>Pick a reliable <b>marker</b> column (for example, <code>max(date)</code> or <code>max(id)</code>) in the DW fact table.</li><li>Add a first step that reads the latest marker from the DW and stores it in a safe temporary place in staging.</li><li>Clear the <b>staging</b> tables (never clear the DW tables!).</li><li>Extract source rows and keep <b>only</b> records newer than the stored marker (<code>&gt;</code> marker).</li><li>Run quality checks and lookups, <b>append</b> only the fresh rows into the DW, then clear the temporary marker.</li><li>Test thoroughly: run once with new data, then run again with <b>no</b> new data (must add 0 rows).</li></ol>"
   },
   "mix": [
    {
-    "a": "This",
-    "b": "That",
-    "x": "This is the first of the pair.",
-    "y": "That is the second."
+    "a": "Full load",
+    "b": "Incremental load",
+    "x": "Full clears and reloads <b>all</b> rows every run.",
+    "y": "Incremental keeps old DW rows and appends <b>only new</b> rows."
+   },
+   {
+    "a": "Clearing STG",
+    "b": "Clearing DW",
+    "x": "Incremental clears the <b>staging area</b> on each run, but must <b>NOT</b> clear the DW.",
+    "y": ""
+   },
+   {
+    "a": "Same end result",
+    "b": "Same cost",
+    "x": "Both leave identical final DW rows when working correctly.",
+    "y": "Incremental saves time and compute on big volumes."
+   },
+   {
+    "a": "Incremental first",
+    "b": "Full first",
+    "x": "Always build and verify full load first.",
+    "y": "Jump to incremental only when volume demands it."
+   },
+   {
+    "a": "Date marker",
+    "b": "Reliable marker",
+    "x": "A marker works only if it is unique/ordered and catches every new or late-arriving row cleanly.",
+    "y": ""
+   },
+   {
+    "a": "Forgetting to clear the marker",
+    "b": "",
+    "x": "Leaving an old temporary marker behind can mislabel future runs and skip or duplicate rows.",
+    "y": ""
    }
   ],
   "tasks": [
    {
     "id": "bi-try-7-1",
-    "title": "PLACEHOLDER task",
-    "lead": "<p>A food bank writes down every box it hands out.</p>",
+    "title": "Upgrading the library network's load",
+    "lead": "<p>Our library network's DW holds 10 million past loans (<code>loan_date</code> up to <code>2026‑09‑30</code>). It currently runs a working nightly full load taking 5 hours, exceeding its 1-hour off-hours window.</p>",
     "parts": [
      {
-      "text": "What is one row?",
+      "text": "Should the library switch to incremental load?",
       "options": [
-       "One day",
-       "One box",
-       "One shelf",
-       "One year"
+       "No, full load must always be used regardless of runtime",
+       "Yes: v1 works, volume is large, loan_date exists",
+       "Only after deleting all historical loans older than 30 days",
+       "No, because incremental loads cannot use a staging area"
       ],
-      "answer": "One box",
-      "why": "PLACEHOLDER reason."
+      "answer": "Yes: v1 works, volume is large, loan_date exists",
+      "why": "All four conditions for incremental load are met (working v1, large volume, clear marker, time pressure)."
+     },
+     {
+      "text": "During an incremental run on 2026-10-01, which tables get cleared before bringing in new rows?",
+      "options": [
+       "Both the staging tables and the DW fact table",
+       "Only the DW dimension and fact tables",
+       "Staging tables (after saving the DW marker), not the DW",
+       "Neither staging nor DW, so old rows duplicate"
+      ],
+      "answer": "Staging tables (after saving the DW marker), not the DW",
+      "why": "Clearing the DW would wipe history; clearing staging prepares a fresh workspace while preserving the marker."
+     },
+     {
+      "text": "What happens right after the new rows are appended to the DW in the marker-based design?",
+      "options": [
+       "Reload all 10 million rows again to confirm order",
+       "Run TRUNCATE TABLE on the DW fact table",
+       "Disable all data quality rules permanently",
+       "Clear the temporary marker so the cycle ends cleanly"
+      ],
+      "answer": "Clear the temporary marker so the cycle ends cleanly",
+      "why": "Clearing the temporary marker completes the incremental run and resets for next time."
+     }
+    ]
+   },
+   {
+    "id": "bi-try-7-2",
+    "title": "Deciding when NOT to use incremental",
+    "lead": "<p>A small food bank starts version 1 of its BI project. It has 2,500 donation rows in an emailed spreadsheet with <b>no reliable timestamp or sequential ID</b> marking which rows were added since last week.</p>",
+    "parts": [
+     {
+      "text": "Which load strategy should the food bank choose?",
+      "options": [
+       "Incremental load using row colour as a marker",
+       "Full (integral) load clearing and reloading all 2,500 rows",
+       "Near real-time streaming across all partner pantries",
+       "Appending every emailed spreadsheet without clearing first"
+      ],
+      "answer": "Full (integral) load clearing and reloading all 2,500 rows",
+      "why": "Small volume, version 1, and no reliable marker make full load safer and equally fast."
+     },
+     {
+      "text": "What happens if the food bank runs Append without clearing the DW and without filtering by a marker?",
+      "options": [
+       "Old rows are overwritten accurately with zero risk",
+       "Query performance automatically doubles",
+       "Every old donation duplicates on each load cycle",
+       "Fabric rejects all duplicates automatically with an error"
+      ],
+      "answer": "Every old donation duplicates on each load cycle",
+      "why": "Fabric does not enforce PKs, and appending unfiltered data creates repeated rows every run."
+     },
+     {
+      "text": "If a teammate accidentally tests an incremental run on a reliable marker table by running it twice with no new rows, what should the second run insert?",
+      "options": [
+       "Zero new rows",
+       "One copy of the marker row",
+       "Every row matching the marker date again",
+       "Twice the total row count of the DW"
+      ],
+      "answer": "Zero new rows",
+      "why": "Filtering strictly for data newer than the latest DW marker must insert nothing when nothing is new."
      }
     ]
    }
   ],
   "reminder": [
    {
-    "term": "Grain",
-    "is": "PLACEHOLDER, what one row means."
+    "term": "Full (integral) load",
+    "is": "clears staging and DW, reloads everything every run."
+   },
+   {
+    "term": "Incremental (partial) load",
+    "is": "keeps DW history, loads only new rows since last run."
+   },
+   {
+    "term": "Marker",
+    "is": "value (e.g. max date or ID) identifying the latest row loaded into the DW."
+   },
+   {
+    "term": "Marker flow",
+    "is": "read DW marker -&gt; save in STG -&gt; clear STG -&gt; filter newer rows -&gt; append DW -&gt; clear marker."
+   },
+   {
+    "term": "DW clearing rule",
+    "is": "clear DW in full load; <b>never</b> clear DW in incremental load."
+   },
+   {
+    "term": "Use full load",
+    "is": "v1 ETL, small data, simplicity needed, no reliable marker."
+   },
+   {
+    "term": "Use incremental",
+    "is": "working v1, huge volume, slow full load, clean marker, testing capacity."
+   },
+   {
+    "term": "Load window",
+    "is": "scheduled timeframe (often off-hours) for physically loading the DW."
+   },
+   {
+    "term": "Near real-time",
+    "is": "trend shrinking load windows to support operational decisions."
+   },
+   {
+    "term": "Idempotency test",
+    "is": "running incremental again with no new data adds 0 rows."
    }
-  ]
+  ],
+  "read": "Topic 4, p. 45-48; Lab 9, p. 5-49, 51"
  }
 ]

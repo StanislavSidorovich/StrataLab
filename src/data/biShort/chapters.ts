@@ -2,6 +2,7 @@
 // sprint" page, on the screen shared with the other courses (src/core/dmShort.ts). Unofficial, in our own words with our own
 // examples (invented organisations). The texts are theory.json and sprint.json beside this file, written by `npm run bi:theory`
 // (never edit them); the pictures are figures/<name>.svg, drawn by scripts/bi-short-figures.py. Keep `id` (ch1 to ch7).
+import { shortFormsLine } from '../../core/biShortForms'
 import type { BiChapter, BiSprintFile } from '../../core/biTheoryImport'
 import { scoresTable } from '../../core/biTheoryImport'
 import type { ShortChapter } from '../../core/dmShort'
@@ -24,21 +25,30 @@ function taskOf(c: BiChapter, t: PickTask) {
 }
 
 function chapterOf(c: BiChapter): ShortChapter {
-  const [first, ...more] = c.tasks.map((t) => taskOf(c, t))
+  // every tab explains its own abbreviations (core/biShortForms.ts)
+  const words = (html: string) => shortFormsLine(html) + html
+  const forms = shortFormsLine(c.tasks.map((t) => `${t.title} ${t.lead} ${t.parts.map((p) => `${p.text} ${p.options.join(' ')} ${p.why}`).join(' ')}`).join(' '))
+  const [first, ...more] = c.tasks.map((t, i) => taskOf(c, i ? t : { ...t, lead: forms + t.lead }))
+  const why = `<p class="th-why"><b>Why it matters.</b> ${c.why}</p>`
+  const reminder = c.reminder.map((r) => ({ term: r.term, text: r.is }))
+  const read = c.read ? `<p class="note"><b>Where to read in the course:</b> ${c.read}.</p>` : ''
+  const mix = c.mix.map((m) => `${m.a} ${m.b} ${m.x} ${m.y}`).join(' ')
   return {
     id: `ch${c.n}`,
     num: String(c.n),
     title: c.title,
     minutes: c.minutes,
     ideasLabel: 'Main ideas',
-    ideas: `<p class="th-why"><b>Why it matters.</b> ${c.why}</p><ol class="ideas ideas-fig">${c.ideas.map((html, i) => `<li><div class="th-idea"><div>${html}</div><!--fig:ch${c.n}-idea${i + 1}--></div></li>`).join('')}</ol>`,
-    topics: [...c.tabs, { id: 'howto', label: 'How to', title: c.howto.title, html: c.howto.html }],
+    ideas: `${why}${shortFormsLine(`${c.why} ${c.ideas.join(' ')}`)}<ol class="ideas ideas-fig">${c.ideas.map((html, i) => `<li><div class="th-idea"><div>${html}</div><!--fig:ch${c.n}-idea${i + 1}--></div></li>`).join('')}</ol>`,
+    topics: [...c.tabs.map((t) => ({ ...t, html: words(t.html) })), { id: 'howto', label: 'How to', title: c.howto.title, html: words(c.howto.html) }],
     mix: c.mix,
+    mixIntro: `<p>Pairs that are easy to confuse, and what each one really is.</p>${shortFormsLine(mix)}`,
     question: first?.question ?? '',
     answer: first?.answer ?? '',
     pick: first?.pick,
     extraTasks: more,
-    also: c.reminder.map((r) => ({ term: r.term, text: r.is })),
+    also: reminder,
+    extra: `${shortFormsLine(reminder.map((r) => `${r.term} ${r.text}`).join(' '))}${read}` || undefined,
     // no links: the chapter's test card is above them (ChapterTestCard)
     links: [],
   }

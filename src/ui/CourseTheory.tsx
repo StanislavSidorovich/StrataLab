@@ -34,6 +34,8 @@ interface Course {
   figures: (html: string) => string
   rail: CourseButtonsProps['id']
   mockNote?: string
+  /** added to the line under the start page's title */
+  note?: string
   store: ReturnType<typeof seenStore>
   /** the cards of the "Exam sprint" page, when the course has one */
   Sprint?: (p: { print?: number }) => ReturnType<typeof DgSprint>
@@ -42,7 +44,7 @@ interface Course {
 const COURSES: Record<string, Course> = {
   bpm: { short: 'BPM', name: 'Business Process Management', chapters: BPM_CHAPTERS, figures: bpmFigures, rail: 'bpm-rail', store: seenStore('stratalab.bpm-short.v1') },
   dg: { short: 'DG', name: 'Data Governance', chapters: DG_CHAPTERS, figures: dgFigures, rail: 'dg-rail', mockNote: '18, 20 or 36 questions', store: seenStore('stratalab.dg-short.v1'), Sprint: DgSprint },
-  bi: { short: 'BI', name: 'Business Intelligence', chapters: BI_CHAPTERS, figures: biFigures, rail: 'bi-rail', store: seenStore('stratalab.bi-short.v1'), Sprint: BiSprint },
+  bi: { short: 'BI', name: 'Business Intelligence', chapters: BI_CHAPTERS, figures: biFigures, rail: 'bi-rail', note: 'Not covered by these notes: warehouse administration and security, and parameters for a dynamic load.', store: seenStore('stratalab.bi-short.v1'), Sprint: BiSprint },
 }
 
 const close = () => {
@@ -103,7 +105,7 @@ export default function CourseTheory({ route }: { route: CourseRoute }) {
     tab: route.tab,
     hashOf: (theory, tab) => courseHash({ course: id, theory, tab }),
     entry: { id: c.rail, mock, mockNote: c.mockNote },
-    intro: 'Unofficial student notes, not course material: our own words and examples. Read a chapter, take its short test, then the mock exam.',
+    intro: 'Unofficial student notes, not course material: our own words and examples. Read a chapter, take its short test, then the mock exam.' + (c.note ? ` ${c.note}` : ''),
     figures: c.figures,
     // "chN" → ten questions of that chapter (src/core/mockPreset.ts)
     linkHref: (chapter) => mockHash({ course: id, exam: `preset-quick~${chapter}`, seed: 1 }),

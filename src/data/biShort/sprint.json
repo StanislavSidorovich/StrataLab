@@ -5,26 +5,446 @@
    "tier": 1,
    "topic": "ch1",
    "session": 1,
-   "title": "PLACEHOLDER chapter one",
-   "check": "PLACEHOLDER first question?",
-   "answer": "PLACEHOLDER first answer."
+   "title": "From Data to Decisions",
+   "check": "What separates information from raw data?",
+   "answer": "Information is organised raw facts made meaningful for human decisions."
   },
   {
    "id": "bi-s-2",
+   "tier": 1,
+   "topic": "ch1",
+   "session": 1,
+   "title": "From Data to Decisions",
+   "check": "What turns a data lake into a data swamp?",
+   "answer": "Missing data governance, quality checks, security, privacy, and access rules."
+  },
+  {
+   "id": "bi-s-3",
+   "tier": 1,
+   "topic": "ch2",
+   "session": 2,
+   "title": "Data Warehousing Foundations",
+   "check": "What best proves a BI initiative is succeeding?",
+   "answer": "Managers routinely use its information to make better business decisions."
+  },
+  {
+   "id": "bi-s-4",
+   "tier": 1,
+   "topic": "ch2",
+   "session": 2,
+   "title": "Data Warehousing Foundations",
+   "check": "What is the main difference between OLTP and OLAP?",
+   "answer": "OLTP runs current daily operations; OLAP analyses historical data for decisions."
+  },
+  {
+   "id": "bi-s-5",
+   "tier": 1,
+   "topic": "ch3",
+   "session": 3,
+   "title": "Dimensional Modelling Essentials",
+   "check": "What defines the grain of a fact table?",
+   "answer": "The exact meaning of one row, set by bottom-level foreign keys."
+  },
+  {
+   "id": "bi-s-6",
+   "tier": 1,
+   "topic": "ch3",
+   "session": 3,
+   "title": "Dimensional Modelling Essentials",
+   "check": "How does a semi-additive measure behave?",
+   "answer": "Adds across most dimensions, typically not across time (for example stock)."
+  },
+  {
+   "id": "bi-s-7",
+   "tier": 1,
+   "topic": "ch4",
+   "session": 4,
+   "title": "Design, History and Cleaning",
+   "check": "What is the correct order of the four-step DW design recipe?",
+   "answer": "Business process, grain, dimensions, then facts."
+  },
+  {
+   "id": "bi-s-8",
+   "tier": 1,
+   "topic": "ch4",
+   "session": 4,
+   "title": "Design, History and Cleaning",
+   "check": "How does SCD Type 2 keep history?",
+   "answer": "Adds a new row with a new surrogate key for each change."
+  },
+  {
+   "id": "bi-s-9",
+   "tier": 1,
+   "topic": "ch5",
+   "session": 5,
+   "title": "Fabric Items and Staging ETL",
+   "check": "Why must you build staging validation rules in Fabric Warehouse?",
+   "answer": "Fabric Warehouse does not enforce primary keys or foreign keys automatically."
+  },
+  {
+   "id": "bi-s-10",
+   "tier": 1,
+   "topic": "ch6",
+   "session": 6,
+   "title": "Quality Checks and DW Loading",
+   "check": "When is it safe to start the DW load after staging validation?",
+   "answer": "Never load the DW until every staging quality check passes without FAIL."
+  },
+  {
+   "id": "bi-s-11",
+   "tier": 1,
+   "topic": "ch6",
+   "session": 6,
+   "title": "Quality Checks and DW Loading",
+   "check": "What does a fact lookup do during DW loading?",
+   "answer": "Matches staging business key to dimension BK, returning DW surrogate key."
+  },
+  {
+   "id": "bi-s-12",
+   "tier": 1,
+   "topic": "ch7",
+   "session": 7,
+   "title": "Full Versus Incremental Loading",
+   "check": "What must NOT be cleared during an incremental load?",
+   "answer": "The Data Warehouse tables; clear only staging after saving the marker."
+  },
+  {
+   "id": "bi-s-13",
+   "tier": 2,
+   "topic": "ch1",
+   "session": 1,
+   "title": "From Data to Decisions",
+   "check": "What are the three building blocks of digital transformation?",
+   "answer": "Customer experience, operational processes, and business models."
+  },
+  {
+   "id": "bi-s-14",
+   "tier": 2,
+   "topic": "ch1",
+   "session": 1,
+   "title": "From Data to Decisions",
+   "check": "What are the three analytics types in order of complexity?",
+   "answer": "Descriptive (past), predictive (future), and prescriptive (best action)."
+  },
+  {
+   "id": "bi-s-15",
    "tier": 2,
    "topic": "ch2",
    "session": 2,
-   "title": "PLACEHOLDER chapter two",
-   "check": "PLACEHOLDER second question?",
-   "answer": "PLACEHOLDER second answer."
+   "title": "Data Warehousing Foundations",
+   "check": "Name the four defining characteristics of a data warehouse.",
+   "answer": "Subject-oriented, integrated, time-variant, and non-volatile."
+  },
+  {
+   "id": "bi-s-16",
+   "tier": 2,
+   "topic": "ch2",
+   "session": 2,
+   "title": "Data Warehousing Foundations",
+   "check": "What is the main risk of independent data marts?",
+   "answer": "Conflicting metric definitions across departments with no single version of truth."
+  },
+  {
+   "id": "bi-s-17",
+   "tier": 2,
+   "topic": "ch3",
+   "session": 3,
+   "title": "Dimensional Modelling Essentials",
+   "check": "How do you compute an average unit rate across rows?",
+   "answer": "Weighted average: total revenue divided by total units, never simple average."
+  },
+  {
+   "id": "bi-s-18",
+   "tier": 2,
+   "topic": "ch3",
+   "session": 3,
+   "title": "Dimensional Modelling Essentials",
+   "check": "What is a factless fact table?",
+   "answer": "An event fact table with keys only and no numeric measures."
+  },
+  {
+   "id": "bi-s-19",
+   "tier": 2,
+   "topic": "ch4",
+   "session": 4,
+   "title": "Design, History and Cleaning",
+   "check": "Star schema vs snowflake schema: what is the core tradeoff?",
+   "answer": "Star uses denormalised tables for speed; snowflake normalises to cut redundancy."
+  },
+  {
+   "id": "bi-s-20",
+   "tier": 2,
+   "topic": "ch4",
+   "session": 4,
+   "title": "Design, History and Cleaning",
+   "check": "Name the five steps of data cleansing in order.",
+   "answer": "Parsing, correcting, standardising, matching, and consolidating."
+  },
+  {
+   "id": "bi-s-21",
+   "tier": 2,
+   "topic": "ch5",
+   "session": 5,
+   "title": "Fabric Items and Staging ETL",
+   "check": "When do you choose Dataflow Gen2 over Copy data?",
+   "answer": "When data needs Power Query transforms, merges, splits, or aggregations."
+  },
+  {
+   "id": "bi-s-22",
+   "tier": 2,
+   "topic": "ch5",
+   "session": 5,
+   "title": "Fabric Items and Staging ETL",
+   "check": "What is the role of a Wait activity in a Fabric pipeline?",
+   "answer": "Holds downstream steps until all incoming upstream activities succeed."
+  },
+  {
+   "id": "bi-s-23",
+   "tier": 2,
+   "topic": "ch6",
+   "session": 6,
+   "title": "Quality Checks and DW Loading",
+   "check": "What is the difference between validation Rule 1 and Rule 2?",
+   "answer": "Rule 1 checks unique BK; Rule 2 checks unique non-BK attributes."
+  },
+  {
+   "id": "bi-s-24",
+   "tier": 2,
+   "topic": "ch7",
+   "session": 7,
+   "title": "Full Versus Incremental Loading",
+   "check": "When should you build a full load instead of incremental?",
+   "answer": "Version 1 ETL, small volume, simple need, or no reliable marker."
+  },
+  {
+   "id": "bi-s-25",
+   "tier": 3,
+   "topic": "ch1",
+   "session": 1,
+   "title": "From Data to Decisions",
+   "check": "Name the three BI latencies that reduce business value.",
+   "answer": "Data latency, analysis latency, and decision latency."
+  },
+  {
+   "id": "bi-s-26",
+   "tier": 3,
+   "topic": "ch1",
+   "session": 1,
+   "title": "From Data to Decisions",
+   "check": "Name the three waves of BI adoption.",
+   "answer": "Technical BI (IT), self-service BI (analyst), and end-user BI (everyone)."
+  },
+  {
+   "id": "bi-s-27",
+   "tier": 3,
+   "topic": "ch2",
+   "session": 2,
+   "title": "Data Warehousing Foundations",
+   "check": "Which DW strategy builds bottom-up using conformed dimensions?",
+   "answer": "Data mart strategy, adding integrated subject marts over time."
+  },
+  {
+   "id": "bi-s-28",
+   "tier": 3,
+   "topic": "ch2",
+   "session": 2,
+   "title": "Data Warehousing Foundations",
+   "check": "What SQL operations dominate OLTP versus OLAP?",
+   "answer": "OLTP uses INSERT, UPDATE, DELETE; OLAP uses complex SELECT queries."
+  },
+  {
+   "id": "bi-s-29",
+   "tier": 3,
+   "topic": "ch3",
+   "session": 3,
+   "title": "Dimensional Modelling Essentials",
+   "check": "What share of DW storage do dimensions usually occupy?",
+   "answer": "Typically 10 to 15 percent; facts take the remaining 85 to 90."
+  },
+  {
+   "id": "bi-s-30",
+   "tier": 3,
+   "topic": "ch3",
+   "session": 3,
+   "title": "Dimensional Modelling Essentials",
+   "check": "What is an outrigger dimension?",
+   "answer": "A shared dimension hanging off another dimension to bridge mixed grains."
+  },
+  {
+   "id": "bi-s-31",
+   "tier": 3,
+   "topic": "ch4",
+   "session": 4,
+   "title": "Design, History and Cleaning",
+   "check": "How does SCD Type 3 differ from SCD Type 2?",
+   "answer": "Type 3 adds a column keeping the same SK; Type 2 adds rows."
+  },
+  {
+   "id": "bi-s-32",
+   "tier": 3,
+   "topic": "ch4",
+   "session": 4,
+   "title": "Design, History and Cleaning",
+   "check": "What are the three layers of the Medallion architecture?",
+   "answer": "Bronze (raw), Silver (cleaned and standardised), and Gold (consumption-ready)."
+  },
+  {
+   "id": "bi-s-33",
+   "tier": 3,
+   "topic": "ch5",
+   "session": 5,
+   "title": "Fabric Items and Staging ETL",
+   "check": "What must you fix after importing a .pqt Dataflow template?",
+   "answer": "Source workspace/lakehouse IDs in Advanced Editor and the destination settings."
+  },
+  {
+   "id": "bi-s-34",
+   "tier": 3,
+   "topic": "ch5",
+   "session": 5,
+   "title": "Fabric Items and Staging ETL",
+   "check": "What does Save & close NOT do in Dataflow Gen2?",
+   "answer": "It saves edits without running the flow or updating warehouse tables."
+  },
+  {
+   "id": "bi-s-35",
+   "tier": 3,
+   "topic": "ch6",
+   "session": 6,
+   "title": "Quality Checks and DW Loading",
+   "check": "What happens to an unmatched FK row under SQL INNER JOIN?",
+   "answer": "It is silently dropped without any error, losing fact data."
+  },
+  {
+   "id": "bi-s-36",
+   "tier": 3,
+   "topic": "ch6",
+   "session": 6,
+   "title": "Quality Checks and DW Loading",
+   "check": "What format is an intelligent surrogate key for a Date dimension?",
+   "answer": "Readable integer YYYYMMDD (for example 20260714), copied directly to DW."
   }
  ],
  "signals": [
   [
-   "PLACEHOLDER signal",
-   "PLACEHOLDER concept",
+   "\"What should we do?\" / \"optimal schedule\"",
+   "Prescriptive analytics",
    "1",
-   "PLACEHOLDER wrong answer"
+   "Predictive analytics"
+  ],
+  [
+   "\"What will happen next month?\"",
+   "Predictive analytics",
+   "1",
+   "Descriptive analytics"
+  ],
+  [
+   "\"Raw files nobody trusts, no security rules\"",
+   "Data swamp (lack of governance)",
+   "1",
+   "Data warehouse"
+  ],
+  [
+   "\"Millisecond bookings, many short updates\"",
+   "OLTP (operational system)",
+   "2",
+   "OLAP (because it stores history)"
+  ],
+  [
+   "\"Different source codes unified into one format\"",
+   "Integrated (DW characteristic)",
+   "2",
+   "Subject-oriented or non-volatile"
+  ],
+  [
+   "\"Past rows kept for years, never overwritten\"",
+   "Time-variant and non-volatile",
+   "2",
+   "Normalised OLTP database"
+  ],
+  [
+   "\"Departments report three different revenue totals\"",
+   "Independent data mart silos",
+   "2",
+   "Dependent data mart"
+  ],
+  [
+   "\"Fast start, one subject, small team, weeks\"",
+   "Bottom-up data mart strategy",
+   "2",
+   "Top-down enterprise warehouse"
+  ],
+  [
+   "\"End-of-month balance or stock count\"",
+   "Semi-additive measure (no sum over time)",
+   "3",
+   "Additive measure"
+  ],
+  [
+   "\"Average price or discount % across stores\"",
+   "Non-additive (use weighted average)",
+   "3",
+   "Simple average of row prices"
+  ],
+  [
+   "\"One row per event, no numeric column\"",
+   "Factless event fact (<code>COUNT</code> rows)",
+   "3",
+   "Dimension table (not a fact)"
+  ],
+  [
+   "\"Row for every combination, zeros included\"",
+   "Snapshot fact (dense)",
+   "3",
+   "Event fact (sparse)"
+  ],
+  [
+   "\"Same entity needs old and new history by SK\"",
+   "SCD Type 2 (new row, new SK)",
+   "4",
+   "SCD Type 3 (new column)"
+  ],
+  [
+   "\"Split one messy address field into columns\"",
+   "Parsing (cleansing step 1)",
+   "4",
+   "Standardising or matching"
+  ],
+  [
+   "\"Stack tables with the same columns vertically\"",
+   "Append / Union",
+   "4",
+   "Join / Merge"
+  ],
+  [
+   "\"Duplicate key slipped into a warehouse table\"",
+   "Unenforced PK in Fabric Warehouse",
+   "5",
+   "Fabric <code>CREATE TABLE</code> syntax error"
+  ],
+  [
+   "\"Two different BKs share identical attributes\"",
+   "Validation Rule 2",
+   "6",
+   "Validation Rule 1"
+  ],
+  [
+   "\"Fact row points to a key missing in dimension\"",
+   "Validation Rule 4 (<code>LEFT JOIN ... IS NULL</code>)",
+   "6",
+   "Validation Rule 3 (composite PK)"
+  ],
+  [
+   "\"SQL fact load ran cleanly but totals are too low\"",
+   "<code>INNER JOIN</code> silently dropped unmatched rows",
+   "6",
+   "<code>Left outer</code> merge creates duplicates"
+  ],
+  [
+   "\"Only rows newer than max date appended to DW\"",
+   "Incremental load with a marker",
+   "7",
+   "Full load after clearing DW"
   ]
  ]
 }

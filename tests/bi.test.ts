@@ -1,10 +1,11 @@
 // Business Intelligence: the two imports, what is in the repository, the addresses and the mock papers.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { BI_CHAPTER_NAMES, BI_CHAPTER_TITLES, BI_LONG_TITLE } from '../src/core/biCourse'
 import { biCountErrors, biSourceErrors, parseBiSource, splitStem, toBiBank, type BiSource, type BiSourceQuestion } from '../src/core/biBankImport'
 import { parseForbidden, textProblems } from '../src/core/biImportShared'
-import { inline, parseBiTheory, stripSources } from '../src/core/biTheoryImport'
+import { SHORT_FORMS, shortFormsLine, shortFormsOf } from '../src/core/biShortForms'
+import { BI_SIZE, inline, parseBiTheory, stripSources, whereToRead, type BiChapter } from '../src/core/biTheoryImport'
 import { courseFromHash, courseHash } from '../src/core/courseLink'
 import { testChapters } from '../src/core/courseTest'
 import { checkBank, type ExamBank } from '../src/core/examBank'
@@ -90,12 +91,6 @@ describe('the theory import', () => {
     expect(JSON.stringify(read.chapters)).not.toMatch(/slides|Picture|One box\./)
   })
 
-  it('is what the files of the repository hold', () => {
-    expect(read.chapters).toEqual(theory)
-    expect(read.sprint).toEqual(sprint)
-    expect(read.chapters.map((c) => c.title)).toEqual(BI_CHAPTER_TITLES)
-  })
-
   it('reports a missing chapter, a wrong option mark and a course word', () => {
     const broken = sampleTheory.replace('## Chapter 7', '## Seventh').replace('- **B) One box** *(correct)*', '- B) One box').replace('A food bank', 'In class a food bank')
     const errors = parseBiTheory(broken).errors.join('\n')
@@ -106,6 +101,51 @@ describe('the theory import', () => {
     expect(stripSources('A claim. (`t1-slides.txt`, p.6-7; `t2-notes.txt`, p.25)')).toBe('A claim.')
     expect(stripSources('Online processing (OLTP).')).toBe('Online processing (OLTP).')
     expect(inline('**a** `count(*) < 2` x<br>y *z*')).toBe('<b>a</b> <code>count(*) &lt; 2</code> x<br>y <i>z</i>')
+    expect(inline('**Rows of `fact`:** *why two `Wait`?*')).toBe('<b>Rows of <code>fact</code>:</b> <i>why two <code>Wait</code>?</i>')
+  })
+})
+
+describe('the theory in the repository', () => {
+  const chapters = theory as BiChapter[]
+
+  it('has seven chapters of the planned size, a picture for every idea, and no source note', () => {
+    expect(chapters.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7])
+    expect(chapters.map((c) => c.title)).toEqual(BI_CHAPTER_TITLES)
+    for (const c of chapters) {
+      expect(c.ideas).toHaveLength(BI_SIZE.ideas[1])
+      expect(c.title.split(' ').length).toBeLessThanOrEqual(5)
+      for (const t of c.tabs) expect(t.label.split(' ').length, t.label).toBeLessThanOrEqual(3)
+      c.ideas.forEach((_, i) => expect(existsSync(`src/data/biShort/figures/ch${c.n}-idea${i + 1}.svg`), `ch${c.n}-idea${i + 1}`).toBe(true))
+      expect(textProblems(`ch${c.n}`, { ...c, read: '' }, [])).toEqual([])
+      expect(c.read).toMatch(/^(Topic|Lab)/)
+      expect(c.read).not.toMatch(/txt|sql|\bt\d-/)
+    }
+    expect(sprint.facts).toHaveLength(BI_SIZE.facts)
+    expect(sprint.signals).toHaveLength(BI_SIZE.signals)
+  })
+
+  it('leaves no abbreviation unexplained on a tab', () => {
+    const known = new Set([...Object.keys(SHORT_FORMS), 'IT', 'SQL', 'URL', 'ID', 'IDS', 'EUR', 'CSVS'])
+    const words = /\b(?:OK|FAIL|NULL|NOT|INT|DATE|EN|PT|ST|FAO|LIS|OPO|MAD|JOIN|SUM|AVG|COUNT|INNER|SELECT|INSERT|UPDATE|DELETE|WHERE|TABLE|ACTIVE|NEW|NEVER|LEFT)\b/g
+    const text = JSON.stringify(chapters.map((c) => [c.why, c.ideas, c.tabs, c.howto, c.mix, c.tasks, c.reminder])).replace(/<code>.*?<\/code>|<pre.*?<\/pre>/g, ' ').replace(/<[^>]+>/g, ' ').replace(words, ' ')
+    const unknown = [...new Set(text.match(/\b[A-Z]{2,5}\b/g))].filter((a) => !known.has(a))
+    expect(unknown).toEqual([])
+  })
+})
+
+describe('the short forms of a tab', () => {
+  it('names what the tab does not spell out, once', () => {
+    expect(shortFormsOf('<p>A DW and a DW, with SKs and <code>BK</code>.</p>')).toEqual(['DW', 'SK'])
+    expect(shortFormsOf('<p>A data warehouse (DW) and slowly-changing dimension (SCD).</p>')).toEqual([])
+    expect(shortFormsLine('<p>ETL</p>')).toContain('<b>ETL</b> = extract, transform, load.')
+    expect(shortFormsLine('<p>plain words</p>')).toBe('')
+  })
+})
+
+describe('where to read', () => {
+  it('gives topic and page, never a file name', () => {
+    expect(whereToRead(['- A: `t1-slides.txt`, p.4-7; `t2-notes.txt`, p.3', '- B: `t1-slides.txt`, p.6-9, 25', '- C: `sql-X_2026.sql.txt`, lines 1-3; `course-presentation.txt`, p.12', '- D: `fabric-guide-steps.txt`, steps 40-58']))
+      .toBe('Topic 1, p. 4-9, 25; Topic 2 notes, p. 3; Lab guide, steps 40-58')
   })
 })
 
