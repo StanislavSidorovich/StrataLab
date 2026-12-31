@@ -77,7 +77,7 @@ function Mix({ c }: { c: ShortChapter }) {
   )
 }
 
-function Task({ question, answer, id, pick }: { question: string; answer: string; id: string; pick?: ShortChapter['pick'] }) {
+function Task({ question, answer, id, pick, keep }: { question: string; answer: string; id: string; pick?: ShortChapter['pick']; keep?: string }) {
   const [open, setOpen] = useState(false)
   const show = (
     <button type="button" className={pick ? 'mk-btn' : 'mk-btn primary'} aria-expanded={open} aria-controls={id} onClick={(e) => e.detail <= 1 && setOpen(!open)} data-testid="theory-show">
@@ -86,9 +86,16 @@ function Task({ question, answer, id, pick }: { question: string; answer: string
   )
   return (
     <>
+      {pick?.help && (
+        <details className="th-remind th-help" data-testid="theory-help">
+          <summary>{pick.help.label}</summary>
+          <Html html={pick.help.html} />
+        </details>
+      )}
       {pick ? <ShortPickTask pick={pick}>{show}</ShortPickTask> : <><Text html={question} />{show}</>}
       <div className="th-answer" id={id} hidden={!open} data-testid="theory-answer">
         <Text html={answer} />
+        {keep && <Html html={keep} className="th-keep" />}
       </div>
     </>
   )
@@ -98,20 +105,14 @@ function Try({ c }: { c: ShortChapter }) {
   return (
     <div className="th-tryrow">
       <div className="th-try">
-        <Task question={c.question} answer={c.answer} id="th-answer" pick={c.pick} />
+        <Task question={c.question} answer={c.answer} id="th-answer" pick={c.pick} keep={c.reminderAfter ? c.reminder : undefined} />
         {c.extraTasks?.map((t, i) => (
           <div key={i} className="th-try-next">
-            <Task question={t.question} answer={t.answer} id={`th-answer-${i + 2}`} pick={t.pick} />
+            <Task question={t.question} answer={t.answer} id={`th-answer-${i + 2}`} pick={t.pick} keep={c.reminderAfter ? c.reminder : undefined} />
           </div>
         ))}
       </div>
-      {c.reminder && <aside className="th-remind" data-testid="theory-reminder" aria-label="Reminder"><Html html={c.reminder} /></aside>}
-      {c.pick?.help && (
-        <details className="th-remind th-help" data-testid="theory-help">
-          <summary>{c.pick.help.label}</summary>
-          <Html html={c.pick.help.html} />
-        </details>
-      )}
+      {c.reminder && !c.reminderAfter && <aside className="th-remind" data-testid="theory-reminder" aria-label="Reminder"><Html html={c.reminder} /></aside>}
     </div>
   )
 }

@@ -27,6 +27,8 @@ export interface ShortChapter {
   mixIntro?: string
   /** beside the task: what to remember to solve it, with an example of its own */
   reminder?: string
+  /** the reminder says what the answers are: shown with them, after Check, not beside the task */
+  reminderAfter?: boolean
   question: string
   answer: string
   /** the same task answered by choosing (src/core/shortPick.ts); `question` stays for the print */

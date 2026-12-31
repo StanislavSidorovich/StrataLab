@@ -48,6 +48,17 @@ const answers = (problem: string, concept: string, evidence: string, decision: s
 
 const where = (text: string) => `<p class="note"><b>Where to read in the course:</b> ${text}</p>`
 const TASKS = (n: number): PickTask[] => tryIt.tasks.filter((t) => t.chapter === n)
+/** "Need a reminder?" beside Try it: every concept of the chapter in a few words, the answers and the rest alike */
+const CONCEPTS: [string, string][][] = [
+  [['Governance', 'evaluates, directs and monitors: are we doing the right things?'], ['Management', 'plans, builds, runs and monitors: are things done right?'], ['Operations', 'the daily work: is it done efficiently?'], ['Complicated problem', 'known steps and an end; money, tools or staff can finish it'], ['Complex problem', 'people with competing needs and no finish line'], ['The T and the I in IT', 'technology gets most of the attention, information little'], ['Data lineage', 'the path of data from its source to a report'], ['Metadata', 'information that describes data'], ['Auditor', 'checks past evidence and gives independent proof'], ['Advisor', 'helps leaders decide now and makes the trade-offs clear'], ['Consultant', 'proposes a future state and a roadmap']],
+  [['Data', 'raw records'], ['Information', 'data with context and meaning'], ['Knowledge', 'insight drawn from information'], ['Decision', 'someone who owns it chooses what to do'], ['Value', 'benefits, risk and resources weighed together'], ['Silos', 'parts of the organisation that do not share data'], ['Shadow IT', 'tools a department buys on its own, outside the standards'], ['Unclear ownership', 'nobody is named for a shared data asset'], ['Unseen value', 'nobody can say what the work is worth, so it gets no budget'], ['Regulatory pressure', 'a law or an audit that forces action'], ['Outsourcing', 'a vendor runs tools or data pipelines for you'], ['Pilot', 'a small trial before scaling']],
+  [['Nested scopes', 'data governance inside the governance of I&amp;T, inside corporate governance, inside the ecosystem'], ['Responsible', 'does the work'], ['Accountable', 'signs off and answers for the outcome'], ['Consulted', 'asked before'], ['Informed', 'told after'], ['Data owner', 'a business leader for a set of data'], ['Data steward', 'looks after terms and quality day to day'], ['DPO', 'data protection officer, advises on privacy'], ['CIO', 'chief information officer, head of IT'], ['Centralised', 'headquarters decides'], ['Federated', 'common rules from the centre, local decisions inside them'], ['Decentralised', 'each unit decides alone'], ['Principle', 'a rule about decisions that can be tested'], ['Slogan', 'a wish nobody can test'], ['Assessment', 'as-is, to-be, then the gap']],
+  [['Goals cascade', 'from what stakeholders need, through goals, down to objectives'], ['Governance and management', 'the board steers; management plans, builds, runs and checks'], ['EDM', 'Evaluate, Direct, Monitor'], ['APO', 'Align, Plan, Organise'], ['BAI', 'Build, Acquire, Implement'], ['DSS', 'Deliver, Service, Support'], ['MEA', 'Monitor, Evaluate, Assess'], ['Components', 'processes, structures, policies, information, people, culture, services and tools'], ['Design factors', 'size, sector, risk and regulation shape the priorities'], ['Profiling', 'scanning data for oddities'], ['Assessment', 'scoring data against targets'], ['Cleansing', 'fixing the errors'], ['Evidence', 'what shows a rule is approved, used and reviewed']],
+  [['COBIT', 'says why and what must exist'], ['DMM', 'Data Management Maturity model: how well it works'], ['Performed', 'level 1, inside projects'], ['Managed', 'level 2, documented in some areas'], ['Defined', 'level 3, one standard across the organisation'], ['Measured', 'level 4, statistics drive decisions'], ['Optimized', 'level 5, continuous improvement'], ['Capability', 'the level of one process area'], ['Maturity', 'a wider rating: an area, a category or the whole model'], ['Work products', 'the documents and records that serve as proof'], ['As-is and to-be', 'where you are and where you decide to go'], ['Initiatives', 'the work that closes the gap'], ['Target', 'a level chosen for a scope and a time, with a reason']],
+  [['Governance Management', 'who decides: councils, owners, stewards, policies'], ['Business Glossary', 'what a term means'], ['Metadata Management', 'where a number came from'], ['Lineage', 'the path from the source to the published figure'], ['Impact analysis', 'what will break if something changes'], ['Business metadata', 'terms, definitions and rules'], ['Technical metadata', 'tables, columns, types and code'], ['Operational metadata', 'when it runs, who has access, who governs'], ['Data dictionary', 'the technical description of data'], ['System of record', 'the official source'], ['Custodian', 'IT: runs databases, backups and permissions'], ['N, P, L, F', 'Not, Partially, Largely, Fully implemented'], ['Data Quality category', 'where profiling and cleaning scripts belong']],
+]
+const reminderOf = (n: number) => ({ label: 'Need a reminder?', html: `<dl>${CONCEPTS[n - 1].map(([term, is]) => `<div><dt>${term}</dt><dd>${is}</dd></div>`).join('')}</dl>` })
+const withHelp = (n: number, i: number) => ({ ...pickOfTask(TASKS(n)[i]), help: reminderOf(n) })
 const chapter = (n: number, c: Omit<ShortChapter, 'id' | 'num' | 'title' | 'links' | 'also' | 'ideasLabel'> & { also?: ShortChapter['also'] }): ShortChapter => ({
   id: `ch${n}`,
   num: String(n),
@@ -58,8 +69,10 @@ const chapter = (n: number, c: Omit<ShortChapter, 'id' | 'num' | 'title' | 'link
   links: [],
   ...c,
   // the two tasks of the chapter answered by choosing (tryit.json); `question` and `answer` stay for the print
-  pick: pickOfTask(TASKS(n)[0]),
-  extraTasks: c.extraTasks?.map((t, i) => ({ ...t, pick: pickOfTask(TASKS(n)[i + 1]) })),
+  // "Keep in mind" names answers, so it waits inside the answer; the reminder beside the questions names them all
+  reminderAfter: true,
+  pick: withHelp(n, 0),
+  extraTasks: c.extraTasks?.map((t, i) => ({ ...t, pick: withHelp(n, i + 1) })),
 })
 
 // ------------------------------------------------------------------ 1. Foundations
@@ -83,7 +96,7 @@ const ch1 = chapter(1, {
         'Read who is stuck and what failed. If people disagree on a definition or on who owns it, do not pick a tool.',
         'Ask which layer is missing: direction and rules (<b>governance</b>), plans and controls (<b>management</b>) or daily work (<b>operations</b>).',
         'Check which role the speaker is playing: asking for past proof (<b>auditor</b>), framing a choice now (<b>advisor</b>) or proposing a future solution (<b>consultant</b>).',
-        'Look for the forgotten "I": does anyone own the <b>meaning</b> of the data, not only the server?',
+        'Look for the forgotten "I" (the information in IT): does anyone own the <b>meaning</b> of the data, not only the server?',
       ],
       card('Signals in a text', list(['"Are we doing the right things?" → governance', '"Show me what happened last quarter" → auditor', '"It depends on the trade-off" → advisor', '"Here is the roadmap" → consultant'])),
     ),
@@ -138,7 +151,7 @@ const ch2 = chapter(2, {
       label: 'Where it breaks',
       title: 'Two places where the chain breaks quietly',
       html: split(
-        '<p><b>Shared data threatens the people in the middle, and unchecked quality breaks trust silently.</b> Before governance each unit controls its own figures; common data takes that local power away, while errors nobody checks stay hidden in reports. A shop manager resists a shared sales report because it replaces a private spreadsheet, and nobody notices that 15% of receipts have no date.</p><p><b>Technology speeds up single links; the decision stays mostly human.</b> Apps speed up data to information, BI (business intelligence: reports and dashboards) information to knowledge, AI knowledge to decision, needed because people cannot turn huge volumes of data into insight in time. An unowned decision still breaks the chain: an app logs sales and a dashboard spots empty shelves, yet no value appears if no store manager decides to reorder.</p>',
+        '<p>The chain runs from data to information, knowledge, a decision, and an action that brings value.</p><p><b>Shared data threatens the people in the middle, and unchecked quality breaks trust silently.</b> Before governance each unit controls its own figures; common data takes that local power away, while errors nobody checks stay hidden in reports. A shop manager resists a shared sales report because it replaces a private spreadsheet, and nobody notices that 15% of receipts have no date.</p><p><b>Technology speeds up single links; the decision stays mostly human.</b> Apps speed up data to information, BI (business intelligence: reports and dashboards) information to knowledge, AI knowledge to decision, needed because people cannot turn huge volumes of data into insight in time. An unowned decision still breaks the chain: an app logs sales and a dashboard spots empty shelves, yet no value appears if no store manager decides to reorder.</p>',
         card('Four blockers to value', list(['Silos (parts of the organisation that do not share data)', 'No shared meaning', 'No owners', 'Unmonitored quality'])),
       ),
     },
@@ -214,23 +227,23 @@ const ch3 = chapter(3, {
       id: 'raci',
       label: 'RACI table',
       title: 'A filled RACI table: one A in every row',
-      html: `${raciTable}<p>The <b>DPO</b> (data protection officer) advises on privacy (C) while the business owner decides (A). The <b>CIO</b> (chief information officer, head of IT) owns the software choice, not the business meaning.</p><p><b>Match the decision to the role that answers for its outcome:</b> the board approves policy, the data council settles disputes across units, the data owner approves business definitions and sharing outside (after consulting the DPO), the data steward (the person who looks after terms and quality day to day) fixes everyday errors within agreed rules, and the CIO chooses IT tools.</p>`,
+      html: `<p><b>What it answers:</b> for each decision, who does what. A shared flat buys a fridge: one flatmate compares the models (<b>R</b>, Responsible: does the work), one has the last word and answers for the choice (<b>A</b>, Accountable), the one who knows appliances is asked before (<b>C</b>, Consulted) and the rest are told after (<b>I</b>, Informed). <b>A/R</b>: the same one does it and answers for it.</p><p><b>Read one row aloud</b> (CitySpin is our invented bike rental company): "To approve the data governance policy, the Data Council does the work and the Board answers for it; the Fleet Owner, CIO and DPO are asked first; the Data Steward is told after." Each row has <b>one A</b>, because when two share it neither can be held to it.</p>${raciTable}<p>The <b>DPO</b> (data protection officer) advises on privacy (C) while the business owner decides (A). The <b>CIO</b> (chief information officer, head of IT) owns the software choice, not the business meaning.</p><p><b>Match the decision to the role that answers for its outcome:</b> the board approves policy, the data council settles disputes across units, the data owner approves business definitions and sharing outside (after consulting the DPO), the data steward (the person who looks after terms and quality day to day) fixes everyday errors within agreed rules, and the CIO chooses IT tools.</p>`,
     },
     {
       id: 'closer',
       label: 'Principle traps',
       title: 'Three traps in a principle, and self-assessments',
       html: split(
-        `<p><b>Three ways a principle fails:</b></p>${scores(['Trap', 'Sounds like', 'Why it fails'], [['Slogan', '"Everyone is responsible"', 'Vague: nobody in particular, nothing to test'], ['Project goal', '"Move to the new platform by June"', 'A deadline, not a rule about decisions'], ['Wrong owner', '"The CIO approves definitions"', 'Gives business meaning to IT']])}<p>A valid principle is prescriptive (says what must happen), tied to the problem and testable. "IT defines a late delivery" should become a rule that names the operations owner.</p>`,
+        `<p>A <b>principle</b> is a rule about decisions: it says what must happen and can be tested, such as "every shared figure has one named owner".</p><p><b>Three ways a principle fails:</b></p>${scores(['Trap', 'Sounds like', 'Why it fails'], [['Slogan', '"Everyone is responsible"', 'Vague: nobody in particular, nothing to test'], ['Project goal', '"Move to the new platform by June"', 'A deadline, not a rule about decisions'], ['Wrong owner', '"The CIO approves definitions"', 'Gives business meaning to IT']])}<p>A valid principle is prescriptive (says what must happen), tied to the problem and testable. "IT defines a late delivery" should become a rule that names the operations owner.</p>`,
         card('Self-assessment rules', '<p>The course offers four short questionnaires: digital transformation (23 items), information (20), data excellence (20) and data governance (16).</p><p>Back every rating with evidence, compare dimensions inside one tool only, never invent proof: "unknown" is a valid finding.</p>'),
       ),
     },
     howto(
       'Find the right scope, give each decision one Accountable, choose an operating model and write one principle that can be tested.',
       [
-        'Scope: a sharing rule with partners (<b>ecosystem</b>), a question of business value or meaning (<b>enterprise</b>), a platform or project choice (<b>I&amp;T</b>), or a term or quality rule (<b>data</b>)?',
+        'Scope: a sharing rule with partners (<b>ecosystem</b>), a question of business value or meaning (<b>enterprise</b>), a platform or project choice (<b>I&amp;T</b>, information and technology), or a term or quality rule (<b>data</b>)?',
         'For each disputed decision ask who does the work (R), who alone answers (A), who advises before (C) and who hears after (I). Reject an option with two As, or with IT owning business meaning.',
-        'Match the model to the pain: numbers that differ between units call for centralised or federated; a slow centre with stable common rules points to federated.',
+        'Match the model to the pain: numbers that differ between units call for centralised (headquarters decides) or federated (the centre sets common rules, units decide inside them); a slow centre with stable common rules points to federated.',
         'Test a principle twice: does it change a real decision, and can an auditor tell when it is broken? If not, it is a slogan or a project deadline.',
       ],
       card('Signals in a text', list(['Two executives share the A → one of them only', 'Central rules, local decisions → federated', '"Data is our most valuable asset" → a slogan', 'IT defines a business term because it holds the database → wrong owner'])),
@@ -286,7 +299,7 @@ const ch4 = chapter(4, {
       label: 'Ten practices',
       title: 'The job of each APO14 practice',
       html: split(
-        `${scores(['Practice', 'Its job'], [['14.01 Strategy, roles and responsibilities', 'sets direction and owners'], ['14.02 Business glossary', 'sets business terms'], ['14.03 Metadata management', 'maps sources and lineage'], ['14.04 Data quality strategy', 'sets targets'], ['14.05 Data profiling', 'scans data for oddities'], ['14.06 Data quality assessment', 'scores data against the targets'], ['14.07 Data cleansing', 'fixes the errors'], ['14.08 Life cycle of data assets', 'controls data from creation to disposal'], ['14.09 Archiving and retention', 'how long to keep, when to delete'], ['14.10 Backup and restore', 'recovery after a loss']])}`,
+        `<p><b>COBIT 2019</b> is a framework for governing and managing information and technology. <b>APO14 Managed Data</b> is its objective for data (APO: Align, Plan, Organise), with ten <b>practices</b>: the activities that get it done. Read a row as the number and name of a practice, then its job.</p>${scores(['Practice', 'Its job'], [['14.01 Strategy, roles and responsibilities', 'sets direction and owners'], ['14.02 Business glossary', 'sets business terms'], ['14.03 Metadata management', 'maps sources and lineage'], ['14.04 Data quality strategy', 'sets targets'], ['14.05 Data profiling', 'scans data for oddities'], ['14.06 Data quality assessment', 'scores data against the targets'], ['14.07 Data cleansing', 'fixes the errors'], ['14.08 Life cycle of data assets', 'controls data from creation to disposal'], ['14.09 Archiving and retention', 'how long to keep, when to delete'], ['14.10 Backup and restore', 'recovery after a loss']])}`,
         card('One example', '<p>Scanning member files for missing postcodes is <b>profiling</b> (14.05). Checking whether completeness reaches a 98% target is <b>assessment</b> (14.06). Correcting the bad entries is <b>cleansing</b> (14.07).</p>'),
       ),
     },
@@ -295,8 +308,8 @@ const ch4 = chapter(4, {
       label: 'Root causes',
       title: 'From a symptom to the missing component',
       html: split(
-        `<p><b>Peel the layers:</b> a <i>business problem</i> (a goal is hurt, a grant is lost) comes from an <i>I&amp;T problem</i> (stock reports contradict each other), which comes from a <i>component problem</i> (no owner, or no approved policy).</p><p><b>Match the cause to the component:</b> processes are work procedures; structures are owners and councils; policies are written rules; information is inputs and outputs such as glossaries and lineage; people are trained staff; culture is shared responsibility; services and infrastructure are tools and repositories. A glossary in a file half the staff cannot open is an infrastructure gap; managers saying "data is IT's problem" is a culture gap.</p>`,
-        card('Design factors', '<p>Size, sector, risk and regulation decide which objectives matter most: no organisation runs all 40 at the same level. What COBIT adds compared with ITIL, ISO standards or DMM is the cascade that ties each practice to value for the enterprise. A small clinic with billing errors puts its effort into Managed Data first.</p>'),
+        `<p>In COBIT, a practice works only with seven <b>components</b> behind it, from processes and owners to tools. When something hurts, look for the one that is missing.</p><p><b>Peel the layers:</b> a <i>business problem</i> (a goal is hurt, a grant is lost) comes from an <i>I&amp;T problem</i> (stock reports contradict each other), which comes from a <i>component problem</i> (no owner, or no approved policy).</p><p><b>Match the cause to the component:</b> processes are work procedures; structures are owners and councils; policies are written rules; information is inputs and outputs such as glossaries and lineage; people are trained staff; culture is shared responsibility; services and infrastructure are tools and repositories. A glossary in a file half the staff cannot open is an infrastructure gap; managers saying "data is IT's problem" is a culture gap.</p>`,
+        card('Design factors', '<p>Size, sector, risk and regulation decide which objectives matter most: no organisation runs all 40 at the same level. What COBIT adds compared with ITIL (practices for IT services), ISO standards or DMM (the Data Management Maturity model) is the cascade that ties each practice to value for the enterprise. A small clinic with billing errors puts its effort into Managed Data first.</p>'),
       ),
     },
     howto(
@@ -304,7 +317,7 @@ const ch4 = chapter(4, {
       [
         'Separate the <b>business symptom</b>, the <b>I&amp;T failure</b> and the <b>component gap</b> under them (often a missing owner or policy).',
         'Trace the priority from an <b>enterprise goal</b> to an <b>alignment goal</b> to an <b>objective</b>.',
-        'Find the COBIT domain: steering by the board (<b>EDM</b>), planning and data (<b>APO</b>), building in projects (<b>BAI</b>), running and restoring (<b>DSS</b>), testing and assurance (<b>MEA</b>).',
+        'Find the COBIT domain: steering by the board (<b>EDM</b>: Evaluate, Direct, Monitor), planning and data (<b>APO</b>: Align, Plan, Organise), building in projects (<b>BAI</b>: Build, Acquire, Implement), running and restoring (<b>DSS</b>: Deliver, Service, Support), testing and assurance (<b>MEA</b>: Monitor, Evaluate, Assess).',
         'Inside Managed Data pick the practice by its <b>name</b>; add the number only to cite it.',
         'Be strict with evidence: approved? used? owned and reviewed? Drafts and plans do not support the word "aligned".',
       ],
@@ -377,7 +390,7 @@ const ch5 = chapter(5, {
       label: 'APO14 levels',
       title: 'Each APO14 practice has its own ladder',
       html: split(
-        `${ladder}<p class="note">A dot: the practice has activities at that capability level (2 to 5).</p>`,
+        `<p><b>APO14</b>, the COBIT objective for data, has ten practices. A <b>capability level</b> says how far a practice is developed. Read a row: at which levels this practice has activities.</p>${ladder}<p class="note">A dot: the practice has activities at that capability level (2 to 5).</p>`,
         card('So never say "we do APO14"', '<p>Ask: <b>at which level, and what proves it?</b></p><p>Backup and restore has activities at Level 2 only; the quality strategy starts at Level 3; quality assessment has nothing below Level 4.</p>'),
       ),
     },
@@ -386,14 +399,14 @@ const ch5 = chapter(5, {
       label: 'Reading levels',
       title: 'What changes as maturity grows',
       html: split(
-        `<p><b>Maturity adds infrastructure support practices</b> (policy, planning, resources, oversight, quality assurance) to the functional practices. It can be rated for one area, a category or the whole model.</p>${scores(['Level', 'Leadership sees data as'], [['1 Performed', 'something a project needs'], ['2 Managed', 'an asset of the infrastructure'], ['3 Defined', 'critical for the mission'], ['4 Measured', 'a competitive advantage'], ['5 Optimized', 'a matter of survival']])}`,
+        `<p><b>DMM</b>, the Data Management Maturity model, rates data work on five levels. The table shows how leadership sees data at each one.</p><p><b>Maturity adds infrastructure support practices</b> (policy, planning, resources, oversight, quality assurance) to the functional practices. It can be rated for one area, a category or the whole model.</p>${scores(['Level', 'Leadership sees data as'], [['1 Performed', 'something a project needs'], ['2 Managed', 'an asset of the infrastructure'], ['3 Defined', 'critical for the mission'], ['4 Measured', 'a competitive advantage'], ['5 Optimized', 'a matter of survival']])}`,
         card('Scope the target', '<p>Start with the high-risk domains. A small delivery firm aims at Level 3 for customer billing and parcel tracking and leaves low-risk office supplies at Level 2.</p>'),
       ),
     },
     howto(
       'State the as-is level with evidence, choose a justified target for a clear scope and time, and explain both the initiatives and why not higher.',
       [
-        'Do you need to say <b>what must exist</b> (COBIT) or measure <b>how well it exists</b> (DMM)? Often both.',
+        'Do you need to say <b>what must exist</b> (COBIT) or measure <b>how well it exists</b> (DMM, the Data Management Maturity model)? Often both.',
         'Place what you see on the ladder: inside projects (<b>1</b>), documented in a priority area (<b>2</b>), enterprise-wide and sponsored (<b>3</b>), managed by statistics (<b>4</b>), improving and benchmarked (<b>5</b>).',
         'Apply <b>no skipping</b>: a clever Level 4 dashboard does not lift an area that misses a Level 2 policy. No evidence means <b>unknown</b>, not a guess.',
         'Set the target with four things: level, scope (which domains), horizon (by when) and the reason in business risk and benefit. Add <b>why not higher</b>.',
@@ -407,7 +420,7 @@ const ch5 = chapter(5, {
     { a: 'Higher is better', x: 'Ambition taken as the target.', b: 'Target decided', y: 'Weighed against cost, risk, resources and strategy.' },
     { a: 'Level 2 Managed', x: 'Documented policies and roles in some areas.', b: 'Level 3 Defined', y: 'One standard across the organisation, sponsored and trained.' },
     { a: 'COBIT or DMM', x: 'Seeing them as rivals to choose between.', b: 'COBIT and DMM', y: 'Partners: COBIT is why and what, DMM is how well.' },
-    { a: 'Inside DMM', x: 'Most APO14 practices.', b: 'Outside DMM', y: 'Backup and restore (14.10): CIS Control 10.' },
+    { a: 'Inside DMM', x: 'Most APO14 practices.', b: 'Outside DMM', y: 'Backup and restore (14.10): CIS Control 10 (Center for Internet Security, data recovery).' },
     { a: 'Average', x: 'A high score cancels a low one.', b: 'Lowest area', y: 'One strong area cannot pull up a weak one.' },
   ],
   reminder: `<h3>Keep in mind</h3>${list([`Performed, Managed, Defined, Measured, Optimized.`, `No skipping; the weakest area decides.`, `As-is, to-be, gap, initiatives, and why not higher.`])}`,
@@ -452,7 +465,7 @@ const ch6 = chapter(6, {
       label: 'Three areas',
       title: 'Three process areas and how they grow',
       html: split(
-        `<p>Level 3 in bold is the usual target.</p>${scores(['Level', 'Governance Management', 'Business Glossary', 'Metadata Management'], [['1', 'roles per project', 'terms per project, in conflict', 'scattered models and documents'], ['2', 'charter, policy, RACI and minutes for priority areas', 'a glossary process; published; new projects use it', 'a process to change metadata; lineage, impact analysis, standards'], ['<b>3</b>', '<b>executive sponsor, roll-out plan, all units, measures, training</b>', '<b>enforced company-wide, mapped to fields, changed only after an impact review, exceptions reported</b>', '<b>a strategy set by governance, one governed repository linked to the architecture, approved changes, measures</b>'], ['4', 'statistics show whether behaviour changed', 'kept in the metadata repository; industry terms; statistics', 'one model of metadata on all platforms; quantitative goals'], ['5', 'learns from peers and shares with them', 'business rules and ontologies (formal maps of how concepts relate) linked to terms', 'fixes root causes and predicts improvement']])}`,
+        `<p>In DMM, the Data Management Maturity model, the Data Governance category has three <b>process areas</b>: the columns. Read a column from level 1 down: what should be in place at each level. Level 3 in bold is the usual target.</p>${scores(['Level', 'Governance Management', 'Business Glossary', 'Metadata Management'], [['1', 'roles per project', 'terms per project, in conflict', 'scattered models and documents'], ['2', 'charter, policy, RACI and minutes for priority areas', 'a glossary process; published; new projects use it', 'a process to change metadata; lineage, impact analysis, standards'], ['<b>3</b>', '<b>executive sponsor, roll-out plan, all units, measures, training</b>', '<b>enforced company-wide, mapped to fields, changed only after an impact review, exceptions reported</b>', '<b>a strategy set by governance, one governed repository linked to the architecture, approved changes, measures</b>'], ['4', 'statistics show whether behaviour changed', 'kept in the metadata repository; industry terms; statistics', 'one model of metadata on all platforms; quantitative goals'], ['5', 'learns from peers and shares with them', 'business rules and ontologies (formal maps of how concepts relate) linked to terms', 'fixes root causes and predicts improvement']])}`,
         '<!--fig:areas-->',
       ),
     },
@@ -481,7 +494,7 @@ const ch6 = chapter(6, {
         'Inside Data Governance find the area: no council, owner, steward, escalation or policy is <b>Governance Management</b>; conflicting numbers under one name, a circular definition, no rule, scope or source is <b>Business Glossary</b>; no trace of steps, impact of a change, tables, ETL or refresh times is <b>Metadata Management</b>.',
         'For a glossary entry check the eight elements and watch for: circular ("active = active"), no owner, no rule, unclear scope, no source, two definitions.',
         'For a kind of metadata ask: meaning or rule (<b>business</b>), table, field or code (<b>technical</b>), when it runs, who has access, who governs (<b>operational</b>).',
-        'For N, P, L, F go <b>from Level 1 upwards</b>. A level is achieved only if it is Largely or Fully implemented and every level below is Fully. A level that is only Partially or Not implemented is not achieved, and the rating stays under it.',
+        'For N, P, L, F (Not, Partially, Largely, Fully implemented) go <b>from Level 1 upwards</b>. A level is achieved only if it is Largely or Fully implemented and every level below is Fully. A level that is only Partially or Not implemented is not achieved, and the rating stays under it.',
       ],
       card('Signals in a text', list(['"Active = active", no owner → glossary flaws', '"Who stewards it?" → operational metadata', 'L1 100%, L2 80%, L3 90% → Level 2', '"Can we trace this number?" → metadata and lineage'])),
     ),

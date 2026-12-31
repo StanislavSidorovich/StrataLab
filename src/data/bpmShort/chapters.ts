@@ -43,6 +43,7 @@ const intro: ShortChapter = {
       label: 'Lifecycle',
       title: 'The BPM lifecycle',
       html: split(
+        '<p><b>BPM</b> (Business Process Management) improves a process in a circle of six phases. Read a row as: the phase, what happens, and what it hands on. <b>As-is</b> is the process as it works today, <b>to-be</b> as it should work.</p>' +
         scores(['Phase', 'What happens', 'Output'], [
           ['Identification', 'Pick the processes and set their scope', 'Process architecture'],
           ['Discovery', 'Document how the process works today', 'As-is model'],
@@ -58,7 +59,7 @@ const intro: ShortChapter = {
       id: 'types',
       label: 'Process types',
       title: 'Five common process types, by start and end',
-      html: scores(['Type', 'Starts with', 'Ends with'], [
+      html: '<p>Five common processes, each known by how it starts and how it ends: "order-to-cash" runs from a customer’s order to the money.</p>' + scores(['Type', 'Starts with', 'Ends with'], [
         ['Quote-to-order', 'A supplier gets a request for a price', 'The customer places an order'],
         ['Order-to-cash', 'A customer places an order', 'Goods delivered and paid'],
         ['Procure-to-pay', 'An employee needs to buy something', 'Goods received and paid for'],
@@ -103,7 +104,7 @@ const identification: ShortChapter = {
       label: 'Levels and matrix',
       title: 'Three levels, and how to build the architecture',
       html: split(
-        `<p><b>Four steps</b> (Dijkman and others, 2011): find the <i>case types</i> (what is handled: products, services, channels, customers), then the <i>functions</i> done for each, draw the case/function matrix (an X means this function is done for this case type), and split the matrix into processes. Ready lists of functions (for example the APQC framework) help to start.</p>`,
+        `<p>A <b>process architecture</b> is the map of an organisation’s processes and how they relate.</p><p><b>Four steps</b> (Dijkman and others, 2011): find the <i>case types</i> (what is handled: products, services, channels, customers), then the <i>functions</i> done for each, draw the case/function matrix (an X means this function is done for this case type), and split the matrix into processes. Ready lists of functions (for example the APQC framework) help to start.</p>`,
         '<!--fig:levels-->',
       ),
     },
@@ -112,6 +113,7 @@ const identification: ShortChapter = {
       label: 'Split rules',
       title: 'Eight rules for splitting a process',
       html:
+        '<p>When is one process really two? Each rule names a change where you cut the case/function matrix (tab Levels and matrix: case types are its columns, functions its rows).</p>' +
         scores(['#', 'Split when', 'Cut'], [
           ['1', 'the thing that moves through the process changes (another flow object)', 'vertically'],
           ['2', 'the number of those things changes (one case, then a batch)', 'vertically'],
@@ -161,6 +163,7 @@ const flowChapter: ShortChapter = {
       label: 'Gateways',
       title: 'The three gateways',
       html:
+        '<p>A <b>gateway</b> splits the flow into branches or joins them again. A <b>token</b> is an imagined marker that shows where a case is now.</p>' +
         cards([
           ['XOR (exclusive)', 'gw-xor', 'Exactly one of A or B. The join passes each token straight on.'],
           ['AND (parallel)', 'gw-and', 'Both A and B. The join waits for both.'],
@@ -172,6 +175,7 @@ const flowChapter: ShortChapter = {
       label: 'Two errors',
       title: 'The two classic mistakes',
       html:
+        '<p>Both mistakes come from a split and a join of different kinds. A <b>token</b> marks where a case is now.</p>' +
         cards([
           ['XOR split, AND join: deadlock', 'trap-deadlock', 'Only one token arrives; the AND join waits forever.'],
           ['AND split, XOR join: lack of synchronization', 'trap-sync', 'Two tokens pass one by one; everything after runs twice.'],
@@ -216,7 +220,7 @@ const events: ShortChapter = {
       label: 'Pools and lanes',
       title: 'Pools, lanes and messages',
       html: split(
-        '<p>A required input <i>data object</i> must exist before an activity can start; outputs affect tokens only indirectly. Add data only when the model needs it.</p>',
+        '<p>A <b>pool</b> is a whole party (a customer, a shop); a <b>lane</b> is a role or unit inside a pool. Work moves inside a pool along sequence flow; pools talk only by message flow (dashed).</p><p>A required input <i>data object</i> must exist before an activity can start; outputs affect tokens only indirectly. Add data only when the model needs it.</p>',
         '<!--fig:pools-->',
       ),
     },
@@ -326,6 +330,7 @@ const qualitative: ShortChapter = {
       label: 'Wastes',
       title: 'One example of each waste',
       html:
+        '<p>A <b>waste</b> is work or waiting that adds nothing the customer wants. The seven fall into three families: Move, Hold and Over-do.</p>' +
         scores(['Waste', 'Family', 'In a bike shop or library'], [
           ['Transportation', 'Move', 'A bike is carried to another workshop and back'],
           ['Motion', 'Move', 'A librarian walks to another floor to get each signature'],
@@ -392,6 +397,7 @@ const flowAnalysis: ShortChapter = {
       label: 'Four rules',
       title: 'The four block rules',
       html:
+        '<p><b>CT</b> (cycle time) is the time from the start of a case to its end, waiting included. Each kind of block has its own rule; T is the time of one task, p the probability of a branch.</p>' +
         '<div class="th-grid th-two">' +
         [
           ['Sequence: add', 'block-seq', 'CT = T1 + T2 + ...', '10 + 20 = 30'],
@@ -408,7 +414,7 @@ const flowAnalysis: ShortChapter = {
       label: 'Example',
       title: 'A bike repair, start to end',
       html:
-        '<p>A 20% rework loop on "Take the order" (1 day); then in parallel "Order parts" (1.5 days) and "Write the quote" (2 days); then "Repair" (3 days); then 70% "Customer picks up" (1 day) or 30% "Deliver" (2 days).</p>' +
+        '<p>Apply the four rules to one process. <b>CT</b> is cycle time (waiting included), <b>PT</b> processing time (only the work), <b>CTE</b> cycle time efficiency = PT / CT.</p><p>A 20% rework loop on "Take the order" (1 day); then in parallel "Order parts" (1.5 days) and "Write the quote" (2 days); then "Repair" (3 days); then 70% "Customer picks up" (1 day) or 30% "Deliver" (2 days).</p>' +
         f('CT = 1/0.8 + max(1.5, 2) + 3 + (0.7·1 + 0.3·2) = <b>7.55 days</b>') +
         '<p>Processing time of the same steps: 1 h; 0.5 h and 1.5 h; 4 h; 0.2 h and 1 h.</p>' +
         f('PT = 1/0.8 + max(0.5, 1.5) + 4 + (0.7·0.2 + 0.3·1) = <b>7.19 h</b>') +
@@ -419,6 +425,7 @@ const flowAnalysis: ShortChapter = {
       label: 'Little\'s Law',
       title: 'Little\'s Law',
       html:
+        '<p><b>WIP</b> (work in process) is the number of cases started but not finished, <b>CT</b> the cycle time of a case. Little’s Law ties both to how often new cases arrive.</p>' +
         f('WIP = λ × CT &nbsp;&nbsp; CT = WIP / λ &nbsp;&nbsp; λ = WIP / CT') +
         '<p>λ (lambda) = new cases per time unit. A café serves 240 people in a 4 hour peak and 15 are inside on average: λ = 60 an hour, CT = 15 / 60 = 0.25 h = <b>15 minutes</b>.</p><p>If the room is full (WIP cannot grow) and more people will come, the only lever is a <b>shorter CT</b>: serve faster.</p>',
     },
@@ -465,7 +472,7 @@ const queues: ShortChapter = {
       label: 'Queue formulas',
       title: 'M/M/1 and M/M/c',
       html:
-        '<p><b>λ</b> arrivals per time unit, <b>μ</b> cases one server finishes per time unit (1 / service time), <b>c</b> servers, <b>ρ</b> = λ/(c·μ) the share of time servers are busy.</p>' +
+        '<p><b>M/M/1</b>: cases arrive at random (Poisson), service times are exponential, one server. <b>M/M/c</b>: the same with c servers and one queue.</p><p><b>λ</b> arrivals per time unit, <b>μ</b> cases one server finishes per time unit (1 / service time), <b>c</b> servers, <b>ρ</b> = λ/(c·μ) the share of time servers are busy.</p>' +
         '<p><b>M/M/1</b> with λ = 4 and μ = 5 an hour:</p>' +
         data(['Symbol', 'Meaning', 'Formula', 'Value'], [
           ['ρ', 'utilization', 'λ/μ', '80%'],
@@ -508,6 +515,7 @@ const queues: ShortChapter = {
       label: 'All formulas',
       title: 'Chapter 6 on one page',
       html:
+        '<p>λ arrivals and μ cases one server finishes per time unit, c servers, ρ utilization; CT cycle time, PT processing time, WIP cases inside; L and W the number and time in the system, Lq and Wq in the queue.</p>' +
         scores(['Name', 'Formula'], [
           ['Sequence / XOR', 'T1 + T2 + ... / p1·T1 + p2·T2 + ...'],
           ['AND / rework loop', 'max(T1, T2, ...), add for cost / T / (1 − r)'],
@@ -570,6 +578,7 @@ const redesign: ShortChapter = {
       label: 'Choose a rule',
       title: 'From a problem in a case to a heuristic',
       html:
+        '<p>A <b>heuristic</b> is a ready rule for improving a process. The <b>Quadrangle</b> is the check: time, cost, quality and flexibility, where a gain in one often costs another.</p>' +
         howto(
           'Find the waste or bottleneck first, then pick the heuristic and check what it costs you on the Quadrangle.',
           steps([
@@ -580,7 +589,7 @@ const redesign: ShortChapter = {
           ]),
         ),
     },
-    { id: 'heuristics', label: 'All heuristics', title: 'The nine heuristics (twelve rows)', html: HEURISTICS + '<p class="note">"Either way" means the effect depends on the case. The effects follow the course\'s summary table.</p>' },
+    { id: 'heuristics', label: 'All heuristics', title: 'The nine heuristics (twelve rows)', html: '<p>Read a row: the change, then what usually gets better and what gets worse. The level says whether it changes one task, the flow between tasks or the whole process.</p>' + HEURISTICS + '<p class="note">"Either way" means the effect depends on the case. The effects follow the course\'s summary table.</p>' },
     {
       id: 'beforeafter',
       label: 'Before and after',
@@ -709,7 +718,7 @@ const mining: ShortChapter = {
       label: 'In a project',
       title: 'A process mining project, and why bother',
       html:
-        '<p>Set the goal and process, find the data sources (ERP and CRM systems), extract and model the data, analyze with KPIs, look for root causes, decide on actions and keep monitoring.</p><p>It works on top of existing systems, is faster and more objective than workshops, and can watch a process continuously.</p>',
+        '<p>Set the goal and process, find the data sources (ERP, enterprise resource planning, and CRM, customer relationship management, systems), extract and model the data, analyze with KPIs (key performance indicators), look for root causes, decide on actions and keep monitoring.</p><p>It works on top of existing systems, is faster and more objective than workshops, and can watch a process continuously.</p>',
     },
     {
       id: 'quality',

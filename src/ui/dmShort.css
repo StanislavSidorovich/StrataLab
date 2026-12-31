@@ -57,12 +57,13 @@
 .th-remind h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
 .th-remind .th-fig { --panel: var(--panel-2); }
 /* "Remind me": a fold above the task, so that the choices keep the whole width and nothing jumps sideways when it opens */
-.th-help { order: -1; flex: 1 1 100%; max-width: 960px; }
+.th-help { max-width: 960px; margin-bottom: 8px; }
 /* two columns only where both fit: a forced break in one column would push the second off the side */
 @media (min-width: 900px) {
   .th-help > div { columns: 2; column-gap: 24px; }
   .th-help h4:nth-of-type(2) { break-before: column; }
 }
+.th-text .th-keep h3 { margin: 8px 0 4px; font-size: 16px; font-weight: 700; }
 .th-try:has(.sp) { max-width: 960px; }
 .th-help summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 .th-help h4 { margin: 4px 0 2px; font-size: 15px; font-weight: 700; }
@@ -102,6 +103,26 @@
 .th-idea { display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: flex-start; }
 .th-idea > div { flex: 1 1 22rem; min-width: 0; max-width: 80ch; }
 .th-idea > .th-fig { flex: 0 1 400px; margin: 0; }
+/* On the screen the ideas stand in two columns, each text with its picture under it (one column when the panel is narrow);
+   the subgrid keeps the pictures of a row on one line. Paper keeps the list above. The divider, the gap and the picture's
+   width are set here and nowhere else. */
+.th-text ol.ideas-fig { --ideas-gap: 16px; --ideas-line: 1px; --ideas-style: dashed; --ideas-ink: 30%; --ideas-fig: 340px; }
+@media screen {
+  .th-panel { container: theory / inline-size; }
+  .th-text ol.ideas-fig { --ideas-rule: var(--ideas-line) var(--ideas-style) color-mix(in srgb, var(--text) var(--ideas-ink), transparent); list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--ideas-gap); counter-reset: idea; }
+  .th-text ol.ideas-fig > li { counter-increment: idea; position: relative; display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 8px; margin: 0; min-width: 0; }
+  .th-text ol.ideas-fig > li + li { border-top: var(--ideas-rule); padding-top: var(--ideas-gap); }
+  .ideas-fig > li > .th-idea { display: contents; }
+  .ideas-fig .th-idea > div { position: relative; min-width: 0; max-width: 80ch; padding-left: 24px; }
+  .ideas-fig .th-idea > div::before { content: counter(idea) '.'; position: absolute; left: 0; top: 0; }
+  .th-text ol.ideas-fig .th-idea > .th-fig { width: min(100%, var(--ideas-fig)); max-width: var(--ideas-fig); justify-self: center; align-self: start; margin: 0; }
+}
+@container theory (min-width: 700px) {
+  .th-text ol.ideas-fig { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: calc(var(--ideas-gap) * 2); }
+  .th-text ol.ideas-fig > li:nth-child(2) { border-top: 0; padding-top: 0; }
+  .th-text ol.ideas-fig > li:nth-child(even)::after { content: ''; position: absolute; top: 0; bottom: 0; left: calc(-1 * var(--ideas-gap)); border-left: var(--ideas-rule); }
+  .th-text ol.ideas-fig > li:nth-child(n + 3):nth-child(even)::after { top: var(--ideas-gap); }
+}
 /* above the mix-ups: the line, and a strip of the steps with the compared pairs marked */
 .th-text ol.th-strip { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 0 0 8px; padding: 0; }
 .th-strip li { border: 1.5px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 14px; line-height: 1.3; }
