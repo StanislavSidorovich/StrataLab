@@ -111,7 +111,7 @@ const physical: ShortChapter = {
       id: 'tables',
       label: 'To tables',
       title: 'Many-to-many, dependent entity, inheritance',
-      html: figs('pdm-junction', 'pdm-dependent', 'pdm-inherit'),
+      html: '<p>How three shapes of the conceptual model become tables of the physical model. <b>PK</b> = primary key (identifies a row), <b>FK</b> = foreign key (points to the key of another table), <b>M:N</b> = many-to-many. An arrow points from the table with the FK to the table it refers to.</p>' + figs('pdm-junction', 'pdm-dependent', 'pdm-inherit'),
     },
     {
       id: 'normal',
@@ -612,7 +612,7 @@ const triggers: ShortChapter = {
     ['<b>Use a constraint when it can say the rule;</b> a trigger for rules across rows or tables, logs and totals.'],
   ]),
   topics: [
-    { id: 'tables', label: 'inserted, deleted', title: 'What the two tables hold', html: split('<p>An <code>UPDATE</code> fills <b>both</b>: join them on the key to compare old and new.</p>' + code(`
+    { id: 'tables', label: 'inserted, deleted', title: 'What the two tables hold', html: split('<p><b>inserted</b> and <b>deleted</b> are two temporary tables that only a trigger sees: the new versions of the changed rows and the old ones.</p><p>An <code>UPDATE</code> fills <b>both</b>: join them on the key to compare old and new.</p>' + code(`
 FROM inserted i
 JOIN deleted d ON d.part_id = i.part_id
 WHERE i.price <> d.price`), '<!--fig:trig-tables-->') },
