@@ -1,5 +1,5 @@
-// The Courses page (`#courses`): one card per course, all five alike: what it teaches, its size, how much of "Theory in short"
-// is read, then Theory, Tests and Mock exam, and at the bottom what only that course has. Above them "Continue" at the last
+// The Courses page (`#courses`): one card per course, all five alike: a scheme, what it teaches, its size, how much of "Theory in short"
+// is read, then Theory, Tests and Mock exam, and at the bottom what only that course has. The sixth cell says how preparing works. Above them "Continue" at the last
 // course page visited. Every number is counted from the course's own chapters and banks. Rules: src/core/courses.ts.
 import { ArrowRight, ExternalLink, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -28,7 +28,9 @@ import { CHAPTERS as BPM } from '../data/bpmShort/chapters'
 import { CHAPTERS as DBMS } from '../data/dbmsShort/chapters'
 import { CHAPTERS as DG } from '../data/dgShort/chapters'
 import DM from '../data/dmShort/chapters.json'
+import { CourseArt } from './CourseArt'
 import { readCourseLast } from './courseHashes'
+import { HowItWorks } from './HowItWorks'
 import './coursesPage.css'
 
 interface Special {
@@ -132,10 +134,15 @@ function Card({ id, questions, section }: { id: CourseId; questions?: number; se
   const minutes = c.chapters.reduce((n, x) => n + (x.single ? 0 : x.minutes), 0)
   return (
     <li className="cp-card" data-testid="course-card" data-course={id}>
-      <h2 className="cp-name">
-        {name} <span className="cp-short">{short}</span>
-      </h2>
-      <p className="cp-learn">{c.learn}</p>
+      <div className="cp-head">
+        <CourseArt id={id} />
+        <div className="cp-title">
+          <h2 className="cp-name">
+            {name} <span className="cp-short">{short}</span>
+          </h2>
+          <p className="cp-learn">{c.learn}</p>
+        </div>
+      </div>
       <p className="cp-size" data-testid="course-size">
         {chapterCount(c.chapters)} chapters · {minutes} min to read{questions ? ` · ${questions} questions` : ''}
       </p>
@@ -192,6 +199,7 @@ export default function CoursesPage() {
           {COURSE_IDS.map((id) => (
             <Card key={id} id={id} questions={banks[id]?.questions} section={section} />
           ))}
+          <HowItWorks />
         </ul>
         <p className="cp-note">Unofficial student study material, not course material.</p>
       </main>

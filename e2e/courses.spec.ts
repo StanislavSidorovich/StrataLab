@@ -170,3 +170,15 @@ test('a phone: one column, nothing sideways, on the page and in the headers', as
     expect(await sideways(), address).toBeLessThanOrEqual(1)
   }
 })
+
+test('a scheme on each card, and "How it works" as the sixth cell with no link; reduced motion keeps them still', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/#courses')
+  await expect(page.getByTestId('course-art')).toHaveCount(5)
+  await expect(page.getByTestId('courses-how')).toContainText('Check yourself on a mock exam')
+  await expect(page.getByTestId('courses-how').getByRole('link')).toHaveCount(0)
+  await card(page, 'bi').hover()
+  expect(await card(page, 'bi').evaluate((c) => c.getAnimations({ subtree: true }).filter((a) => 'animationName' in a).length)).toBe(0)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await expect.poll(() => card(page, 'bi').evaluate((c) => c.getAnimations({ subtree: true }).filter((a) => 'animationName' in a).length)).toBeGreaterThan(0)
+})

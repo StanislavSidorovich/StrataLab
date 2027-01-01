@@ -31,19 +31,21 @@ async function open(page: Page) {
   await expect(page.getByTestId('tsql-support')).toContainText("What works in Lab's T-SQL")
 }
 
-// Visible since v0.98.0 (owner 2026-12-06): the Practice menu lists it, a switch at the top of both SQL books moves between them.
-test('T-SQL practice: in the Practice menu, a switch between the two books, the old link opens straight', async ({ page }) => {
+/** The T-SQL book is reached from the courses since v0.217.0: Courses > All courses > the DBMS card. */
+async function fromCourses(page: Page) {
+  await page.getByRole('button', { name: 'Courses', exact: true }).click()
+  await page.getByRole('menu', { name: 'Courses' }).getByRole('menuitem', { name: /^All courses/ }).click()
+  await page.locator('[data-testid="course-card"][data-course="dbms"]').getByRole('link', { name: 'SQL practice' }).click()
+}
+
+// A switch at the top of both SQL books moves between them (v0.98.0).
+test('T-SQL practice: from the courses, a switch between the two books, the old link opens straight', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1'))
   await page.goto('/')
   // the engine is ready once Practice works: the address listener (Back) is in place from then on
   await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeEnabled()
-  // Help > Practice is the folded menu, with every entry whatever the width
-  await page.getByRole('button', { name: 'Help', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Practice…' }).click()
-  const menu = page.getByRole('menu', { name: 'Practice' })
-  await expect(menu.getByRole('menuitem', { name: /^SQL for Analysis/ })).toBeVisible()
-  await menu.getByRole('menuitem', { name: /^Database Development \(T-SQL\)/ }).click()
+  await fromCourses(page)
   await expect(page).toHaveURL(/#practice=exam/)
   const sw = page.getByTestId('sql-switch')
   await expect(sw.getByRole('button', { name: /^Database Development/ })).toHaveAttribute('aria-pressed', 'true')
@@ -85,29 +87,24 @@ test('each SQL practice entry opens its own book, also after the other one', asy
     localStorage.setItem('stratalab.welcome-seen', '1')
     localStorage.setItem('stratalab.sql-practice-choice', 'exam') // left by v0.98
   })
-  // Help > Practice opens the same menu (it is the way in on a phone, where the button is not in the header)
-  const fromHelp = async (name: RegExp) => {
+  const home = async () => {
     await page.goto('/')
     await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeEnabled()
+  }
+  // Help > Practice opens the Practice menu (it is the way in on a phone, where the button is not in the header)
+  const analysis = async () => {
+    await home()
     await page.getByRole('button', { name: 'Help', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Practice…' }).click()
-    await page.getByRole('menu', { name: 'Practice' }).getByRole('menuitem', { name }).click()
+    await page.getByRole('menu', { name: 'Practice' }).getByRole('menuitem', { name: /^SQL for Analysis/ }).click()
   }
-  const fromMenu = async (name: RegExp) => {
-    await page.goto('/')
-    await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeEnabled()
-    await page.getByRole('button', { name: 'Help', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Practice…' }).click()
-    await page.getByRole('menu', { name: 'Practice' }).getByRole('menuitem', { name }).click()
+  for (let i = 0; i < 2; i++) {
+    await home()
+    await fromCourses(page)
+    await expect(page).toHaveURL(/#practice=exam/)
+    await analysis()
+    await expect(page).toHaveURL(/#practice=sql/)
   }
-  await fromMenu(/^Database Development \(T-SQL\)/)
-  await expect(page).toHaveURL(/#practice=exam/)
-  await fromMenu(/^SQL for Analysis/)
-  await expect(page).toHaveURL(/#practice=sql/)
-  await fromHelp(/^Database Development \(T-SQL\)/)
-  await expect(page).toHaveURL(/#practice=exam/)
-  await fromHelp(/^SQL for Analysis/)
-  await expect(page).toHaveURL(/#practice=sql/)
   expectNoErrors()
 })
 
