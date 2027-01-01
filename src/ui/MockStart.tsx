@@ -78,7 +78,7 @@ export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Re
     quick: 'Basic and Core questions, no timer.',
     standard: `Mixed levels, ${choice.timer ? 'about 1.5 minutes a question' : 'no timer'}.`,
     exam: real && course === 'dbms'
-      ? `Expected format: 10 pick-one and up to 3 open questions, ${DBMS_FORMAT_MINUTES} minutes. An open question asks you to write a query, a trigger or a model; you grade it yourself.`
+      ? `Expected format, ${DBMS_FORMAT_MINUTES} minutes, all topics: 10 pick-one questions for 10 points and open questions, always 10 points in total, that you grade yourself.`
       : real && course === 'bpm'
       ? `The official format is not announced. Our working guess: ${BPM_FORMAT.questions} pick-one questions, ${BPM_FORMAT.minutes} minutes, chapters 1 to 8 in the shares of the question bank.`
       : real
@@ -89,14 +89,16 @@ export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Re
   }
 
   return (
-    <section className="mk-card mk-start" data-testid="mock-start" aria-label="Start a mock exam">
+    <section className={`mk-card mk-start${formatExam ? ' mk-start-format' : ''}`} data-testid="mock-start" aria-label="Start a mock exam">
       <div className="mk-pick">
         <h2 className="mk-step">1. Topics <span>(optional)</span></h2>
         <button type="button" className="mk-btn" data-testid="topics-all" aria-pressed={all} onClick={() => keep({ units: null })}>All</button>
         <button type="button" className="mk-btn" data-testid="topics-choose" aria-expanded={open} onClick={() => setOpen(!open)}>Choose…</button>
         {!all && <span className="mk-muted" data-testid="topics-count">{chosen.length} chosen</span>}
         <p className="mk-muted mk-pickhint" data-testid="topics-hint">
-          {course === 'dbms' ? 'For example, only the lectures from Lecture 9 on.' : 'For example, only the chapters you want to repeat.'} Your choice applies to {short || course === 'dg' ? 'Standard' : 'Quick check and Standard'}; {short || course === 'dg' ? 'Short exam and ' : ''}{course === 'dg' ? 'Exam format' : course === 'dm' && real ? 'Exam level and Harder than the exam' : real && (course === 'dbms' || course === 'bpm') ? 'Exam format' : course === 'bi' ? BI_LONG_TITLE : 'Exam-like'}{course === 'dbms' && openOnly ? ' and Open questions only' : ''} always use{short || course === 'dg' || (course === 'dbms' && openOnly) || (course === 'dm' && real) ? '' : 's'} all topics.
+          {formatExam
+            ? 'For example, only the lectures from Lecture 9 on. Your choice applies to Quick check and Standard only.'
+            : <>{course === 'dbms' ? 'For example, only the lectures from Lecture 9 on.' : 'For example, only the chapters you want to repeat.'} Your choice applies to {short || course === 'dg' ? 'Standard' : 'Quick check and Standard'}; {short || course === 'dg' ? 'Short exam and ' : ''}{course === 'dg' ? 'Exam format' : course === 'dm' && real ? 'Exam level and Harder than the exam' : real && (course === 'dbms' || course === 'bpm') ? 'Exam format' : course === 'bi' ? BI_LONG_TITLE : 'Exam-like'}{course === 'dbms' && openOnly ? ' and Open questions only' : ''} always use{short || course === 'dg' || (course === 'dbms' && openOnly) || (course === 'dm' && real) ? '' : 's'} all topics.</>}
         </p>
       </div>
       {chosen.length === 0 && <p className="mk-warn" role="alert" data-testid="topics-none">Choose at least one topic for Quick check and Standard.</p>}
@@ -114,7 +116,8 @@ export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Re
       <h2 className="mk-step mk-step2">2. Pick a paper</h2>
       {course === 'bi' && <p className="mk-muted" data-testid="bi-no-format">{BI_NO_FORMAT}</p>}
       <div className="mk-presets">
-        {PRESET_IDS.flatMap((id) => {
+        {/* DBMS: the exam format is a wide row of its own above the short papers, so it comes first for the keyboard too */}
+        {(formatExam ? (['exam', 'quick', 'standard'] as const) : PRESET_IDS).flatMap((id) => {
           // Data Governance: "Short exam" stands for "Quick check", its own "Exam format" for "Exam-like"
           if (course === 'dg' && id !== 'standard') {
             const c = dgCards[id === 'quick' ? 0 : 1]
@@ -160,19 +163,21 @@ export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Re
           const off = id !== 'exam' && n === 0
           if (id === 'exam' && formatExam)
             return (
-              <div key={id} className="mk-preset mk-preset-box" data-testid="preset-exam" onClick={(e) => !(e.target as HTMLElement).closest('.mk-openpick') && start(id)}>
-                <b>Exam format</b>
-                <span>{n} questions</span>
-                <span className="mk-muted">{about[id]}</span>
-                <div className="mk-openpick" role="group" aria-label="Open questions" data-testid="open-count">
-                  <span className="mk-muted">Open questions:</span>
-                  {OPEN_COUNTS.map((c) => (
-                    <button key={c} type="button" className="mk-btn" aria-pressed={openN === c} data-testid={`open-${c}`} onClick={() => keep({ open: c })}>{c}</button>
-                  ))}
+              <div key={id} className="mk-preset mk-preset-box mk-preset-wide" data-testid="preset-exam" onClick={(e) => !(e.target as HTMLElement).closest('.mk-openpick') && start(id)}>
+                <div className="mk-wide-col">
+                  <span><b>Exam format</b> {n} questions {choice.preset === id && <span className="mk-preset-last">· Your last choice</span>}</span>
+                  <span className="mk-muted">{about[id]}</span>
                 </div>
-                <span className="mk-muted">{openN === DEFAULT_OPEN ? 'A data model, a query and a trigger, procedure or transaction.' : `${openN === 1 ? 'One' : 'Two'} of: a data model, a query, a trigger or procedure. The paper's seed picks.`} The open part is always 10 points.</span>
-                {formatShort > 0 && <span className="mk-note" data-testid="open-short">The bank has {formatShort} open question{formatShort === 1 ? '' : 's'} fewer than this choice asks for, so the paper has {n} questions.</span>}
-                {choice.preset === id && <span className="mk-preset-last">Your last choice</span>}
+                <div className="mk-wide-col">
+                  <div className="mk-openpick" role="group" aria-label="Open questions" data-testid="open-count">
+                    <span className="mk-muted">Open questions:</span>
+                    {OPEN_COUNTS.map((c) => (
+                      <button key={c} type="button" className="mk-btn" aria-pressed={openN === c} data-testid={`open-${c}`} onClick={() => keep({ open: c })}>{c}</button>
+                    ))}
+                  </div>
+                  <span className="mk-muted" data-testid="open-what">{openN === DEFAULT_OPEN ? 'A model, a query, a trigger / procedure / transaction.' : `${openN === 1 ? 'One' : 'Two'} of: model, query, trigger / procedure / transaction (by seed).`}</span>
+                  {formatShort > 0 && <span className="mk-note" data-testid="open-short">The bank has {formatShort} open question{formatShort === 1 ? '' : 's'} fewer than this choice asks for, so the paper has {n} questions.</span>}
+                </div>
                 <button type="button" className="mk-preset-go" data-testid="preset-exam-start">Start</button>
               </div>
             )

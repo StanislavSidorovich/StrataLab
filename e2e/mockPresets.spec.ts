@@ -104,7 +104,8 @@ test('phone 375: the three choices stack and nothing is wider than the screen', 
   for (const course of ['dbms', 'dm']) {
     await page.goto(`/#mock=${course}`)
     await page.getByTestId('mock-start').waitFor()
-    const ids = course === 'dm' ? ['quick', 'standard', 'exam', 'exam-hard'] : ['quick', 'standard', 'exam']
+    // DBMS puts the exam format first, above the short papers
+    const ids = course === 'dm' ? ['quick', 'standard', 'exam', 'exam-hard'] : ['exam', 'quick', 'standard']
     const boxes = await Promise.all(ids.map((p) => page.getByTestId(`preset-${p}`).boundingBox()))
     for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.y).toBeGreaterThan(boxes[i - 1]!.y + boxes[i - 1]!.height)
     await page.getByTestId('topics-choose').click()

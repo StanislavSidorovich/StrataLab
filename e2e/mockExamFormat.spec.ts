@@ -66,7 +66,7 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['375', { w
       await card.getByTestId('open-1').click()
       await expect(card.getByTestId('open-1')).toHaveAttribute('aria-pressed', 'true')
       await expect(card).toContainText('11 questions')
-      await expect(card).toContainText('up to 3 open questions')
+      await expect(card.getByTestId('open-what')).toContainText('One of:')
       await expect(page.getByTestId('open-short')).toHaveCount(0)
       // no sideways scroll on the card, and the choice buttons are big enough to tap
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
@@ -261,3 +261,21 @@ for (const [label, size] of [['1536', { width: 1536, height: 864 }], ['390', { w
     }
   })
 }
+
+test('on a 1536x730 laptop all four Start buttons are in the window, with and without an unfinished paper', async ({ page }) => {
+  const expectNoErrors = watchErrors(page)
+  await page.setViewportSize({ width: 1536, height: 730 })
+  const starts = page.getByTestId('mock-start').locator('.mk-preset-go')
+  const allInWindow = async () => {
+    await expect(starts).toHaveCount(4)
+    for (const start of await starts.all()) await expect(start).toBeInViewport({ ratio: 1 })
+  }
+  await page.goto('/#mock=dbms')
+  await allInWindow()
+  await page.getByTestId('preset-exam-start').click()
+  await expect(chips(page)).toHaveCount(13)
+  await page.goto('/#mock=dbms')
+  await expect(page.getByTestId('mock-resume')).toBeVisible()
+  await allInWindow()
+  expectNoErrors()
+})
