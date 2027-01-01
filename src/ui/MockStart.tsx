@@ -1,7 +1,8 @@
 // The start card of the mock page: the topic filter, then three one-click papers. The draws are src/core/mockPreset.ts.
 import { useState } from 'react'
 import { drawPaper, showPoints, type BankExam, type ExamBank } from '../core/examBank'
-import { BI_LONG_TITLE, BI_NO_FORMAT } from '../core/biCourse'
+import { BI_LONG_TITLE } from '../core/biCourse'
+import { BI_FORMAT_EXAM, BI_FORMAT_NOTE, BI_LECTURE_EXAM, BI_LECTURE_POINTS, BI_OPEN_COUNTS, BI_PICK, BI_PICK_EXAM, BI_PRACTICE_EXAM, BI_PRACTICE_POINTS, BI_SECTION_TITLES, BI_TIMER_MINUTES, biExam, biOpenCount } from '../core/biExamFormat'
 import { BPM_EXAM, BPM_FORMAT, BPM_SHORT_EXAM } from '../core/bpmExam'
 import { DG_EXAM, DG_FORMATS, DG_SCALE, DG_SHORT_EXAM, dgExam, dgSize } from '../core/dgExam'
 import { DBMS_FORMAT_EXAM, DBMS_FORMAT_MINUTES, DBMS_OPEN_ONLY_EXAM, DEFAULT_OPEN, OPEN_COUNTS, openShort, parseOpenCount, withOpenCount } from '../core/dbmsExamFormat'
@@ -27,7 +28,7 @@ import { openVerifyKeys } from './VerifyKeys'
 
 const local = safeStore(() => localStorage)
 
-export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Record<string, Best>; course: string; bank: ExamBank; onPreset: (examId: string, untimed: boolean) => void; onExam: (exam: BankExam, open?: number) => void }) {
+export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Record<string, Best>; course: string; bank: ExamBank; onPreset: (examId: string, untimed: boolean, open?: number, timed?: boolean) => void; onExam: (exam: BankExam, open?: number) => void }) {
   const [choice, setChoice] = useState<MockChoice>(() => parseChoice(local.get(choiceKey(course))))
   const [open, setOpen] = useState(false)
   const units = presetUnits(bank)
@@ -46,6 +47,10 @@ export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Re
   const openN = parseOpenCount(choice.open)
   const formatExam = real && course === 'dbms' ? withOpenCount(bank, real, openN, real.seeds?.[0] ?? 1) : null
   const formatShort = real && course === 'dbms' ? openShort(bank, real, openN, real.seeds?.[0] ?? 1) : 0
+
+  // BI Exam format: 2 or 3 practical questions, the timer off unless asked for
+  const biPaper = course === 'bi' ? biExam(bank, BI_FORMAT_EXAM, 1, choice.open) : null
+  const biN = biOpenCount(choice.open)
 
   const keep = (next: Partial<MockChoice>) => {
     const v = { ...choice, ...next }
@@ -74,6 +79,8 @@ export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Re
     onPreset(presetExamId(preset, preset === 'exam' || all ? null : chosen), preset === 'standard' && !choice.timer)
   }
 
+  const startSection = (id: string) => onPreset(id, false, id === BI_FORMAT_EXAM || id === BI_PRACTICE_EXAM ? biN : undefined, !!choice.examTimer)
+
   const about: Record<PresetId, string> = {
     quick: 'Basic and Core questions, no timer.',
     standard: `Mixed levels, ${choice.timer ? 'about 1.5 minutes a question' : 'no timer'}.`,
@@ -89,7 +96,7 @@ export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Re
   }
 
   return (
-    <section className={`mk-card mk-start${formatExam ? ' mk-start-format' : ''}`} data-testid="mock-start" aria-label="Start a mock exam">
+    <section className={`mk-card mk-start${formatExam || biPaper ? ' mk-start-format' : ''}`} data-testid="mock-start" aria-label="Start a mock exam">
       <div className="mk-pick">
         <h2 className="mk-step">1. Topics <span>(optional)</span></h2>
         <button type="button" className="mk-btn" data-testid="topics-all" aria-pressed={all} onClick={() => keep({ units: null })}>All</button>
@@ -98,7 +105,7 @@ export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Re
         <p className="mk-muted mk-pickhint" data-testid="topics-hint">
           {formatExam
             ? 'For example, only the lectures from Lecture 9 on. Your choice applies to Quick check and Standard only.'
-            : <>{course === 'dbms' ? 'For example, only the lectures from Lecture 9 on.' : 'For example, only the chapters you want to repeat.'} Your choice applies to {short || course === 'dg' ? 'Standard' : 'Quick check and Standard'}; {short || course === 'dg' ? 'Short exam and ' : ''}{course === 'dg' ? 'Exam format' : course === 'dm' && real ? 'Exam level and Harder than the exam' : real && (course === 'dbms' || course === 'bpm') ? 'Exam format' : course === 'bi' ? BI_LONG_TITLE : 'Exam-like'}{course === 'dbms' && openOnly ? ' and Open questions only' : ''} always use{short || course === 'dg' || (course === 'dbms' && openOnly) || (course === 'dm' && real) ? '' : 's'} all topics.</>}
+            : <>{course === 'dbms' ? 'For example, only the lectures from Lecture 9 on.' : 'For example, only the chapters you want to repeat.'} Your choice applies to {short || course === 'dg' ? 'Standard' : 'Quick check and Standard'}; {short || course === 'dg' ? 'Short exam and ' : ''}{course === 'dg' ? 'Exam format' : course === 'dm' && real ? 'Exam level and Harder than the exam' : real && (course === 'dbms' || course === 'bpm') ? 'Exam format' : course === 'bi' ? BI_LONG_TITLE : 'Exam-like'}{course === 'dbms' && openOnly ? ' and Open questions only' : ''}{biPaper ? ' and Exam format' : ''} always use{biPaper || short || course === 'dg' || (course === 'dbms' && openOnly) || (course === 'dm' && real) ? '' : 's'} all topics.</>}
         </p>
       </div>
       {chosen.length === 0 && <p className="mk-warn" role="alert" data-testid="topics-none">Choose at least one topic for Quick check and Standard.</p>}
@@ -114,8 +121,34 @@ export function MockStart({ course, bank, bests, onPreset, onExam }: { bests: Re
         </div>
       )}
       <h2 className="mk-step mk-step2">2. Pick a paper</h2>
-      {course === 'bi' && <p className="mk-muted" data-testid="bi-no-format">{BI_NO_FORMAT}</p>}
       <div className="mk-presets">
+        {biPaper && (
+          <div className="mk-preset mk-preset-box mk-preset-wide" data-testid="preset-format" onClick={(e) => !(e.target as HTMLElement).closest('.mk-openpick, .mk-alone, label') && startSection(BI_FORMAT_EXAM)}>
+            <div className="mk-wide-col">
+              <span><b>Exam format</b> {biPaper.fixed!.length} questions, 20 points</span>
+              <span className="mk-muted">{BI_PICK.count} multiple choice ({BI_PICK.points}), 1 lecture question ({BI_LECTURE_POINTS}), {biN} practical questions ({BI_PRACTICE_POINTS}). You grade the open answers yourself.</span>
+              <span className="mk-muted" data-testid="bi-format-note">{BI_FORMAT_NOTE}</span>
+            </div>
+            <div className="mk-wide-col">
+              <div className="mk-openpick" role="group" aria-label="Practical questions" data-testid="open-count">
+                <span className="mk-muted">Practical questions:</span>
+                {BI_OPEN_COUNTS.map((c) => (
+                  <button key={c} type="button" className="mk-btn" aria-pressed={biN === c} data-testid={`open-${c}`} onClick={() => keep({ open: c })}>{c}</button>
+                ))}
+              </div>
+              <label className="mk-muted mk-examtimer">
+                <input type="checkbox" checked={!!choice.examTimer} onChange={(e) => keep({ examTimer: e.target.checked })} data-testid="exam-timer" /> Timer, {BI_TIMER_MINUTES} minutes (our pace, not the exam's)
+              </label>
+            </div>
+            <button type="button" className="mk-preset-go" data-testid="preset-format-start">Start</button>
+            <div className="mk-alone" role="group" aria-label="One section alone">
+              <span className="mk-muted">One section alone:</span>
+              {[BI_PICK_EXAM, BI_LECTURE_EXAM, BI_PRACTICE_EXAM].map((id) => (
+                <button key={id} type="button" className="mk-btn" data-testid={`section-${id}`} onClick={() => startSection(id)}>{BI_SECTION_TITLES[id]}</button>
+              ))}
+            </div>
+          </div>
+        )}
         {/* DBMS: the exam format is a wide row of its own above the short papers, so it comes first for the keyboard too */}
         {(formatExam ? (['exam', 'quick', 'standard'] as const) : PRESET_IDS).flatMap((id) => {
           // Data Governance: "Short exam" stands for "Quick check", its own "Exam format" for "Exam-like"

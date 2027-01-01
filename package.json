@@ -2,7 +2,7 @@
   "name": "stratalab",
   "private": true,
   "license": "Apache-2.0",
-  "version": "0.221.0",
+  "version": "0.222.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -18,6 +18,7 @@
     "bpm:bank": "node scripts/bpm-bank.mjs",
     "dg:bank": "node scripts/dg-bank.mjs",
     "bi:bank": "node scripts/bi-bank.mjs",
+    "bi:open": "node scripts/bi-open-bank.mjs",
     "bi:theory": "node scripts/bi-theory.mjs",
     "dm-code": "node scripts/dm-code.mjs",
     "dm:kit": "node scripts/dm-verify-kit.mjs",

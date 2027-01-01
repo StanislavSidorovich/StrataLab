@@ -136,7 +136,7 @@ const MIX: BankQuestion['level'][] = ['core', 'basic', 'core', 'exam']
  * them), never twice; "Quick check" takes Basic and Core only, the other two mix the levels. Fewer than wanted when the units
  * do not hold more.
  */
-export function drawPreset(bank: ExamBank, preset: PresetId, unitNames: readonly string[] | null, seed: number): string[] {
+export function drawPreset(bank: ExamBank, preset: PresetId, unitNames: readonly string[] | null, seed: number, count = PRESET_COUNT[preset]): string[] {
   const units = presetUnits(bank)
   // "Exam-like" is over everything
   const chosen = chosenUnits(units, preset === 'exam' ? null : unitNames)
@@ -160,10 +160,10 @@ export function drawPreset(bank: ExamBank, preset: PresetId, unitNames: readonly
     return queue
   })
   const out: string[] = []
-  for (let round = 0; out.length < PRESET_COUNT[preset]; round++) {
+  for (let round = 0; out.length < count; round++) {
     let moved = false
     for (const q of queues) {
-      if (out.length < PRESET_COUNT[preset] && round < q.length) {
+      if (out.length < count && round < q.length) {
         out.push(q[round])
         moved = true
       }
@@ -252,8 +252,10 @@ export interface MockChoice {
   preset: PresetId | null
   /** Data Mining: the last exam-format card was the harder paper */
   hard?: boolean
-  /** DBMS Exam format: how many open questions (2, 3 or 4) */
+  /** DBMS and BI Exam format: how many open questions (BI: how many practical ones) */
   open?: number
+  /** BI Exam format: the optional timer, off unless asked for */
+  examTimer?: boolean
 }
 
 export const choiceKey = (course: string) => `quaera.mock.pick.${course}`
@@ -268,6 +270,7 @@ export function parseChoice(text: string | null): MockChoice {
       preset: PRESET_IDS.includes(v.preset as PresetId) ? (v.preset as PresetId) : null,
       ...(v.hard === true && { hard: true }),
       ...(v.open !== undefined && { open: parseOpenCount(v.open) }),
+      ...(v.examTimer === true && { examTimer: true }),
     }
   } catch {
     return def

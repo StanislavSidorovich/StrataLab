@@ -1,0 +1,1026 @@
+{
+  "format": "quaera-exam-bank",
+  "version": 1,
+  "course": "bi",
+  "title": "Business Intelligence (unofficial student questions)",
+  "topics": [
+    {
+      "id": "bi-analytics-dashboards",
+      "title": "Analytics and dashboards",
+      "part": "ch1",
+      "lesson": 1
+    },
+    {
+      "id": "bi-bi-tensions-latency",
+      "title": "BI tensions and latency",
+      "part": "ch1",
+      "lesson": 1
+    },
+    {
+      "id": "bi-bi-waves-and-levels",
+      "title": "BI waves and levels",
+      "part": "ch1",
+      "lesson": 1
+    },
+    {
+      "id": "bi-data-info-decision",
+      "title": "Data, information, decision",
+      "part": "ch1",
+      "lesson": 1
+    },
+    {
+      "id": "bi-digital-transformation",
+      "title": "Digital transformation",
+      "part": "ch1",
+      "lesson": 1
+    },
+    {
+      "id": "bi-governance-architecture",
+      "title": "Governance and architecture",
+      "part": "ch1",
+      "lesson": 1
+    },
+    {
+      "id": "bi-oltp-olap-dw",
+      "title": "OLTP, OLAP and the warehouse",
+      "part": "ch1",
+      "lesson": 1
+    },
+    {
+      "id": "bi-business-questions",
+      "title": "Business questions",
+      "part": "ch2",
+      "lesson": 2
+    },
+    {
+      "id": "bi-dw-characteristics",
+      "title": "Warehouse characteristics",
+      "part": "ch2",
+      "lesson": 2
+    },
+    {
+      "id": "bi-dw-types-strategies",
+      "title": "Warehouse types and strategies",
+      "part": "ch2",
+      "lesson": 2
+    },
+    {
+      "id": "bi-insight-and-context",
+      "title": "Insight and context",
+      "part": "ch2",
+      "lesson": 2
+    },
+    {
+      "id": "bi-oltp-vs-olap",
+      "title": "OLTP and OLAP",
+      "part": "ch2",
+      "lesson": 2
+    },
+    {
+      "id": "bi-platform-mindset",
+      "title": "Platform mindset",
+      "part": "ch2",
+      "lesson": 2
+    },
+    {
+      "id": "bi-dimensional-model",
+      "title": "Dimensional model",
+      "part": "ch3",
+      "lesson": 3
+    },
+    {
+      "id": "bi-dimensions-relationships",
+      "title": "Dimensions and relationships",
+      "part": "ch3",
+      "lesson": 3
+    },
+    {
+      "id": "bi-fact-types",
+      "title": "Fact types",
+      "part": "ch3",
+      "lesson": 3
+    },
+    {
+      "id": "bi-grain-and-keys",
+      "title": "Grain and keys",
+      "part": "ch3",
+      "lesson": 3
+    },
+    {
+      "id": "bi-hierarchies-attributes",
+      "title": "Hierarchies and attributes",
+      "part": "ch3",
+      "lesson": 3
+    },
+    {
+      "id": "bi-measures-additivity",
+      "title": "Measures and additivity",
+      "part": "ch3",
+      "lesson": 3
+    },
+    {
+      "id": "bi-data-cleansing",
+      "title": "Data cleansing",
+      "part": "ch4",
+      "lesson": 4
+    },
+    {
+      "id": "bi-etl-and-dirty-data",
+      "title": "ETL and dirty data",
+      "part": "ch4",
+      "lesson": 4
+    },
+    {
+      "id": "bi-keys-and-scd",
+      "title": "Keys and slowly changing dimensions",
+      "part": "ch4",
+      "lesson": 4
+    },
+    {
+      "id": "bi-kimball-recipe",
+      "title": "Four-step design recipe",
+      "part": "ch4",
+      "lesson": 4
+    },
+    {
+      "id": "bi-staging-medallion-load",
+      "title": "Staging, layers and load",
+      "part": "ch4",
+      "lesson": 4
+    },
+    {
+      "id": "bi-star-snowflake",
+      "title": "Star and snowflake",
+      "part": "ch4",
+      "lesson": 4
+    },
+    {
+      "id": "bi-table-operations",
+      "title": "Table operations",
+      "part": "ch4",
+      "lesson": 4
+    },
+    {
+      "id": "bi-dataflow-transforms",
+      "title": "Dataflow transforms",
+      "part": "ch5",
+      "lesson": 5
+    },
+    {
+      "id": "bi-date-time-dimension",
+      "title": "Date and time dimensions",
+      "part": "ch5",
+      "lesson": 5
+    },
+    {
+      "id": "bi-fabric-items-layers",
+      "title": "Fabric items and layers",
+      "part": "ch5",
+      "lesson": 5
+    },
+    {
+      "id": "bi-fabric-sql-schema",
+      "title": "Fabric SQL schema",
+      "part": "ch5",
+      "lesson": 5
+    },
+    {
+      "id": "bi-load-methods-and-debug",
+      "title": "Load methods and debugging",
+      "part": "ch5",
+      "lesson": 5
+    },
+    {
+      "id": "bi-pipeline-orchestration",
+      "title": "Pipeline orchestration",
+      "part": "ch5",
+      "lesson": 5
+    },
+    {
+      "id": "bi-source-data-selection",
+      "title": "Choosing source data",
+      "part": "ch5",
+      "lesson": 5
+    },
+    {
+      "id": "bi-business-rules",
+      "title": "Business rules",
+      "part": "ch6",
+      "lesson": 6
+    },
+    {
+      "id": "bi-dq-rules-1-to-4",
+      "title": "The four quality rules",
+      "part": "ch6",
+      "lesson": 6
+    },
+    {
+      "id": "bi-dw-load-order",
+      "title": "Warehouse load order",
+      "part": "ch6",
+      "lesson": 6
+    },
+    {
+      "id": "bi-fact-lookups",
+      "title": "Fact lookups",
+      "part": "ch6",
+      "lesson": 6
+    },
+    {
+      "id": "bi-pqt-templates",
+      "title": "Dataflow templates",
+      "part": "ch6",
+      "lesson": 6
+    },
+    {
+      "id": "bi-quality-gate-log",
+      "title": "Quality gate and log",
+      "part": "ch6",
+      "lesson": 6
+    },
+    {
+      "id": "bi-surrogate-keys",
+      "title": "Surrogate keys",
+      "part": "ch6",
+      "lesson": 6
+    },
+    {
+      "id": "bi-dynamic-etl-design",
+      "title": "Dynamic load design",
+      "part": "ch7",
+      "lesson": 7
+    },
+    {
+      "id": "bi-full-load-cycle",
+      "title": "Full load cycle",
+      "part": "ch7",
+      "lesson": 7
+    },
+    {
+      "id": "bi-full-vs-incremental",
+      "title": "Full or incremental",
+      "part": "ch7",
+      "lesson": 7
+    },
+    {
+      "id": "bi-incremental-marker",
+      "title": "Incremental marker",
+      "part": "ch7",
+      "lesson": 7
+    },
+    {
+      "id": "bi-incremental-pitfalls",
+      "title": "Incremental pitfalls",
+      "part": "ch7",
+      "lesson": 7
+    }
+  ],
+  "questions": [
+    {
+      "id": "bi-open-001",
+      "topic": "bi-digital-transformation",
+      "lesson": 1,
+      "part": "lecture",
+      "kind": "essay",
+      "level": "basic",
+      "stem": "Cedarhill Library Network buys a mobile borrowing app, simplifies digital book holds across branches, and adds a paid home-delivery subscription. However, staff still track holds on paper sheets and ignore the app's reports.\n\n(a) Name the three building blocks of digital transformation and briefly define each.\n(b) Match Cedarhill's three changes to those three building blocks.\n(c) Explain why buying software without changing staff habits treats Business Intelligence (BI, processes and tools that turn data into better decisions) like a \"topping\" instead of a \"recipe\".",
+      "modelAnswer": "(a) The three building blocks are Customer Experience (improving how users interact with the organisation), Operational Processes (making internal workflows faster, unified, and smoother), and Business Models (creating new ways to deliver value or earn revenue). (b) The mobile borrowing app improves Customer Experience, simplifying digital book holds across branches changes Operational Processes, and the paid home-delivery subscription creates a new Business Model. (c) Treating BI as a \"topping\" means bolting a tool onto unchanged routines. It fails because digital transformation comes from changing how the organisation works to use new possibilities, not from buying software alone. Treating BI as a \"recipe\" builds it from the bottom up with shared data, processes, governance, and people across every branch, so staff actually rely on the app and its reports in daily decisions.",
+      "rubric": [
+        "Names all three building blocks accurately: Customer Experience, Operational Processes, and Business Models.",
+        "Defines what each building block focuses on in plain words.",
+        "Correctly matches mobile app to Customer Experience, digital holds to Operational Processes, and paid delivery subscription to Business Models.",
+        "Explains the \"topping\" versus \"recipe\" contrast clearly (bolt-on tool versus bottom-up data, processes, governance, and people).",
+        "Gives the reason why technology alone fails: staff and organisational habits must change to take advantage of new possibilities."
+      ],
+      "why": "Students often describe digital transformation as buying new software while forgetting that organisational change, governance, and daily habits are what create value.",
+      "source": "own",
+      "sourceRef": "Chapter 1"
+    },
+    {
+      "id": "bi-open-002",
+      "topic": "bi-bi-tensions-latency",
+      "lesson": 1,
+      "part": "lecture",
+      "kind": "essay",
+      "level": "exam",
+      "stem": "BayBridge Ferry Company tracks a boarding-ramp breakdown using the timeline below:\n\n| Step | Time |\n|---|---|\n| Breakdown happens | 07:00 |\n| Data arrives ready for analysis | 07:05 |\n| Analysts finish the report | 07:35 |\n| Managers assign a spare ferry | 08:25 |\n\nMeanwhile, 400 dock workers need simple live updates, while two planners study multi-year delay trends.\n\n(a) Define data latency, analysis latency, and decision latency, and calculate each gap in minutes.\n(b) State which latency is largest and explain why longer total delay reduces business value.\n(c) Using the users-versus-interactivity tension in Business Intelligence (BI, processes turning data into decisions), justify different outputs for the 400 workers and the two planners.",
+      "modelAnswer": "(a) Data latency is the wait from a business event until data is ready for analysis: 5 minutes (07:00 to 07:05). Analysis latency is the wait from ready data until finished information: 30 minutes (07:05 to 07:35). Decision latency is the wait from finished information until action is taken: 50 minutes (07:35 to 08:25). (b) Decision latency is largest at 50 minutes. The longer the total action time, the more business value is lost, because ferry delays spread before staff react. (c) As the number and range of users grows, tool interactivity should decrease. The 400 dock workers fit low-interactivity monitoring outputs such as proactive alerts, dashboards, or scorecards. The two planners fit high-interactivity analysis tools such as Online Analytical Processing (OLAP, fast multidimensional querying) and ad hoc analysis.",
+      "rubric": [
+        "Defines data latency (event to ready data), analysis latency (ready data to information), and decision latency (information to action).",
+        "Calculates all three gaps correctly: 5 minutes, 30 minutes, and 50 minutes.",
+        "Identifies decision latency as the largest gap and links longer total action time to lost business value.",
+        "Assigns monitoring outputs (alerts, dashboards, or scorecards) to the 400 workers and interactive analysis (OLAP or ad hoc) to the two planners.",
+        "Explains the reason behind the pairing: more users require simpler, lower-interactivity outputs, while few specialists need high interactivity."
+      ],
+      "why": "Students often confuse analysis latency with decision latency or recommend complex ad hoc analysis tools for a wide frontline audience.",
+      "source": "own",
+      "sourceRef": "Chapter 1"
+    },
+    {
+      "id": "bi-open-003",
+      "topic": "bi-analytics-dashboards",
+      "lesson": 1,
+      "part": "lecture",
+      "kind": "essay",
+      "level": "core",
+      "stem": "GreenCrate Food Bank plans three projects using a Data Lake (a store holding raw data in varied formats):\n\n1. A single-screen chart showing meal boxes delivered by branch last year.\n2. A Machine Learning (ML, software that learns patterns from data) forecast of next month's demand.\n3. An optimisation model choosing the best delivery truck routes for next week.\n\nCurrently, raw files are dumped into the Data Lake without security, privacy, quality checks, or naming rules.\n\n(a) Classify projects 1, 2, and 3 as descriptive, predictive, or prescriptive analytics, naming the question each answers.\n(b) Compare how complexity and business impact change from project 1 to project 3.\n(c) Explain what happens to the Data Lake without data governance and why that threatens these projects.",
+      "modelAnswer": "(a) Project 1 is descriptive analytics, which uses summaries and visualisation to answer \"What happened?\". Project 2 is predictive analytics, which uses ML and statistical modelling to answer \"What is going to happen?\". Project 3 is prescriptive analytics, which uses optimisation and simulation to answer \"What should we do about it?\". (b) Both technical complexity and potential business impact increase from descriptive to predictive, and reach their highest level in prescriptive analytics. (c) Without data governance (covering security, privacy, relevance, access, quantity, and quality), the Data Lake turns into a \"data swamp\": unmanaged, undocumented, and untrustworthy files. That threatens all three projects because forecasts, route optimisations, and even simple dashboards cannot be trusted or safely used when source data quality, meaning, and access rules are missing.",
+      "rubric": [
+        "Matches project 1 to descriptive (\"What happened?\"), project 2 to predictive (\"What is going to happen?\"), and project 3 to prescriptive (\"What should we do about it?\").",
+        "States that both complexity and business impact rise from descriptive to predictive to prescriptive.",
+        "Explains that missing data governance turns a Data Lake into a data swamp (unmanaged or unusable data).",
+        "Gives the reason why a data swamp harms these analytics projects: poor quality, privacy, or unclear meaning makes results unreliable."
+      ],
+      "why": "Students often reverse predictive and prescriptive analytics or treat a Data Lake as useful even when governance and quality controls are absent.",
+      "source": "own",
+      "sourceRef": "Chapter 1"
+    },
+    {
+      "id": "bi-open-004",
+      "topic": "bi-oltp-vs-olap",
+      "lesson": 2,
+      "part": "lecture",
+      "kind": "essay",
+      "level": "basic",
+      "stem": "SpokeWay Bike Rental operates two database systems. System A records each bike checkout the instant a rider unlocks a bicycle at a dock. System B stores five years of past trips so analysts can compare station demand across seasons.\n\n(a) Classify System A and System B as Online Transaction Processing (OLTP) or Online Analytical Processing (OLAP), and give one reason for each.\n(b) Compare OLTP and OLAP on three technical points: typical Structured Query Language (SQL) operations, database design, and backup or recovery approach.\n(c) Explain why analysts should not run heavy historical comparisons directly on System A.",
+      "modelAnswer": "(a) System A is OLTP because it captures routine, live business transactions as they happen. System B is OLAP because it supports historical querying, aggregation, and decision-making. (b) On SQL operations, OLTP runs many short INSERT, UPDATE, and DELETE commands, while OLAP runs complex SELECT queries that aggregate large datasets. On database design, OLTP uses normalised tables for write efficiency, while OLAP uses denormalised multidimensional tables for easier, faster analysis. On backup and recovery, OLTP needs regular backups for business continuity and legal rules, whereas lost OLAP data can be reloaded from OLTP using batch jobs. (c) Analysts should avoid running heavy historical queries on System A because live bike checkouts need millisecond speed; complex multi-year reads would slow down ongoing dock operations and lack the historical, multidimensional view needed for analysis.",
+      "rubric": [
+        "Classifies System A as OLTP (live transaction capture) and System B as OLAP (historical analysis/decision support).",
+        "Contrasts SQL commands accurately: INSERT/UPDATE/DELETE for OLTP versus complex SELECT aggregations for OLAP.",
+        "Contrasts database design accurately: normalised for OLTP versus denormalised for OLAP.",
+        "Contrasts backup/recovery accurately: regular backups required for OLTP versus reloading from OLTP for OLAP.",
+        "Explains the reason why heavy analytical queries should stay off System A (protecting millisecond operational speed and matching workload design)."
+      ],
+      "why": "Students often confuse OLTP with OLAP just because a live transaction system keeps past records or uses relational tables.",
+      "source": "own",
+      "sourceRef": "Chapter 2"
+    },
+    {
+      "id": "bi-open-005",
+      "topic": "bi-dw-types-strategies",
+      "lesson": 2,
+      "part": "lecture",
+      "kind": "essay",
+      "level": "core",
+      "stem": "At PulseFit Gym Chain, three departments built separate independent Data Marts (DMs, small subject-focused stores) directly from operational apps. One overwrites old addresses inside past records, a second stores member status as `1/0`, and a third uses `Active/Inactive`. When asked for last month's active members, the board receives:\n\n| Department | Active Members |\n|---|---|\n| Billing | 4,190 |\n| Club Operations | 4,820 |\n| Member Services | 4,510 |\n\nNow a three-person team must build one membership-sales model in six weeks.\n\n(a) Name the two Data Warehouse (DW, central decision database) traits broken by overwriting past data and inconsistent codes.\n(b) Explain the main risk shown by the active-members table.\n(c) Recommend either a top-down Enterprise Data Warehouse (EDW) or a bottom-up DM strategy for the new project, and explain how to stop future marts from becoming silos.",
+      "modelAnswer": "(a) Overwriting past records breaks non-volatility (once loaded, DW data should not change so past states remain analysable). Storing member status as `1/0` in one place and `Active/Inactive` in another breaks integration (different source formats must be unified into one consistent standard). (b) Independent DMs bypass a shared DW, so each department defines the same metric differently and there is no single version of the truth. (c) A bottom-up DM strategy fits best because the scope is one subject area, the team is small, and delivery is needed in six weeks. A full top-down EDW would be too slow, expensive, and risky to build first. To avoid silos later, the team must follow an overall integration plan and share conformed dimensions (common definitions for entities like member and date) across future marts.",
+      "rubric": [
+        "Identifies non-volatility as broken by overwriting past rows and integration as broken by inconsistent `1/0` versus `Active/Inactive` coding.",
+        "Explains the main risk of independent DMs: conflicting metric definitions and no single version of the truth.",
+        "Recommends the bottom-up DM strategy over top-down EDW for this narrow, fast, small-team scope.",
+        "Explains the reason why a top-down EDW is unsuitable here (expensive, slow, and prone to failure for a focused six-week delivery).",
+        "States that shared conformed dimensions and an overall integration plan prevent future bottom-up marts from becoming silos."
+      ],
+      "why": "Students often recommend a full top-down enterprise warehouse even when scope and time are small, or forget that bottom-up marts require conformed dimensions to avoid silos.",
+      "source": "own",
+      "sourceRef": "Chapter 2"
+    },
+    {
+      "id": "bi-open-006",
+      "topic": "bi-insight-and-context",
+      "lesson": 2,
+      "part": "lecture",
+      "kind": "essay",
+      "level": "exam",
+      "stem": "SpokeWay Bike Rental records one line per new annual pass: `Pass 714, Harbor Dock, 12 May 2025, City Pass`. Its dashboard reports these totals:\n\n| Year | Months Included | New Passes |\n|---|---|---|\n| 2024 | Jan to Dec | 9,800 |\n| 2025 | Jan to Dec | 10,400 |\n| 2026 | Jan to May | 4,500 |\n\nQuarterly charts also show an unusual jump in Q3 2025 (4,600 passes, far above normal quarters). Staff later recall that the main commuter bridge closed for repairs during August and September 2025.\n\n(a) Classify the single pass line, the dashboard totals, and the bridge-closure explanation as data, information, or knowledge.\n(b) Identify two analytical mistakes in claiming \"demand collapsed in 2026\" and \"Q3 2025 shows normal steady growth\".\n(c) Explain why a Data Warehouse (DW, central decision database) alone cannot produce the bridge-closure explanation.",
+      "modelAnswer": "(a) The single row (`Pass 714, Harbor Dock, 12 May 2025, City Pass`) is raw data representing one event. The dashboard totals and the Q3 jump are information because they aggregate facts into meaningful summaries. Linking that jump to the bridge closure adds outside context and turns information into knowledge. (b) First, comparing 2026 (only five months) directly against full 12-month totals for 2024 and 2025 creates a false drop because the 2026 year is still incomplete (its monthly pace is actually higher). Second, drilling from year to quarter exposes a sudden Q3 surge of 4,600 passes, far above typical quarters, which steady organic growth cannot explain. (c) A DW generates information from its stored fields, but external city traffic closures are not recorded in the pass tables. A human analyst must combine the numbers with domain context to create knowledge.",
+      "rubric": [
+        "Labels the single pass row as data, the aggregated dashboard chart/jump as information, and the bridge-closure-plus-number insight as knowledge.",
+        "Explains the partial-year trap: 2026 has only five months, so comparing it directly to full years risks reading a false drop.",
+        "Explains that drilling from year to quarter exposes an unusual surge that smooth annual totals hide and steady growth does not cause.",
+        "Gives the reason why the DW alone cannot produce the bridge-closure explanation: external events absent from stored fields require human domain knowledge."
+      ],
+      "why": "Students often compare incomplete current years directly to full past years or assume a dashboard explains external causes automatically.",
+      "source": "own",
+      "sourceRef": "Chapter 2"
+    },
+    {
+      "id": "bi-open-007",
+      "topic": "bi-fact-types",
+      "lesson": 3,
+      "part": "lecture",
+      "kind": "essay",
+      "level": "core",
+      "stem": "Cedarhill Library Network designs three fact tables in its Data Warehouse (DW, central decision database):\n\n1. `Fact_ReadingRoom`: stores only `date_key`, `member_key`, and `room_key` each time a visitor checks into a study room.\n2. `Fact_ShelfStatus`: stores every book count per branch at midnight, including branches with zero copies on the shelf.\n3. `Fact_YTDLoans`: stores total loans accumulated from 1 January up to each Friday for every branch (Year-to-Date, YTD).\n\n(a) Classify each table using the fact-table types (event, factless, snapshot, or cumulative snapshot).\n(b) Compare how `Fact_ReadingRoom` and `Fact_ShelfStatus` grow in rows (sparse versus dense).\n(c) Explain why a fact table with no numeric measures is still useful for answering business questions.",
+      "modelAnswer": "(a) `Fact_ReadingRoom` is a factless event fact table because each row records that a check-in event occurred with no numeric measure column. `Fact_ShelfStatus` is a periodic snapshot fact table because it captures current stock status at fixed intervals (every midnight). `Fact_YTDLoans` is a cumulative snapshot fact table because it captures accumulated totals up to each point in time (year to date). (b) `Fact_ReadingRoom` is sparse: a row is added only when a check-in happens, so empty rooms produce no row and growth follows business activity. `Fact_ShelfStatus` is dense: every branch-and-midnight combination receives a row, including zero values, so growth follows branches multiplied by nights. (c) A factless table is still useful because the measure is the row count; analysts can count rows to answer \"how many?\", \"when?\", and \"where?\".",
+      "rubric": [
+        "Classifies `Fact_ReadingRoom` as a factless event fact, `Fact_ShelfStatus` as a snapshot fact, and `Fact_YTDLoans` as a cumulative snapshot fact.",
+        "Explains sparse growth for event facts (no event, no row; grows with activity).",
+        "Explains dense growth for snapshot facts (every combination at fixed intervals, zeros included; grows with entities times periods).",
+        "Explains the reason why a factless table still supports analysis: counting rows answers \"how many\", \"when\", and \"where\"."
+      ],
+      "why": "Students often think a table without numeric columns cannot be a fact table or confuse sparse event rows with dense periodic snapshots.",
+      "source": "own",
+      "sourceRef": "Chapter 3"
+    },
+    {
+      "id": "bi-open-008",
+      "topic": "bi-measures-additivity",
+      "lesson": 3,
+      "part": "lecture",
+      "kind": "essay",
+      "level": "exam",
+      "stem": "BayBridge Ferry Company tracks monthly route activity with three numeric columns: `tickets_sold`, `fare_per_ticket` (unit price), and `ferries_active` (vessels in service on the last day of each month). Two rows for the same route and month are shown below:\n\n| Group | Tickets Sold | Fare per Ticket (EUR) |\n|---|---|---|\n| Group A | 2 | 20 |\n| Group B | 8 | 50 |\n\n(a) Classify each of the three measures as additive, semi-additive, or non-additive, and state which dimensions each may be summed over.\n(b) Calculate the true average fare per ticket sold across Groups A and B, and explain why the simple average is wrong.\n(c) Explain why storing native measures is better than storing pre-calculated revenue or ratios in the fact table.",
+      "modelAnswer": "(a) `tickets_sold` is additive: it can be summed across all dimensions (groups, routes, and dates). `ferries_active` is semi-additive: it is a stock figure that adds across routes on one date, but must not be summed across time (otherwise the same vessels are counted repeatedly). `fare_per_ticket` is non-additive: as a unit price, it cannot be summed across any dimension. (b) The correct weighted average is (2 x 20 + 8 x 50) / (2 + 8) = (40 + 400) / 10 = EUR 44 per ticket. A simple average of (20 + 50) / 2 = EUR 35 is wrong because Group B bought four times more tickets than Group A. (c) Storing native measures lets analysts compute valid totals and weighted ratios at any higher grain, whereas pre-stored ratios or averages break when aggregated.",
+      "rubric": [
+        "Classifies `tickets_sold` as additive, `ferries_active` as semi-additive, and `fare_per_ticket` as non-additive.",
+        "States that `ferries_active` adds across non-time dimensions (such as routes) on one date, but not across time.",
+        "Calculates the correct weighted average EUR 44 using `(2 * 20 + 8 * 50) / (2 + 8)`.",
+        "Explains the reason why the simple average (EUR 35) fails: it ignores the unequal ticket volumes in Groups A and B.",
+        "Justifies storing native measures so totals and ratios remain accurate when rolled up to higher levels."
+      ],
+      "why": "Students often take a plain average of unit prices or sum point-in-time stock counts across multiple months.",
+      "source": "own",
+      "sourceRef": "Chapter 3"
+    },
+    {
+      "id": "bi-open-009",
+      "topic": "bi-grain-and-keys",
+      "lesson": 3,
+      "part": "lecture",
+      "kind": "essay",
+      "level": "core",
+      "stem": "PulseFit Gym Chain wants to analyse two processes: new membership sign-ups (which happen once per member) and class attendance (which happens repeatedly). A developer proposes putting both into one fact table. A manager also suggests storing class attendance in `Fact_ClassUsage (fk_month, fk_club, classes_held, attendees)` with one row per club per month.\n\n(a) State what defines the grain (level of detail of one row) of `Fact_ClassUsage`, and explain why this grain cannot answer whether weekends beat weekdays.\n(b) Explain why membership sign-ups and class attendance should be placed in two separate fact tables.\n(c) Name the design feature that still lets analysts compare sign-ups and attendance side by side by club and month.",
+      "modelAnswer": "(a) The grain of `Fact_ClassUsage` is one club in one month, defined by the combination of its foreign keys (`fk_month`, `fk_club`). Because individual days are already aggregated into months, weekend versus weekday detail is lost. Analysts can always aggregate upward from a finer grain to a coarser one, but they cannot recover detail finer than the stored grain. (b) Sign-ups and class attendance are two distinct business processes with very different rhythms: a member signs up once, whereas attendance repeats over time. Mixing them into one fact table breaks the rule of one business process per fact table and creates mismatched grains. (c) Sharing conformed dimensions (the exact same `Dim_Club` and shared calendar dimension, `Dim_Date` or `Dim_Month`, linked to both fact tables) supports drill-across queries that compare both processes side by side without creating silos.",
+      "rubric": [
+        "Defines the grain of `Fact_ClassUsage` as one row per club per month via its foreign key combination (`fk_month`, `fk_club`).",
+        "Explains why weekend vs weekday cannot be answered: monthly grain discards day detail, and you cannot drill down below the stored grain.",
+        "Applies the rule \"one business process, one fact table\" because sign-ups (once) and attendance (repeated) have different rhythms and grains.",
+        "Names shared conformed dimensions (such as shared `Dim_Club` and `Dim_Date`) as enabling drill-across comparison between both facts."
+      ],
+      "why": "Students often try to cram unrelated processes into one wide fact table or expect a monthly fact table to answer day-level questions.",
+      "source": "own",
+      "sourceRef": "Chapter 3"
+    },
+    {
+      "id": "bi-open-010",
+      "topic": "bi-star-snowflake",
+      "lesson": 4,
+      "part": "lecture",
+      "kind": "essay",
+      "level": "core",
+      "stem": "SpokeWay Bike Rental builds two fact tables: `Fact_DockInstall` records one row per installed dock (linked to `Dim_Dock`), and `Fact_ZoneUsage` records daily totals per city zone because privacy rules block individual dock data. Both facts need the exact same `zone -> district -> region` hierarchy. One analyst prefers a star schema everywhere; another insists on splitting `Zone`, `District`, and `Region` into three separate tables.\n\n(a) Compare star and snowflake schemas on redundancy, join complexity, and ease of understanding for business users.\n(b) Explain why extracting one shared `Dim_Location` outrigger dimension makes sense here.\n(c) Justify keeping `Dim_Location` as one flat table instead of splitting it into separate `Zone`, `District`, and `Region` tables.",
+      "modelAnswer": "(a) A star schema keeps denormalised dimensions: it has more repeated text (higher redundancy), fewer joins for faster queries, and a simpler layout that non-technical users understand easily. A snowflake schema normalises dimensions into linked tables: it has less redundancy and slightly lower disk use, but more tables, more joins, and higher complexity. (b) Extracting one shared `Dim_Location` outrigger (a dimension linked from `Dim_Dock` and directly from `Fact_ZoneUsage`) earns its place because two fact tables at different spatial grains must share the exact same location hierarchy without duplicating codes in separate tables. (c) Splitting `Dim_Location` further into `Zone`, `District`, and `Region` tables adds unnecessary joins for little space gain, because dimension tables typically occupy only 10 to 15 percent of Data Warehouse storage. Snowflake only where a shared grain demands it.",
+      "rubric": [
+        "Contrasts star (more redundancy, fewer joins, easier for users) against snowflake (less redundancy, more tables/joins, more complexity).",
+        "Explains why one shared `Dim_Location` outrigger works here: two facts at different grains (dock vs zone) share one consistent location definition.",
+        "Recommends keeping `Dim_Location` flat rather than splitting into three separate hierarchy tables.",
+        "Gives the reason for limiting normalisation: dimensions take only about 10 to 15 percent of storage, so extra joins hurt simplicity for minimal disk savings."
+      ],
+      "why": "Students often assume normalisation is always better in a data warehouse, or refuse to use a selective outrigger even when two facts sit at different grains.",
+      "source": "own",
+      "sourceRef": "Chapter 4"
+    },
+    {
+      "id": "bi-open-011",
+      "topic": "bi-keys-and-scd",
+      "lesson": 4,
+      "part": "lecture",
+      "kind": "essay",
+      "level": "basic",
+      "stem": "SwiftWing Regional Airline reconfigures an aircraft so its seat count rises from 120 to 132. Its current dimension row is:\n\n| sk_aircraft | bk_aircraft | model | seats |\n|---|---|---|---|\n| 7 | A14 | Dash-8 | 120 |\n\n(a) Explain why a Data Warehouse (DW, central decision database) dimension keeps both a Surrogate Key (SK, sequential integer key) and a Business Key (BK, original source key).\n(b) Briefly describe how Slowly Changing Dimension (SCD, method for handling attribute changes) Types 0, 1, 2, and 3 handle this seat-count change in rows, columns, and SKs.\n(c) Recommend one SCD type if managers need exact historical seat counts for every past flight, and justify why.",
+      "modelAnswer": "(a) The SK is a meaningless running integer created by the DW itself, which keeps joins fast and protects the DW from changes or quirks in source keys. The BK keeps the original source identifier (`A14`) so the DW can trace records back to the source system and detect changes over time. (b) Type 0 does nothing and ignores the change (keeps 120 on SK 7). Type 1 overwrites 120 with 132 on SK 7, discarding past data. Type 2 inserts a new row with a new SK (keeping both 120 on SK 7 and 132 on a new SK). Type 3 adds a new column (such as `old_seats`) on SK 7 to keep both values in one row. (c) Recommend Type 2, because each past flight stays linked to SK 7 (120 seats) while future flights link to the new SK (132 seats), preserving full history accurately.",
+      "rubric": [
+        "Distinguishes SK (DW-generated meaningless numeric key for fast joins/control) from BK (original source key used to match and track changes).",
+        "Describes Type 0 (ignore change) and Type 1 (overwrite existing value, losing history) correctly.",
+        "Describes Type 2 (new row with new SK) and Type 3 (new column keeping same SK) correctly.",
+        "Recommends SCD Type 2 for preserving exact historical seat counts on past flights.",
+        "Explains the reason why Type 2 works: old fact rows keep pointing to the old SK while new fact rows point to the new SK."
+      ],
+      "why": "Students often mix up Type 2 (new row, new SK) and Type 3 (new column, same SK) or drop the Business Key once a Surrogate Key is added.",
+      "source": "own",
+      "sourceRef": "Chapter 4"
+    },
+    {
+      "id": "bi-open-012",
+      "topic": "bi-data-cleansing",
+      "lesson": 4,
+      "part": "lecture",
+      "kind": "essay",
+      "level": "core",
+      "stem": "GreenCrate Food Bank receives two donor records from different systems:\n- Source 1: `\"Harbor Bakery Ltd., Oak St 12, Northbay\"`\n- Source 2: `\"Harbor Bakery Limited, Oak Street 12, 8420\"`\n\nThey move through a Staging Area (temporary workspace between sources and the Data Warehouse, DW) inside a Medallion architecture (Bronze, Silver, and Gold layers).\n\n(a) Name the five data cleansing steps in order and show what happens to these two records at each step.\n(b) Explain why end users should not query the Staging Area directly.\n(c) Explain where raw files, cleansed tables, and reporting-ready models live across Bronze, Silver, and Gold.",
+      "modelAnswer": "(a) First, parsing splits each text line into separate fields (organisation name, legal suffix, street, number, city, postal code). Second, correcting fixes incomplete or wrong parts using reference sources (adding missing postal code `8420` to Source 1 and city `Northbay` to Source 2). Third, standardising applies consistent rules (`St` becomes `Street`, `Ltd.` aligns with `Limited`). Fourth, matching compares cleaned records across sources and flags both as the same donor. Fifth, consolidating merges the two matched records into one single clean profile. (b) End users should not query the Staging Area because it is an internal interim zone holding asynchronous, partially processed data that may be emptied and reloaded during Extract, Transform, and Load (ETL) runs. (c) Bronze holds raw data in its original state, Silver holds refined and cleansed structures, and Gold holds project-specific models ready for consumption.",
+      "rubric": [
+        "Lists all five cleansing steps in the right order: parsing, correcting, standardising, matching, consolidating.",
+        "Applies at least three steps concretely to the two given donor records (splitting fields, filling missing city/postal code, unifying Street and Ltd./Limited, linking and merging into one).",
+        "Gives a valid reason why end users do not access the Staging Area (temporary internal ETL zone with incomplete/asynchronous data).",
+        "Maps raw original files to Bronze, cleansed structured tables to Silver, and consumption-ready models to Gold."
+      ],
+      "why": "Students often swap standardising and correcting, or skip matching before consolidating duplicate records from two systems.",
+      "source": "own",
+      "sourceRef": "Chapter 4"
+    },
+    {
+      "id": "bi-open-013",
+      "topic": "bi-fabric-items-layers",
+      "lesson": 5,
+      "part": "practice",
+      "kind": "essay",
+      "level": "basic",
+      "stem": "Cedarhill Library Network builds a Microsoft Fabric solution starting from raw Comma-Separated Values (CSV, plain text tables) files.\n\n(a) Name the three storage items used for the raw landing zone, the temporary cleaning area, and the final analytical model, and state what each holds.\n(b) State the distinct role of Dataflow Gen2 and Pipeline.\n(c) Justify why the Staging Area sits in a separate warehouse from the final Data Warehouse (DW).",
+      "modelAnswer": "(a) The Lakehouse stores raw uploaded CSV files under its `Files` folder as the landing zone. The Staging Warehouse holds cleaned dimension and fact tables that still carry original source Business Keys (BKs). The final DW Warehouse holds the finished dimensional star schema with Surrogate Keys (SKs) for end users. (b) Dataflow Gen2 performs low-code Power Query transformations (such as merging files, renaming, typing, and filtering), while a Pipeline orchestrates activities so clearing scripts, dataflows, and copies run in the right order. (c) Keeping Staging separate from the final DW isolates temporary ETL work and makes retries safe, so incomplete or failed loads never corrupt the published end-user tables.",
+      "rubric": [
+        "Names all three Fabric storage items: Lakehouse, Staging Warehouse, and DW Warehouse.",
+        "States what each item holds: raw CSV files in Lakehouse (`Files`), cleaned BK tables in Staging, and final SK star-schema tables in the DW.",
+        "Distinguishes Dataflow Gen2 (low-code transformation logic) from Pipeline (orchestration and execution order).",
+        "Gives the reason for separating Staging and DW: protecting published end-user tables and keeping ETL retries safe."
+      ],
+      "why": "Students often mix up Lakehouse, Warehouse, Dataflow Gen2, and Pipeline roles or load raw CSVs directly into the final Data Warehouse.",
+      "source": "own",
+      "sourceRef": "Chapter 5"
+    },
+    {
+      "id": "bi-open-014",
+      "topic": "bi-pipeline-orchestration",
+      "lesson": 5,
+      "part": "practice",
+      "kind": "essay",
+      "level": "core",
+      "stem": "BayBridge Ferry Company builds a staging load pipeline with three clearing Structured Query Language (SQL) scripts, five parallel dimension loads, and two parallel fact loads. Someone deletes the first `Wait` activity (so dimension loads start straight away alongside the clearing scripts) and removes the second `Wait` activity (so fact loads start before dimensions finish).\n\n(a) Explain what goes wrong when the first `Wait` is skipped.\n(b) Explain why the second `Wait` should remain before fact loads.\n(c) State how you would notice the damage after the run finishes.",
+      "modelAnswer": "(a) Without the first `Wait` barrier (wired on success from all three clearing scripts), clearing and loading overlap unpredictably. A `DELETE FROM` or `TRUNCATE TABLE` script can finish after a dimension load already began, wiping out freshly inserted rows and leaving empty or partial staging tables. (b) The second `Wait` barrier ensures all five dimension loads complete before fact loading begins, keeping the staging run orderly and letting you spot dimension failures before moving on to facts. (c) You would notice the damage by comparing row counts in staging tables against source CSVs (finding zero or missing rows) or seeing unexpected orphan keys when running quality checks.",
+      "rubric": [
+        "Explains the race condition without the first `Wait`: clearing scripts can erase newly loaded dimension rows mid-run.",
+        "Explains the purpose of `Wait` on success: forcing every predecessor activity to finish before the next group starts.",
+        "Explains why the second `Wait` protects the staging flow order (all dimensions succeed before facts start).",
+        "States a concrete symptom to detect the fault (row counts lower than source, missing/partial tables, or failed quality checks)."
+      ],
+      "why": "Students often assume pipeline activities automatically run left-to-right without wiring `Wait` barriers on success.",
+      "source": "own",
+      "sourceRef": "Chapter 5"
+    },
+    {
+      "id": "bi-open-015",
+      "topic": "bi-fabric-sql-schema",
+      "lesson": 5,
+      "part": "practice",
+      "kind": "essay",
+      "level": "core",
+      "stem": "PulseFit Gym Chain tries to run this Structured Query Language (SQL) script inside Microsoft Fabric Warehouse to build its Data Warehouse (DW) tables:\n\n```sql\nCREATE TABLE dim_member (\n    sk_member   INT IDENTITY(1,1) PRIMARY KEY,\n    bk_member   VARCHAR(10) NOT NULL,\n    member_name NVARCHAR(100) NULL\n);\n\nCREATE TABLE fact_visits (\n    fk_date      INT NOT NULL,\n    fk_member    INT FOREIGN KEY REFERENCES dim_member(sk_member),\n    visits_count INT NOT NULL,\n    CONSTRAINT pk_fv PRIMARY KEY (fk_date, fk_member)\n);\n```\n\nIdentify the three Fabric Warehouse compatibility or enforcement issues in this script, explain why each matters, and write the corrected SQL.",
+      "modelAnswer": "First, Fabric Warehouse does not support `NVARCHAR` in persisted tables (it stores UTF-8 text); use `VARCHAR(100)` instead. Second, `INT IDENTITY(1,1)` is invalid in Fabric Warehouse: `IDENTITY` only supports `BIGINT IDENTITY` without custom seed or increment and can leave gaps, so declare `sk_member` as `INT NOT NULL` and generate sequential Surrogate Keys (SKs) during Extract, Transform, and Load (ETL). Third, Fabric Warehouse rejects inline `PRIMARY KEY` and `FOREIGN KEY` clauses in `CREATE TABLE` and never enforces them (they exist only as `NOT ENFORCED` metadata via `ALTER TABLE`). Drop the inline constraints, keep `NOT NULL` on keys, and enforce uniqueness and parent-child integrity via ETL Data Quality checks.",
+      "modelCode": "CREATE TABLE dim_member (\n    sk_member   INT NOT NULL,\n    bk_member   VARCHAR(10) NOT NULL,\n    member_name VARCHAR(100) NULL\n);\n\nCREATE TABLE fact_visits (\n    fk_date      INT NOT NULL,\n    fk_member    INT NOT NULL,\n    visits_count INT NOT NULL\n);",
+      "rubric": [
+        "Identifies `NVARCHAR(100)` as unsupported in Fabric Warehouse tables and replaces it with `VARCHAR(100)`.",
+        "Identifies that `INT IDENTITY(1,1)` is invalid in Fabric Warehouse (only `BIGINT IDENTITY` without seed/increment is supported, with non-consecutive values) and uses `INT NOT NULL` with ETL-generated SKs instead.",
+        "Identifies that inline `PRIMARY KEY` and `FOREIGN KEY` constraints are not allowed in `CREATE TABLE` and are never enforced by Fabric Warehouse (only metadata-only `NOT ENFORCED` via `ALTER TABLE`).",
+        "Explains the reason why integrity still matters: ETL Data Quality checks must enforce key uniqueness and parent-child references instead of the engine.",
+        "Provides valid Fabric `CREATE TABLE` SQL keeping `NOT NULL` on key columns, using `VARCHAR(100)`, and omitting `INT IDENTITY(1,1)` and inline constraints (optional `ALTER TABLE ... NOT ENFORCED` is acceptable)."
+      ],
+      "why": "Students often copy classic SQL Server DDL with NVARCHAR, INT IDENTITY(1,1), and inline enforced PRIMARY KEY or FOREIGN KEY constraints straight into Fabric Warehouse.",
+      "source": "own",
+      "sourceRef": "Chapter 5"
+    },
+    {
+      "id": "bi-open-016",
+      "topic": "bi-dataflow-transforms",
+      "lesson": 5,
+      "part": "practice",
+      "kind": "essay",
+      "level": "core",
+      "stem": "SpokeWay Bike Rental builds a Dataflow Gen2 that reads `Bikes.csv` and `BikeTypes.csv` (Comma-Separated Values files) and writes to existing table `stg_dim_bike`. Four settings went wrong:\n\n1. Row 1 of `BikeTypes.csv` stayed as data instead of headers (`Column1`, `Column2`).\n2. The merge used an `Inner` join instead of `Left outer`.\n3. Boolean `IsRetired` (`True`/`False`) stayed un-converted for integer column `bike_retired` (`INT`).\n4. `Update method` stayed `Append` during two manual standalone test runs.\n\nExplain what goes wrong from each mistake and state the fix.",
+      "modelAnswer": "1. Without `Use first row as headers`, Power Query leaves generic names (`Column1`, `Column2`) and treats header text as a data row, so merging by key name fails or inserts junk. Fix: promote headers on every CSV first. 2. An `Inner` join silently drops any bike whose category code is missing in `BikeTypes.csv`. Fix: use `Left outer` to preserve all bike rows (and uncheck the column-name prefix when expanding). 3. Mapping boolean `True`/`False` into an `INT` column triggers a data type mismatch error on load. Fix: convert `IsRetired` to `Whole number` (`0`/`1`). 4. Running a standalone dataflow twice with `Append` duplicates every row because no clearing script ran beforehand. Fix: use `Replace` for standalone tests.",
+      "rubric": [
+        "Explains promoting row 1 to headers prevents generic column names and broken merges/header rows in data.",
+        "Explains `Left outer` keeps every bike row (whereas `Inner` silently drops unmatched bikes).",
+        "Explains converting boolean `True`/`False` to `Whole number` (0/1) prevents type mismatch errors into `INT`.",
+        "Explains why `Append` duplicates rows during manual standalone reruns and recommends `Replace` when testing outside a clearing pipeline."
+      ],
+      "why": "Students often leave `Inner` join or `Append` active when testing dataflows manually, causing silent row loss or duplicate rows.",
+      "source": "own",
+      "sourceRef": "Chapter 5"
+    },
+    {
+      "id": "bi-open-017",
+      "topic": "bi-date-time-dimension",
+      "lesson": 5,
+      "part": "practice",
+      "kind": "essay",
+      "level": "exam",
+      "stem": "SwiftWing Regional Airline generates its Date dimension (`dim_date`) from a blank query in Dataflow Gen2 using `List.Dates` for 2024 to 2026. Three problems appear:\n\n1. It removes all dates that do not appear in the flights source file.\n2. It keeps the extracted column named `Year`, while custom formulas for `sk_date` and `full_date` reference `[year]`.\n3. It packs date and clock time into one 14-digit Surrogate Key (SK, `YYYYMMDDHHMMSS`).\n\nExplain what breaks or weakens in each case and state the correct fix.",
+      "modelAnswer": "1. A Date dimension must hold every continuous calendar day in the range, not only days with flights. Removing quiet days breaks time series, weekend/holiday comparisons, and complete month/year roll-ups. Fix: keep the full generated date list. 2. Power Query M is case-sensitive, so referencing `[year]` when the column is called `Year` produces `[Error]` in both `sk_date` and `full_date`. Fix: rename `Year` to lowercase `year` (as `Whole number`). 3. Combining date and clock time into `YYYYMMDDHHMMSS` creates an overly large, messy key space and mixes two grains. Fix: keep `sk_date` as an intelligent integer `YYYYMMDD` and create a separate `TIME` dimension for clock granularity.",
+      "rubric": [
+        "Explains that a Date dimension must contain every continuous calendar day in the range, because omitting zero-activity days breaks time comparisons and roll-ups.",
+        "Explains that Power Query M is case-sensitive, so `Year` versus `[year]` produces `[Error]` until column names and formulas match in case (e.g. renaming `Year` to lowercase `year`).",
+        "Explains why packing `YYYYMMDDHHMMSS` into one key is poor design (creates an oversized key space and mixes two grains).",
+        "Gives the correct fix for clock granularity: keep `sk_date` as intelligent integer `YYYYMMDD` and create a separate `TIME` dimension."
+      ],
+      "why": "Students often overlook Power Query M case-sensitivity or restrict the Date dimension to only dates present in the transaction file.",
+      "source": "own",
+      "sourceRef": "Chapter 5"
+    },
+    {
+      "id": "bi-open-018",
+      "topic": "bi-load-methods-and-debug",
+      "lesson": 5,
+      "part": "practice",
+      "kind": "essay",
+      "level": "basic",
+      "stem": "GreenCrate Food Bank reviews three Structured Query Language (SQL) statements found in a colleague's staging load notes:\n\n```sql\nTRUNCATE TABLE stg_fact_deliveries;\nDELETE FROM stg_dim_donor;\nDROP TABLE stg_dim_item;\n```\n\n(a) State what each statement does.\n(b) Identify which statement does NOT belong inside a recurring staging load pipeline and explain why.\n(c) Explain why clearing staging before each full reload matters if a dataflow uses `Append`.",
+      "modelAnswer": "(a) `TRUNCATE TABLE stg_fact_deliveries;` and `DELETE FROM stg_dim_donor;` both remove all existing rows from those tables while keeping the table definitions (columns and types) intact. `DROP TABLE stg_dim_item;` deletes both the data and the entire table structure. (b) `DROP TABLE` does not belong inside a recurring load pipeline because downstream `Copy data` and Dataflow Gen2 activities expect the existing staging table schema to be ready; dropping it causes loads to fail. Use `DROP TABLE` only when intentionally rebuilding schemas manually. (c) If a dataflow uses `Append` without clearing staging first, every rerun stacks a new copy of the rows on top of old rows, duplicating data silently.",
+      "rubric": [
+        "Correctly states that `TRUNCATE TABLE` and `DELETE FROM` empty rows while keeping table schemas, whereas `DROP TABLE` deletes the table itself.",
+        "Identifies `DROP TABLE` as wrong inside a recurring load pipeline.",
+        "Gives the reason why `DROP TABLE` fails the pipeline: load steps target existing pre-created staging tables.",
+        "Explains why clearing staging first is required when using `Append`: without clearing, reruns duplicate existing rows."
+      ],
+      "why": "Students often confuse `TRUNCATE`/`DELETE` with `DROP TABLE` or forget that `Append` stacks duplicate rows unless staging is emptied first.",
+      "source": "own",
+      "sourceRef": "Chapter 5"
+    },
+    {
+      "id": "bi-open-019",
+      "topic": "bi-quality-gate-log",
+      "lesson": 6,
+      "part": "practice",
+      "kind": "essay",
+      "level": "basic",
+      "stem": "Cedarhill Library Network finishes loading its Staging Area inside Microsoft Fabric and wants to load the final Data Warehouse (DW) next.\n\n(a) Explain why explicit Data Quality (DQ, checks confirming reliable keys and values) scripts must run in Staging first inside Fabric.\n(b) Describe the four stages of the check-and-log workflow before loading the DW.\n(c) Justify why `log_quality_checks` is emptied at the start of every validation run.",
+      "modelAnswer": "(a) A Microsoft Fabric Warehouse does not enforce Primary Key (PK) uniqueness or Foreign Key (FK) referential integrity; it silently accepts duplicate Business Keys (BKs), duplicate fact keys, and orphan rows with no warning. Explicit DQ checks catch those bad rows before they reach the DW. (b) First, staged dimension and fact tables sit ready in Staging. Second, Structured Query Language (SQL) quality rules check keys and values. Third, each check inserts one summary row (`OK` or `FAIL` with the error count) into `log_quality_checks`. Fourth, the DW load runs only if zero `FAIL` rows exist (\"one FAIL, no load\"). (c) Emptying `log_quality_checks` first ensures it shows only the latest run, so old `FAIL` rows never falsely block a clean reload.",
+      "rubric": [
+        "Explains that Fabric Warehouse accepts duplicate keys and orphan rows without warning because it does not enforce PK/FK constraints.",
+        "Describes the first three workflow stages in order: Staging tables ready, SQL quality checks run on keys and values, and each check logs one `OK`/`FAIL` row to `log_quality_checks`.",
+        "States the fourth stage (the gate rule): load the DW only when zero `FAIL` rows exist (\"one FAIL, no load\").",
+        "Explains the reason for clearing `log_quality_checks` each run: preventing stale `FAIL` entries from earlier runs from blocking or misleading the gate check."
+      ],
+      "why": "Students often assume the database engine rejects bad keys automatically or forget to clear old `FAIL` rows from the quality log before revalidating.",
+      "source": "own",
+      "sourceRef": "Chapter 6"
+    },
+    {
+      "id": "bi-open-020",
+      "topic": "bi-dq-rules-1-to-4",
+      "lesson": 6,
+      "part": "practice",
+      "kind": "essay",
+      "level": "exam",
+      "stem": "BayBridge Ferry Company runs this Structured Query Language (SQL) check on its staging tables:\n\n```sql\nINSERT INTO log_quality_checks\nSELECT 4, 'Staging Area', 'stg_fact_trips', 'check parent of FK for Vessel',\n       'number of rows without parent key: ' + STR(MAX(row_count)),\n       CASE WHEN MAX(row_count) > 0 THEN 'FAIL' ELSE 'OK' END\nFROM (\n    SELECT COUNT(*) AS row_count\n    FROM stg_fact_trips\n    LEFT JOIN stg_dim_vessel ON stg_fact_trips.fk_vessel = stg_dim_vessel.bk_vessel\n    WHERE stg_dim_vessel.bk_vessel IS NULL\n) q;\n```\n\n`stg_fact_trips.fk_vessel` contains `10, 20, 74, 88`. `stg_dim_vessel.bk_vessel` contains `10, 20, 30`.\n\n(a) Explain what inner query `q` and the outer query each do.\n(b) State the exact count and `etl_result` written to the log.\n(c) Explain why replacing `LEFT JOIN` with `INNER JOIN` breaks this rule.",
+      "modelAnswer": "(a) Inner query `q` keeps every fact row with a `LEFT JOIN` to `stg_dim_vessel`, filters to rows where no matching dimension Business Key (BK) exists (`bk_vessel IS NULL`), and counts those orphan rows into `row_count`. The outer query reads that count with `MAX(row_count)`, builds the message text, sets `FAIL` if the count is above 0 (otherwise `OK`), and inserts one log row into `log_quality_checks`. (b) Vessels `74` and `88` have no parent in `stg_dim_vessel`, so `row_count` is `2` and `etl_result` is `FAIL`. (c) An `INNER JOIN` drops unmatched rows automatically, so `WHERE bk_vessel IS NULL` always finds 0 orphans and falsely reports `OK` even when bad Foreign Keys exist.",
+      "rubric": [
+        "Explains that inner query `q` finds and counts fact rows whose `fk_vessel` has no matching `bk_vessel` in `stg_dim_vessel`.",
+        "Explains that the outer query formats the count message, chooses `FAIL` or `OK`, and writes one row into `log_quality_checks`.",
+        "Reports the exact output for the sample data: count `2` (vessels `74` and `88`) and `etl_result = 'FAIL'`.",
+        "Explains the reason why `INNER JOIN` breaks the check: it discards unmatched orphan rows, so the rule always returns 0 and falsely logs `OK`."
+      ],
+      "why": "Students often swap `LEFT JOIN` for `INNER JOIN` in Rule 4 checks, silently hiding orphan foreign keys and always logging `OK`.",
+      "source": "own",
+      "sourceRef": "Chapter 6"
+    },
+    {
+      "id": "bi-open-021",
+      "topic": "bi-dq-rules-1-to-4",
+      "lesson": 6,
+      "part": "practice",
+      "kind": "essay",
+      "level": "core",
+      "stem": "SpokeWay Bike Rental removes duplicates from `stg_dim_partner` inside Power Query. By mistake, the developer deduplicates on the boolean flag `HasCargoBikes` instead of `PartnerID`, which silently deletes Partner `14`. Rides with `fk_partner = 14` still remain in `stg_fact_rides`. Mandatory validation Rules 1 and 2 on `stg_dim_partner` both log `OK`.\n\n(a) Explain why Rules 1 and 2 still pass even though Partner `14` disappeared.\n(b) Name which mandatory staging rule catches this bug before loading the Data Warehouse (DW), and explain how.\n(c) Explain what happens during the DW fact lookup if validation were skipped.",
+      "modelAnswer": "(a) Rule 1 checks only whether any Business Key (BK) appears more than once (`HAVING COUNT(*) > 1`), and Rule 2 checks only whether any non-key attribute combination repeats. Deleting Partner `14` leaves unique remaining keys and unique remaining rows, so neither rule detects a missing row. (b) Rule 4 on `stg_fact_rides` (`fk_partner`) catches the bug before DW load. Its `LEFT JOIN` to `stg_dim_partner` finds ride rows whose `fk_partner = 14` has no parent `bk_partner` (`IS NULL`) and logs `FAIL`. (c) If validation were skipped, the DW fact lookup fails to match `fk_partner = 14`: a left merge produces `NULL` foreign keys (causing load errors on `NOT NULL` columns), while an `INNER JOIN` silently drops Partner `14` rides.",
+      "rubric": [
+        "Explains that Rules 1 and 2 only detect duplicates (`HAVING COUNT(*) > 1`), not deleted/missing rows.",
+        "Identifies Rule 4 (parent-key check for `fk_partner`) on `stg_fact_rides` as the rule that catches the missing Partner `14`.",
+        "Explains how Rule 4 detects it (`LEFT JOIN` with `bk_partner IS NULL` flags orphan fact rows).",
+        "States the lookup consequence if validation is skipped (`NULL` keys/load error in left merge, or silently dropped rides in `INNER JOIN`)."
+      ],
+      "why": "Students often think passing Rules 1 and 2 on a dimension guarantees no valid rows were accidentally dropped during deduplication.",
+      "source": "own",
+      "sourceRef": "Chapter 6"
+    },
+    {
+      "id": "bi-open-022",
+      "topic": "bi-business-rules",
+      "lesson": 6,
+      "part": "practice",
+      "kind": "essay",
+      "level": "core",
+      "stem": "GreenCrate Food Bank passes all four mandatory Staging Area validation rules (`OK`), yet reports still show zero-crate deliveries, blank donor names, and future delivery dates.\n\n(a) Explain why mandatory Rules 1 to 4 missed these issues.\n(b) State how extra Business Rules should be numbered, logged, and organised in pipelines.\n(c) Write a Structured Query Language (SQL) statement following the `log_quality_checks` pattern that flags rows in `stg_fact_deliveries` where `crate_qty <= 0` as check number `5`.",
+      "modelAnswer": "(a) Mandatory Rules 1 to 4 verify only structural keys and duplicates (unique Business Keys, unique dimension attributes, unique fact composite keys, and valid parent keys). They do not inspect whether numeric or text values make business sense. (b) Additional Business Rules check value plausibility (such as positive quantities, non-blank mandatory names, plausible dates, and positive prices). They should be logged to the same `log_quality_checks` table using new `id_check` numbers (`5`, `6`, and up), and ideally executed in a separate pipeline dedicated to Business Rules. (c) The SQL counts rows where `crate_qty <= 0` in inner query `q`, then logs `FAIL` when `MAX(row_count) > 0` or `OK` otherwise.",
+      "modelCode": "INSERT INTO log_quality_checks\nSELECT\n    5 AS id_check,\n    'Staging Area' AS etl_phase,\n    'stg_fact_deliveries' AS etl_table,\n    'check positive crate quantity' AS etl_checktype,\n    'number of rows with crate_qty <= 0: ' + STR(MAX(row_count)) AS description_result,\n    CASE\n        WHEN MAX(row_count) > 0 THEN 'FAIL'\n        ELSE 'OK'\n    END AS etl_result\nFROM (\n    SELECT COUNT(*) AS row_count\n    FROM stg_fact_deliveries\n    WHERE crate_qty <= 0\n) q;",
+      "rubric": [
+        "Explains that Rules 1 to 4 only check keys and duplicates, not domain value validity.",
+        "States that extra Business Rules use new `id_check` values (`5`, `6`, ...), log into `log_quality_checks`, and belong in a separate dedicated pipeline.",
+        "SQL accurately counts rows from `stg_fact_deliveries` where `crate_qty <= 0`.",
+        "SQL logs check `5` into `log_quality_checks` with `FAIL` when the bad-row count is greater than 0 and `OK` otherwise (using `MAX(row_count)`, `row_count`, or direct `COUNT(*)`)."
+      ],
+      "why": "Students often assume passing the four key rules guarantees realistic business values like positive quantities or valid dates.",
+      "source": "own",
+      "sourceRef": "Chapter 6"
+    },
+    {
+      "id": "bi-open-023",
+      "topic": "bi-surrogate-keys",
+      "lesson": 6,
+      "part": "practice",
+      "kind": "essay",
+      "level": "core",
+      "stem": "PulseFit Gym Chain loads `dim_club` from Staging into the Data Warehouse (DW) using this Structured Query Language (SQL) statement inside a `Copy data` activity:\n\n```sql\nSELECT\n    ROW_NUMBER() OVER (ORDER BY bk_club ASC) AS sk_club,\n    *\nFROM stg_dim_club;\n```\n\n(a) Explain what this statement produces and why `bk_club` must stay in `dim_club`.\n(b) Explain why `dim_date` does NOT need this query.\n(c) Name the equivalent Dataflow Gen2 step for generating Surrogate Keys (SKs) and state what number it must start from.",
+      "modelAnswer": "(a) The query reads all cleaned rows from `stg_dim_club`, sorts them ascending by `bk_club`, and assigns a sequential integer Surrogate Key (`1, 2, 3, ...`) named `sk_club` alongside every staging column. `bk_club` (the Business Key, BK) must remain in `dim_club` because later DW fact lookups match staging fact BKs against `dim_club.bk_club` to retrieve the matching `sk_club`. (b) `dim_date` skips this step because it already carries its intelligent integer key `sk_date` in `YYYYMMDD` format created in Staging. (c) In Dataflow Gen2, the equivalent step is adding an `Index column` configured `From 1` (starting at `1`, not `0`, to match SQL `ROW_NUMBER()`).",
+      "rubric": [
+        "Explains that `ROW_NUMBER() OVER (ORDER BY bk_club ASC)` creates a sequential integer SK (`1, 2, 3, ...`) ordered by `bk_club`.",
+        "Explains the reason why `bk_club` stays in the DW dimension: fact lookups need it to translate staging BKs into DW SKs.",
+        "Explains why `dim_date` skips SK generation: it already holds an intelligent `YYYYMMDD` integer `sk_date`.",
+        "Names Dataflow Gen2 `Index column` starting `From 1` (not `0`)."
+      ],
+      "why": "Students often overwrite `dim_date`'s `YYYYMMDD` key with `ROW_NUMBER()`, drop the Business Key, or start a Power Query Index column at 0.",
+      "source": "own",
+      "sourceRef": "Chapter 6"
+    },
+    {
+      "id": "bi-open-024",
+      "topic": "bi-fact-lookups",
+      "lesson": 6,
+      "part": "practice",
+      "kind": "essay",
+      "level": "exam",
+      "stem": "SwiftWing Regional Airline fixes a bug inside `DF_LOAD_DIM_PLANE_STG`, clicks `Save & close`, and immediately re-runs its Data Warehouse (DW) load pipeline. The exact same lookup error returns. Checking further, you find two more faults: the `fact_flights` lookup joins `stg_fact_flights.fk_date` (type `DATE`) to `dim_date.sk_date` (integer `YYYYMMDD`), and a lookup Dataflow Gen2 attached a Warehouse destination to helper query `dim_plane`.\n\nTables: `STG_AIR.dbo.stg_fact_flights (fk_date, fk_plane, passengers)`, `DW_AIR.dbo.dim_date (sk_date, proper_date)`, and `DW_AIR.dbo.dim_plane (sk_plane, bk_plane)`.\n\n(a) Explain each of the three faults and what goes wrong.\n(b) Write the corrected Structured Query Language (SQL) `INNER JOIN` lookup query selecting `fk_date`, `fk_plane`, and `passengers`.",
+      "modelAnswer": "(a) First, saving a Dataflow Gen2 (`Save & close`) does not update Warehouse tables; the staging load pipeline (and validation) must re-run so corrected rows actually land in Staging before the DW loads. Second, staging fact tables hold a `DATE` value in `fk_date`, so joining it to integer `dim_date.sk_date` fails or mismatches; it must join `dim_date.proper_date` to retrieve `sk_date`. Third, helper `dim_plane` is only a read-only lookup input; attaching a Warehouse destination to it risks overwriting or duplicating the DW dimension table. (b) Join staging fact BKs to `dim_plane.bk_plane` and `dim_date.proper_date`, outputting the looked-up DW SKs as `fk_date` and `fk_plane`.",
+      "modelCode": "SELECT\n    dim_date.sk_date AS fk_date,\n    dim_plane.sk_plane AS fk_plane,\n    stg_fact_flights.passengers\nFROM STG_AIR.dbo.stg_fact_flights\nINNER JOIN DW_AIR.dbo.dim_plane\n    ON stg_fact_flights.fk_plane = dim_plane.bk_plane\nINNER JOIN DW_AIR.dbo.dim_date\n    ON stg_fact_flights.fk_date = dim_date.proper_date;",
+      "rubric": [
+        "Explains that saving a Dataflow does not refresh Staging tables; the staging pipeline (and validation) must re-run first.",
+        "Identifies the date-lookup mismatch: `stg_fact_flights.fk_date` (`DATE`) must join `dim_date.proper_date`, not integer `dim_date.sk_date`.",
+        "Explains why helper `dim_*` queries must NOT have a Data destination attached (read-only lookup inputs).",
+        "Writes the correct SQL `INNER JOIN` query matching `fk_plane = bk_plane` and `fk_date = proper_date`, selecting `sk_date`, `sk_plane`, and `passengers`."
+      ],
+      "why": "Students often re-run the DW pipeline without refreshing Staging, join `DATE` to integer `sk_date`, or mistakenly map destinations onto helper lookup queries.",
+      "source": "own",
+      "sourceRef": "Chapter 6"
+    },
+    {
+      "id": "bi-open-025",
+      "topic": "bi-full-load-cycle",
+      "lesson": 7,
+      "part": "practice",
+      "kind": "essay",
+      "level": "core",
+      "stem": "Cedarhill Library Network uses an integral (full) Extract, Transform, and Load (ETL) cycle. Files `Loans1`, `Loans2`, and `Loans3` are already loaded in Staging and the Data Warehouse (DW). Today a new file, `Loans4`, arrives at the source.\n\n(a) Describe what the full-load cycle does across Source, Staging Area, and DW.\n(b) Justify why both Staging and DW tables must be cleared before reloading inside Microsoft Fabric.",
+      "modelAnswer": "(a) In an integral (full) load, the pipeline clears all existing rows from the Staging Area and clears all existing rows from the DW. It then reads the entire source dataset (`Loans1`, `Loans2`, `Loans3`, and the new `Loans4`), cleans and validates all rows in Staging, and reloads all dimensions and facts (including regenerated Surrogate Keys and fact lookups) into the DW. (b) Clearing both Staging and DW beforehand is essential in Microsoft Fabric because Fabric does not enforce Primary Key uniqueness. Without clearing first, reloading `Loans1` to `Loans3` alongside `Loans4` silently inserts duplicate rows and breaks clean `1..N` Surrogate Key sequences.",
+      "rubric": [
+        "States that existing rows are cleared in both Staging and the DW before loading.",
+        "States that all four source files (`Loans1` through `Loans4`), not only `Loans4`, are re-ingested and validated in Staging.",
+        "States that all dimensions (with regenerated Surrogate Keys) and facts are then reloaded into the DW.",
+        "Explains the reason clearing is mandatory in Fabric: without enforced Primary Keys, reloading silently duplicates prior data and corrupts clean `1..N` Surrogate Keys."
+      ],
+      "why": "Students often assume a full load only appends the newest file (`Loans4`) or skips clearing the DW before reloading.",
+      "source": "own",
+      "sourceRef": "Chapter 7"
+    },
+    {
+      "id": "bi-open-026",
+      "topic": "bi-incremental-marker",
+      "lesson": 7,
+      "part": "practice",
+      "kind": "essay",
+      "level": "core",
+      "stem": "GreenCrate Food Bank runs a marker-based incremental load. The current Data Warehouse (DW) marker for the last loaded delivery date is `2026-11-10`. Today the source returns:\n\n| Batch | DeliveryDate | Crates |\n|---|---|---|\n| B1 | 2026-11-09 | 20 |\n| B2 | 2026-11-10 | 35 |\n| B3 | 2026-11-11 | 45 |\n| B4 | 2026-11-12 | 25 |\n\n(a) List the five steps of the marker-based incremental cycle in the exact order they must run.\n(b) State which batches and total crates load this run (strictly newer than the marker).\n(c) Explain why clearing the temporary marker at the end matters.",
+      "modelAnswer": "(a) 1. Inspect current DW data and capture the marker of the latest loaded row, saving it safely in Staging. 2. Clear all old data from the Staging Area (leaving the DW untouched). 3. Read incoming source data into Staging, keeping only rows newer than the saved marker. 4. Load Staging into the DW without deleting existing DW rows. 5. Clear the temporary marker to finish the cycle. (b) Only `B3` (`2026-11-11`, 45 crates) and `B4` (`2026-11-12`, 25 crates) load, for 70 crates total. `B1` and `B2` are already on or before `2026-11-10`. (c) Clearing the temporary marker closes the cycle cleanly so future runs never reuse a stale cutoff value and reload old rows or skip fresh ones.",
+      "rubric": [
+        "Orders all five steps correctly: capture/save DW marker -> clear Staging -> filter/load newer rows -> load DW (no delete) -> clear marker.",
+        "Explicitly states that existing DW rows are NOT deleted before loading.",
+        "Identifies `B3` and `B4` and calculates 70 crates total (excluding `B1` and `B2`).",
+        "Explains the reason for clearing the temporary marker at the end: avoiding stale cutoff reuse on later runs."
+      ],
+      "why": "Students often include the boundary row matching the marker (`2026-11-10`), causing duplicate loads, or forget to clear the temporary marker afterwards.",
+      "source": "own",
+      "sourceRef": "Chapter 7"
+    },
+    {
+      "id": "bi-open-027",
+      "topic": "bi-full-vs-incremental",
+      "lesson": 7,
+      "part": "practice",
+      "kind": "essay",
+      "level": "core",
+      "stem": "BayBridge Ferry Company evaluates two Extract, Transform, and Load (ETL) jobs:\n\n- **Job A**: First-version feedback survey load, 15,000 rows, no reliable timestamp or sequential identifier, and old rows are sometimes edited silently at the source.\n- **Job B**: Mature, working full-load ticket-sales Data Warehouse (DW) holding 80 million rows that misses its nightly load window; every ticket has an immutable increasing `ticket_id`, and the team has skills and time for thorough testing.\n\nDecide full load or incremental load for Job A and Job B, and justify each choice using the four decision factors.",
+      "modelAnswer": "Use an **integral (full) load** for Job A. It is a first-version ETL where simplicity and robustness matter most; volume is low (15,000 rows), so runtime differs little from incremental; and there is no reliable marker to separate old rows from fresh or silently edited ones. Use an **incremental (partial) load** for Job B. A working full-load ETL already exists; volume is very large (80 million rows) and hurts the nightly load window; `ticket_id` provides a simple, reliable marker for fresh rows; and the team has the skills and testing time needed to verify that partial loads stay accurate.",
+      "rubric": [
+        "Chooses integral (full) load for Job A and incremental (partial) load for Job B.",
+        "Justifies Job A on maturity and volume: it is a first-version job needing simplicity/robustness and has low volume (15,000 rows).",
+        "Justifies Job A on freshness detection: there is no reliable old-versus-fresh marker and old rows are edited silently at the source.",
+        "Justifies Job B on maturity and volume: a working full-load ETL already exists, and 80 million rows miss the nightly load window.",
+        "Justifies Job B on freshness marker and testing: immutable increasing `ticket_id` cleanly identifies fresh rows, and the team has the skills and time to test incremental accuracy."
+      ],
+      "why": "Students often pick incremental load by default even when volume is small, v1 is not yet built, or no trustworthy freshness marker exists.",
+      "source": "own",
+      "sourceRef": "Chapter 7"
+    },
+    {
+      "id": "bi-open-028",
+      "topic": "bi-incremental-pitfalls",
+      "lesson": 7,
+      "part": "practice",
+      "kind": "essay",
+      "level": "exam",
+      "stem": "SpokeWay Bike Rental switches its pipeline to incremental load, keeping only today's 300 fresh rides in Staging. Two mistakes happen in separate test runs:\n\n- **Run 1**: The `TRUNCATE TABLE fact_rides` script at the start of the Data Warehouse (DW) load stays enabled.\n- **Run 2**: The DW clear script is disabled, but the marker freshness filter is skipped so all historical and new source rows enter Staging and load into the DW.\n\nExplain what happens to the DW in Run 1 and Run 2, and state how you would detect each mistake after inspecting row counts or totals.",
+      "modelAnswer": "In Run 1, `TRUNCATE TABLE fact_rides` wipes out all previously loaded historical rides before inserting Staging's fresh subset. Only today's 300 rows remain in the DW. You would detect this immediately because the DW row count collapses from full history down to 300 rows and older dates disappear from reports. In Run 2, because Microsoft Fabric does not enforce Primary Keys, all previously loaded rides are inserted a second time alongside the fresh 300 rows. You would detect this because the DW row count roughly doubles, totals inflate unexpectedly, and composite key checks (`GROUP BY` all Foreign Keys `HAVING COUNT(*) > 1`) flag repeated rows.",
+      "rubric": [
+        "Predicts Run 1 outcome accurately: all history is wiped out, leaving only today's 300 rows.",
+        "Predicts Run 2 outcome accurately: old rides are duplicated silently because Fabric does not enforce Primary Keys.",
+        "Explains how to notice Run 1 (row count drops to 300; past dates vanish).",
+        "Explains how to notice Run 2 (row count/totals jump sharply; duplicate composite fact keys appear)."
+      ],
+      "why": "Students often assume incremental mode ignores `TRUNCATE TABLE` or that Fabric automatically prevents duplicate inserts when filtering is skipped.",
+      "source": "own",
+      "sourceRef": "Chapter 7"
+    },
+    {
+      "id": "bi-open-029",
+      "topic": "bi-incremental-pitfalls",
+      "lesson": 7,
+      "part": "practice",
+      "kind": "essay",
+      "level": "exam",
+      "stem": "PulseFit Gym Chain runs a marker-based incremental Extract, Transform, and Load (ETL) cycle. By mistake, the pipeline clears the Staging Area tables FIRST, and then tries to read the last-loaded marker from the Staging table instead of reading from the Data Warehouse (DW).\n\n(a) Explain what goes wrong with the marker.\n(b) Explain why reading the marker from the DW before clearing Staging is essential.\n(c) State how you would notice the resulting problem in the DW after the run finishes.",
+      "modelAnswer": "(a) Because Staging was cleared first, the marker query reads from an empty table and returns no valid cutoff value (a `NULL` or blank marker). As a result, the freshness filter cannot separate old rows from fresh rows and either lets every source row through or blocks all rows. (b) Reading from the DW captures what is genuinely already loaded into the final analytical database, and saving that marker before clearing Staging keeps the cutoff safe while Staging is emptied and refilled. (c) After the run, you would notice either zero new rows arriving (missing latest dates) or a large jump in DW row counts and duplicate composite keys from reloading old history.",
+      "rubric": [
+        "States that clearing Staging before reading leaves the marker query reading an empty table, producing no valid cutoff (`NULL` or blank).",
+        "Explains the impact on freshness filtering: without a valid cutoff, the filter cannot separate old from fresh rows (blocking all rows or letting all historical rows through).",
+        "Explains the reason why the marker must come from the DW and be saved before clearing Staging (the DW reflects the true last-loaded state, preserved across the clear).",
+        "Describes a concrete symptom in the DW after the run (missing fresh dates/zero new rows, or inflated counts and duplicate keys from reloading old history)."
+      ],
+      "why": "Students often clear Staging as the very first step of every pipeline, forgetting that incremental runs must save the DW marker before emptying Staging.",
+      "source": "own",
+      "sourceRef": "Chapter 7"
+    },
+    {
+      "id": "bi-open-030",
+      "topic": "bi-dynamic-etl-design",
+      "lesson": 7,
+      "part": "practice",
+      "kind": "essay",
+      "level": "exam",
+      "stem": "SwiftWing Regional Airline wants a dynamic Extract, Transform, and Load (ETL) process that can run in full-load mode (for initial setup or rebuilds) or incremental mode (for fast nightly loads).\n\n(a) Name three pipeline behaviours that must switch between full mode and incremental mode, and briefly justify each.\n(b) Explain why Staging Data Quality (DQ, checks on keys and values) rules and Data Warehouse (DW) Business Key (BK) to Surrogate Key (SK) lookups must still run in incremental mode.\n(c) State one concrete test to verify incremental mode before trusting it.",
+      "modelAnswer": "(a) First, **DW clearing**: run `TRUNCATE`/`DELETE` on DW tables only in full mode, and skip it in incremental mode so existing history is not erased. Second, **marker handling**: capture the DW marker before clearing Staging and clear the temporary marker afterwards only in incremental mode. Third, **source freshness filter**: load all source rows in full mode, but keep only rows newer than the marker in incremental mode so old data is not duplicated. (b) Fresh incoming rows can still contain duplicate BKs, orphan Foreign Keys, or invalid values, and their raw source BKs still need translation into valid DW SKs. (c) Run incremental mode and verify DW row counts equal prior count plus fresh rows only, with zero duplicate composite keys.",
+      "rubric": [
+        "Names all three switching behaviours: DW clearing (on in full, off in incremental), marker capture/cleanup (incremental only), and freshness filtering (incremental only).",
+        "Explains the reason behind each switch (avoiding history wipe, preserving cutoff, preventing duplicate reloads).",
+        "Explains why DQ checks and BK-to-SK lookups stay active in incremental mode (fresh rows can still be dirty and still carry BKs rather than SKs).",
+        "Gives one concrete verification test (comparing DW row count against prior count + fresh rows and checking for zero duplicate keys)."
+      ],
+      "why": "Students often disable Staging validation or SK lookups when switching to incremental mode, or forget to guard DW clearing scripts behind mode logic.",
+      "source": "own",
+      "sourceRef": "Chapter 7"
+    },
+    {
+      "id": "bi-open-031",
+      "topic": "bi-dataflow-transforms",
+      "lesson": 5,
+      "part": "practice",
+      "kind": "essay",
+      "level": "basic",
+      "stem": "Northpark Library Network loads `Branches.csv` (a Comma-Separated Values file) into `stg_dim_branch`. Here are four rows from the file:\n\n| bk_branch | branch_name | city | status |\n|---|---|---|---|\n| B1 | Central | Ghent | Open |\n| B2 | Harbor | Bruges | Open |\n| B2 | Harbor | Bruges | Closed |\n| B3 | Hilltop | Namur | Open |\n\nNotice that the two `B2` rows differ in `status`. How do you deal with duplicate rows in a source table, and what decides whether two rows are duplicates?",
+      "modelAnswer": "In a dimension, the Business Key (BK, here `bk_branch`), not the whole row, defines a duplicate. Because the two `B2` rows differ in `status`, checking full rows misses them. Find duplicates with Rule 1: `GROUP BY bk_branch HAVING COUNT(*) > 1` (and Rule 2 for repeated non-key attributes). In Power Query, deduplicate on `bk_branch`, never on another column, or valid branches disappear. Choosing whether to keep `Open`, keep `Closed`, or fix the source is open; verify the correct record with the business first. Then reload staging, rerun Rule 1 to confirm zero repeated BKs (`OK`), and check that all three BKs (`B1`, `B2`, `B3`) remain.",
+      "modelCode": "SELECT bk_branch, COUNT(*) AS row_count\nFROM stg_dim_branch\nGROUP BY bk_branch\nHAVING COUNT(*) > 1;",
+      "rubric": [
+        "States that the Business Key (`bk_branch`), not the full row, defines a duplicate in a dimension, so the two `B2` rows are duplicates even though `status` differs.",
+        "Explains how to find duplicates with `GROUP BY bk_branch HAVING COUNT(*) > 1` (Rule 1), and optionally mentions Rule 2 for repeated non-key attributes under different keys.",
+        "States that deduplication must target `bk_branch` (not a non-key column) and gives the reason: deduplicating on another column can silently delete valid branch keys.",
+        "Accepts keeping one verified row (`Open` or `Closed` after checking with the business) or fixing the source, noting the tie-breaker is a business decision.",
+        "Explains how to check the fix: reload staging, rerun Rule 1 for zero repeated BKs (`OK`), and confirm all three keys (`B1`, `B2`, `B3`) still exist."
+      ],
+      "why": "Students often check duplicates across whole rows or deduplicate on a descriptive column, missing conflicting Business Keys or silently deleting valid rows.",
+      "source": "own",
+      "sourceRef": "Chapter 5"
+    },
+    {
+      "id": "bi-open-032",
+      "topic": "bi-dataflow-transforms",
+      "lesson": 5,
+      "part": "practice",
+      "kind": "essay",
+      "level": "basic",
+      "stem": "BrightBowl Food Bank stages donation records from a Comma-Separated Values (CSV) file into `stg_fact_donations` and `stg_dim_donor`. These four rows arrive:\n\n| bk_donor | donor_name | donate_date | crates |\n|---|---|---|---|\n| D1 | Oak Bakery | 2026-11-01 | 12 |\n| NULL | Fresh Market | 2026-11-02 | 8 |\n| D3 | (empty) | 2026-11-03 | 15 |\n| D4 | Corner Shop | 2026-11-04 | NULL |\n\nNote that `bk_donor` and `crates` are declared `NOT NULL`, while `donor_name` allows `NULL`. How do you deal with missing (`NULL` or empty) values in a key column, a description, and a measure?",
+      "modelAnswer": "Catch `NULL`s in `NOT NULL` columns (`bk_donor`, `crates`) in Power Query before staging load (otherwise load fails); on staged text, check `IS NULL` and `= ''` because empty strings are not `NULL`. Treat each role differently. A missing key (`bk_donor`) breaks joins and `NOT NULL` rules: fix at source, recover it, or reject and log the row. A missing description (`donor_name`) shows blank in reports: recover it, use 'Unknown', or leave optional text `NULL` per business rules. Never blindly replace missing `crates` with `0`, because fake zeros distort averages and counts; confirm the value or exclude the row (`0` only if true zero). Reload staging and rerun checks for zero bad missing values.",
+      "modelCode": "SELECT COUNT(*) AS bad_donors\nFROM stg_dim_donor\nWHERE donor_name IS NULL OR donor_name = '';",
+      "rubric": [
+        "Finds missing values in Power Query before loading `NOT NULL` columns or via SQL `IS NULL` and `= ''` for text columns, noting that empty strings are missed by `IS NULL` alone.",
+        "Treats missing key `bk_donor` strictly (fix at source, recover from reference data, or reject and log) and explains why: missing keys break joins and `NOT NULL` rules.",
+        "Accepts justified options for missing description `donor_name` (recover from source, fill a placeholder like 'Unknown', or leave optional text `NULL`).",
+        "Warns against blindly replacing missing measure `crates` with `0` and explains why: fake zeros distort averages and counts (accepts `0` only if confirmed as true zero; otherwise recover or exclude).",
+        "States how to check the fix: reload staging and rerun the missing-value checks until zero unexpected nulls or blanks remain."
+      ],
+      "why": "Students often treat all missing values the same way, such as filling every numeric `NULL` with `0` or forgetting to test `= ''` alongside `IS NULL`.",
+      "source": "own",
+      "sourceRef": "Chapter 5"
+    },
+    {
+      "id": "bi-open-033",
+      "topic": "bi-dataflow-transforms",
+      "lesson": 5,
+      "part": "practice",
+      "kind": "essay",
+      "level": "core",
+      "stem": "LoopLine Bike Rental receives a raw ride file with inconsistent formats across three columns:\n\n| ride_id | ride_date | distance_km | zone |\n|---|---|---|---|\n| 501 | 2026-10-21 | 3.5 | North |\n| 502 | 22/10/2026 | 4,2 | `north ` |\n| 503 | 2026/10/23 | 2,8 | ` NORTH` |\n| 504 | 24.10.2026 | 5.0 | North |\n\n(Backticks show leading and trailing spaces in `zone`.) How do you deal with mixed formats inside staging columns like these?",
+      "modelAnswer": "Find mixed formats by profiling columns in Power Query (checking errors and distinct values) or running `SELECT DISTINCT zone` in Structured Query Language (SQL). Standardise in Dataflow Gen2 before loading staging: parse all `ride_date` strings into one `DATE` type (checking day/month order); unify the decimal separator in `distance_km` (replace commas with dots, since dots and commas mix in one column) and cast to `DECIMAL(18,2)`; trim spaces and unify `zone` case (Title Case or UPPERCASE are both fine if consistent). Standardising stops type-load failures, broken joins, and split `GROUP BY` totals (otherwise `North`, `north `, and ` NORTH` become three groups). Reload staging and confirm zero conversion errors and one distinct `zone` value.",
+      "rubric": [
+        "Finds mixed formats using Power Query column profiling (errors and distinct values) or `SELECT DISTINCT` queries in SQL.",
+        "Converts all `ride_date` values into one `DATE` type (checking day/month order) and unifies mixed decimal separators in `distance_km` (replacing commas with dots before casting to a decimal type such as `DECIMAL(18,2)` or Decimal number).",
+        "Trims leading and trailing spaces and standardises text case in `zone`, accepting any single consistent choice (Title Case, UPPERCASE, or lowercase).",
+        "Explains the reason for standardising: preventing type-load failures, broken joins, and split `GROUP BY` groups caused by spaces or case differences.",
+        "States how to check the fix: reload staging and confirm zero conversion errors and only one distinct `zone` value."
+      ],
+      "why": "Students often fix visible letter case only while forgetting trailing spaces, decimal commas, or mixed date formats that break typing and grouping.",
+      "source": "own",
+      "sourceRef": "Chapter 5"
+    },
+    {
+      "id": "bi-open-034",
+      "topic": "bi-dq-rules-1-to-4",
+      "lesson": 6,
+      "part": "practice",
+      "kind": "essay",
+      "level": "core",
+      "stem": "Ironwood Gym Chain checks `stg_fact_visits` against `stg_dim_club`. Here are the staging rows:\n\n`stg_dim_club` has `bk_club`: `C1`, `C2`.\n\n| visit_date | fk_club | checkins |\n|---|---|---|\n| 2026-11-10 | C1 | 40 |\n| 2026-11-10 | C2 | 25 |\n| 2026-11-11 | C9 | 18 |\n\nClub `C9` has no row in `stg_dim_club`. How do you deal with this orphan fact row before loading the Data Warehouse (DW)?",
+      "modelAnswer": "Microsoft Fabric does not enforce Foreign Keys (FKs), so find orphan rows yourself in staging with Rule 4: a `LEFT JOIN` from `stg_fact_visits` to `stg_dim_club` filtering `WHERE bk_club IS NULL` (an `INNER JOIN` would hide `C9`). Next, stop the DW load and investigate why `C9` is missing: a dropped row in dimension loading, a typo in the source, or a new club not yet exported. Fixing the dimension load or source first preserves real check-ins; if `C9` cannot be fixed yet, holding it out or agreeing on an 'Unknown' member are both open choices. Finally, reload staging, clear the log, and rerun Rule 4 to confirm zero orphan rows (`OK`).",
+      "modelCode": "SELECT f.*\nFROM stg_fact_visits f\nLEFT JOIN stg_dim_club d ON f.fk_club = d.bk_club\nWHERE d.bk_club IS NULL;",
+      "rubric": [
+        "Finds the orphan row using Rule 4 (`LEFT JOIN` from `stg_fact_visits` to `stg_dim_club` with `WHERE bk_club IS NULL`), noting Fabric does not enforce Foreign Keys.",
+        "Stops the DW load and investigates why `C9` is missing (dropped during dimension load, source typo, or new club missing from export).",
+        "Explains the reason for fixing the root cause instead of blindly deleting or inner-joining: real check-ins (`18`) would be silently lost, or a left lookup would write `NULL` into a `NOT NULL` key.",
+        "If `C9` cannot be fixed right away, accepts either holding/quarantining the row until resolved or mapping it to an agreed 'Unknown' dimension member.",
+        "States how to check the fix: reload staging, clear `log_quality_checks`, and rerun Rule 4 to confirm zero orphan rows (`OK`)."
+      ],
+      "why": "Students often rely on an `INNER JOIN` lookup that silently drops orphan fact rows, losing valid activity without noticing.",
+      "source": "own",
+      "sourceRef": "Chapter 6"
+    },
+    {
+      "id": "bi-open-035",
+      "topic": "bi-full-load-cycle",
+      "lesson": 7,
+      "part": "practice",
+      "kind": "essay",
+      "level": "basic",
+      "stem": "Soundview Ferry Company loads its Data Warehouse (DW) inside Microsoft Fabric. By mistake, the same load pipeline ran twice back to back this morning. Row counts now show:\n\n| Table | Expected Rows | Current Rows |\n|---|---|---|\n| `dim_vessel` | 12 | 24 |\n| `fact_crossings` | 1,200 | 2,400 |\n\nHow do you deal with a load that ran twice by mistake, both in a full load and in an incremental load?",
+      "modelAnswer": "Fabric does not enforce Primary Keys (PKs), so appending twice silently stacks duplicates. Find them via row counts and `GROUP BY ... HAVING COUNT(*) > 1` on `dim_vessel` Business Keys (Rule 1 pattern) and `fact_crossings` composite keys (Rule 3 pattern). In a full load, clear affected staging and DW tables with `TRUNCATE TABLE` or `DELETE FROM`, then rerun once (confirming clear scripts stay enabled). In an incremental load, protect history: delete both copies of the doubled fact batch by its marker or date and reload once, or run a full rebuild if dimensions or keys also doubled; also check why the marker did not move. Verify counts (`12`, `1,200`) and zero DW duplicate keys.",
+      "rubric": [
+        "Detects the double load via doubled row counts and `GROUP BY ... HAVING COUNT(*) > 1` key checks on DW tables (`dim_vessel` Business Keys and `fact_crossings` composite keys, following the Rule 1 and Rule 3 pattern).",
+        "Explains the reason duplicates entered silently: Fabric does not enforce Primary Keys when `Append` or `Insert` runs without clearing.",
+        "For a full load, clears staging and DW tables with `TRUNCATE TABLE` or `DELETE FROM` and reruns once to restore counts and clean Surrogate Keys.",
+        "For an incremental load, warns against wiping all history and accepts either deleting both copies of the doubled fact batch by marker/date and reloading once (fixing any doubled dimension rows), or a full rebuild if unsafe (good extra: checking why the marker did not move).",
+        "Verifies the fix by confirming expected DW counts (`12` and `1,200`) and zero duplicate keys in `dim_vessel` and `fact_crossings` (plus clean staging checks)."
+      ],
+      "why": "Students often assume Fabric blocks duplicate inserts automatically, or truncate an incremental DW and erase all historical rows.",
+      "source": "own",
+      "sourceRef": "Chapter 7"
+    },
+    {
+      "id": "bi-open-036",
+      "topic": "bi-quality-gate-log",
+      "lesson": 6,
+      "part": "practice",
+      "kind": "essay",
+      "level": "basic",
+      "stem": "Meridian Regional Air runs its staging validation pipeline and queries `log_quality_checks`:\n\n| id_check | etl_table | etl_checktype | description_result | etl_result |\n|---|---|---|---|---|\n| 1 | stg_dim_aircraft | check integrity of BK | repeated BK: 0 | OK |\n| 2 | stg_dim_aircraft | check uniqueness of attributes | NOT unique: 0 | OK |\n| 3 | stg_fact_flights | check integrity of fact PK | repeated PK: 0 | OK |\n| 4 | stg_fact_flights | check parent of FK for Aircraft | without parent key: 3 | FAIL |\n\nOne check returned `FAIL` (where `BK` is Business Key, `PK` is Primary Key, and `FK` is Foreign Key). How do you deal with the Data Warehouse (DW) load, the log table, and the next run?",
+      "modelAnswer": "Find the problem by filtering `log_quality_checks` to `etl_result = 'FAIL'`, then inspect the 3 bad `stg_fact_flights` rows with Rule 4's `LEFT JOIN` query. For the DW load, stop immediately ('one FAIL, no load'), because Fabric accepts bad keys silently and corrupts reports. For the log, note the failure details first, then let the validation pipeline clear `log_quality_checks` at the start of the next run so stale `FAIL` rows never block a clean reload (saving history with timestamps is an optional improvement). On the next run, fix the source or staging Extract, Transform, and Load (ETL), rerun staging (saving alone does not refresh tables), rerun validation, and check `fails = 0` before loading the DW.",
+      "rubric": [
+        "Finds the failure by filtering `log_quality_checks` to `etl_result = 'FAIL'` and inspects the 3 bad `stg_fact_flights` rows with Rule 4's `LEFT JOIN` query.",
+        "Stops the DW load ('one FAIL, no load') and gives the reason: Fabric accepts bad keys silently, corrupting downstream reports.",
+        "Explains log handling: note the failure details, and clear `log_quality_checks` at the start of the next validation run so stale `FAIL` rows do not block a clean reload (accepts keeping run-time history as an option).",
+        "States the next-run order: fix the source or staging ETL, rerun the staging load pipeline (saving a dataflow alone does not update tables), then rerun validation.",
+        "Verifies the fix by confirming zero `FAIL` rows (`fails = 0`) before loading the DW."
+      ],
+      "why": "Students often rerun the DW load directly after editing a dataflow, or forget to clear old `FAIL` rows from `log_quality_checks` before revalidating.",
+      "source": "own",
+      "sourceRef": "Chapter 6"
+    },
+    {
+      "id": "bi-open-037",
+      "topic": "bi-business-rules",
+      "lesson": 6,
+      "part": "practice",
+      "kind": "essay",
+      "level": "core",
+      "stem": "Redwood Bike Rental runs all four mandatory key and duplicate checks and every check returns `OK`. Yet `stg_fact_orders` still holds these rows (today is `2027-01-01`):\n\n| order_id | order_date | qty | category |\n|---|---|---|---|\n| 101 | 2026-12-10 | 4 | Road |\n| 102 | 2026-12-11 | -3 | City |\n| 103 | 2029-05-02 | 2 | City |\n| 104 | 2026-12-12 | 1 | ZZZ |\n\nOnly `Road`, `City`, and `Cargo` are valid categories. How do you deal with impossible values like these?",
+      "modelAnswer": "Mandatory Rules 1 to 4 check only keys and duplicates, not value validity. Find impossible values with custom Business Rules logged to `log_quality_checks`, ideally in a separate pipeline: flag `qty <= 0`, `order_date > GETDATE()`, and categories outside `Road`, `City`, and `Cargo`. Do not overwrite bad values with guesses like `0` or today's date, because that distorts totals and trends. Exact fixes depend on business rules: check if `-3` is a typo or a valid return, verify `2029-05-02` for format/typing errors, and confirm whether `ZZZ` is a new category or junk (update source, map to 'Unknown', or quarantine). Reload staging, rerun Business Rules, and confirm `0` bad rows (`OK`).",
+      "modelCode": "SELECT COUNT(*) AS bad_rows\nFROM stg_fact_orders\nWHERE qty IS NULL OR qty <= 0\n   OR order_date IS NULL OR order_date > GETDATE()\n   OR category IS NULL OR category NOT IN ('Road', 'City', 'Cargo');",
+      "rubric": [
+        "Explains that mandatory Rules 1 to 4 miss these errors because they check only keys and duplicates, so custom Business Rules are needed, with results logged like the other checks.",
+        "Detects all three bad conditions: non-positive or negative quantity (`qty <= 0` or `qty < 0`), future dates (`order_date > GETDATE()` or `> '2027-01-01'`), and unknown or missing `category` outside `Road`, `City`, and `Cargo`.",
+        "Warns against overwriting bad values with guesses like `0` or today's date and gives the reason: invented values distort totals, averages, and time trends.",
+        "Accepts context-based fixes for each case: check if `-3` is a typo or valid return, check `2029-05-02` for date typos/format swaps, and verify `ZZZ` before updating, mapping to 'Unknown', or quarantining.",
+        "States how to check the fix: reload staging and rerun the Business Rules checks to confirm `0` failing rows (`OK`)."
+      ],
+      "why": "Students often delete impossible rows blindly or overwrite them with guesses like `0` instead of checking whether a negative quantity is a valid return.",
+      "source": "own",
+      "sourceRef": "Chapter 6"
+    },
+    {
+      "id": "bi-open-038",
+      "topic": "bi-dynamic-etl-design",
+      "lesson": 7,
+      "part": "practice",
+      "kind": "essay",
+      "level": "core",
+      "stem": "MapleStreet Library Network checks row counts after an Extract, Transform, and Load (ETL) run across its three layers:\n\n| Layer | Table / File | Row Count |\n|---|---|---|\n| Source | `raw_loans.csv` (one row per loan) | 5,420 |\n| Staging | `stg_fact_loans` (daily totals per branch) | 1,280 |\n| Data Warehouse (DW) | `fact_loans` (daily totals per branch) | 1,210 |\n\nHow do you deal with row counts that differ between Source, Staging, and DW?",
+      "modelAnswer": "Compare `COUNT(*)` at every layer boundary and separate expected gaps from bugs. The drop from Source (`5,420`) to Staging (`1,280`) can be expected if staging filters out-of-range dates or aggregates individual loans into daily branch totals; still verify with measure sums (like total loans) and check no `Inner` join dropped valid rows. The drop of `70` rows from Staging (`1,280`) to DW (`1,210`) is a bug because the grain is identical. Check `log_quality_checks` (Rule 4) and run a `LEFT JOIN` to find unmatched Business Keys or dates missing from `dim_date` dropped by an `INNER JOIN` lookup. Fix missing keys or filters, reload staging, revalidate, reload DW, and confirm Staging equals DW (`1,280` or `1,210`) with matching totals.",
+      "rubric": [
+        "Separates expected gaps from bugs: `5,420` to `1,280` (Source to Staging) can be expected because of `GROUP BY` aggregation to daily branch totals or intentional date filtering.",
+        "Identifies the `70`-row drop from Staging (`1,280`) to DW (`1,210`) as a bug because both layers share the same grain.",
+        "Finds the missing `70` rows using Rule 4 or `LEFT JOIN ... IS NULL`, suspecting an `INNER JOIN` lookup dropping orphan Business Keys or dates outside `dim_date`.",
+        "Explains the reason row counts alone are not enough from Source to Staging: measure sums (such as total loans) must also match to confirm no valid activity was lost.",
+        "States how to check the fix: fix missing keys or filters, reload staging, revalidate (`0` `FAIL`), reload DW, and confirm Staging equals DW (`1,280` if keys were added, or `1,210` if out-of-range rows were filtered) with matching totals."
+      ],
+      "why": "Students often assume all three layers must always hold identical row counts, or overlook a Staging-to-DW drop caused by an `INNER JOIN` lookup.",
+      "source": "own",
+      "sourceRef": "Chapter 7"
+    }
+  ],
+  "exams": []
+}

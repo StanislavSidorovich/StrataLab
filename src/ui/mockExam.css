@@ -195,12 +195,17 @@ button.mk-preset-go { border: 0; font: inherit; font-weight: 600; cursor: pointe
 .mk-start-format { padding-block: 10px; }
 .mk-start-format .mk-step2 { margin: 10px 0 6px; }
 .mk-start-format .mk-preset { padding: 10px 14px; }
+.mk-start-format:has([data-testid='preset-format']) .mk-preset { padding: 8px 14px; gap: 2px; }
+.mk-start-format:has([data-testid='preset-format']) .mk-step2 { margin: 6px 0 4px; }
 .mk-start-format .mk-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .mk-start-format .mk-preset-wide { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 370px) auto; align-items: center; gap: 16px; }
 .mk-wide-col { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .mk-preset-wide .mk-openpick { margin: 0; }
 .mk-preset-wide .mk-openpick > span { flex-basis: auto; margin-right: 4px; }
 .mk-preset-wide .mk-preset-go { margin: 0; align-self: center; min-width: 110px; }
+.mk-examtimer { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.mk-alone { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (max-width: 640px) { .mk-alone .mk-btn { flex: 1 1 100%; justify-content: center; } }
 @media (max-width: 760px) {
   .mk-start-format .mk-preset-wide { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .mk-preset-wide .mk-preset-go { align-self: stretch; }

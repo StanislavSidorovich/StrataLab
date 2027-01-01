@@ -235,7 +235,7 @@ describe('the checker', () => {
   })
   it('fails on a tf without an answer and an essay without a rubric', () => {
     fails((b) => delete b.questions.find((q) => q.kind === 'tf')!.answer, /"answer"/)
-    fails((b) => (b.questions.find((q) => q.kind === 'essay')!.rubric = ['one', 'two']), /rubric of 3 to 5/)
+    fails((b) => (b.questions.find((q) => q.kind === 'essay')!.rubric = ['one', 'two']), /rubric of 3 to 6/)
   })
   it('fails on a missing why or sourceRef', () => {
     fails((b) => delete b.questions[0].why, /no why/)

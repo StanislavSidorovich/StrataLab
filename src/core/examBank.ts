@@ -72,6 +72,8 @@ export interface BankQuestion {
   rubric?: string[]
   /** DBMS only: every option's text is a query the checker runs on Lab's exam library */
   sql?: { dataset: string; options?: boolean }
+  /** BI open questions: the section of the exam the question belongs to (src/core/biExamFormat.ts) */
+  part?: 'lecture' | 'practice'
   /** false: outside what the exam asks. The topic still shows it, a mock paper never draws it (`inMock`) */
   mock?: false
   source: string
@@ -273,7 +275,8 @@ export function checkBank(raw: unknown, isPublic: boolean, siblings: ExamBank[] 
         // a model written out line by line (a data model) is a list, not prose
         if (w < 80 || (w > 150 && !q.modelAnswer.includes('\n'))) warn(`${id}: the modelAnswer has ${w} words (80 to 150 wanted).`)
       }
-      if (!Array.isArray(q.rubric) || q.rubric.length < 3 || q.rubric.length > 5 || !q.rubric.every(str)) e('an essay needs a rubric of 3 to 5 points.')
+      if (!Array.isArray(q.rubric) || q.rubric.length < 3 || q.rubric.length > 6 || !q.rubric.every(str)) e('an essay needs a rubric of 3 to 6 points.')
+      if (q.part !== undefined && q.part !== 'lecture' && q.part !== 'practice') e('part must be lecture or practice.')
       if (q.tables !== undefined && !(Array.isArray(q.tables) && q.tables.every(str))) e('tables must be a list of lines.')
       if (q.parts !== undefined && !(Array.isArray(q.parts) && q.parts.length >= 2 && q.parts.length <= 8 && q.parts.every(str))) e('parts must be a list of 2 or more texts.')
     }

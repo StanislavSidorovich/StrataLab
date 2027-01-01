@@ -25,7 +25,8 @@ import { withBpmExams } from '../core/bpmExam'
 import { DG_CHAPTER_NAMES, DG_FORMATS, DG_PART_NAMES, DG_SCALE, DG_SHARES, dgBreakdown, dgExam, dgSize, type DgPart, type DgScore } from '../core/dgExam'
 import { reviewLinks, reviewTopics, type ReviewTopic } from '../core/mockReview'
 import { attemptKey, bestsKey, clock, parseAttempt, parseBests, remainingMs, unansweredNumbers, withBest, type Attempt, type Best } from '../core/mockAttempt'
-import { mockHash, type MockRoute } from '../core/mockLink'
+import { hasOpenChoice, mockHash, type MockRoute } from '../core/mockLink'
+import { BI_SECTION_TITLES, BI_TIMER_MINUTES, biExam, unmarkedNumbers } from '../core/biExamFormat'
 import { courseHash } from '../core/courseLink'
 import { isCourseId } from '../core/courses'
 import { CourseSwitch } from './CourseSwitch'
@@ -34,8 +35,9 @@ import { CLASS_REVIEW, classSectionOf, isClassExam, partTitleOf, sectionOfExam, 
 import { classHash } from '../core/classLesson'
 import { classOrigin } from './classOrigin'
 import { dmLevelNote, presetExam, parsePresetExamId, PRESET_COUNT } from '../core/mockPreset'
-import { aiCheckText, DBMS_FORMAT_EXAM, DEFAULT_OPEN, formatTotal, withExamFormat, withOpenCount } from '../core/dbmsExamFormat'
+import { aiCheckText, DEFAULT_OPEN, formatTotal, withExamFormat, withOpenCount } from '../core/dbmsExamFormat'
 import { slideRefs } from '../core/slideRefs'
+import { answerLines, stemBlocks } from '../core/stemBlocks'
 import { MockStart } from './MockStart'
 import { SectionTestBar } from './SectionTestBar'
 import { useLab } from './store'
@@ -76,7 +78,7 @@ const bankTitleOf = (key: string) => (key === PUBLIC_KEY ? null : key.slice('pri
 /** The exam an id stands for: one of the bank's, or a one-click paper drawn from it (public bank only). */
 const examOf = (bank: ExamBank, id: string, seed: number, open?: number): BankExam | null => {
   const e = bank.exams.find((x) => x.id === id)
-  return e ? withOpenCount(bank, e, open ?? DEFAULT_OPEN, seed) : (presetExam(bank, id, seed) ?? dgExam(bank, id, seed))
+  return e ? withOpenCount(bank, e, open ?? DEFAULT_OPEN, seed) : (presetExam(bank, id, seed) ?? dgExam(bank, id, seed) ?? biExam(bank, id, seed, open))
 }
 const findBank = (l: Loaded | null, key: string): ExamBank | null => (!l ? null : key === PUBLIC_KEY ? l.pub : (l.priv.find((p) => p.title === bankTitleOf(key))?.bank ?? null))
 
@@ -85,7 +87,13 @@ const caseOf = (bank: ExamBank, q: BankQuestion) => (q.case ? bank.cases?.find((
 function Stem({ q, bank }: { q: BankQuestion; bank: ExamBank }) {
   return (
     <>
-      <p className="mk-stem" data-testid="mock-stem"><Rich text={q.stem} /></p>
+      {q.part ? (
+        <div data-testid="mock-stem">
+          {stemBlocks(q.stem).map((b, i) => ('text' in b ? <p key={i} className="mk-stem"><Rich text={b.text} /></p> : 'code' in b ? <pre key={i} className="mk-code">{b.code}</pre> : <QTable key={i} q={{ table: b.table }} />))}
+        </div>
+      ) : (
+        <p className="mk-stem" data-testid="mock-stem"><Rich text={q.stem} /></p>
+      )}
       {!!q.tables?.length && (
         <ul className="mk-code mk-lines" data-testid="mock-tables">
           {q.tables.map((t) => <li key={t}>{t}</li>)}
@@ -204,10 +212,10 @@ export default function MockExam({ route, embed }: { route: MockRoute; embed?: M
       setMissing(route.retry ? 'That retry is no longer here. Start the exam again from the list.' : sectionOfExam(route.exam) ? 'This section has no test questions yet.' : 'This exam is not in the bank (the link may be old, or its bank is not opened in this browser).')
       return
     }
-    const a = freshAttempt(course, key, exam, route.seed, route.untimed, route.open)
+    const a = freshAttempt(course, key, exam, route.seed, route.untimed, route.open, route.timed)
     session.set(attemptKey(course), JSON.stringify(a))
     adopt(a)
-  }, [loaded, route.exam, route.seed, route.bank, route.retry, route.untimed, route.open, course, adopt])
+  }, [loaded, route.exam, route.seed, route.bank, route.retry, route.untimed, route.timed, route.open, course, adopt])
 
   const bank = attempt ? findBank(loaded, attempt.bank) : null
   const exam = useMemo(() => (bank && attempt ? examOf(bank, attempt.examId, attempt.seed, attempt.open) : null), [bank, attempt?.examId, attempt?.seed, attempt?.open]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -280,13 +288,13 @@ export default function MockExam({ route, embed }: { route: MockRoute; embed?: M
     if (isTheoryCourse(course) && result && attempt?.bank === PUBLIC_KEY) courseMarks[course].recordMock(mockKey(attempt), result.items, !!attempt.picks)
   }, [!!result, attempt?.startedAt, attempt?.examId, attempt?.seed]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const start = (key: string, ex: BankExam, seed: number, untimed?: boolean, open?: number) => {
+  const start = (key: string, ex: BankExam, seed: number, untimed?: boolean, open?: number, timed?: boolean) => {
     const cur = parseAttempt(session.get(attemptKey(course)))
     if (cur && cur.submittedAt == null && !window.confirm('You have an exam in progress. Start another one and drop it?')) return
-    const a = freshAttempt(course, key, ex, seed, untimed, open)
+    const a = freshAttempt(course, key, ex, seed, untimed, open, timed)
     session.set(attemptKey(course), JSON.stringify(a))
     adopt(a)
-    go(mockHash({ course, exam: ex.id, seed, bank: bankTitleOf(key), untimed, open }))
+    go(mockHash({ course, exam: ex.id, seed, bank: bankTitleOf(key), untimed, open, timed }))
   }
 
   const startRetry = () => {
@@ -414,10 +422,10 @@ export default function MockExam({ route, embed }: { route: MockRoute; embed?: M
             onFile={openFile}
             onDrop={drop}
             onStart={start}
-            onPreset={(examId, untimed) => {
+            onPreset={(examId, untimed, open, timed) => {
               const seed = newSeed()
-              const ex = loaded.pub ? examOf(loaded.pub, examId, seed) : null
-              if (ex) start(PUBLIC_KEY, ex, seed, untimed)
+              const ex = loaded.pub ? examOf(loaded.pub, examId, seed, open) : null
+              if (ex) start(PUBLIC_KEY, ex, seed, untimed, open, timed)
             }}
             onResume={(a) => {
               adopt(a)
@@ -444,8 +452,9 @@ function useStepTitles(on: boolean): (id: string) => string | undefined {
   return find ?? (() => undefined)
 }
 
-function freshAttempt(course: string, key: string, exam: BankExam, seed: number, untimed?: boolean, open?: number): Attempt {
-  return { ...(open && open !== DEFAULT_OPEN && exam.id === DBMS_FORMAT_EXAM && { open }), bank: key, course, examId: exam.id, seed, startedAt: Date.now(), minutes: untimed ? 0 : (exam.minutes ?? 0), answers: {}, essays: {}, flags: [], index: 0, ticks: {} }
+function freshAttempt(course: string, key: string, exam: BankExam, seed: number, untimed?: boolean, open?: number, timed?: boolean): Attempt {
+  const minutes = untimed ? 0 : timed && Object.hasOwn(BI_SECTION_TITLES, exam.id) ? BI_TIMER_MINUTES : (exam.minutes ?? 0)
+  return { ...(open && open !== DEFAULT_OPEN && hasOpenChoice(exam.id) && { open }), bank: key, course, examId: exam.id, seed, startedAt: Date.now(), minutes, answers: {}, essays: {}, flags: [], index: 0, ticks: {} }
 }
 
 // ------------------------------------------------------------------ the list
@@ -462,7 +471,7 @@ function ListView(p: {
   onFile: (f: File | undefined) => void
   onDrop: (b: PrivateBank) => void
   onStart: (key: string, exam: BankExam, seed: number, untimed?: boolean, open?: number) => void
-  onPreset: (examId: string, untimed: boolean) => void
+  onPreset: (examId: string, untimed: boolean, open?: number, timed?: boolean) => void
   onResume: (a: Attempt) => void
 }) {
   const { loaded } = p
@@ -634,7 +643,7 @@ function AttemptView(p: {
           <h1 className="mk-h1" data-testid="mock-title">{exam.title}</h1>
           {!a.picks && total < wanted && <p className="mk-note" data-testid="mock-short">Only {total} questions for these topics.</p>}
           {!a.picks && dg && total < dgSize(dg) && <p className="mk-note" data-testid="mock-short">The bank has only {total} of the {dgSize(dg)} questions so far. The mark is still out of {DG_SCALE}.</p>}
-          <span className="mk-muted">{a.picks ? 'Retry of missed questions · ' : ''}Seed {a.seed}: <a href={p.embedHash ? p.embedHash({ seed: a.seed, retry: !!a.picks }) : mockHash({ course: a.course, exam: a.examId, seed: a.seed, bank: bankTitleOf(a.bank), retry: !!a.picks, open: a.open })}>this link opens the same paper</a></span>
+          <span className="mk-muted">{a.picks ? 'Retry of missed questions · ' : ''}Seed {a.seed}: <a href={p.embedHash ? p.embedHash({ seed: a.seed, retry: !!a.picks }) : mockHash({ course: a.course, exam: a.examId, seed: a.seed, bank: bankTitleOf(a.bank), retry: !!a.picks, open: a.open, timed: a.minutes > 0 && Object.hasOwn(BI_SECTION_TITLES, a.examId) })}>this link opens the same paper</a></span>
         </div>
         {left !== null && (
           <span className="mk-timer" data-low={left < 60_000 || undefined} data-warn={(left < WARN_MS && a.minutes > 10) || undefined} data-testid="mock-timer" role="timer" aria-label="Time left"><Timer size={15} /> {clock(left, a.minutes >= 60)}</span>
@@ -711,7 +720,7 @@ function AttemptView(p: {
         )}
         {q.kind === 'essay' && (
           <label className="mk-essay">
-            <span className="mk-muted">Write your query, trigger, model or explanation. After Submit you compare it with the model answer and tick what you covered.</span>
+            <span className="mk-muted">{bank.course === 'bi' ? 'Write your answer in plain text.' : 'Write your query, trigger, model or explanation.'} After Submit you compare it with the model answer and tick what you covered.</span>
             <textarea rows={12} spellCheck={false} maxLength={ESSAY_MAX} value={a.essays[q.id] ?? ''} onChange={(e) => p.save((x) => ({ ...x, essays: { ...x.essays, [q.id]: e.target.value } }))} data-testid="mock-essay" />
             {(a.essays[q.id]?.length ?? 0) > ESSAY_MAX * 0.9 && <span className="mk-muted" data-testid="mock-essay-limit">{a.essays[q.id]!.length} of {ESSAY_MAX} characters.</span>}
           </label>
@@ -771,13 +780,17 @@ function ResultView(p: {
   const review = reviewTopics(result.items)
   const used = a.submittedAt ? Math.max(0, a.submittedAt - a.startedAt) : 0
   const fmt = formatTotal(result, (id) => qOf.get(id)?.kind)
+  // BI: a total with open answers still unmarked is not a grade yet
+  const bi = p.course === 'bi'
+  const unmarked = bi ? unmarkedNumbers(paper.items, (id) => qOf.get(id)?.kind, a.essays, a.ticks) : []
   const levelNote = p.course === 'dm' ? dmLevelNote(exam.id) : null
   const breakdown = p.course === 'dg' && Object.hasOwn(DG_FORMATS, exam.id) ? dgBreakdown(bank, result) : null
   return (
     <div className="mk-result" data-testid="mock-result" tabIndex={-1}>
       <div className="mk-card mk-score">
         <h1 className="mk-h1">{exam.title}{a.picks ? ' · retry' : ''}</h1>
-        <div className="mk-total" data-testid="mock-total">{showPoints(result.total)} <span>/ {showPoints(result.max)}</span> <b>{pct}%</b>{fmt.openMax > 0 && <span className="mk-selftag"> self-assessed</span>}</div>
+        <div className="mk-total" data-testid="mock-total">{showPoints(result.total)} <span>/ {showPoints(result.max)}</span> {!unmarked.length && <b>{pct}%</b>}{fmt.openMax > 0 && <span className="mk-selftag"> {unmarked.length ? 'so far, not final' : 'self-assessed'}</span>}</div>
+        {unmarked.length > 0 && <p className="mk-warn" role="status" data-testid="mock-unmarked">Not marked yet: question{unmarked.length === 1 ? '' : 's'} {unmarked.join(', ')}. Compare your answer with the model answer below and tick what you covered.</p>}
         <p className="mk-muted">
           Took {clock(used, a.minutes >= 60)}{a.minutes ? ` of ${a.minutes}:00` : ''} · seed {a.seed}
           {exam.penalty ? ` · a wrong answer costs ${showPoints(exam.penalty * 100)}% of its points` : ''}
@@ -786,9 +799,9 @@ function ResultView(p: {
         {levelNote && !a.picks && <p className="mk-muted" data-testid="mock-level-note">{levelNote}</p>}
         {fmt && fmt.openMax > 0 && (
           <dl className="mk-format" data-testid="mock-format-total">
-            <div><dt>Pick-one questions <span className="mk-muted">(Lab graded)</span></dt><dd>{showPoints(fmt.mcq)} / {showPoints(fmt.mcqMax)}</dd></div>
+            {!(bi && !fmt.mcqMax) && <div><dt>{bi ? 'Multiple choice' : 'Pick-one questions'} <span className="mk-muted">(Lab graded)</span></dt><dd>{showPoints(fmt.mcq)} / {showPoints(fmt.mcqMax)}</dd></div>}
             <div><dt>Open questions <span className="mk-muted">(self-assessed)</span></dt><dd data-testid="mock-open-total">{showPoints(fmt.open)} / {showPoints(fmt.openMax)}</dd></div>
-            <div className="mk-format-sum"><dt>Total <span className="mk-muted">(self-assessed)</span></dt><dd data-testid="mock-format-sum">{showPoints(fmt.total)} / {showPoints(fmt.max)}</dd></div>
+            <div className="mk-format-sum"><dt>Total <span className="mk-muted">({unmarked.length ? 'so far' : 'self-assessed'})</span></dt><dd data-testid="mock-format-sum">{showPoints(fmt.total)} / {showPoints(fmt.max)}</dd></div>
           </dl>
         )}
         {fmt && fmt.openMax > 0 && <p className="mk-muted" data-testid="mock-self-note">Lab does not grade open answers. The points for them come from the criteria you tick below, so the total is only as honest as your marking.</p>}
@@ -864,7 +877,7 @@ function ResultView(p: {
                   Your answer: <b>{ans === 'skip' ? 'I didn\'t want to answer' : typeof ans === 'boolean' ? (ans ? 'True' : 'False') : 'none'}</b> · Right answer: <b>{q.answer ? 'True' : 'False'}</b>
                 </p>
               )}
-              {q.kind === 'essay' && <EssayReview q={q} text={a.essays[q.id] ?? ''} ticks={a.ticks[q.id] ?? []} points={it.points} earned={r.earned} reference={bank.course === 'dbms' && bank.reference ? bank.reference.text : undefined} onTick={(t) => p.onTick(q.id, t)} />}
+              {q.kind === 'essay' && <EssayReview q={q} text={a.essays[q.id] ?? ''} ticks={a.ticks[q.id] ?? []} points={it.points} earned={r.earned} reference={bank.course === 'dbms' && bank.reference ? bank.reference.text : undefined} subject={bi ? 'Business Intelligence' : undefined} unmarked={unmarked.includes(i + 1)} onTick={(t) => p.onTick(q.id, t)} />}
               {q.why && <p className="mk-why"><b>Why:</b> <Rich text={q.why} /></p>}
               {p.sectionId && r.state !== 'right' && (
                 <p className="mk-rv-q" data-testid="section-review-q">
@@ -942,7 +955,7 @@ function Review({ course, topics, topicOf, sectionId = null, stepTitle, refsOf }
   )
 }
 
-function EssayReview({ q, text, ticks, points, earned, reference, onTick }: { q: BankQuestion; text: string; ticks: number[]; points: number; earned: number; reference?: string; onTick: (t: number[]) => void }): ReactNode {
+function EssayReview({ q, text, ticks, points, earned, reference, subject, unmarked, onTick }: { q: BankQuestion; text: string; ticks: number[]; points: number; earned: number; reference?: string; subject?: string; unmarked?: boolean; onTick: (t: number[]) => void }): ReactNode {
   const rubric = q.rubric ?? []
   const each = rubric.length ? points / rubric.length : 0
   return (
@@ -950,9 +963,9 @@ function EssayReview({ q, text, ticks, points, earned, reference, onTick }: { q:
       <h4>Your answer</h4>
       <p className="mk-essaytext mk-mine" data-testid="mock-myanswer">{text.trim() || 'You wrote nothing.'}</p>
       <h4>Model answer</h4>
-      <p className="mk-essaytext" data-testid="mock-model">{q.modelAnswer}</p>
+      <p className="mk-essaytext" data-testid="mock-model">{q.part ? <Rich text={answerLines(q.modelAnswer ?? '')} /> : q.modelAnswer}</p>
       {q.modelCode && <pre className="mk-code" data-testid="mock-modelcode">{q.modelCode}</pre>}
-      <h4>Mark yourself: tick every criterion your answer met ({showPoints(each)} points each)</h4>
+      <h4>Mark yourself: tick every criterion your answer met ({showPoints(each)} point{each === 1 ? '' : 's'} each)</h4>
       <ul className="mk-rubric" data-testid="mock-rubric">
         {rubric.map((r, i) => (
           <li key={i}>
@@ -963,7 +976,8 @@ function EssayReview({ q, text, ticks, points, earned, reference, onTick }: { q:
         ))}
       </ul>
       <p className="mk-selfscore" data-testid="mock-selfscore">Your marks: <b>{showPoints(earned)}</b> of {showPoints(points)} points (self-assessed)</p>
-      <AiCopy text={aiCheckText(q, text, reference)} />
+      {unmarked && <button type="button" className="mk-btn" data-testid="mock-mark-none" onClick={() => onTick([])}>None of these: 0 points</button>}
+      <AiCopy text={aiCheckText(q, text, reference, subject)} />
     </div>
   )
 }

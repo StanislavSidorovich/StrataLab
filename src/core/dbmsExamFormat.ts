@@ -117,11 +117,11 @@ export function formatTotal(result: Pick<PaperResult, 'items'>, kindOf: (id: str
 export const AI_ANSWER_LIMIT = 8000
 
 /** Plain text of one open question for a chatbot: the question, the tables, the learner's answer and the rubric. */
-export function aiCheckText(q: BankQuestion, answer: string, reference?: string): string {
+export function aiCheckText(q: BankQuestion, answer: string, reference?: string, subject = 'SQL Server (T-SQL)'): string {
   const mine = answer.trim()
   const cut = mine.length > AI_ANSWER_LIMIT ? `${mine.slice(0, AI_ANSWER_LIMIT)}\n[answer cut at ${AI_ANSWER_LIMIT} characters]` : mine
   const lines = [
-    'Please check my answer to this SQL Server (T-SQL) exam question against the rubric. For each criterion say whether my answer meets it, then give a total out of the number of criteria and a short reason for each miss.',
+    `Please check my answer to this ${subject} exam question against the rubric. For each criterion say whether my answer meets it, then give a total out of the number of criteria and a short reason for each miss.`,
     '',
     'QUESTION',
     q.stem,

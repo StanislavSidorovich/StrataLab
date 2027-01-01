@@ -17,6 +17,7 @@ import { CHAPTERS } from '../src/data/biShort/chapters'
 import sprint from '../src/data/biShort/sprint.json'
 import theory from '../src/data/biShort/theory.json'
 import bankFile from '../src/data/examBanks/bi.bank.json'
+import openFile from '../src/data/examBanks/bi-open.bank.json'
 
 const bank = bankFile as unknown as ExamBank
 const sampleTheory = readFileSync('scripts/bi-sample-theory.md', 'utf8')
@@ -200,5 +201,5 @@ describe('the course', () => {
 
 // The sample texts and questions are there to see the screens; a deploy from main stops while they are in.
 it.runIf(process.env.GITHUB_REF === 'refs/heads/main')('no placeholder reaches main', () => {
-  for (const file of [theory, sprint, bankFile, BI_CHAPTER_TITLES]) expect(JSON.stringify(file)).not.toContain('PLACEHOLDER')
+  for (const file of [theory, sprint, bankFile, openFile, BI_CHAPTER_TITLES]) expect(JSON.stringify(file)).not.toContain('PLACEHOLDER')
 })
