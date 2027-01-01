@@ -1,6 +1,7 @@
 // "Build the pipeline" of the Business Intelligence course: every level the right way and one wrong way, on a wide screen by
 // mouse, on a phone by taps, and by keyboard alone; the ways into the page; a browser that refuses to save. No console error.
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { FABRIC_ROWS } from '../src/core/biFabric'
 import { BLOCKS, LEVELS, type Arrow, type BlockId } from '../src/core/biPipeline'
 
 function watchErrors(page: Page) {
@@ -186,3 +187,31 @@ test.describe('phone', () => {
     clean()
   })
 })
+
+for (const size of [{ width: 1536, height: 864 }, { width: 390, height: 844 }]) {
+  test.describe(`Fabric table at ${size.width}`, () => {
+    test.use({ viewport: size })
+
+    test('is folded, opens by keyboard, fits, and leads to Build it by hand and back', async ({ page }) => {
+      const clean = watchErrors(page)
+      await page.goto('/#course=bi&build=1')
+      const table = page.getByTestId('bp-fabric')
+      await expect(table.locator('table')).toBeHidden()
+      await table.locator('summary').focus()
+      await page.keyboard.press('Enter')
+      await expect(table.locator('table')).toBeVisible()
+      await expect(table.locator('[data-row]')).toHaveCount(FABRIC_ROWS.length)
+      expect(await sideways(page)).toBeLessThanOrEqual(1)
+      expect(await table.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
+      await page.getByTestId('bp-hand').click()
+      await expect(page.getByTestId('build')).toBeVisible()
+      // a phone gets "Open on a laptop" instead of the steps, so no way back is shown there
+      if (size.width > 1000) {
+        await page.getByTestId('build-to-pipeline').click()
+        await expect(page.getByTestId('bi-pipeline')).toBeVisible()
+        await expect(page.getByTestId('build')).toHaveCount(0)
+      }
+      clean()
+    })
+  })
+}

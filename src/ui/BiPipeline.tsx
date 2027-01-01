@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { addArrow, BLOCKS, firstProblem, GATE_MESSAGE, KIND_HINTS, LEVELS, levelOf, moments, REFUSALS, remarks, run, type Arrow, type BlockId, type Level, type Run, type State } from '../core/biPipeline'
 import { layout, roundedPath } from '../core/biPipelineLayout'
 import { courseHash } from '../core/courseLink'
+import BiFabric from './BiFabric'
 import { updatePipeline, usePipeline } from './biPipelineStore'
 import './biPipeline.css'
 
@@ -45,6 +46,7 @@ export default function BiPipeline({ level }: { level?: number }) {
         ))}
       </nav>
       <Board key={n} level={levelOf(n)} />
+      <BiFabric />
     </div>
   )
 }

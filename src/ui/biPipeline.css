@@ -66,3 +66,24 @@
 @container bp (max-width: 860px) {
   .bp-board { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: 'goal' 'bar' 'side' 'canvas' 'list' 'solved'; }
 }
+
+/* "Where this is in Fabric" (BiFabric.tsx): a table, cards when the panel is narrow */
+.bp-fabric { margin-top: 14px; padding: 8px 14px; }
+.bp-fabric summary { cursor: pointer; font-weight: 600; }
+.bp-fabric p { margin: 8px 0; max-width: 90ch; }
+.bp-fabric table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.bp-fabric th, .bp-fabric td { border-top: 1px solid var(--line); padding: 6px 10px 6px 0; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.bp-fabric thead th { color: var(--muted); font-weight: 600; }
+.bp-fabric tbody th { font-weight: 600; width: 17%; }
+.bp-fabric tbody td:nth-child(2) { width: 17%; }
+.bp-fabric tbody td:nth-child(3) { width: 30%; }
+.bp-hand { margin: 10px 0 0; }
+.bp-hand a { color: var(--accent); }
+
+@container bp (max-width: 760px) {
+  .bp-fabric table, .bp-fabric tbody, .bp-fabric tr, .bp-fabric th, .bp-fabric td { display: block; }
+  .bp-fabric thead { display: none; }
+  .bp-fabric tr { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+  .bp-fabric tbody th, .bp-fabric tbody td:nth-child(n) { width: auto; border: 0; padding: 2px 0; }
+  .bp-fabric td::before { content: attr(data-h) ': '; color: var(--muted); }
+}

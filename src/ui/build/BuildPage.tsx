@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, Copy, Hammer, Laptop, Lock, RotateCcw, Share2, Wand2 } from 'lucide-react'
 import { BUILD_ID, BUILD_KEY, MORE_STEP, modelLockWhy, type StripId, REFRESH_STEP, isOptional, STEP_IDS, STEP_LABEL, STRIP_IDS, type StepId, demoFromHash, emptyBuild, goNext, hashWithDemo, isUnlocked, markDone, modelDone, nextStep, openStep, saveBuild, statusOf } from '../../core/build'
+import { courseHash } from '../../core/courseLink'
 import { canFillBefore, fillBefore, fillBeforeTouchesTables, fillUnit, touchesTables, type FillUnit } from '../../core/buildFill'
 import { DEMO_KEY, isEmptyRun, loadSaved, loadSlot, restoreNeedsConfirm, restoreSaved, startOver, writeSaved, type Saved } from '../../core/buildProgress'
 import type { Link } from '../../core/buildLinks'
@@ -314,7 +315,9 @@ function Shell() {
         <Hammer size={18} style={{ color: 'var(--accent)' }} />
         <div className="flex-1 min-w-0">
           <div className="font-semibold">Build it by hand: Kaiyo Trading sales</div>
-          <div style={{ color: 'var(--muted)', fontSize: 12 }}>From the file to a decision: five steps, two optional</div>
+          <div style={{ color: 'var(--muted)', fontSize: 12 }}>From the file to a decision: five steps, two optional
+            {wide && open === 'connect' && <> · <a href={courseHash({ course: 'bi', build: true })} style={{ color: 'var(--accent)' }} data-testid="build-to-pipeline" onClick={(e) => { e.preventDefault(); openBuild(null); location.hash = courseHash({ course: 'bi', build: true }) }}>First the order of the steps: Build the pipeline</a></>}
+          </div>
         </div>
         {wide && (demo || state.done.includes('connect') || !!saved) && (
           <ProgressMenu
