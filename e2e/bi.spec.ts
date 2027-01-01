@@ -45,7 +45,7 @@ test('the theory: from the Courses menu, every chapter and tab, with a picture f
   const clean = watchErrors(page)
   await page.goto('/')
   await page.getByRole('button', { name: 'Courses', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^BI: Theory in short/ }).click()
+  await page.getByRole('menuitem', { name: /^Business Intelligence/ }).click()
   await expect(page).toHaveURL(/#course=bi&theory=1$/)
   await expect(page.getByTestId('theory-chapter')).toHaveCount(8)
   for (let c = 1; c <= 7; c++) {

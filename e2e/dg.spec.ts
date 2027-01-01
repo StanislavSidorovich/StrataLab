@@ -48,7 +48,7 @@ test('from the Courses menu to the theory, and a chapter to its paper of the moc
   const clean = watchErrors(page)
   await page.goto('/')
   await page.getByRole('button', { name: 'Courses', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^DG: Theory in short/ }).click()
+  await page.getByRole('menuitem', { name: /^Data Governance/ }).click()
   await expect(page).toHaveURL(/#course=dg&theory=1$/)
   // six chapters and the Exam sprint page
   await expect(page.getByTestId('theory-chapter')).toHaveCount(7)

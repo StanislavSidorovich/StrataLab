@@ -29,7 +29,8 @@ test('the menu item opens the project home: head and stages first, a second clic
   await page.getByRole('button', { name: 'Courses', exact: true }).click()
   // one Data Mining entry like DBMS (v0.170.0): the project is a row of the course rail
   await expect(page.getByRole('menuitem', { name: /^Whole project/ })).toHaveCount(0)
-  await page.getByRole('menuitem', { name: /^Data Mining: theory and practice/ }).click()
+  await page.getByRole('menuitem', { name: 'All courses' }).click()
+  await page.getByRole('link', { name: 'Study cards and questions' }).click()
   await page.getByTestId('dm-rail-project').click()
   await expect(page).toHaveURL(/#project=dm$/)
   await expect(page.getByTestId('project-home')).toBeVisible()

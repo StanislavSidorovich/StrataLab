@@ -44,7 +44,7 @@ test('from the Courses menu to the theory, its tabs and on to the chapter questi
   const clean = watchErrors(page)
   await page.goto('/')
   await page.getByRole('button', { name: 'Courses', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^BPM: Theory in short/ }).click()
+  await page.getByRole('menuitem', { name: /^Business Process Management/ }).click()
   await expect(page).toHaveURL(/#course=bpm&theory=1$/)
   await at(page, 'ch1', 'ideas')
   await expect(page.getByTestId('theory-chapter')).toHaveCount(10)

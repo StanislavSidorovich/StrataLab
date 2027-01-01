@@ -17,6 +17,7 @@ import { CHAPTERS as BI_CHAPTERS } from '../data/biShort/chapters'
 import { CHAPTERS as BPM_CHAPTERS } from '../data/bpmShort/chapters'
 import { CHAPTERS as DG_CHAPTERS } from '../data/dgShort/chapters'
 import type { CourseButtonsProps } from './CourseButtons'
+import { CourseSwitch } from './CourseSwitch'
 import { ChapterTestCard, TestList, TestRun, testHash } from './CourseTest'
 import { courseMarks, dropRun, readRun } from './courseTestStore'
 import BiPipeline from './BiPipeline'
@@ -165,7 +166,8 @@ export default function CourseTheory({ route }: { route: CourseRoute }) {
     <div className="mk-root dc-root bpm-theory" data-testid={`${id}-theory`}>
       <header className="mk-top">
         <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); close() }}>Quaera Lab</a>
-        <span className="mk-muted">{c.short} · {route.build ? 'Build the pipeline' : testing ? 'Tests' : 'Theory in short'}</span>
+        <CourseSwitch course={id} kind={testing ? 'tests' : 'theory'} />
+        <span className="mk-muted">{route.build ? 'Build the pipeline' : testing ? 'Tests' : 'Theory in short'}</span>
         {beside
           ? <a className="mk-btn" href={courseHash({ course: id, theory: '1' })} data-testid="test-to-theory">Theory</a>
           : <a className="mk-btn" href={courseHash({ course: id, tests: true })} data-testid="theory-to-tests"><ListChecks size={14} aria-hidden="true" /> Tests</a>}

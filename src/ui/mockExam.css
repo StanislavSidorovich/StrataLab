@@ -117,7 +117,9 @@
 .mk-bartrack i[data-low] { background: var(--danger); }
 .mk-tnum { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); }
 .mk-practise { font-size: 13px; white-space: nowrap; }
-.mk-rqs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+/* one column no wider than the page: a long name in one question must not widen them all on a phone */
+.mk-rqs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.mk-rq { overflow-wrap: anywhere; }
 .mk-rq { border-left: 4px solid var(--line); }
 .mk-rq[data-state='right'] { border-left-color: #2e8b57; }
 .mk-rq[data-state='wrong'] { border-left-color: var(--danger); }

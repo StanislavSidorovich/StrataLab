@@ -46,6 +46,7 @@ import { runOrder } from '../core/pdScript'
 import { identitySyncSql } from '../core/identitySync'
 import { settleTransaction, TRANSACTION_OPEN_NOTE, type Settled } from '../core/transaction'
 import { classFromHash } from '../core/classLesson'
+import { isCoursesHash } from '../core/courses'
 import { hashWithPractice, hashWithoutPractice, practiceFromHash, readableError, type PracticeKind } from '../core/sqlPractice'
 import { buildFromHash, hashWithBuild, hashWithoutBuild } from '../core/build'
 import { courseFromHash } from '../core/courseLink'
@@ -528,7 +529,7 @@ export const useLab = create<State>(() => ({
   dataset: null,
   catalogOpen: false,
   generate: null,
-  welcomeOpen: !lessonFromHash(location.hash) && !isHomeHash(location.hash) && !practiceFromHash(location.hash) && !pipelineFromHash(location.hash) && !buildFromHash(location.hash) && !sqlserverFromHash(location.hash) && !mockFromHash(location.hash) && !courseFromHash(location.hash) && !projectFromHash(location.hash) && firstVisit(),
+  welcomeOpen: !lessonFromHash(location.hash) && !isHomeHash(location.hash) && !practiceFromHash(location.hash) && !pipelineFromHash(location.hash) && !buildFromHash(location.hash) && !sqlserverFromHash(location.hash) && !mockFromHash(location.hash) && !courseFromHash(location.hash) && !isCoursesHash(location.hash) && !projectFromHash(location.hash) && firstVisit(),
   practiceBook: practiceFromHash(location.hash)?.kind ?? null,
   examClass: classFromHash(location.hash),
   practiceReturn: null,
@@ -683,6 +684,7 @@ export async function initEngine() {
     window.addEventListener('hashchange', () => {
       if (lessonFromHash(location.hash) || isHomeHash(location.hash)) set({ practiceBook: null, pipeline: null, build: null, practiceReturn: null, ...(isHomeHash(location.hash) ? { welcomeOpen: false } : {}) })
       else if (practiceFromHash(location.hash)) set({ practiceBook: practiceFromHash(location.hash)!.kind, examClass: classFromHash(location.hash), pipeline: null, build: null })
+      else if (isCoursesHash(location.hash)) set({ practiceBook: null, pipeline: null, build: null, practiceReturn: null }) // the Courses page covers all of them
       else if (get().practiceReturn) set({ practiceReturn: null }) // the user went somewhere else by address: no way back to offer
       else if (pipelineFromHash(location.hash)) set({ pipeline: pipelineFromHash(location.hash), practiceBook: null, build: null })
       else if (buildFromHash(location.hash)) set({ build: buildFromHash(location.hash), practiceBook: null, pipeline: null })
@@ -2917,7 +2919,7 @@ export function replaceAiSqlStatement(code: string) {
 // ------------------------------------------------------------------ full pages over the workbench
 
 /** `#course=`, `#mock=` and `#project=` pages are drawn over everything and follow the address alone. */
-const fullPageOn = (hash: string) => !!courseFromHash(hash) || !!mockFromHash(hash) || sqlserverFromHash(hash) || !!projectFromHash(hash)
+const fullPageOn = (hash: string) => isCoursesHash(hash) || !!courseFromHash(hash) || !!mockFromHash(hash) || sqlserverFromHash(hash) || !!projectFromHash(hash)
 
 /** The address without a course or mock page's own parts (they carry nothing else), so a practice address is built on a clean base. */
 const withoutFullPage = (hash: string) => (fullPageOn(hash) ? '' : hash)

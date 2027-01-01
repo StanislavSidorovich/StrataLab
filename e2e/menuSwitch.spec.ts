@@ -13,6 +13,12 @@ function watchErrors(page: Page) {
 
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1')))
 
+// a course's pages other than its theory are on the Courses page: the menu leads there, the card leads on
+const card = async (page: Page, menu: string, link: string) => {
+  await pick(page, menu, /^All courses$/)
+  await page.getByRole('link', { name: link, exact: true }).click()
+}
+
 const pick = async (page: Page, menu: string, item: RegExp) => {
   // the header folds the three buttons into one "Practice" menu when they do not fit (it does on a practice page)
   await page.waitForTimeout(400) // the fold is measured after layout
@@ -25,9 +31,9 @@ test('Data Mining course page → Database Development: the course closes, the p
   const done = watchErrors(page)
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('/')
-  await pick(page, 'Courses', /^Data Mining: theory and practice/)
+  await card(page, 'Courses', 'Study cards and questions')
   await expect(page.getByTestId('course-parts')).toBeVisible()
-  await pick(page, 'Courses', /^Database Development/)
+  await card(page, 'Courses', 'SQL practice')
   await expect(page).toHaveURL(/#practice=exam/)
   await expect(page.locator('.mk-root')).toHaveCount(0)
   await expect(page.getByTestId('sql-switch')).toBeVisible()
@@ -45,9 +51,9 @@ test('a mock exam on top gives way to the other pages too', async ({ page }) => 
   await pick(page, 'Practice', /^Python practice|Python/)
   await expect(page).toHaveURL(/#practice=python/)
   await expect(page.locator('.mk-root')).toHaveCount(0)
-  await pick(page, 'Courses', /^Mock exam: Data Mining/)
+  await card(page, 'Courses', 'Mock exam: Data Mining')
   await expect(page).toHaveURL(/#mock=dm/)
-  await pick(page, 'Courses', /^Data Mining: theory and practice/)
+  await card(page, 'Courses', 'Study cards and questions')
   await expect(page).toHaveURL(/#course=dm$/)
   await expect(page.getByTestId('course-parts')).toBeVisible()
   await pick(page, 'Projects', /^Build it by hand/)
@@ -68,10 +74,10 @@ test('Database Development open → Courses → Data Mining opens the course pag
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('/#practice=exam')
   await expect(page.getByTestId('sql-switch')).toBeVisible()
-  await pick(page, 'Courses', /^Data Mining: theory and practice/)
+  await card(page, 'Courses', 'Study cards and questions')
   await expect(page).toHaveURL(/#course=dm$/)
   await expect(page.getByTestId('course-parts')).toBeVisible()
-  await pick(page, 'Courses', /^Mock exam: DBMS/)
+  await card(page, 'Courses', 'Mock exam: Database Management Systems')
   await expect(page).toHaveURL(/#mock=dbms/)
   await expect(page.getByTestId('course-parts')).toHaveCount(0)
   done()
@@ -86,11 +92,13 @@ test('the folded Practice menu switches both ways at a narrow width', async ({ p
   await expect(folded).toBeVisible()
   await expect(page.locator('[data-menu-button="Courses"]')).toHaveCount(0)
   await folded.click()
-  await page.getByRole('menuitem', { name: /^Database Development/ }).click()
+  await page.getByRole('menuitem', { name: 'All courses' }).click()
+  await page.getByRole('link', { name: 'SQL practice' }).click()
   await expect(page).toHaveURL(/#practice=exam/)
   await expect(page.getByTestId('course-parts')).toHaveCount(0)
   await folded.click()
-  await page.getByRole('menuitem', { name: /^Data Mining: theory and practice/ }).click()
+  await page.getByRole('menuitem', { name: 'All courses' }).click()
+  await page.getByRole('link', { name: 'Study cards and questions' }).click()
   await expect(page).toHaveURL(/#course=dm$/)
   await expect(page.getByTestId('course-parts')).toBeVisible()
   done()

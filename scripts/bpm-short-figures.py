@@ -124,7 +124,7 @@ def store(x, y):
 
 # ---------------------------------------------------------------- chapter 1
 def parts():
-    s = (event(28, 40, 'start') + lines(38, 74, ['Bike', 'dropped off'], 't') + flow((43, 40), (66, 40))
+    s = (event(28, 40, 'start') + lines(42, 74, ['Bike', 'dropped off'], 't') + flow((43, 40), (66, 40))
          + task(66, 20, 80, 40, 'Check', 'bike') + flow((146, 40), (168, 40)) + gate(185, 40, 'x')
          + T(185, 14, 'Worth it?', 't') + flow((202, 40), (232, 40)) + T(216, 33, 'yes', 't')
          + task(232, 20, 80, 40, 'Repair', 'bike') + flow((312, 40), (352, 40)) + event(367, 40, 'end')
@@ -335,7 +335,9 @@ def pareto():
     c = 0
     for (name, v), (a, b) in zip(PARETO, pts):
         c += v
-        s += T(a, round(b - 9, 1) if c > 4200 else round(b + 18, 1), f'{round(c / total * 100)}%', 't b lift')
+        pct = f'{round(c / total * 100)}%'
+        # the first point sits inside its own bar: its label goes into the gap beside it, where no halo is needed
+        s += T(a, round(b - 9, 1), pct, 't b lift') if c > 4200 else T(a + 44, round(b + 5, 1), pct, 't b')
     s += path([(30, 150), (392, 150)], 'axis')
     svg('pareto', 400, 175, 'Pareto chart: the first two issues make 83 percent of the yearly loss', s)
 

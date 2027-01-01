@@ -4,6 +4,7 @@ import { GraduationCap, X } from 'lucide-react'
 import { dbmsShortHash, DBMS_SHORT_KEY, type DbmsShortRoute } from '../core/dbmsShort'
 import { mockHash } from '../core/mockLink'
 import { CHAPTERS } from '../data/dbmsShort/chapters'
+import { CourseSwitch } from './CourseSwitch'
 import { DBMS_SHORT_MINUTES } from '../data/dbmsShort/meta'
 import { withFigures } from './DbmsShortFigure'
 import { seenStore } from './seenStore'
@@ -21,7 +22,8 @@ export default function DbmsTheory({ route }: { route: DbmsShortRoute }) {
     <div className="mk-root dc-root dbms-theory" data-testid="dbms-theory">
       <header className="mk-top">
         <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); openPracticeBook(null) }}>Quaera Lab</a>
-        <span className="mk-muted">DBMS · Theory in short</span>
+        <CourseSwitch course="dbms" kind="theory" />
+        <span className="mk-muted">Theory in short</span>
         <a className="mk-link" href={EXAM} data-testid="theory-to-exam">Exam practice</a>
         <a className="mk-btn primary" href={mockHash({ course: 'dbms' })}><GraduationCap size={14} aria-hidden="true" /> Mock exam</a>
         <button type="button" className="mk-btn mk-close" onClick={() => openPracticeBook(null)} aria-label="Close the practice" title="Back to the workbench"><X size={16} /></button>

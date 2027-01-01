@@ -27,6 +27,8 @@ import { reviewLinks, reviewTopics, type ReviewTopic } from '../core/mockReview'
 import { attemptKey, bestsKey, clock, parseAttempt, parseBests, remainingMs, unansweredNumbers, withBest, type Attempt, type Best } from '../core/mockAttempt'
 import { mockHash, type MockRoute } from '../core/mockLink'
 import { courseHash } from '../core/courseLink'
+import { isCourseId } from '../core/courses'
+import { CourseSwitch } from './CourseSwitch'
 import { isTheoryCourse } from '../core/courseTest'
 import { CLASS_REVIEW, classSectionOf, isClassExam, partTitleOf, sectionOfExam, sectionPageHash, sectionReviewLinks, withSectionTests } from '../core/sectionTest'
 import { classHash } from '../core/classLesson'
@@ -49,13 +51,6 @@ import './mockExam.css'
 const local = safeStore(() => localStorage)
 const session = safeStore(() => sessionStorage)
 
-const COURSES: { id: string; name: string }[] = [
-  { id: 'dbms', name: 'DBMS' },
-  { id: 'dm', name: 'Data Mining' },
-  { id: 'bpm', name: 'BPM' },
-  { id: 'dg', name: 'DG' },
-  { id: 'bi', name: 'BI' },
-]
 const PART_NAMES: Record<string, string> = {
   full: 'Full exams',
   modeling: 'Modeling',
@@ -360,13 +355,7 @@ export default function MockExam({ route, embed }: { route: MockRoute; embed?: M
       {!embed && <header className="mk-top">
         <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); leave() }}>Quaera Lab</a>
         {sectionId ? <span className="mk-muted">{forClass ? 'Class test' : 'Section test'}</span> : <h1 className="mk-title">Mock exam <span className="mk-muted">(beta)</span></h1>}
-        {!sectionId && (
-          <span className="mk-courses" role="group" aria-label="Course">
-            {COURSES.map((c) => (
-              <a key={c.id} className="mk-course" href={mockHash({ course: c.id })} aria-current={c.id === course ? 'page' : undefined}>{c.name}</a>
-            ))}
-          </span>
-        )}
+        {!sectionId && isCourseId(course) && <CourseSwitch course={course} kind="mock" />}
         <button type="button" className="mk-btn mk-close" onClick={leave} aria-label={sectionId ? `Close the ${testName}` : 'Close the mock exam'} title="Close"><X size={16} /></button>
       </header>}
       <div className="mk-wrap">

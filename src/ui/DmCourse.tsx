@@ -15,6 +15,7 @@ import { ExampleButton, FinishCard, LevelTag, SplitHandle, StepHeader, useStepSp
 import { readLast, recordDm, useDmProgress, writeLast } from './dmProgressStore'
 import { optionOrder, type BankQuestion, type ExamBank } from '../core/examBank'
 import { courseHash, type CourseRoute } from '../core/courseLink'
+import { CourseSwitch } from './CourseSwitch'
 import { checkMap, courseParts, topicQuestions } from '../core/dmCourse'
 import { mockHash } from '../core/mockLink'
 import { chapterHasTest, partOfTopic, topicHasTest } from '../core/dmTest'
@@ -733,10 +734,7 @@ export default function DmCourse({ route }: { route: CourseRoute }) {
     <div className="mk-root dc-root" data-testid="course-page" data-step={stepping || undefined}>
       <header className="mk-top">
         <a className="mk-brand" href={location.pathname + location.search} onClick={(e) => { e.preventDefault(); closeCourse() }}>Quaera Lab</a>
-        <span className="mk-muted">Course</span>
-        <span className="mk-courses" role="group" aria-label="Page">
-          <a className="mk-course" href={courseHash({ course: 'dm' })} aria-current="page">Data Mining</a>
-        </span>
+        <CourseSwitch course="dm" kind={test ? 'tests' : 'theory'} />
         <a className="mk-btn primary" href={mockHash({ course: 'dm' })} data-testid="dm-mock">Mock exam</a>
         <button type="button" className="mk-btn" onClick={() => openVerifyKeys('dm')} data-testid="verify-open" title="Check the answer key yourself, outside Lab">Verify the answer key</button>
         {overview && bank && <DmCoverageButton bank={bank} parts={parts} code={codeBook?.sections ?? null} project={projectBook?.sections ?? null} />}

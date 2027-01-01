@@ -26,7 +26,7 @@ test('three menus by what the learner is after, and no Continue before anything 
   await expect(button(page)).toBeEnabled()
   const items: Record<string, RegExp[]> = {
     Practice: [/^SQL for Analysis/, /^Library sheet/, /^Demo shop sheet/, /^Restore library tables/, /^Reset this sheet/, /^Python \(Kaiyo Trading\)/, /^Power BI \(Kaiyo Trading\)/],
-    Courses: [/^Database Development \(T-SQL\)/, /^Mock exam: DBMS/, /^Data Mining: theory and practice/, /^Mock exam: Data Mining/],
+    Courses: [/^All courses/, /^Database Management Systems/, /^Data Mining/, /^Business Process Management/, /^Data Governance/, /^Business Intelligence/, /^Verify the answer keys/],
     Projects: [/^Build it by hand/, /^Data pipeline: an overview/, /^Trigger project: River Kayaks/, /^Worked examples: demo shop/],
   }
   for (const [name, list] of Object.entries(items)) {
@@ -58,7 +58,7 @@ test('one menu at a time: opening another closes the first', async ({ page }) =>
   await expect(menu(page, 'Practice')).toHaveCount(0)
 })
 
-test('Continue goes back to the last practice and its section; a course page shows it under Courses', async ({ page }) => {
+test('Continue goes back to the last practice and its section; a course page shows it on the Courses page', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.setViewportSize({ width: 1920, height: 1000 })
   await page.goto('/#practice=exam&at=joins')
@@ -69,12 +69,13 @@ test('Continue goes back to the last practice and its section; a course page sho
   await expect(menu(page).getByRole('menuitem', { name: /^Continue:/ })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await button(page, 'Courses').click()
-  const cont = menu(page, 'Courses').getByRole('menuitem', { name: /^Continue:/ })
-  await expect(cont).toHaveText(/^Continue: Database Development \(T-SQL\) · JOINs 0\/\d+$/)
+  await expect(menu(page, 'Courses').getByRole('menuitem', { name: /^Continue:/ })).toHaveCount(0)
+  await menu(page, 'Courses').getByRole('menuitem', { name: 'All courses' }).click()
+  const cont = page.getByTestId('courses-continue')
+  await expect(cont).toHaveText(/^Continue: Database Management Systems, SQL practice/)
   await cont.click()
-  // the section opens on its first class task, number 6
-  await expect(page).toHaveURL(/#practice=exam&section=joins&t=6$/)
-  await expect(page.getByTestId('step-title')).toContainText('JOINs')
+  await expect(page).toHaveURL(/#practice=exam/)
+  await expect(page.getByTestId('sql-practice')).toBeVisible()
   // a skill practice shows it under Practice
   await page.goto('/#practice=sql')
   await page.getByRole('button', { name: 'Close the practice' }).click()
@@ -172,8 +173,8 @@ test('on a phone the buttons are not in the header: Help > Practice opens the fo
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.x + box.width).toBeLessThanOrEqual(375)
   expect(box.y + box.height).toBeLessThanOrEqual(700)
-  await m.getByRole('menuitem', { name: /^Database Development \(T-SQL\)/ }).click()
-  await expect(page).toHaveURL(/#practice=exam/)
+  await m.getByRole('menuitem', { name: /^Database Management Systems/ }).click()
+  await expect(page).toHaveURL(/#practice=exam&theory=1/)
   expectNoErrors()
 })
 
@@ -219,14 +220,17 @@ test('the first-visit welcome names Database Development and its button opens it
   expectNoErrors()
 })
 
-test('Courses holds the T-SQL practice and both mock exams, by their own links', async ({ page }) => {
+test('Courses leads to every course and to All courses, by their own addresses', async ({ page }) => {
   const expectNoErrors = watchErrors(page)
   await page.setViewportSize({ width: 1920, height: 1000 })
   await page.goto('/')
   await expect(button(page)).toBeEnabled()
   await button(page, 'Courses').click()
-  await menu(page, 'Courses').getByRole('menuitem', { name: /^Mock exam: Data Mining/ }).click()
-  await expect(page).toHaveURL(/#mock=dm/)
+  await menu(page, 'Courses').getByRole('menuitem', { name: /^Data Mining/ }).click()
+  await expect(page).toHaveURL(/#course=dm&theory=1/)
+  await button(page, 'Courses').click()
+  await menu(page, 'Courses').getByRole('menuitem', { name: 'All courses' }).click()
+  await expect(page).toHaveURL(/#courses$/)
   expectNoErrors()
 })
 

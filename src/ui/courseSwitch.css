@@ -1,0 +1,8 @@
+.cs { position: relative; display: inline-flex; }
+.cs-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.cs-btn:hover { background: var(--panel-2); }
+.cs-abbr, .cs-compact .cs-full { display: none; }
+.cs-compact .cs-abbr { display: inline; }
+@media (max-width: 760px) { .cs-full { display: none; } .cs-abbr { display: inline; } }
+/* the open list lies over the page's left panel and its drag handle */
+.mk-top:has(.cs-btn[aria-expanded='true']) { z-index: 60; }

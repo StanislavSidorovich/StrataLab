@@ -128,7 +128,13 @@ test('Continue and the Practice menu name the part', async ({ page }) => {
   await page.getByRole('button', { name: 'Close the practice' }).click()
   await page.waitForTimeout(400)
   const own = page.locator('[data-menu-button="Courses"]')
-  await ((await own.count()) ? own : page.locator('[data-menu-button="Practice"]')).first().click()
-  await expect(page.getByRole('menuitem', { name: /^Continue: .*Views and WITH 0\/6/ })).toBeVisible()
+  const folded = !(await own.count())
+  await (folded ? page.locator('[data-menu-button="Practice"]') : own).first().click()
+  // the folded menu names the part in its Continue row; the short Courses menu leaves that to the Courses page
+  if (folded) await expect(page.getByRole('menuitem', { name: /^Continue: .*Views and WITH 0\/6/ })).toBeVisible()
+  else {
+    await page.getByRole('menuitem', { name: 'All courses' }).click()
+    await expect(page.getByTestId('courses-continue')).toContainText('Views and WITH')
+  }
   done()
 })

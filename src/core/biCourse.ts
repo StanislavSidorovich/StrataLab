@@ -1,7 +1,7 @@
 // Business Intelligence, the fifth course: what its screens share. The chapter titles come with the theory
 // (src/data/biShort/titles.json, written by `npm run bi:theory`). Its mock papers are the ordinary presets of 10, 20 and 30
 // questions (src/core/mockPreset.ts): the format of the real exam has not been announced, so none is called exam-like.
-import titles from '../data/biShort/titles.json'
+import titles from '../data/biShort/titles.json' with { type: 'json' }
 
 export const BI_CHAPTER_TITLES: readonly string[] = titles
 export const BI_CHAPTER_NAMES: Record<string, string> = Object.fromEntries(titles.map((t, i) => [`ch${i + 1}`, `Chapter ${i + 1}: ${t}`]))

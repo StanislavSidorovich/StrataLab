@@ -1,28 +1,22 @@
 // The top bar's practice menus, split by what the learner is after: Practice (by skill: SQL, Python, Power BI), Courses (by
-// university exam: DBMS, Data Mining, BPM, Data Governance, Business Intelligence) and Projects. Where the three buttons do not fit the header they fold into one "Practice"
-// menu with the same three groups. A first row goes back to the practice opened last (a course page's one shows under Courses).
+// university exam: All courses and the five names; tests and mocks are on the Courses page) and Projects. Where the three buttons do not fit the header they fold into one "Practice"
+// menu with the same three groups. A first row goes back to the practice opened last (the folded menu has it for a course page too).
 // Help > Practice opens the folded menu (the buttons are not on a phone). The worked examples on the demo shop are their own
 // dialog (src/ui/Practice.tsx).
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BookOpen, ChevronDown, FolderKanban, GraduationCap } from 'lucide-react'
 import { Menu, type MenuItem } from './Menu'
 import { practiceContinue } from './PracticeBook'
-import { openCoursePage, openCourseTheory } from './courseOpen'
+import { goToCoursePage } from './courseOpen'
+import { COURSE_IDS, COURSE_NAMES, COURSES_HASH, theoryHash } from '../core/courses'
 import { openTriggerProject } from './project/projectOpen'
 import { openVerifyKeys } from './VerifyKeys'
 import { openSheet, resetSheet, restoreLibraryTables } from './starterSheets'
-import { chooseSqlPractice, openBuild, openPipeline, openPractice, openPracticeBook, openPracticeMenu, useLab } from './store'
+import { openBuild, openPipeline, openPractice, openPracticeBook, openPracticeMenu, useLab } from './store'
 import { PRACTICE_NAMES } from '../core/practiceLast'
-import { SECTION_TASKS as EXAM_TASKS } from '../data/examPrep'
 import { SECTION_TASKS as SQL_TASKS } from '../data/sqlPractice'
 import { SECTION_TASKS as PY_TASKS } from '../data/pyPractice'
 import { SHEETS } from '../data/starterSheets'
-
-/** `#mock=dbms` / `#mock=dm` / `#mock=bpm` / `#mock=dg` / `#mock=bi`: timed mock exams over the page; the practice page underneath is closed, as for the other full pages. */
-const openMockExam = (course: 'dbms' | 'dm' | 'bpm' | 'dg' | 'bi') => {
-  useLab.setState({ practiceBook: null, pipeline: null, build: null })
-  location.hash = `#mock=${course}`
-}
 
 const count = (sections: { taskIds: readonly string[] }[]) => sections.reduce((n, s) => n + s.taskIds.length, 0)
 const tasks = (n: number) => (n ? `${n} task${n === 1 ? '' : 's'}` : undefined)
@@ -42,29 +36,13 @@ function groups(ready: boolean) {
     [PRACTICE_NAMES.python, () => openPracticeBook('python'), { keys: tasks(count(PY_TASKS)) }],
     [PRACTICE_NAMES.powerbi, () => openPracticeBook('powerbi')],
   ]
+  // short on purpose: a name opens that course's "Theory in short"; tests, mocks and the rest are on the Courses page
   const courses: MenuItem[] = [
-    { heading: 'DBMS' },
-    [PRACTICE_NAMES.exam, () => chooseSqlPractice('exam'), { keys: tasks(count(EXAM_TASKS)) }],
-    ['Mock exam: DBMS (beta)', () => openMockExam('dbms')],
+    ['All courses', () => goToCoursePage(COURSES_HASH)],
     'separator',
-    { heading: 'Data Mining' },
-    // one entry like DBMS: the course page holds the cards, tests, Calculation practice and the Whole project in its own rail
-    ['Data Mining: theory and practice', () => openCoursePage('dm'), { keys: '79 topics' }],
-    ['Mock exam: Data Mining (beta)', () => openMockExam('dm')],
+    ...COURSE_IDS.map((id): MenuItem => [COURSE_NAMES[id].name, () => goToCoursePage(theoryHash(id)), { keys: COURSE_NAMES[id].short }]),
     'separator',
-    { heading: 'Business Process Management' },
-    ['BPM: Theory in short', () => openCourseTheory('bpm'), { keys: '8 chapters' }],
-    ['Mock exam: BPM (beta)', () => openMockExam('bpm')],
-    'separator',
-    { heading: 'Data Governance' },
-    ['DG: Theory in short', () => openCourseTheory('dg'), { keys: '6 chapters' }],
-    ['Mock exam: DG (beta)', () => openMockExam('dg')],
-    'separator',
-    { heading: 'Business Intelligence' },
-    ['BI: Theory in short', () => openCourseTheory('bi'), { keys: '7 chapters' }],
-    ['Mock exam: BI (beta)', () => openMockExam('bi')],
-    'separator',
-    ['Verify the answer keys (DBMS, DM)', () => openVerifyKeys()],
+    ['Verify the answer keys', () => openVerifyKeys()],
   ]
   const projects: MenuItem[] = [
     ['Build it by hand', () => openBuild('kaiyo-sales')],
@@ -77,7 +55,7 @@ function groups(ready: boolean) {
 
 const TITLES: Record<Name, string> = {
   practice: 'Practice: by skill (SQL, Python, Power BI)',
-  courses: 'Courses: by university exam (DBMS, Data Mining, BPM, DG, BI)',
+  courses: 'Courses: by university exam',
   projects: 'Projects: build and read a whole data flow',
 }
 
@@ -157,7 +135,8 @@ export function PracticeMenu() {
     ...g.projects,
   ]
   const wide = (name: Name, icon: ReactNode, label: string) => {
-    const mine = last && (name === 'courses' ? (last.kind === 'exam' || last.kind === 'dm') : name === 'practice' && last.kind !== 'exam' && last.kind !== 'dm')
+    // the Courses menu stays short: its "Continue" is the strip of the Courses page
+    const mine = last && name === 'practice' && last.kind !== 'exam' && last.kind !== 'dm'
     return (
       <MenuButton key={name} label={label} icon={icon} open={open === name} onToggle={() => openPracticeMenu(open === name ? false : name)} onOpenKey={() => openPracticeMenu(name)} ready={ready} title={TITLES[name]}>
         <Menu items={[...(mine ? cont(last!) : []), ...g[name]]} close={close(label)} label={label} align="left" scroll focusFirst />

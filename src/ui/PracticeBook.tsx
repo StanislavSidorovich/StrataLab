@@ -82,6 +82,7 @@ import { openCoursePage } from './courseOpen'
 import { PRACTICE_NAMES, readLastPractice, writeLastPractice, type PracticeKindName } from '../core/practiceLast'
 import { openVerifyKeys } from './VerifyKeys'
 import { dbmsShortFromHash, dbmsShortHash } from '../core/dbmsShort'
+import { CourseSwitch } from './CourseSwitch'
 import { DBMS_SHORT_CHAPTERS, DBMS_SHORT_MINUTES } from '../data/dbmsShort/meta'
 import './dbmsShortEntry.css'
 import { TsqlSupportPanel, UnsupportedLink } from './TsqlSupport'
@@ -2480,6 +2481,7 @@ function Page() {
               docUrl={COVERAGE_DOC_URL}
             />
           )}
+          {book.kind === 'exam' && <CourseSwitch course="dbms" kind={testing ? 'tests' : 'theory'} compact />}
           {book.kind === 'exam' && (
             <button type="button" className="btn btn-primary" onClick={openMockExam} title="Mock exam: 10, 20 or 30 questions" data-testid="head-mock">
               <GraduationCap size={14} /> Mock exam

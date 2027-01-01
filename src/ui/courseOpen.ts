@@ -19,3 +19,9 @@ export function openProjectPage(course: 'dm') {
   useLab.setState({ practiceBook: null, pipeline: null, build: null })
   location.hash = courseHash({ course, projectHome: true })
 }
+
+/** Goes to a page of a course, or to the Courses page, from wherever the learner is: what is open underneath is closed. */
+export function goToCoursePage(hash: string) {
+  useLab.setState({ practiceBook: null, pipeline: null, build: null, practiceReturn: null, examClass: false })
+  location.hash = hash
+}
