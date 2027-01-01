@@ -1,4 +1,4 @@
-// The Model step of the build page on a Full HD laptop at 125% (1536 x 730): the drawing, the checks and the main
+// Clean, Connect and `#courses` are at the end. The Model step of the build page on a Full HD laptop at 125% (1536 x 730): the drawing, the checks and the main
 // button are in sight without scrolling the page, through both passes. The learner's own run, not the demo (its banner
 // takes a row of the window), made by filling the steps before Model in demo mode and moving the state over.
 import { expect, test, type Page } from '@playwright/test'
@@ -10,7 +10,7 @@ const noPageScroll = async (page: Page, state: string) => {
 }
 
 /** Fills the steps before `step` in demo mode, then opens that state as the learner's own run. */
-async function ownRun(page: Page, step: 'model' | 'dashboard') {
+async function ownRun(page: Page, step: 'clean' | 'model' | 'dashboard') {
   await page.goto('about:blank')
   await page.goto('/#build=kaiyo-sales&demo=1')
   await page.getByTestId(`fill-to-${step}`).click()
@@ -71,4 +71,59 @@ test('Model step fits the height of a laptop: the star', async ({ page }) => {
   await model.getByRole('button', { name: 'Remove link F2' }).click()
   await noPageScroll(page, 'half linked')
   await expect(main).toBeInViewport({ ratio: 1 })
+})
+
+test('Clean fits the height of a laptop, with Check in sight', async ({ page }) => {
+  await ownRun(page, 'clean')
+  const clean = page.getByTestId('build-clean')
+  await expect(clean.getByTestId('clean-queries')).toBeVisible()
+  await noPageScroll(page, 'the watched problem')
+  const next = clean.getByTestId('watch-next')
+  for (let i = 0; i < 5; i++) {
+    await expect(next).toBeEnabled()
+    await next.click()
+  }
+  await noPageScroll(page, 'watched to the end')
+  await clean.getByTestId('watch-now-you').click()
+  await expect(clean.getByTestId('clean-check-P1')).toBeInViewport({ ratio: 1 })
+  await noPageScroll(page, 'the first problem')
+  await clean.getByTestId('clean-check-P1').click()
+  await noPageScroll(page, 'a wrong answer')
+})
+
+test('Connect shows the dirty rows and the Connect buttons without scrolling', async ({ page }) => {
+  await page.goto('/#build=kaiyo-sales')
+  const card = (id: string) => page.getByTestId(`build-source-${id}`)
+  const cell = (id: string, text: string) => card(id).getByRole('cell', { name: text, exact: true })
+  await expect(card('regions').locator('table')).toBeVisible()
+
+  // three ways of writing a date, a decimal comma, and one prefecture sent twice
+  // (0.99: WebKit under a zoomed root reports 0.999 for a cell that is whole)
+  for (const text of ['2024-1-1', '2024-01-15', '01.01.2024', '381,99']) await expect(cell('sales', text).first()).toBeInViewport({ ratio: 0.99 })
+  await expect(cell('regions', 'R-03')).toHaveCount(2)
+  for (const c of await cell('regions', 'R-03').all()) await expect(c).toBeInViewport({ ratio: 0.99 })
+  for (const id of ['sales', 'customers', 'products', 'regions']) await expect(card(id).getByRole('button', { name: 'Connect' })).toBeInViewport({ ratio: 1 })
+  await noPageScroll(page, 'nothing connected')
+
+  // the other rows are a scroll away inside the card, from the keyboard too
+  await expect(card('sales').getByTestId('table-rows-hint')).toHaveText(/5 of 10 rows/)
+  const rows = card('sales').getByRole('region')
+  await rows.focus()
+  await page.keyboard.press('End')
+  await expect.poll(() => rows.evaluate((e) => e.scrollTop)).toBeGreaterThan(0)
+  await page.keyboard.press('Home')
+
+  for (const id of ['sales', 'customers', 'products', 'regions']) {
+    await card(id).getByRole('button', { name: 'Connect' }).click()
+    await expect(card(id).getByText(/Connected as/)).toBeVisible()
+  }
+  for (const c of await cell('regions', 'R-03').all()) await expect(c).toBeInViewport({ ratio: 0.99 })
+  await expect(cell('sales', '381,99').first()).toBeInViewport({ ratio: 0.99 })
+})
+
+test('Courses: the links of both rows of cards are in sight', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('stratalab.welcome-seen', '1'))
+  await page.goto('/#courses')
+  await expect(page.getByTestId('course-size')).toHaveText(Array(5).fill(/questions$/))
+  for (const link of await page.getByTestId('course-special').all()) await expect(link).toBeInViewport({ ratio: 1 })
 })

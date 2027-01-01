@@ -17,3 +17,15 @@
 .cp-special { display: flex; flex-wrap: wrap; gap: 4px 16px; border-top: 1px solid var(--line); padding-top: 8px; font-size: 14px; }
 .cp-special a { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; }
 .cp-note { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+/* v0.221.0: on a laptop both rows of cards end with their links in sight (1536 x 730). Phones keep the roomier page. */
+@media (min-width: 1000px) {
+  .cp-wrap { padding-top: 8px; padding-bottom: 6px; }
+  .cp-continue, .cp-start { margin-bottom: 8px; padding-top: 4px; padding-bottom: 4px; }
+  .cp-grid { gap: 8px; }
+  .cp-card { gap: 3px; padding: 8px 14px; }
+  .cp-learn { line-height: 1.35; }
+  .cp-actions { padding-top: 2px; }
+  .cp-actions .mk-btn { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
+  .cp-special { padding-top: 4px; }
+  .cp-note { margin-top: 4px; }
+}

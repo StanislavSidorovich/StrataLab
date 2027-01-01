@@ -12,6 +12,9 @@ import { refreshCatalog } from '../store'
 import { BuildTable, FoldedSql, fmtN, money, shortType } from './BuildTable'
 import { FillButton } from './DemoContext'
 
+/** Rows of a preview in sight; the rest scroll inside the card. Five show the dirty ones: three date formats and 381,99 in sales, R-03 twice in regions. */
+const PREVIEW_ROWS = 5
+
 type Props = { work: BuildWork; setWork: (f: (w: BuildWork) => BuildWork) => void; ready: boolean }
 
 /** The 30 registered names of the sales exports (the same ones `prepare` registers), for showing the SQL. */
@@ -91,7 +94,7 @@ export function ConnectScreen({ work, setWork, ready }: Props) {
                 <div className="build-muted">{s.id === 'sales' ? (work.refresh.mode === 'pattern' ? 'every file in the folder' : '30 files · ') : ''}{s.id === 'sales' && work.refresh.mode === 'pattern' ? '' : `${fmtN(s.fileRows)} rows`}</div>
               </header>
               <p className="build-muted" style={{ margin: 0 }}>{BLURB[s.id]}</p>
-              {on ? <BuildTable scrollHint data={b?.data ?? null} types={b?.types} caption={`${s.bronze}, first rows`} /> : <BuildTable scrollHint data={previews[s.id] ?? null} caption={`${s.label}, first rows`} />}
+              {on ? <BuildTable scrollHint visibleRows={PREVIEW_ROWS} data={b?.data ?? null} types={b?.types} caption={`${s.bronze}, first rows`} /> : <BuildTable scrollHint visibleRows={PREVIEW_ROWS} data={previews[s.id] ?? null} caption={`${s.label}, first rows`} />}
               <footer className="build-source-foot">
                 {on ? (
                   <span className="build-ok">

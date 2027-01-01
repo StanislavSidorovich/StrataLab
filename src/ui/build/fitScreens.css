@@ -1,0 +1,53 @@
+/* v0.221.0: Connect, Clean, Dashboard, More and Refresh on a laptop (1536 x 730). Only spacing and placement: no text is
+   removed and no text gets smaller. The Model step has its own file (fitModel.css). Under 768 px the page is the phone notice. */
+
+/* step label and title on one line, less padding around the card (the inline styles of the title need !important) */
+.build-body:has(> .build-card > :is([data-testid='build-connect'], [data-testid='build-dashboard'], [data-testid='build-more'], [data-testid='build-refresh'])) { padding-top: 6px; padding-bottom: 6px; }
+.build-card:has(> :is([data-testid='build-connect'], [data-testid='build-dashboard'], [data-testid='build-more'], [data-testid='build-refresh'])) { padding: 8px 14px 10px; }
+.build-card:has(> :is([data-testid='build-connect'], [data-testid='build-dashboard'], [data-testid='build-more'], [data-testid='build-refresh'])) > div:first-child { display: inline-block; }
+.build-card:has(> :is([data-testid='build-connect'], [data-testid='build-dashboard'], [data-testid='build-more'], [data-testid='build-refresh'])) > h2 { display: inline-block; font-size: 17px !important; margin: 0 0 4px 10px !important; }
+:is([data-testid='build-connect'], [data-testid='build-dashboard'], [data-testid='build-more'], [data-testid='build-refresh']) > * + * { margin-top: 8px !important; }
+:is([data-testid='build-connect'], [data-testid='build-dashboard'], [data-testid='build-more'], [data-testid='build-refresh']) > .build-lead { max-width: none; }
+[data-testid='build-refresh'] > .build-fabric { margin-bottom: 0; }
+
+/* Connect: a few rows of each file (the rest scroll in the card); from 1300 px the four cards stand in one row, sales wider */
+[data-testid='build-connect'] .build-source { gap: 4px; padding: 6px 10px; }
+[data-testid='build-connect'] .build-source > p { line-height: 1.35; }
+[data-testid='build-connect'] .build-table td { padding-top: 2px; padding-bottom: 2px; }
+[data-testid='build-connect'] .build-ok { font-size: 12px; line-height: 1.35; }
+[data-testid='build-connect'] .build-source-foot { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: auto; }
+[data-testid='build-connect'] .build-source-foot .build-sql { align-self: center; }
+[data-testid='build-connect'] .build-source-foot .build-sql[open] { flex-basis: 100%; }
+[data-testid='build-connect'] .bw-scrollhint { margin: 0; line-height: 1.3; }
+@media (min-width: 1300px) {
+  .build-card:has(> [data-testid='build-connect']) { max-width: 1560px; position: relative; }
+  /* the lead shares the line of the title (the data error, when there is one, takes the usual place) */
+  .build-card:has(> [data-testid='build-connect']):not(:has(> .build-error)) > div:first-child { position: absolute; top: 12px; left: 15px; }
+  .build-card:has(> [data-testid='build-connect']):not(:has(> .build-error)) > h2 { position: absolute; top: 9px; left: 82px; margin: 0 !important; }
+  .build-card:has(> [data-testid='build-connect']):not(:has(> .build-error)) [data-testid='build-connect'] > .build-lead { margin-left: 170px; padding-top: 3px; }
+  [data-testid='build-connect'] .build-sources { grid-template-columns: minmax(0, 1.75fr) repeat(3, minmax(0, 1fr)); gap: 10px; }
+  [data-testid='build-connect'] .build-table th,
+  [data-testid='build-connect'] .build-table td { padding-left: 4px; padding-right: 4px; }
+}
+
+/* Clean: the card takes the height of the window (cleanTaskPane.css); here the title moves onto the Notes line and the bars get lower */
+@media (min-width: 1100px) {
+  .build-body:has(> .build-card.is-wide) { padding-top: 6px; padding-bottom: 6px; }
+  .build-card.is-wide:has(.cc-wide) { position: relative; min-height: 340px; padding-top: 6px; padding-bottom: 6px; }
+  .build-card.is-wide:has(.cc-wide):not(:has(> .build-error)) > div:first-child { position: absolute; top: 13px; left: 15px; }
+  .build-card.is-wide:has(.cc-wide):not(:has(> .build-error)) > h2 { position: absolute; top: 8px; left: 82px; margin: 0 !important; }
+  .build-card.is-wide:has(.cc-wide):not(:has(> .build-error)) .cc-notes { margin-left: 140px; }
+  .cc-wide .cc { padding: 6px; }
+  .cc-wide .cc-ribbon .cc-group { gap: 0; padding: 3px 8px 1px; }
+  .cc-wide .cc-ribbon .btn { padding-top: 3px; padding-bottom: 3px; }
+  .cc-wide .cc-ribbon .build-input { padding-top: 2px; padding-bottom: 2px; }
+  .cc-wide .cc-status { padding-top: 1px; padding-bottom: 1px; }
+  /* the queries two by two, so the task under them and its Check button are in sight */
+  .cc-wide .cc-queries-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 4px; }
+  .cc-wide .cc-queries-list .cc-pane-title { grid-column: 1 / -1; }
+  .cc-wide .cc-left-scroll { gap: 6px; }
+  .cc-aside .cc-task-title { flex: 1 1 150px; min-width: 0; }
+  /* the watched problem and the table under it share what is left of the column; each scrolls on its own */
+  .cc-wide .cc-centre > .cc-watch { flex: 0 1 auto; min-height: 0; }
+  .cc-wide .cc-centre > .cc-watch + .cc-grid { flex: 1 1 0; min-height: 70px; }
+}

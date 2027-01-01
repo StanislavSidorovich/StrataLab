@@ -5,24 +5,33 @@ import './walk066.css'
 
 /** A few rows as a plain table; `types` (column → short type) is drawn under the names. */
 /** `errors` (same shape as the rows) marks the cells that are [Error]: NULL where the file had a value (spec 3.6). */
-export function BuildTable({ data, types, caption, tone, errors, scrollHint }: { data: ResultData | null; types?: Record<string, string>; caption?: string; tone?: 'warn' | 'ok'; errors?: boolean[][]; scrollHint?: boolean }) {
+export function BuildTable({ data, types, caption, tone, errors, scrollHint, visibleRows }: { data: ResultData | null; types?: Record<string, string>; caption?: string; tone?: 'warn' | 'ok'; errors?: boolean[][]; scrollHint?: boolean; visibleRows?: number }) {
   const wrap = useRef<HTMLDivElement>(null)
   const [wide, setWide] = useState(false)
+  const [height, setHeight] = useState<number | undefined>(undefined)
+  /** more rows than the box shows: it is cut after `visibleRows` of them, the rest scroll inside it */
+  const cut = !!visibleRows && !!data && data.rows.length > visibleRows
   // a scrollbar can be hidden by the system (Firefox, touch): when the columns do not fit, say so in words
   useEffect(() => {
     const el = wrap.current
     if (!scrollHint || !el) return
-    const measure = () => setWide(el.scrollWidth > el.clientWidth + 1)
+    const measure = () => {
+      setWide(el.scrollWidth > el.clientWidth + 1)
+      // the box ends under the last row shown; a sideways scrollbar and the border are added on top
+      const last = cut ? el.querySelectorAll<HTMLElement>('tbody tr')[visibleRows! - 1] : undefined
+      setHeight(last ? last.offsetTop + last.offsetHeight + (el.offsetHeight - el.clientHeight) + 1 : undefined)
+    }
     measure()
     if (typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver(measure)
     ro.observe(el)
+    if (el.firstElementChild) ro.observe(el.firstElementChild)
     return () => ro.disconnect()
-  }, [scrollHint, data])
+  }, [scrollHint, data, cut, visibleRows])
   if (!data) return <div className="build-muted">Loading…</div>
   return (
     <>
-    <div className="build-table-wrap" ref={wrap} tabIndex={0} role="region" aria-label={caption ?? 'Rows'}>
+    <div className="build-table-wrap" ref={wrap} style={height ? { maxHeight: height } : undefined} tabIndex={0} role="region" aria-label={caption ?? 'Rows'}>
       <table className={`build-table${tone ? ` is-${tone}` : ''}`}>
         <thead>
           <tr>
@@ -47,9 +56,10 @@ export function BuildTable({ data, types, caption, tone, errors, scrollHint }: {
         </tbody>
       </table>
     </div>
-    {wide && (
-      <div className="build-muted bw-scrollhint" data-testid="table-scroll-hint">
-        Scroll sideways for the other columns.
+    {(cut || wide) && (
+      <div className="build-muted bw-scrollhint">
+        {cut && <span data-testid="table-rows-hint">{visibleRows} of {data.rows.length} rows, scroll for more. </span>}
+        {wide && <span data-testid="table-scroll-hint">Scroll sideways for the other columns.</span>}
       </div>
     )}
     </>
