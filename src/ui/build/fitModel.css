@@ -1,0 +1,72 @@
+/* The Model step on a laptop: the drawing, the links and the next action are in sight without scrolling the page, as on
+   Clean (cleanTaskPane.css). The card takes the height of the window; the drawing shrinks to what is left and the panel on
+   the right scrolls on its own, with its main button kept at its foot. Below 1300 px or 600 px of height nothing here
+   applies and the page scrolls as before. The drawing's one-row layout is LINK_LAYOUT_WIDE (same 1300 px). */
+.lk-top { display: flex; align-items: flex-start; gap: 8px 16px; flex-wrap: wrap; }
+.lk-top > .build-lead, .lk-top > .lk-bridge { flex: 1 1 520px; min-width: 0; }
+.lk-top > .build-fabric { flex: 0 1 300px; margin: 0; }
+.lk-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lk-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.lk-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.lk-side:empty { display: none; }
+.lk-pass2 { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+/* columns side by side instead of one under the other: eight of them take three short rows */
+.lk-panel .lk-cols { flex-direction: row; flex-wrap: wrap; gap: 3px; }
+.lk-panel .lk-colbtn { width: auto; min-height: 22px; gap: 5px; padding: 1px 6px; border-color: var(--line); }
+.lk-panel .lk-colbtn.is-on { border-color: var(--accent); }
+.lk-panel .lk-colbtn .lk-ctype { width: auto; }
+.lk-panel .lk-more { color: var(--muted); border-style: dashed; }
+.lk-slot-head + .build-select { min-width: 0; }
+
+@media (min-width: 1300px) and (min-height: 600px) {
+  .build-body:has(> .build-card [data-testid='build-model']) { display: flex; flex-direction: column; padding: 8px 12px; }
+  .build-card:has(> [data-testid='build-model']) { flex: 1; width: 100%; max-width: 1400px; min-height: 340px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 12px; row-gap: 4px; align-items: baseline; padding: 8px 12px; }
+  .build-card:has(> [data-testid='build-model']) > h2 { margin: 0 !important; font-size: 17px !important; }
+  .build-card:has(> [data-testid='build-model']) > [data-testid='build-model'] { grid-column: 1 / -1; align-self: stretch; }
+  .build-card:has(> [data-testid='build-model']) > .build-error { grid-column: 1 / -1; }
+
+  .lk { min-height: 0; gap: 6px; }
+  .lk-top .build-lead { max-width: none; font-size: 13px; line-height: 1.4; }
+  .lk-top .build-fabric, .lk-top .lk-bridge { font-size: 12px; line-height: 1.4; }
+  .lk-top .lk-bridge { padding: 4px 10px; }
+  .lk-tabs .build-tab { padding-top: 2px; padding-bottom: 2px; }
+
+  .lk-grid { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: minmax(0, 1fr); gap: 10px; align-items: stretch; }
+  .lk-grid.is-wide { grid-template-columns: minmax(0, 1fr) 330px; }
+  .lk-grid.is-wide:has(> .lk-side:empty) { grid-template-columns: minmax(0, 1fr); }
+  /* the drawing takes what the caption above and the row under it leave; the links and the action share that row */
+  .lk-board { min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(207px, 1fr) auto; gap: 4px 12px; align-items: center; }
+  .lk-board > .lk-caption { grid-area: 1 / 1 / 2 / -1; font-size: 12.5px; }
+  /* 207 px keeps a column row at 24 px and its name at 12 px or more on the screen */
+  .lk-board > .lk-svg { grid-area: 2 / 1 / 3 / -1; height: 100%; min-height: 0; }
+  .lk-board > .lk-links { grid-area: 3 / 1; }
+  .lk-board > .lk-star, .lk-board > .lk-pass2, .lk-board > .build-ok { grid-area: 3 / 2; }
+  .lk-board > .lk-star { padding: 0; border: 0; background: none; font-size: 12px; max-width: 220px; }
+  .lk-board > .lk-pass2 { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 10px; max-width: 420px; font-size: 12px; }
+
+  /* the links as short chips in a row; the number of each is already on its line */
+  .lk-links { flex-direction: row; flex-wrap: wrap; gap: 4px; }
+  .lk-link { gap: 6px; padding: 1px 4px 1px 8px; font-size: 12px; }
+  .lk-link-id { min-width: 0; }
+  .lk-link-text { flex: none; min-width: 0; font-size: 11px; }
+  .lk-link-num { display: none; }
+  .lk-link .build-x { min-width: 20px; min-height: 20px; }
+
+  .lk-panel, .lk-side { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .lk-panel { gap: 6px; padding: 8px 10px 0; }
+  .lk-panel > * { flex: none; }
+  .lk-panel-head h3 { font-size: 14px; }
+  .lk-panel .lk-swap { padding-top: 1px; padding-bottom: 1px; }
+  .lk-slot { gap: 4px; padding: 5px 8px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .lk-slot > .lk-cols, .lk-slot > .lk-stats { grid-column: 1 / -1; }
+  .lk-slot-head span { display: none; }
+  .lk-slot .build-select { padding-top: 1px; padding-bottom: 1px; }
+  .lk-stats { font-size: 11px; line-height: 1.3; }
+  .lk-diag { padding: 5px 8px; font-size: 12.5px; }
+  .lk-actions { position: sticky; bottom: 0; z-index: 2; margin-top: auto; padding: 6px 0 8px; background: var(--panel); border-top: 1px solid var(--line); }
+
+  .lk-side > * { flex: none; }
+  .lk-side > .lk-star { flex: 1; min-height: 0; padding: 10px; }
+  .lk-side .lk-star .pl-code { flex: 1; min-height: 60px; max-height: none; margin: 0; font-size: 11.5px; }
+  .lk-side .lk-nums { flex-direction: column; gap: 2px; }
+}

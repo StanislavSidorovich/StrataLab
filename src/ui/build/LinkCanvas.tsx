@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { typeFamily, slotName, type Link, type Slot } from '../../core/buildLinks'
 import './linkDrag.css'
-import { BOX_HEAD, BOX_ROW, LINK_LAYOUT, MEASURE_COLUMNS, PASS_TABLES, TABLE_INFO, type Pass } from '../../data/build/linkData'
+import { BOX_HEAD, LINK_LAYOUT, LINK_LAYOUT_WIDE, MEASURE_COLUMNS, PASS_TABLES, TABLE_INFO, type LinkLayout, type Pass } from '../../data/build/linkData'
+import { ONE_ROW_QUERY, useMedia } from './useWide'
 
 export interface TableView {
   columns: { name: string; type: string }[]
@@ -51,13 +52,13 @@ const familyMark = (type: string) => {
   return f === 'text' ? 'ABC' : f === 'number' ? '123' : f === 'date' ? 'DATE' : '?'
 }
 
-function place(pass: Pass, tables: Props['tables'], slot: Slot) {
-  const box = LINK_LAYOUT[pass].boxes[slot.table]
+function place(layout: LinkLayout, tables: Props['tables'], slot: Slot) {
+  const box = layout.boxes[slot.table]
   const view = tables[slot.table]
   if (!box || !view) return null
   const i = view.columns.findIndex((c) => c.name === slot.column)
   if (i < 0) return null
-  return { box, y: box.y + BOX_HEAD + i * BOX_ROW + BOX_ROW / 2 }
+  return { box, y: box.y + BOX_HEAD + i * layout.row + layout.row / 2 }
 }
 
 interface Route {
@@ -69,15 +70,30 @@ interface Route {
   pill: { x: number; y: number }
 }
 
-function route(pass: Pass, tables: Props['tables'], many: Slot, one: Slot, offset: number): Route | null {
-  const m = place(pass, tables, many)
-  const o = place(pass, tables, one)
+function route(layout: LinkLayout, tables: Props['tables'], many: Slot, one: Slot, offset: number): Route | null {
+  const m = place(layout, tables, many)
+  const o = place(layout, tables, one)
   if (!m || !o || many.table === one.table) return null
   const manyLeft = m.box.x + m.box.w / 2 < o.box.x + o.box.w / 2
   const x1 = manyLeft ? m.box.x + m.box.w : m.box.x
   const x2 = manyLeft ? o.box.x : o.box.x + o.box.w
   const dir = manyLeft ? 1 : -1
   const mid = (x1 + x2) / 2 + offset
+  // a box stands between the two: the line goes under the boxes, never through one
+  const [from, to] = x1 < x2 ? [x1, x2] : [x2, x1]
+  const between = Object.values(layout.boxes).some((b) => b !== m.box && b !== o.box && b.x > from && b.x + b.w < to)
+  if (between) {
+    const lane = layout.height - 6
+    const a = x1 + dir * 24
+    const b = x2 - dir * 24
+    return {
+      d: `M ${x1} ${m.y} H ${a} V ${lane} H ${b} V ${o.y} H ${x2}`,
+      manyMark: { x: x1 + dir * (MARK / 2 + 2), y: m.y },
+      oneMark: { x: x2 - dir * (MARK / 2 + 2), y: o.y },
+      arrow: { x: (a + b) / 2, y: lane, dir: (dir * -1) as 1 | -1 },
+      pill: { x: (a + b) / 2 - dir * 70, y: lane - 5 },
+    }
+  }
   return {
     d: `M ${x1} ${m.y} H ${mid} V ${o.y} H ${x2}`,
     manyMark: { x: x1 + dir * (MARK / 2 + 2), y: m.y },
@@ -119,6 +135,8 @@ function Pill({ at, text, kind }: { at: { x: number; y: number }; text: string; 
 
 export function LinkCanvas({ pass, tables, links, labels, pending, picked, onPick, onDrag }: Props) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const oneRow = useMedia(ONE_ROW_QUERY)
+  const layout = (oneRow ? LINK_LAYOUT_WIDE : LINK_LAYOUT)[pass]
   const [drag, setDrag] = useState<Drag | null>(null)
   const start = useRef<{ x: number; y: number; slot: Slot; id: number } | null>(null)
   const cleanup = useRef<(() => void) | null>(null)
@@ -195,16 +213,15 @@ export function LinkCanvas({ pass, tables, links, labels, pending, picked, onPic
   }
   const dragLine = (() => {
     if (!drag) return null
-    const p = place(pass, tables, drag.from)
+    const p = place(layout, tables, drag.from)
     if (!p) return null
     const fromRight = drag.at.x > p.box.x + p.box.w / 2
     const x1 = fromRight ? p.box.x + p.box.w : p.box.x
     const mid = (x1 + drag.at.x) / 2
     return `M ${x1} ${p.y} H ${mid} V ${drag.at.y} H ${drag.at.x}`
   })()
-  const layout = LINK_LAYOUT[pass]
   const shown = links.filter((l) => PASS_TABLES[pass].includes(l.many.table))
-  const pend = pending ? route(pass, tables, pending.many, pending.one, 0) : null
+  const pend = pending ? route(layout, tables, pending.many, pending.one, 0) : null
   const isPicked = (t: string, c: string) => (picked.many?.table === t && picked.many.column === c ? 'N' : picked.one?.table === t && picked.one.column === c ? '1' : null)
   const keyDown = (e: KeyboardEvent, slot: Slot) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -218,7 +235,7 @@ export function LinkCanvas({ pass, tables, links, labels, pending, picked, onPic
         const box = layout.boxes[t]
         const view = tables[t]
         if (!box || !view) return null
-        const h = BOX_HEAD + view.columns.length * BOX_ROW + 6
+        const h = BOX_HEAD + view.columns.length * layout.row + 6
         return (
           <g key={t} className="lk-box" data-testid={`link-box-${t}`}>
             <title>{t}</title>
@@ -228,7 +245,7 @@ export function LinkCanvas({ pass, tables, links, labels, pending, picked, onPic
             </text>
             <line className="lk-box-rule" x1={box.x} x2={box.x + box.w} y1={box.y + BOX_HEAD - 2} y2={box.y + BOX_HEAD - 2} />
             {view.columns.map((c, i) => {
-              const y = box.y + BOX_HEAD + i * BOX_ROW
+              const y = box.y + BOX_HEAD + i * layout.row
               const mark = isPicked(t, c.name)
               const measure = pass === 2 && t === 'gold_fact_sales' && MEASURE_COLUMNS.includes(c.name)
               const slot = { table: t, column: c.name }
@@ -248,17 +265,17 @@ export function LinkCanvas({ pass, tables, links, labels, pending, picked, onPic
                   onKeyDown={onPick ? (e) => keyDown(e, slot) : undefined}
                   data-testid={`link-col-${t}-${c.name}`}
                 >
-                  <rect className="lk-row-bg" x={box.x + 2} y={y} width={box.w - 4} height={BOX_ROW} rx={4} />
+                  <rect className="lk-row-bg" x={box.x + 2} y={y} width={box.w - 4} height={layout.row} rx={4} />
                   {mark && (
-                    <text className="lk-slot-letter" x={box.x + 7} y={y + 15}>
+                    <text className="lk-slot-letter" x={box.x + 7} y={y + layout.row / 2 + 4}>
                       {mark}
                     </text>
                   )}
-                  <text className="lk-type" x={box.x + 22} y={y + 15}>
+                  <text className="lk-type" x={box.x + 22} y={y + layout.row / 2 + 4}>
                     <title>{measure ? 'a sum goes here' : typeFamily(c.type)}</title>
                     {measure ? 'Σ' : familyMark(c.type)}
                   </text>
-                  <text className="lk-col" x={box.x + 58} y={y + 15}>
+                  <text className="lk-col" x={box.x + (oneRow ? 54 : 58)} y={y + layout.row / 2 + 4}>
                     {c.name}
                   </text>
                 </g>
@@ -268,7 +285,7 @@ export function LinkCanvas({ pass, tables, links, labels, pending, picked, onPic
         )
       })}
       {shown.map((l) => {
-        const r = route(pass, tables, l.many, l.one, OFFSET[l.id] ?? 0)
+        const r = route(layout, tables, l.many, l.one, oneRow ? 0 : OFFSET[l.id] ?? 0)
         if (!r) return null
         return (
           <g key={l.id} className="lk-line is-made" data-testid={`link-line-${l.id}`}>

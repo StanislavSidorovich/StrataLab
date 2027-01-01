@@ -1,7 +1,7 @@
 // The panel of the linking screen (docs/build-linking-screen.md 5.2): two slots, Many (N) refers to One (1), each a table
 // select and the table's columns with type marks; Swap between them; the four chips; one line of diagnosis; the result in
 // numbers; the SQL behind it; Create link. The column lists are the keyboard way and the way for a narrow window.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowUpDown, Check, ExternalLink, Lightbulb, Link2, Loader2, X } from 'lucide-react'
 import { checkSqlText, typeFamily, type Fix, type LinkDiagnosis, type LinkFacts, type Slot } from '../../core/buildLinks'
 import { LINK_TEXT, PASS_TABLES, TABLE_INFO, type Pass } from '../../data/build/linkData'
@@ -33,8 +33,6 @@ interface Props {
   peek: ChainPeek | null
   onCreate: () => void
   onFix: (fix: Fix) => void
-  /** ids of the links made so far (L1, L2, L3): the idle hint names the next one left */
-  made?: readonly string[]
 }
 
 const mark = (type: string) => {
@@ -52,6 +50,7 @@ function SlotBox({
   value,
   onChange,
   facts,
+  fold,
 }: {
   which: 'many' | 'one'
   title: string
@@ -61,11 +60,17 @@ function SlotBox({
   value: SlotState
   onChange: (s: SlotState) => void
   facts: LinkFacts | null
+  /** both columns are picked: only the chosen one stays, so the checks are in sight; a click shows the others */
+  fold: boolean
 }) {
+  const [all, setAll] = useState(false)
+  useEffect(() => setAll(false), [fold, value.table])
   const cols = value.table ? tables[value.table]?.columns ?? [] : []
   // the chosen column is pinned on top of the list
   const ordered = value.column ? [...cols.filter((c) => c.name === value.column), ...cols.filter((c) => c.name !== value.column)] : cols
   const side = facts ? facts[which] : null
+  const folded = fold && !all && !!value.column
+  const listed = folded ? ordered.slice(0, 1) : ordered
   return (
     <div className={`lk-slot${value.column ? ' is-set' : ''}`} data-testid={`link-slot-${which}`}>
       <div className="lk-slot-head">
@@ -82,7 +87,7 @@ function SlotBox({
       </select>
       {cols.length > 0 && (
         <ul className="lk-cols" aria-label={`${title}: columns`}>
-          {ordered.map((c) => (
+          {listed.map((c) => (
             <li key={c.name}>
               <button className={`lk-colbtn${c.name === value.column ? ' is-on' : ''}`} aria-pressed={c.name === value.column} onClick={() => onChange({ table: value.table, column: c.name === value.column ? null : c.name })} data-testid={`link-pick-${which}-${c.name}`}>
                 <span className="lk-ctype">{mark(c.type)}</span>
@@ -90,6 +95,13 @@ function SlotBox({
               </button>
             </li>
           ))}
+          {folded && cols.length > 1 && (
+            <li>
+              <button className="lk-colbtn lk-more" onClick={() => setAll(true)} data-testid={`link-more-${which}`}>
+                +{cols.length - 1} columns
+              </button>
+            </li>
+          )}
         </ul>
       )}
       {side && (
@@ -102,23 +114,35 @@ function SlotBox({
   )
 }
 
-export function LinkPanel({ pass, tables, many, one, onSlot, onSwap, run, diag, peek, onCreate, onFix, made = [] }: Props) {
+export function LinkPanel({ pass, tables, many, one, onSlot, onSwap, run, diag, peek, onCreate, onFix }: Props) {
   const [hint, setHint] = useState(0)
   const hints = pass === 1 ? LINK_TEXT.hint1 : LINK_TEXT.hint2
   const full = !!(many.column && one.column)
+  // where the panel scrolls on its own (fitModel.css), a new verdict is brought into view above the buttons
+  const panel = useRef<HTMLElement>(null)
+  const verdict = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const box = panel.current
+    const line = verdict.current
+    const actions = box?.querySelector('.lk-actions')
+    if (!box || !line || !actions || !diag || run.busy || box.scrollHeight <= box.clientHeight) return
+    const under = line.getBoundingClientRect().bottom - actions.getBoundingClientRect().top
+    const zoom = box.getBoundingClientRect().height / box.offsetHeight || 1
+    if (under > 0) box.scrollTop += under / zoom + 6
+  }, [diag?.line, run.busy])
   const chipState = (id: string) => diag?.chips.find((c) => c.id === id)
   const sql = many.table && many.column && one.table && one.column ? checkSqlText({ table: many.table, column: many.column }, { table: one.table, column: one.column }) : ''
   const fixLabel = (f: Fix) => (f.kind === 'swap' ? 'Swap' : f.kind === 'region' ? 'Fix region_id in Clean' : f.kind === 'names' ? 'Fix the names in Clean' : 'Back to Clean')
   return (
-    <aside className="lk-panel" data-testid="link-panel" aria-label="New link">
-      <h3>New link</h3>
-      <SlotBox which="many" title="Many (N)" sub="the column that refers" pass={pass} tables={tables} value={many} onChange={(s) => onSlot('many', s)} facts={run.facts} />
-      <button className="btn lk-swap" onClick={onSwap} disabled={!many.table && !one.table} data-testid="link-swap" title="Swap the two columns">
-        <ArrowUpDown size={14} /> Swap
-      </button>
-      <SlotBox which="one" title="One (1)" sub="the column it refers to" pass={pass} tables={tables} value={one} onChange={(s) => onSlot('one', s)} facts={run.facts} />
-      <div className="lk-shape" data-testid="link-shape">{LINK_TEXT.shape}</div>
-
+    <aside ref={panel} className="lk-panel" data-testid="link-panel" aria-label="New link">
+      <div className="lk-panel-head">
+        <h3>New link</h3>
+        <button className="btn lk-swap" onClick={onSwap} disabled={!many.table && !one.table} data-testid="link-swap" title="Swap the two columns">
+          <ArrowUpDown size={14} /> Swap
+        </button>
+      </div>
+      <SlotBox fold={full} which="many" title="Many (N)" sub="the column that refers" pass={pass} tables={tables} value={many} onChange={(s) => onSlot('many', s)} facts={run.facts} />
+      <SlotBox fold={full} which="one" title="One (1)" sub="the column it refers to" pass={pass} tables={tables} value={one} onChange={(s) => onSlot('one', s)} facts={run.facts} />
       <div className="lk-chips" role="list" aria-label="Checks">
         {(['types', 'one', 'found', 'pair'] as const).map((id) => {
           const c = chipState(id)
@@ -136,7 +160,7 @@ export function LinkPanel({ pass, tables, many, one, onSlot, onSwap, run, diag, 
 
       {run.error && <div className="lk-diag is-bad" role="alert">{run.error}</div>}
       {diag && !run.busy && (
-        <div className={`lk-diag ${diag.ok ? 'is-ok' : 'is-bad'}`} role={diag.ok ? 'status' : 'alert'} data-testid="link-line" data-key={diag.key}>
+        <div ref={verdict} className={`lk-diag ${diag.ok ? 'is-ok' : 'is-bad'}`} role={diag.ok ? 'status' : 'alert'} data-testid="link-line" data-key={diag.key}>
           {diag.line}
           {diag.fix && (
             <div className="lk-diag-fix">
@@ -147,7 +171,7 @@ export function LinkPanel({ pass, tables, many, one, onSlot, onSwap, run, diag, 
           )}
         </div>
       )}
-      {!full && !run.error && <div className="lk-caption build-muted">{many.column || one.column ? 'Now the other end.' : pass === 2 ? LINK_TEXT.idleStar : LINK_TEXT.idleFor(made)}</div>}
+      {!full && !run.error && (many.column || one.column) && <div className="lk-caption build-muted">Now the other end.</div>}
       {diag && !run.busy && (
         <div className="lk-result" data-testid="link-result">
           {diag.result}
@@ -177,6 +201,8 @@ export function LinkPanel({ pass, tables, many, one, onSlot, onSwap, run, diag, 
         </div>
       )}
 
+      <div className="lk-shape" data-testid="link-shape">{LINK_TEXT.shape}</div>
+
       {sql && (
         <FoldedSql summary="Show the SQL" sql={sql}>
           <button className="btn" onClick={() => addTab(sql, 'link check')}>
@@ -184,21 +210,24 @@ export function LinkPanel({ pass, tables, many, one, onSlot, onSwap, run, diag, 
           </button>
         </FoldedSql>
       )}
-      <button className="btn btn-primary" disabled={!diag?.ok || run.busy} onClick={onCreate} data-testid="link-create">
-        <Link2 size={14} /> Create link
-      </button>
       {hint > 0 && (
-        <ul className="m-0 pl-5" style={{ fontSize: 13 }} data-testid="link-hints">
+        <ul className="m-0 pl-5" style={{ fontSize: 13 }} data-testid="link-hints" ref={(el) => el?.lastElementChild?.scrollIntoView({ block: 'nearest' })}>
           {hints.slice(0, hint).map((h) => (
             <li key={h}>{h}</li>
           ))}
         </ul>
       )}
-      {hint < hints.length && (
-        <button className="btn" onClick={() => setHint(hint + 1)}>
-          <Lightbulb size={14} /> {hint === 0 ? 'Hint' : 'Another hint'}
+      {/* the main button stays in sight while a long hint or the SQL scrolls above it */}
+      <div className="lk-actions">
+        <button className="btn btn-primary" disabled={!diag?.ok || run.busy} onClick={onCreate} data-testid="link-create">
+          <Link2 size={14} /> Create link
         </button>
-      )}
+        {hint < hints.length && (
+          <button className="btn" onClick={() => setHint(hint + 1)}>
+            <Lightbulb size={14} /> {hint === 0 ? 'Hint' : 'Another hint'}
+          </button>
+        )}
+      </div>
     </aside>
   )
 }

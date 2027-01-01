@@ -20,6 +20,7 @@ import { OpenStarInModel } from './OpenStarInModel'
 import './fabric.css'
 import './dashboard.css'
 import './linking.css'
+import './fitModel.css'
 
 interface Props {
   ready: boolean
@@ -217,11 +218,72 @@ export function ModelScreen(p: Props) {
   const pass1 = linksOfPass(links, 1)
   const pass2 = linksOfPass(links, 2)
 
+  const finish = (
+    <>
+      {!legacy && pass === 1 && !star && (
+        <div className="lk-star" data-testid="link-star">
+          {sql && canBuildStar(links) ? (
+            <>
+              <b>Build the star</b>
+              <span className="build-muted">Lab writes the SQL from your three links. Read it, then run it.</span>
+              <pre className="pl-code" data-testid="link-star-sql">{sql}</pre>
+              <div className="flex flex-wrap items-center gap-2">
+                <button className="btn btn-primary" disabled={building || !ready} onClick={() => void build()} data-testid="link-build">
+                  {building ? <Loader2 size={14} className="animate-spin" /> : <Hammer size={14} />} Build the star
+                </button>
+                <button className="btn" onClick={() => addTab(sql, 'build the star')}>
+                  <ExternalLink size={14} /> Open in a tab
+                </button>
+              </div>
+            </>
+          ) : (
+            <span className="build-muted" data-testid="link-star-lock">{LINK_TEXT.starLock(pass1.length)}</span>
+          )}
+        </div>
+      )}
+      {!legacy && pass === 1 && star && <span className="build-ok"><Check size={14} /> The star is built from these links. It is on the Star tab.</span>}
+
+      {(legacy || pass === 2) && (
+        <div className="lk-pass2">
+          {(legacy || modelLinked(links) || done) && nums && (
+            <div className="lk-nums" data-testid="model-nums">
+              <span data-testid="model-fact">{fmtN(nums.fact)} sales</span>
+              <span data-testid="model-customers">{fmtN(nums.customers)} customers ({fmtN(nums.customersSold)} have sales)</span>
+              <span data-testid="model-products">{fmtN(nums.products)} products ({fmtN(nums.productsSold)} have sales)</span>
+              <span data-testid="model-no-customer">{fmtN(nums.noCustomer)} sales without a customer</span>
+              <span data-testid="model-no-product">{fmtN(nums.noProduct)} sales without a product</span>
+            </div>
+          )}
+          {!legacy && !modelLinked(links) && !done && <span className="build-muted">Links made: {pass2.length} of 2.</span>}
+          {star && <div><OpenStarInModel ready={ready} /></div>}
+          {done ? (
+            <span className="build-ok">
+              <Check size={14} /> Model done
+            </span>
+          ) : (
+            !legacy && (
+              <button className="btn btn-primary" disabled={!modelLinked(links)} onClick={p.onContinue} data-testid="model-continue">
+                Continue <ArrowRight size={14} />
+              </button>
+            )
+          )}
+        </div>
+      )}
+    </>
+  )
+
   return (
     <div className="lk" data-testid="build-model" onKeyDown={(e) => e.key === 'Escape' && (setMany(EMPTY), setOne(EMPTY))}>
-      <p className="build-lead">{legacy ? 'The cleaned tables are linked into a star: sales in the middle, customers and products around them.' : pass === 1 ? LINK_TEXT.lead1 : LINK_TEXT.lead2}</p>
-      <p className="build-muted build-fabric" data-testid="model-grain">{GRAIN_NOTE}</p>
-      <FillButton unit={{ step: 'model' }} hidden={done} />
+      <div className="lk-top">
+        {/* after the star is built the bridge says what comes next, in place of the lead that would repeat it */}
+        {star && pass === 2 && !modelLinked(links) ? (
+          <div className="lk-bridge" data-testid="link-bridge">{LINK_TEXT.bridge}</div>
+        ) : (
+          <p className="build-lead">{legacy ? 'The cleaned tables are linked into a star: sales in the middle, customers and products around them.' : pass === 1 ? LINK_TEXT.lead1 : LINK_TEXT.lead2}</p>
+        )}
+        <p className="build-muted build-fabric" data-testid="model-grain">{GRAIN_NOTE}</p>
+        <FillButton unit={{ step: 'model' }} hidden={done} />
+      </div>
       {error && <div className="build-error" role="alert">{error}</div>}
       {legacy && (
         <div className="lk-bridge" data-testid="model-old">
@@ -241,7 +303,6 @@ export function ModelScreen(p: Props) {
           </button>
         </div>
       )}
-      {star && pass === 2 && !modelLinked(links) && <div className="lk-bridge" data-testid="link-bridge">{LINK_TEXT.bridge}</div>}
 
       {!ready || Object.keys(tables).length < PASS_TABLES[pass].length ? (
         <div className="build-muted">
@@ -250,7 +311,7 @@ export function ModelScreen(p: Props) {
       ) : (
         <div className={`lk-grid${panelOn ? '' : ' is-wide'}`}>
           <div className="lk-board">
-            {live && !pair && <p className="lk-caption">{pass === 2 ? LINK_TEXT.idleStar : LINK_TEXT.idleFor(links.map((l) => l.id))}</p>}
+            {live && panelOn && !pair && <p className="lk-caption">{pass === 2 ? LINK_TEXT.idleStar : LINK_TEXT.idleFor(links.map((l) => l.id))}</p>}
             <LinkCanvas pass={pass} tables={tables} links={legacy ? legacyLinks() : links} labels={legacy ? {} : labels} pending={pending} picked={{ many: filled(many) ? many : null, one: filled(one) ? one : null }} onPick={live ? pick : undefined} onDrag={live ? drop : undefined} />
             {!legacy && (
               <ul className="lk-links" aria-label="Links" data-testid="link-list">
@@ -276,57 +337,13 @@ export function ModelScreen(p: Props) {
               </ul>
             )}
 
-            {!legacy && pass === 1 && !star && (
-              <div className="lk-star" data-testid="link-star">
-                {sql && canBuildStar(links) ? (
-                  <>
-                    <b>Build the star</b>
-                    <span className="build-muted">Lab writes the SQL from your three links. Read it, then run it.</span>
-                    <pre className="pl-code" data-testid="link-star-sql">{sql}</pre>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button className="btn btn-primary" disabled={building || !ready} onClick={() => void build()} data-testid="link-build">
-                        {building ? <Loader2 size={14} className="animate-spin" /> : <Hammer size={14} />} Build the star
-                      </button>
-                      <button className="btn" onClick={() => addTab(sql, 'build the star')}>
-                        <ExternalLink size={14} /> Open in a tab
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <span className="build-muted" data-testid="link-star-lock">{LINK_TEXT.starLock(pass1.length)}</span>
-                )}
-              </div>
-            )}
-            {!legacy && pass === 1 && star && <span className="build-ok"><Check size={14} /> The star is built from these links. It is on the Star tab.</span>}
-
-            {(legacy || pass === 2) && (
-              <div className="space-y-3">
-                {(legacy || modelLinked(links) || done) && nums && (
-                  <div className="lk-nums" data-testid="model-nums">
-                    <span data-testid="model-fact">{fmtN(nums.fact)} sales</span>
-                    <span data-testid="model-customers">{fmtN(nums.customers)} customers ({fmtN(nums.customersSold)} have sales)</span>
-                    <span data-testid="model-products">{fmtN(nums.products)} products ({fmtN(nums.productsSold)} have sales)</span>
-                    <span data-testid="model-no-customer">{fmtN(nums.noCustomer)} sales without a customer</span>
-                    <span data-testid="model-no-product">{fmtN(nums.noProduct)} sales without a product</span>
-                  </div>
-                )}
-                {!legacy && !modelLinked(links) && !done && <span className="build-muted">Links made: {pass2.length} of 2.</span>}
-                {star && <div><OpenStarInModel ready={ready} /></div>}
-                {done ? (
-                  <span className="build-ok">
-                    <Check size={14} /> Model done
-                  </span>
-                ) : (
-                  !legacy && (
-                    <button className="btn btn-primary" disabled={!modelLinked(links)} onClick={p.onContinue} data-testid="model-continue">
-                      Continue <ArrowRight size={14} />
-                    </button>
-                  )
-                )}
-              </div>
-            )}
+            {panelOn && finish}
           </div>
-          {panelOn && <LinkPanel pass={pass} tables={tables} many={many} one={one} onSlot={onSlot} onSwap={doSwap} run={run} diag={diag} peek={peek} onCreate={create} onFix={fix} made={links.map((l) => l.id)} />}
+          {panelOn ? (
+            <LinkPanel pass={pass} tables={tables} many={many} one={one} onSlot={onSlot} onSwap={doSwap} run={run} diag={diag} peek={peek} onCreate={create} onFix={fix} />
+          ) : (
+            <div className="lk-side">{finish}</div>
+          )}
         </div>
       )}
     </div>

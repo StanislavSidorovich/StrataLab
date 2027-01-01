@@ -49,11 +49,20 @@ export interface BoxPlace {
 export const BOX_HEAD = 30
 export const BOX_ROW = 22
 
+export interface LinkLayout {
+  width: number
+  height: number
+  /** height of a column row */
+  row: number
+  boxes: Record<string, BoxPlace>
+}
+
 /** Fixed places of the boxes, one set per pass (5.1): no layout engine, no drag. */
-export const LINK_LAYOUT: Record<Pass, { width: number; height: number; boxes: Record<string, BoxPlace> }> = {
+export const LINK_LAYOUT: Record<Pass, LinkLayout> = {
   1: {
     width: 880,
     height: 430,
+    row: BOX_ROW,
     boxes: {
       clean_sales: { x: 10, y: 110, w: 210 },
       clean_customers: { x: 340, y: 10, w: 220 },
@@ -64,10 +73,40 @@ export const LINK_LAYOUT: Record<Pass, { width: number; height: number; boxes: R
   2: {
     width: 880,
     height: 330,
+    row: BOX_ROW,
     boxes: {
       gold_dim_customer: { x: 10, y: 20, w: 210 },
       gold_fact_sales: { x: 340, y: 70, w: 200 },
       gold_dim_product: { x: 660, y: 20, w: 210 },
+    },
+  },
+}
+
+/**
+ * The same boxes in one row, for a wide window: the drawing is then as low as its tallest box and fits the height of a
+ * laptop. Products stand left of the sales, so every link the model needs joins two neighbours. The free strip under the
+ * tallest box is where a line between boxes that are not neighbours runs.
+ */
+export const LINK_LAYOUT_WIDE: Record<Pass, LinkLayout> = {
+  1: {
+    width: 1130,
+    height: 276,
+    row: 27,
+    boxes: {
+      clean_products: { x: 10, y: 10, w: 180 },
+      clean_sales: { x: 320, y: 10, w: 180 },
+      clean_customers: { x: 630, y: 10, w: 190 },
+      clean_regions: { x: 950, y: 10, w: 170 },
+    },
+  },
+  2: {
+    width: 1130,
+    height: 276,
+    row: 27,
+    boxes: {
+      gold_dim_customer: { x: 10, y: 10, w: 220 },
+      gold_fact_sales: { x: 465, y: 10, w: 200 },
+      gold_dim_product: { x: 900, y: 10, w: 220 },
     },
   },
 }
