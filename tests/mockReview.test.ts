@@ -74,3 +74,11 @@ describe('reviewLinks', () => {
     }
   })
 })
+
+describe('a question with a second topic', () => {
+  it('is listed under both topics when missed, under none when right', () => {
+    const item = { id: 'q', topic: 'a', topics2: 'b', points: 1, earned: 0, state: 'wrong' as const }
+    expect(reviewTopics([item]).map((t) => [t.topic, t.missed])).toEqual([['a', 1], ['b', 1]])
+    expect(reviewTopics([{ ...item, earned: 1, state: 'right' }])).toEqual([])
+  })
+})

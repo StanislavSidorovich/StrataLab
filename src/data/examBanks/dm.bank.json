@@ -16862,6 +16862,1074 @@
       "why": "Step 1: Convert Support to raw counts: R1 = 250, R2 = 300, R3 = 4, R4 = 600. Step 2: Eliminate R4 (Lift 0.90 < 1, negative association), R3 (only 4 receipts, needs validation), and R1 (trivial refill dependency). Step 3: R2 combines 300 receipts, 65% Confidence, Lift 2.6 > 1, and a clear cross-sell action.",
       "source": "own",
       "sourceRef": "06_AssociationRules_and_RFM_MGIDMI2627_Moodle (1).pdf, pp. 36-38"
+    },
+    {
+      "id": "dm-basic-01",
+      "topic": "assoc-02",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In market basket analysis, what does the support of an association rule X → Y (if X occurs, then Y occurs) measure?",
+      "options": [
+        {
+          "text": "The share of all baskets that contain both X and Y together.",
+          "right": true,
+          "why": "Support counts baskets containing all items in X and Y divided by total transactions."
+        },
+        {
+          "text": "The share of baskets with X that also happen to include itemset Y.",
+          "why": "That describes confidence, which divides joint frequency by the frequency of X alone."
+        },
+        {
+          "text": "The share of all baskets that contain Y, whether or not X is there.",
+          "why": "That describes expected confidence, the baseline rate of Y across all baskets."
+        },
+        {
+          "text": "The ratio of rule confidence to the overall share of Y.",
+          "why": "That defines lift, which checks whether X and Y co-occur more often than chance."
+        }
+      ],
+      "why": "Support measures how frequently the combined items of a rule appear across the whole transaction dataset.",
+      "source": "own",
+      "sourceRef": "06_AssociationRules_and_RFM_MGIDMI2627_Moodle (1).pdf p.13"
+    },
+    {
+      "id": "dm-basic-02",
+      "topic": "assoc-03",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "For an association rule X → Y (if a basket contains X, then it also contains Y), what does confidence measure?",
+      "options": [
+        {
+          "text": "The share of all baskets containing both X and Y together.",
+          "why": "That defines support, which uses all transactions in the denominator instead of X."
+        },
+        {
+          "text": "How likely Y is to appear in a basket when X is already present.",
+          "right": true,
+          "why": "Confidence equals the frequency of X and Y together divided by the frequency of X."
+        },
+        {
+          "text": "How likely X is to appear in a basket whenever Y is already present.",
+          "why": "That reverses the rule to Y → X, which generally has a different confidence value."
+        },
+        {
+          "text": "The share of all baskets that contain Y, whether or not X is there.",
+          "why": "That defines expected confidence, ignoring whether X is in the basket."
+        }
+      ],
+      "why": "Confidence acts like a conditional probability P(Y | X) showing how reliably X predicts Y.",
+      "source": "own",
+      "sourceRef": "06_AssociationRules_and_RFM_MGIDMI2627_Moodle (1).pdf p.14"
+    },
+    {
+      "id": "dm-basic-03",
+      "topic": "som-02",
+      "lesson": 7,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In a Self-Organizing Map (SOM), each grid unit holds a weight vector (prototype) in data space. What is the Best Matching Unit (BMU) for an input record x?",
+      "options": [
+        {
+          "text": "The grid unit holding the most assigned training records.",
+          "why": "That is simply the most populated unit on a hit map, not the winner for record x."
+        },
+        {
+          "text": "The training record in the dataset closest to a chosen unit's weight vector.",
+          "why": "This reverses the search: the BMU is a grid unit matched to input x, not a training row."
+        },
+        {
+          "text": "The unit whose weight vector is closest to x in data space.",
+          "right": true,
+          "why": "During competition, every unit compares its weight vector w with x and the closest wins."
+        },
+        {
+          "text": "The grid neighbour closest on the 2D map to the last winner.",
+          "why": "BMU competition measures distance in input data space, not on the 2D lattice."
+        }
+      ],
+      "why": "The BMU is chosen by competition in the input feature space using distance to each unit's weight vector (prototype).",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf p.7, p.13"
+    },
+    {
+      "id": "dm-basic-04",
+      "topic": "som-04",
+      "lesson": 7,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In online Self-Organizing Map (SOM) training, each grid unit holds a weight vector (prototype) updated toward each input x around the Best Matching Unit (BMU). How does the learning rate α differ from the neighbourhood radius σ?",
+      "options": [
+        {
+          "text": "α acts on 2D grid distances, while σ acts directly on the input features in data space.",
+          "why": "This swaps the spaces: σ controls reach on the 2D grid, while α scales the move in data space."
+        },
+        {
+          "text": "α decides which grid neighbours update, while σ sets the step size toward each input x.",
+          "why": "This swaps the two roles: radius σ controls reach on the grid, not step size."
+        },
+        {
+          "text": "α is needed only in batch SOM runs, while σ is needed only in online training.",
+          "why": "The reverse is true for α: batch SOM omits α and schedules only σ."
+        },
+        {
+          "text": "α sets the step-size share toward input x, while σ sets grid reach around the BMU.",
+          "right": true,
+          "why": "Learning rate α scales update size in data space, while radius σ decides how far neighbours share it."
+        }
+      ],
+      "why": "Learning rate α scales movement toward input x in data space, while neighbourhood radius σ sets how far the update reaches across the grid.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf p.19, p.21, p.28"
+    },
+    {
+      "id": "dm-basic-05",
+      "topic": "som-02",
+      "lesson": 7,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "During batch Self-Organizing Map (SOM) training, what is one epoch, and what happens if you run too few epochs?",
+      "options": [
+        {
+          "text": "One full pass over all training records; too few epochs leave the map unconverged.",
+          "right": true,
+          "why": "Each batch round processes every training record once, and too few epochs stop before prototypes settle."
+        },
+        {
+          "text": "One full pass over all training records; too few epochs cause the map to overfit noise.",
+          "why": "Too few epochs stop before the map has ordered and settled, rather than overfitting."
+        },
+        {
+          "text": "One update from a single training record; too few epochs leave the map unconverged.",
+          "why": "Processing one record at a time is a single online step, not a batch epoch."
+        },
+        {
+          "text": "One update from a single record; too few epochs keep the learning rate α high.",
+          "why": "An epoch covers all records, and batch SOM training does not use a learning rate α."
+        }
+      ],
+      "why": "A batch SOM epoch passes through all training observations once, so too few epochs prevent the map from converging.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf p.19, p.23, p.25, p.28"
+    },
+    {
+      "id": "dm-basic-06",
+      "topic": "prep-08",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What does applying z-score standardization do to a numerical variable?",
+      "options": [
+        {
+          "text": "It forces every observation to fall strictly inside the closed interval from 0 to 1.",
+          "why": "Bounding values inside [0, 1] is Min-Max normalization, not z-score standardization."
+        },
+        {
+          "text": "It rescales the variable to mean 0 and standard deviation 1 while keeping its shape.",
+          "right": true,
+          "why": "Subtracting the mean and dividing by standard deviation preserves the distribution shape."
+        },
+        {
+          "text": "It reshapes a skewed distribution into a symmetric bell curve with no remaining tail.",
+          "why": "Linear rescaling cannot remove skewness; a power transform is needed to change shape."
+        },
+        {
+          "text": "It centers the variable at its median and divides each gap by the interquartile range.",
+          "why": "That formula defines the Robust Scaler, which uses quartiles instead of mean and SD."
+        }
+      ],
+      "why": "Z-score standardization shifts the mean to 0 and scales standard deviation to 1 without altering shape.",
+      "source": "own",
+      "sourceRef": "03_Data_Preprocessing_MGIDMI2526_revised.pdf p.42"
+    },
+    {
+      "id": "dm-basic-07",
+      "topic": "intro-07",
+      "lesson": 1,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "When evaluating a classification model with a train-test split, what role does each set play?",
+      "options": [
+        {
+          "text": "The training set checks final error, and the test set fits the model.",
+          "why": "This swaps the two sets; fitting happens on training data and evaluation on test data."
+        },
+        {
+          "text": "The training set fits the model, and the test set tunes settings until error is zero.",
+          "why": "Tuning parameters on the test set leaks it into training and biases the quality estimate."
+        },
+        {
+          "text": "The training set fits the model, and the test set estimates error on unseen data.",
+          "right": true,
+          "why": "A separate test set checks how well the fitted model generalizes beyond training examples."
+        },
+        {
+          "text": "Both sets fit the model together, and error is checked on the combined rows.",
+          "why": "Evaluating on data used to fit the model gives an overly optimistic error estimate."
+        }
+      ],
+      "why": "Models learn from the training set and are evaluated independently on the held-out test set.",
+      "source": "own",
+      "sourceRef": "01_Introduction to Data Mining I_MGIDMI2627.pdf p.44"
+    },
+    {
+      "id": "dm-basic-08",
+      "topic": "prep-03",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which group of tasks belongs inside the data cleaning step of data preprocessing?",
+      "options": [
+        {
+          "text": "Scaling numeric ranges, applying log transforms, and creating new ratio attributes.",
+          "why": "Those operations belong to data transformation rather than data cleaning."
+        },
+        {
+          "text": "Choosing K in K-Means, computing silhouette scores, and naming customer segments.",
+          "why": "Those are clustering and evaluation steps, not data cleaning."
+        },
+        {
+          "text": "Building dummy variables, binning ages into bands, and running PCA reduction.",
+          "why": "Encoding, binning, and dimensionality reduction are transformation tasks."
+        },
+        {
+          "text": "Handling missing values, fixing inconsistencies, and addressing outlier anomalies.",
+          "right": true,
+          "why": "Data cleaning covers missing values, misclassifications, incoherencies, and outliers."
+        }
+      ],
+      "why": "Data cleaning focuses on data integrity by resolving missing entries, errors, inconsistencies, and outliers.",
+      "source": "own",
+      "sourceRef": "03_Data_Preprocessing_MGIDMI2526_revised.pdf p.10, p.13"
+    },
+    {
+      "id": "dm-basic-09",
+      "topic": "hier-01",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "How does divisive hierarchical clustering differ from agglomerative hierarchical clustering?",
+      "options": [
+        {
+          "text": "Divisive starts with one cluster and splits top-down; agglomerative merges bottom-up.",
+          "right": true,
+          "why": "Divisive recursively divides a single cluster, while agglomerative merges singleton points."
+        },
+        {
+          "text": "Divisive starts with one point per cluster and merges up; agglomerative splits top-down.",
+          "why": "This swaps the two directions: bottom-up merging describes agglomerative clustering."
+        },
+        {
+          "text": "Divisive can undo bad early splits later on; agglomerative locks every merge permanently.",
+          "why": "Both divisive and agglomerative hierarchical clustering are greedy and cannot undo earlier steps."
+        },
+        {
+          "text": "Divisive marks sparse points as noise; agglomerative assigns points to centroids.",
+          "why": "Neither marks points as noise (DBSCAN) nor reassigns points to centroids (K-Means)."
+        }
+      ],
+      "why": "Divisive clustering works top-down by splitting, whereas agglomerative clustering works bottom-up by merging.",
+      "source": "own",
+      "sourceRef": "08_ClusteringI_MGIDMI2627.pdf p.31"
+    },
+    {
+      "id": "dm-basic-10",
+      "topic": "kmeans-01",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "Two round clusters with similar point counts sit side by side: one is tight (narrow spread) and the other is wide (large spread). What typically happens when K-Means runs with K = 2?",
+      "options": [
+        {
+          "text": "K-Means flags the wide group's outer points as noise and keeps both groups intact.",
+          "why": "K-Means assigns every point to a cluster and has no noise label."
+        },
+        {
+          "text": "The tight cluster takes in part of its wider neighbour across a straight border.",
+          "right": true,
+          "why": "K-Means splits along the straight midline between centroids, cutting into the wider neighbour."
+        },
+        {
+          "text": "K-Means adjusts to each cluster's own spread, separating both groups cleanly.",
+          "why": "Standard K-Means assumes similar spread across clusters; a Gaussian mixture models separate spreads."
+        },
+        {
+          "text": "The wide cluster takes in part of the tight neighbour because of its larger spread.",
+          "why": "The midpoint boundary sits outside the tight group and inside the wide one, so the tight group absorbs points."
+        }
+      ],
+      "why": "Because K-Means assigns points by nearest centroid with straight midline boundaries, a tight cluster absorbs part of an adjacent wider cluster.",
+      "source": "own",
+      "sourceRef": "DMI_Density_and_Soft_Clustering_2627.pdf p.3"
+    },
+    {
+      "id": "dm-basic-11",
+      "topic": "prep-05",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "A retail table is missing several entries in the nominal column Payment_Method (Card, Cash, Transfer). Why is mean imputation invalid here, and which measure of central tendency fits instead?",
+      "options": [
+        {
+          "text": "Unordered labels have no numeric average; impute missing entries with the median.",
+          "why": "The median requires ordered values and cannot be defined for unordered nominal labels."
+        },
+        {
+          "text": "Text cannot be averaged directly; code Card = 1, Cash = 2, Transfer = 3 and impute the mean.",
+          "why": "Arbitrary integer codes invent false order and spacing, making their mean meaningless."
+        },
+        {
+          "text": "Unordered categories have no numeric average; impute blanks with the mode (most common).",
+          "right": true,
+          "why": "Mean applies only to numeric features, whereas mode (most frequent category) fits nominal data."
+        },
+        {
+          "text": "Means fail on text labels; replace missing values with 0.0 to keep it numeric.",
+          "why": "Putting 0.0 into a payment-method column mixes data types and is not a valid category."
+        }
+      ],
+      "why": "Nominal categories have no numeric average or order, so univariate central-tendency imputation uses the mode.",
+      "source": "own",
+      "sourceRef": "03_Data_Preprocessing_MGIDMI2526_revised.pdf p.19, p.35"
+    },
+    {
+      "id": "dm-basic-12",
+      "topic": "vis-11",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which visualization task is a boxplot specifically designed to handle well?",
+      "options": [
+        {
+          "text": "Tracking the exact slope of one monthly KPI across five continuous years.",
+          "why": "A line chart is best for showing continuous changes over time intervals."
+        },
+        {
+          "text": "Measuring exact counts of every pair of categorical labels inside one table.",
+          "why": "A stacked column chart is used to compare two categorical variables."
+        },
+        {
+          "text": "Checking linear correlation between two continuous variables point by point.",
+          "why": "A scatterplot is meant for inspecting relationships between two continuous features."
+        },
+        {
+          "text": "Comparing median, spread, skew, and potential outliers across categorical groups.",
+          "right": true,
+          "why": "Boxplots summarize quartiles, symmetry, and outliers for a numeric variable per group."
+        }
+      ],
+      "why": "Boxplots display median, quartiles, spread, skew, and outliers, making group comparisons straightforward.",
+      "source": "own",
+      "sourceRef": "Data_Visualization_2627.pdf p.45, p.53"
+    },
+    {
+      "id": "dm-basic-13",
+      "topic": "vis-11",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "What does a histogram primarily show during exploratory data analysis?",
+      "options": [
+        {
+          "text": "Binned numeric values showing concentration, gaps, extra peaks, and skewness.",
+          "right": true,
+          "why": "Histograms bin a numeric feature so distribution shape, gaps, peaks, and skew stand out."
+        },
+        {
+          "text": "Exact counts of unordered nominal categories drawn as separate spaced bars.",
+          "why": "That describes a bar chart for categorical frequencies, not a binned numeric histogram."
+        },
+        {
+          "text": "Two continuous variables plotted as dots to show positive or negative correlation.",
+          "why": "That describes a scatterplot, which plots pairs of continuous measurements."
+        },
+        {
+          "text": "Quartile boxes and whiskers comparing medians and outliers across several groups.",
+          "why": "That describes a boxplot, which focuses on summary quartiles instead of binned counts."
+        }
+      ],
+      "why": "Histograms divide continuous values into bins to inspect distribution shape, concentration, gaps, peaks, and skew.",
+      "source": "own",
+      "sourceRef": "Data_Visualization_2627.pdf p.46"
+    },
+    {
+      "id": "dm-basic-14",
+      "topic": "vis-02",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which feature distinguishes a ratio-scale variable from an interval-scale variable in the NOIR classification?",
+      "options": [
+        {
+          "text": "Ratio values represent ordered text ranks without equal gaps between adjacent levels.",
+          "why": "That describes an ordinal variable, not a ratio-scale numeric measurement."
+        },
+        {
+          "text": "Ratio values have a true absolute zero, so comparisons like twice as large are valid.",
+          "right": true,
+          "why": "A true zero means none of the quantity, enabling meaningful ratios and all math operations."
+        },
+        {
+          "text": "Ratio values only permit equality checks and forbid both subtraction and averaging.",
+          "why": "That describes nominal attributes, where arithmetic operations are meaningless."
+        },
+        {
+          "text": "Ratio values allow negative scores with an arbitrary zero and consistent step sizes.",
+          "why": "Equal steps without a true zero define an interval variable, not a ratio variable."
+        }
+      ],
+      "why": "Both interval and ratio have meaningful distances, but only ratio has a true absolute zero.",
+      "source": "own",
+      "sourceRef": "Data_Visualization_2627.pdf p.13, p.17"
+    },
+    {
+      "id": "dm-basic-15",
+      "topic": "clust-07",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "Which match correctly links the three main clustering families to their core idea?",
+      "options": [
+        {
+          "text": "Connectivity = central vector; centroid = dense region; density = nearby objects merged.",
+          "why": "Every label is shifted: K-Means uses central vectors, not connectivity clustering."
+        },
+        {
+          "text": "Connectivity = dense region; centroid = hierarchy tree; density = mean vector.",
+          "why": "Density defines crowded regions, whereas connectivity builds hierarchies of nearby objects."
+        },
+        {
+          "text": "Connectivity = nearby links; centroid = central vector; density = crowded regions.",
+          "right": true,
+          "why": "Hierarchical is connectivity-based, K-Means centroid-based, and DBSCAN density-based."
+        },
+        {
+          "text": "Connectivity = nearby links; centroid = crowded regions; density = central vector.",
+          "why": "This swaps centroid and density: centroid methods use central vectors, density uses crowded regions."
+        }
+      ],
+      "why": "The three families separate methods by nearby-object hierarchies, central vectors, or high-density regions.",
+      "source": "own",
+      "sourceRef": "08_ClusteringI_MGIDMI2627.pdf p.25"
+    },
+    {
+      "id": "dm-basic-16",
+      "topic": "rfm-01",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In standard 1-to-5 RFM scoring (Recency, Frequency, Monetary, where 5 is best), Customer A scores R = 1, F = 5, M = 5, while Customer B scores R = 5, F = 1, M = 4. How do they differ?",
+      "options": [
+        {
+          "text": "A bought very recently on a first order; B is a longtime frequent buyer who stopped ordering.",
+          "why": "This swaps A and B: A has low R and high F, whereas B has high R and low F."
+        },
+        {
+          "text": "A is an active loyal buyer who shops often; B waited a long time and buys rarely.",
+          "why": "This reverses the Recency scale: R = 5 means bought very recently, while R = 1 means long inactive."
+        },
+        {
+          "text": "A spent very little across many orders; B spent heavily across many recent orders.",
+          "why": "A has M = 5 (high spend), and B has F = 1 (very few orders), not many orders."
+        },
+        {
+          "text": "A is a lapsed frequent high spender; B is a recent buyer with few orders and high spend.",
+          "right": true,
+          "why": "Low R means long inactive while high F and M mean frequent high spend; high R with F = 1 means a recent buyer."
+        }
+      ],
+      "why": "In 1-to-5 RFM scoring, high R means recent activity (low R signals churn risk), high F means repeated orders, and high M means large spend.",
+      "source": "own",
+      "sourceRef": "06_AssociationRules_and_RFM_MGIDMI2627_Moodle (1).pdf p.42, p.43, p.53"
+    },
+    {
+      "id": "dm-basic-17",
+      "topic": "kmeans-01",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "In each iteration of the standard K-Means algorithm, what two steps repeat until the centroids stop changing?",
+      "options": [
+        {
+          "text": "Assign each point to its nearest centroid, then update each centroid to its cluster mean.",
+          "right": true,
+          "why": "Standard K-Means alternates nearest-centroid assignment and recalculating each cluster mean."
+        },
+        {
+          "text": "Assign each point to its nearest center, then pick the real point closest to the cluster middle.",
+          "why": "Restricting centers to actual observed points defines K-Medoids, not standard K-Means."
+        },
+        {
+          "text": "Assign each point to its nearest center, then update each center to the cluster mode.",
+          "why": "Using the mode for categorical features defines K-Modes, not standard K-Means."
+        },
+        {
+          "text": "Recompute all pairwise distances between points, then merge the two closest clusters.",
+          "why": "Merging the closest pair step by step describes agglomerative hierarchical clustering."
+        }
+      ],
+      "why": "Standard K-Means repeats assigning every record to its nearest centroid and updating each centroid to the cluster mean until convergence.",
+      "source": "own",
+      "sourceRef": "08_ClusteringI_MGIDMI2627.pdf p.48, p.60, p.61"
+    },
+    {
+      "id": "dm-basic-18",
+      "topic": "vis-05",
+      "lesson": 2,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "A continuous feature has positive skewness and a kurtosis of 6 (a normal distribution has kurtosis 3). How does it compare with a normal curve?",
+      "options": [
+        {
+          "text": "It has a longer right tail and lighter tails with fewer outliers.",
+          "why": "Kurtosis above 3 indicates heavier tails with more extreme values, not lighter tails."
+        },
+        {
+          "text": "It has a longer left tail and heavier tails with more extreme outliers.",
+          "why": "A longer left tail corresponds to negative skewness, not positive skewness."
+        },
+        {
+          "text": "It has a longer right tail and heavier tails with more extreme values.",
+          "right": true,
+          "why": "Positive skewness stretches to the right, and kurtosis above 3 signals heavier tails."
+        },
+        {
+          "text": "It has a longer left tail and lighter tails with fewer extreme values.",
+          "why": "Both directions are reversed: positive skew stretches right and kurtosis 6 > 3 means heavier tails."
+        }
+      ],
+      "why": "Positive skewness means a longer right tail, and kurtosis above the normal benchmark of 3 signals heavier tails.",
+      "source": "own",
+      "sourceRef": "Data_Visualization_2627.pdf p.26, p.29"
+    },
+    {
+      "id": "dm-basic-19",
+      "topic": "som-05",
+      "lesson": 7,
+      "kind": "mcq",
+      "level": "basic",
+      "calc": false,
+      "stem": "A 15×15 Self-Organizing Map (225 units) is trained on 200 records, and its hit map shows 40% of units are empty (zero records have them as their Best Matching Unit). What does this mainly indicate?",
+      "options": [
+        {
+          "text": "The grid is oversized for 200 records, leaving many units sitting in gaps between groups.",
+          "right": true,
+          "why": "With 225 units for 200 rows (far above 5√n ≈ 71), extra units sit empty between clusters."
+        },
+        {
+          "text": "The grid is too small for 200 records, forcing dense records to crowd out the empty cells.",
+          "why": "Smaller grids pack more records per unit and produce fewer empty units, not more."
+        },
+        {
+          "text": "The empty units hold outlier records that the SOM refused to assign to any winner.",
+          "why": "A SOM always assigns every record to its closest BMU and never labels records as unassigned noise."
+        },
+        {
+          "text": "Training failed to lower quantization error, so the grid needs even more units.",
+          "why": "Larger maps already lower quantization error while creating even more empty units."
+        }
+      ],
+      "why": "Having more units than needed (225 units vs ~5√200 ≈ 71) leaves many empty units in sparse gaps between clusters.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf p.20, p.28, p.34"
+    },
+    {
+      "id": "dm-basic-20",
+      "topic": "dbscan-01",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "If DBSCAN runs twice on the exact same dataset with the same radius ε and count minPts, but with the rows shuffled, which point assignment can change (ignoring arbitrary cluster ID numbers)?",
+      "options": [
+        {
+          "text": "Core points can turn into noise points depending on which row is visited first.",
+          "why": "Core status depends only on neighbour count within ε, which is independent of row order."
+        },
+        {
+          "text": "Noise points can merge into a new cluster when scanned right after one another.",
+          "why": "Noise points never meet minPts and cannot start or join clusters because of scan order."
+        },
+        {
+          "text": "Chains of core points can split into separate clusters depending on where the scan starts.",
+          "why": "Connected chains of core points always form the exact same clusters in any row order."
+        },
+        {
+          "text": "Only a border point within ε of core points from two clusters can switch cluster.",
+          "right": true,
+          "why": "Core and noise labels stay fixed; whichever cluster reaches a shared border point first claims it."
+        }
+      ],
+      "why": "DBSCAN core and noise points do not depend on row order, but a border point within ε of two clusters can switch.",
+      "source": "own",
+      "sourceRef": "DMI_Density_and_Soft_Clustering_2627.pdf p.14"
+    },
+    {
+      "id": "dm-link-01",
+      "topic": "prep-08",
+      "topics2": "kmeans-01",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "core",
+      "calc": true,
+      "stem": "In a retail dataset where Monthly_Spend spans a much wider numeric range than Age, two typical shoppers differ by 10 years in Age and 70 euros in Monthly_Spend. Before scaling, what share of their squared Euclidean distance comes from Monthly_Spend, and how does this affect K-Means?",
+      "options": [
+        {
+          "text": "87.5%, so unscaled K-Means groups mainly by Monthly_Spend unless both features are scaled.",
+          "why": "This divides 70 by 80 without squaring; Euclidean distance squares each difference first."
+        },
+        {
+          "text": "98%, so unscaled K-Means groups mainly by Monthly_Spend unless both features are scaled.",
+          "right": true,
+          "why": "The squared gap is 10² + 70² = 5,000, so Monthly_Spend gives 4,900 ÷ 5,000 = 98% and dominates K-Means."
+        },
+        {
+          "text": "98%, yet K-Means divides by feature variance internally so both features still count equally.",
+          "why": "Standard K-Means does not scale features internally; raw large-range columns dominate Euclidean distances."
+        },
+        {
+          "text": "87.5%, yet K-Means uses Manhattan distance by default so the wider range has no effect.",
+          "why": "Standard K-Means uses Euclidean distance, and Manhattan distance is still dominated by wider scales."
+        }
+      ],
+      "why": "Squared Euclidean distance amplifies larger-unit gaps (4,900 of 5,000 = 98%), so unscaled K-Means groups mainly by Monthly_Spend unless scaled.",
+      "source": "own",
+      "sourceRef": "03_Data_Preprocessing_MGIDMI2526_revised.pdf p.40; 08_ClusteringI_MGIDMI2627.pdf p.63; DMI_Density_and_Soft_Clustering_2627.pdf p.18"
+    },
+    {
+      "id": "dm-link-02",
+      "topic": "prep-07",
+      "topics2": "dbscan-01",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "An unscaled dataset has three curved customer segments of similar density (in euros and visit counts) plus a few extreme spending errors that cannot be deleted upfront. Which pipeline fits best?",
+      "options": [
+        {
+          "text": "Use Min-Max scaling to [0, 1], then run DBSCAN so extreme errors cannot compress regular points.",
+          "why": "Min-Max scaling is sensitive to outliers: extreme spending values compress regular buyers tightly near 0."
+        },
+        {
+          "text": "Use Robust scaling, then run K-Medoids so real-point centers resist errors and trace curved shapes.",
+          "why": "K-Medoids resists outliers better than K-Means, but still cuts curved groups with straight boundaries."
+        },
+        {
+          "text": "Use Robust scaling, then run DBSCAN so errors do not compress the scale and become noise.",
+          "right": true,
+          "why": "Robust scaling resists outliers via median and IQR, while DBSCAN finds curved shapes and flags errors as noise."
+        },
+        {
+          "text": "Use Robust scaling, then Fuzzy c-means so soft weights isolate errors from centers.",
+          "why": "Fuzzy c-means memberships sum to 1, so distant outliers get shared weights that pull centers and fail on curves."
+        }
+      ],
+      "why": "Robust scaling prevents extreme errors from compressing regular points, and DBSCAN recovers curved segments while marking isolated errors as noise.",
+      "source": "own",
+      "sourceRef": "03_Data_Preprocessing_MGIDMI2526_revised.pdf p.34, p.41, p.43; DMI_Density_and_Soft_Clustering_2627.pdf p.22, p.43"
+    },
+    {
+      "id": "dm-link-03",
+      "topic": "vis-08",
+      "topics2": "prep-14",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "In a dataset with numeric predictors A, B, and C, A and B correlate strongly (r = 0.92) and have similar correlation with the target. However, A correlates at r = 0.85 with C, while B correlates at r = 0.15 with C. To reduce redundancy while keeping original interpretable columns, what should you do?",
+      "options": [
+        {
+          "text": "Drop both A and B, because any predictor pair with r above 0.80 must be removed completely.",
+          "why": "Removing both discards the information they carry; only one redundant column should be dropped."
+        },
+        {
+          "text": "Keep B and drop A, since B removes the overlap while staying nearly independent of C.",
+          "right": true,
+          "why": "Between two highly correlated predictors (r > 0.8), keep the one with lower correlation to other predictors."
+        },
+        {
+          "text": "Keep A and drop B, since A's strong correlation with C adds extra signal to the model.",
+          "why": "High correlation between A and C means extra redundancy with C, not extra independent signal."
+        },
+        {
+          "text": "Keep all three and run PCA, since PCA preserves the exact original column names.",
+          "why": "PCA creates new linear-combination axes rather than keeping the original interpretable columns."
+        }
+      ],
+      "why": "To remove redundancy (r > 0.8) while keeping original columns, drop one predictor and keep the one least correlated with the remaining predictors.",
+      "source": "own",
+      "sourceRef": "Data_Visualization_2627.pdf p.34; 03_Data_Preprocessing_MGIDMI2526_revised.pdf p.59, p.61, p.63"
+    },
+    {
+      "id": "dm-link-04",
+      "topic": "rfm-01",
+      "topics2": "clust-03",
+      "lesson": 5,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "An analyst runs K-Means on standardized Recency, Frequency (order count), and Monetary (total spend) for existing customers (each with at least one order). Frequency and Monetary correlate at r = 0.92. Why does this hurt clustering, and what helps?",
+      "options": [
+        {
+          "text": "Purchase volume counts twice in distances; switch K-Means to Manhattan distance to cancel the overlap.",
+          "why": "Manhattan distance still sums both correlated axes, so purchase volume still gets double weight."
+        },
+        {
+          "text": "Purchase volume counts twice in distances; drop both Frequency and Monetary and keep only Recency.",
+          "why": "Dropping both removes spending and order-count behavior entirely instead of removing only the overlap."
+        },
+        {
+          "text": "Standardizing cancels the overlap; divide Monetary by Frequency only to rescale scores.",
+          "why": "Standardizing equalizes variances but does not remove correlation between Frequency and Monetary."
+        },
+        {
+          "text": "Purchase volume counts twice in distances; replace total Monetary with Monetary ÷ Frequency.",
+          "right": true,
+          "why": "Correlated features over-weight one theme in distances; average spend per order reduces F–M overlap."
+        }
+      ],
+      "why": "Highly correlated features double-count purchase volume in clustering distances even after scaling; averaging Monetary over Frequency lowers that overlap.",
+      "source": "own",
+      "sourceRef": "06_AssociationRules_and_RFM_MGIDMI2627_Moodle (1).pdf p.46; 08_ClusteringI_MGIDMI2627.pdf p.15; 03_Data_Preprocessing_MGIDMI2526_revised.pdf p.50, p.59"
+    },
+    {
+      "id": "dm-link-05",
+      "topic": "vis-05",
+      "topics2": "prep-09",
+      "lesson": 3,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "A strictly positive annual spending column has median 45 euros, mean 210 euros, and a few buyers above 2,000 euros. An analyst applies z-score standardization assuming it makes the column symmetric. What should they do instead?",
+      "options": [
+        {
+          "text": "Apply a log transform before scaling, because z-scores keep the skewed shape.",
+          "right": true,
+          "why": "Mean >> median signals strong right skew; logarithms compress the upper tail, whereas z-scores preserve shape."
+        },
+        {
+          "text": "Apply a cube transform (x³) before scaling, because cubing pulls down a long right tail.",
+          "why": "Cubing stretches large values further and is used for left-skewed data, not right-skewed data."
+        },
+        {
+          "text": "Apply Min-Max scaling to [0, 1], because bounding values removes positive skewness.",
+          "why": "Min-Max is a linear rescale that keeps skewness intact and compresses typical buyers near 0."
+        },
+        {
+          "text": "Apply Robust scaling, because quartiles remove skewness automatically.",
+          "why": "Robust scaling is also a linear shift-and-scale transform and does not remove skewness."
+        }
+      ],
+      "why": "A mean far above the median indicates strong right skew; linear scaling keeps that shape, so apply a logarithm first.",
+      "source": "own",
+      "sourceRef": "Data_Visualization_2627.pdf p.26, p.46; 03_Data_Preprocessing_MGIDMI2526_revised.pdf p.42, p.43, p.46, p.47"
+    },
+    {
+      "id": "dm-link-06",
+      "topic": "hier-01",
+      "topics2": "sup-04",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "After cutting an agglomerative dendrogram into four customer segments, a team wants to assign 200 new sign-ups next month while keeping existing customers' segment labels fixed. Why can't the team simply score new rows with the dendrogram or re-run it on all customers?",
+      "options": [
+        {
+          "text": "It scores new rows by cut height, so re-running fails only from random seeds.",
+          "why": "Agglomerative clustering cannot score unseen rows and is deterministic rather than seed-based."
+        },
+        {
+          "text": "It cannot score new rows directly, yet re-running on all rows keeps all old labels fixed.",
+          "why": "Adding new rows changes pairwise merges, which can shift existing clusters and their labels."
+        },
+        {
+          "text": "It only describes fitted data (transductive), and re-running can shift old labels.",
+          "right": true,
+          "why": "Agglomerative clustering has no rule for unseen rows, and re-clustering all data can alter old groups."
+        },
+        {
+          "text": "Re-running is impossible because agglomerative merges lock permanently to the first batch.",
+          "why": "You can re-run the algorithm on combined data, but the resulting merge tree and labels can change."
+        }
+      ],
+      "why": "Agglomerative clustering is transductive (describes only fitted rows) and re-running it on old plus new data can alter existing clusters and labels.",
+      "source": "own",
+      "sourceRef": "08_ClusteringI_MGIDMI2627.pdf p.43, p.44; DMI_Density_and_Soft_Clustering_2627.pdf p.93, p.95"
+    },
+    {
+      "id": "dm-link-07",
+      "topic": "prep-05",
+      "topics2": "som-08",
+      "lesson": 7,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "New records arrive for a trained, z-score scaled 6-feature SOM (each grid unit holds a weight vector called its prototype), and each new record is missing one feature. Why is skipping that feature in Best Matching Unit (BMU) search better than filling it with 0?",
+      "options": [
+        {
+          "text": "Filling with 0 deletes the row from matching; skipping assigns the row straight to an empty unit.",
+          "why": "Filling 0 keeps the row in matching, and skipping searches all units on the observed features."
+        },
+        {
+          "text": "Filling with 0 assumes the mean; skipping uses the five known features and the BMU estimates it.",
+          "right": true,
+          "why": "On z-scores, 0 is the feature mean (ignoring other columns), whereas skipping matches on observed features so the BMU prototype suggests the missing value."
+        },
+        {
+          "text": "Filling with 0 assumes the minimum; skipping relies on the missing column's mode to pick a BMU.",
+          "why": "Zero on a z-score scale is the mean (not the minimum), and a SOM uses observed features rather than the mode."
+        },
+        {
+          "text": "Filling with 0 assumes the mean harmlessly; skipping only stops Euclidean distance from crashing.",
+          "why": "Euclidean distance handles 0 fine; the flaw is forcing every incomplete record to look average on that feature."
+        }
+      ],
+      "why": "Filling z = 0 applies univariate mean imputation (ignoring the other five features), whereas a SOM skips missing coordinates in BMU distance and uses the winning prototype to estimate the blank.",
+      "source": "own",
+      "sourceRef": "03_Data_Preprocessing_MGIDMI2526_revised.pdf p.19, p.20, p.42; DMI_Self_Organizing_Maps_2627.pdf p.10, p.46"
+    },
+    {
+      "id": "dm-link-08",
+      "topic": "prep-08",
+      "topics2": "dbscan-02",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "An analyst runs DBSCAN with radius ε = 50 on unscaled parcel data holding height and width in cm (standard deviation = 5) and weight in grams (standard deviation = 700). What will the clusters mainly reflect?",
+      "options": [
+        {
+          "text": "Balanced groups across all three fields, since minPts ignores units.",
+          "why": "Although minPts is a count, which neighbours lie within radius ε still depends on feature scale."
+        },
+        {
+          "text": "Purely height and width shapes, because small-spread features stay tightest inside ε.",
+          "why": "A 50-gram difference swamps typical 5 cm gaps in Euclidean distance, hiding shape differences."
+        },
+        {
+          "text": "Bands of parcel weight, because grams dominate Euclidean distance inside radius ε.",
+          "right": true,
+          "why": "Unscaled gram gaps dominate neighbour queries, slicing parcels into weight bands."
+        },
+        {
+          "text": "One single giant cluster, because ε = 50 is far larger than typical height and width gaps.",
+          "why": "Even though 50 spans cm gaps, a 50-gram radius is narrow relative to SD = 700 g, splitting data by weight."
+        }
+      ],
+      "why": "DBSCAN's ε-neighbourhood uses raw Euclidean distances unless scaled, so weight in grams (SD = 700) dominates and forms weight bands.",
+      "source": "own",
+      "sourceRef": "03_Data_Preprocessing_MGIDMI2526_revised.pdf p.40; DMI_Density_and_Soft_Clustering_2627.pdf p.18, p.22"
+    },
+    {
+      "id": "dm-link-09",
+      "topic": "kmeans-01",
+      "topics2": "eval-03",
+      "lesson": 6,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "On two long, thin parallel bands separated by a small gap, K-Means (K = 2) slices both bands across the middle into two compact halves and gets a higher mean silhouette score than the two intact bands. Why?",
+      "options": [
+        {
+          "text": "K-Means labels gap points as noise, dropping low scores from the silhouette mean.",
+          "why": "K-Means assigns every point to a cluster and has no noise label."
+        },
+        {
+          "text": "Silhouette ignores within-cluster distance a(i) and rewards straight K-Means borders only.",
+          "why": "Silhouette compares both within-cluster distance a(i) and nearest-other distance b(i)."
+        },
+        {
+          "text": "K-Means makes every point's nearest-other distance b(i) equal 1 across both halves.",
+          "why": "Distance b(i) is in feature units, not fixed to 1; s(i) ranges from -1 to 1."
+        },
+        {
+          "text": "Compact halves shrink within-cluster distance a(i), whereas long bands have large a(i).",
+          "right": true,
+          "why": "Opposite ends of a long band sit far apart (large a(i)), so compact K-Means halves score higher on silhouette."
+        }
+      ],
+      "why": "Silhouette rewards compact round groups with small within-cluster distance a(i), so K-Means's straight cut across long bands can outscore the intact bands.",
+      "source": "own",
+      "sourceRef": "08_ClusteringI_MGIDMI2627.pdf p.63; DMI_Density_and_Soft_Clustering_2627.pdf p.3, p.64, p.68"
+    },
+    {
+      "id": "dm-link-10",
+      "topic": "vis-09",
+      "topics2": "som-06",
+      "lesson": 7,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "On a store-branch SOM, three component planes (dark = high, light = low) show Foot_Traffic, Staff_Count, and Floor_Area with the same dark-left, light-right pattern, while Wait_Time shows light-left, dark-right. What does this reveal?",
+      "options": [
+        {
+          "text": "The first three correlate positively (negatively with Wait_Time), over-counting store size.",
+          "right": true,
+          "why": "Matching planes mean positive correlation (mirror = negative), and three redundant size features count three times in distances."
+        },
+        {
+          "text": "The first three correlate negatively with each other, while Wait_Time is independent.",
+          "why": "Matching planes show positive correlation, and a mirror plane shows negative correlation, not independence."
+        },
+        {
+          "text": "The first three correlate positively (negatively with Wait_Time), yet SOM cancels the overlap.",
+          "why": "A SOM does not automatically cancel correlated features; redundant variables count multiple times in distances."
+        },
+        {
+          "text": "Dark-left cells mark cluster borders like a U-matrix, so the four features are uncorrelated.",
+          "why": "Component planes show single-feature values across units; neighbour distances appear on the U-matrix."
+        }
+      ],
+      "why": "Matching component planes show positively correlated features (mirror planes show negative correlation), which also over-weight that theme in SOM distances.",
+      "source": "own",
+      "sourceRef": "Data_Visualization_2627.pdf p.34, p.37; DMI_Self_Organizing_Maps_2627.pdf p.10, p.40, p.42"
+    },
+    {
+      "id": "dm-link-11",
+      "topic": "rfm-02",
+      "topics2": "prep-12",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "A store scores 500 customers from 1 to 5 on skewed Recency (days since last purchase, spanning 0 to 360 days) using standard RFM quintiles. Which binning method is used, and who gets score 5?",
+      "options": [
+        {
+          "text": "Equal-width binning (72-day spans per score); the most recent buyers receive score 5.",
+          "why": "RFM quintiles split by equal customer counts (20% each), not equal day intervals."
+        },
+        {
+          "text": "Equal-frequency binning (100 buyers per score); buyers with the most days since purchase get 5.",
+          "why": "Recency is sorted ascending so the fewest days since purchase get score 5, not the most days."
+        },
+        {
+          "text": "Equal-frequency binning (100 buyers per score); the 100 most recent buyers receive score 5.",
+          "right": true,
+          "why": "Standard RFM ranks days ascending into five 20% equal-frequency buckets, scoring the most recent 100 as 5."
+        },
+        {
+          "text": "Equal-width binning (72-day spans per score); buyers with the longest gaps receive score 5.",
+          "why": "Both parts are wrong: RFM uses equal-frequency quintiles and awards 5 to the most recent buyers."
+        }
+      ],
+      "why": "Standard RFM 1–5 scoring uses equal-frequency binning (20% of customers per score) sorted ascending on Recency so the most recent buyers score 5.",
+      "source": "own",
+      "sourceRef": "06_AssociationRules_and_RFM_MGIDMI2627_Moodle (1).pdf p.48; 03_Data_Preprocessing_MGIDMI2526_revised.pdf p.55"
+    },
+    {
+      "id": "dm-link-12",
+      "topic": "som-04",
+      "topics2": "kmeans-01",
+      "lesson": 7,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "During online SOM training, an analyst sets the neighbourhood radius σ so small from step 1 that the neighbourhood function h equals 1 for the winning unit (BMU) and 0 for all other units. How does this behave compared with K-Means?",
+      "options": [
+        {
+          "text": "Only the winning weight vector moves each step, yet learning rate α still orders nearby units.",
+          "why": "Without neighbour updates (h = 0), learning rate α moves only the winner and cannot order the grid."
+        },
+        {
+          "text": "Only the winning weight vector moves (like online K-Means), so the map loses grid ordering.",
+          "right": true,
+          "why": "Updating only the winner without cooperation reduces SOM training to online K-Means and breaks topological ordering."
+        },
+        {
+          "text": "Every unit moves equally toward each input (like standard K-Means), collapsing the grid.",
+          "why": "Neither K-Means nor h = 0 moves every unit toward each input; only the winning unit updates."
+        },
+        {
+          "text": "Weight updates freeze completely because h = 0 for neighbours zeroes out the BMU update too.",
+          "why": "The BMU still has h = 1, so its weight vector moves by α(x − w) each step."
+        }
+      ],
+      "why": "Without neighbourhood cooperation (h = 1 only for the BMU), only the winning unit moves—just like online K-Means—so the SOM never orders its grid.",
+      "source": "own",
+      "sourceRef": "DMI_Self_Organizing_Maps_2627.pdf p.7, p.12, p.14, p.22; 08_ClusteringI_MGIDMI2627.pdf p.48"
+    },
+    {
+      "id": "dm-link-13",
+      "topic": "eval-02",
+      "topics2": "som-05",
+      "lesson": 7,
+      "kind": "mcq",
+      "level": "exam",
+      "calc": false,
+      "stem": "An analyst compares a 5×10 SOM (quantization error QE = 0.52, topographic error TE = 0.01) with a 10×20 SOM (QE = 0.36, TE = 0.04) and picks the 10×20 map solely for its lower QE. What K-Means pitfall does this mirror, and what warning sign was ignored?",
+      "options": [
+        {
+          "text": "Picking K by lowest SSE (which drops as K grows), while ignoring more map folds (higher TE).",
+          "right": true,
+          "why": "Like SSE shrinking as K grows, QE drops with more units, hiding the fourfold jump in topographic error (TE)."
+        },
+        {
+          "text": "Picking K by highest Silhouette (which always rises with K), while ignoring the rise in map folds.",
+          "why": "Silhouette does not always rise with K; raw SSE is the cohesion error that falls as centers are added."
+        },
+        {
+          "text": "Picking K by lowest SSE (which drops as K grows), while ignoring that higher TE means smoother order.",
+          "why": "Higher topographic error means more broken neighbour pairs (more folds), not smoother ordering."
+        },
+        {
+          "text": "Picking K at the SSE elbow, while ignoring that lower QE guarantees zero empty units.",
+          "why": "The SSE elbow avoids picking maximum K, and larger maps with lower QE create more empty units, not zero."
+        }
+      ],
+      "why": "Just as raw SSE falls as K grows and cannot pick K alone, SOM Quantization Error falls with grid size and must be checked alongside TE and empty units.",
+      "source": "own",
+      "sourceRef": "DMI_Density_and_Soft_Clustering_2627.pdf p.63, p.69; DMI_Self_Organizing_Maps_2627.pdf p.31, p.34, p.35"
+    },
+    {
+      "id": "dm-link-14",
+      "topic": "assoc-01",
+      "topics2": "prep-12",
+      "lesson": 4,
+      "kind": "mcq",
+      "level": "core",
+      "calc": false,
+      "stem": "To include heavily right-skewed Receipt_Total (with a few huge corporate orders) in Apriori mining (minsup = 15%), an analyst bins it into Low, Medium, and High. Why is equal-frequency binning better than equal-width binning here?",
+      "options": [
+        {
+          "text": "Equal-width gives ~33% per tier, yet Apriori rejects equal-width labels unless counts match.",
+          "why": "Equal-frequency (not equal-width) gives ~33% per tier, and Apriori accepts any categorical labels."
+        },
+        {
+          "text": "Equal-width packs most baskets into Low, yet Apriori lowers minsup automatically for upper tiers.",
+          "why": "Apriori enforces one fixed minsup across all items and prunes any tier that falls below 15%."
+        },
+        {
+          "text": "Equal-frequency converts totals into z-scores, while equal-width leaves them continuous.",
+          "why": "Both binning methods turn continuous numbers into discrete categories rather than z-scores."
+        },
+        {
+          "text": "Equal-width packs baskets into Low so upper tiers fail minsup; equal-frequency gives ~33%.",
+          "right": true,
+          "why": "Extreme corporate orders stretch equal-width bins so Medium and High drop below 15% support, whereas equal-frequency balances counts."
+        }
+      ],
+      "why": "On heavily skewed totals, equal-width binning crowds nearly all baskets into Low so upper tiers fail Apriori's minsup, whereas equal-frequency gives each tier ~33% support.",
+      "source": "own",
+      "sourceRef": "06_AssociationRules_and_RFM_MGIDMI2627_Moodle (1).pdf p.6, p.13, p.19; 03_Data_Preprocessing_MGIDMI2526_revised.pdf p.55"
     }
   ],
   "exams": [
