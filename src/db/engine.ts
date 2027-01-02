@@ -39,8 +39,19 @@ export function keepInMemory() {
   memoryOnly = true
 }
 
+let wanted: (() => void) | null = null
+/** A start that is waiting (src/ui/engineGate.ts) hears that something needs the engine now, and starts it with its progress. */
+export function onEngineWanted(listener: (() => void) | null) {
+  wanted = listener
+}
+
 /** The first caller's `onProgress` hears about the start; later callers just wait. */
 export function getEngine(onProgress?: (p: EngineProgress) => void): Promise<Engine> {
+  if (!enginePromise && wanted) {
+    const listener = wanted
+    wanted = null
+    listener() // calls back here with the progress line of the top bar
+  }
   enginePromise ??= start(onProgress ?? (() => {}))
   return enginePromise
 }
@@ -188,6 +199,9 @@ const storageSet = (store: () => Storage, key: string, value: string | null) => 
     /* ignore */
   }
 }
+
+/** This tab had the saved database before this load (a reload). */
+export const holdsDatabase = () => storageGet(() => sessionStorage, HELD_KEY) === '1'
 
 /**
  * Takes the Web Lock that says "this tab has the saved database" and keeps it until the page goes

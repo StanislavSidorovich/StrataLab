@@ -30,6 +30,7 @@ import { CHAPTERS as DG } from '../data/dgShort/chapters'
 import DM from '../data/dmShort/chapters.json'
 import { CourseArt } from './CourseArt'
 import { readCourseLast } from './courseHashes'
+import { usePageShown } from './engineGate'
 import { HowItWorks } from './HowItWorks'
 import './coursesPage.css'
 
@@ -115,15 +116,19 @@ interface Counted {
 /** The banks, for the number of questions of each card (and the topic names of "Continue"). A bank that does not load is left out. */
 function useBanks() {
   const [banks, setBanks] = useState<Partial<Record<CourseId, Counted>>>({})
+  const [settled, setSettled] = useState(false)
   useEffect(() => {
     let live = true
-    for (const id of COURSE_IDS)
+    const all = COURSE_IDS.map((id) =>
       loadPublicBank(id).then(
         (bank) => live && bank && setBanks((b) => ({ ...b, [id]: { questions: bank.questions.length, topics: bank.topics } })),
         () => {},
-      )
+      ),
+    )
+    void Promise.all(all).then(() => live && setSettled(true))
     return () => void (live = false)
   }, [])
+  usePageShown(settled)
   return banks
 }
 

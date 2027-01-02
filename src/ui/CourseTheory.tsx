@@ -24,6 +24,7 @@ import BiPipeline from './BiPipeline'
 import { BiSprint } from './BiSprint'
 import { biFigures, bpmFigures, dgFigures } from './courseShortFigure'
 import { DgSprint } from './DgSprint'
+import { usePageShown } from './engineGate'
 import { seenStore } from './seenStore'
 import { ShortRail, TheoryShort, type TheoryBook } from './TheoryShort'
 import './mockExam.css'
@@ -106,6 +107,7 @@ export default function CourseTheory({ route }: { route: CourseRoute }) {
   const c = COURSES[id]
   const mock = mockHash({ course: id })
   const { bank, failed, retry } = useBank(id)
+  usePageShown(!!bank || failed)
   const chapters = useMemo(() => (bank ? testChapters(id, c.chapters.filter((x) => !x.single), bank) : []), [id, c, bank])
   const testing = !!(route.tests || route.test || route.mistakes)
   // the pages beside the theory: the tests, and the trainer

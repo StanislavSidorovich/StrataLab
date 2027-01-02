@@ -40,6 +40,7 @@ import { slideRefs } from '../core/slideRefs'
 import { answerLines, stemBlocks } from '../core/stemBlocks'
 import { MockStart } from './MockStart'
 import { SectionTestBar } from './SectionTestBar'
+import { usePageShown } from './engineGate'
 import { useLab } from './store'
 import { safeStore } from '../core/voteStorage'
 import { MISTAKES_HASH, mockKey } from '../core/dmMistakes'
@@ -147,6 +148,7 @@ export default function MockExam({ route, embed }: { route: MockRoute; embed?: M
   const [fileError, setFileError] = useState<string | null>(null)
   const [fileNote, setFileNote] = useState<string | null>(null)
   const submitting = useRef(false)
+  usePageShown(loaded !== null)
   // an end-of-section test (`exam=sect-<section>`): the same page, with its own strip, and "back" goes to the section
   // (`class-…` is the class page's own test: the same page, "back" goes to the class)
   const forClass = isClassExam(route.exam)
