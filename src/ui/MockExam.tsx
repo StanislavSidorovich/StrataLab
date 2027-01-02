@@ -826,7 +826,7 @@ function ResultView(p: {
         topicOf={topicOf}
         sectionId={p.sectionId ?? null}
         stepTitle={steps}
-        refsOf={(topic) => slideRefs(result.items.filter((r) => r.topic === topic && r.state !== 'right' && r.state !== 'graded').map((r) => qOf.get(r.id)!.sourceRef))}
+        refsOf={(topic) => slideRefs(result.items.filter((r) => (r.topic === topic || r.topics2 === topic) && r.state !== 'right' && r.state !== 'graded').map((r) => qOf.get(r.id)!.sourceRef))}
       />
 
       <h2 className="mk-h2">By topic, weakest first</h2>

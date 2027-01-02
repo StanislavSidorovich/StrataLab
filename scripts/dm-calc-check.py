@@ -115,6 +115,8 @@ T8=[{'Notebook','Pen'},{'Folder','Marker'},{'Notebook','Pen','Folder'},{'Noteboo
 c=conf(T8,{'Notebook'},{'Pen'});rec('dm-assoc-008','confidence',[c],ok=abs(c-.6)<1e-9,note='statement true')
 rec('dm-assoc-010','expected conf / lift',[1250/5000,(500/1000)/(1250/5000)])
 rec('dm-assoc-011','lift',[.12/(.5*.3)])
+# a question joining scaling and K-Means: the share of the squared distance from spend (right), and the slip 70 / (70 + 10)
+share=100*70**2/(70**2+10**2);rec('dm-link-01','spend share of squared distance, %; unsquared slip',[share,100*70/80],ok=num(right(Q['dm-link-01']))[0]==round(share))
 done={r[0] for r in rows};missing=[q for q,v in Q.items() if v.get('calc') and q not in done]
 print('| id | what | computed | stated right answer | result | note |\n|---|---|---|---|---|---|')
 for r in rows:

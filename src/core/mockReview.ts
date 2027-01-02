@@ -28,11 +28,14 @@ export function reviewTopics(items: readonly ItemResult[]): ReviewTopic[] {
   const by = new Map<string, ReviewTopic>()
   for (const r of items) {
     if (r.state !== 'wrong' && r.state !== 'partial' && r.state !== 'skipped' && r.state !== 'blank') continue
-    const t = by.get(r.topic) ?? { topic: r.topic, wrong: 0, skipped: 0, blank: 0, missed: 0, lost: 0 }
-    t[r.state === 'partial' ? 'wrong' : r.state]++
-    t.missed++
-    t.lost += r.points - r.earned
-    by.set(r.topic, t)
+    // a question joining two topics is listed under both, so either can be revised
+    for (const topic of r.topics2 ? [r.topic, r.topics2] : [r.topic]) {
+      const t = by.get(topic) ?? { topic, wrong: 0, skipped: 0, blank: 0, missed: 0, lost: 0 }
+      t[r.state === 'partial' ? 'wrong' : r.state]++
+      t.missed++
+      t.lost += r.points - r.earned
+      by.set(topic, t)
+    }
   }
   return [...by.values()].map((t) => ({ ...t, lost: Math.round(t.lost * 1000) / 1000 })).sort((a, b) => b.lost - a.lost || b.missed - a.missed || a.topic.localeCompare(b.topic))
 }

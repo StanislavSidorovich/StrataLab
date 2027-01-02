@@ -49,6 +49,8 @@ export const FIGURE_SRC = /^figures\/[a-z0-9][a-z0-9/_-]*\.(svg|png)$/
 export interface BankQuestion {
   id: string
   topic: string
+  /** the second topic of a question that joins two: "What to review" offers both. Draws and topic counts use `topic` only */
+  topics2?: string
   lesson?: number
   kind: QuestionKind
   level: QuestionLevel
@@ -222,6 +224,7 @@ export function checkBank(raw: unknown, isPublic: boolean, siblings: ExamBank[] 
     if (ids.has(id)) e('duplicate question id.')
     ids.add(id)
     if (!str(q.topic) || !topics.has(q.topic)) e(`unknown topic "${String(q.topic)}".`)
+    if (q.topics2 !== undefined && (!topics.has(String(q.topics2)) || q.topics2 === q.topic)) e(`topics2 must be another known topic (got "${String(q.topics2)}").`)
     if (!KINDS.includes(String(q.kind))) {
       e(`kind must be mcq, multi, tf or essay (got "${String(q.kind)}").`)
       continue
@@ -645,6 +648,7 @@ export type Answer = number | number[] | boolean | 'skip' | undefined
 export interface ItemResult {
   id: string
   topic: string
+  topics2?: string
   points: number
   earned: number
   /** `partial`: a multi that earned part of its points */
@@ -723,7 +727,7 @@ export function scorePaper(bank: ExamBank, paper: Paper, answers: Record<string,
       earned = -penalty * it.points
       state = 'wrong'
     }
-    items.push({ id: it.id, topic: q.topic, points: it.points, earned, state })
+    items.push({ id: it.id, topic: q.topic, topics2: q.topics2, points: it.points, earned, state })
   }
   const by = new Map<string, { earned: number; max: number }>()
   for (const r of items) {
