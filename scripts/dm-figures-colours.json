@@ -4,6 +4,8 @@
     "som-umatrix-hits": { "cmap": "magma_r", "scale": "sequential", "high": "dark", "low": "bright" },
     "som-planes": { "cmap": "viridis_r", "scale": "sequential", "high": "dark", "low": "bright" },
     "corr-heatmap": { "cmap": "RdBu_r", "scale": "diverging", "high": "red", "low": "blue" },
+    "pair-scatter-plane": { "cmap": "viridis_r", "scale": "sequential", "high": "dark", "low": "bright" },
+    "pair-segment-maps": { "cmap": "magma_r", "scale": "sequential", "high": "dark", "low": "bright" },
     "card-corr-matrix": { "cmap": "RdBu_r", "scale": "diverging", "high": "red", "low": "blue" },
     "card-umatrix": { "cmap": "magma_r", "scale": "sequential", "high": "dark", "low": "bright" }
   }

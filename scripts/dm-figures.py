@@ -65,6 +65,12 @@ ANSWER_KEY = {
     'silhouette-split': {'split_pair': (1, 3)},                          # eval-03: clusters 1 and 3 are one real group cut in two
     'dbscan-types': {'A': 'core', 'B': 'border', 'C': 'noise'},          # dbscan-01
     'cluster-profile': {'best': 'Cluster 2', 'lapsed': 'Cluster 3', 'new': 'Cluster 1'},  # clust-07
+    # two pictures read together
+    'pair-scatter-plane': {'age_high': 'bottom', 'orders_high': 'top'},  # som-06 + vis-09
+    'pair-tree-rects': {'leaf_q_rectangle': 3},                          # sup-04: Visits >= 6 and Spend < 40
+    'pair-segment-maps': {'A': 'best', 'B': 'new', 'C': 'lapsed', 'most_records': 'B'},  # som-06 + rfm-01
+    'pair-kmeans-runs': {'unfinished': 'Run B'},                         # kmeans-01
+    'pair-dendrograms': {'cut': 4, 'clusters': (2, 4)},                  # hier-01: Tree A and Tree B
 }
 
 
@@ -174,13 +180,13 @@ def som_data():
     return np.vstack([c + rng.normal(0, .55, (100, 3)) for c in centres])
 
 
-def train_som(X, side=10, iters=6000, seed=2):
+def train_som(X, side=10, iters=6000, seed=2, start=None, reach=4.0):
     rng = np.random.default_rng(seed)
-    W = X[rng.choice(len(X), side * side, replace=False)].reshape(side, side, -1).copy()
+    W = X[rng.choice(len(X), side * side, replace=False)].reshape(side, side, -1).copy() if start is None else start.copy()
     gy, gx = np.mgrid[0:side, 0:side]
     for t in range(iters):
         f = t / iters
-        sigma, lr = 4.0 * (0.6 / 4.0) ** f, 0.5 * (0.01 / 0.5) ** f
+        sigma, lr = reach * (0.6 / reach) ** f, 0.5 * (0.01 / 0.5) ** f
         x = X[rng.integers(len(X))]
         d = ((W - x) ** 2).sum(-1)
         by, bx = np.unravel_index(np.argmin(d), d.shape)
@@ -523,6 +529,185 @@ def fig_cluster_profile():
     check(c['Cluster 3'][0] > 1.0 and c['Cluster 3'][2] > 0.1 and c['Cluster 3'][1] > 0.1, c['Cluster 3'])
     check(c['Cluster 1'][1] < -0.5 and c['Cluster 1'][2] < -0.5 and c['Cluster 1'][0] < 0, c['Cluster 1'])
     return {k: np.round(v, 2).tolist() for k, v in c.items()}
+
+
+# --------------------------------------------------------------------------- two pictures read together
+# Panels are stacked (or in a 2-column grid): side by side they are unreadable on a phone.
+PAIR_RC = {'font.size': 13}
+
+
+def boxed(ax):
+    ax.set_xticks([]); ax.set_yticks([])
+    for sp in ax.spines.values(): sp.set_visible(True)
+
+
+def nearest(X, C):
+    return ((X[:, None, :] - C[None]) ** 2).sum(-1).argmin(1)
+
+
+def fig_pair_scatter_plane():
+    rng = np.random.default_rng(3)
+    age = rng.uniform(20, 65, 160)
+    orders = 14 - 0.22 * (age - 20) + rng.normal(0, .8, 160)
+    X = np.c_[age, orders]; mu, sd = X.mean(0), X.std(0)
+    # linear start (rows along the main direction of the data), so the planes change from top to bottom
+    g = np.linspace(-1, 1, 8)
+    start = g[:, None, None] * np.array([1.4, -1.4]) + g[None, :, None] * np.array([.2, .2])
+    W = train_som((X - mu) / sd, side=8, seed=4, start=start, reach=1.5) * sd + mu
+    with plt.rc_context(PAIR_RC):
+        fig, (a1, a2) = plt.subplots(2, 1, figsize=(4.6, 6.4), gridspec_kw=dict(height_ratios=[1, 1.15]))
+        a1.scatter(age, orders, s=20, color=BLUE, edgecolor='white', linewidth=.4); a1.set_title('Scatter plot of the customers')
+        a1.set_xlabel('Age (years)'); a1.set_ylabel('Orders per month'); a1.grid(alpha=.2)
+        im = a2.imshow(W[..., 0], cmap='viridis_r', origin='upper'); a2.set_title('SOM component plane: Age'); colour_check('pair-scatter-plane', im)
+        fig.colorbar(im, ax=a2, fraction=.046, pad=.04); boxed(a2)
+        fig.tight_layout(h_pad=1.6); save(fig, 'pair-scatter-plane')
+    r = float(np.corrcoef(age, orders)[0, 1]); planes = float(np.corrcoef(W[..., 0].ravel(), W[..., 1].ravel())[0, 1])
+    half = lambda P: dict(top=P[:3].mean(), bottom=P[-3:].mean(), left=P[:, :3].mean(), right=P[:, -3:].mean())
+    a, o = half(W[..., 0]), half(W[..., 1])
+    key = ANSWER_KEY['pair-scatter-plane']
+    check(r < -0.9 and planes < -0.9, f'age and orders must be clearly opposite: r={r:.2f}, planes {planes:.2f}')
+    check(max(a, key=a.get) == key['age_high'] and max(o, key=o.get) == key['orders_high'], f'age {a} orders {o}')
+    spread = a[key['age_high']] - a[key['orders_high']]
+    check(spread > 15 and abs(a['left'] - a['right']) < spread / 2, f'the Age plane must run up and down, not sideways: {a}')
+    return dict(r=round(r, 2), plane_r=round(planes, 2), age={k: round(float(v), 1) for k, v in a.items()})
+
+
+def fig_pair_tree_rects():
+    rng = np.random.default_rng(12)
+    P = rng.uniform((0, 0), (12, 80), (90, 2))
+    v, sp = 6.0, 40.0
+    # rectangle numbers as drawn: 1 top left, 2 bottom left, 3 bottom right, 4 top right
+    rects = {1: ((0, v), (sp, 80)), 2: ((0, v), (0, sp)), 3: ((v, 12), (0, sp)), 4: ((v, 12), (sp, 80))}
+    def leaf(visits, spend):
+        if visits < v:
+            return 'R' if spend < sp else 'S'
+        return 'Q' if spend < sp else 'T'
+    with plt.rc_context(PAIR_RC):
+        fig, (a1, a2) = plt.subplots(2, 1, figsize=(4.6, 6.2), gridspec_kw=dict(height_ratios=[.85, 1.15]))
+        a1.axis('off'); a1.set_xlim(0, 8); a1.set_ylim(0, 5); a1.set_title('Decision tree')
+        box = dict(boxstyle='round,pad=.35', fc='#cfe3f3', ec=BLUE)
+        end = dict(boxstyle='round,pad=.35', fc='white', ec='#111827')
+        for (x0, y0), (x1, y1), word in (((4, 4.4), (2, 2.5), 'yes'), ((4, 4.4), (6, 2.5), 'no'), ((2, 2.5), (1, .5), 'yes'),
+                                         ((2, 2.5), (3, .5), 'no'), ((6, 2.5), (5, .5), 'yes'), ((6, 2.5), (7, .5), 'no')):
+            a1.plot([x0, x1], [y0, y1], color=GREY, lw=1.2, zorder=0)
+            a1.text((x0 + x1) / 2, (y0 + y1) / 2, word, ha='center', va='center', fontsize=12, bbox=dict(fc='white', ec='none', pad=1))
+        a1.text(4, 4.4, 'Visits < 6 ?', ha='center', va='center', bbox=box)
+        a1.text(2, 2.5, 'Spend < 40 ?', ha='center', va='center', bbox=box)
+        a1.text(6, 2.5, 'Spend < 40 ?', ha='center', va='center', bbox=box)
+        for x, name in ((1, 'R'), (3, 'S'), (5, 'Q'), (7, 'T')):
+            a1.text(x, .5, f'leaf {name}', ha='center', va='center', fontsize=12, bbox=end)
+        a2.scatter(P[:, 0], P[:, 1], s=16, color=GREY)
+        a2.axvline(v, color='black', lw=1.6); a2.axhline(sp, color='black', lw=1.6)
+        for n, ((x0, x1), (y0, y1)) in rects.items():
+            a2.text((x0 + x1) / 2, (y0 + y1) / 2, str(n), ha='center', va='center', fontsize=22, fontweight='bold', color=BLUE,
+                    bbox=dict(boxstyle='circle,pad=.2', fc='white', ec=BLUE))
+        a2.set_xlim(0, 12); a2.set_ylim(0, 80); a2.set_xticks([0, 3, 6, 9, 12]); a2.set_yticks([0, 20, 40, 60, 80])
+        a2.set_xlabel('Visits per month'); a2.set_ylabel('Spend per visit (EUR)'); a2.set_title('The same customers, four rectangles')
+        fig.tight_layout(h_pad=1.2); save(fig, 'pair-tree-rects')
+    hit = [n for n, ((x0, x1), (y0, y1)) in rects.items() if leaf((x0 + x1) / 2, (y0 + y1) / 2) == 'Q']
+    check(hit == [ANSWER_KEY['pair-tree-rects']['leaf_q_rectangle']], f'leaf Q is rectangle {hit}')
+    return dict(leaf_Q=hit[0])
+
+
+def fig_pair_segment_maps():
+    rng = np.random.default_rng(41)
+    # recency (days since last order), frequency (orders per year), monetary (EUR per year)
+    groups = dict(new=((20, 3, 150), (6, 1, 40), 170), best=((30, 28, 2200), (9, 3, 220), 80), lapsed=((260, 24, 1700), (30, 3, 200), 60))
+    X = np.vstack([rng.normal(m, d, (n, 3)) for m, d, n in groups.values()])
+    who = np.concatenate([[g] * n for g, (_, _, n) in groups.items()])
+    mu, sd = X.mean(0), X.std(0)
+    Z = (X - mu) / sd
+    Wz = train_som(Z, side=10, seed=6); U = umatrix(Wz); W = Wz * sd + mu; s = W.shape[0]
+    bmu = ((Z[:, None, None, :] - Wz[None]) ** 2).sum(-1).reshape(len(X), -1).argmin(1)
+    hits = np.bincount(bmu, minlength=s * s).reshape(s, s)
+    lab, n = ndimage.label(U < np.percentile(U, 60))
+    regions = sorted((i for i in range(1, n + 1) if (lab == i).sum() >= 6), key=lambda i: ndimage.center_of_mass(lab == i))
+    check(len(regions) == 3, f'three valleys wanted, sizes {np.bincount(lab.ravel())[1:]}')
+    # the group most records of a region belong to, A B C from the top of the map down
+    name, count = {}, {}
+    for letter, i in zip('ABC', regions):
+        inside = who[np.isin(bmu, np.flatnonzero(lab.ravel() == i))]
+        values, c = np.unique(inside, return_counts=True)
+        check(c.max() / c.sum() > .95, f'region {letter} mixes groups: {dict(zip(values, c))}')
+        name[letter], count[letter] = str(values[c.argmax()]), int(c.sum())
+    with plt.rc_context(PAIR_RC):
+        fig, axes = plt.subplots(3, 2, figsize=(5.4, 6.8))
+        def letters(ax):
+            for letter, i in zip('ABC', regions):
+                y, x = ndimage.center_of_mass(lab == i)
+                ax.text(x, y, letter, ha='center', va='center', fontweight='bold', fontsize=15, bbox=dict(boxstyle='circle,pad=.15', fc='white', ec='black'))
+        im = axes[0, 0].imshow(U, cmap='magma_r'); axes[0, 0].set_title('U-matrix'); colour_check('pair-segment-maps', im)
+        fig.colorbar(im, ax=axes[0, 0], fraction=.046, pad=.04); letters(axes[0, 0]); boxed(axes[0, 0])
+        h = hits.ravel(); ys, xs = np.mgrid[0:s, 0:s]
+        a = axes[0, 1]
+        a.scatter(xs.ravel()[h > 0], ys.ravel()[h > 0], s=6 + h[h > 0] * 9, color=BLUE, alpha=.85, edgecolor='white', linewidth=.5)
+        a.set_xlim(-.7, s - .3); a.set_ylim(s - .3, -.7); a.set_aspect('equal'); a.set_title('Hit map'); boxed(a)
+        for j, (ax, title) in enumerate(zip(axes.ravel()[2:], ('Recency (days)', 'Frequency (orders)', 'Monetary (EUR)'))):
+            im = ax.imshow(W[..., j], cmap='magma_r'); ax.set_title(title); colour_check('pair-segment-maps', im)
+            fig.colorbar(im, ax=ax, fraction=.046, pad=.04); letters(ax); boxed(ax)
+        axes[2, 1].axis('off')
+        axes[2, 1].text(.5, .55, 'Dot size =\nnumber of customers\non that unit', ha='center', va='center', fontsize=12)
+        fig.tight_layout(h_pad=1.0, w_pad=.8); save(fig, 'pair-segment-maps')
+    # what the planes show in each region
+    mean = {letter: W[lab == i].mean(0) for letter, i in zip('ABC', regions)}
+    key = ANSWER_KEY['pair-segment-maps']
+    check({k: name[k] for k in 'ABC'} == {k: key[k] for k in 'ABC'}, f'regions are {name}')
+    seg = {v: mean[k] for k, v in name.items()}
+    check(seg['lapsed'][0] > 180 and seg['lapsed'][1] > 18 and seg['lapsed'][2] > 1300, seg['lapsed'])
+    check(seg['new'][0] < 60 and seg['new'][1] < 8 and seg['new'][2] < 500, seg['new'])
+    check(seg['best'][0] < 70 and seg['best'][1] > 20 and seg['best'][2] > 1600, seg['best'])
+    dots = {letter: int(hits[lab == i].sum()) for letter, i in zip('ABC', regions)}
+    check(max(dots, key=dots.get) == key['most_records'] and dots[key['most_records']] > 1.5 * sorted(dots.values())[-2], f'records per region {dots}')
+    return dict(regions=name, records=dots, means={k: np.round(v).tolist() for k, v in mean.items()})
+
+
+def fig_pair_kmeans_runs():
+    X = blobs2d(21, [(0, 0), (6, 0), (3, 5.2)], 30, .65)
+    def lloyd(C, steps):
+        C = np.array(C, float)
+        for _ in range(steps):
+            L = nearest(X, C)
+            C = np.array([X[L == k].mean(0) for k in range(3)])
+        return C, nearest(X, C)
+    # Run A: finished, but in a poor optimum (one group cut in two, two groups under one centroid)
+    CA, LA = lloyd([(-.8, 0), (.8, 0), (4.5, 2.6)], 30)
+    # Run B: groups almost found, centroids still short of the middle of their points
+    CB = np.array([(1.6, .9), (4.9, 1.3), (3.0, 3.6)]); LB = nearest(X, CB)
+    with plt.rc_context(PAIR_RC):
+        fig, axes = plt.subplots(2, 1, figsize=(4.6, 5.4), sharex=True, sharey=True)
+        for ax, (title, C, L) in zip(axes, (('Run A', CA, LA), ('Run B', CB, LB))):
+            for k, (col, mark) in enumerate(((BLUE, 'o'), (ORANGE, 's'), (GREEN, '^'))):
+                ax.scatter(*X[L == k].T, s=18, color=col, marker=mark)
+            ax.scatter(*C.T, s=170, marker='X', color='black', edgecolor='white', linewidth=1.5, zorder=3)
+            ax.set_title(title); boxed(ax)
+        fig.tight_layout(h_pad=1.0); save(fig, 'pair-kmeans-runs')
+    off = lambda C, L: [float(np.linalg.norm(X[L == k].mean(0) - C[k])) for k in range(3)]
+    sse = lambda C, L: float(((X - C[L]) ** 2).sum())
+    best = KMeans(3, n_init=10, random_state=0).fit(X).inertia_
+    check(all(len(set(L)) == 3 for L in (LA, LB)), 'no empty cluster')
+    check(max(off(CA, LA)) < 1e-6, f'Run A must be converged {off(CA, LA)}')
+    check(min(off(CB, LB)) > .7, f'every centroid of Run B must be visibly off {off(CB, LB)}')
+    check(sse(CA, LA) > 1.5 * best, f'Run A must be a clearly poor optimum {sse(CA, LA):.0f} vs {best:.0f}')
+    return dict(off_B=np.round(off(CB, LB), 2).tolist(), sse_A=round(sse(CA, LA)), sse_best=round(best))
+
+
+def fig_pair_dendrograms():
+    XB = blobs2d(9, [(0, 0), (14, 0), (0, 15), (15, 14)], 3, .8)
+    # Tree A: the same shape of data at a quarter of the scale
+    XA = blobs2d(9, [(0, 0), (14, 0), (0, 15), (15, 14)], 3, .8) * .22
+    h = ANSWER_KEY['pair-dendrograms']['cut']
+    n = []
+    with plt.rc_context(PAIR_RC):
+        fig, axes = plt.subplots(2, 1, figsize=(4.8, 5.8))
+        for ax, name, X in zip(axes, ('Tree A', 'Tree B'), (XA, XB)):
+            Z = linkage(X, 'complete')
+            dendrogram(Z, ax=ax, color_threshold=0, above_threshold_color=BLUE, no_labels=True)
+            ax.set_title(name); ax.set_ylabel('merge distance'); ax.spines['bottom'].set_visible(True)
+            n.append(len(set(fcluster(Z, h, 'distance'))))
+            check(not any(abs(x - h) < .05 * Z[:, 2].max() for x in Z[:, 2]), f'{name}: {h} sits near a merge height')
+        fig.tight_layout(h_pad=1.5); save(fig, 'pair-dendrograms')
+    check(tuple(n) == ANSWER_KEY['pair-dendrograms']['clusters'], f'clusters at {h}: {n}')
+    return dict(clusters=n, top=[round(float(linkage(X, 'complete')[-1, 2]), 1) for X in (XA, XB)])
 
 
 # =========================================================================== study-card figures (`card-*`, src/data/dmCards)
@@ -1085,6 +1270,7 @@ def fig_card_tree_split():
 FIGURES = [fig_knn_panels, fig_knn_curve, fig_som_umatrix_hits, fig_som_planes, fig_scatter_outlier, fig_corr_panels, fig_corr_leverage,
            fig_box_outliers, fig_corr_heatmap, fig_chart_choices, fig_pie_eight, fig_truncated_bars, fig_dendro_cut, fig_dendro_gap,
            fig_elbow_silhouette, fig_silhouette_split, fig_dbscan_types, fig_cluster_profile,
+           fig_pair_scatter_plane, fig_pair_tree_rects, fig_pair_segment_maps, fig_pair_kmeans_runs, fig_pair_dendrograms,
            fig_card_kmeans_steps, fig_card_dendro_cut, fig_card_linkage, fig_card_dbscan_types, fig_card_dbscan_eps, fig_card_elbow,
            fig_card_silhouette, fig_card_scaling, fig_card_box_fences, fig_card_mean_median, fig_card_corr_matrix, fig_card_pearson,
            fig_card_spearman, fig_card_lie_factor, fig_card_distance, fig_card_confusion, fig_card_basket, fig_card_apriori,
