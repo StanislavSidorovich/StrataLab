@@ -6,12 +6,14 @@ import { mockHash } from '../core/mockLink'
 import data from '../data/dmShort/chapters.json'
 import { SHORT_MINUTES } from './dmShortTotal'
 import { withFigures } from './DmShortFigure'
+import { usePageShown } from './engineGate'
 import { seeTab, useShortSeen } from './dmShortStore'
 import { TheoryShort } from './TheoryShort'
 
 const CHAPTERS = data as ShortChapter[]
 
 export default function DmTheory({ route }: { route: CourseRoute }) {
+  usePageShown()
   return (
     <TheoryShort
       book={{

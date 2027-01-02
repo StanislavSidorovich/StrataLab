@@ -7,6 +7,7 @@ import { CHAPTERS } from '../data/dbmsShort/chapters'
 import { CourseSwitch } from './CourseSwitch'
 import { DBMS_SHORT_MINUTES } from '../data/dbmsShort/meta'
 import { withFigures } from './DbmsShortFigure'
+import { usePageShown } from './engineGate'
 import { seenStore } from './seenStore'
 import { openPracticeBook } from './store'
 import { TheoryShort } from './TheoryShort'
@@ -18,6 +19,7 @@ const { see, useSeen } = seenStore(DBMS_SHORT_KEY)
 const EXAM = '#practice=exam'
 
 export default function DbmsTheory({ route }: { route: DbmsShortRoute }) {
+  usePageShown()
   return (
     <div className="mk-root dc-root dbms-theory" data-testid="dbms-theory">
       <header className="mk-top">
