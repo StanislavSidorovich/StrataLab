@@ -17764,10 +17764,10 @@
         {
           "text": "Compact halves shrink within-cluster distance a(i), whereas long bands have large a(i).",
           "right": true,
-          "why": "Opposite ends of a long band sit far apart (large a(i)), so compact K-Means halves score higher on silhouette."
+          "why": "Long bands have large a(i) and a nearest-other distance b(i) barely above it; cutting them shrinks a(i) and moves the other half farther, so b(i) stands well above a(i)."
         }
       ],
-      "why": "Silhouette rewards compact round groups with small within-cluster distance a(i), so K-Means's straight cut across long bands can outscore the intact bands.",
+      "why": "Silhouette compares a(i) with b(i), the mean distance to the nearest other cluster. Two intact long bands have b(i) close to a(i); compact halves have b(i) well above a(i), so the wrong cut scores higher.",
       "source": "own",
       "sourceRef": "08_ClusteringI_MGIDMI2627.pdf p.63; DMI_Density_and_Soft_Clustering_2627.pdf p.3, p.64, p.68"
     },
@@ -17811,7 +17811,7 @@
       "kind": "mcq",
       "level": "exam",
       "calc": false,
-      "stem": "A store scores 500 customers from 1 to 5 on skewed Recency (days since last purchase, spanning 0 to 360 days) using standard RFM quintiles. Which binning method is used, and who gets score 5?",
+      "stem": "A store scores 500 customers from 1 to 5 on skewed Recency (days since last purchase, spanning 0 to 360 days) using standard RFM scoring. Which binning method is used, and who gets score 5?",
       "options": [
         {
           "text": "Equal-width binning (72-day spans per score); the most recent buyers receive score 5.",

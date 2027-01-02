@@ -14,10 +14,10 @@ function deckOf(file: string): Deck | null {
   let m = /^Class\s*0*(\d+)(?:[_-]without_solutions)?\.pdf$/i.exec(f)
   if (m) return { name: `Lecture ${m[1]}`, order: Number(m[1]) }
   // Data Mining: "08_ClusteringI_MGIDMI2526.pdf", "02_Data_Visualization.pptx"
-  m = /^0?(\d+)_(.+?)(?:_MGIDMI\d+(?:_Moodle)?)?\.(?:pdf|pptx)$/i.exec(f)
+  m = /^0?(\d+)_(.+?)(?:_MGIDMI\d+(?:_Moodle|_revised)?)?\.(?:pdf|pptx)$/i.exec(f)
   if (m) return { name: `Deck ${m[1]} (${m[2].replace(/_/g, ' ').replace(/([a-z])([A-Z]+)$/, '$1 $2')})`, order: Number(m[1]) }
   // the decks of the second year: "DMI_Density_and_Soft_Clustering_2627.pdf"
-  m = /^DMI_(.+?)_2627\.pdf$/i.exec(f)
+  m = /^(?:DMI_(?=.)|(?=Data_Visualization_))(.+?)_2627\.pdf$/i.exec(f)
   if (m) return { name: `Deck "${m[1].replace(/_/g, ' ')}"`, order: 101 }
   if (/^(SOM|DBSCAN and Supervised Learning)\.pdf$/i.test(f)) return { name: `Deck "${f.replace(/\.pdf$/i, '')}"`, order: 100 }
   return null
@@ -51,7 +51,7 @@ export function slideRefs(sourceRefs: readonly string[]): string[] {
   for (const ref of sourceRefs) {
     // "p. 11 (printed slide 15)" is page 11
     for (const piece of ref.replace(/\([^()]*(?:slide|exam|PREP|VIS)[^()]*\)/g, '').split(';')) {
-      const m = /^\s*(.+?\.(?:pdf|pptx))\s*,?\s*(slides?|pp?\.)\s*([\d\s,–-]+)/i.exec(piece)
+      const m = /^\s*(.+?\.(?:pdf|pptx))\s*,?\s*(slides?|pp?\.)\s*((?:[\d\s,–-]|pp?\.)+)/i.exec(piece)
       const deck = m && deckOf(m[1])
       if (!m || !deck) continue
       const unit: Unit = m[2].toLowerCase().startsWith('slide') ? 'slide' : 'p.'
